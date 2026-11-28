@@ -115,10 +115,16 @@ def verify_native_rendezvous_release(traces: dict) -> dict:
     ]
     if len(a_departing) < 3:
         raise RuntimeError("Native Actor A did not visibly depart before stationary B")
+    # B's later walk can scroll A out of the viewport. Only the preceding
+    # joint stillness and A-first phase require simultaneous Actor detections.
+    b_trace = sorted(traces[ACTOR_IDS[1]], key=lambda row: row["seconds"])
     b_departing = [
-        row for row in measured
-        if row["seconds"] > a_departing[-1]["seconds"]
-        and 5 <= row["b_delta"] <= 55
+        {"frame": right["frame"], "seconds": right["seconds"],
+         "b_x": right["world_x"], "b_delta": right["world_x"] - left["world_x"]}
+        for left, right in zip(b_trace, b_trace[1:])
+        if left["seconds"] >= a_departing[-1]["seconds"]
+        and 0 < right["seconds"] - left["seconds"] <= 1.5
+        and 5 <= right["world_x"] - left["world_x"] <= 55
     ]
     if len(b_departing) < 3:
         raise RuntimeError("Native Actor B did not subsequently depart from meeting")

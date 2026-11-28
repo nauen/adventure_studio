@@ -91,6 +91,14 @@ class NativeMeetingReleaseTests(unittest.TestCase):
                   ACTOR_IDS[1]: screenshot_rows(b)}
         self.assertTrue(verify_native_rendezvous_release(
             tracks)["native_rendezvous_staggered_release_verified"])
+        # A leaves the viewport when the native camera follows B. Retain
+        # simultaneous evidence through A's departure, but count B's own walk.
+        cropped = {ACTOR_IDS[0]: tracks[ACTOR_IDS[0]][:28],
+                   ACTOR_IDS[1]: tracks[ACTOR_IDS[1]]}
+        report = verify_native_rendezvous_release(cropped)
+        self.assertTrue(report["native_rendezvous_staggered_release_verified"])
+        self.assertGreaterEqual(len(report["b_after_frames"]), 3)
+        self.assertTrue(any(int(row["frame"]) >= 28 for row in report["b_after_frames"]))
         immediate_b = b[:19] + [415, 435, 455, 475, 495, 515, 535, 545] + [545] * 7
         with self.assertRaisesRegex(RuntimeError, "stationary B"):
             verify_native_rendezvous_release({
