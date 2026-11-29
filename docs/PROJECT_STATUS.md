@@ -6,60 +6,75 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – R04 freie Raumverbindungen (#392)
+## Jetzt – nächste Produktlücke A01/A02/A04: eigene Spielfigur (Ego)
 
-R04: **Raumverbindungen im Studio anlegen, ändern und löschen.**
-Die integrierten Ankunftskoordinaten aus #389 sind abgeschlossen.
-Auf main kann der native Compiler bereits ein `RoomHotspot.exit_destination`
-in einen Raumwechsel übersetzen; Studio kann bisher nur vorhandene
-Ausgänge positionieren. Story erzeugt einen linearen Rätselpfad mit
-automatischen Rückausgängen. Konkrete Lücke: eine zusätzliche frei
-authorierte Raumverbindung unabhängig von diesen automatisch erzeugten
-Rätseltüren im regulären Studio-Projekt dauerhaft bearbeiten.
+Roadmap-Punkt 4: Spielfiguren und NPCs. Auf main sind PNG-Costume-Import,
+Actor-Anlage, Position/Richtung, Costume-Zuweisung und native
+Walk-/Wait-/Animationsschritte bereits vorhanden. Der Spieler selbst
+bleibt jedoch an die Road-Bootstrap-Figur gebunden:
+`scumm_bootstrap.inject_actor_bindings` deklariert
+`cost egoCost = "devil.cost";` und reserviert `hero`;
+`scumm_toolchain` kompiliert nur Costumes der zusätzlich angelegten
+Actors. `GameDocument` und Studio bieten keine eigene Ego-Costume-Auswahl.
+Das Referenzadventure benötigt eine selbst gestaltete spielbare Hauptfigur,
+nicht bloß zusätzliche NPCs.
 
 ### Erledigt
 
-- [#389](https://github.com/nauen/adventure_studio/pull/389) squash-gemergt
-  als [3cf97a2](https://github.com/nauen/adventure_studio/commit/3cf97a28d5823f8da4c71214eee6f3e963ad6348);
-  [#388](https://github.com/nauen/adventure_studio/issues/388) completed geschlossen.
+- [#393](https://github.com/nauen/adventure_studio/pull/393) squash-gemergt
+  als [aec5ebb](https://github.com/nauen/adventure_studio/commit/aec5ebb0c8cc677d221faf006b214f1baea61c29);
+  [#392](https://github.com/nauen/adventure_studio/issues/392) completed geschlossen.
+  [Core](https://github.com/nauen/adventure_studio/actions/runs/46304744169),
+  [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46304749042)
+  (8 erfolgreich, Font/Language bedingt übersprungen) und
+  [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46317041746) grün.
+- [Native Raumverbindungen](https://github.com/nauen/adventure_studio/actions/runs/46304749042/artifacts/15327772583):
+  Harbor → Cellar → Harbor, Zieländerung Harbor → Archive,
+  Entfernen: Klick verbleibt in Harbor. Gemessene Raumfarben
+  (16,165,106), (65,129,189), (123,68,180), (65,129,189)
+  innerhalb Toleranz 8; native_free_connections_verified=true.
+  [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46304749042/artifacts/15327965249):
+  Anlegen, Ändern, Entfernen und persistente Story-Sync-Zuordnung.
+  Generierte Rätseltüren unverändert; R04 weiterhin V (Teil).
+- [#389](https://github.com/nauen/adventure_studio/pull/389) integriert
+  (3cf97a2), #388 completed geschlossen.
   [Core](https://github.com/nauen/adventure_studio/actions/runs/46286184508),
-  [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46286190009)
-  (10/10) und [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46299535496) grün.
-- [Native Ankunfts-/Rückwegevidenz](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320955467):
-  Welt-X 397,5/398 statt 400 und 438,5 statt 440; Standard-Eintritt
-  Bildschirm-X 309 statt 312, Y innerhalb der unveränderten Toleranzen;
-  alle sechs Rückkehr-Zustandsprüfungen grün.
-  [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320169450)
-  bestätigt den Raum-Authoring-Workflow. R04 bleibt V (Teil).
-- Repo-Hygiene: nach #389 0 offene PRs, 0 offene Issues verifiziert;
+  [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46286190009),
+  [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46299535496)
+  grün. [Native Ankunftsevidenz](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320955467):
+  Welt-X 397,5/398 statt 400 und 438,5 statt 440, Default 309 statt 312
+  Bildschirm-X; alle sechs Rückkehrchecks grün.
+  [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320169450).
+- #391 konsolidiert vorherige Ankunftsevidenz; #390 Roadmap/AGENTS.
+  Nach #393 0 offene PRs, 0 offene Issues verifiziert.
   #378 bleibt als separates nicht integriertes R06-Paket zurückgestellt.
-  Historische Befunde und Testkorrekturen sind im PR erhalten.
-- Vorherige #383/#384/#386 integriert, #390 konsolidierte Roadmap/AGENTS.
 
 ### Offen
 
-- [#392](https://github.com/nauen/adventure_studio/issues/392): Dekorationsobjekte
-  als freie Ausgänge verbinden, Ziel ändern und Verbindung entfernen.
-  Modellmarker, JSON-v1, Studio, Sync und bestehender SCUMM-Export umgesetzt;
-  Core-, Chrome- und native Hin-/Rückweg-/Änderungs-/Löschabnahme ausstehend.
-- Bestehenden Hotspot-/Exit-Compiler und Story-Sync nutzen; Modell,
-  Studio, Persistenz, Validierung, native Hin-/Rückweg- und
-  Änderungs-/Löschevidenz in einem Paket.
-- Erst vollständig grüne Pflicht-CI, dann Squash-Merge und Konsolidierung.
+- Eigene importierte Costume als Spieler-Costume auswählen, ändern und
+  zurücksetzen; vorhandenen Ego/VAR_EGO und Raumwechsel-/Inventarlogik
+  beibehalten. Keine zweite Spieler-Actor-Architektur.
+- Bestehenden COST-Compiler und Bootstrap-Adapter nutzen. Native
+  Animations-/Richtungsvoraussetzungen vor Implementierung anhand
+  Referenz und bestehender Tests klären; fehlende erforderliche Animation
+  nicht stillschweigend ersetzen. JSON-v1 abwärtskompatibel, Story-Sync,
+  Studio-Speichern/Laden, Default unverändert.
+- Native Abnahme: sichtbare eigene Spielfigur beim normalen Spielerklick
+  und Raumwechsel, vorhandene NPCs und Rätsel unverändert; relevante
+  Core/Chrome/Native-Gates vollständig grün vor Squash.
 
 ### Blocker
 
-[#391](https://github.com/nauen/adventure_studio/pull/391) integriert;
-[Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46302733490) grün.
-Neue vollständige Pflicht-CI für #392 erforderlich.
+Kein rotes Gate auf #393. Dokumentationskonsolidierung vor dem
+nächsten Feature vollständig integrieren.
 
 ### Danach
 
-Nach der R04-Raumverbindungsabnahme die nächste tatsächlich fehlende
-Figuren-Autorenfunktion für das reguläre Referenzadventure bestimmen
-(Actor platzieren, Costume und benötigte Bewegung/Interaktion prüfen);
-keine isolierten Komfortproben. Allgemeine Script-Lifetime bei Raumwechsel
-bleibt nur bei konkretem Bedarf Teil der R04-Abnahme.
+Nach eigener Ego-Costume die für das Referenzadventure tatsächlich
+fehlende Bewegung/Interaktion der Spielfigur und NPCs bestimmen.
+Keine isolierte Actor-Komfortarbeit; erst danach Inventar und Rätsel.
+Allgemeine Script-Lifetime bei Raumwechsel bleibt bei konkretem Bedarf
+offen, keine vollständige R04-Freigabe behaupten.
 
 ## Zuletzt integrierte Teilnachweise
 
