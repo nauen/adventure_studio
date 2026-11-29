@@ -147,7 +147,63 @@ def run_connections(upstream: Path, destination: Path) -> dict:
     return report
 
 
+def run_player(upstream: Path, destination: Path) -> dict:
+    from PIL import Image
+    from statistics import median
+    from .studio_actors import create_costume, set_ego_costume
+
+    destination.mkdir(parents=True, exist_ok=True)
+    story = (Path(__file__).resolve().parents[2] / "examples" / "mini_story_chain.json").read_text()
+    story = add_decoration(story, "Harbor", "Passage", "Passage", "A passage.").story_json
+    story = change_position(story, "Passage", 140, 100).story_json
+    raw = compose_story_project(story)
+    colors = {"Harbor": (70, 130, 190), "Cellar": (18, 166, 111), "Archive": (120, 70, 180)}
+    for room in parse_document(raw).rooms:
+        png = destination / f"{room.name}.png"
+        Image.new("RGB", (room.geometry.room_width, room.geometry.room_height), colors[room.name]).save(png)
+        raw = import_room_background(raw, room.name, str(png))
+        raw = author_room_camera_plan(raw, room.name, 60, 100, "follow_ego", True)
+    raw = author_exit_connection(raw, "Harbor", "Passage", "Cellar")
+    png = destination / "player.png"
+    color = (220, 35, 190)
+    Image.new("RGBA", (16, 24), (*color, 255)).save(png)
+    raw = set_ego_costume(create_costume(raw, str(png), "StudioPlayerArt", True), "StudioPlayerArt")
+    saved = canonical_studio_project(story, raw)
+    (destination / "adventure.studio.json").write_text(saved)
+    restored_story, restored = parse_studio_project(saved)
+    raw = compose_story_project(restored_story, restored)
+    doc = parse_document(raw)
+    if doc.ego_costume != "StudioPlayerArt":
+        raise RuntimeError("Player costume lost on project reload")
+    build = destination / "build"
+    build.mkdir(exist_ok=True)
+    (build / "project.json").write_text(raw)
+    export_document(doc, build / "resources")
+    game = compile_story_game(build, upstream, destination / "game")
+    screenshots = destination / "screenshots"
+    launch_smoke(game, screenshots, seconds=2, scene_only=True, allow_static_scene=True,
+                 scene_ready_rgb=colors["Harbor"],
+                 scene_walk_clicks=(("walked", 412, 384), ("arrived", 488, 400)))
+    measurements = {}
+    for label, room, expected_x in (("end", "Harbor", 60), ("walked", "Harbor", 110),
+                                    ("arrived", "Cellar", 60)):
+        with Image.open(screenshot_frame(screenshots, label)) as frame:
+            image = frame.convert("RGB")
+            points = [(x, y) for y in range(260, 465) for x in range(220, 820)
+                      if close_rgb(image.getpixel((x, y)), color, tolerance=8)]
+        if len(points) < 100 or not close_rgb(scene_pixel(screenshots, label), colors[room], tolerance=8):
+            raise RuntimeError(f"Native player costume missing in {label}: {len(points)} pixels")
+        center_x = median(x for x, _ in points)
+        if abs(center_x - (192 + 2 * expected_x)) > 20:
+            raise RuntimeError(f"Native player position differs in {label}: {center_x}")
+        measurements[label] = {"room": room, "pixels": len(points), "center_x": center_x}
+    report = {"native_player_costume_verified": True, "measurements": measurements}
+    (destination / "report.json").write_text(json.dumps(report, indent=2))
+    return report
+
+
 if __name__ == "__main__":
     print(json.dumps(run(Path(sys.argv[1]), Path(sys.argv[2])), indent=2))
     print(json.dumps(run(Path(sys.argv[1]), Path(sys.argv[2]) / "arrival", arrival=True), indent=2))
     print(json.dumps(run_connections(Path(sys.argv[1]), Path(sys.argv[2]) / "connections"), indent=2))
+    print(json.dumps(run_player(Path(sys.argv[1]), Path(sys.argv[2]) / "player"), indent=2))

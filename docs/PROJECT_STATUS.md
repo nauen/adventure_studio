@@ -65,8 +65,10 @@ nicht bloß zusätzliche NPCs.
 
 ### Blocker
 
-Kein rotes Gate auf #393. Dokumentationskonsolidierung vor dem
-nächsten Feature vollständig integrieren.
+[#394](https://github.com/nauen/adventure_studio/pull/394) integriert;
+[Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46320203010) grün.
+Ego-Costume-Paket: Modell, Studio, bestehender COST-Export und native
+Spielerprobe umgesetzt; Pflicht-CI ausstehend.
 
 ### Danach
 

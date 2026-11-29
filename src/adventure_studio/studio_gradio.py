@@ -108,7 +108,7 @@ from .studio_actors import (add_actor, actor_summary, costume_names, costume_sum
                             move_actor, costume_animation_names, costume_animation_steps,
                             costume_timeline_images, edit_costume_timeline,
                             render_costume_preview, set_actor_initial_animation, set_actor_initial_zclip, set_actor_room_zclip,
-                            set_actor_costume)
+                            set_actor_costume, set_ego_costume)
 
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "mini_story_chain.json"
@@ -905,9 +905,14 @@ def make_app():
                 with gr.Row():
                     native_costume_file = gr.File(label="Costume-PNG", file_types=[".png"], type="filepath")
                     native_costume_name = gr.Textbox(label="Neue Costume-ID")
+                    native_costume_playable = gr.Checkbox(label="Spielfigur vorbereiten (Init und Laufpose)", value=False, elem_id="native-costume-playable")
                     native_costume_button = gr.Button("Costume aus PNG erstellen")
                 native_costume_select = gr.Dropdown(label="Vorhandene Costume", elem_id="native-costume-select")
                 native_costume_summary = gr.Textbox(label="Frames und Animationen", lines=5, interactive=False)
+                with gr.Row():
+                    native_ego_current = gr.Textbox(label="Aktuelle Spielfigur-Costume", interactive=False, elem_id="native-ego-current")
+                    native_ego_save = gr.Button("Gewählte Costume als Spielfigur", elem_id="native-ego-save")
+                    native_ego_reset = gr.Button("Standard-Spielfigur wiederherstellen", elem_id="native-ego-reset")
                 with gr.Row():
                     native_frame_file = gr.File(label="Weiteres Frame-PNG", file_types=[".png"], type="filepath")
                     native_frame_id = gr.Textbox(label="Neue Frame-ID")
@@ -2079,7 +2084,7 @@ def make_app():
                                native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes],
                               [native_state, *native_outputs, native_report])
         native_costume_button.click(lambda *args: native_asset_edit(create_costume, *args),
-                                    [native_state, native_costume_file, native_costume_name],
+                                    [native_state, native_costume_file, native_costume_name, native_costume_playable],
                                     [native_state, *native_outputs, native_report])
         native_frame_button.click(lambda *args: native_asset_edit(add_costume_frame, *args),
                                   [native_state, native_costume_select, native_frame_file, native_frame_id],
@@ -2216,6 +2221,13 @@ def make_app():
                                 [native_state, native_actor, native_room, native_actor_x,
                                  native_actor_y, native_actor_direction],
                                 [native_state, *native_outputs, native_report])
+        native_ego_save.click(lambda raw, costume: native_asset_edit(set_ego_costume, raw, costume),
+                              [native_state, native_costume_select],
+                              [native_state, *native_outputs, native_report])
+        native_ego_reset.click(lambda raw: native_asset_edit(set_ego_costume, raw, None),
+                               [native_state], [native_state, *native_outputs, native_report])
+        native_state.change(lambda raw: (parse_document(raw).ego_costume or "Standard") if raw is not None else "Standard",
+                            [native_state], [native_ego_current])
         native_actor_costume_save.click(
             lambda raw, actor_id, costume: native_asset_edit(
                 set_actor_costume, raw, actor_id, costume),

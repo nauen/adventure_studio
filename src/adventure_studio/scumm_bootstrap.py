@@ -282,19 +282,25 @@ def inject_inventory_declarations(header: str, icon_ids: tuple[str, ...]) -> str
     return header.replace(marker, marker + "".join(f"    object {icon_id}Icon;\n" for icon_id in icon_ids), 1)
 
 
-def inject_actor_bindings(source: str, header: str, actors, costumes, room_names: tuple[str, ...]
-                          ) -> tuple[str, str]:
+def inject_actor_bindings(source: str, header: str, actors, costumes, room_names: tuple[str, ...],
+                          ego_costume: str | None = None) -> tuple[str, str]:
     """Bind authored Actors through native ScummC symbols and ResRoom setup.
 
     This adapter targets the verified upstream Road bootstrap. The project
     model itself does not depend on its layout or reserved `hero` symbol.
     """
+    cost_marker = '    cost egoCost = "devil.cost";\n'
+    if ego_costume is not None:
+        if source.count(cost_marker) != 1:
+            raise ValueError("Unexpected upstream player costume declaration")
+        replacement = f'    cost egoCost = "{ego_costume}.cost";\n'
+        source = source.replace(cost_marker, replacement, 1)
+        cost_marker = replacement
     if not actors:
         return source, header
     if any(actor.id == "hero" for actor in actors):
         raise ValueError("Road fixture reserves the hero Actor; independent player bootstrap is pending")
     header_marker = "// define an actor for our hero\n"
-    cost_marker = '    cost egoCost = "devil.cost";\n'
     setup_marker = "        // set VAR_EGO so we can use the *Ego* functions\n"
     if any(text.count(marker) != 1 for text, marker in
            ((header, header_marker), (source, cost_marker), (source, setup_marker))):
