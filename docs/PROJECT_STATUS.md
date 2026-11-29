@@ -42,16 +42,21 @@ in Cellar auf dem Hin- und Rückweg Harbor → Cellar → Archive → Cellar →
 
 ### Blocker
 
-[Native/Studio Run 46258606570](https://github.com/nauen/adventure_studio/actions/runs/46258606570),
-[Story-Job](https://github.com/nauen/adventure_studio/actions/runs/46258606570/job/141332906459)
-auf `08c5b12` rot: `chain-arrival` misst Welt-X 398 bei Soll 400,
-`chain-second` misst 353,5 statt 400; Gameplay-Kette laut Log erfolgreich.
-Ursache des fehlerhaften zweiten Messpunkts im Launcher bestätigt:
-`chain-second` wird nach dem Item-Klick bis zur Inventaraufnahme überschrieben.
-Der neue separate Frame `chain-second-before-pickup` wird vor dem Item-Klick
-gemessen; bestehende Inventar- und Rückwegchecks sowie Toleranzen unverändert.
-Neue Pflicht-CI auf dem finalen PR-Head erforderlich; kein Merge vor
-vollständigem Ankunftsnachweis. [Befund](https://github.com/nauen/adventure_studio/pull/389#issuecomment-7255459602).
+[Run 46260463457](https://github.com/nauen/adventure_studio/actions/runs/46260463457)
+auf `15a7b01` vollständig beendet: Core und 8 Integrationsjobs grün,
+Story und Studio rot. [Story-Befund](https://github.com/nauen/adventure_studio/pull/389#issuecomment-7255791597):
+Original-PNGs belegen Soll-X 400 → 398, 440 → 438,5 und Default
+Bildschirm-X 312 → 309; Y innerhalb bestehender Toleranzen. Früher
+Rückkehrframe enthält partiellen Redraw; Hafentür nach 7s außerhalb
+Viewport. Korrektur: begrenztes Polling der unveränderten sechs
+Zustandsprüfungen, Rückankunft am vollständig sichtbaren State-Frame
+vor weiteren Eingaben messen (Cellar ohne Demo-Walk).
+[Studio-Befund](https://github.com/nauen/adventure_studio/pull/389#issuecomment-7255834841):
+ungültiger Bildblock beim Kopieren nach asynchroner Timeline-Aktualisierung.
+Browser wartet auf sieben gerenderte Frames und prüft Start-/Endauswahl
+vor Kopierklick; acht Frames weiterhin Pflicht. Ursache der
+Browser-Synchronisation noch durch neue CI zu bestätigen.
+Kein Merge vor vollständiger neuer Pflicht-CI.
 
 ### Danach
 

@@ -69,11 +69,13 @@ def run(upstream: Path, destination: Path, *, arrival: bool = False) -> dict:
                 raise RuntimeError(f"No native actor in {frame}: {len(points)} pixels")
             return median(x for x, y in points), median(y for x, y in points)
 
+        # The first return frame can contain a partial room redraw.
+        # The state frame is captured after entry, before any further input;
+        # this fixture disables the Cellar entry demo walk.
         measurements = {}
         for frame, expected_x, expected_y, door in (
                 ("chain-arrival", 400, 88, door_center),
                 ("chain-second-before-pickup", 400, 88, door_center),
-                ("chain-middle-return", 440, 128, open_door_center),
                 ("chain-middle-state", 440, 128, open_door_center)):
             sx, sy = actor_center(frame)
             door_x, _ = door(screenshots, frame)

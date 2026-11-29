@@ -1457,16 +1457,24 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                             time.sleep(0.25)
                         raise RuntimeError(f"Back passage did not reach {target_frame}")
 
+                    def verify_return_state(frame: str, prefix: str, item_rgb: tuple[int, int, int]) -> None:
+                        # Keep the entry settling interval, but do not mistake a
+                        # door outside the scrolling viewport for lost state.
+                        time.sleep(7)
+                        deadline = time.monotonic() + 15
+                        while True:
+                            capture_frame(frame)
+                            return_checks[f"{prefix}_door_open"] = door_pixels(output_directory, frame, open_state=True) >= 40
+                            return_checks[f"{prefix}_pickup_gone"] = colored_item_pixels(output_directory, frame, item_rgb) < 10
+                            return_checks[f"{prefix}_item_owned"] = colored_item_pixels(output_directory, frame, item_rgb, inventory=True) >= 40
+                            if all(return_checks.values()):
+                                return
+                            if time.monotonic() >= deadline:
+                                raise RuntimeError(f"{prefix} room state was not preserved: {return_checks}")
+                            time.sleep(0.4)
+
                     back_to_previous("chain-goal", "chain-middle-return")
-                    # After return, the opened second door must still be cyan
-                    # and the second pickup must not respawn in the room.
-                    time.sleep(7)
-                    capture_frame("chain-middle-state")
-                    return_checks["middle_door_open"] = door_pixels(output_directory, "chain-middle-state", open_state=True) >= 40
-                    return_checks["middle_pickup_gone"] = colored_item_pixels(output_directory, "chain-middle-state", rgb) < 10
-                    return_checks["middle_item_owned"] = colored_item_pixels(output_directory, "chain-middle-state", rgb, inventory=True) >= 40
-                    if not all(return_checks.values()):
-                        raise RuntimeError(f"Middle room state was not preserved: {return_checks}")
+                    verify_return_state("chain-middle-state", "middle", rgb)
                     if native_independent_gate_chain_probe:
                         independent_gate_routes["second_open"] = capture_independent_route(
                             "second-open")
@@ -1489,13 +1497,7 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                                           capture_output=True, text=True, timeout=5, check=False)
                     if back.returncode:
                         raise RuntimeError(f"Return to first room failed: {back.stderr}")
-                    time.sleep(7)
-                    capture_frame("chain-first-return")
-                    return_checks["first_door_open"] = door_pixels(output_directory, "chain-first-return", open_state=True) >= 40
-                    return_checks["first_pickup_gone"] = colored_item_pixels(output_directory, "chain-first-return", tuple(route[0]["rgb"])) < 10
-                    return_checks["first_item_owned"] = colored_item_pixels(output_directory, "chain-first-return", tuple(route[0]["rgb"]), inventory=True) >= 40
-                    if not all(return_checks.values()):
-                        raise RuntimeError(f"Return-to-start state was not preserved: {return_checks}")
+                    verify_return_state("chain-first-return", "first", tuple(route[0]["rgb"]))
                     if native_independent_gate_chain_probe:
                         independent_gate_routes["first_open"] = capture_independent_route(
                             "first-open")
