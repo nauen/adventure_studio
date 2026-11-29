@@ -42,21 +42,24 @@ in Cellar auf dem Hin- und Rückweg Harbor → Cellar → Archive → Cellar →
 
 ### Blocker
 
-[Run 46260463457](https://github.com/nauen/adventure_studio/actions/runs/46260463457)
-auf `15a7b01` vollständig beendet: Core und 8 Integrationsjobs grün,
-Story und Studio rot. [Story-Befund](https://github.com/nauen/adventure_studio/pull/389#issuecomment-7255791597):
-Original-PNGs belegen Soll-X 400 → 398, 440 → 438,5 und Default
-Bildschirm-X 312 → 309; Y innerhalb bestehender Toleranzen. Früher
-Rückkehrframe enthält partiellen Redraw; Hafentür nach 7s außerhalb
-Viewport. Korrektur: begrenztes Polling der unveränderten sechs
-Zustandsprüfungen, Rückankunft am vollständig sichtbaren State-Frame
-vor weiteren Eingaben messen (Cellar ohne Demo-Walk).
-[Studio-Befund](https://github.com/nauen/adventure_studio/pull/389#issuecomment-7255834841):
-ungültiger Bildblock beim Kopieren nach asynchroner Timeline-Aktualisierung.
-Browser wartet auf sieben gerenderte Frames und prüft Start-/Endauswahl
-vor Kopierklick; acht Frames weiterhin Pflicht. Ursache der
-Browser-Synchronisation noch durch neue CI zu bestätigen.
-Kein Merge vor vollständiger neuer Pflicht-CI.
+[Run 46270649866](https://github.com/nauen/adventure_studio/actions/runs/46270649866)
+auf `9e3c409` vollständig beendet: Core, Story, Studio und 6 weitere
+Integrationsjobs grün, Geometry rot. Native R04 [Messbericht](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314282409):
+Soll-Welt-X 400 → 398 und 440 → 438,5; Default Bildschirm-X 312 → 309;
+Y innerhalb unveränderter Toleranzen, alle sechs Rückkehrchecks grün.
+[Chrome Raum-Authoring](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314680690)
+und [Sprite-Timeline](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314771204)
+grün. Noch nicht integriert.
+[Geometry-Job](https://github.com/nauen/adventure_studio/actions/runs/46270649866/job/141370597131):
+R06 Rendezvous-Release-Probe rot; Originalbilder aus [rotem Lauf](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314699388)
+und [grünem Vorgänger](https://github.com/nauen/adventure_studio/actions/runs/46260463457/artifacts/15310494560)
+verglichen. Native Spieldaten identisch in verglichenen Binärdateien.
+A läuft 395 → 347 → 291 → 260, B bleibt 395 und läuft erst danach;
+der 56-Pixel-Schritt bei 235ms Frame-Abstand überschreitet die
+55-Pixel-Grenze. Nur zwei statt drei zulässige Teilschritte.
+Gezielte Fixture-Korrektur: vorhandene 20ms-Capture-Einstellung und
+480 statt 300 Frames, unveränderte native Mess-/Negativkriterien.
+Neue vollständige Pflicht-CI erforderlich; kein Merge vorher.
 
 ### Danach
 
