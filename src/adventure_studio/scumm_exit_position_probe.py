@@ -3,11 +3,12 @@ import json
 from pathlib import Path
 import sys
 
-from .scumm_launch import launch_smoke, door_center, colored_item_center, open_door_center, screenshot_frame
+from .scumm_launch import launch_smoke, door_center, colored_item_center, open_door_center, screenshot_frame, scene_pixel, close_rgb
 from .scumm_project import export_document, parse_document
 from .scumm_toolchain import compile_story_game
 from .studio_project import canonical_studio_project, parse_studio_project
-from .studio_sequences import author_exit_position, author_room_camera_plan, compose_story_project
+from .studio_sequences import author_exit_position, author_exit_connection, author_room_camera_plan, compose_story_project, import_room_background
+from .studio_service import add_decoration, change_position
 
 
 def run(upstream: Path, destination: Path, *, arrival: bool = False) -> dict:
@@ -95,6 +96,58 @@ def run(upstream: Path, destination: Path, *, arrival: bool = False) -> dict:
     return report
 
 
+def run_connections(upstream: Path, destination: Path) -> dict:
+    from PIL import Image
+
+    destination.mkdir(parents=True, exist_ok=True)
+    story = (Path(__file__).resolve().parents[2] / "examples" /
+             "mini_story_chain.json").read_text(encoding="utf-8")
+    for room, object_id in (("Harbor", "Passage"), ("Cellar", "ReturnPassage")):
+        story = add_decoration(story, room, object_id, object_id, "A passage.").story_json
+        story = change_position(story, object_id, 80, 100).story_json
+    raw = compose_story_project(story)
+    colors = {"Harbor": (70, 130, 190), "Cellar": (18, 166, 111), "Archive": (120, 70, 180)}
+    for room in parse_document(raw).rooms:
+        png = destination / f"{room.name}.png"
+        Image.new("RGB", (room.geometry.room_width, room.geometry.room_height), colors[room.name]).save(png)
+        raw = import_room_background(raw, room.name, str(png))
+        raw = author_room_camera_plan(raw, room.name, 60, 100, "follow_ego", True)
+    raw = author_exit_connection(raw, "Harbor", "Passage", "Cellar")
+    raw = author_exit_connection(raw, "Cellar", "ReturnPassage", "Harbor")
+    changed = author_exit_connection(raw, "Harbor", "Passage", "Archive")
+    removed = author_exit_connection(changed, "Harbor", "Passage", None)
+    measurements = {}
+    for variant, project, route in (
+            ("created", raw, ("Cellar", "Harbor")),
+            ("retargeted", changed, ("Archive",)),
+            ("removed", removed, ("Harbor",))):
+        folder = destination / variant
+        folder.mkdir(exist_ok=True)
+        saved = canonical_studio_project(story, project)
+        (folder / "adventure.studio.json").write_text(saved, encoding="utf-8")
+        restored_story, restored = parse_studio_project(saved)
+        project = compose_story_project(restored_story, restored)
+        build = folder / "build"
+        build.mkdir(exist_ok=True)
+        (build / "project.json").write_text(project, encoding="utf-8")
+        export_document(parse_document(project), build / "resources")
+        game = compile_story_game(build, upstream, folder / "game")
+        screenshots = folder / "screenshots"
+        clicks = tuple((f"connection-{i}", 368, 400) for i in range(len(route)))
+        launch_smoke(game, screenshots, seconds=2, scene_only=True, allow_static_scene=True,
+                     scene_walk_clicks=clicks, scene_ready_rgb=colors["Harbor"])
+        measurements[variant] = []
+        for (label, _, _), expected in zip(clicks, route):
+            actual = scene_pixel(screenshots, label)
+            measurements[variant].append({"expected_room": expected, "rgb": actual})
+            if not close_rgb(actual, colors[expected], tolerance=8):
+                raise RuntimeError(f"Native free connection {variant}/{label}: expected {expected}, got {actual}")
+    report = {"native_free_connections_verified": True, "measurements": measurements}
+    (destination / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
+
+
 if __name__ == "__main__":
     print(json.dumps(run(Path(sys.argv[1]), Path(sys.argv[2])), indent=2))
     print(json.dumps(run(Path(sys.argv[1]), Path(sys.argv[2]) / "arrival", arrival=True), indent=2))
+    print(json.dumps(run_connections(Path(sys.argv[1]), Path(sys.argv[2]) / "connections"), indent=2))
