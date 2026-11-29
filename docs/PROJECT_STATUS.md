@@ -42,24 +42,26 @@ in Cellar auf dem Hin- und Rückweg Harbor → Cellar → Archive → Cellar →
 
 ### Blocker
 
-[Run 46270649866](https://github.com/nauen/adventure_studio/actions/runs/46270649866)
-auf `9e3c409` vollständig beendet: Core, Story, Studio und 6 weitere
-Integrationsjobs grün, Geometry rot. Native R04 [Messbericht](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314282409):
-Soll-Welt-X 400 → 398 und 440 → 438,5; Default Bildschirm-X 312 → 309;
+[Run 46275291981](https://github.com/nauen/adventure_studio/actions/runs/46275291981)
+auf `fa27c3e` vollständig beendet: Core und 9/10 Integrationsjobs grün,
+inklusive Story, Studio und korrigierter R06-Rendezvous-Release-Prüfung.
+R04-Nachweis im [vorherigen Messbericht](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314282409):
+Soll-Welt-X 400 → 398 und 440 → 438,5, Default Bildschirm-X 312 → 309,
 Y innerhalb unveränderter Toleranzen, alle sechs Rückkehrchecks grün.
 [Chrome Raum-Authoring](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314680690)
 und [Sprite-Timeline](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314771204)
 grün. Noch nicht integriert.
-[Geometry-Job](https://github.com/nauen/adventure_studio/actions/runs/46270649866/job/141370597131):
-R06 Rendezvous-Release-Probe rot; Originalbilder aus [rotem Lauf](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314699388)
-und [grünem Vorgänger](https://github.com/nauen/adventure_studio/actions/runs/46260463457/artifacts/15310494560)
-verglichen. Native Spieldaten identisch in verglichenen Binärdateien.
-A läuft 395 → 347 → 291 → 260, B bleibt 395 und läuft erst danach;
-der 56-Pixel-Schritt bei 235ms Frame-Abstand überschreitet die
-55-Pixel-Grenze. Nur zwei statt drei zulässige Teilschritte.
-Gezielte Fixture-Korrektur: vorhandene 20ms-Capture-Einstellung und
-480 statt 300 Frames, unveränderte native Mess-/Negativkriterien.
-Neue vollständige Pflicht-CI erforderlich; kein Merge vorher.
+[Geometry-Job](https://github.com/nauen/adventure_studio/actions/runs/46275291981/job/141385087845)
+rot bei native transferred Actor animation. [Fehlerartefakt](https://github.com/nauen/adventure_studio/actions/runs/46275291981/artifacts/15320037508)
+und [grüner Vorgänger](https://github.com/nauen/adventure_studio/actions/runs/46260463457/artifacts/15313686641):
+Projekt-JSON und tentacle.000/.001 der masked-Variante SHA256-identisch.
+90 Action-Frames rot: 7 idle, 51 rechts, 32 links; grün: 8 idle und
+31 abwechselnde Posegruppen. Roter Lauf beobachtet nur einen Wechsel
+in ca. 12s. Ursache der langsameren nativen Animationsfortschaltung
+nicht abschließend geklärt. Test beobachtet nach mindestens 90 Frames
+bei fehlendem Zyklus bis zu 35s ab Capture-Start weiter; gleicher
+Pose-/Wechselnachweis, Zeitstempel und Negativtest. Kein Produktcode
+oder Abnahmekriterium geändert. Neue vollständige Pflicht-CI erforderlich.
 
 ### Danach
 
