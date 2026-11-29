@@ -6,74 +6,59 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – genau ein Featurepaket
+## Jetzt – nächstes Einzelpaket vorbereiten
 
-R04 – [Issue #388](https://github.com/nauen/adventure_studio/issues/388) /
-[PR #389](https://github.com/nauen/adventure_studio/pull/389): pro vorhandenem Ausgang
-optionale Ego-Ankunftskoordinaten im Zielraum authorieren. Standard-Entry
-bleibt ohne Konfiguration unverändert. Ziel: verschiedene Eintrittspunkte
-in Cellar auf dem Hin- und Rückweg Harbor → Cellar → Archive → Cellar → Harbor.
+R04: **Raumverbindungen im Studio anlegen, ändern und löschen.**
+Die integrierten Ankunftskoordinaten aus #389 sind abgeschlossen.
+Auf main kann der native Compiler bereits ein `RoomHotspot.exit_destination`
+in einen Raumwechsel übersetzen; Studio kann bisher nur vorhandene
+Ausgänge positionieren. Story erzeugt einen linearen Rätselpfad mit
+automatischen Rückausgängen. Konkrete Lücke: eine zusätzliche frei
+authorierte Raumverbindung unabhängig von diesen automatisch erzeugten
+Rätseltüren im regulären Studio-Projekt dauerhaft bearbeiten.
 
 ### Erledigt
 
-- Auf main integriert: #383/#384 (eigene PNG-Hintergründe und horizontale
-  Erweiterung), #386 (individuelle Ausgangspositionen). Nachweise unten.
-- Auf #389, Head `08c5b12`: Modell, Zielraumvalidierung, JSON-v1,
-  Story-Sync, Studio-Eingabe und produktiver ScummC-Export implementiert;
-  noch nicht auf main. [Core-Push](https://github.com/nauen/adventure_studio/actions/runs/46258556622) grün.
-- Dokumentationsbereinigung #390 auf main integriert (`0f550d1`); die
-  Roadmap und AGENTS-Regeln bleiben auf dem Feature-Branch erhalten.
-- Repo-Hygiene am 29.11.: 36 Alt-PRs geschlossen (6 durch #374 integriert,
-  3 in #378 konsolidiert, übrige ersetzt/zurückgestellt); 10 Issues
-  abgeschlossen, 6 zurückgestellt. Branches/Nachweise erhalten.
-  [#378](https://github.com/nauen/adventure_studio/pull/378) nicht integriert, Native-Story rot;
-  bei späterem Inventar-/Rätselbedarf vorhandenen Code auf main-Basis prüfen.
+- [#389](https://github.com/nauen/adventure_studio/pull/389) squash-gemergt
+  als [3cf97a2](https://github.com/nauen/adventure_studio/commit/3cf97a28d5823f8da4c71214eee6f3e963ad6348);
+  [#388](https://github.com/nauen/adventure_studio/issues/388) completed geschlossen.
+  [Core](https://github.com/nauen/adventure_studio/actions/runs/46286184508),
+  [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46286190009)
+  (10/10) und [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46299535496) grün.
+- [Native Ankunfts-/Rückwegevidenz](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320955467):
+  Welt-X 397,5/398 statt 400 und 438,5 statt 440; Standard-Eintritt
+  Bildschirm-X 309 statt 312, Y innerhalb der unveränderten Toleranzen;
+  alle sechs Rückkehr-Zustandsprüfungen grün.
+  [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320169450)
+  bestätigt den Raum-Authoring-Workflow. R04 bleibt V (Teil).
+- Repo-Hygiene: nach #389 0 offene PRs, 0 offene Issues verifiziert;
+  #378 bleibt als separates nicht integriertes R06-Paket zurückgestellt.
+  Historische Befunde und Testkorrekturen sind im PR erhalten.
+- Vorherige #383/#384/#386 integriert, #390 konsolidierte Roadmap/AGENTS.
 
 ### Offen
 
-- Korrigierte native Ankunftsmessung auf finalem Head prüfen:
-  beide unterschiedlichen Zielpositionen und unveränderten Default-Eintritt
-  unmittelbar nach Ankunft, vollständige Story einschließlich Rückweg
-  und Zustandserhalt. Keine Grenzlockerung.
-- Browser-Abnahme und sämtliche Pflichtgates auf dem finalen Head prüfen.
-- #389 nur grün/mergeable squash-mergen, #388 nach Abnahme schließen,
-  Main-Core prüfen und R04-Matrixzeile mit tatsächlicher Evidenz aktualisieren.
-- Repo-Hygiene nach Integration erneut anhand vollständiger Listen prüfen.
+- Nach Dokumentationsintegration die nächste konkrete R04-Lücke umsetzen:
+  zusätzliche frei authorierte Raumverbindungen zwischen vorhandenen
+  Räumen hinzufügen, Ziel ändern und entfernen; keine stillschweigende
+  Änderung generierter Rätselpfade oder ihrer Türzustände.
+- Bestehenden Hotspot-/Exit-Compiler und Story-Sync nutzen; Modell,
+  Studio, Persistenz, Validierung, native Hin-/Rückweg- und
+  Änderungs-/Löschevidenz in einem Paket.
+- Erst vollständig grüne Pflicht-CI, dann Squash-Merge und Konsolidierung.
 
 ### Blocker
 
-[Run 46275291981](https://github.com/nauen/adventure_studio/actions/runs/46275291981)
-auf `fa27c3e` vollständig beendet: Core und 9/10 Integrationsjobs grün,
-inklusive Story, Studio und korrigierter R06-Rendezvous-Release-Prüfung.
-R04-Nachweis im [vorherigen Messbericht](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314282409):
-Soll-Welt-X 400 → 398 und 440 → 438,5, Default Bildschirm-X 312 → 309,
-Y innerhalb unveränderter Toleranzen, alle sechs Rückkehrchecks grün.
-[Chrome Raum-Authoring](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314680690)
-und [Sprite-Timeline](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314771204)
-grün. Noch nicht integriert.
-[Geometry-Job](https://github.com/nauen/adventure_studio/actions/runs/46275291981/job/141385087845)
-rot bei native transferred Actor animation. [Fehlerartefakt](https://github.com/nauen/adventure_studio/actions/runs/46275291981/artifacts/15320037508)
-und [grüner Vorgänger](https://github.com/nauen/adventure_studio/actions/runs/46260463457/artifacts/15313686641):
-Projekt-JSON und tentacle.000/.001 der masked-Variante SHA256-identisch.
-90 Action-Frames rot: 7 idle, 51 rechts, 32 links; grün: 8 idle und
-31 abwechselnde Posegruppen. Roter Lauf beobachtet nur einen Wechsel
-in ca. 12s. Ursache der langsameren nativen Animationsfortschaltung
-nicht abschließend geklärt. Test beobachtet nach mindestens 90 Frames
-bei fehlendem Zyklus bis zu 35s ab Capture-Start weiter; gleicher
-Pose-/Wechselnachweis, Zeitstempel und Negativtest. Kein Produktcode
-oder Abnahmekriterium geändert. Neue vollständige Pflicht-CI erforderlich.
+Kein rotes Pflichtgate auf integriertem #389. Vor dem nächsten Feature
+Dokumentations-PR vollständig grün integrieren.
 
 ### Danach
 
-Nach #389-Abnahme die konkrete R04-Autorenfähigkeit **Raumverbindungen im
-Studio anlegen, ändern und löschen** auf main und im regulären
-Referenzadventure prüfen (nicht nur vorhandene Ausgänge positionieren).
-Wenn eine benötigte Lücke besteht, genau diese Modell → Authoring →
-Export → native Hin-/Rückweg-Evidenz abarbeiten. Ist die Funktion bereits
-nutzbar und belegt, keine Doppelimplementierung: nächste tatsächlich
-fehlende Nutzerfunktion gemäß der Roadmap benennen. Erst nach Abschluss
-dieser Raum-/Übergangsbedarfe zu Figuren, Inventar und Rätseln übergehen.
-Kein neues Featurepaket bei offenem Pflichtgate.
+Nach der R04-Raumverbindungsabnahme die nächste tatsächlich fehlende
+Figuren-Autorenfunktion für das reguläre Referenzadventure bestimmen
+(Actor platzieren, Costume und benötigte Bewegung/Interaktion prüfen);
+keine isolierten Komfortproben. Allgemeine Script-Lifetime bei Raumwechsel
+bleibt nur bei konkretem Bedarf Teil der R04-Abnahme.
 
 ## Zuletzt integrierte Teilnachweise
 
