@@ -32,14 +32,22 @@ projektspezifische Entscheidungen hier dokumentieren.
 
 ## Reihenfolge vor jeder Entwicklungsaufgabe
 
-1. `docs/PRODUCT_VISION.md` – unveränderliches Hauptziel.
-2. `docs/PROJECT_STATUS.md` – aktueller Projektstand und nächstes Paket.
-3. `docs/SCUMM_V6_CAPABILITIES.md` – **einziger** Funktionskatalog und Status.
-4. `docs/scumm-v6-reference/README.md` – verbindlicher technischer Referenzvertrag,
-   Grundprimitiven und Szenario-Abnahmen.
-5. `docs/roadmap.md` – Abhängigkeiten, Phasen, Akzeptanzkriterien.
+1. `docs/roadmap.md` – **einzige verbindliche Produktreihenfolge**.
+2. `docs/PROJECT_STATUS.md` – **einziger aktiver Arbeitsstand** (Jetzt, Offen,
+   Blocker, Danach); mit aktuellen GitHub-PRs, Issues und CI abgleichen.
+3. `docs/PRODUCT_VISION.md` – unveränderliches Hauptziel.
+4. `docs/SCUMM_V6_CAPABILITIES.md` – einziger technischer Funktionskatalog;
+   historische Einträge sind keine Arbeitsaufträge oder Live-PR-Status.
+5. `docs/scumm-v6-reference/README.md` – verbindlicher technischer Referenzvertrag.
 6. `docs/architecture-contracts.md` und relevante ADRs – Modell-/Exportgrenzen.
 7. Nur die für eine **noch offene** Frage einschlägigen Source-Audits.
+
+Bei jedem neuen Chat zuerst diese Dateien auf **main** lesen; bei einem
+aktiven PR zusätzlich dessen Head, Diff, aktuelle CI und Kommentare prüfen.
+Keine historischen Jetzt-/Danach-Angaben aus Archiven übernehmen. Bei
+Widersprüchen: Produktreihenfolge aus der Roadmap, Arbeitsstand aus dem
+Projektstatus plus tatsächlichem GitHub-Zustand, technische Evidenz aus der
+Matrix und den aktuellen Nachweisen. Keine neue Paketauswahl aus alten Chats.
 
 Vor Änderungen außerdem `git status`, aktuelle PRs/CI und die betroffenen
 Tests prüfen. Vorhandene Änderungen respektieren; keinen fremden
@@ -98,8 +106,13 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
 
 ## Wahl des Arbeitspakets
 
-- Das oberste unverblockierte, nutzbare Arbeitspaket aus
-  `PROJECT_STATUS.md` priorisieren.
+- Das eine aktive Paket aus `PROJECT_STATUS.md` abschließen; erst dann
+  die nächste konkrete Nutzerfunktion aus der Produktreihenfolge auswählen.
+- Repo-Hygiene zuerst: vollständige offene PR-/Issue-Listen prüfen; grüne,
+  mergeable PRs squash-mergen, redundante/veraltete PRs mit Begründung
+  und tatsächlichem Nachfolger (falls vorhanden) schließen, nur nachweislich
+  erledigte Issues als abgeschlossen schließen. Zurückgestellt ist nicht fertig.
+  Keine parallelen Feature-Pakete; vorhandene Branches und Nachweise erhalten.
 - Technische Schulden nur vorziehen, wenn ein konkreter
   Kompatibilitäts-, Test- oder Entwicklungsblocker vorliegt.
 - Kleine vertikale Pakete: validiertes Modell → ScummC-/SCUMM-Export →
@@ -135,10 +148,13 @@ Screenshots anderer Features nicht als Gameplay-Nachweis umetikettieren.
 4. Bei erfolgreicher Prüfung selbstständig über GitHub in `main`
    mergen, wenn dies innerhalb der erteilten Projektautorisierung
    möglich ist und keine Schutzregel blockiert.
-5. `docs/SCUMM_V6_CAPABILITIES.md`, `docs/PROJECT_STATUS.md` und
-   `docs/roadmap.md` **bei tatsächlichem Fortschritt** aktualisieren.
-6. Ergebnis, Evidenz, offene Risiken, Merge-Commit und nächstes
-   Arbeitspaket knapp melden.
+5. `docs/PROJECT_STATUS.md` bei tatsächlichem Fortschritt aktualisieren;
+   betroffene Matrixzeilen nur bei belegter Statusänderung. Roadmap nur bei
+   Änderung der Produktreihenfolge oder ihres Meilensteinvertrags aktualisieren.
+6. Jeden Entwicklungsbericht mit **Erledigt, Offen, Blocker, Danach**
+   abschließen. Danach benennt die nächste konkrete Nutzerfunktion samt
+   Abnahmebedingung, keine generische „nächste native Lücke“. Merge-Commit,
+   Evidenz und 1–2 Zeilen zu übersprungenen/ungeprüften Arbeiten nennen.
 
 ## Dokumentationshygiene
 
@@ -148,5 +164,8 @@ Screenshots anderer Features nicht als Gameplay-Nachweis umetikettieren.
   oder einem priorisierten Paket.
 - Keine voreiligen `[x]`: Teilnachweise und fehlende Test-Gates
   bleiben sichtbar.
-- Die ersten vier Dateien dieses Vertrags sind nach jedem Chat
+- Der Projektstatus hat genau einen aktuellen Jetzt-/Offen-/Blocker-/Danach-
+  Abschnitt; keine alten Köpfe anhängen. Historische Nachweise in den
+  vorhandenen Archiven oder über unveränderliche Git-Links erhalten.
+- Die ersten vier Dateien der Lesereihenfolge sind nach jedem Chat
   der Einstieg, auch wenn Chatverlauf oder Kontext verloren gingen.
