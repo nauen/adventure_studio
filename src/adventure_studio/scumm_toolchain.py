@@ -166,6 +166,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bootstrap, header, document.actors, document.costumes,
         tuple(room.name for room in document.rooms))
     header = inject_actor_initial_flags(header, document.actors)
+    arrival_rooms = {h.exit_destination for room in document.rooms for h in room.hotspots
+                     if h.arrival_position is not None}
+    if arrival_rooms:
+        if any(name in header or name in bootstrap for name in ("ASArrivalX", "ASArrivalY")):
+            raise ValueError("Native arrival variable conflicts with bootstrap")
+        header += "\nint ASArrivalX;\nint ASArrivalY;\n"
     for name in game_variable_names(document):
         symbol = game_variable_symbol(name)
         if symbol in header or symbol in bootstrap:
@@ -244,7 +250,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    graphical_language_buttons=graphical_language_buttons,
                                    dialogue_voice_cues=tuple(cue for cue in document.dialogue_voice_cues
                                                              if cue.line_id.startswith(f"room.{room.name.lower()}.")),
-                                   dialogue_animation_cues=dialogue_animation_bindings(document, room)),
+                                   dialogue_animation_cues=dialogue_animation_bindings(document, room),
+                                   authored_arrival=room.name in arrival_rooms),
                 encoding="utf-8")
     if localize_story:
         if language_catalog is None:

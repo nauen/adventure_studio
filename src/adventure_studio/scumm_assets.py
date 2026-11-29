@@ -47,6 +47,7 @@ class RoomHotspot:
     third_object_zplane4_pixels: bytes | None = None  # IM03 ZP04 requires ZP01 through ZP03
 
     authored_exit_position: bool = False
+    arrival_position: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -385,6 +386,11 @@ def _validate(room: RoomAsset) -> None:
         if (type(hotspot.authored_exit_position) is not bool
                 or hotspot.authored_exit_position and hotspot.exit_destination is None):
             raise ValueError("Authored exit position requires a room exit")
+        if hotspot.arrival_position is not None and (
+                hotspot.exit_destination is None or type(hotspot.arrival_position) is not tuple
+                or len(hotspot.arrival_position) != 2
+                or any(type(v) is not int or v < 0 for v in hotspot.arrival_position)):
+            raise ValueError("Arrival position requires a room exit and two nonnegative integer coordinates")
         if hotspot.exit_destination is not None:
             if not _IDENTIFIER.fullmatch(hotspot.exit_destination) or hotspot.exit_destination == room.name:
                 raise ValueError("Invalid exit destination room")
@@ -572,9 +578,22 @@ def indexed_bmp(room: RoomAsset) -> bytes:
     return _indexed_bmp(room.geometry.room_width, room.geometry.room_height, room.pixels, room.palette)
 
 
+def validate_exit_destination(hotspot: RoomHotspot, rooms_by_name: dict[str, RoomAsset]) -> None:
+    if hotspot.exit_destination is None:
+        return
+    if hotspot.exit_destination not in rooms_by_name:
+        raise ValueError(f"Unknown exit destination room: {hotspot.exit_destination}")
+    if hotspot.arrival_position is not None:
+        geometry = rooms_by_name[hotspot.exit_destination].geometry
+        x, y = hotspot.arrival_position
+        if x >= geometry.room_width or y >= geometry.room_height:
+            raise ValueError(f"Arrival position outside destination room: {hotspot.id}")
+
+
 def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
-                       dialogue_voice_cues=(), dialogue_animation_cues=()) -> str:
+                       dialogue_voice_cues=(), dialogue_animation_cues=(),
+                       authored_arrival: bool = False) -> str:
     _validate(room)
     _validate_stock_v6_zplanes(room)
     if graphical_language_buttons and catalog is None:
@@ -850,14 +869,22 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             parts.append("            return;\n")
         if hotspot.exit_destination is not None:
             parts.append("        case WalkTo:\n")
+            indent = "                " if hotspot.open_sprite_pixels is not None else "            "
+            transition = []
+            if hotspot.arrival_position is not None:
+                x, y = hotspot.arrival_position
+                # Zero means no pending arrival; x+1 also supports world X=0.
+                transition.extend([f"{indent}ASArrivalX = {x + 1};\n",
+                                   f"{indent}ASArrivalY = {y};\n"])
+            transition.append(f"{indent}startRoom({hotspot.exit_destination});\n")
             if hotspot.open_sprite_pixels is not None:
                 parts.extend(["            if(getObjectState(objA) == 2) {\n",
-                              f"                startRoom({hotspot.exit_destination});\n",
+                              *transition,
                               "            } else {\n",
                               say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.locked", "The door is locked.", 16),
                               "            }\n"])
             else:
-                parts.append(f"            startRoom({hotspot.exit_destination});\n")
+                parts.extend(transition)
             parts.append("            return;\n")
         if hotspot.pickup:
             if (any(rule.item_id == hotspot.id for rule in room.use_rules)
@@ -941,7 +968,14 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     parts.extend([
         "    local script entry() {\n",
         "        setCurrentActor(VAR_EGO);\n",
-        f"        putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n",
+        *(["        if (ASArrivalX != 0) {\n",
+           f"            putActorAt(VAR_EGO, ASArrivalX - 1, ASArrivalY, {room.name});\n",
+           "            ASArrivalX = 0;\n",
+           "            ASArrivalY = 0;\n",
+           "        } else {\n",
+           f"            putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n",
+           "        }\n"] if authored_arrival else
+          [f"        putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n"]),
         "        setActorFollowBoxes();\n" if room.walkboxes else "        setActorIgnoreBoxes();\n",
         "        setActorStanding();\n",
         *[f"        if(getObjectState({rule.target_id}) == 2) setBoxFlags([{rule.unlock_walkbox}],0);\n"
@@ -981,10 +1015,10 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     return "".join(parts)
 
 
-def write_room_sources(room: RoomAsset, directory: Path) -> tuple[Path, Path]:
+def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
-    source = scummc_room_source(room)
+    source = scummc_room_source(room, authored_arrival=authored_arrival)
     directory.mkdir(parents=True, exist_ok=True)
     bmp = directory / f"{room.name}.bmp"
     scc = directory / f"{room.name}.scc"
@@ -1134,6 +1168,7 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path) -> tuple[t
     names = [room.name for room in rooms]
     if len(names) != len(set(names)):
         raise ValueError("Duplicate room name")
+    rooms_by_name = {room.name: room for room in rooms}
     for room in rooms:
         _validate(room)
         _validate_stock_v6_zplanes(room)
@@ -1141,14 +1176,16 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path) -> tuple[t
             if rule.destination_room is not None and rule.destination_room not in names:
                 raise ValueError(f"Unknown destination room: {rule.destination_room}")
         for hotspot in room.hotspots:
-            if hotspot.exit_destination is not None and hotspot.exit_destination not in names:
-                raise ValueError(f"Unknown exit destination room: {hotspot.exit_destination}")
+            validate_exit_destination(hotspot, rooms_by_name)
     if sum(room.goal_text is not None for room in rooms) != 1:
         raise ValueError("A game needs exactly one goal room")
     pickup_ids = [h.id for room in rooms for h in room.hotspots if h.pickup]
     if len(pickup_ids) != len(set(pickup_ids)):
         raise ValueError("Duplicate global inventory identifier")
-    generated = tuple(write_room_sources(room, directory) for room in rooms)
+    arrival_rooms = {h.exit_destination for room in rooms for h in room.hotspots
+                     if h.arrival_position is not None}
+    generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms)
+                      for room in rooms)
     goal_room = next(room for room in rooms if room.goal_text is not None)
     # Synthetic CI fixture only: the goal room fills its background uniformly,
     # so the known screen probe color demonstrates the actual destination.

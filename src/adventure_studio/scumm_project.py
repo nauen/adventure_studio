@@ -17,7 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
-                           TalkRule, UseRule, Walkbox, ZPlane, _validate, write_game_sources)
+                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, write_game_sources)
 from .targets import RoomGeometry
 
 
@@ -537,6 +537,7 @@ def document_dict(document: GameDocument) -> dict:
                              if h.third_object_zplane4_pixels is not None else {}),
                           "exit_destination": h.exit_destination,
                           **({"authored_exit_position": True} if h.authored_exit_position else {}),
+                          **({"arrival_position": list(h.arrival_position)} if h.arrival_position is not None else {}),
                           **({"object_zplane_pixels": _encode_pixels(h.object_zplane_pixels)}
                              if h.object_zplane_pixels is not None else {}),
                           **({"open_object_zplane_pixels": _encode_pixels(h.open_object_zplane_pixels)}
@@ -749,6 +750,7 @@ def _validate_document(document: GameDocument) -> None:
                 or not 1 <= len(actor.display_name) <= 80
                 or any(ord(c) < 32 or ord(c) > 126 or c in '\\"' for c in actor.display_name))):
             raise ValueError(f"Actor {actor.id} has invalid display name")
+    rooms_by_name = {room.name: room for room in document.rooms}
     for room in document.rooms:
         _validate(room)
         if any(asset.id in {hotspot.id for hotspot in room.hotspots}
@@ -762,13 +764,11 @@ def _validate_document(document: GameDocument) -> None:
         for destination in (r.destination_room for r in room.use_rules):
             if destination is not None and destination not in room_names:
                 raise ValueError(f"Unknown destination room: {destination}")
-        for destination in (h.exit_destination for h in room.hotspots):
-            if destination is not None and destination not in room_names:
-                raise ValueError(f"Unknown exit destination room: {destination}")
+        for hotspot in room.hotspots:
+            validate_exit_destination(hotspot, rooms_by_name)
     if sum(r.goal_text is not None for r in document.rooms) != 1:
         raise ValueError("Project needs exactly one goal room")
     actors_by_id = {actor.id: actor for actor in document.actors}
-    rooms_by_name = {room.name: room for room in document.rooms}
     for room in document.rooms:
         for hotspot in room.hotspots:
             for actor_id in hotspot.talk_actor_lines:
@@ -1550,9 +1550,11 @@ def parse_document(source: str) -> GameDocument:
                              "open_object_zplane3_pixels", "object_zplane4_pixels",
                              "open_object_zplane4_pixels", "third_sprite_pixels",
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
-                             "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position"},
+                             "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
+            if "arrival_position" in h and not isinstance(h["arrival_position"], list):
+                raise ValueError("Arrival position must be a coordinate pair")
             if type(h["pickup"]) is not bool:
                 raise ValueError("Pickup must be a Boolean")
             talk_lines = h.get("talk_lines", [])
@@ -1587,6 +1589,7 @@ def parse_document(source: str) -> GameDocument:
                 _decode_pixels(h["third_object_zplane3_pixels"]) if h.get("third_object_zplane3_pixels") is not None else None,
                 _decode_pixels(h["third_object_zplane4_pixels"]) if h.get("third_object_zplane4_pixels") is not None else None,
                 h.get("authored_exit_position", False),
+                tuple(h["arrival_position"]) if "arrival_position" in h else None,
             ))
         rules = []
         for item in room["use_rules"]:
