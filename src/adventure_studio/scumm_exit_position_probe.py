@@ -72,7 +72,7 @@ def run(upstream: Path, destination: Path, *, arrival: bool = False) -> dict:
         measurements = {}
         for frame, expected_x, expected_y, door in (
                 ("chain-arrival", 400, 88, door_center),
-                ("chain-second", 400, 88, door_center),
+                ("chain-second-before-pickup", 400, 88, door_center),
                 ("chain-middle-return", 440, 128, open_door_center),
                 ("chain-middle-state", 440, 128, open_door_center)):
             sx, sy = actor_center(frame)

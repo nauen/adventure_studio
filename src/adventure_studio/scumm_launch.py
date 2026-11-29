@@ -1375,8 +1375,10 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                     if command.returncode:
                         raise RuntimeError(f"Second room PickUp verb failed: {command.stderr}")
                 time.sleep(0.3)
-                capture_frame("chain-second")
-                item_x, item_y = colored_item_center(output_directory, "chain-second", rgb)
+                # Keep the pre-pickup arrival sample separate from the
+                # later inventory-acquired frame (ego walks to the item).
+                capture_frame("chain-second-before-pickup")
+                item_x, item_y = colored_item_center(output_directory, "chain-second-before-pickup", rgb)
                 command = subprocess.run(
                     ["xdotool", "mousemove", str(item_x), str(item_y), "click", "1"],
                     capture_output=True, text=True, timeout=5, check=False,
