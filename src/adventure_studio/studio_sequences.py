@@ -102,6 +102,32 @@ def author_exit_position(raw: str, room_name: str, hotspot_id: str, x: int, y: i
                                                   for r in document.rooms)))
 
 
+def author_exit_connection(raw: str, room_name: str, hotspot_id: str,
+                           destination: str | None) -> str:
+    """Attach or remove a free connection without replacing the underlying object."""
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
+    if hotspot is None:
+        raise ValueError("Bitte ein vorhandenes Raumobjekt wählen")
+    if hotspot.exit_destination is not None and not hotspot.authored_exit_connection:
+        raise ValueError("Generierte Rätsel- und Rückausgänge können hier nicht geändert werden")
+    if destination is None:
+        if not hotspot.authored_exit_connection:
+            raise ValueError("Das Objekt hat keine freie Raumverbindung")
+        updated = replace(hotspot, exit_destination=None, authored_exit_connection=False,
+                          authored_exit_position=False, arrival_position=None)
+    else:
+        if destination == room_name or destination not in {r.name for r in document.rooms}:
+            raise ValueError("Bitte einen anderen vorhandenen Zielraum wählen")
+        if hotspot.arrival_position is not None and destination != hotspot.exit_destination:
+            raise ValueError("Vor Zieländerung die individuellen Ankunftskoordinaten zurücksetzen")
+        updated = replace(hotspot, exit_destination=destination, authored_exit_connection=True)
+    room = replace(room, hotspots=tuple(updated if h.id == hotspot_id else h for h in room.hotspots))
+    return _checked(replace(document, rooms=tuple(room if r.name == room_name else r
+                                                  for r in document.rooms)))
+
+
 def author_room_walkbox(raw: str, room_name: str, index: int, corners_text: str) -> str:
     """Create or replace one convex native walkbox without inventing box routes."""
     document = parse_document(raw)
@@ -2709,7 +2735,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if any(r.authored_background and r.name not in {item.name for item in project.rooms}
            for r in native.rooms):
         raise ValueError("Story removed room with authored background")
-    if any(any(h.authored_exit_position or h.arrival_position is not None for h in r.hotspots)
+    if any(any(h.authored_exit_position or h.arrival_position is not None or h.authored_exit_connection for h in r.hotspots)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
         raise ValueError("Story removed room with authored exit position")
     rooms = []
@@ -2756,6 +2782,11 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if old_hotspot is None:
                 authored_hotspots.append(hotspot)
                 continue
+            if old_hotspot.authored_exit_connection:
+                if hotspot.exit_destination is not None:
+                    raise ValueError(f"Story replaced free exit object: {room.name}/{hotspot.id}")
+                hotspot = replace(hotspot, exit_destination=old_hotspot.exit_destination,
+                                  authored_exit_connection=True)
             if old_hotspot.authored_exit_position or old_hotspot.arrival_position is not None:
                 if hotspot.exit_destination != old_hotspot.exit_destination:
                     raise ValueError(f"Story changed authored exit destination: {room.name}/{hotspot.id}")
@@ -2789,7 +2820,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 hotspot = replace(hotspot, third_sprite_pixels=third)
             authored_hotspots.append(hotspot)
         for removed in native_hotspots.values():
-            if removed.authored_exit_position or removed.arrival_position is not None:
+            if removed.authored_exit_position or removed.arrival_position is not None or removed.authored_exit_connection:
                 raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
             if removed.third_sprite_pixels is not None:
                 raise ValueError(f"Story removed native IM03 target: {room.name}/{removed.id}")

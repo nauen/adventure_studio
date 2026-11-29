@@ -36,6 +36,62 @@ from test_scumm_toolchain import fake_upstream
 
 
 class NativeSequenceEditorTests(unittest.TestCase):
+    def test_free_exit_connections_roundtrip_and_validation(self):
+        from dataclasses import replace
+        import json
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.studio_service import add_decoration
+        from adventure_studio.studio_sequences import author_exit_connection, author_exit_position
+
+        story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
+        for room, object_id in (("Harbor", "Passage"), ("Cellar", "ReturnPassage"),
+                                ("Harbor", "SidePassage")):
+            story = add_decoration(story, room, object_id, object_id, "A passage.").story_json
+        original = compose_story_project(story)
+        self.assertNotIn("authored_exit_connection", original)
+        raw = author_exit_connection(original, "Harbor", "Passage", "Cellar")
+        raw = author_exit_connection(raw, "Cellar", "ReturnPassage", "Harbor")
+        raw = author_exit_connection(raw, "Harbor", "SidePassage", "Archive")
+        restored_story, restored = parse_studio_project(canonical_studio_project(story, raw))
+        self.assertEqual(compose_story_project(restored_story, restored), raw)
+        project = parse_document(raw)
+        for room, before in zip(project.rooms, parse_document(original).rooms):
+            self.assertEqual(room.use_rules, before.use_rules)
+            for h, previous in zip(room.hotspots, before.hotspots):
+                self.assertEqual(replace(h, exit_destination=previous.exit_destination,
+                                         authored_exit_connection=False), previous)
+        self.assertIn("startRoom(Cellar);", scummc_room_source(project.rooms[0]))
+        self.assertIn("startRoom(Harbor);", scummc_room_source(project.rooms[1]))
+        changed = author_exit_connection(raw, "Harbor", "Passage", "Archive")
+        passage = next(h for h in parse_document(changed).rooms[0].hotspots if h.id == "Passage")
+        self.assertEqual(passage.exit_destination, "Archive")
+        self.assertEqual(compose_story_project(story, changed), changed)
+        for room, object_id, destination in (("Harbor", "Door", "Archive"),
+                ("Harbor", "Key", "Cellar"), ("Cellar", "Back2", None),
+                ("Harbor", "Missing", "Cellar"), ("Harbor", "Passage", "Harbor"),
+                ("Harbor", "Passage", "Missing")):
+            with self.assertRaises(ValueError):
+                author_exit_connection(raw, room, object_id, destination)
+        with_arrival = author_exit_position(raw, "Harbor", "Passage", 80, 100,
+                                            arrival_position=(400, 88))
+        with self.assertRaisesRegex(ValueError, "Ankunftskoordinaten"):
+            author_exit_connection(with_arrival, "Harbor", "Passage", "Archive")
+        removed = author_exit_connection(with_arrival, "Harbor", "Passage", None)
+        passage = next(h for h in parse_document(removed).rooms[0].hotspots if h.id == "Passage")
+        self.assertFalse(passage.authored_exit_connection or passage.authored_exit_position)
+        self.assertIsNone(passage.exit_destination)
+        self.assertIsNone(passage.arrival_position)
+        self.assertEqual(compose_story_project(story, removed),
+                         author_exit_connection(raw, "Harbor", "Passage", None))
+        malformed = json.loads(original)
+        next(h for h in malformed["rooms"][0]["hotspots"] if h["id"] == "Passage")["authored_exit_connection"] = True
+        with self.assertRaises(ValueError):
+            parse_document(json.dumps(malformed))
+        from adventure_studio.story_changes import DeleteEntity, edit_story
+        missing, _ = edit_story(parse_story_document(story), (DeleteEntity("item", "Passage"),))
+        with self.assertRaisesRegex(ValueError, "Story removed authored exit"):
+            compose_story_project(canonical_story_json(missing), raw)
+
     def test_exit_arrival_roundtrip_and_destination_bounds(self):
         from adventure_studio.scumm_assets import scummc_room_source
         from adventure_studio.scumm_project import export_document

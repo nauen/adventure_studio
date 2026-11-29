@@ -48,6 +48,7 @@ class RoomHotspot:
 
     authored_exit_position: bool = False
     arrival_position: tuple[int, int] | None = None
+    authored_exit_connection: bool = False
 
 
 @dataclass(frozen=True)
@@ -391,6 +392,12 @@ def _validate(room: RoomAsset) -> None:
                 or len(hotspot.arrival_position) != 2
                 or any(type(v) is not int or v < 0 for v in hotspot.arrival_position)):
             raise ValueError("Arrival position requires a room exit and two nonnegative integer coordinates")
+        if (type(hotspot.authored_exit_connection) is not bool
+                or hotspot.authored_exit_connection and (
+                    hotspot.exit_destination is None or hotspot.pickup
+                    or hotspot.sprite_pixels is None or hotspot.open_sprite_pixels is not None
+                    or hotspot.talk_lines or any(rule.target_id == hotspot.id for rule in room.use_rules))):
+            raise ValueError("Free exit connection requires an ordinary visible object without puzzle or dialogue actions")
         if hotspot.exit_destination is not None:
             if not _IDENTIFIER.fullmatch(hotspot.exit_destination) or hotspot.exit_destination == room.name:
                 raise ValueError("Invalid exit destination room")
@@ -449,6 +456,8 @@ def _validate(room: RoomAsset) -> None:
                     queue.append(target)
         if len(reachable) != len(stages) + 1:
             raise ValueError("Unreachable dialogue stage")
+    if any(h.authored_exit_connection and h.id in used_speakers | used_choices for h in room.hotspots):
+        raise ValueError("Free exit connection cannot use a dialogue object")
     if any(h.id in used_speakers and h.talk_lines for h in room.hotspots):
         raise ValueError("A character cannot have both linear and branching dialogue")
     # Check cycles after hotspot validation so malformed sprite indices receive

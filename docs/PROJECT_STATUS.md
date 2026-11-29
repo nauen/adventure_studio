@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – nächstes Einzelpaket vorbereiten
+## Jetzt – R04 freie Raumverbindungen (#392)
 
 R04: **Raumverbindungen im Studio anlegen, ändern und löschen.**
 Die integrierten Ankunftskoordinaten aus #389 sind abgeschlossen.
@@ -38,10 +38,10 @@ Rätseltüren im regulären Studio-Projekt dauerhaft bearbeiten.
 
 ### Offen
 
-- Nach Dokumentationsintegration die nächste konkrete R04-Lücke umsetzen:
-  zusätzliche frei authorierte Raumverbindungen zwischen vorhandenen
-  Räumen hinzufügen, Ziel ändern und entfernen; keine stillschweigende
-  Änderung generierter Rätselpfade oder ihrer Türzustände.
+- [#392](https://github.com/nauen/adventure_studio/issues/392): Dekorationsobjekte
+  als freie Ausgänge verbinden, Ziel ändern und Verbindung entfernen.
+  Modellmarker, JSON-v1, Studio, Sync und bestehender SCUMM-Export umgesetzt;
+  Core-, Chrome- und native Hin-/Rückweg-/Änderungs-/Löschabnahme ausstehend.
 - Bestehenden Hotspot-/Exit-Compiler und Story-Sync nutzen; Modell,
   Studio, Persistenz, Validierung, native Hin-/Rückweg- und
   Änderungs-/Löschevidenz in einem Paket.
@@ -49,8 +49,9 @@ Rätseltüren im regulären Studio-Projekt dauerhaft bearbeiten.
 
 ### Blocker
 
-Kein rotes Pflichtgate auf integriertem #389. Vor dem nächsten Feature
-Dokumentations-PR vollständig grün integrieren.
+[#391](https://github.com/nauen/adventure_studio/pull/391) integriert;
+[Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46302733490) grün.
+Neue vollständige Pflicht-CI für #392 erforderlich.
 
 ### Danach
 

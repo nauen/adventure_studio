@@ -8,7 +8,9 @@ import tempfile
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_project import parse_studio_project, canonical_studio_project
+from adventure_studio.studio_service import add_decoration
+from adventure_studio.studio_sequences import compose_story_project
 
 
 def run(width, evidence):
@@ -85,8 +87,61 @@ def run(width, evidence):
             browser.close()
 
 
+def run_connections(evidence):
+    evidence.mkdir(parents=True, exist_ok=True)
+    story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
+    story = add_decoration(story, "Harbor", "Passage", "Passage", "A passage.").story_json
+    fixture = evidence / "input.studio.json"
+    fixture.write_text(canonical_studio_project(story, compose_story_project(story)), encoding="utf-8")
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        try:
+            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
+            page.locator("#studio-project-file input[type=file]").set_input_files(str(fixture))
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            report = page.locator("#native-project-report textarea, #native-project-report input")
+            expect(report).to_have_value(re.compile(r"Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=30000)
+            page.locator("#native-hotspot input").click()
+            page.get_by_role("option", name="Passage", exact=True).click()
+            target = page.locator("#native-connection-target input")
+            link = page.locator("#studio-project-download a[download]").first
+            previous_href = None
+            for name, destination in (("created", "Cellar"), ("retargeted", "Archive"), ("removed", None)):
+                if destination:
+                    target.click()
+                    page.get_by_role("option", name=destination, exact=True).click()
+                    page.locator("#native-connection-save").click()
+                    expect(report).to_have_value(f"Raumverbindung Passage → {destination} gespeichert", timeout=30000)
+                else:
+                    page.locator("#native-connection-remove").click()
+                    expect(report).to_have_value("Raumverbindung Passage entfernt", timeout=30000)
+                page.locator("#studio-project-save").click()
+                expect(link).to_be_visible(timeout=30000)
+                if previous_href is not None:
+                    expect(link).not_to_have_attribute("href", previous_href, timeout=30000)
+                previous_href = link.get_attribute("href")
+                with page.expect_download() as downloading:
+                    link.click()
+                saved = evidence / f"{name}.studio.json"
+                downloading.value.save_as(str(saved))
+                restored_story, raw = parse_studio_project(saved.read_text(encoding="utf-8"))
+                passage = next(h for h in parse_document(raw).rooms[0].hotspots if h.id == "Passage")
+                assert passage.exit_destination == destination
+                assert passage.authored_exit_connection == (destination is not None)
+                assert compose_story_project(restored_story, raw) == raw
+            page.screenshot(path=str(evidence / "connections.png"), full_page=True)
+            (evidence / "result.json").write_text(json.dumps({"real_chrome_free_connections": True}), encoding="utf-8")
+        except Exception:
+            page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+            raise
+        finally:
+            browser.close()
+
+
 if __name__ == "__main__":
     evidence = Path(os.environ.get("ADVENTURE_STUDIO_BACKGROUND_EVIDENCE",
                                   "/tmp/studio-background-evidence"))
     run(640, evidence)
     run(960, evidence / "extended")
+    run_connections(evidence / "connections")
