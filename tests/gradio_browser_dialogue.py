@@ -1164,10 +1164,21 @@ def main() -> None:
             page.locator("#native-dialogue-sprite-repeat-block").click()
             expect(free_order).to_have_value("2,2,1,2,2,2,2", timeout=20000)
             expect(redo_button).to_be_disabled(timeout=20000)
-            playback_gallery.locator("img").first.click()
-            page.keyboard.press("Escape")
+            # A changed timeline arrives before its asynchronous gallery and
+            # position choices. Select only from the new seven-frame preview.
+            await_batch_gallery_colors(page, [(55, 205, 115), (55, 205, 115),
+                                              (170, 55, 210), (55, 205, 115),
+                                              (55, 205, 115), (55, 205, 115),
+                                              (55, 205, 115)],
+                                       "native-dialogue-sprite-playback-frames")
             expect(page.locator("#native-dialogue-sprite-copy-destination input")).to_have_value(
                 "7 · nach Bild 7 (Zelle 2)", timeout=20000)
+            playback_gallery.locator("img").first.click()
+            page.keyboard.press("Escape")
+            expect(page.locator("#native-dialogue-sprite-position input")).to_have_value(
+                "1 · nach Bild 1 (Zelle 2)", timeout=20000)
+            expect(page.locator("#native-dialogue-sprite-block-end input")).to_have_value(
+                "1 · nach Bild 1 (Zelle 2)", timeout=20000)
             page.locator("#native-dialogue-sprite-copy-block").click()
             expect(free_order).to_have_value("2,2,1,2,2,2,2,2", timeout=20000)
             expect(page.locator("#native-dialogue-sprite-history-status")).to_contain_text(

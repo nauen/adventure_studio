@@ -245,6 +245,19 @@ def walk_actor_center(image):
     return None
 
 
+def _action_pose(row):
+    if row["left"] >= 100 and row["right"] < 50:
+        return "left"
+    if row["right"] >= 100 and row["left"] < 50:
+        return "right"
+    return None
+
+
+def _action_cycle_observed(poses):
+    return (poses.count("left") >= 2 and poses.count("right") >= 2
+            and sum(a != b for a, b in zip(poses, poses[1:])) >= 2)
+
+
 def play_transfer(output, capture, process, dynamic=False, restore_profile=False, walk=False, animation=False, facing=False, camera=False, position=False):
     def click(x, y):
         subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "1"],
@@ -466,10 +479,17 @@ def play_transfer(output, capture, process, dynamic=False, restore_profile=False
         if escape_elapsed >= 10:
             raise RuntimeError("Facing Escape overlapped ordinary delay completion")
     if animation:
-        def pose_samples(phase, count):
-            rows = []
-            for i in range(count):
-                label = f"transfer-{phase}-{i:02d}"
+        def pose_samples(phase, count, *, observe_cycle=False):
+            rows, poses = [], []
+            started = time.monotonic()
+            deadline = started + 35
+            # Native animation can advance slowly under runner load. Keep the
+            # minimum sample count and require the same real pose changes.
+            while len(rows) < count or (observe_cycle and time.monotonic() < deadline
+                                         and not _action_cycle_observed(poses)):
+                if process.poll() is not None:
+                    raise RuntimeError("ScummVM exited during native animation sampling")
+                label = f"transfer-{phase}-{len(rows):02d}"
                 capture(label)
                 with Image.open(output / f"scummvm-{label}.png") as img:
                     rgb = img.convert("RGB")
@@ -477,13 +497,17 @@ def play_transfer(output, capture, process, dynamic=False, restore_profile=False
                     left, right = (sum(max(rgb.getpixel((x, y))) <= 24
                         for y in range(312, 343) for x in range(lo, hi))
                         for lo, hi in ((center-16, center), (center, center+16)))
-                rows.append({"frame": label, "left": left, "right": right})
+                row = {"frame": label, "left": left, "right": right,
+                       "seconds": round(time.monotonic() - started, 3)}
+                rows.append(row)
+                if pose := _action_pose(row):
+                    poses.append(pose)
                 time.sleep(.06)
             return rows
         idle_frames = pose_samples("idle-control", 12)
         click(234, 563)
         click(*colored_item_center(output, idle_frames[-1]["frame"], ACTION_RGB, fuzz_percent=4))
-        action_frames = pose_samples("action", 90)
+        action_frames = pose_samples("action", 90, observe_cycle=True)
     def bounded_escape(label, previous_x=220, target_x=220, start_marker=None, masked_target=False):
         started = time.monotonic()
         if start_marker is not None:
@@ -640,18 +664,11 @@ def verify_transfer(report, variant, dynamic=False, restore_profile=False, walk=
             raise RuntimeError("Native transferred Actor did not walk left")
     if animation:
         dynamic = True
-        def side(row):
-            if row["left"] >= 100 and row["right"] < 50:
-                return "left"
-            if row["right"] >= 100 and row["left"] < 50:
-                return "right"
-            return None
         idle = report["idle_frames"]
-        if len(idle) != 12 or sum(r["left"] >= 100 and r["right"] >= 100 for r in idle) < 10 or any(side(r) for r in idle):
+        if len(idle) != 12 or sum(r["left"] >= 100 and r["right"] >= 100 for r in idle) < 10 or any(_action_pose(r) for r in idle):
             raise RuntimeError(f"Native idle control is not distinct from action: {idle}")
-        observed = [value for row in report["action_frames"] if (value := side(row))]
-        if observed.count("left") < 2 or observed.count("right") < 2 or sum(
-                a != b for a, b in zip(observed, observed[1:])) < 2:
+        observed = [value for row in report["action_frames"] if (value := _action_pose(row))]
+        if not _action_cycle_observed(observed):
             raise RuntimeError(f"Native transferred Actor animation poses missing: {observed}")
     if facing:
         dynamic = True

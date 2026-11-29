@@ -37,6 +37,8 @@ def run(width, evidence):
             expect(page.locator("#native-exit-x input")).to_have_value("450", timeout=30000)
             page.locator("#native-exit-x input").fill("480")
             page.locator("#native-exit-y input").fill("80")
+            page.locator("#native-arrival-x input").fill("180")
+            page.locator("#native-arrival-y input").fill("112")
             page.locator("#native-exit-save").click()
             expect(report).to_have_value(re.compile(r"Raumausgang Door für Harbor gespeichert"), timeout=30000)
             page.locator("#studio-project-save").click()
@@ -52,6 +54,7 @@ def run(width, evidence):
             assert set(room.pixels) == {room.palette.index(color)}
             door = next(h for h in room.hotspots if h.id == "Door")
             assert (door.x, door.y, door.authored_exit_position) == (480, 80, True)
+            assert door.arrival_position == (180, 112)
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
             page.locator("#studio-project-file input[type=file]").set_input_files(str(saved))
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()

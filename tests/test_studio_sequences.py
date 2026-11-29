@@ -36,6 +36,42 @@ from test_scumm_toolchain import fake_upstream
 
 
 class NativeSequenceEditorTests(unittest.TestCase):
+    def test_exit_arrival_roundtrip_and_destination_bounds(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_project import export_document
+        from adventure_studio.studio_sequences import author_exit_position
+
+        story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
+        raw = compose_story_project(story)
+        raw = author_exit_position(raw, "Harbor", "Door", 480, 80, arrival_position=(400, 88))
+        raw = author_exit_position(raw, "Archive", "Back3", 152, 80, arrival_position=(440, 128))
+        raw = author_exit_position(raw, "Harbor", "Door", 472, 80)
+        restored_story, restored = parse_studio_project(canonical_studio_project(story, raw))
+        self.assertEqual(compose_story_project(restored_story, restored), raw)
+        project = parse_document(raw)
+        harbor, cellar, archive = project.rooms
+        self.assertEqual(next(h for h in harbor.hotspots if h.id == "Door").arrival_position, (400, 88))
+        self.assertEqual(next(h for h in archive.hotspots if h.id == "Back3").arrival_position, (440, 128))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            export_document(project, root)
+            source = (root / "Harbor.scc").read_text()
+            self.assertIn("if(getObjectState(objA) == 2) {\n                ASArrivalX = 401;\n                ASArrivalY = 88;\n                startRoom(Cellar);", source)
+            self.assertIn("ASArrivalX = 441;\n            ASArrivalY = 128;\n            startRoom(Cellar);", (root / "Archive.scc").read_text())
+            target = (root / "Cellar.scc").read_text()
+            self.assertIn("putActorAt(VAR_EGO, ASArrivalX - 1, ASArrivalY, Cellar);", target)
+            self.assertIn("ASArrivalX = 0;", target)
+            self.assertIn("putActorAt(VAR_EGO, 60, 100, Cellar);", target)
+            self.assertNotIn("ASArrival", scummc_room_source(cellar))
+        for invalid in ((640, 88), (400, 200), (-1, 88), (True, 88), (400,), (400, 88.5)):
+            with self.assertRaises(ValueError):
+                author_exit_position(raw, "Harbor", "Door", 472, 80, arrival_position=invalid)
+        cleared = author_exit_position(raw, "Harbor", "Door", 472, 80, arrival_position=None)
+        self.assertIsNone(next(h for h in parse_document(cleared).rooms[0].hotspots if h.id == "Door").arrival_position)
+        self.assertNotIn("ASArrivalX", scummc_room_source(parse_document(cleared).rooms[0]))
+        zero = author_exit_position(cleared, "Harbor", "Door", 472, 80, arrival_position=(0, 0))
+        self.assertIn("ASArrivalX = 1;", scummc_room_source(parse_document(zero).rooms[0]))
+
     def test_authored_exit_position_roundtrip(self):
         from dataclasses import replace
         import json

@@ -24,6 +24,23 @@ from dataclasses import replace
 
 
 class ActorBootstrapTests(unittest.TestCase):
+    def test_transferred_animation_requires_repeated_native_pose_changes(self):
+        from adventure_studio.scumm_actor_zclip_transfer_probe import (
+            _action_pose, _action_cycle_observed,
+        )
+
+        left = {"left": 496, "right": 0}
+        right = {"left": 0, "right": 496}
+        idle = {"left": 496, "right": 496}
+        self.assertIsNone(_action_pose(idle))
+        self.assertIsNone(_action_pose({"left": 99, "right": 0}))
+        self.assertIsNone(_action_pose({"left": 496, "right": 50}))
+        # Failed native capture saw one change despite many observations.
+        observed = [_action_pose(row) for row in [right] * 51 + [left] * 32]
+        self.assertFalse(_action_cycle_observed(observed))
+        self.assertFalse(_action_cycle_observed(["right", "left", "right"]))
+        self.assertTrue(_action_cycle_observed(observed + ["right"] * 2))
+
     def test_transferred_walk_measurement_excludes_ego(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_actor_zclip_transfer_probe import walk_actor_center

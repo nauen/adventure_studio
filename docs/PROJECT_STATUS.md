@@ -21,6 +21,8 @@ in Cellar auf dem Hin- und Rückweg Harbor → Cellar → Archive → Cellar →
 - Auf #389, Head `08c5b12`: Modell, Zielraumvalidierung, JSON-v1,
   Story-Sync, Studio-Eingabe und produktiver ScummC-Export implementiert;
   noch nicht auf main. [Core-Push](https://github.com/nauen/adventure_studio/actions/runs/46258556622) grün.
+- Dokumentationsbereinigung #390 auf main integriert (`0f550d1`); die
+  Roadmap und AGENTS-Regeln bleiben auf dem Feature-Branch erhalten.
 - Repo-Hygiene am 29.11.: 36 Alt-PRs geschlossen (6 durch #374 integriert,
   3 in #378 konsolidiert, übrige ersetzt/zurückgestellt); 10 Issues
   abgeschlossen, 6 zurückgestellt. Branches/Nachweise erhalten.
@@ -29,10 +31,10 @@ in Cellar auf dem Hin- und Rückweg Harbor → Cellar → Archive → Cellar →
 
 ### Offen
 
-- Native Ankunftsmessung korrigieren bzw. Produktfehler an der Ursache beheben;
+- Korrigierte native Ankunftsmessung auf finalem Head prüfen:
   beide unterschiedlichen Zielpositionen und unveränderten Default-Eintritt
-  unmittelbar nach Ankunft prüfen, vollständige Story einschließlich Rückweg
-  und Zustandserhalt weiterhin verlangen. Keine Grenzlockerung.
+  unmittelbar nach Ankunft, vollständige Story einschließlich Rückweg
+  und Zustandserhalt. Keine Grenzlockerung.
 - Browser-Abnahme und sämtliche Pflichtgates auf dem finalen Head prüfen.
 - #389 nur grün/mergeable squash-mergen, #388 nach Abnahme schließen,
   Main-Core prüfen und R04-Matrixzeile mit tatsächlicher Evidenz aktualisieren.
@@ -40,13 +42,26 @@ in Cellar auf dem Hin- und Rückweg Harbor → Cellar → Archive → Cellar →
 
 ### Blocker
 
-[Native/Studio Run 46258606570](https://github.com/nauen/adventure_studio/actions/runs/46258606570),
-[Story-Job](https://github.com/nauen/adventure_studio/actions/runs/46258606570/job/141332906459)
-auf `08c5b12` rot: `chain-arrival` misst Welt-X 398 bei Soll 400,
-`chain-second` misst 353,5 statt 400; Gameplay-Kette laut Log erfolgreich.
-Prüfen, ob die zweite Aufnahme bereits nach einem Lauf-/Interaktionsklick
-liegt. Root Cause noch nicht bestätigt; kein vollständiger Ankunftsnachweis,
-kein Merge. Übrige Pflichtgates anhand Live-CI prüfen.
+[Run 46275291981](https://github.com/nauen/adventure_studio/actions/runs/46275291981)
+auf `fa27c3e` vollständig beendet: Core und 9/10 Integrationsjobs grün,
+inklusive Story, Studio und korrigierter R06-Rendezvous-Release-Prüfung.
+R04-Nachweis im [vorherigen Messbericht](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314282409):
+Soll-Welt-X 400 → 398 und 440 → 438,5, Default Bildschirm-X 312 → 309,
+Y innerhalb unveränderter Toleranzen, alle sechs Rückkehrchecks grün.
+[Chrome Raum-Authoring](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314680690)
+und [Sprite-Timeline](https://github.com/nauen/adventure_studio/actions/runs/46270649866/artifacts/15314771204)
+grün. Noch nicht integriert.
+[Geometry-Job](https://github.com/nauen/adventure_studio/actions/runs/46275291981/job/141385087845)
+rot bei native transferred Actor animation. [Fehlerartefakt](https://github.com/nauen/adventure_studio/actions/runs/46275291981/artifacts/15320037508)
+und [grüner Vorgänger](https://github.com/nauen/adventure_studio/actions/runs/46260463457/artifacts/15313686641):
+Projekt-JSON und tentacle.000/.001 der masked-Variante SHA256-identisch.
+90 Action-Frames rot: 7 idle, 51 rechts, 32 links; grün: 8 idle und
+31 abwechselnde Posegruppen. Roter Lauf beobachtet nur einen Wechsel
+in ca. 12s. Ursache der langsameren nativen Animationsfortschaltung
+nicht abschließend geklärt. Test beobachtet nach mindestens 90 Frames
+bei fehlendem Zyklus bis zu 35s ab Capture-Start weiter; gleicher
+Pose-/Wechselnachweis, Zeitstempel und Negativtest. Kein Produktcode
+oder Abnahmekriterium geändert. Neue vollständige Pflicht-CI erforderlich.
 
 ### Danach
 

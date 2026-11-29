@@ -561,16 +561,22 @@ def make_app():
             selected = next((h for r in parse_document(raw).rooms if r.name == room
                              for h in r.hotspots if h.id == hotspot and h.exit_destination), None)
             if selected is not None:
-                return selected.x, selected.y
-        return None, None
+                return selected.x, selected.y, *(selected.arrival_position or (None, None))
+        return None, None, None, None
 
-    def native_exit_author(raw, room, hotspot, x, y):
+    def native_exit_author(raw, room, hotspot, x, y, arrival_x, arrival_y):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
             if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (x, y)):
                 raise ValueError("Ausgangskoordinaten müssen ganze Zahlen sein")
-            updated = author_exit_position(raw, room, hotspot, int(x), int(y))
+            arrival = None
+            if arrival_x is not None or arrival_y is not None:
+                if any(type(v) not in (int, float) or not isfinite(v) or v != int(v)
+                       for v in (arrival_x, arrival_y)):
+                    raise ValueError("Ankunft erfordert zwei ganzzahlige Zielraumkoordinaten oder zwei leere Felder")
+                arrival = (int(arrival_x), int(arrival_y))
+            updated = author_exit_position(raw, room, hotspot, int(x), int(y), arrival_position=arrival)
             return updated, f"Raumausgang {hotspot} für {room} gespeichert"
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
@@ -962,6 +968,10 @@ def make_app():
                 native_exit_x = gr.Number(label="Ausgang X", precision=0, elem_id="native-exit-x")
                 native_exit_y = gr.Number(label="Ausgang Y", precision=0, elem_id="native-exit-y")
                 native_exit_save = gr.Button("Raumausgang platzieren", elem_id="native-exit-save")
+            gr.Markdown("Optional: Ego-Ankunft in Weltpixeln des Zielraums. Beide Felder leer lassen für die normale Raumstartposition.")
+            with gr.Row():
+                native_arrival_x = gr.Number(label="Ankunft X", precision=0, elem_id="native-arrival-x")
+                native_arrival_y = gr.Number(label="Ankunft Y", precision=0, elem_id="native-arrival-y")
             gr.Markdown("**Native Raumverdeckung (ZPxx):** Eine PNG-Maske in exakter Raumgröße importieren. Weiß verdeckt Actors, Schwarz lässt sie sichtbar; transparente Pixel sind frei. Ebene 1 zuerst anlegen, bestehende Ebenen können ersetzt werden. Die Änderung wird erst durch den Projekt-JSON-Export dauerhaft gesichert.")
             gr.Markdown("**R01 Raumhintergrund:** Statisches, deckendes PNG in exakter Raumgröße (maximal 8 Bit pro Kanal). Optional nach rechts erweitern: gleiche Höhe, Breite in 8-Pixel-Schritten bis 3280 Pixel. Bestehende Objekte und Walkboxes bleiben an ihrem Ort; neue Spalten vorhandener Z-Masken sind transparent. Vorhandene Paletteneinträge bleiben erhalten; zusammen höchstens 256 Farben. Im gemeinsamen Studio-Projekt speichern.")
             with gr.Row():
@@ -1993,11 +2003,12 @@ def make_app():
                                [native_state, native_room, native_sound_id, native_sound_file],
                                [native_state, *native_outputs, native_report])
         native_exit_save.click(native_exit_author,
-                               [native_state, native_room, native_hotspot, native_exit_x, native_exit_y],
+                               [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
+                                native_arrival_x, native_arrival_y],
                                [native_state, native_report])
         for trigger in (native_state, native_room, native_hotspot):
             trigger.change(native_exit_fields, [native_state, native_room, native_hotspot],
-                           [native_exit_x, native_exit_y])
+                           [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y])
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],
                                     [native_state, *native_outputs, native_report])
