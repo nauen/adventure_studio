@@ -595,7 +595,20 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
                    and not item.condition_second_target.startswith("var:"))
-    declarations = [f"    object {target};\n" for target in sorted(targets)
+    # ScummC resolves qualified object resources at global scope. Declare
+    # their owning rooms first; the state itself remains native and global.
+    external = {target for target in targets if "::" in target}
+    external_rooms = {target.split("::", 1)[0] for target in external}
+    if external:
+        marker = f"room {room_name} {{"
+        if source.count(marker) != 1:
+            raise ValueError(f"Missing native interaction room: {room_name}")
+        global_declarations = "".join(f"room {name};\n" for name in sorted(external_rooms)
+                                      if f"room {name};\n" not in source)
+        global_declarations += "".join(f"object {target};\n" for target in sorted(external)
+                                       if f"object {target};\n" not in source)
+        source = source.replace(marker, global_declarations + marker, 1)
+    declarations = [f"    object {target};\n" for target in sorted(targets - external)
                     if f"    object {target};\n" not in source]
     first = min((source.find(f"    object {sequence.hotspot_id} {{\n")
                  for sequence in active), default=-1)

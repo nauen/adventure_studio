@@ -80,6 +80,16 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Akzeptanztest und derselbe ScummVM-Replay erweitert; noch nicht ausgeführt.
   Betreten des Laternenraums ist ausdrücklich noch kein Spielende.
 
+- LH04/O08/P01 [#414](https://github.com/nauen/adventure_studio/issues/414):
+  bestehende native Objektzustandsbedingungen (auch zweite Bedingung)
+  können andere Räume als `Room::Object` referenzieren. Studio-Auswahl,
+  JSON-v1, Story-Sync, ScummC-Forward-Deklarationen und bestehende
+  getObjectState-Guards nutzen denselben nativen Zustand. Im Laternenraum
+  authorierter Push-Schalter blendet die dunkle Lampenabdeckung nur bei
+  Zustand 2 des Sicherungskastens aus. Native Abnahme vor/nach Strom
+  und nach Raumwechsel vorbereitet, nicht ausgeführt. Kein Duplikat
+  des Stromzustands, noch kein Erfolgsdialog oder Spielende.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
@@ -88,9 +98,9 @@ für LH01–LH03 bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-LH04: vorhandenen nativen Zustands-/Bedingungspfad für den Lichtschalter
-über Raumgrenzen nutzen bzw. konkrete Lücke schließen; danach NPC-Erfolg
-und Spielende. LH03/R04-Evidenz beim täglichen Lauf nachtragen.
+LH04: NPC-Erfolgsdialog und tatsächliches Spielende über vorhandene
+Zustandsbedingungen authorieren; erst danach LH05. LH03/R04/Lichtschalter-
+Evidenz beim täglichen Lauf nachtragen.
 LH01/LH02-Evidenz beim täglichen Lauf nachtragen. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.

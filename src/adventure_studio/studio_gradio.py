@@ -2441,10 +2441,15 @@ def make_app():
                 return (gr.update(choices=[("Immer ausführen", None)], value=None), 0, "==",
                         gr.update(choices=[("Keine", None)], value=None), 0, "==", "and")
             room = identity.split("|", 1)[0] if identity else None
-            _, objects, _ = project_choices(raw, room)
+            rooms, objects, _ = project_choices(raw, room)
+            room = room if room in rooms else rooms[0]
             target, state = sequence_condition_fields(raw, identity)
+            document = parse_document(raw)
             choices = [*[(item, item) for item in objects],
-                       *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(parse_document(raw))]]
+                       *[(f"{other.name}: {h.id}", f"{other.name}::{h.id}")
+                         for other in document.rooms if other.name != room
+                         for h in other.hotspots],
+                       *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(document)]]
             second, value, operator, join = sequence_second_condition_fields(raw, identity)
             return (gr.update(choices=[("Immer ausführen", None), *choices], value=target),
                     state, sequence_condition_operator(raw, identity),
