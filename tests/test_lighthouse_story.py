@@ -405,8 +405,12 @@ class LighthouseStoryTests(unittest.TestCase):
             saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
             story_raw, native = parse_studio_project(saved)
             identity = "Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0"
-            native = append_selected_sequence_step(
-                native, identity, "Spiel beenden", None, None, None, None)
+            from adventure_studio.scumm_project import EndGameStep
+            from adventure_studio.studio_sequences import set_sequence_skippable, sequence_step_fields
+            sequence = next(s for s in parse_document(native).interaction_sequences
+                            if s.hotspot_id == "HarborMaster")
+            self.assertIsInstance(sequence.steps[-1], EndGameStep)
+            self.assertEqual(sequence_step_fields(native, identity, len(sequence.steps) - 1)[0], "Spiel beenden")
             with self.assertRaises(ValueError):
                 append_selected_sequence_step(native, identity, "Warten", None, None, None, 1)
             saved = canonical_studio_project(story_raw, native)
@@ -419,6 +423,9 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertEqual((goal["condition"], goal["room_id"], goal["hotspot_id"], goal["verb"]),
                              ("end_game", "Harbor", "HarborMaster", "TalkTo"))
             self.assertTrue(goal["fixture_combinations"])
+            self.assertEqual(goal["endings"][0]["condition_hotspot_id"], "LanternRoom::LampCover")
+            self.assertEqual(goal["endings"][0]["condition_state"], 0)
+            self.assertNotIn("fixture_probe_rgb", goal)
             for room in document.rooms:
                 source = inject_interaction_sequences(
                     scummc_room_source(room), room.name, document.interaction_sequences,
@@ -434,6 +441,12 @@ class LighthouseStoryTests(unittest.TestCase):
                 ending = npc.index("shutdown();")
                 fallback = npc.index("Hier ist der Werkstattschluessel.")
                 self.assertTrue(guard < speech < wait < ending < fallback)
+                skippable = parse_document(set_sequence_skippable(composed, identity, True))
+                skipped = inject_interaction_sequences(
+                    scummc_room_source(room), room.name, skippable.interaction_sequences,
+                    skippable.actors, skippable.costumes, room)
+                self.assertEqual(skipped.count("shutdown();"), 1)
+                self.assertLess(skipped.index("} override {"), skipped.index("shutdown();"))
 
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))

@@ -69,7 +69,7 @@ eine neue VM-Semantik ableiten.
 | --- | --- | --- |
 | `D01`–`D04` | `script_v6.cpp`, `verbs.cpp`, bestehende [Source-Audits](../scumm-v6-source-audit.md) | Gesprächsgraph, Antwortverzweigung, Sprecherwechsel und Textressourcen getrennt beweisen; Demo-Talk-Hotspot ≠ vollständiges Dialogsystem. |
 | `U01`–`U03` | Audio-/Music-Audits und ScummVM-Soundpfade im [Quellenindex](../SCUMM_V6_CAPABILITIES.md) | MIDI/Sound/iMUSE/VOC sind unterschiedliche native Ressourcen-/Timing-Gates; nicht aus MIDI-Probe auf vollständiges iMUSE schließen. |
-| `P01`–`P03` | `saveload.cpp`, `script.cpp`, `object.cpp` | Native Variablen/Inventar/Actors speichern und beim Laden konsistent wiederherstellen; Endbedingung nicht mit Demo-`goal_text` gleichsetzen. |
+| `P01`–`P03` | `saveload.cpp`, `script.cpp`, `object.cpp` | Native Variablen/Inventar/Actors speichern und beim Laden konsistent wiederherstellen; Endbedingung nicht mit Demo-`goal_text` gleichsetzen. Nativer Abschluss: ScummC [`shutdown` 0xAEA0](https://github.com/AlbanBedel/scummc/blob/master/scc_func.h), ScummVM [`o6_systemOps` / `SO_QUIT`](https://github.com/scummvm/scummvm/blob/master/engines/scumm/script_v6.cpp). LH04 exportiert den expliziten terminalen Schritt nach der Sequenz; Laufzeitnachweis offen. |
 
 ## Quellcode-Fixpunkte (aus den vorhandenen Audits)
 

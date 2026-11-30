@@ -13,7 +13,7 @@ import unicodedata
 from .scumm_project import (AnimateActorStep, DelayStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
-                            CombineInventoryStep, ChangeRoomStep, MusicCueStep, MusicAsset,
+                            CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate,
@@ -3064,6 +3064,8 @@ def _describe(step: AnimateActorStep | DelayStep | ObjectStateStep | SetGameVari
         return f"Inventar: zu {step.result_id} kombinieren"
     if isinstance(step, ChangeRoomStep):
         return f"Raumwechsel: {step.room}"
+    if isinstance(step, EndGameStep):
+        return "Spiel beenden"
     if isinstance(step, MusicCueStep):
         return "Musik starten" if step.operation == "start" else "Musik stoppen"
     if isinstance(step, SoundEffectStep):
@@ -3135,6 +3137,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = CombineInventoryStep(target_id)
     elif kind == "Raum wechseln":
         step = ChangeRoomStep(target_id)
+    elif kind == "Spiel beenden":
+        step = EndGameStep()
     elif kind == "Musik starten":
         step = MusicCueStep("start")
     elif kind == "Musik stoppen":
@@ -3302,6 +3306,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Inventar kombinieren", None, None, step.result_id, 1, 320, 100, "S")
     if isinstance(step, ChangeRoomStep):
         return ("Raum wechseln", None, None, step.room, 1, 320, 100, "S")
+    if isinstance(step, EndGameStep):
+        return ("Spiel beenden", None, None, None, 1, 320, 100, "S")
     if isinstance(step, MusicCueStep):
         return ("Musik starten" if step.operation == "start" else "Musik stoppen",
                 None, None, None, 1, 320, 100, "S")

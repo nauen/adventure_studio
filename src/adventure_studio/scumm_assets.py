@@ -1206,7 +1206,8 @@ def _native_box_file(room: RoomAsset) -> bytes:
     return boxd + _chunk(b"BOXM", bytes(matrix)) + _chunk(b"SCAL", scal)
 
 
-def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path) -> tuple[tuple[Path, Path], ...]:
+def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
+                       *, endings: tuple[dict, ...] = ()) -> tuple[tuple[Path, Path], ...]:
     """Validate all destinations before writing any linked-room source files."""
     if not rooms:
         raise ValueError("A game must contain at least one room")
@@ -1272,10 +1273,13 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path) -> tuple[t
                 assert hotspot.sprite_pixels is not None
                 color_index = hotspot.sprite_pixels[0]
                 gates.append({"item_id": item_id, "rgb": list(room.palette[color_index])})
+    goal = ({"condition": "end_game", "endings": endings,
+             **({key: endings[0][key] for key in ("room_id", "hotspot_id", "verb")}
+                if len(endings) == 1 else {})} if endings else
+            {"condition": "enter_room", "room_id": goal_room.name,
+             "description": goal_room.goal_text, "fixture_probe_rgb": probe_rgb})
     (directory / "game-goal.json").write_text(
-        json.dumps({"condition": "enter_room", "room_id": goal_room.name,
-                    "description": goal_room.goal_text,
-                    "fixture_probe_rgb": probe_rgb,
+        json.dumps({**goal,
                     "fixture_room_geometry": fixture_rooms,
                     "fixture_inventory_gates": gates,
                     "fixture_combinations": fixture_combinations,

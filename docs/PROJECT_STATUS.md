@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – LH04: Das Geheimnis des Leuchtturms
+## Jetzt – LH05: Das Geheimnis des Leuchtturms
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -88,7 +88,7 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   authorierter Push-Schalter blendet die dunkle Lampenabdeckung nur bei
   Zustand 2 des Sicherungskastens aus. Native Abnahme vor/nach Strom
   und nach Raumwechsel vorbereitet, nicht ausgeführt. Kein Duplikat
-  des Stromzustands, noch kein Erfolgsdialog oder Spielende.
+  des Stromzustands; der folgende D01-/P03-Schritt ergänzt den Abschluss.
 
 - LH04/D01 [#414](https://github.com/nauen/adventure_studio/issues/414):
   bewachte Alternativen im vorhandenen linearen TalkTo-Verbscript;
@@ -97,22 +97,31 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Sprachzeile erlaubt fehlende VOC (native Actor-/Ego-Sprechzeile).
   Hafenmeisterin bestätigt das Licht nur bei ausgeblendeter Lampenabdeckung.
   Akzeptanztest und derselbe Replay um Rückkehr/abweichende Sprechzeile
-  ergänzt, Ausführung ausstehend. Noch kein tatsächliches Spielende.
+  ergänzt, Ausführung ausstehend.
+
+- LH04/P03 [#414](https://github.com/nauen/adventure_studio/issues/414):
+  expliziter terminaler Interaktionsschritt `end_game` (Studio: Spiel beenden),
+  ScummC `shutdown()` (v6 0xAEA0) nach vollständigem Dialog bzw. nach
+  Cutscene-Override. Manifest unterscheidet echtes Ende von altem
+  Demo-Raumeintritt und listet Abschlussvarianten samt Guard.
+  Leuchtturm beendet sich erst nach bewachtem NPC-Erfolgsdialog;
+  Replay verlangt sichtbare Zeile und reguläres Prozessende ohne Host-Quit.
+  Implementierung LH04 integriert, RED/GREEN und native Evidenz offen.
 
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH03 bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH04 bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-LH04: tatsächliches Spielende nach NPC-Erfolg über vorhandene
-Zustandsbedingungen authorieren; erst danach LH05. LH03/R04/Lichtschalter/
-Erfolgsdialog-Evidenz beim täglichen Lauf nachtragen.
-LH01/LH02-Evidenz beim täglichen Lauf nachtragen. Bereits funktionierende Fähigkeiten übernehmen; keine
-neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
-Sonderimplementierungen.
+LH05: vorhandenen nativen Save/Load-Pfad auf das reguläre Leuchtturmprojekt
+übertragen; nach Sicherungsreparatur speichern, Licht einschalten, laden,
+Inventar/Strom/Tür/Lichtzustand wiederherstellen und zum selben Ende spielen.
+LH01–LH04-Evidenz beim täglichen Lauf nachtragen. Danach erst PF01.
+Bereits funktionierende Fähigkeiten übernehmen; keine neuen isolierten
+Forschungsproben. PF/ST-Anforderungen begrenzen Sonderimplementierungen.
 
 ## Zuletzt integrierte Teilnachweise
 

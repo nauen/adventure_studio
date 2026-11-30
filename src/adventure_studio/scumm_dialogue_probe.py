@@ -326,6 +326,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 time.sleep(3)
                 # Continue the same reference game with its authored local recipe.
                 manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
+                if manifest.get("condition") != "end_game" or (
+                        manifest.get("room_id"), manifest.get("hotspot_id"), manifest.get("verb")) != (
+                        "Harbor", "HarborMaster", "TalkTo"):
+                    raise RuntimeError("Lighthouse must declare an actual NPC-triggered ending")
                 recipe, = [r for r in manifest["fixture_combinations"]
                            if r["room_id"] == "Workshop" and r["result"]["item_id"] == "RepairedFuse"]
                 ingredient_rgbs = [tuple(i["rgb"]) for i in recipe["ingredients"]]
@@ -547,6 +551,16 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["different_npc_caption_after_light"] = True
                 report["npc_caption_ink_before"] = len(original_caption)
                 report["npc_caption_ink_after"] = len(caption_shape("harbor-success-caption", baseline))
+                # No host quit/terminate/key action: the authored native
+                # shutdown must end the process after the visible success line.
+                try:
+                    exit_code = process.wait(timeout=30)
+                except subprocess.TimeoutExpired as error:
+                    raise RuntimeError("Game did not complete after success dialogue") from error
+                report["native_ending_exit_code"] = exit_code
+                if exit_code != 0:
+                    raise RuntimeError(f"Native game completion exited with {exit_code}")
+                report["native_game_ended"] = True
                 report["free_passages_and_return"] = True
                 report["room_route"] = ["Harbor", "Workshop", "MachineRoom", "LanternRoom", "MachineRoom",
                                         "Workshop", "Harbor", "Workshop", "Harbor", "Workshop",
