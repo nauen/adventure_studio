@@ -67,8 +67,16 @@ nicht bloß zusätzliche NPCs.
 
 [#394](https://github.com/nauen/adventure_studio/pull/394) integriert;
 [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46320203010) grün.
-Ego-Costume-Paket: Modell, Studio, bestehender COST-Export und native
-Spielerprobe umgesetzt; Pflicht-CI ausstehend.
+[#396](https://github.com/nauen/adventure_studio/pull/396):
+Persistenzfix 55741ec, [Core](https://github.com/nauen/adventure_studio/actions/runs/46332885577)
+und Studio/Chrome grün. [Native Story](https://github.com/nauen/adventure_studio/actions/runs/46332892618)
+scheiterte mit 0 sichtbaren Costume-Pixeln: ScummC-Animationsnummern
+4/8/12/16/20 stimmen nicht mit den nativen Ego-Defaultrollen 1/2/3/4/5
+überein. Bootstrap bindet nun die nativen Init-/Walk-/Stand-/Talk-Rollen
+vor COST-Zuweisung an die tatsächlich exportierten Nummern; implizite
+Standardnummern und explizite NPC-Aktionen bleiben erhalten.
+Erneute vollständige Pflicht-CI und sichtbare Ego-Bewegung/Raumwechsel
+ausstehend.
 
 ### Danach
 

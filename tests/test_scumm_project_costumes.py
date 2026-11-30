@@ -61,9 +61,27 @@ class ProjectCostumeTests(unittest.TestCase):
             export_document(doc, Path(tmp))
             self.assertIn("anim walk @ 8", (Path(tmp) / "PlayerArt.scost").read_text())
             self.assertIn("anim init @ 4", (Path(tmp) / "PlayerArt.scost").read_text())
-            source = '    cost egoCost = "devil.cost";\n'
-            self.assertEqual(inject_actor_bindings(source, "", (), doc.costumes, ("Harbor",), doc.ego_costume),
-                             ('    cost egoCost = "PlayerArt.cost";\n', ""))
+            source = ('    cost egoCost = "devil.cost";\n'
+                      '        setCurrentActor(hero);\n        initActor();\n'
+                      '        setActorCostume(egoCost);\n')
+            bound, header = inject_actor_bindings(source, "", (), doc.costumes, ("Harbor",), doc.ego_costume)
+            self.assertIn('cost egoCost = "PlayerArt.cost";', bound)
+            self.assertIn("setActorInitFrame(4);\n        setActorWalkFrame(8);\n"
+                          "        setActorStandFrame(12);\n        setActorTalkFrame(16, 20);\n"
+                          "        setActorCostume(egoCost);", bound)
+            self.assertEqual(header, "")
+            implicit = replace(doc.costumes[0], animations=tuple(
+                replace(item, index=None) if item.name in ("init", "walk", "stand") else item
+                for item in doc.costumes[0].animations))
+            implicit_doc = parse_document(canonical_json(replace(doc, costumes=(implicit,))))
+            bound, _ = inject_actor_bindings(source, "", (), implicit_doc.costumes,
+                                             ("Harbor",), implicit_doc.ego_costume)
+            self.assertIn("setActorInitFrame(1);\n        setActorWalkFrame(2);\n"
+                          "        setActorStandFrame(3);\n        setActorTalkFrame(16, 20);\n"
+                          "        setActorCostume(egoCost);", bound)
+            with self.assertRaisesRegex(ValueError, "player costume setup"):
+                inject_actor_bindings(source.replace("initActor();", ""), "", (), doc.costumes,
+                                      ("Harbor",), doc.ego_costume)
             self.assertEqual(inject_actor_bindings(source, "", (), doc.costumes, ("Harbor",)), (source, ""))
             incomplete = replace(doc.costumes[0], animations=tuple(
                 item for item in doc.costumes[0].animations if item.name != "walk"))

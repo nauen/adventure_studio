@@ -291,11 +291,24 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
     """
     cost_marker = '    cost egoCost = "devil.cost";\n'
     if ego_costume is not None:
-        if source.count(cost_marker) != 1:
-            raise ValueError("Unexpected upstream player costume declaration")
+        hero_marker = "        setCurrentActor(hero);\n        initActor();\n        setActorCostume(egoCost);\n"
+        if source.count(cost_marker) != 1 or source.count(hero_marker) != 1:
+            raise ValueError("Unexpected upstream player costume setup")
         replacement = f'    cost egoCost = "{ego_costume}.cost";\n'
         source = source.replace(cost_marker, replacement, 1)
         cost_marker = replacement
+        # Explicit ScummC @ indices are animation numbers, not directional
+        # offsets. Bind the hero's native frame roles before loading the COST
+        # so the same resource can still serve NPCs with explicit actions.
+        costume = next(item for item in costumes if item.name == ego_costume)
+        frames = {item.name: item.index for item in costume.animations}
+        roles = (("Init", frames["init"] if frames["init"] is not None else 1),
+                 ("Walk", frames["walk"] if frames["walk"] is not None else 2),
+                 ("Stand", frames["stand"] if frames["stand"] is not None else 3))
+        bindings = "".join(f"        setActor{role}Frame({index});\n" for role, index in roles)
+        bindings += f'        setActorTalkFrame({frames["talk_start"]}, {frames["talk_stop"]});\n'
+        source = source.replace(hero_marker, hero_marker.replace(
+            "        setActorCostume(egoCost);\n", bindings + "        setActorCostume(egoCost);\n"), 1)
     if not actors:
         return source, header
     if any(actor.id == "hero" for actor in actors):

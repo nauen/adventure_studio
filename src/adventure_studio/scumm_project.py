@@ -712,8 +712,9 @@ def _validate_document(document: GameDocument) -> None:
         if not isinstance(document.ego_costume, str) or document.ego_costume not in costume_names:
             raise ValueError("Unknown player costume")
         costume = costumes_by_name[document.ego_costume]
-        # ScummC's native init/walk/stand/talkStart/talkStop slots are 1..5,
-        # each with four directions. Authored snake-case talk names use explicit indices.
+        # Implicit ScummC init/walk/stand use slots 1..3. Explicit authoring
+        # indices are animation numbers; the player bootstrap binds its frame
+        # roles to these numbers instead of changing shared COST resources.
         for name, index in (("init", 4), ("walk", 8), ("stand", 12),
                             ("talk_start", 16), ("talk_stop", 20)):
             animation = next((item for item in costume.animations if item.name == name), None)
