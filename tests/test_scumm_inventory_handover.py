@@ -73,6 +73,12 @@ class InventoryHandoverTests(unittest.TestCase):
         updated = author_use_consumption(self.raw, "Cellar", "Door2", True)
         with self.assertRaisesRegex(ValueError, "removed native Use consumption target"):
             compose_story_project((EXAMPLES / "mini_story.json").read_text(encoding="utf-8"), updated)
+        two_items = (EXAMPLES / "mini_story_two_items.json").read_text(encoding="utf-8")
+        old = author_use_consumption(compose_story_project(two_items), "Harbor", "Door", True)
+        changed = json.loads(two_items)
+        changed["story"]["puzzles"][0]["requires"].reverse()
+        with self.assertRaisesRegex(ValueError, "changed native Use consumption source"):
+            compose_story_project(json.dumps(changed), old)
         room = parse_document(updated).rooms[1]
         with self.assertRaisesRegex(ValueError, "reversible walkbox gate cannot consume"):
             scummc_room_source(replace(room, use_rules=(replace(

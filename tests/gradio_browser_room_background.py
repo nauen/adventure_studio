@@ -193,6 +193,70 @@ def run_player(evidence):
             browser.close()
 
 
+def run_handover(evidence):
+    evidence.mkdir(parents=True, exist_ok=True)
+    story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
+    original = compose_story_project(story)
+    fixture = evidence / "input.studio.json"
+    fixture.write_text(canonical_studio_project(story, original))
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        try:
+            def load(path):
+                page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
+                page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+                page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+                expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                    re.compile(r"Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=30000)
+
+            def select_target():
+                room = page.locator("#native-room input")
+                if room.input_value() != "Cellar":
+                    room.click()
+                    page.get_by_role("option", name="Cellar", exact=True).click()
+                page.locator("#native-hotspot input").click()
+                page.get_by_role("option", name="Door2", exact=True).click()
+
+            def save(name):
+                page.locator("#studio-project-save").click()
+                link = page.locator("#studio-project-download a[download]").first
+                expect(link).to_be_visible(timeout=30000)
+                with page.expect_download() as downloading:
+                    link.click()
+                path = evidence / name
+                downloading.value.save_as(str(path))
+                return path
+
+            current = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
+            load(fixture)
+            expect(current).to_have_value("Keine", timeout=30000)
+            select_target()
+            page.locator("#native-use-consume").click()
+            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            saved = save("consuming.studio.json")
+            restored_story, raw = parse_studio_project(saved.read_text())
+            assert parse_document(raw).rooms[1].use_rules[0].consume_item
+            assert compose_story_project(restored_story, raw) == raw
+            load(saved)
+            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            page.locator("#native-sync").click()
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile(r"Story-Räume übernommen"), timeout=30000)
+            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            page.screenshot(path=str(evidence / "consuming.png"), full_page=True)
+            select_target()
+            page.locator("#native-use-keep").click()
+            expect(current).to_have_value("Keine", timeout=30000)
+            assert parse_studio_project(save("reset.studio.json").read_text())[1] == original
+            (evidence / "result.json").write_text(json.dumps({"real_chrome_inventory_handover": True}))
+        except Exception:
+            page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+            raise
+        finally:
+            browser.close()
+
+
 if __name__ == "__main__":
     evidence = Path(os.environ.get("ADVENTURE_STUDIO_BACKGROUND_EVIDENCE",
                                   "/tmp/studio-background-evidence"))
@@ -200,3 +264,4 @@ if __name__ == "__main__":
     run(960, evidence / "extended")
     run_connections(evidence / "connections")
     run_player(evidence / "player")
+    run_handover(evidence / "handover")

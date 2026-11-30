@@ -1014,7 +1014,8 @@ def make_app():
             with gr.Row():
                 native_use_consume = gr.Button("Use-Gegenstand verbrauchen", elem_id="native-use-consume")
                 native_use_keep = gr.Button("Use-Gegenstand behalten", elem_id="native-use-keep")
-            native_use_consumptions = gr.Textbox(label="Aktive Inventarübergaben", interactive=False)
+            native_use_consumptions = gr.Textbox(label="Aktive Inventarübergaben", interactive=False,
+                                                  elem_id="native-use-consumptions")
             gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
             with gr.Row():
                 native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
@@ -2119,9 +2120,9 @@ def make_app():
             [native_state, native_room, native_hotspot],
             [native_state, *native_outputs, native_report])
         native_state.change(
-            lambda raw: "\n".join(f"{room.name}: {rule.item_id} → {rule.target_id}"
-                                   for room in parse_document(raw).rooms for rule in room.use_rules
-                                   if rule.consume_item) or "Keine" if raw else "Keine",
+            lambda raw: ("\n".join(f"{room.name}: {rule.item_id} → {rule.target_id}"
+                                    for room in parse_document(raw).rooms for rule in room.use_rules
+                                    if rule.consume_item) or "Keine") if raw else "Keine",
             [native_state], [native_use_consumptions])
         native_scal_add.click(native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,
