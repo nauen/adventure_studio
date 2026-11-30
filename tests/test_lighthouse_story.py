@@ -5,7 +5,7 @@ from pathlib import Path
 
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.story import validate_story, verify_story
+from adventure_studio.story import compile_story, validate_story, verify_story
 from adventure_studio.story_document import canonical_story_json, parse_story_document
 from adventure_studio.studio_service import change_item_giver
 from adventure_studio.studio_sequences import compose_story_project
@@ -20,7 +20,7 @@ class LighthouseStoryTests(unittest.TestCase):
         ordinary = canonical_story_json(replace(
             story, items=(replace(story.items[0], given_by=None),)))
         authored = change_item_giver(ordinary, "WorkshopKey", "HarborMaster").story_json
-        self.assertIn("talk:HarborMaster:WorkshopKey", verify_story(parse_story_document(authored)))
+        self.assertIn("talk:HarborMaster", verify_story(parse_story_document(authored)))
         native = compose_story_project(authored)
         saved = canonical_studio_project(authored, native)
         restored_story, restored = parse_studio_project(saved)
@@ -40,6 +40,19 @@ class LighthouseStoryTests(unittest.TestCase):
         reset = change_item_giver(authored, "WorkshopKey", None).story_json
         self.assertNotIn("given_by", reset)
         self.assertIn("take:WorkshopKey", verify_story(parse_story_document(reset)))
+
+    def test_conversation_grants_all_items_in_one_action(self):
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        second = replace(story.items[0], id="Permit", name="Permit")
+        story = replace(story, items=(*story.items, second),
+                        puzzles=(replace(story.puzzles[0], requires=("WorkshopKey", "Permit")),))
+        actions = compile_story(story).actions
+        talk = next(action for action in actions if action.id == "talk:HarborMaster")
+        self.assertEqual(len(talk.effects), 4)
+        self.assertFalse(any(action.id.startswith("take:") for action in actions))
+        room = parse_document(compose_story_project(canonical_story_json(story))).rooms[0]
+        self.assertEqual(next(h for h in room.hotspots if h.id == "HarborMaster").talk_rewards,
+                         ("WorkshopKey", "Permit"))
 
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))

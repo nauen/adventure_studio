@@ -133,8 +133,8 @@ def item_giver_fields(raw: str, item_id: str) -> dict:
         return {"choices": [], "value": None, "interactive": False}
     speakers = {n.speaker_id for d in story.dialogues for n in story.dialogue_nodes
                 if n.id == d.entry_node_id and d.scene_id == item.scene_id}
-    choices = [(c.name, c.id) for c in story.characters if c.id in speakers]
-    return {"choices": choices, "value": item.given_by, "interactive": True}
+    choices = [("Im Raum aufnehmen", "")] + [(c.name, c.id) for c in story.characters if c.id in speakers]
+    return {"choices": choices, "value": item.given_by or "", "interactive": True}
 
 
 def puzzle_fields(raw: str, puzzle_id: str) -> tuple[str, str]:

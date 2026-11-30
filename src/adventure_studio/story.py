@@ -299,12 +299,18 @@ def compile_story(story: Story) -> Project:
     state.update({f"recipe.{r.id}": False for r in story.recipes})
     actions = []
     for item in story.items:
-        if item.role == "pickup":
-            actions.append(Action(
-                f"talk:{item.given_by}:{item.id}" if item.given_by else f"take:{item.id}",
-                f"Erhalte {item.name} von {item.given_by}" if item.given_by else f"Nimm {item.name}",
+        if item.role == "pickup" and item.given_by is None:
+            actions.append(Action(f"take:{item.id}", f"Nimm {item.name}",
                                   (Condition(f"scene.{item.scene_id}"), Condition(f"picked.{item.id}", False)),
                                   (Effect(f"item.{item.id}", True), Effect(f"picked.{item.id}", True))))
+    for character in story.characters:
+        gifts = tuple(item for item in story.items if item.given_by == character.id)
+        if gifts:
+            actions.append(Action(f"talk:{character.id}", f"Sprich mit {character.name}",
+                                  (Condition(f"scene.{character.scene_id}"),
+                                   *(Condition(f"picked.{item.id}", False) for item in gifts)),
+                                  tuple(effect for item in gifts for effect in
+                                        (Effect(f"item.{item.id}", True), Effect(f"picked.{item.id}", True)))))
     for recipe in story.recipes:
         actions.append(Action(f"combine:{recipe.id}", recipe.title,
                               (Condition(f"item.{recipe.ingredients[0]}"),
