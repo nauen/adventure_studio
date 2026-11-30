@@ -6,32 +6,35 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – O05/O06: native Inventarübergabe (#399)
+## Jetzt – Konsolidierung O05/O06; Roadmap-Punkt 5
 
-Keine parallelen Feature-Pakete. NPC-Talk ist integriert; die nächste
-konkrete Produktlücke liegt in Inventarübergaben (O05/O06).
+Keine parallelen Feature-Pakete. Die native Inventarübergabe ist integriert;
+Main-Core und Dokumentationskonsolidierung abschließen, bevor ein neues Paket beginnt.
 
 ### Erledigt
 
-- [#398](https://github.com/nauen/adventure_studio/pull/398) squash-gemergt als [cc52d7c](https://github.com/nauen/adventure_studio/commit/cc52d7c696ee9f36a0400a99c2d5168cb7cce43c); #397 completed geschlossen. Live 0 offene PRs/Issues nach Merge.
-- Eigenes NPC-COST als natives Talk-Ziel: optionales validiertes `ActorAsset.talk_hotspot`, Studio-Auswahl und -Reset, Projekt-JSON-v1 und Story-Sync; native ScummC-`actorObject`-Zuordnung, alter Platzhalter unsichtbar und unanklickbar. Modelltests für 0/1/2/N und ungültige/doppelte Zuordnungen.
-- Finaler Head `747e67c`: [Core](https://github.com/nauen/adventure_studio/actions/runs/46441905458) und [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46441918628) (alle zehn Jobs) grün. [NPC-Talk-Report und Screenshots](https://github.com/nauen/adventure_studio/actions/runs/46441918628/artifacts/15390287016): 1624 NPC-Pixel am Klick (621,336), alter Platzhalter 0, alter Klick 0 Antwortpixel, sichtbarer NPC-Klick 1056, nach Antwort 0. [Dialog-Gesture](https://github.com/nauen/adventure_studio/actions/runs/46441918628/artifacts/15389872245) und [zwei Posen](https://github.com/nauen/adventure_studio/actions/runs/46441918628/artifacts/15390336722) nach Korrektur des Sprechtext-Messbereichs grün; Chrome-Vorlagen-CRUD ebenfalls grün. Keine vollständige A10-Abdeckung, kein separat durchgeklickter Browser-Bindungsworkflow oder nativer Mehr-NPC-Bindungsnachweis behauptet.
-- [#396](https://github.com/nauen/adventure_studio/pull/396) eigene Ego-Costume integriert (46204b7), #395 geschlossen; [native Evidenz](https://github.com/nauen/adventure_studio/actions/runs/46380150081/artifacts/15359065644). #393 freie Raumverbindungen und #389 Eintrittspositionen integriert. #378 bleibt als historisches Gesamtpaket zurückgestellt, nicht reaktivieren.
-- Details der Fehlerursachen, früheren Nachweise und Grenzen im [unveränderlichen Status vor #398-Merge](https://github.com/nauen/adventure_studio/blob/747e67cecd8b15705ec20d9ddd32ba9c2d7bb14d/docs/PROJECT_STATUS.md).
+- [#400](https://github.com/nauen/adventure_studio/pull/400) squash-gemergt als [2967483](https://github.com/nauen/adventure_studio/commit/2967483355b0f8ea58be1e8a794391cd4da9693a); [#399](https://github.com/nauen/adventure_studio/issues/399) automatisch completed geschlossen. Live 0 offene PRs/Issues nach Merge.
+- Optionales validiertes `UseRule.consume_item` (default false), Studio-Aktivierung/Reset, Projekt-JSON-v1 und Story-Sync mit Ablehnung veralteter Bindungen. Nativer Owner-Guard und vorhandenes `setObjectOwner(..., 0)`; reversible Walkbox-Gates dürfen ihren Use-Gegenstand nicht verbrauchen. Keine Zusatzruntime.
+- Finaler Head `42d5fc12`: [Core](https://github.com/nauen/adventure_studio/actions/runs/46484040642) 554 Tests grün, inklusive 0/1/2/N und ungültiger Bindungen; [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46484096084) alle acht relevanten Jobs erfolgreich, Language/Font planmäßig übersprungen.
+- [Chrome-Authoring](https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15409843024): Use-Verbrauch auswählen, speichern, neu laden, Story-Sync und Reset. [Stock-ScummVM-Report](https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15408318409): Key/Badge-Pixel nach falschem Use 240/240, nach erfolgreichem Use 240/0, nach Raumrückkehr und erneutem falschen Use 240/0; Ziel erreicht, beide Türen offen und alle sieben Rückkehrprüfungen erfolgreich (Harbor→Cellar→Archive→Cellar→Harbor).
+- O05/O06 bleiben Teilfähigkeiten: kein separates Give-Verb, kein Transfer in Actor-Inventare, kein Savegame-Reload-Nachweis. Browser- und Native-Probe authorieren getrennte Projekte über denselben produktiven Helfer; kein Export exakt derselben Browser-Datei behauptet.
+- Vorherige A01/A02/A10-, R04- und weitere Nachweise bleiben im [Status vor #400](https://github.com/nauen/adventure_studio/blob/0e881aa9ee1f40aa260aa7e2f418813c96332378/docs/PROJECT_STATUS.md) erhalten. #378 bleibt historisch zurückgestellt, nicht reaktivieren.
 
 ### Offen
 
-- [#399](https://github.com/nauen/adventure_studio/issues/399): optionales `UseRule.consume_item`, standardmäßig false. Studio-Auswahl eines bestehenden Use-Ziels, Aktivierung/Reset, JSON-v1, Studio-Reload und Story-Sync; veraltete Bindungen werden abgelehnt. Nativer Owner-Guard und `setObjectOwner(..., 0)` wie bei Kombinationen, keine Zusatzruntime. Reversible Walkbox-Gates dürfen ihren Use-Gegenstand nicht verbrauchen. Keine neue Give-Verb-/Actor-Inventaroberfläche; Verbrauch an bestehender Use-Regel.
-- Abnahme des Folgepakets: regulär authoriert, gespeichert, neu geladen, exportiert; im stock ScummVM Gegenstand aufnehmen, übergeben, gezielt verschwinden lassen, anderer Gegenstand bleibt, erneute/ungültige Übergabe ohne unbeabsichtigte Änderung; Rückkehr in Raum mit erhaltenem Zustand. 0/1/2/N im Modell prüfen, keine künstliche Fixture-Grenze als Modellgrenze. Nicht Teil dieses Pakets: frei konfigurierbare Actor-Inventaroberflächen oder allgemeines Rätsel-/Zustandsgraph-System.
+- Main-Core nach #400 sowie Core nach dieser Dokumentationskonsolidierung live prüfen. Keine vollständige O05/O06- oder Roadmap-Punkt-5-Abdeckung behaupten.
 
 ### Blocker
 
-[Main-Core nach #398](https://github.com/nauen/adventure_studio/actions/runs/46466302618) und [Konsolidierung](https://github.com/nauen/adventure_studio/actions/runs/46469893212) grün. Neue Pflicht-CI und ScummVM-Gameplay für #399 ausstehend; erst danach Matrix aktualisieren und mergen.
+[Main-Core nach #400](https://github.com/nauen/adventure_studio/actions/runs/46504713221) gestartet; vor neuem Feature-Paket aktuellen Main-Head und dessen CI prüfen.
 
 ### Danach
 
-#399 vollständig abnehmen, bei grünen Pflichtgates integrieren und
-konsolidieren; anschließend verbleibende konkrete Inventar-Produktblocker prüfen.
+Roadmap-Punkt 5: reguläres Authoring vorhandener Inventar-Kombinationsrezepte
+(O07) gegen den nativen Export und bestehende Gameplay-Nachweise abgleichen.
+Nur einen tatsächlich fehlenden, für das Referenzadventure nötigen
+Autoren-/Spielerpfad als Folgepaket öffnen; keine zusätzliche Kombinationsprobe
+ohne konkreten Produktblocker.
 
 ## Zuletzt integrierte Teilnachweise
 
