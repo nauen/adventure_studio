@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from .story import Story
 from .story_to_scumm import compile_story_to_scumm
+from .studio_preview import preview_room_width
 from .targets import DEFAULT_TARGET
 
 
@@ -54,9 +55,9 @@ def assess_export(story: Story) -> ExportCompatibility:
               "Current exporter only handles one chapter")
 
     route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
-    if not 1 <= len(route_puzzles) <= 2 or len(story.scenes) != len(route_puzzles) + 1:
+    if not 1 <= len(route_puzzles) < 64 or len(story.scenes) != len(route_puzzles) + 1:
         block("LINEAR_ROUTE_FIXTURE_LIMIT", "story", story.starting_scene_id,
-              "Current door adapter needs one or two sequential puzzles and one extra scene")
+              "Current adapter needs a linear route of two to 64 rooms")
 
     if not story.recipes:
         referenced = {item for p in story.puzzles for item in p.requires}
@@ -72,16 +73,13 @@ def assess_export(story: Story) -> ExportCompatibility:
             block("AUTOMATIC_DECORATION_LAYOUT_LIMIT", "scene", scene.id,
                   f"Current automatic layout supports four decorations; found {len(decorations)}")
 
-    # The demo adapter renders the final destination at 320px, other rooms
-    # at 640px; this is a fixture decision, not an SCUMM-native limit.
-    final = next((p for p in story.puzzles if p.id == story.final_puzzle_id), None)
-    goal_id = final.opens_scene_id if final else None
+    # The fixture layout is shared with the authoring preview and compiler.
     placements = {p.item_id: p for p in story.placements}
     for item in story.items:
         placement = placements.get(item.id)
         if placement is None:
             continue
-        width = 320 if item.scene_id == goal_id else 640
+        width = preview_room_width(story, item.scene_id)
         if placement.x + 16 > width or placement.y + 16 > 200:
             block("FIXTURE_ROOM_GEOMETRY", "item", item.id,
                   f"16px hotspot at ({placement.x}, {placement.y}) exceeds {width}x200 export room")
@@ -93,7 +91,7 @@ def assess_export(story: Story) -> ExportCompatibility:
                   f"Current automatic dialogue layout supports three choices; found {len(choices)}")
 
     for scene in story.scenes:
-        width = 320 if scene.id == goal_id else 640
+        width = preview_room_width(story, scene.id)
         actors = [c for c in story.characters if c.scene_id == scene.id]
         if actors and 185 + (len(actors) - 1) * 35 + 16 > width:
             block("AUTOMATIC_CHARACTER_LAYOUT_LIMIT", "scene", scene.id,

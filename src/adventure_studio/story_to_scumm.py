@@ -1,7 +1,7 @@
 """A deliberately bounded, deterministic story-to-SCUMM adapter.
 
-Only bounded linear puzzle routes are supported: one or two consecutive locks,
-each requiring one to three local pickup items. Unsupported narrative mechanics
+Linear puzzle routes support free passages and locks requiring up to three
+local pickup items. Unsupported narrative mechanics
 fail closed instead of silently disappearing from the exported adventure.
 """
 
@@ -16,6 +16,7 @@ from .scumm_assets import CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkR
 from .scumm_project import ActorAsset, GameDocument
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
 from .story import Story, verify_story
+from .studio_preview import preview_room_width
 from .targets import RoomGeometry
 
 
@@ -213,9 +214,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     provider = image_provider if image_provider is not None else DeterministicStoryImageProvider()
     route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
     local_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is None)
-    if (len(story.chapters) != 1 or not 1 <= len(route_puzzles) <= 2
+    if (len(story.chapters) != 1 or not 1 <= len(route_puzzles) < 64
             or len(story.scenes) != len(route_puzzles) + 1):
-        raise ValueError("Exporter supports one chapter and one or two sequential door puzzles")
+        raise ValueError("Exporter supports one chapter and a linear route of two to 64 rooms")
     # Follow scene transitions, never incidental input ordering. Acyclic,
     # complete use of all puzzles and scenes is a strict export precondition.
     route = [story.starting_scene_id]
@@ -227,8 +228,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
             raise ValueError("Door puzzles must form one unbranched route")
         puzzle = candidates[0]
         if (puzzle.opens_scene_id is None or puzzle.opens_scene_id in route
-                or not 1 <= len(puzzle.requires) <= 3):
-            raise ValueError("Each door must unlock a new scene using one to three items")
+                or len(puzzle.requires) > 3):
+            raise ValueError("Each passage must unlock a new scene using zero to three items")
         ordered_puzzles.append(puzzle)
         route.append(puzzle.opens_scene_id)
         del remaining[puzzle.id]
@@ -239,7 +240,10 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
             *(i.id for i in story.items), *(p.id for p in story.puzzles),
             *(c.id for c in story.characters), *(r.id for r in story.recipes)]):
         raise ValueError("Story identifiers must be valid SCUMM identifiers")
-    if ({"Door", "Door2", "Back2", "Back3"} & {i.id for i in story.items}
+    exit_ids = {"Door", "Door2", "Back2", "Back3"}
+    exit_ids.update(f"Door{i}" for i in range(2, len(route)))
+    exit_ids.update(f"Back{i}" for i in range(2, len(route) + 1))
+    if (exit_ids & {i.id for i in story.items}
             or any(f"DoorLocal{p.id}" in {i.id for i in story.items}
                    for p in local_puzzles)):
         raise ValueError("Story item conflicts with generated exit identifier")
@@ -285,7 +289,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         pickups = pickups_by_puzzle[scene_index] if not goal else ()
         room_local_puzzles = tuple(p for p in local_puzzles if p.scene_id == scene_id)
         local_room_pickups = tuple(item for p in room_local_puzzles for item in local_pickups[p.id])
-        width = 320 if goal else 640
+        width = preview_room_width(story, scene_id)
         decorations = [i for i in story.items if i.role == "decoration" and i.scene_id == scene_id]
         hotspots = [RoomHotspot(i.id, _text(i.name), _text(i.description),
                                 *_item_xy(story, i.id, 160 + index * 40, 100, width), 16, 16,
@@ -293,12 +297,14 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                     for index, i in enumerate(decorations)]
         actors, talk_rules = _character_dialogue_objects(story, scene_id, width)
         hotspots.extend(actors)
-        if len(route) > 2 and scene_index > 0:
+        if scene_index > 0 and (len(route) > 2 or not ordered_puzzles[scene_index - 1].requires):
             # Visible, unconditional passage back to the previous story scene.
             # Object ownership and door states belong to the SCUMM engine;
             # revisit tests must prove that they survive these transitions.
             hotspots.append(RoomHotspot(f"Back{scene_index + 1}", "back", "Back to previous room.",
-                                        120, 100, 16, 16, False, _sprite(8, 1),
+                                        120, 100, 16, 16, False,
+                                        _sprite(1, 4) if (not ordered_puzzles[scene_index - 1].requires
+                                                          or not goal and width == 320) else _sprite(8, 1),
                                         exit_destination=route[scene_index - 1]))
         room_recipes = tuple(r for r in story.recipes if by_id[r.result_item_id].scene_id == scene_id)
         if room_recipes:
@@ -314,20 +320,22 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                 raise ValueError("Too many recipe inventory objects for the fixed palette" if story.recipes
                                  else "Current visual fixture supports at most three pickups across the route")
             hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
-                                        *_item_xy(story, item.id, (200 if goal else 355) + index * 26,
+                                        *_item_xy(story, item.id, (200 if width == 320 else 355) + index * 26,
                                                   100, width), 16, 16, True,
                                         _sprite(colors[pickup_number], 2)))
             pickup_number += 1
         if not goal:
             door_id = "Door" if scene_index == 0 else f"Door{scene_index + 1}"
-            hotspots.append(RoomHotspot(door_id, "the exit", _text(puzzle.title),
-                                        500 if room_recipes and len(room_inventory) > 5 else 450,
-                                        100, 16, 16, False, _sprite(4, 1),
-                                        open_sprite_pixels=_sprite(5, 2),
+            x = (280 if width == 320 else
+                 500 if room_recipes and len(room_inventory) > 5 else 450)
+            hotspots.append(RoomHotspot(door_id, "the exit" if pickups else _text(puzzle.title),
+                                        _text(puzzle.title), x, 100, 16, 16, False,
+                                        _sprite(4, 1) if pickups else _sprite(1, 4),
+                                        open_sprite_pixels=_sprite(5, 2) if pickups else None,
                                         exit_destination=puzzle.opens_scene_id))
         if room_local_puzzles:
             for index, local in enumerate(room_local_puzzles):
-                x = (24 if goal else 500) + index * 24
+                x = (24 if width == 320 else 500) + index * 24
                 if x + 16 > width:
                     raise ValueError("Too many local doors for automatic room layout")
                 hotspots.append(RoomHotspot(f"DoorLocal{local.id}", _text(local.title),
@@ -342,10 +350,10 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
             palette += _RECIPE_EXTRA_PALETTE[:pickup_number - len(_PICKUP_COLORS)]
         result.append(RoomAsset(
             scene_id, RoomGeometry(width, 200, 320, 200), image.pixels, palette,
-            hotspots=tuple(hotspots), demo_walk_to_x=540 if not goal and not actors else None,
+            hotspots=tuple(hotspots), demo_walk_to_x=540 if width == 640 and not actors else None,
             use_rules=((UseRule(pickups[0].id, door_id, _text(puzzle.title), open_target=True,
                                 requires_inventory=tuple(item.id for item in pickups[1:])),)
-                       if not goal else ()) + tuple(
+                       if pickups else ()) + tuple(
                            UseRule(local_pickups[p.id][0].id, f"DoorLocal{p.id}",
                                    _text(p.title), open_target=True,
                                    requires_inventory=tuple(item.id for item in local_pickups[p.id][1:]))

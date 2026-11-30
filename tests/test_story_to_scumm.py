@@ -162,6 +162,25 @@ class StoryToScummTests(unittest.TestCase):
             export_document(composed, Path(directory))
             self.assertTrue((Path(directory) / "Tavern.scc").is_file())
 
+    def test_free_two_room_passage_requires_no_inventory_and_has_return(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+
+        story = small_story()
+        story = replace(story, items=tuple(i for i in story.items if i.role == "decoration"),
+                        puzzles=(replace(story.puzzles[0], requires=()),))
+        document = parse_document(canonical_json(compile_story_to_scumm(story)))
+        tavern, shed = document.rooms
+        for room, target, destination in ((tavern, "Door", "Shed"),
+                                          (shed, "Back2", "Tavern")):
+            hotspot = next(h for h in room.hotspots if h.id == target)
+            self.assertEqual(hotspot.exit_destination, destination)
+            self.assertIsNone(hotspot.open_sprite_pixels)
+            self.assertEqual(room.use_rules, ())
+            self.assertFalse(any(h.pickup for h in room.hotspots))
+            source = scummc_room_source(room)
+            self.assertIn(f"startRoom({destination});", source)
+            self.assertNotIn("getObjectState(objA)", source)
+
     def test_branching_and_cross_room_pickups_fail_closed(self):
         from adventure_studio.story import verify_story
         story = small_story()

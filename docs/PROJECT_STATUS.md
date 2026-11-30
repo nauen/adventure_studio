@@ -72,6 +72,14 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Story-Solver modelliert den Rätselzustand, Verbrauch bleibt wie bei #400
   im nativen Projekt; kein Save/Load oder globaler Stromschalter nachgewiesen.
 
+- LH04/R04 [#414](https://github.com/nauen/adventure_studio/issues/414):
+  lineare Story-Routen mit freien Passagen (leere Inventaranforderungen)
+  und bis zu 64 Räumen gemäß bestehender Projektgrenze; Preview, Preflight
+  und Export nutzen dieselbe Raumgeometrie. Leuchtturm um Maschinen- und
+  Laternenraum erweitert, bestehende native Rückwege wiederverwendet.
+  Akzeptanztest und derselbe ScummVM-Replay erweitert; noch nicht ausgeführt.
+  Betreten des Laternenraums ist ausdrücklich noch kein Spielende.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
@@ -80,8 +88,9 @@ für LH01–LH03 bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-LH04: Lichtschalter im Laternenraum nur bei vorhandenem Strom wirksam
-und Spielende erreichbar. LH03-Evidenz beim täglichen Lauf nachtragen.
+LH04: vorhandenen nativen Zustands-/Bedingungspfad für den Lichtschalter
+über Raumgrenzen nutzen bzw. konkrete Lücke schließen; danach NPC-Erfolg
+und Spielende. LH03/R04-Evidenz beim täglichen Lauf nachtragen.
 LH01/LH02-Evidenz beim täglichen Lauf nachtragen. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.
