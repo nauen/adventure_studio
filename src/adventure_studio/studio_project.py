@@ -15,7 +15,7 @@ from .studio_sequences import compose_story_project, validate_background_width
 
 NATIVE_FIELDS = frozenset(("costumes", "actors", "animation_rules",
                            "animation_input_rules", "animation_triggers",
-                           "interaction_sequences", "dialogue_animation_cues"))
+                           "interaction_sequences", "dialogue_animation_cues", "ego_costume"))
 ROOM_OVERRIDE_FIELDS = frozenset(("geometry", "pixels", "palette", "authored_background", "palette_cycles",
                                   "hotspots", "use_rules", "zplanes", "walkboxes", "box_routes",
                                   "scale_slots", "scale_curves", "camera_cues", "demo_walk_to_x",

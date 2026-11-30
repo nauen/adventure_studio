@@ -38,6 +38,7 @@ class ProjectCostumeTests(unittest.TestCase):
         from adventure_studio.studio_actors import create_costume, set_ego_costume
         from adventure_studio.scumm_bootstrap import inject_actor_bindings
         from adventure_studio.studio_sequences import compose_story_project
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
         story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
         raw = compose_story_project(story)
         with TemporaryDirectory() as tmp:
@@ -50,7 +51,12 @@ class ProjectCostumeTests(unittest.TestCase):
             doc = parse_document(selected)
             self.assertEqual(doc.ego_costume, "PlayerArt")
             self.assertEqual(compose_story_project(story, selected), selected)
+            saved = canonical_studio_project(story, selected)
+            self.assertEqual(json.loads(saved)["native"]["ego_costume"], "PlayerArt")
+            restored_story, restored = parse_studio_project(saved)
+            self.assertEqual(compose_story_project(restored_story, restored), selected)
             self.assertEqual(set_ego_costume(selected, None), raw)
+            self.assertEqual(parse_studio_project(canonical_studio_project(story, raw))[1], raw)
             self.assertNotIn("ego_costume", json.loads(raw))
             export_document(doc, Path(tmp))
             self.assertIn("anim walk @ 8", (Path(tmp) / "PlayerArt.scost").read_text())
