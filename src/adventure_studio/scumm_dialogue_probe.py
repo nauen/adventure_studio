@@ -154,7 +154,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _capture(output, "before")
                 scene_visible = close_rgb(scene_pixel(output, "before"), (70, 130, 190))
                 if scene_visible:
-                    before = _color_count(output, "before", ANSWER_RGB)
+                    # Reward replay has no answer objects; its optional note
+                    # intentionally uses the answer fixture color.
+                    before = (_color_count(output, "before", ANSWER_RGB)
+                              if reward_rgb is None else 0)
                     if bound_actor_rgb is not None:
                         actor_count, center = _bound_actor_measure(output, "before", bound_actor_rgb,
                                                                   bound_actor_region)
@@ -166,7 +169,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     ready = True
                     break
                 time.sleep(0.3)
-            report.update({"answer_pixels_before": before, "actor_pixels": actor_count})
+            report["actor_pixels"] = actor_count
+            if reward_rgb is None:
+                report["answer_pixels_before"] = before
             if not ready:
                 raise RuntimeError(f"Initial scene/character not ready: {report}")
             click_frame = "before"
@@ -182,9 +187,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 peak = 0
                 while time.monotonic() < deadline:
                     _capture(output, "legacy-click")
-                    peak = max(peak, _color_count(output, "legacy-click", ANSWER_RGB))
+                    observed = (colored_item_pixels(output, "legacy-click", reward_rgb, inventory=True)
+                                if reward_rgb is not None else _color_count(output, "legacy-click", ANSWER_RGB))
+                    peak = max(peak, observed)
                     time.sleep(0.25)
-                report["legacy_click_answer_peak"] = peak
+                report["legacy_click_reward_peak" if reward_rgb is not None else "legacy_click_answer_peak"] = peak
                 if peak >= 10:
                     raise RuntimeError("Former NPC hotspot still responds to Talk")
                 # Walking to the old location may have moved the camera.
@@ -205,9 +212,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "key", "1"])  # sorted languages: de, en
                 time.sleep(0.6)
             if reward_rgb is not None:
-                if door_pixels(output, "before") < 40:
+                if door_pixels(output, click_frame) < 40:
                     raise RuntimeError("Initial workshop door is not visible")
-                _click(*door_center(output, "before"))
+                _click(*door_center(output, click_frame))
                 time.sleep(3)
                 _capture(output, "locked")
                 report["locked_before_reward"] = (
@@ -249,7 +256,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if pixels < 40 or colored_item_pixels(output, "reward", reward_rgb) >= 10:
                     raise RuntimeError(f"Conversation did not transfer hidden reward: {report}")
                 _click(330, 560)
-                _click(*_color_center(output, "reward", ACTOR_RGB))
+                if bound_actor_rgb is not None:
+                    count, center = _bound_actor_measure(output, "reward", bound_actor_rgb, bound_actor_region)
+                    if count < 1200 or center is None:
+                        raise RuntimeError("Authored NPC disappeared after the first conversation")
+                    _click(*center)
+                else:
+                    _click(*_color_center(output, "reward", ACTOR_RGB))
                 time.sleep(5)
                 _capture(output, "reward-repeated")
                 repeated = colored_item_pixels(output, "reward-repeated", reward_rgb, inventory=True)
@@ -319,6 +332,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
                 report["returned_with_open_door_and_key"] = True
                 report["optional_note_preserved"] = True
+                if bound_actor_rgb is not None:
+                    count, _ = _bound_actor_measure(output, "harbor-return", bound_actor_rgb, bound_actor_region)
+                    report["bound_actor_pixels_after_return"] = count
+                    if count < 1200 or _color_count(output, "harbor-return", ACTOR_RGB) >= 10:
+                        raise RuntimeError("Native NPC binding was not preserved on return")
                 report["room_route"] = ["Harbor", "Workshop", "Harbor"]
                 report["passed"] = True
                 return report
@@ -566,7 +584,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
 def main() -> int:
     if len(sys.argv) == 4 and sys.argv[1] == "--reward":
-        report = run(Path(sys.argv[2]), Path(sys.argv[3]), reward_rgb=(255, 220, 75))
+        report = run(Path(sys.argv[2]), Path(sys.argv[3]), reward_rgb=(255, 220, 75),
+                     bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
         print(json.dumps(report, sort_keys=True))
         return 0 if report["passed"] else 1
     voice = len(sys.argv) == 4 and sys.argv[1] == "--voice"

@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – LH01: Das Geheimnis des Leuchtturms
+## Jetzt – LH02: Das Geheimnis des Leuchtturms
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -43,8 +43,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Die Leuchtturm-Notiz ist aufnehmbar, aber kein Türschlüssel.
   Bestehende LH01-Tests um falschen Use und Inventarerhalt erweitert.
   Noch keine ausgeführte CI oder native Evidenz für diese Änderung.
-- LH01 weiterhin offen: echter NPC-Costume statt Talk-Hotspot und native
-  Gesamtabnahme. Kein vollständiger LH01-Abschluss.
+- LH01 [#409](https://github.com/nauen/adventure_studio/issues/409): eigene
+  Hafenmeisterin-PNG über vorhandenen Costume-Import, Story-Sprecher mit
+  Blickrichtung, Actor-Position und native Talk-Zuordnung eingebunden.
+  Story-/Projekt-Roundtrip und Export-Bindung im bestehenden Test ergänzt.
+  Derselbe LH01-Replay klickt den echten Actor, prüft keinen Schlüssel am
+  alten Hotspot und erhaltene Actor-Bindung nach der Rückkehr. Antwortfarben
+  werden nicht mehr mit der optionalen Notiz verwechselt.
+- LH01-Umsetzung im Referenzprojekt fortgeschrieben; vollständige native
+  Abnahme aller Schritte weiterhin offen. Keine fertige Capability behauptet.
+- LH02: im selben Projekt die Sicherungsreparatur über bestehende
+  Kombinationsrezepte authorieren; zuerst den regulären Story-/Studio-Pfad
+  für Rezept neben NPC und Raumkette abgleichen. Nur erste konkrete Lücke
+  schließen; kein neues Testspiel.
 
 ### Blocker
 
@@ -54,11 +65,9 @@ und Integration nach Diff-/Vertragsreview gilt unverändert (erneut bestätigt
 
 ### Danach
 
-LH01: NPC-Costume über vorhandene Studio-Actor-/Talk-Zuordnung anbinden.
-Die Notiz und der falsche Use aus #407/#408 sind implementiert; native
-Abnahme beim täglichen Lauf nachtragen.
-Danach LH02 (Inventar-Kombinationsrezept),
-dann LH03–LH05. Bereits funktionierende Fähigkeiten übernehmen; keine
+LH02: Sicherungsrezept im bestehenden Leuchtturm-Projekt integrieren.
+Danach LH03 (Sicherung einsetzen), LH04–LH05. LH01-Evidenz beim täglichen
+Lauf nachtragen. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.
 

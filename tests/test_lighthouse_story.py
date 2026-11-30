@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from examples.build_lighthouse import author_project
 
 from adventure_studio.scumm_assets import scummc_room_source
+from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.story import compile_story, validate_story, verify_story
 from adventure_studio.story_document import canonical_story_json, parse_story_document
@@ -113,7 +114,8 @@ class LighthouseStoryTests(unittest.TestCase):
             story_raw, native = parse_studio_project(saved)
             composed = compose_story_project(story_raw, native)
             self.assertEqual(canonical_studio_project(story_raw, composed), saved)
-            harbor, workshop = parse_document(composed).rooms
+            document = parse_document(composed)
+            harbor, workshop = document.rooms
             self.assertTrue(harbor.authored_background)
             self.assertTrue(workshop.authored_background)
             self.assertGreater(len(set(harbor.pixels)), 4)
@@ -128,6 +130,23 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertEqual(harbor.use_rules[0].item_id, "WorkshopKey")
             self.assertFalse(harbor.use_rules[0].consume_item)
             self.assertIn("startRoom(Harbor);", scummc_room_source(workshop))
+            actor = next(a for a in document.actors if a.id == "SpeakerHarborMaster")
+            self.assertEqual((actor.costume, actor.room, actor.x, actor.y, actor.talk_hotspot),
+                             ("HarborMasterCoat", "Harbor", 160, 130, "HarborMaster"))
+            costume = next(c for c in document.costumes if c.name == actor.costume)
+            self.assertEqual((costume.frames[0].width, costume.frames[0].height), (32, 48))
+            self.assertIn((195, 40, 45), costume.palette)
+            npc = next(h for h in harbor.hotspots if h.id == actor.talk_hotspot)
+            self.assertEqual(npc.talk_actor_lines, (actor.id,))
+            self.assertEqual(npc.talk_rewards, ("WorkshopKey",))
+            source = inject_actor_talk_bindings(scummc_room_source(harbor), harbor.name, document.actors)
+            self.assertIn("actorObject[SpeakerHarborMaster] = HarborMaster;", source)
+            self.assertIn("setObjectState(HarborMaster,0);", source)
+            self.assertIn("setObjectClass(HarborMaster,[160]);", source)
+            self.assertIn("actorSay(SpeakerHarborMaster,", source)
+            self.assertIn("pickupObject(WorkshopKey,VAR_ROOM);", source)
+            other = inject_actor_talk_bindings(scummc_room_source(workshop), workshop.name, document.actors)
+            self.assertIn("actorObject[SpeakerHarborMaster] = 0;", other)
 
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
