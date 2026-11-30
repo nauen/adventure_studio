@@ -44,6 +44,7 @@ class Item:
     scene_id: str
     # Decor items are deliberately retained story content, not solver pickups.
     role: str = "pickup"
+    given_by: str | None = None  # receive on speaking to this local character
 
 
 @dataclass(frozen=True)
@@ -205,6 +206,14 @@ def validate_story(story: Story) -> None:
             raise ValueError(f"Unknown dialogue scene: {dialogue.id}")
         if dialogue.entry_node_id not in dialogue_nodes:
             raise ValueError(f"Unknown dialogue entry: {dialogue.id}")
+    for item in items.values():
+        if item.given_by is not None:
+            giver = characters.get(item.given_by) if isinstance(item.given_by, str) else None
+            if (item.role != "pickup" or giver is None or giver.scene_id != item.scene_id
+                    or not any(d.scene_id == item.scene_id
+                               and dialogue_nodes[d.entry_node_id].speaker_id == giver.id
+                               for d in dialogues.values())):
+                raise ValueError(f"Invalid dialogue item giver: {item.id}")
     for node in dialogue_nodes.values():
         dialogue = dialogues.get(node.dialogue_id)
         if dialogue is None:
@@ -291,7 +300,9 @@ def compile_story(story: Story) -> Project:
     actions = []
     for item in story.items:
         if item.role == "pickup":
-            actions.append(Action(f"take:{item.id}", f"Nimm {item.name}",
+            actions.append(Action(
+                f"talk:{item.given_by}:{item.id}" if item.given_by else f"take:{item.id}",
+                f"Erhalte {item.name} von {item.given_by}" if item.given_by else f"Nimm {item.name}",
                                   (Condition(f"scene.{item.scene_id}"), Condition(f"picked.{item.id}", False)),
                                   (Effect(f"item.{item.id}", True), Effect(f"picked.{item.id}", True))))
     for recipe in story.recipes:

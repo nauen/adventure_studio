@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .studio_catalog import relationship_svg, story_catalog
 from .story_ai import preview_ai_response, propose_story_change
-from .studio_service import (accept_proposal, add_decoration, change_item,
+from .studio_service import (accept_proposal, add_decoration, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
                              change_position, change_puzzle, change_scene,
@@ -124,6 +124,17 @@ def item_fields(raw: str, item_id: str) -> tuple[str, str]:
     story = parse_story_document(raw)
     item = next((i for i in story.items if i.id == item_id), None)
     return (item.name, item.description) if item else ("", "")
+
+
+def item_giver_fields(raw: str, item_id: str) -> dict:
+    story = parse_story_document(raw)
+    item = next((i for i in story.items if i.id == item_id), None)
+    if item is None or item.role != "pickup":
+        return {"choices": [], "value": None, "interactive": False}
+    speakers = {n.speaker_id for d in story.dialogues for n in story.dialogue_nodes
+                if n.id == d.entry_node_id and d.scene_id == item.scene_id}
+    choices = [(c.name, c.id) for c in story.characters if c.id in speakers]
+    return {"choices": choices, "value": item.given_by, "interactive": True}
 
 
 def puzzle_fields(raw: str, puzzle_id: str) -> tuple[str, str]:
@@ -268,6 +279,7 @@ def make_app():
                 gr.update(choices=objects, value=selected_object),
                 f"**Kapitel**\n{chapters}\n\n**Spielbarer Pfad:** {path}",
                 *scene_fields(raw, scene), *item_fields(raw, item or ""),
+                gr.update(**item_giver_fields(raw, item or "")),
                 *puzzle_fields(raw, puzzle or ""), *position_fields(raw, selected_object or ""),
                 safe_render_scene(raw, scene),
                 gr.update(choices=[(f"{n.speaker_id}: {n.text[:48]}", n.id) for n in dialogue_nodes],
@@ -838,6 +850,8 @@ def make_app():
             item_name = gr.Textbox(label="Name")
             item_description = gr.Textbox(label="Beschreibung", lines=3)
             save_item = gr.Button("Gegenstandsänderung prüfen")
+            item_giver = gr.Dropdown(label="Erhalt durch NPC-Gespräch (leer: im Raum aufnehmen)")
+            save_item_giver = gr.Button("Inventarquelle prüfen")
             gr.Markdown("### Dekorationsobjekt hinzufügen\nEin neues Objekt bleibt in der Story; die einfache SCUMM-Vorschau positioniert es vorläufig automatisch.")
             new_id = gr.Textbox(label="Stabile Objekt-ID (z. B. Fridge)")
             new_name = gr.Textbox(label="Name")
@@ -1727,7 +1741,7 @@ def make_app():
         confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
-                     scene_description, item_name, item_description, puzzle_title, puzzle_items,
+                     scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_items,
                      position_x, position_y, preview, dialogue_node_select, dialogue_text,
                      dialogue_speaker,
                      catalog_summary, chapter_grid, scene_grid,
@@ -1753,6 +1767,8 @@ def make_app():
         preview.select(choose_pixel, inputs=[state, scene_select, position_item],
                        outputs=[position_x, position_y])
         item_select.change(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
+        item_select.change(lambda raw, item: gr.update(**item_giver_fields(raw, item)),
+                           inputs=[state, item_select], outputs=[item_giver])
         puzzle_select.change(puzzle_fields, inputs=[state, puzzle_select], outputs=[puzzle_title, puzzle_items])
         dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
         dialogue_node_select.change(dialogue_facing_fields,
@@ -1769,6 +1785,8 @@ def make_app():
                          [state, scene_select, scene_title, scene_description], [pending, report])
         save_item.click(lambda *args: propose(change_item, *args),
                         [state, item_select, item_name, item_description], [pending, report])
+        save_item_giver.click(lambda *args: propose(change_item_giver, *args),
+                              [state, item_select, item_giver], [pending, report])
         add_item.click(lambda *args: propose(add_decoration, *args),
                        [state, scene_select, new_id, new_name, new_description], [pending, report])
         save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_items],

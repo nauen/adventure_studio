@@ -69,6 +69,8 @@ def parse_story_document(raw: str) -> Story:
             if entity_type is DialogueNode and isinstance(entry, dict):
                 # Optional v4 extension: old story documents remain byte-compatible.
                 values = _object(entry, expected - {"face_direction"}, entity_type.__name__) if "face_direction" not in entry else _object(entry, expected, entity_type.__name__)
+            elif entity_type is Item and isinstance(entry, dict) and "given_by" not in entry:
+                values = _object(entry, expected - {"given_by"}, entity_type.__name__)
             else:
                 values = _object(entry, expected, entity_type.__name__)
             for field_name, value in values.items():
@@ -80,7 +82,8 @@ def parse_story_document(raw: str) -> Story:
                         _text(item_id, field_name)
                 elif ((entity_type is Puzzle and field_name == "opens_scene_id")
                       or (entity_type in (DialogueNode, DialogueChoice) and field_name == "next_node_id")
-                      or (entity_type is DialogueNode and field_name == "face_direction")) and value is None:
+                      or (entity_type is DialogueNode and field_name == "face_direction")
+                      or (entity_type is Item and field_name == "given_by")) and value is None:
                     continue
                 elif entity_type is Placement and field_name in ("x", "y"):
                     if type(value) is not int or value < 0:
@@ -105,6 +108,9 @@ def parse_story_document(raw: str) -> Story:
 def canonical_story_json(story: Story) -> str:
     validate_story(story)
     data = asdict(story)
+    for item in data["items"]:
+        if item["given_by"] is None:
+            del item["given_by"]
     for node in data["dialogue_nodes"]:
         if node["face_direction"] is None:
             del node["face_direction"]

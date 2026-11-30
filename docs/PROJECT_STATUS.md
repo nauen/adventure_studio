@@ -21,10 +21,15 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 ### Offen
 
 - Erste tägliche Vollregression und native Bestätigung des Messfixes. Keine Wartebedingung.
-- LH01: vorhandene reguläre Projekt-/Authoringpfade für NPC-Gespräch,
-  bedingte Schlüsselübergabe, Tür und Rückweg abgleichen. Nur erste konkrete
-  fehlende Fachlichkeit implementieren, Abnahmetest zuvor formulieren.
-  Tatsächliche RED/GREEN- und Gameplay-Evidenz im täglichen Lauf nachtragen.
+- LH01: allgemeine NPC-Inventarquelle implementiert: optionales Story-Item
+  `given_by`, Studio-Auswahl/Reset, Solver-Talk-Aktion, native JSON-v1-Talk-Rewards,
+  versteckter Pickup bis TalkTo, einmalige Ausgabe über bestehenden Pickup-/State-Pfad.
+  [Leuchtturm-Story](../examples/lighthouse_story.json) ist ein erster Abschnitt,
+  kein fertiges Spiel. Akzeptanztest `test_lighthouse_story.py` und native
+  Dialog-CI für Erhalt/Wiederholung ergänzt; RED/GREEN und Native-Evidenz
+  nicht ausgeführt, tägliche Prüfung ausstehend.
+- LH01 weiterhin offen: kombinierter Tür-/Rückweg, echte eigene Grafik und
+  NPC-Costume im selben Projekt. Nächsten bestehenden Autorenpfad abgleichen.
 
 ### Blocker
 
@@ -33,7 +38,7 @@ bewerten; keine ausstehende Prüfung als bestanden kennzeichnen.
 
 ### Danach
 
-LH02 (Inventar-Kombinationsrezept) erst nach Implementierung von LH01,
+LH01-Rückweg im Leuchtturm-Projekt integrieren; danach LH02 (Inventar-Kombinationsrezept),
 dann LH03–LH05. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.

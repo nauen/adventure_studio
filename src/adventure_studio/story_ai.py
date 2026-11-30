@@ -20,7 +20,7 @@ Jede Operation ist entweder:
 {'op':'put','kind':'chapter|scene|character|item|puzzle|recipe|placement|dialogue|dialogue_node|dialogue_choice|asset','entity':{...}}
 oder {'op':'delete','kind':'chapter|scene|character|item|puzzle|recipe|placement|dialogue|dialogue_node|dialogue_choice|asset','id':'...'}.
 Benutze ausschließlich die vorhandenen Datenfelder aus der aktuellen Story.
-Für neue Gegenstände: id, name, description, scene_id, role ('decoration' oder 'pickup').
+Für neue Gegenstände: id, name, description, scene_id, role ('decoration' oder 'pickup'), optional given_by (lokaler NPC mit Dialog, nur pickup).
 Für Positionen: {'item_id':'ID','x':ganze_Zahl,'y':ganze_Zahl}.
 Für Dialoge: Lege erst Sprecher als character an, dann dialogue, dialogue_node
 und bei Verzweigungen dialogue_choice. Null beendet eine Gesprächsroute.

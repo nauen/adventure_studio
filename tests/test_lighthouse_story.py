@@ -1,0 +1,48 @@
+"""LH01: author a conversation reward, not a loose key on the ground."""
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from adventure_studio.scumm_assets import scummc_room_source
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.story import validate_story, verify_story
+from adventure_studio.story_document import canonical_story_json, parse_story_document
+from adventure_studio.studio_service import change_item_giver
+from adventure_studio.studio_sequences import compose_story_project
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+
+EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "lighthouse_story.json"
+
+
+class LighthouseStoryTests(unittest.TestCase):
+    def test_conversation_grants_hidden_key_once_and_preserves_door_rule(self):
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        ordinary = canonical_story_json(replace(
+            story, items=(replace(story.items[0], given_by=None),)))
+        authored = change_item_giver(ordinary, "WorkshopKey", "HarborMaster").story_json
+        self.assertIn("talk:HarborMaster:WorkshopKey", verify_story(parse_story_document(authored)))
+        native = compose_story_project(authored)
+        saved = canonical_studio_project(authored, native)
+        restored_story, restored = parse_studio_project(saved)
+        self.assertEqual(compose_story_project(restored_story, restored), native)
+        room = parse_document(restored).rooms[0]
+        self.assertEqual(room.use_rules[0].item_id, "WorkshopKey")
+        self.assertFalse(room.use_rules[0].consume_item)
+        source = scummc_room_source(room)
+        npc = source.split("object HarborMaster {", 1)[1].split("object WorkshopKey {", 1)[0]
+        key = source.split("object WorkshopKey {", 1)[1].split("object Door {", 1)[0]
+        self.assertIn("case TalkTo:", npc)
+        self.assertIn("if(getObjectState(WorkshopKey) == 0)", npc)
+        self.assertIn("pickupObject(WorkshopKey,VAR_ROOM);", npc)
+        self.assertIn("setObjectState(WorkshopKey,1);", npc)
+        self.assertIn("state = 0;", key)
+        self.assertNotIn("case PickUp:", key)
+        reset = change_item_giver(authored, "WorkshopKey", None).story_json
+        self.assertNotIn("given_by", reset)
+        self.assertIn("take:WorkshopKey", verify_story(parse_story_document(reset)))
+
+    def test_invalid_giver_is_rejected(self):
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        for giver in ("MissingNPC", "WorkshopKey"):
+            with self.subTest(giver=giver), self.assertRaisesRegex(ValueError, "giver"):
+                validate_story(replace(story, items=(replace(story.items[0], given_by=giver),)))

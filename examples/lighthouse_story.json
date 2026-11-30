@@ -1,0 +1,77 @@
+{
+  "format_version": 4,
+  "story": {
+    "chapters": [
+      {
+        "id": "Lighthouse",
+        "title": "Das Geheimnis des Leuchtturms",
+        "synopsis": "Das Leuchtfeuer ist ausgefallen. Die Hafenmeisterin gibt den Werkstattschluessel."
+      }
+    ],
+    "scenes": [
+      {
+        "id": "Harbor",
+        "chapter_id": "Lighthouse",
+        "title": "Hafen",
+        "description": "Die Hafenmeisterin wartet im Sturm."
+      },
+      {
+        "id": "Workshop",
+        "chapter_id": "Lighthouse",
+        "title": "Werkstatt",
+        "description": "Hier beginnt die Reparatur des Leuchtfeuers."
+      }
+    ],
+    "characters": [
+      {
+        "id": "HarborMaster",
+        "name": "Hafenmeisterin",
+        "description": "Sie kennt den Leuchtturm.",
+        "scene_id": "Harbor"
+      }
+    ],
+    "items": [
+      {
+        "id": "WorkshopKey",
+        "name": "Werkstattschluessel",
+        "description": "Ein Schluessel fuer die Werkstatt.",
+        "scene_id": "Harbor",
+        "role": "pickup",
+        "given_by": "HarborMaster"
+      }
+    ],
+    "puzzles": [
+      {
+        "id": "OpenWorkshop",
+        "title": "Die Werkstatt ist offen.",
+        "scene_id": "Harbor",
+        "requires": [
+          "WorkshopKey"
+        ],
+        "opens_scene_id": "Workshop"
+      }
+    ],
+    "starting_scene_id": "Harbor",
+    "final_puzzle_id": "OpenWorkshop",
+    "recipes": [],
+    "placements": [],
+    "dialogues": [
+      {
+        "id": "HarborTalk",
+        "scene_id": "Harbor",
+        "entry_node_id": "GiveKey"
+      }
+    ],
+    "dialogue_nodes": [
+      {
+        "id": "GiveKey",
+        "dialogue_id": "HarborTalk",
+        "speaker_id": "HarborMaster",
+        "text": "Hier ist der Werkstattschluessel. Bitte repariere das Licht.",
+        "next_node_id": null
+      }
+    ],
+    "dialogue_choices": [],
+    "assets": []
+  }
+}

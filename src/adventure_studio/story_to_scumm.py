@@ -200,7 +200,8 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                                   x, 110, 16, 16, sprite_pixels=_sprite(6, 3),
                                   talk_lines=tuple(lines) if not rules or rules[-1].speaker_id != actor.id else (),
                                   talk_actor_lines=linear_actor_ids,
-                                  talk_face_directions=linear_directions))
+                                  talk_face_directions=linear_directions,
+                                  talk_rewards=tuple(i.id for i in story.items if i.given_by == actor.id)))
     return tuple(result), tuple(rules)
 
 
