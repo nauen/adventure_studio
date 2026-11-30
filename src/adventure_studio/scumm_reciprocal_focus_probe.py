@@ -189,7 +189,8 @@ def run_reciprocal_focus(upstream: Path, output: Path) -> dict:
         launch_smoke(game, root / "screenshots", seconds=6,
                      scene_only=True, allow_static_scene=True,
                      native_two_actor_walk_probe=True,
-                     native_two_actor_capture_frames=330,
+                     # Dense early capture must still cover the final return pan.
+                     native_two_actor_capture_frames=480,
                      native_two_actor_capture_interval=0.01,
                      native_two_actor_defer_preview=True)
         report["variants"][variant] = {"native_game_started": True}

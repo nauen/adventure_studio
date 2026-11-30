@@ -128,6 +128,18 @@ bei 14,970/15,211/15,445/15,670/15,797 s. Je zwei 56px-Sprünge
 überschreiten 55px, nur zwei statt drei gültige Rückwegschritte je Actor.
 Rendezvous nutzt nun dieselben 480 Frames/20ms wie Meeting-Release und
 Retarget; keine Änderung der Prüfschwellen oder Spielchoreographie.
+Auf `c69046d` [Actors inkl. VOC](https://github.com/nauen/adventure_studio/actions/runs/46375401482/job/141701687497),
+Core, R06 Guard, Story, Studio/Chrome und alle übrigen Jobs außer Geometry
+vollständig grün. [Geometry](https://github.com/nauen/adventure_studio/actions/runs/46375401482/job/141701687618)
+rot im reziproken A-B-A-Fokus bei abschließendem Kamera-Rückweg.
+[Originalframes](https://github.com/nauen/adventure_studio/actions/runs/46375401482/artifacts/15357122012)
+mit camera_from_sky-Farbgrenzen ausgewertet: letzte Aufnahme masked
+12,356s/X352, transparent 12,772s/X248, wrong-box 12,481s/X320;
+alle drei noch im abschließenden Rückschwenk Richtung X160. Das
+330-Frame-Budget bei 10ms und verzögerter PNG-Konvertierung endet zu früh.
+Nur Framebudget auf bereits unterstützte 480 erhöht; Intervall, frühe
+Aufnahmedichte, Choreographie und Prüfschwellen unverändert. Native
+Bestätigung erforderlich.
 Vollständige Pflicht-CI ausstehend; keine Integration oder weitere
 Produktlücke vor Freigabe.
 
