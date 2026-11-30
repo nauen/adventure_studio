@@ -6,150 +6,31 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – nächste Produktlücke A01/A02/A04: eigene Spielfigur (Ego)
+## Jetzt – A01/A02/A04: eigene Spielfigur integriert; Folgepaket konkretisieren
 
-Roadmap-Punkt 4: Spielfiguren und NPCs. Auf main sind PNG-Costume-Import,
-Actor-Anlage, Position/Richtung, Costume-Zuweisung und native
-Walk-/Wait-/Animationsschritte bereits vorhanden. Der Spieler selbst
-bleibt jedoch an die Road-Bootstrap-Figur gebunden:
-`scumm_bootstrap.inject_actor_bindings` deklariert
-`cost egoCost = "devil.cost";` und reserviert `hero`;
-`scumm_toolchain` kompiliert nur Costumes der zusätzlich angelegten
-Actors. `GameDocument` und Studio bieten keine eigene Ego-Costume-Auswahl.
-Das Referenzadventure benötigt eine selbst gestaltete spielbare Hauptfigur,
-nicht bloß zusätzliche NPCs.
+Roadmap-Punkt 4 bleibt maßgeblich. Keine parallelen Feature-Pakete.
 
 ### Erledigt
 
-- [#393](https://github.com/nauen/adventure_studio/pull/393) squash-gemergt
-  als [aec5ebb](https://github.com/nauen/adventure_studio/commit/aec5ebb0c8cc677d221faf006b214f1baea61c29);
-  [#392](https://github.com/nauen/adventure_studio/issues/392) completed geschlossen.
-  [Core](https://github.com/nauen/adventure_studio/actions/runs/46304744169),
-  [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46304749042)
-  (8 erfolgreich, Font/Language bedingt übersprungen) und
-  [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46317041746) grün.
-- [Native Raumverbindungen](https://github.com/nauen/adventure_studio/actions/runs/46304749042/artifacts/15327772583):
-  Harbor → Cellar → Harbor, Zieländerung Harbor → Archive,
-  Entfernen: Klick verbleibt in Harbor. Gemessene Raumfarben
-  (16,165,106), (65,129,189), (123,68,180), (65,129,189)
-  innerhalb Toleranz 8; native_free_connections_verified=true.
-  [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46304749042/artifacts/15327965249):
-  Anlegen, Ändern, Entfernen und persistente Story-Sync-Zuordnung.
-  Generierte Rätseltüren unverändert; R04 weiterhin V (Teil).
-- [#389](https://github.com/nauen/adventure_studio/pull/389) integriert
-  (3cf97a2), #388 completed geschlossen.
-  [Core](https://github.com/nauen/adventure_studio/actions/runs/46286184508),
-  [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46286190009),
-  [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46299535496)
-  grün. [Native Ankunftsevidenz](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320955467):
-  Welt-X 397,5/398 statt 400 und 438,5 statt 440, Default 309 statt 312
-  Bildschirm-X; alle sechs Rückkehrchecks grün.
-  [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320169450).
-- #391 konsolidiert vorherige Ankunftsevidenz; #390 Roadmap/AGENTS.
-  Nach #393 0 offene PRs, 0 offene Issues verifiziert.
-  #378 bleibt als separates nicht integriertes R06-Paket zurückgestellt.
+- [#396](https://github.com/nauen/adventure_studio/pull/396) squash-gemergt als [46204b7](https://github.com/nauen/adventure_studio/commit/46204b70cf233fa397e856eed245b043f9282a4a), #395 completed geschlossen. 0 offene PRs/Issues nach Merge.
+- Eigene Ego-Costume über Studio/JSON-v1 und Story-Sync auswählen, wechseln und zurücksetzen. Bestehender hero/VAR_EGO, Default-COST und NPC-Bindungen erhalten; native Animationsrollen vor COST-Zuweisung korrekt zugeordnet, Boxmodus vor Eintrittsposition gesetzt.
+- Finaler Head `1fa4781`: [Core](https://github.com/nauen/adventure_studio/actions/runs/46380138724), [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46380150081) (alle zehn Jobs) und [R06 Guard](https://github.com/nauen/adventure_studio/actions/runs/46380149973) grün. [Ego-Gameplay](https://github.com/nauen/adventure_studio/actions/runs/46380150081/artifacts/15359065644) und [Story-Log](https://github.com/nauen/adventure_studio/actions/runs/46380150081/job/141717099425): `native_player_costume_verified=true`; Start Harbor 1536 Pixel/X311,5, nach Laufklick 1356/X411, Ankunft Cellar 1536/X311,5.
+- Native [VOC](https://github.com/nauen/adventure_studio/actions/runs/46380150081/artifacts/15358048279), [Rendezvous](https://github.com/nauen/adventure_studio/actions/runs/46380150081/artifacts/15359967510), [Retarget](https://github.com/nauen/adventure_studio/actions/runs/46380150081/artifacts/15360262729) und [reziproker Fokus](https://github.com/nauen/adventure_studio/actions/runs/46380150081/artifacts/15358913470) erneut grün. Dichte/Länge der Aufnahme und PCM-Einsatz korrigiert; Prüfschwellen unverändert. Kein zusätzlicher Nachweis eines unterbrochenen B-Laufs vor Erreichen des ersten Ziels behauptet.
+- [#393](https://github.com/nauen/adventure_studio/pull/393) freie Raumverbindungen integriert (aec5ebb), [native Evidenz](https://github.com/nauen/adventure_studio/actions/runs/46304749042/artifacts/15327772583) und [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46304749042/artifacts/15327965249). #389 Eintrittspositionen integriert (3cf97a2), [native Evidenz](https://github.com/nauen/adventure_studio/actions/runs/46286190009/artifacts/15320955467). #378 bleibt zurückgestellt.
+- Detaillierte Ursachen und frühere Nachweise im [unveränderlichen Paketstatus vor Merge](https://github.com/nauen/adventure_studio/blob/1fa47810484231503af3e22aa288de26e6795f1b/docs/PROJECT_STATUS.md).
 
 ### Offen
 
-- Eigene importierte Costume als Spieler-Costume auswählen, ändern und
-  zurücksetzen; vorhandenen Ego/VAR_EGO und Raumwechsel-/Inventarlogik
-  beibehalten. Keine zweite Spieler-Actor-Architektur.
-- Bestehenden COST-Compiler und Bootstrap-Adapter nutzen. Native
-  Animations-/Richtungsvoraussetzungen vor Implementierung anhand
-  Referenz und bestehender Tests klären; fehlende erforderliche Animation
-  nicht stillschweigend ersetzen. JSON-v1 abwärtskompatibel, Story-Sync,
-  Studio-Speichern/Laden, Default unverändert.
-- Native Abnahme: sichtbare eigene Spielfigur beim normalen Spielerklick
-  und Raumwechsel, vorhandene NPCs und Rätsel unverändert; relevante
-  Core/Chrome/Native-Gates vollständig grün vor Squash.
+- Konkreter nächster Kandidat innerhalb Punkt 4: sichtbarer Story-NPC und sein Talk-Interaktionsziel müssen zusammengehören. `story_to_scumm._character_dialogue_objects` erzeugt derzeit einen separaten 16×16-Hotspot bei Y110, `speaker_actors` nur für aktive Mehrsprecher/Richtungsfälle bei Y70 mit Standard-DialogueFigure. Vor der Umsetzung bestehende Studio-Actor-/Hotspot-/Story-Sync-Pfade und native Klicksemantik prüfen; bereits vorhandene Costume-Zuweisung nicht neu erfinden.
+- Abnahme des Folgepakets: eigener NPC mit persistentem Costume und Position, regulärer Talk-Klick auf die sichtbare Figur löst genau den zugehörigen Story-Dialog aus; anderer NPC/Hotspot und Altprojekte unverändert. 0/1/2/N und native Exportgrenzen prüfen. Keine allgemeine Actor-Komfortarbeit.
 
 ### Blocker
 
-[#394](https://github.com/nauen/adventure_studio/pull/394) integriert;
-[Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46320203010) grün.
-[#396](https://github.com/nauen/adventure_studio/pull/396):
-Persistenzfix 55741ec, [Core](https://github.com/nauen/adventure_studio/actions/runs/46332885577)
-und Studio/Chrome grün. [Native Story](https://github.com/nauen/adventure_studio/actions/runs/46332892618)
-scheiterte mit 0 sichtbaren Costume-Pixeln: ScummC-Animationsnummern
-4/8/12/16/20 stimmen nicht mit den nativen Ego-Defaultrollen 1/2/3/4/5
-überein. Bootstrap bindet nun die nativen Init-/Walk-/Stand-/Talk-Rollen
-vor COST-Zuweisung an die tatsächlich exportierten Nummern; implizite
-Standardnummern und explizite NPC-Aktionen bleiben erhalten.
-[Native Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46345418197/artifacts/15344127764):
-Spieler nach Laufklick X=411, nach Raumwechsel X=311,5 sichtbar;
-Startposition durch Boxkorrektur falsch. Entry setzt Boxmodus nun vor
-putActorAt. Chrome-Reload: keine leeren Dateiladeevents und keine doppelte
-programmgesteuerte Objektauswahl. Reziproke Geometry-Aufnahme: PNG-Konvertierung
-während kurzer Fokuswechsel aufschieben (rote Aufnahmelücke 4,483–4,649 s,
-grüner Rückwechsel bei 4,552 s); Prüfschwellen unverändert.
-[Native Story](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417185)
-auf `a7d656f` grün; [Ego-Gameplay](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15346296627):
-`native_player_costume_verified=true`, Harbor Start 1536 Pixel/X=311,5,
-Laufklick 1356/X=411, Cellar 1536/X=311,5. [Core-Push](https://github.com/nauen/adventure_studio/actions/runs/46350087215) grün.
-[Actors](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417198)
-rot durch zu kurzen Costume-Messbereich; [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15345633271)
-zeigt 1536 zusammenhängende schwarze Costume-Pixel außerhalb des alten Crops.
-Crop-Höhe 75 → 140 korrigiert (0 → 1552 gemessene Pixel,
-Mindestwert 1200 unverändert). [Studio/Chrome](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417217) grün.
-[Geometry](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417234)
-rot im Retarget-Probe beim erneuten Rendezvous-Nachweis. Aus den echten
-[Frames](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15347641321)
-rekonstruiert: A bei X=530/522/484/452/396/395, Kamera X=400 beim Lauf.
-Zwischen 10,378 und 10,613 s fehlen Zwischenaufnahmen (56px > 55px);
-verwertbarer Anmarsch nur 78 statt mindestens 90px. Beide Actors treffen
-sich sichtbar bei X=395. Retarget-Capture nutzt nun wie Meeting-Release
-480 Frames bei 20ms statt 300 bei 70ms; keine Prüfschwelle geändert.
-Auf `479db94` [Core](https://github.com/nauen/adventure_studio/actions/runs/46355693788),
-Story, Costume-Playback und COUNT-Gameplay grün. [Actors](https://github.com/nauen/adventure_studio/actions/runs/46355699602/job/141639227110)
-rot beim VOC-Effekt. [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46355699602/artifacts/15348467302):
-2.211.840 PCM-Bytes, ausschließlich Nullbytes; exportierter Key/Close-Code
-enthält startSound/delaySeconds/stopSound einschließlich Escape-Override.
-Schlüssel-Screen-X vor/nach Klick 674–701 bzw. 466–493, Cursor am Door,
-Verbtext Walk to the door. Der Demo-Eintrittslauf macht den Screenshot-Klick
-instabil. Sound-Fixture beginnt am bisherigen Laufziel X540 ohne Demo-Lauf;
-alle Sound-/Voice-Varianten verwenden dieselbe Fixture. Audio-Prüfung und
-Produktcode unverändert. Native erneute Abnahme erforderlich.
-[Geometry](https://github.com/nauen/adventure_studio/actions/runs/46355699602/job/141639227139)
-auf `479db94` vollständig grün. Auf `1cee10a` [VOC](https://github.com/nauen/adventure_studio/actions/runs/46370620596/job/141686380988)
-weiterhin rot: [neues Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46370620596/artifacts/15353599861)
-zeigt korrekten Key-Lauf und tatsächliches PCM-Signal (11.266 Nichtnullbytes,
-Offset 1.646.612–1.658.879, ca. 70 ms bei 44,1 kHz Stereo/16 Bit).
-Der feste Escape-Zeitpunkt beendet die gerade gestartete Wiedergabe; die
-bisherigen Zeitfenster melden 0 trotz Signal. Probe wartet jetzt begrenzt
-auf echte PCM-Aktivität, prüft noch laufenden Sound vor Escape und misst
-vor/nach anhand der tatsächlichen Dateioffsets. Schwelle +0,1 unverändert;
-alle vier Sound-/Voice-Varianten verwenden denselben Pfad. Native
-Bestätigung erforderlich, keine Produktcodeänderung.
-[Geometry auf `1cee10a`](https://github.com/nauen/adventure_studio/actions/runs/46370620596/job/141686380986)
-rot im eigenständigen Rendezvous-Probe. [Originalframes](https://github.com/nauen/adventure_studio/actions/runs/46370620596/artifacts/15356030809)
-mit denselben Pixel-ROIs und Kameraberechnung unabhängig ausgewertet:
-beide bei X395, danach A X395/379/323/267/260 und B X395/415/471/527/545
-bei 14,970/15,211/15,445/15,670/15,797 s. Je zwei 56px-Sprünge
-überschreiten 55px, nur zwei statt drei gültige Rückwegschritte je Actor.
-Rendezvous nutzt nun dieselben 480 Frames/20ms wie Meeting-Release und
-Retarget; keine Änderung der Prüfschwellen oder Spielchoreographie.
-Auf `c69046d` [Actors inkl. VOC](https://github.com/nauen/adventure_studio/actions/runs/46375401482/job/141701687497),
-Core, R06 Guard, Story, Studio/Chrome und alle übrigen Jobs außer Geometry
-vollständig grün. [Geometry](https://github.com/nauen/adventure_studio/actions/runs/46375401482/job/141701687618)
-rot im reziproken A-B-A-Fokus bei abschließendem Kamera-Rückweg.
-[Originalframes](https://github.com/nauen/adventure_studio/actions/runs/46375401482/artifacts/15357122012)
-mit camera_from_sky-Farbgrenzen ausgewertet: letzte Aufnahme masked
-12,356s/X352, transparent 12,772s/X248, wrong-box 12,481s/X320;
-alle drei noch im abschließenden Rückschwenk Richtung X160. Das
-330-Frame-Budget bei 10ms und verzögerter PNG-Konvertierung endet zu früh.
-Nur Framebudget auf bereits unterstützte 480 erhöht; Intervall, frühe
-Aufnahmedichte, Choreographie und Prüfschwellen unverändert. Native
-Bestätigung erforderlich.
-Vollständige Pflicht-CI ausstehend; keine Integration oder weitere
-Produktlücke vor Freigabe.
+Main-Core nach #396: [46398139532](https://github.com/nauen/adventure_studio/actions/runs/46398139532); Live-Status vor Folgepaket prüfen. Keine weitere Produktarbeit vor abgeschlossener Konsolidierung.
 
 ### Danach
 
-Nach eigener Ego-Costume die für das Referenzadventure tatsächlich
-fehlende Bewegung/Interaktion der Spielfigur und NPCs bestimmen.
-Keine isolierte Actor-Komfortarbeit; erst danach Inventar und Rätsel.
-Allgemeine Script-Lifetime bei Raumwechsel bleibt bei konkretem Bedarf
-offen, keine vollständige R04-Freigabe behaupten.
+Konkretes NPC-Talk-Paket nach Prüfung des bestehenden Authoring-/Exportpfads eröffnen. Erst nach dessen Abnahme bei Bedarf weitere konkrete Actor-Lücken, sonst Inventar/Rätsel.
 
 ## Zuletzt integrierte Teilnachweise
 
