@@ -1,14 +1,10 @@
 name: Experimental SCUMM v6 compatibility probe
 
-# Native gameplay groups run on independent fresh runners. The caller selects
-# mandatory groups; manual dispatch runs the complete stock-ScummVM regression. Experimental engine
+# Native gameplay groups run on independent fresh runners in the daily full
+# regression or on explicit manual dispatch. Experimental engine
 # detection assertions remain explicitly bounded inside their steps.
 on:
   workflow_call:
-    inputs:
-      shards:
-        type: string
-        default: '["mask","geometry-motion-a","geometry-motion-b","geometry-masks","geometry-gates","geometry-gate-return","geometry-clipping","actors","story"]'
   workflow_dispatch:
 
 jobs:
@@ -17,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.shards || '["mask","geometry-motion-a","geometry-motion-b","geometry-masks","geometry-gates","geometry-gate-return","geometry-clipping","actors","story"]') }}
+        shard: [mask, geometry-motion-a, geometry-motion-b, geometry-masks, geometry-gates, geometry-gate-return, geometry-clipping, actors, story]
     runs-on: ubuntu-24.04
     # ScummVM pulls a large data package. The Ubuntu mirror occasionally
     # stalls; give the full job enough time while bounding the install step.

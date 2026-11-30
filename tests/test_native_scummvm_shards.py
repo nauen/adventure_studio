@@ -19,7 +19,7 @@ class NativeScummVMShardingTests(unittest.TestCase):
     def test_all_native_steps_have_exactly_one_expected_shard(self):
         contents = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("fail-fast: false", contents)
-        self.assertIn("shard: ${{ fromJSON(inputs.shards", contents)
+        self.assertIn("shard: [" + ", ".join(SHARDS) + "]", contents)
         matches = list(STEP.finditer(contents))
         # Counts include real gameplay and evidence-retention steps. New native
         # capabilities change the matrix length; preserve the per-shard gates.

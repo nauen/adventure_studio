@@ -21,7 +21,7 @@ Produktarbeit zu blockieren. In diesem Fall gelten mindestens diese lokalen
 Regeln: Produktziel zuerst, bestehende Änderungen respektieren, fachliche
 0/1/2/N-Fälle statt Demo-Limits modellieren, Versionen/Regressionen schützen,
 keine stillen Fallbacks, konkrete technische Schulden bewerten,
-Abnahmekriterien und CI prüfen sowie abgeschlossene Teilaufgaben nicht als
+Abnahmekriterien und die tägliche CI-Evidenz getrennt führen sowie Teilaufgaben nicht als
 fertige Arbeitspakete ausgeben.
 
 **Priorität:** Nutzer- und Sicherheitsvorgaben sowie die folgenden
@@ -49,8 +49,8 @@ Widersprüchen: Produktreihenfolge aus der Roadmap, Arbeitsstand aus dem
 Projektstatus plus tatsächlichem GitHub-Zustand, technische Evidenz aus der
 Matrix und den aktuellen Nachweisen. Keine neue Paketauswahl aus alten Chats.
 
-Vor Änderungen außerdem `git status`, aktuelle PRs/CI und die betroffenen
-Tests prüfen. Vorhandene Änderungen respektieren; keinen fremden
+Vor Änderungen außerdem `git status`, aktuelle PRs und betroffene
+Testverträge prüfen; die tägliche CI nicht als Wartebedingung verwenden. Vorhandene Änderungen respektieren; keinen fremden
 Worktree-Zustand zurücksetzen.
 
 ## Produktgrenze
@@ -96,13 +96,13 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
   eine konkrete benötigte Spielmechanik ohne sie nicht funktioniert.
 - Verbindliche Reihenfolge: vorhandenen Stand konsolidieren, dann native
   Lücken priorisieren, genau eine Fähigkeit vollständig Modell → Export →
-  stock ScummVM bis zur Evidenz abnehmen, erst dann das nächste Paket öffnen.
-  Keine neuen parallelen Feature-PRs bei offenen Pflichtgates des aktiven
-  Pakets; bestehende Branches und Nachweise erhalten. Kein Merge vor Pflichtgates.
+  stock ScummVM implementieren; ausstehende native Evidenz im Status führen.
+  Keine parallelen Produktpakete; vorhandene Branches und Nachweise erhalten.
+  Integration nach der untenstehenden täglichen CI-Regel, ohne Wartepflicht.
 - NPC-Komfort nach #190 beendet. Nach der Konsolidierung haben Raumgrafik,
   Z-Masken und Walkboxen Vorrang vor weiteren isolierten Actor-Details.
-  Tests und Dokumentation dienen der konkreten Produktabnahme. Bei roter CI
-  Ursache des aktiven Pakets beheben, keine neue Fähigkeit beginnen.
+  Tests und Dokumentation dienen der konkreten Produktabnahme. Befunde aus
+  der täglichen CI nach Produktrelevanz und Risiko einordnen, nicht pollen.
 
 ## Referenzspielgetriebene Entwicklung (Nutzerentscheidung 30.11.2026)
 
@@ -112,9 +112,10 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
 - Erst vorhandenen regulären Projektpfad gegen die nächste konkrete
   Referenzanforderung prüfen. Bereits grün/belegt wiederverwenden.
   Fehlendes Verhalten vor Implementierung als RED-Akzeptanztest formulieren
-  und erwarteten fachlichen Fehlschlag belegen; GREEN kleinste allgemeine
-  Lösung; REFACTOR nur bei tatsächlicher Vereinfachung. Nicht automatisierbares
-  RED begründen, native End-to-End-Abnahme bleibt erforderlich.
+  und erwarteten fachlichen Fehlschlag beschreiben; GREEN kleinste allgemeine
+  Lösung; REFACTOR nur bei tatsächlicher Vereinfachung. RED/GREEN erst nach
+  tatsächlichem Testlauf behaupten. Native End-to-End-Abnahme bleibt erforderlich,
+  wird aber zeitlich von der Implementierung getrennt.
 - Keine spielbezogenen Produkt-Sonderpfade, hartkodierten Beispiel-IDs
   oder Demo-Limits. Gemeinsame Anforderungen gemeinsam lösen, Unterschiede
   als Daten/Regeln ausdrücken; keine hypothetischen Frameworks bauen.
@@ -125,14 +126,15 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
 - Bestehende Referenzprojekte und produktive Akzeptanzpfade erweitern.
   Forschungsbelege archivieren; redundante Testgates erst bei belegtem
   gleichwertigem Ersatz oder begründeter Umstufung reduzieren.
-  Keine roten erforderlichen Gates umgehen.
+  Keine Fehlschläge als bestanden deklarieren; Release-Gates bleiben verbindlich.
 
 ## Wahl des Arbeitspakets
 
 - Das eine aktive Paket aus `PROJECT_STATUS.md` abschließen; erst dann
   die nächste konkrete Nutzerfunktion aus der Produktreihenfolge auswählen.
-- Repo-Hygiene zuerst: vollständige offene PR-/Issue-Listen prüfen; grüne,
-  mergeable PRs squash-mergen, redundante/veraltete PRs mit Begründung
+  Ausstehende tägliche Testevidenz allein blockiert die Paketauswahl nicht.
+- Repo-Hygiene zuerst: vollständige offene PR-/Issue-Listen prüfen; geprüfte,
+  mergeable PRs gemäß täglicher CI-Regel squash-mergen, redundante/veraltete PRs mit Begründung
   und tatsächlichem Nachfolger (falls vorhanden) schließen, nur nachweislich
   erledigte Issues als abgeschlossen schließen. Zurückgestellt ist nicht fertig.
   Keine parallelen Feature-Pakete; vorhandene Branches und Nachweise erhalten.
@@ -163,21 +165,39 @@ Der Status „fertig“ ist für spielrelevante Funktionen erst auf Stufe 4
 mit erfüllten Akzeptanzkriterien zulässig. Compiler-Erfolg oder
 Screenshots anderer Features nicht als Gameplay-Nachweis umetikettieren.
 
-## CI-Freigabe (Nutzerentscheidung 30.11.2026)
+## Tägliche CI statt Merge-Wartepflicht (Nutzerentscheidung 30.11.2026, 22:09 MEZ)
 
-- Core auf jedem Commit. Vor Merge müssen Core und der aggregierte Native/Studio-Merge-Gate am finalen Head grün sein; alle ausgewählten Jobs sind Pflicht. Neue/unklare oder gemeinsam genutzte Modell-/Compiler-Pfade lösen die Vollprüfung aus. Reine Markdown-Dokumentation benötigt keine Gameplay-Prüfung.
-- Neue Gameplay-Funktionen brauchen weiterhin einen konkreten nativen Nachweis; bestehende Proben möglichst erweitern, nicht redundant neue Reports/Spezialproben erstellen. Falls automatische Auswahl den neuen Pfad nicht abdeckt, Vollprüfung manuell anstoßen.
-- Vollständige Regression aller Gruppen täglich um 02:15 UTC sowie per manuellem Workflow vor Release. Vor neuer Produktarbeit letzten abgeschlossenen Volltest prüfen; bei Fehlern zuerst Ursache beheben, keine weiteren Feature-Merges bis grün. Ein noch laufender planmäßiger Nightly blockiert nicht, wenn der letzte abgeschlossene Volltest grün ist.
-- Status/Matrix im Feature-PR vorbereiten, nach Merge nur fehlende belegte Informationen ergänzen. Keine separaten Konsolidierungscommits ohne tatsächlichen Dokumentationsbedarf. Keine Pflichtgates umgehen.
+Diese spätere projektspezifische Nutzerentscheidung ersetzt die frühere
+Pflicht-CI pro Commit/PR und die Wartepflicht vor normalem Merge und
+Folgepaket. Keine Push-/PR-getriggerten Testläufe, kein CI-Polling als Taktgeber.
+
+- Ein automatischer vollständiger Regressionstest täglich um 02:15 UTC
+  auf main: Core, alle nativen Gruppen, Chrome, Dialog, Inventar, Fonts und
+  Sprache parallel. Keine Testausführung pro Feature/Commit; manuelle
+  Ausführung nur auf ausdrücklichen Auftrag oder zur Release-Abnahme.
+- Testgetrieben arbeiten heißt Abnahmetest vor Fachimplementierung
+  formulieren; tatsächliches RED/GREEN und native Evidenz beim täglichen
+  Lauf belegen. Bis dahin Status implementiert/ungeprüft statt bestanden.
+- Normale kleine PRs nach Diff-/Vertragsreview selbstständig squash-mergen,
+  auch wenn CI aussteht oder noch alte Testbefunde offen sind. Keine
+  GitHub-Schutzregeln umgehen. Keine neuen bekannten Produktdefekte,
+  Sicherheits-/Datenverlustrisiken oder unvollständigen Verträge integrieren.
+  Testinfrastrukturfehler und ungeprüfte Pfade sichtbar dokumentieren.
+- Tägliche Ergebnisse einmal auswerten, konkrete Regressionen nach
+  Schwere priorisieren; unabhängige Test-/Forschungsfehler zurückstellen.
+  Keine künstliche Wartephase, keine erneute Vollprüfung je Fix.
+- Releases bleiben gesondert prüfpflichtig; keine ungeprüften
+  Kompatibilitäts- oder Fertigstellungsbehauptungen. Status und Matrix nur
+  anhand tatsächlich vorliegender Evidenz fortschreiben.
 
 ## Workflow
 
 1. Betroffene Dateien, Versionsgrenzen und passende Tests prüfen.
 2. Code/Docs gezielt ändern; keine Platzhalter oder stillen Fallbacks.
-3. Testen; nicht ausgeführte Tests explizit nennen.
-4. Bei erfolgreicher Prüfung selbstständig über GitHub in `main`
-   mergen, wenn dies innerhalb der erteilten Projektautorisierung
-   möglich ist und keine Schutzregel blockiert.
+3. Abnahmetests formulieren und Diff/Verträge prüfen; Ausführung im täglichen
+   Lauf, nicht ausgeführte Tests explizit nennen.
+4. Gemäß täglicher CI-Regel selbstständig über GitHub in `main` mergen,
+   soweit autorisiert und keine Schutzregel blockiert; nicht auf CI warten.
 5. `docs/PROJECT_STATUS.md` bei tatsächlichem Fortschritt aktualisieren;
    betroffene Matrixzeilen nur bei belegter Statusänderung. Roadmap nur bei
    Änderung der Produktreihenfolge oder ihres Meilensteinvertrags aktualisieren.

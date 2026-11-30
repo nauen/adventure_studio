@@ -6,34 +6,37 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – CI-Durchlaufzeit reduzieren (#401)
+## Jetzt – LH01: Das Geheimnis des Leuchtturms
 
-Ein vom Nutzer vorgezogenes Entwicklungsblocker-Paket, keine parallele Produktarbeit.
-Die Produktreihenfolge bleibt unverändert.
+Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
+Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
+einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFERENCE_ADVENTURES.md).
 
 ### Erledigt
 
-- O05/O06 [#400](https://github.com/nauen/adventure_studio/pull/400) integriert und konsolidiert; [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46504930222) grün. Native Evidenz und Grenzen im [Status vor CI-Paket](https://github.com/nauen/adventure_studio/blob/d8011cf69c88508e4cce158bf53969b081b52796/docs/PROJECT_STATUS.md).
-- [Laufzeitbefund](https://github.com/nauen/adventure_studio/actions/runs/46484096084): Geometry 111,3 min, Studio 29,3 min; Core 3,4 min. 41 Geometry-Proben mit Artefaktpaaren in sechs unabhängige Gruppen, Chrome in drei Gruppen; keine Gameplay-Assertion gestrichen. Konservative Scope-Auswahl und aggregiertes Merge-Gate; Vollprüfung bei unklaren/gemeinsamen Pfaden, nachts und vor Releases.
+- O05/O06 [#400](https://github.com/nauen/adventure_studio/pull/400) integriert und nativ nachgewiesen; frühere [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46504930222) grün.
+- CI-/Dokumentationspaket [#402](https://github.com/nauen/adventure_studio/pull/402) enthält sechs Geometry- und drei Chrome-Gruppen, tägliche Vollprüfung ohne Push-/PR-Trigger, drei Referenzspiele und aktualisierte Arbeitsregeln. Scope-Selector entfällt; alle Gameplay-Prüfungen bleiben enthalten.
+- Frühere ZP01-Messung fehlgeschlagen: [Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46509308875/artifacts/15422132084), Korrektur [e77ecb0](https://github.com/nauen/adventure_studio/commit/e77ecb0475bb7cf903712f102feeff26bbcae17d) richtet unabhängige Aufnahmen am sichtbaren Raumeintritt aus. Native Bestätigung noch offen; keine Behauptung grüner Gesamt-CI. Historische Befunde bleiben erhalten.
 
 ### Offen
 
-- Vollständige Pflicht-CI auf finalem Head der CI-Änderung; neue Gruppierungen und Artefakte live prüfen. Zielzeiten sind Schätzungen, keine bereits gemessene Verbesserung.
-- Bei grünen Gates squash-mergen und nur fehlende Abschlussinformationen konsolidieren.
+- Erste tägliche Vollregression und native Bestätigung des Messfixes. Keine Wartebedingung.
+- LH01: vorhandene reguläre Projekt-/Authoringpfade für NPC-Gespräch,
+  bedingte Schlüsselübergabe, Tür und Rückweg abgleichen. Nur erste konkrete
+  fehlende Fachlichkeit implementieren, Abnahmetest zuvor formulieren.
+  Tatsächliche RED/GREEN- und Gameplay-Evidenz im täglichen Lauf nachtragen.
 
 ### Blocker
 
-CI-Paket #401 vor weiterer Produktarbeit abschließen. [Core](https://github.com/nauen/adventure_studio/actions/runs/46507107367) am früheren Head rot wegen alter Matrixstruktur-Erwartungen; [Native-CI](https://github.com/nauen/adventure_studio/actions/runs/46507113425) meldete fehlenden synchronisierten ZP01-Kontrollnachweis. Wiederholung am Head a92b4a9: [native Artefakte](https://github.com/nauen/adventure_studio/actions/runs/46509308875/artifacts/15422132084) belegen 7,306 s bis zum sichtbaren Raum im transparenten Spiel gegenüber ca. 1,12 s in den Kontrollen. Zeitvergleich an den ersten beobachteten Raum ausgerichtet; Offline-Auswertung der alten Screenshots findet gültige Vergleiche für alle vier Ebenen, native CI-Abnahme des Fixes noch offen. Pixel- und Abgleichgrenzen unverändert. Keine Feature-Arbeit parallel.
+Kein CI-Warteblocker. Konkrete Produktdefekte und Release-Risiken separat
+bewerten; keine ausstehende Prüfung als bestanden kennzeichnen.
 
 ### Danach
 
-Nutzerentscheidung 30.11.2026: [drei Referenzadventures](REFERENCE_ADVENTURES.md)
-steuern die Produktarbeit. Nach grüner CI zuerst **LH01–LH05 – Das Geheimnis
-des Leuchtturms**: bestehende Studio-Projekte, Authoring, Export und Gameplay
-gegen die fünf Akzeptanzpfade abgleichen; den ersten tatsächlich fehlenden
-Schritt RED → GREEN → gegebenenfalls REFACTOR schließen. O07 gehört zu LH02,
-aber nicht automatisch als Neuentwicklung. Keine isolierten Proben oder
-parallelen Spiele. PF/ST-Anforderungen begrenzen Sonderimplementierungen.
+LH02 (Inventar-Kombinationsrezept) erst nach Implementierung von LH01,
+dann LH03–LH05. Bereits funktionierende Fähigkeiten übernehmen; keine
+neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
+Sonderimplementierungen.
 
 ## Zuletzt integrierte Teilnachweise
 

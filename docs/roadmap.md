@@ -17,7 +17,7 @@ Ein Testspiel ist Entwicklungsmittel, keine Einschränkung des Endziels.
 ## Verbindliche Entwicklungsreihenfolge nach Referenzspielen
 
 Die fachlichen Anforderungen stehen in [REFERENCE_ADVENTURES.md](REFERENCE_ADVENTURES.md).
-Nach dem aktiven CI-Paket zuerst die vorhandenen Projekt-/Autorenpfade gegen
+Zuerst die vorhandenen Projekt-/Autorenpfade gegen
 LH01–LH05 abgleichen. Bereits funktionierende Schritte übernehmen; den ersten
 konkreten fehlenden Schritt in Abhängigkeitsreihenfolge mit RED → GREEN →
 gegebenenfalls REFACTOR schließen. Nicht alle drei Spiele parallel entwickeln.
@@ -66,15 +66,12 @@ Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
 
 1. Referenzanforderungs-ID und Capability-ID, konkretes Nutzerverhalten,
    relevante Grenzen und Abnahme festlegen. Vorhandenes Verhalten prüfen.
-2. RED: fehlenden Akzeptanzpfad mit erwartetem fachlichem Fehlschlag belegen.
-   GREEN: kleinstes vollständiges Paket Modell → Studio-Authoring/Persistenz →
-   produktiver ScummC-Export → tatsächliches Gameplay/Rendering im unveränderten
-   ScummVM. REFACTOR nur bei konkreter Vereinfachung. Bestehende Helfer nutzen,
-   Root Cause beheben; belegte native Semantik nicht erneut erforschen.
-3. Core und risikobasierten Native/Studio-Merge-Gate auf dem finalen Head
-   prüfen (siehe [AGENTS](../AGENTS.md#ci-freigabe-nutzerentscheidung-30112026));
-   unbekannte/gemeinsame Pfade: Vollprüfung. Nächtliche und Release-Vollprüfung
-   bleiben erhalten. Kein Merge bei roten/offenen Pflichtgates. Squash-Merge nur grün und mergeable.
+2. RED-Akzeptanztest für fehlendes Verhalten zuerst formulieren; kleinste
+   allgemeine Lösung Modell → Authoring/Persistenz → ScummC-Export.
+   REFACTOR nur bei konkreter Vereinfachung. Bestehende Helfer nutzen.
+3. Nach Diff-/Vertragsreview squash-mergen, nicht auf CI warten. Ein täglicher
+   Volltest liefert RED/GREEN-/native Evidenz; ungeprüfte Ergebnisse offen
+   kennzeichnen. Release-Gates bleiben verbindlich (siehe [AGENTS](../AGENTS.md)).
 4. Repo-Hygiene, Projektstatus und betroffene Matrixzeilen konsolidieren.
    Erst danach ein konkretes Folgepaket öffnen.
 5. Jede Übergabe nennt Erledigt, Offen, Blocker, Danach und ungeprüfte Grenzen.

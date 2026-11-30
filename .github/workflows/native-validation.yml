@@ -1,104 +1,37 @@
-name: Native and Studio integration acceptance
+name: Daily full regression
 
-# PRs run the required scope; nightly and manual runs always execute everything.
+# One automatic run per day on the default branch. Manual dispatch is reserved
+# for explicitly requested diagnostics or release qualification.
 on:
-  workflow_dispatch:
   schedule:
     - cron: '15 2 * * *'
-  push:
-    branches:
-      - feat/r06-moving-actor-four-zmasks
-      - feature/r06-two-actors-four-world-masks-268
-      - feature/r06-camera-handoff-two-actors-270
-      - feature/r06-present-actor-entry-profile
-      - feature/product-native-puzzle-workflow
-  pull_request:
-    types: [ready_for_review, synchronize, opened, reopened]
-
-concurrency:
-  group: native-acceptance-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: daily-regression-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  changes:
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
-    runs-on: ubuntu-24.04
-    outputs:
-      native: ${{ steps.scope.outputs.native }}
-      studio: ${{ steps.scope.outputs.studio }}
-      dialogue: ${{ steps.scope.outputs.dialogue }}
-      inventory: ${{ steps.scope.outputs.inventory }}
-      font: ${{ steps.scope.outputs.font }}
-      language: ${{ steps.scope.outputs.language }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Select required CI scope (unknown paths run everything)
-        id: scope
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            python3 .github/scripts/ci_scope.py "$BASE_SHA"
-          else
-            python3 .github/scripts/ci_scope.py
-          fi
+  core:
+    uses: ./.github/workflows/tests.yml
 
   studio:
-    needs: changes
-    if: ${{ needs.changes.outputs.studio != '[]' }}
     uses: ./.github/workflows/studio.yml
-    with:
-      shards: ${{ needs.changes.outputs.studio }}
 
   dialogue:
-    needs: changes
-    if: ${{ needs.changes.outputs.dialogue == 'true' }}
     uses: ./.github/workflows/dialogue-smoke.yml
 
   inventory:
-    needs: changes
-    if: ${{ needs.changes.outputs.inventory == 'true' }}
     uses: ./.github/workflows/scumm-inventory-paging.yml
 
   font:
-    needs: changes
-    if: ${{ needs.changes.outputs.font == 'true' }}
     uses: ./.github/workflows/font-smoke.yml
 
   language:
-    needs: changes
-    if: ${{ needs.changes.outputs.language == 'true' }}
     uses: ./.github/workflows/language-runtime.yml
 
   native:
-    needs: changes
-    if: ${{ needs.changes.outputs.native != '[]' }}
     uses: ./.github/workflows/scummc-experiment.yml
-    with:
-      shards: ${{ needs.changes.outputs.native }}
-
-  merge-gate:
-    name: Native and Studio merge gate
-    if: ${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
-    needs: [changes, studio, dialogue, inventory, font, language, native]
-    runs-on: ubuntu-24.04
-    env:
-      NEEDS: ${{ toJSON(needs) }}
-    steps:
-      - name: Require every selected job and no unexpected skips
-        run: |
-          python3 - <<'PY'
-          import json, os
-          jobs = json.loads(os.environ["NEEDS"])
-          assert jobs["changes"]["result"] == "success", jobs
-          scope = jobs["changes"]["outputs"]
-          for name in ("studio", "native", "dialogue", "inventory", "font", "language"):
-              expected = "success" if json.loads(scope[name]) else "skipped"
-              actual = jobs[name]["result"]
-              assert actual == expected, f"{name}: expected {expected}, got {actual}"
-          PY
