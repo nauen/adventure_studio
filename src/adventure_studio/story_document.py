@@ -69,6 +69,8 @@ def parse_story_document(raw: str) -> Story:
             if entity_type is DialogueNode and isinstance(entry, dict):
                 # Optional v4 extension: old story documents remain byte-compatible.
                 values = _object(entry, expected - {"face_direction"}, entity_type.__name__) if "face_direction" not in entry else _object(entry, expected, entity_type.__name__)
+            elif entity_type is DialogueChoice and isinstance(entry, dict) and "requires_inventory" not in entry:
+                values = _object(entry, expected - {"requires_inventory"}, entity_type.__name__)
             elif entity_type is Item and isinstance(entry, dict):
                 optional = {"given_by", "keep_unreferenced"}
                 values = _object(entry, expected - (optional - entry.keys()), entity_type.__name__)
@@ -76,7 +78,8 @@ def parse_story_document(raw: str) -> Story:
                 values = _object(entry, expected, entity_type.__name__)
             for field_name, value in values.items():
                 if (entity_type is Puzzle and field_name == "requires"
-                        or entity_type is Recipe and field_name == "ingredients"):
+                        or entity_type is Recipe and field_name == "ingredients"
+                        or entity_type is DialogueChoice and field_name == "requires_inventory"):
                     if not isinstance(value, list):
                         raise ValueError("Invalid item requirements")
                     for item_id in value:
@@ -98,6 +101,8 @@ def parse_story_document(raw: str) -> Story:
                 values = {**values, "requires": tuple(values["requires"])}
             if entity_type is Recipe:
                 values = {**values, "ingredients": tuple(values["ingredients"])}
+            if entity_type is DialogueChoice and "requires_inventory" in values:
+                values = {**values, "requires_inventory": tuple(values["requires_inventory"])}
             parsed.append(entity_type(**values))
         entities[key] = tuple(parsed)
     story = Story(
@@ -120,6 +125,9 @@ def canonical_story_json(story: Story) -> str:
     for node in data["dialogue_nodes"]:
         if node["face_direction"] is None:
             del node["face_direction"]
+    for choice in data["dialogue_choices"]:
+        if not choice["requires_inventory"]:
+            del choice["requires_inventory"]
     version = (4 if story.dialogues or story.dialogue_nodes or story.dialogue_choices or story.assets
                else 3 if story.placements else 2 if story.recipes else 1)
     if version == 1:

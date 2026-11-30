@@ -99,6 +99,7 @@ class DialogueChoice:
     node_id: str
     text: str
     next_node_id: str | None = None
+    requires_inventory: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -200,6 +201,13 @@ def validate_story(story: Story) -> None:
         raise ValueError(f"Every crafted item needs exactly one producing recipe: {sorted(crafted ^ produced)}")
     used = {item_id for puzzle in puzzles.values() for item_id in puzzle.requires}
     used.update(ingredient for recipe in recipes.values() for ingredient in recipe.ingredients)
+    for choice in dialogue_choices.values():
+        if (not isinstance(choice.requires_inventory, tuple)
+                or any(not isinstance(item, str) or item not in items
+                       or items[item].role not in ("pickup", "crafted") for item in choice.requires_inventory)
+                or len(set(choice.requires_inventory)) != len(choice.requires_inventory)):
+            raise ValueError(f"Invalid dialogue inventory requirements: {choice.id}")
+        used.update(choice.requires_inventory)
     unused = produced - used - {i.id for i in items.values() if i.keep_unreferenced}
     if unused:
         raise ValueError(f"Unused crafted item: {sorted(unused)}")
@@ -351,6 +359,7 @@ def consolidate_story(story: Story) -> tuple[Story, tuple[str, ...]]:
     validate_story(story)
     required = {item for puzzle in story.puzzles for item in puzzle.requires}
     required.update(item for recipe in story.recipes for item in recipe.ingredients)
+    required.update(item for choice in story.dialogue_choices for item in choice.requires_inventory)
     removed = tuple(sorted(item.id for item in story.items
                            if item.role == "pickup" and item.id not in required
                            and not item.keep_unreferenced))

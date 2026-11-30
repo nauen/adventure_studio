@@ -83,6 +83,7 @@ class TalkChoice:
     caption: str
     reply_lines: tuple[str, ...]
     next_stage_id: str | None = None
+    requires_inventory: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -434,6 +435,14 @@ def _validate(room: RoomAsset) -> None:
                         or choice.object_id == dialogue.speaker_id):
                     raise ValueError("Invalid or reused answer hotspot")
                 used_choices.add(choice.object_id)
+                if (not isinstance(choice.requires_inventory, tuple)
+                        or any(not isinstance(item, str) or not all(_IDENTIFIER.fullmatch(part)
+                               for part in item.split("::")) or len(item.split("::")) > 2
+                               for item in choice.requires_inventory)
+                        or len(set(choice.requires_inventory)) != len(choice.requires_inventory)
+                        or any("::" not in item and item not in pickups
+                               for item in choice.requires_inventory)):
+                    raise ValueError("Invalid dialogue inventory requirements")
                 _scumm_string(choice.caption)
                 if len(choice.reply_lines) > 16:
                     raise ValueError("Dialogue answer exceeds sixteen lines")
@@ -617,6 +626,19 @@ def validate_exit_destination(hotspot: RoomHotspot, rooms_by_name: dict[str, Roo
             raise ValueError(f"Arrival position outside destination room: {hotspot.id}")
 
 
+def validate_dialogue_inventory(room: RoomAsset, rooms_by_name: dict[str, RoomAsset]) -> None:
+    for rule in room.talk_rules:
+        for stage in (rule, *rule.stages):
+            for choice in stage.choices:
+                for reference in choice.requires_inventory:
+                    if "::" not in reference:
+                        continue
+                    owner, item = reference.split("::")
+                    if owner == room.name or owner not in rooms_by_name or not any(
+                            h.id == item and h.pickup for h in rooms_by_name[owner].hotspots):
+                        raise ValueError(f"Invalid foreign dialogue inventory reference: {reference}")
+
+
 def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
@@ -756,8 +778,20 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     parts = ["#include <scummVars6.s>\n", '#include "common.sch"\n']
     destinations = ({r.destination_room for r in room.use_rules if r.destination_room}
                     | {h.exit_destination for h in room.hotspots if h.exit_destination})
+    requirements = {item for rule in room.talk_rules for stage in (rule, *rule.stages)
+                    for choice in stage.choices for item in choice.requires_inventory}
+    external = {item for item in requirements if "::" in item}
+    destinations.update(item.split("::")[0] for item in external)
     for destination in sorted(destinations):
         parts.append(f"room {destination};\n")
+    for item in sorted(external):
+        parts.append(f"object {item};\n")
+
+    def show_choice(choice):
+        guard = " && ".join(f"getObjectOwner({item}) == VAR_EGO"
+                            for item in choice.requires_inventory)
+        return ("            " + (f"if({guard}) " if guard else "")
+                + f"setObjectState({choice.object_id},1);\n")
     parts.append(f'\nroom {room.name} {{\n    image = "{room.name}.bmp";\n')
     if room.zplanes:
         planes = ", ".join(f'"{room.name}Z{plane.index:02}.bmp"' for plane in room.zplanes)
@@ -782,7 +816,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     # forward declarations keep the generated helper independent of object
     # layout order (the complete object definitions follow below).
     for item_id in sorted({item for rule in room.combine_rules
-                           for item in (rule.first_id, rule.second_id, rule.result_id)} | rewards):
+                           for item in (rule.first_id, rule.second_id, rule.result_id)} | rewards
+                          | (requirements - external)):
         parts.append(f"    object {item_id};\n")
     for item_id in sorted({choice.object_id for rule in room.talk_rules
                            for stage in (rule, *rule.stages) for choice in stage.choices}):
@@ -875,11 +910,14 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 parts.append(spoken(f"room.{room.name.lower()}.dialogue.{room.talk_rules.index(speaker_rule)}.opening.{line_index}", line, 12))
             parts.append(reward_source(hotspot))
             for choice in speaker_rule.choices:
-                parts.append(f"            setObjectState({choice.object_id},1);\n")
+                parts.append(show_choice(choice))
             parts.append("            return;\n")
         if answer_pair:
             rule, stage, selected = answer_pair
             parts.append("        case TalkTo:\n")
+            parts.append("            if(getObjectState(objA) != 1) return;\n")
+            for item in selected.requires_inventory:
+                parts.append(f"            if(getObjectOwner({item}) != VAR_EGO) return;\n")
             for group in (rule, *rule.stages):
                 for choice in group.choices:
                     parts.append(f"            setObjectState({choice.object_id},0);\n")
@@ -905,7 +943,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 for line_index, line in enumerate(next_stage.opening_lines):
                     parts.append(spoken(f"{next_prefix}.opening.{line_index}", line, 12))
                 for choice in next_stage.choices:
-                    parts.append(f"            setObjectState({choice.object_id},1);\n")
+                    parts.append(show_choice(choice))
             parts.append("            return;\n")
         if hotspot.exit_destination is not None:
             parts.append("        case WalkTo:\n")
@@ -1218,6 +1256,7 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
     for room in rooms:
         _validate(room)
         _validate_stock_v6_zplanes(room)
+        validate_dialogue_inventory(room, rooms_by_name)
         for rule in room.use_rules:
             if rule.destination_room is not None and rule.destination_room not in names:
                 raise ValueError(f"Unknown destination room: {rule.destination_room}")

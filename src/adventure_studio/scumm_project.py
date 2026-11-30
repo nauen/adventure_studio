@@ -17,7 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
-                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, write_game_sources)
+                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_dialogue_inventory, write_game_sources)
 from .targets import RoomGeometry
 
 
@@ -602,7 +602,9 @@ def document_dict(document: GameDocument) -> dict:
                                               "caption": c.caption,
                                               "reply_lines": list(c.reply_lines),
                                               **({"next_stage_id": c.next_stage_id}
-                                                 if c.next_stage_id is not None else {})}
+                                                 if c.next_stage_id is not None else {}),
+                                               **({"requires_inventory": list(c.requires_inventory)}
+                                                  if c.requires_inventory else {})}
                                              for c in rule.choices]}
                                 | ({"stages": [{"id": stage.id,
                                                 "opening_lines": list(stage.opening_lines),
@@ -610,7 +612,9 @@ def document_dict(document: GameDocument) -> dict:
                                                              "caption": choice.caption,
                                                              "reply_lines": list(choice.reply_lines),
                                                              **({"next_stage_id": choice.next_stage_id}
-                                                                if choice.next_stage_id is not None else {})}
+                                                                if choice.next_stage_id is not None else {}),
+                                                              **({"requires_inventory": list(choice.requires_inventory)}
+                                                                 if choice.requires_inventory else {})}
                                                             for choice in stage.choices]}
                                                for stage in rule.stages]} if rule.stages else {})
                                 for rule in room.talk_rules]} if room.talk_rules else {}),
@@ -796,6 +800,7 @@ def _validate_document(document: GameDocument) -> None:
     rooms_by_name = {room.name: room for room in document.rooms}
     for room in document.rooms:
         _validate(room)
+        validate_dialogue_inventory(room, rooms_by_name)
         if any(asset.id in {hotspot.id for hotspot in room.hotspots}
                for asset in document.sound_assets if asset.room == room.name):
             raise ValueError(f"Sound symbol conflicts with hotspot in {room.name}")
@@ -1544,14 +1549,17 @@ def parse_document(source: str) -> GameDocument:
                 raise ValueError("Invalid dialogue rule content")
             choices = []
             for raw_choice in talk["choices"]:
-                choice = _only(raw_choice, {"object_id", "caption", "reply_lines", "next_stage_id"},
+                choice = _only(raw_choice, {"object_id", "caption", "reply_lines", "next_stage_id", "requires_inventory"},
                                {"object_id", "caption", "reply_lines"})
                 if (not isinstance(choice["object_id"], str) or not isinstance(choice["caption"], str)
                         or not isinstance(choice["reply_lines"], list)
                         or not all(isinstance(x, str) for x in choice["reply_lines"])):
                     raise ValueError("Invalid dialogue choice content")
+                required = choice.get("requires_inventory", [])
+                if not isinstance(required, list):
+                    raise ValueError("Invalid dialogue inventory requirements")
                 choices.append(TalkChoice(choice["object_id"], choice["caption"],
-                                          tuple(choice["reply_lines"]), choice.get("next_stage_id")))
+                                          tuple(choice["reply_lines"]), choice.get("next_stage_id"), tuple(required)))
             raw_stages = talk.get("stages", [])
             if not isinstance(raw_stages, list):
                 raise ValueError("Invalid dialogue stages")
@@ -1564,13 +1572,16 @@ def parse_document(source: str) -> GameDocument:
                     raise ValueError("Invalid dialogue stage lines or choices")
                 stage_choices = []
                 for raw_choice in stage["choices"]:
-                    choice = _only(raw_choice, {"object_id", "caption", "reply_lines", "next_stage_id"},
+                    choice = _only(raw_choice, {"object_id", "caption", "reply_lines", "next_stage_id", "requires_inventory"},
                                    {"object_id", "caption", "reply_lines"})
                     if not isinstance(choice["reply_lines"], list):
                         raise ValueError("Invalid dialogue stage reply lines")
+                    required = choice.get("requires_inventory", [])
+                    if not isinstance(required, list):
+                        raise ValueError("Invalid dialogue inventory requirements")
                     stage_choices.append(TalkChoice(choice["object_id"], choice["caption"],
                                                     tuple(choice["reply_lines"]),
-                                                    choice.get("next_stage_id")))
+                                                    choice.get("next_stage_id"), tuple(required)))
                 stages.append(TalkStage(stage["id"], tuple(stage["opening_lines"]),
                                         tuple(stage_choices)))
             raw_actor_lines = talk.get("actor_lines", [])

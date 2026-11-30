@@ -49,7 +49,8 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                 raise ValueError("Unexpected or missing entity field")
             for name, value in values.items():
                 if (cls is Puzzle and name == "requires"
-                        or cls is Recipe and name == "ingredients"):
+                        or cls is Recipe and name == "ingredients"
+                        or cls is DialogueChoice and name == "requires_inventory"):
                     if not isinstance(value, list) or len(value) > 50 or not all(_string(x) for x in value):
                         raise ValueError("Invalid requirements")
                 elif ((cls is Puzzle and name == "opens_scene_id")
@@ -68,6 +69,8 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                 values = {**values, "requires": tuple(values["requires"])}
             if cls is Recipe:
                 values = {**values, "ingredients": tuple(values["ingredients"])}
+            if cls is DialogueChoice and "requires_inventory" in values:
+                values = {**values, "requires_inventory": tuple(values["requires_inventory"])}
             parsed.append(PutEntity(kind, cls(**values)))
         else:
             raise ValueError("Unknown operation shape")

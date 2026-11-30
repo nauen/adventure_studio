@@ -157,6 +157,10 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                     stage_choices = []
                     for choice_index, choice in enumerate(source_choices):
                         response, target, response_speakers = follow(choice.next_node_id)
+                        requirements = tuple(item.id if item.scene_id == scene_id else
+                                             f"{item.scene_id}::{item.id}"
+                                             for item_id in choice.requires_inventory
+                                             for item in story.items if item.id == item_id)
                         if target is not None:
                             pending.append(target)
                         answer_id = (f"Answer{actor.id}{choice_index + 1}" if node_id == entry_choice_node
@@ -172,7 +176,8 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                                                   sprite_pixels=_sprite(7, 3)))
                         stage_choices.append(TalkChoice(answer_id, _text(choice.text), response,
                                                         "Entry" if target == entry_choice_node else
-                                                        f"Stage{target}" if target is not None else None))
+                                                        f"Stage{target}" if target is not None else None,
+                                                        requirements))
                         prefix = (base if node_id == entry_choice_node else
                                   f"{base}.stage.{len(stages)}")
                         for line_index, (speaker, direction) in enumerate(response_speakers):
@@ -270,7 +275,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     if any(any(by_id[i].scene_id != by_id[recipe.result_item_id].scene_id
                for i in recipe.ingredients) for recipe in story.recipes):
         raise ValueError("Recipe ingredients and result must belong to one room")
-    used_inventory = referenced | set(inputs) | produced
+    used_inventory = referenced | set(inputs) | produced | {
+        item for choice in story.dialogue_choices for item in choice.requires_inventory}
     if any(i.role in ("pickup", "crafted") and (sum(i.id in p.requires for p in story.puzzles) > 1
            or (i.id not in used_inventory and not i.keep_unreferenced)) for i in story.items):
         raise ValueError("Unreferenced pickup mechanics are not yet supported")
