@@ -37,6 +37,13 @@
         "description": "Eine Notiz verweist auf das Archiv.",
         "scene_id": "Office",
         "role": "pickup"
+      },
+      {
+        "id": "ArchiveFragment",
+        "name": "Aktenfragment",
+        "description": "Eine Seite aus der Akte.",
+        "scene_id": "Archive",
+        "role": "pickup"
       }
     ],
     "puzzles": [
@@ -46,6 +53,16 @@
         "scene_id": "Office",
         "requires": [],
         "opens_scene_id": "Archive"
+      },
+      {
+        "id": "CompareArchive",
+        "title": "Die Spur zum Labor",
+        "scene_id": "Archive",
+        "requires": [
+          "Notebook",
+          "ArchiveFragment"
+        ],
+        "opens_scene_id": null
       }
     ],
     "starting_scene_id": "Office",
@@ -55,6 +72,11 @@
       {
         "item_id": "Notebook",
         "x": 112,
+        "y": 100
+      },
+      {
+        "item_id": "ArchiveFragment",
+        "x": 80,
         "y": 100
       }
     ],

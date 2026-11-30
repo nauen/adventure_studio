@@ -181,6 +181,9 @@ bewusst begrenzten Teil des erzählerischen `Story`-Modells direkt in ein
 drei Gegenstände insgesamt, eine oder zwei aufeinanderfolgende Türen und ein
 Zielraum. Bei mehreren benötigten Gegenständen wird die erste Voraussetzung
 als Werkzeug verwendet; die übrigen müssen bereits im Inventar sein.
+Die Gegenstände können in beliebigen Räumen liegen und mehrere Rätsel
+bedienen. Native Use-Regeln referenzieren fremde Objekte als `Room::Object`;
+alle Voraussetzungen einschließlich Werkzeug prüfen den aktuellen Besitz.
 Dekorative Gegenstände bleiben als Hotspots erhalten.
 Die grafische Darstellung ist vorerst eine klar erkennbare,
 deterministisch erzeugte Platzhaltergrafik; keine KI-Bildgenerierung.

@@ -78,7 +78,7 @@ class ProfessorStoryTests(unittest.TestCase):
                          ("Notebook",))
         self.assertIn("if(getObjectOwner(Notebook) == VAR_EGO) setObjectState(AnswerAssistantN2C1,1);",
                       scummc_room_source(deeper))
-        foreign = replace(story, items=(replace(story.items[0], scene_id="Archive"),))
+        foreign = replace(story, items=(replace(story.items[0], scene_id="Archive"), *story.items[1:]))
         native = parse_document(compose_story_project(canonical_story_json(foreign)))
         office = native.rooms[0]
         self.assertEqual(office.talk_rules[0].choices[1].requires_inventory, ("Archive::Notebook",))
@@ -96,16 +96,9 @@ class ProfessorStoryTests(unittest.TestCase):
 
 
     def test_archive_comparison_uses_notebook_from_office_without_duplicate_or_consumption(self):
-        from adventure_studio.story import Item, Puzzle, Placement
         from adventure_studio.scumm_project import export_document
         from adventure_studio.export_compatibility import assess_export
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
-        story = replace(story,
-            items=(*story.items, Item("ArchiveFragment", "Aktenfragment",
-                                     "Eine Seite aus der Akte.", "Archive")),
-            placements=(*story.placements, Placement("ArchiveFragment", 80, 100)),
-            puzzles=(*story.puzzles, Puzzle("CompareArchive", "Die Spur zum Labor",
-                                           "Archive", ("Notebook", "ArchiveFragment"))))
         for requirements in (("Notebook", "ArchiveFragment"),
                              ("ArchiveFragment", "Notebook")):
             with self.subTest(requirements=requirements), TemporaryDirectory() as temporary:
@@ -113,8 +106,7 @@ class ProfessorStoryTests(unittest.TestCase):
                                   replace(story.puzzles[-1], requires=requirements)))
                 self.assertTrue(assess_export(revised).exportable)
                 raw = canonical_story_json(revised)
-                native = compose_story_project(raw)
-                saved = canonical_studio_project(raw, native)
+                saved = author_project(raw, Path(temporary))
                 restored_story, restored_native = parse_studio_project(saved)
                 composed = compose_story_project(restored_story, restored_native)
                 self.assertEqual(canonical_studio_project(restored_story, composed), saved)
