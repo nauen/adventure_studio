@@ -86,7 +86,7 @@ def _click(x: int, y: int) -> None:
 def run(game_directory: Path, output: Path, voice: bool = False,
         nested: bool = False, multispeaker: bool = False,
         linear_multispeaker: bool = False, gesture: bool = False,
-        two_poses: bool = False) -> dict:
+        two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("Virtual X display required")
     if not all((game_directory / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -118,7 +118,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 scene_visible = close_rgb(scene_pixel(output, "before"), (70, 130, 190))
                 if scene_visible:
                     before = _color_count(output, "before", ANSWER_RGB)
-                    actor_count = _color_count(output, "before", ACTOR_RGB)
+                    actor_count = _color_count(output, "before", bound_actor_rgb or ACTOR_RGB)
                 if initial_dialogue_ready(scene_visible, actor_count, before):
                     ready = True
                     break
@@ -126,6 +126,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             report.update({"answer_pixels_before": before, "actor_pixels": actor_count})
             if not ready:
                 raise RuntimeError(f"Initial scene/character not ready: {report}")
+            if bound_actor_rgb is not None:
+                report["legacy_npc_pixels_before"] = _color_count(output, "before", ACTOR_RGB)
+                if report["legacy_npc_pixels_before"] >= 10:
+                    raise RuntimeError("Bound NPC still shows the separate Story placeholder")
             if gesture:
                 from PIL import Image
                 with Image.open(output / "scummvm-before.png") as image:
@@ -144,7 +148,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             _click(330, 560)  # Talk to
             x, y = ((192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
                     if multispeaker or linear_multispeaker else
-                    _color_center(output, "before", ACTOR_RGB))
+                    _color_center(output, "before", bound_actor_rgb or ACTOR_RGB))
+            if bound_actor_rgb is not None:
+                report["bound_actor_click"] = [x, y]
             _click(x, y)
             if linear_multispeaker:
                 # Each of two consecutive actorSay lines paints different

@@ -108,7 +108,7 @@ from .studio_actors import (add_actor, actor_summary, costume_names, costume_sum
                             move_actor, costume_animation_names, costume_animation_steps,
                             costume_timeline_images, edit_costume_timeline,
                             render_costume_preview, set_actor_initial_animation, set_actor_initial_zclip, set_actor_room_zclip,
-                            set_actor_costume, set_ego_costume)
+                            set_actor_costume, set_ego_costume, set_actor_talk_target)
 
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "mini_story_chain.json"
@@ -449,7 +449,8 @@ def make_app():
                                     set_costume_direction_speaking_pose,
                                     edit_costume_timeline) else
                       args[1] if action is add_actor else None)
-            selected_actor = args[0] if action in (set_actor_initial_animation, set_actor_initial_zclip) else (
+            selected_actor = args[0] if action in (set_actor_initial_animation, set_actor_initial_zclip,
+                                                   set_actor_talk_target) else (
                 args[0] if action is add_actor else None)
             actor_room = next((actor.room for actor in parse_document(updated).actors
                                if actor.id == selected_actor), None)
@@ -987,6 +988,10 @@ def make_app():
                 native_room = gr.Dropdown(label="Raum", elem_id="native-room")
                 native_hotspot = gr.Dropdown(label="Auslösendes Objekt", elem_id="native-hotspot")
                 native_verb = gr.Dropdown(label="Verb", choices=["Push", "Pull", "Open", "Close"], value="Open")
+            gr.Markdown("**NPC-Dialog:** Actor, seinen Raum und das vorhandene Dialogobjekt auswählen. Der sichtbare Actor ersetzt dessen grafischen Platzhalter als natives Talk-Ziel.")
+            with gr.Row():
+                native_actor_talk_save = gr.Button("NPC-Dialog binden", elem_id="native-actor-talk-save")
+                native_actor_talk_reset = gr.Button("NPC-Dialogbindung entfernen", elem_id="native-actor-talk-reset")
             gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
             with gr.Row():
                 native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
@@ -2234,6 +2239,15 @@ def make_app():
             lambda raw, actor_id, costume: native_asset_edit(
                 set_actor_costume, raw, actor_id, costume),
             [native_state, native_actor, native_costume_select],
+            [native_state, *native_outputs, native_report])
+        native_actor_talk_save.click(
+            lambda raw, actor_id, room, hotspot: native_asset_edit(
+                set_actor_talk_target, raw, actor_id, room, hotspot),
+            [native_state, native_actor, native_room, native_hotspot],
+            [native_state, *native_outputs, native_report])
+        native_actor_talk_reset.click(
+            lambda raw, actor_id: native_asset_edit(set_actor_talk_target, raw, actor_id, None, None),
+            [native_state, native_actor],
             [native_state, *native_outputs, native_report])
         native_actor_initial_save.click(
             lambda raw, actor_id, animation: native_asset_edit(

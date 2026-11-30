@@ -16,6 +16,7 @@ def costume_names(raw: str) -> tuple[str, ...]:
 def actor_summary(raw: str) -> str:
     actors = parse_document(raw).actors
     return "\n".join(f"{actor.id}: {actor.costume} in {actor.room} bei ({actor.x}, {actor.y}), {actor.direction}"
+                     + (f" → Talk: {actor.talk_hotspot}" if actor.talk_hotspot else "")
                      for actor in actors) or "Noch keine nativen Actors"
 
 
@@ -450,6 +451,20 @@ def move_actor(raw: str, actor_id: str, room: str, x: int | float, y: int | floa
                    if actor.id == actor_id else actor for actor in document.actors)
     if not any(actor.id == actor_id for actor in document.actors):
         raise ValueError("Unbekannter Actor")
+    return canonical_json(replace(document, actors=actors))
+
+
+def set_actor_talk_target(raw: str, actor_id: str, room: str | None,
+                          hotspot_id: str | None) -> str:
+    """Bind a visible native Actor to an existing Talk object, or remove the link."""
+    document = parse_document(raw)
+    actor = next((item for item in document.actors if item.id == actor_id), None)
+    if actor is None:
+        raise ValueError("Unbekannter Actor")
+    if hotspot_id is not None and room != actor.room:
+        raise ValueError("Actor und Dialogobjekt müssen im selben Raum liegen")
+    actors = tuple(replace(item, talk_hotspot=hotspot_id) if item.id == actor_id else item
+                   for item in document.actors)
     return canonical_json(replace(document, actors=actors))
 
 

@@ -375,6 +375,25 @@ def inject_actor_room_zclip(source: str, room_name: str, actors) -> str:
     return source.replace(marker, marker + calls + "        setCurrentActor(VAR_EGO);\n", 1)
 
 
+def inject_actor_talk_bindings(source: str, room_name: str, actors) -> str:
+    """Use Road's native getActorAt/actorObject dispatch; suppress old object hitboxes."""
+    bound = [actor for actor in actors if actor.talk_hotspot is not None]
+    if not bound:
+        return source
+    marker = "    local script entry() {\n"
+    if source.count(marker) != 1:
+        raise ValueError(f"Unexpected entry script for Actor Talk room {room_name}")
+    calls = []
+    for actor in bound:
+        target = actor.talk_hotspot if actor.room == room_name else "0"
+        calls.append(f"        actorObject[{actor.id}] = {target};\n")
+        if actor.room == room_name:
+            # State zero suppresses rendering, class 32 suppresses getObjectAt.
+            calls.extend((f"        setObjectState({target},0);\n",
+                          f"        setObjectClass({target},[160]);\n"))
+    return source.replace(marker, marker + "".join(calls), 1)
+
+
 def inject_actor_room_animations(source: str, room_name: str, actors, costumes) -> str:
     """Start each authored initial animation only on its first room entry."""
     active = [(index, actor) for index, actor in enumerate(actors)

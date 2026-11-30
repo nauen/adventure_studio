@@ -1148,6 +1148,26 @@ jobs:
             /tmp/native-voc-story-localized/screenshots/scummvm-after.png
             /tmp/native-voc-story-localized/screenshots/scummvm.log
           if-no-files-found: ignore
+      - name: Click Studio-authored NPC COST to open its native Story dialogue
+        if: ${{ matrix.shard == 'actors' }}
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pip install Pillow
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_npc_talk_probe /tmp/scummc-upstream examples/mini_story.json /tmp/native-npc-talk
+      - name: Retain native NPC Talk evidence
+        if: ${{ always() && matrix.shard == 'actors' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-npc-talk
+          path: |
+            /tmp/native-npc-talk/build/studio.json
+            /tmp/native-npc-talk/build/project.json
+            /tmp/native-npc-talk/build/resources/Harbor.scc
+            /tmp/native-npc-talk/screenshots/scummvm-*.png
+            /tmp/native-npc-talk/screenshots/dialogue-report.json
+            /tmp/native-npc-talk/screenshots/scummvm.log
+          if-no-files-found: ignore
       - name: Compile Studio-imported PNG animation and launch native game
         if: ${{ matrix.shard == 'actors' }}
         env:

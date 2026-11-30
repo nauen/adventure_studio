@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – A01/A02/A04: eigene Spielfigur integriert; Folgepaket konkretisieren
+## Jetzt – A01/A02/A10: sichtbare NPC-Talk-Bindung (#397)
 
 Roadmap-Punkt 4 bleibt maßgeblich. Keine parallelen Feature-Pakete.
 
@@ -21,16 +21,17 @@ Roadmap-Punkt 4 bleibt maßgeblich. Keine parallelen Feature-Pakete.
 
 ### Offen
 
-- Konkreter nächster Kandidat innerhalb Punkt 4: sichtbarer Story-NPC und sein Talk-Interaktionsziel müssen zusammengehören. `story_to_scumm._character_dialogue_objects` erzeugt derzeit einen separaten 16×16-Hotspot bei Y110, `speaker_actors` nur für aktive Mehrsprecher/Richtungsfälle bei Y70 mit Standard-DialogueFigure. Vor der Umsetzung bestehende Studio-Actor-/Hotspot-/Story-Sync-Pfade und native Klicksemantik prüfen; bereits vorhandene Costume-Zuweisung nicht neu erfinden.
-- Abnahme des Folgepakets: eigener NPC mit persistentem Costume und Position, regulärer Talk-Klick auf die sichtbare Figur löst genau den zugehörigen Story-Dialog aus; anderer NPC/Hotspot und Altprojekte unverändert. 0/1/2/N und native Exportgrenzen prüfen. Keine allgemeine Actor-Komfortarbeit.
+- [#397](https://github.com/nauen/adventure_studio/issues/397): eigener NPC als natives Talk-Ziel. Explizites optionales ActorAsset.talk_hotspot, eindeutige Dialogziele im selben Raum; vorhandene Studio-Actor-/Hotspot-Auswahl und Costume-Authoring, JSON-v1, Studio-Persistenz und Story-Sync.
+- Vorhandener ScummC-Road-Bootstrap `mouseWatch` verwendet `getActorAt`; `sentenceHandler` löst `actorObject[objA]` vor `startObject` auf. [ScummC-Referenz](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc). Raum-Entry setzt das Link-Array, blendet den gebundenen Platzhalter per Zustand 0 aus und deaktiviert seine alte Hitbox (Klasse 32, siehe [ScummVM findObject](https://github.com/scummvm/scummvm/blob/master/engines/scumm/object.cpp)); keine eigene Hitbox/Runtime. Ungebundene Altprojekte unverändert.
+- Neue native Abnahme nutzt real importierte PNG-Costume, Studio-JSON-Speichern/Reload/Sync und vorhandenen Dialogprobe: Platzhalter nicht sichtbar, Klick auf COST-Farbe, passende Antwortobjekte sichtbar und nach Antwort wieder verschwunden. Modelltests mit 0/1/2/N und ungültigen/duplizierten Zielen. Vollständige Pflicht-CI ausstehend; Matrix erst nach tatsächlicher Abnahme aktualisieren.
 
 ### Blocker
 
-Main-Core nach #396: [46398139532](https://github.com/nauen/adventure_studio/actions/runs/46398139532); Live-Status vor Folgepaket prüfen. Keine weitere Produktarbeit vor abgeschlossener Konsolidierung.
+[Main-Core nach #396](https://github.com/nauen/adventure_studio/actions/runs/46398139532) und [Konsolidierung](https://github.com/nauen/adventure_studio/actions/runs/46398810730) grün. Neues NPC-Talk-Paket noch nicht nativ abgenommen. Kein Merge vor vollständiger Pflicht-CI.
 
 ### Danach
 
-Konkretes NPC-Talk-Paket nach Prüfung des bestehenden Authoring-/Exportpfads eröffnen. Erst nach dessen Abnahme bei Bedarf weitere konkrete Actor-Lücken, sonst Inventar/Rätsel.
+Nach vollständiger NPC-Talk-Abnahme und Konsolidierung prüfen, ob weitere konkrete Actor-Produktblocker bestehen; sonst Inventar/Rätsel. Keine isolierte Actor-Komfortarbeit.
 
 ## Zuletzt integrierte Teilnachweise
 
