@@ -165,7 +165,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if scene_visible:
                     # Reward replay has no answer objects; its optional note
                     # intentionally uses the answer fixture color.
-                    before = (_color_count(output, "before", ANSWER_RGB)
+                    before = (sum(_bound_actor_measure(output, "before", ANSWER_RGB, region)[0]
+                                  for region in ((672, 424, 704, 456), (720, 424, 752, 456)))
+                              if professor else _color_count(output, "before", ANSWER_RGB)
                               if reward_rgb is None else 0)
                     if bound_actor_rgb is not None:
                         actor_count, center = _bound_actor_measure(output, "before", bound_actor_rgb,
@@ -197,7 +199,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 while time.monotonic() < deadline:
                     _capture(output, "legacy-click")
                     observed = (colored_item_pixels(output, "legacy-click", reward_rgb, inventory=True)
-                                if reward_rgb is not None else _color_count(output, "legacy-click", ANSWER_RGB))
+                                if reward_rgb is not None else
+                                sum(_bound_actor_measure(output, "legacy-click", ANSWER_RGB, region)[0]
+                                    for region in ((672, 424, 704, 456), (720, 424, 752, 456)))
+                                if professor else _color_count(output, "legacy-click", ANSWER_RGB))
                     peak = max(peak, observed)
                     time.sleep(0.25)
                 report["legacy_click_reward_peak" if reward_rgb is not None else "legacy_click_answer_peak"] = peak
@@ -333,7 +338,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 # PF02 archive comparison: the notebook remains the original
                 # Office object. Missing additional inventory must block Use.
-                fragment_rgb = (225, 80, 180)
+                fragment_rgb = (160, 230, 55)
+                photo_rgb = (225, 80, 180)
                 fragment_region = (352, 384, 384, 416)
                 comparison_region = (240, 384, 272, 416)
                 comparison = (256, 400)
@@ -389,12 +395,64 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                          and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
                          and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
+                photo_region = (336, 384, 368, 416)
+                count, center = _bound_actor_measure(output, "archive-office-return", photo_rgb, photo_region)
+                if count < 40 or center is None:
+                    raise RuntimeError("Photo missing in its original room")
+                _click(328, 506)
+                _click(*center)
+                wait_for("professor-photo-owned", lambda f:
+                         colored_item_pixels(output, f, photo_rgb, inventory=True) >= 40
+                         and _bound_actor_measure(output, f, photo_rgb, photo_region)[0] < 10)
+                photo_owned = colored_item_pixels(output, "professor-photo-owned", photo_rgb, inventory=True)
                 go_to_archive()
                 wait_for("archive-comparison-persisted", lambda f: comparison_state(f, solved=True)
                          and _bound_actor_measure(output, f, fragment_rgb, fragment_region)[0] < 10
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
                          and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
                 report["archive_comparison_persisted"] = True
+
+                _run(["xdotool", "key", "w"])
+                _click(768, 400)
+                witness_rgb = (50, 165, 190)
+                witness_region = (470, 340, 560, 460)
+                def witness_ready(frame):
+                    return (close_rgb(scene_pixel(output, frame), (45, 100, 110))
+                            and _bound_actor_measure(output, frame, witness_rgb, witness_region)[0] >= 1000)
+                wait_for("cafe-arrival", witness_ready)
+                time.sleep(5)
+                _capture(output, "cafe-ready")
+                _, witness_center = _bound_actor_measure(output, "cafe-ready", witness_rgb, witness_region)
+                if witness_center is None:
+                    raise RuntimeError("Visible Witness missing")
+                base = _speech_ink(output / "scummvm-cafe-ready.png")
+                def speech(frame):
+                    return _speech_ink(output / f"scummvm-{frame}.png") - base
+                # A wrong held item must not run the authored Use response.
+                def show(frame, rgb):
+                    _click(408, 506)
+                    time.sleep(0.3)
+                    _click(*authored_item_center(output, frame, rgb, inventory=True))
+                    time.sleep(0.3)
+                    _click(*witness_center)
+                show("cafe-ready", notebook_rgb)
+                time.sleep(5)
+                _capture(output, "cafe-wrong-item")
+                if not witness_ready("cafe-wrong-item") or len(speech("cafe-wrong-item")) >= 40:
+                    raise RuntimeError("Wrong item produced an NPC Use response")
+                show("cafe-wrong-item", photo_rgb)
+                wait_for("cafe-photo-shown", lambda f: witness_ready(f) and len(speech(f)) >= 40)
+                shown_caption = speech("cafe-photo-shown")
+                wait_for("cafe-photo-finished", lambda f: witness_ready(f) and len(speech(f)) < 10
+                         and colored_item_pixels(output, f, photo_rgb, inventory=True) == photo_owned
+                         and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
+                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
+                _click(330, 560)
+                _click(*witness_center)
+                wait_for("cafe-talk-preserved", lambda f: witness_ready(f) and len(speech(f)) >= 40
+                         and len(speech(f) ^ shown_caption) >= 40)
+                report["native_photo_shown_without_consumption"] = True
+                report["native_witness_talk_preserved"] = True
                 report["passed"] = True
                 return report
             if reward_rgb is not None:

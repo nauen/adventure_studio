@@ -20,6 +20,12 @@
         "chapter_id": "Professor",
         "title": "Archiv",
         "description": "Hier beginnt die weitere Spurensuche."
+      },
+      {
+        "id": "Cafe",
+        "chapter_id": "Professor",
+        "title": "Cafe",
+        "description": "Treffpunkt der Zeugin."
       }
     ],
     "characters": [
@@ -28,6 +34,12 @@
         "name": "Assistentin",
         "description": "Sie weiss von den Aufzeichnungen des Professors.",
         "scene_id": "Office"
+      },
+      {
+        "id": "Witness",
+        "name": "Zeugin",
+        "description": "Sie kennt das Foto.",
+        "scene_id": "Cafe"
       }
     ],
     "items": [
@@ -44,6 +56,14 @@
         "description": "Eine Seite aus der Akte.",
         "scene_id": "Archive",
         "role": "pickup"
+      },
+      {
+        "id": "Photo",
+        "name": "Foto",
+        "description": "Ein Foto des Professors.",
+        "scene_id": "Office",
+        "role": "pickup",
+        "keep_unreferenced": true
       }
     ],
     "puzzles": [
@@ -63,10 +83,17 @@
           "ArchiveFragment"
         ],
         "opens_scene_id": null
+      },
+      {
+        "id": "EnterCafe",
+        "title": "Cafe erreicht.",
+        "scene_id": "Archive",
+        "requires": [],
+        "opens_scene_id": "Cafe"
       }
     ],
     "starting_scene_id": "Office",
-    "final_puzzle_id": "EnterArchive",
+    "final_puzzle_id": "EnterCafe",
     "recipes": [],
     "placements": [
       {
@@ -78,6 +105,11 @@
         "item_id": "ArchiveFragment",
         "x": 80,
         "y": 100
+      },
+      {
+        "item_id": "Photo",
+        "x": 72,
+        "y": 100
       }
     ],
     "dialogues": [
@@ -85,6 +117,11 @@
         "id": "AssistantTalk",
         "scene_id": "Office",
         "entry_node_id": "Greeting"
+      },
+      {
+        "id": "WitnessTalk",
+        "scene_id": "Cafe",
+        "entry_node_id": "WitnessGreeting"
       }
     ],
     "dialogue_nodes": [
@@ -101,6 +138,14 @@
         "dialogue_id": "AssistantTalk",
         "speaker_id": "Assistant",
         "text": "Die Notiz fuehrt ins Archiv.",
+        "next_node_id": null,
+        "face_direction": "W"
+      },
+      {
+        "id": "WitnessGreeting",
+        "dialogue_id": "WitnessTalk",
+        "speaker_id": "Witness",
+        "text": "Was moechten Sie wissen?",
         "next_node_id": null,
         "face_direction": "W"
       }

@@ -16,9 +16,21 @@ from adventure_studio.studio_sequences import compose_story_project
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "professor_story.json"
 
 
+def archive_story():
+    story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+    return replace(story, scenes=tuple(s for s in story.scenes if s.id != "Cafe"),
+                   characters=tuple(c for c in story.characters if c.scene_id != "Cafe"),
+                   items=tuple(i for i in story.items if i.id != "Photo"),
+                   placements=tuple(p for p in story.placements if p.item_id != "Photo"),
+                   puzzles=tuple(p for p in story.puzzles if p.id != "EnterCafe"),
+                   final_puzzle_id="EnterArchive",
+                   dialogues=tuple(d for d in story.dialogues if d.scene_id != "Cafe"),
+                   dialogue_nodes=tuple(n for n in story.dialogue_nodes if n.dialogue_id != "WitnessTalk"))
+
+
 class ProfessorStoryTests(unittest.TestCase):
     def test_notebook_unlocks_only_the_guarded_dialogue_option(self):
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = archive_story()
         raw = canonical_story_json(story)
         self.assertEqual(parse_story_document(raw), story)
         self.assertNotIn('"requires_inventory":[]', raw)
@@ -59,7 +71,7 @@ class ProfessorStoryTests(unittest.TestCase):
         from adventure_studio.story_protocol import parse_operations
         from adventure_studio.story_changes import edit_story
         import json
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = archive_story()
         raw = canonical_story_json(story)
         updated = change_dialogue_choice(raw, "AskNotebook", "Notiz?", "NotebookHint").story_json
         self.assertEqual(parse_story_document(updated).dialogue_choices[1].requires_inventory,
@@ -98,7 +110,7 @@ class ProfessorStoryTests(unittest.TestCase):
     def test_archive_comparison_uses_notebook_from_office_without_duplicate_or_consumption(self):
         from adventure_studio.scumm_project import export_document
         from adventure_studio.export_compatibility import assess_export
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = archive_story()
         for requirements in (("Notebook", "ArchiveFragment"),
                              ("ArchiveFragment", "Notebook")):
             with self.subTest(requirements=requirements), TemporaryDirectory() as temporary:
@@ -148,25 +160,12 @@ class ProfessorStoryTests(unittest.TestCase):
 
 
     def test_photo_can_be_shown_to_bound_witness_without_consumption_or_lost_dialogue(self):
-        from adventure_studio.story import Scene, Character, Item, Placement, Puzzle, Dialogue, DialogueNode
         from adventure_studio.scumm_assets import UseRule
         from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
         from adventure_studio.scumm_project import canonical_json
         from adventure_studio.studio_actors import set_actor_talk_target
 
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
-        story = replace(story,
-            scenes=(*story.scenes, Scene("Cafe", "Professor", "Cafe", "Treffpunkt der Zeugin.")),
-            characters=(*story.characters, Character("Witness", "Zeugin", "Sie kennt das Foto.", "Cafe")),
-            items=(*story.items, Item("Photo", "Foto", "Ein Foto des Professors.", "Office",
-                                     keep_unreferenced=True)),
-            placements=(*story.placements, Placement("Photo", 72, 100)),
-            puzzles=(*story.puzzles, Puzzle("EnterCafe", "Cafe erreicht.", "Archive", (), "Cafe")),
-            final_puzzle_id="EnterCafe",
-            dialogues=(*story.dialogues, Dialogue("WitnessTalk", "Cafe", "WitnessGreeting")),
-            dialogue_nodes=(*story.dialogue_nodes, DialogueNode(
-                "WitnessGreeting", "WitnessTalk", "Witness", "Was moechten Sie wissen?",
-                face_direction="W")))
         raw = canonical_story_json(story)
         native = compose_story_project(raw)
         native = set_actor_talk_target(native, "SpeakerWitness", "Cafe", "Witness")
@@ -202,6 +201,12 @@ class ProfessorStoryTests(unittest.TestCase):
         authored_rule = parse_document(composed).rooms[-1].use_rules[0]
         self.assertEqual(authored_rule.item_id, "Office::Photo")
         self.assertTrue(authored_rule.authored)
+        with TemporaryDirectory() as temporary:
+            fixture = author_project(raw, Path(temporary))
+            fixture_story, fixture_native = parse_studio_project(fixture)
+            self.assertEqual(canonical_studio_project(fixture_story,
+                             compose_story_project(fixture_story, fixture_native)), fixture)
+            self.assertEqual(parse_document(fixture_native).rooms[-1].use_rules[0], authored_rule)
         edited = author_use_rule(composed, "Cafe", "Witness", "Office::Notebook", "Notiz gezeigt.")
         self.assertEqual(parse_document(edited).rooms[-1].use_rules[0].response, "Notiz gezeigt.")
         removed = author_use_rule(edited, "Cafe", "Witness", None)

@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import create_costume, move_actor, set_actor_costume, set_actor_talk_target
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan
+from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan, author_use_rule
 
 EXAMPLE = Path(__file__).with_name("professor_story.json")
 
@@ -53,6 +53,31 @@ def author_project(story: str, directory: Path) -> str:
     raw = set_actor_costume(raw, "SpeakerAssistant", "AssistantCoat")
     raw = move_actor(raw, "SpeakerAssistant", "Office", 160, 130, "W")
     raw = set_actor_talk_target(raw, "SpeakerAssistant", "Office", "Assistant")
+    if any(room.name == "Cafe" for room in parse_document(raw).rooms):
+        cafe = Image.new("RGB", (320, 200), (45, 100, 110))
+        draw = ImageDraw.Draw(cafe)
+        draw.rectangle((0, 144, 319, 199), fill=(97, 77, 65))
+        draw.rectangle((15, 58, 90, 130), fill=(120, 87, 67))
+        draw.rectangle((22, 65, 83, 91), fill=(190, 160, 115))
+        draw.rectangle((210, 115, 289, 123), fill=(147, 104, 67))
+        draw.rectangle((220, 124, 226, 144), fill=(85, 66, 52))
+        draw.rectangle((273, 124, 279, 144), fill=(85, 66, 52))
+        path = directory / "cafe.png"
+        cafe.save(path)
+        raw = import_room_background(raw, "Cafe", str(path))
+        raw = author_room_camera_plan(raw, "Cafe", 60, 100, "follow_ego", True)
+        witness = assistant.copy()
+        draw = ImageDraw.Draw(witness)
+        draw.rectangle((4, 19, 27, 38), fill=(50, 165, 190, 255))
+        draw.rectangle((2, 22, 5, 35), fill=(50, 165, 190, 255))
+        draw.rectangle((26, 22, 29, 35), fill=(50, 165, 190, 255))
+        path = directory / "witness.png"
+        witness.save(path)
+        raw = create_costume(raw, str(path), "WitnessCoat")
+        raw = set_actor_costume(raw, "SpeakerWitness", "WitnessCoat")
+        raw = move_actor(raw, "SpeakerWitness", "Cafe", 160, 130, "W")
+        raw = set_actor_talk_target(raw, "SpeakerWitness", "Cafe", "Witness")
+        raw = author_use_rule(raw, "Cafe", "Witness", "Office::Photo", "Ich zeige das Foto.")
     return canonical_studio_project(story, raw)
 
 

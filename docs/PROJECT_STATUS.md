@@ -142,15 +142,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   nicht ausgeführt. PF02 bleibt aktiv: unabhängiger Café-Hinweis und
   gemeinsame Zugangsvoraussetzung fehlen.
 
+- PF02/O06: Studio-authorierte Use-Regel am vorhandenen Objekt/NPC,
+  optionaler Marker `authored` in Native-v1, Erstellen/Ändern/Entfernen und
+  Story-Sync mit Konflikt-/Referenzprüfung. Gebundene Actors erlauben Use
+  ohne Mutation ihres unsichtbaren Dialogobjekts. Café, Foto und sichtbare
+  Zeugin im regulären Professor-Projekt; bestehender Replay prüft falschen
+  Gegenstand, Fotozeigen ohne Verbrauch und erhaltenes TalkTo.
+  RED/GREEN und Native-Evidenz offen. Das Fotozeigen setzt noch keinen
+  persistenten Wissenszustand.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01 und PF02-Archivabgleich bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01 und PF02-Archivabgleich/NPC-Use bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF02: Café-Hinweis und gemeinsame Zugangsvoraussetzung ergänzen;
+PF02: persistente Wissenswirkung des Fotozeigens, Archivkarte/Archivar
+und alternative gemeinsame Zugangsvoraussetzung ergänzen;
 beide Wege unabhängig und in beiden Reihenfolgen nachweisen. Nur konkrete
 Lücken schließen. PF03 erst danach.
 LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
