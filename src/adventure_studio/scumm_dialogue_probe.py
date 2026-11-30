@@ -347,7 +347,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 def use_item(frame, rgb):
                     _click(408, 506)
+                    time.sleep(0.3)
                     _click(*authored_item_center(output, frame, rgb, inventory=True))
+                    time.sleep(0.3)
                     _click(*comparison)
 
                 def go_to_archive():
