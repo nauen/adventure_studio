@@ -23,14 +23,17 @@ Die Produktreihenfolge bleibt unverändert.
 
 ### Blocker
 
-CI-Paket #401 vor weiterer Produktarbeit abschließen. Keine Feature-Arbeit parallel.
+CI-Paket #401 vor weiterer Produktarbeit abschließen. [Core](https://github.com/nauen/adventure_studio/actions/runs/46507107367) am früheren Head rot wegen alter Matrixstruktur-Erwartungen; [Native-CI](https://github.com/nauen/adventure_studio/actions/runs/46507113425) meldet fehlenden synchronisierten ZP01-Kontrollnachweis. Ursache prüfen, keine Assertions abschalten. Keine Feature-Arbeit parallel.
 
 ### Danach
 
-Roadmap-Punkt 5: reguläres Authoring vorhandener Inventar-Kombinationsrezepte
-(O07) gegen den nativen Export und bestehende Gameplay-Nachweise abgleichen.
-Nur einen tatsächlich fehlenden, für das Referenzadventure nötigen
-Autoren-/Spielerpfad als Folgepaket öffnen.
+Nutzerentscheidung 30.11.2026: [drei Referenzadventures](REFERENCE_ADVENTURES.md)
+steuern die Produktarbeit. Nach grüner CI zuerst **LH01–LH05 – Das Geheimnis
+des Leuchtturms**: bestehende Studio-Projekte, Authoring, Export und Gameplay
+gegen die fünf Akzeptanzpfade abgleichen; den ersten tatsächlich fehlenden
+Schritt RED → GREEN → gegebenenfalls REFACTOR schließen. O07 gehört zu LH02,
+aber nicht automatisch als Neuentwicklung. Keine isolierten Proben oder
+parallelen Spiele. PF/ST-Anforderungen begrenzen Sonderimplementierungen.
 
 ## Zuletzt integrierte Teilnachweise
 

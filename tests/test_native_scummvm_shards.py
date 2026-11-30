@@ -12,24 +12,25 @@ from pathlib import Path
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/scummc-experiment.yml"
 STEP = re.compile(r"^      - name: (.+)$", re.MULTILINE)
-SHARDS = ("mask", "geometry", "actors", "story")
+SHARDS = ("mask", "geometry-motion-a", "geometry-motion-b", "geometry-masks", "geometry-gates", "geometry-gate-return", "geometry-clipping", "actors", "story")
 
 
 class NativeScummVMShardingTests(unittest.TestCase):
     def test_all_native_steps_have_exactly_one_expected_shard(self):
         contents = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("fail-fast: false", contents)
-        self.assertIn("shard: [mask, geometry, actors, story]", contents)
+        self.assertIn("shard: ${{ fromJSON(inputs.shards", contents)
         matches = list(STEP.finditer(contents))
         # Counts include real gameplay and evidence-retention steps. New native
         # capabilities change the matrix length; preserve the per-shard gates.
-        self.assertEqual(len(matches), 188)
-        expected_counts = {"actors": 28, "mask": 12, "geometry": 82, "story": 56}
+        self.assertEqual(len(matches), 189)
+        expected_counts = {"actors":28,"geometry-clipping":26,"geometry-motion-a":14,"geometry-motion-b":12,"geometry-masks":14,"geometry-gates":14,"mask":12,"geometry-gate-return":2,"story":56}
         observed_counts = {shard: 0 for shard in SHARDS}
         shared = {
             "Restore previously downloaded Ubuntu packages",
             "Install compiler dependencies and stock ScummVM",
             "Save downloaded Ubuntu packages even when install times out",
+            "Install native image dependency",
             "Fetch unmodified ScummC",
             "Fix legacy ScummC tool help paths in ephemeral checkout",
             "Build ScummC tools",
@@ -59,55 +60,55 @@ class NativeScummVMShardingTests(unittest.TestCase):
             "Retain native IM03 ZP03 independent control games": "mask",
             "Verify native IM03 ZP04 object occlusion in stock ScummVM": "mask",
             "Retain native IM03 ZP04 independent control games": "mask",
-            "Verify native transferred Actor positioning in destination room": "geometry",
-            "Retain native transferred Actor position evidence": "geometry",
-            "Verify native transferred Actor camera follow and return": "geometry",
-            "Retain native transferred Actor camera evidence": "geometry",
-            "Verify native 256-color room bitmap palette in stock ScummVM": "geometry",
-            "Retain native 256-color room palette evidence": "geometry",
-            "Verify native transferred Actor facing in destination room": "geometry",
-            "Retain native transferred Actor facing evidence": "geometry",
-            "Verify native transferred Actor action animation in destination room": "geometry",
-            "Retain native transferred Actor animation evidence": "geometry",
-            "Verify native transferred Actor walks in destination room": "geometry",
-            "Retain native transferred Actor walk evidence": "geometry",
-            "Verify native room clipping profile restoration in interaction": "geometry",
-            "Retain native interaction clipping profile evidence": "geometry",
-            "Verify dynamic native Actor clipping after room transfer": "geometry",
-            "Retain native transferred Actor dynamic clipping evidence": "geometry",
-            "Compile and play native presence-guarded Actor entry profiles": "geometry",
-            "Retain native presence-guarded Actor entry profile evidence": "geometry",
-            "Verify reusable native Actor destination clipping profiles": "geometry",
-            "Retain native Actor destination profile evidence": "geometry",
-            "Verify native Actor transfer with destination Z-clipping": "geometry",
-            "Retain native Actor transfer Z-clipping evidence": "geometry",
-            "Verify native Actor Z-clipping reset after real room return": "geometry",
-            "Retain native Actor Z-clipping room-return evidence": "geometry",
-            "Verify sequence-driven native Actor Z-clipping and restoration": "geometry",
-            "Retain native Actor Z-clipping screenshots and report": "geometry",
-            "Compile and play native R06 camera handoff to second moving Actor": "geometry",
-            "Retain three genuine ScummVM camera-handoff control games and frames": "geometry",
-            "Build and launch two authored native Actors with four room Z-masks (R06 stage 1)": "geometry",
-            "Prove opposite-direction native Actor movement behind four Z-masks": "geometry",
-            "Verify R06 native focus handoff during opposite-direction Actor walks": "geometry",
-            "Prove reciprocal A-B-A native camera focus during opposite walks": "geometry",
-            "Prove two native Actors walk both outbound and return Z-mask routes": "geometry",
-            "Prove staggered native two-Actor return with one Actor temporarily stopped": "geometry",
-            "Prove native two-Actor rendezvous at common X and separate return routes": "geometry",
-            "Prove native rendezvous stillness and A-first B-second Actor release": "geometry",
-            "Prove native camera inspection panorama while two Actors wait at meeting": "geometry",
-            "Prove native Actor B camera follow resumes after scripted meeting inspection": "geometry",
-            "Prove stock ScummVM Actor B mid-walk destination retarget without wait": "geometry",
-            "Retain native mid-walk retarget games and mask-control screenshots": "geometry",
-            "Retain native camera reacquisition ScummVM gameplay and mask controls": "geometry",
-            "Retain native meeting camera tour and ScummVM controls": "geometry",
-            "Retain native meeting and delayed release masked and control games": "geometry",
-            "Retain rendezvous native ScummVM games and all mask controls": "geometry",
-            "Retain staggered Actor return game and native positive-negative controls": "geometry",
-            "Retain two-Actor return gameplay and all stock ScummVM mask controls": "geometry",
-            "Retain reciprocal A-B-A masked and control native ScummVM gameplay": "geometry",
-            "Retain R06 opposing-focus masked and native control games": "geometry",
-            "Retain actual opposing-Actor masked and control ScummVM gameplay frames": "geometry",
+            "Verify native transferred Actor positioning in destination room": "geometry-clipping",
+            "Retain native transferred Actor position evidence": "geometry-clipping",
+            "Verify native transferred Actor camera follow and return": "geometry-clipping",
+            "Retain native transferred Actor camera evidence": "geometry-clipping",
+            "Verify native 256-color room bitmap palette in stock ScummVM": "geometry-clipping",
+            "Retain native 256-color room palette evidence": "geometry-clipping",
+            "Verify native transferred Actor facing in destination room": "geometry-clipping",
+            "Retain native transferred Actor facing evidence": "geometry-clipping",
+            "Verify native transferred Actor action animation in destination room": "geometry-clipping",
+            "Retain native transferred Actor animation evidence": "geometry-clipping",
+            "Verify native transferred Actor walks in destination room": "geometry-clipping",
+            "Retain native transferred Actor walk evidence": "geometry-clipping",
+            "Verify native room clipping profile restoration in interaction": "geometry-clipping",
+            "Retain native interaction clipping profile evidence": "geometry-clipping",
+            "Verify dynamic native Actor clipping after room transfer": "geometry-clipping",
+            "Retain native transferred Actor dynamic clipping evidence": "geometry-clipping",
+            "Compile and play native presence-guarded Actor entry profiles": "geometry-clipping",
+            "Retain native presence-guarded Actor entry profile evidence": "geometry-clipping",
+            "Verify reusable native Actor destination clipping profiles": "geometry-clipping",
+            "Retain native Actor destination profile evidence": "geometry-clipping",
+            "Verify native Actor transfer with destination Z-clipping": "geometry-clipping",
+            "Retain native Actor transfer Z-clipping evidence": "geometry-clipping",
+            "Verify native Actor Z-clipping reset after real room return": "geometry-clipping",
+            "Retain native Actor Z-clipping room-return evidence": "geometry-clipping",
+            "Verify sequence-driven native Actor Z-clipping and restoration": "geometry-clipping",
+            "Retain native Actor Z-clipping screenshots and report": "geometry-clipping",
+            "Compile and play native R06 camera handoff to second moving Actor": "geometry-motion-a",
+            "Retain three genuine ScummVM camera-handoff control games and frames": "geometry-motion-a",
+            "Build and launch two authored native Actors with four room Z-masks (R06 stage 1)": "geometry-motion-a",
+            "Prove opposite-direction native Actor movement behind four Z-masks": "geometry-motion-a",
+            "Verify R06 native focus handoff during opposite-direction Actor walks": "geometry-motion-a",
+            "Prove reciprocal A-B-A native camera focus during opposite walks": "geometry-motion-a",
+            "Prove two native Actors walk both outbound and return Z-mask routes": "geometry-motion-a",
+            "Prove staggered native two-Actor return with one Actor temporarily stopped": "geometry-motion-b",
+            "Prove native two-Actor rendezvous at common X and separate return routes": "geometry-motion-b",
+            "Prove native rendezvous stillness and A-first B-second Actor release": "geometry-motion-b",
+            "Prove native camera inspection panorama while two Actors wait at meeting": "geometry-motion-b",
+            "Prove native Actor B camera follow resumes after scripted meeting inspection": "geometry-motion-b",
+            "Prove stock ScummVM Actor B mid-walk destination retarget without wait": "geometry-motion-b",
+            "Retain native mid-walk retarget games and mask-control screenshots": "geometry-motion-b",
+            "Retain native camera reacquisition ScummVM gameplay and mask controls": "geometry-motion-b",
+            "Retain native meeting camera tour and ScummVM controls": "geometry-motion-b",
+            "Retain native meeting and delayed release masked and control games": "geometry-motion-b",
+            "Retain rendezvous native ScummVM games and all mask controls": "geometry-motion-b",
+            "Retain staggered Actor return game and native positive-negative controls": "geometry-motion-b",
+            "Retain two-Actor return gameplay and all stock ScummVM mask controls": "geometry-motion-a",
+            "Retain reciprocal A-B-A masked and control native ScummVM gameplay": "geometry-motion-a",
+            "Retain R06 opposing-focus masked and native control games": "geometry-motion-a",
+            "Retain actual opposing-Actor masked and control ScummVM gameplay frames": "geometry-motion-a",
             "Play both doors and reach final room of chained adventure in stock ScummVM": "story",
         }
         seen = set()
@@ -158,7 +159,8 @@ class NativeScummVMShardingTests(unittest.TestCase):
         self.assertIn("if: ${{ always() && matrix.shard == 'mask' }}", contents)
         self.assertIn("if: ${{ always() && matrix.shard == 'actors' }}", contents)
         self.assertIn("if: ${{ always() && matrix.shard == 'story' }}", contents)
-        self.assertIn("if: ${{ always() && matrix.shard == 'geometry' }}", contents)
+        for shard in SHARDS:
+            self.assertIn("if: ${{ always() && matrix.shard == '" + shard + "' }}", contents)
         self.assertIn("ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}", contents)
         self.assertIn("python -m adventure_studio.scumm_object_zmask_probe", contents)
         self.assertIn("python -m adventure_studio.scumm_studio_png_probe", contents)

@@ -69,8 +69,16 @@ bearbeitbar sein und ohne Zusatzruntime in stock ScummVM spielbar sein.
 Es ist ein vertikaler Produktnachweis, **keine** Reduktion des langfristigen
 SCUMM-v6-Scopes auf ein kleines Testspiel.
 
-Produktprioritäten in dieser Reihenfolge (vorhandene Funktionen nicht
-erneut implementieren):
+**Nutzerentscheidung 30.11.2026:** Die drei verbindlichen
+[Referenzadventures](REFERENCE_ADVENTURES.md) konkretisieren die Abnahme:
+Das Geheimnis des Leuchtturms (klassische Rätsel), Der verschwundene
+Professor (alternative Wege und Dialoge), Notfall auf Station 7
+(dynamische/cineastische Abläufe). Das erste vollständige Referenzspiel
+bleibt der erste Meilenstein; die weiteren Spiele treiben die Abdeckung
+mit konkreten Anforderungen voran. Keine spielbezogenen Sonderpfade.
+
+Die folgenden Produktfähigkeiten bilden den bekannten Bedarf ab, nicht
+eine unabhängig von den Referenzabläufen abzuarbeitende Liste:
 
 1. Räume mit eigenen Hintergrundbildern gestalten.
 2. Begehbare Bereiche, Perspektive, Tiefenebenen und Verdeckung definieren.

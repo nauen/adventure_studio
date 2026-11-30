@@ -104,6 +104,29 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
   Tests und Dokumentation dienen der konkreten Produktabnahme. Bei roter CI
   Ursache des aktiven Pakets beheben, keine neue Fähigkeit beginnen.
 
+## Referenzspielgetriebene Entwicklung (Nutzerentscheidung 30.11.2026)
+
+- Verbindliche fachliche Abnahme: [drei Referenzadventures](docs/REFERENCE_ADVENTURES.md).
+  Zuerst Leuchtturm, dann Professor, dann Station 7; bekannte Anforderungen
+  aller drei berücksichtigen. Keine parallelen Produktpakete.
+- Erst vorhandenen regulären Projektpfad gegen die nächste konkrete
+  Referenzanforderung prüfen. Bereits grün/belegt wiederverwenden.
+  Fehlendes Verhalten vor Implementierung als RED-Akzeptanztest formulieren
+  und erwarteten fachlichen Fehlschlag belegen; GREEN kleinste allgemeine
+  Lösung; REFACTOR nur bei tatsächlicher Vereinfachung. Nicht automatisierbares
+  RED begründen, native End-to-End-Abnahme bleibt erforderlich.
+- Keine spielbezogenen Produkt-Sonderpfade, hartkodierten Beispiel-IDs
+  oder Demo-Limits. Gemeinsame Anforderungen gemeinsam lösen, Unterschiede
+  als Daten/Regeln ausdrücken; keine hypothetischen Frameworks bauen.
+- Adventure Studio testen, nicht bekannte ScummC-/ScummVM-Eigenschaften
+  pro Variante neu beweisen. Eigene Modellierung, Parameter, Reihenfolge,
+  Persistenz und Zusammenspiel prüfen; native Semantik nur bei Unklarheit,
+  Versions-/Vertragswechsel, Fehler oder Integrationsrisiko untersuchen.
+- Bestehende Referenzprojekte und produktive Akzeptanzpfade erweitern.
+  Forschungsbelege archivieren; redundante Testgates erst bei belegtem
+  gleichwertigem Ersatz oder begründeter Umstufung reduzieren.
+  Keine roten erforderlichen Gates umgehen.
+
 ## Wahl des Arbeitspakets
 
 - Das eine aktive Paket aus `PROJECT_STATUS.md` abschließen; erst dann
@@ -115,8 +138,8 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
   Keine parallelen Feature-Pakete; vorhandene Branches und Nachweise erhalten.
 - Technische Schulden nur vorziehen, wenn ein konkreter
   Kompatibilitäts-, Test- oder Entwicklungsblocker vorliegt.
-- Kleine vertikale Pakete: validiertes Modell → ScummC-/SCUMM-Export →
-  deterministischer Test → Interpreternachweis, soweit erforderlich.
+- Kleine vertikale Pakete: Referenzanforderung → RED → validiertes Modell,
+  Authoring und Export → GREEN → Interpreternachweis; gezielt refactoren.
 - Keine neue Architekturschicht einführen, bevor der native
   Compiler-/Interpreterpfad untersucht ist.
 - Bereits dokumentierte ScummC-/ScummVM-Semantik aus
