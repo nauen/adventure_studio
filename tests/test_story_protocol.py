@@ -31,6 +31,18 @@ class StoryProtocolTests(unittest.TestCase):
         self.assertEqual(report.playable_path, ("take:rum", "solve:unlock", "solve:escape"))
         self.assertEqual({i.id for i in updated.items}, {"rum", "pineapple"})
 
+    def test_optional_pickup_flag_requires_json_boolean(self):
+        entity = {"id": "note", "name": "Note", "description": "Weather",
+                  "scene_id": "tavern", "role": "pickup", "keep_unreferenced": True}
+        def parse(value):
+            return parse_operations(json.dumps({"operations": [
+                {"op": "put", "kind": "item", "entity": {**entity, "keep_unreferenced": value}}]}))
+        for value in (True, False):
+            self.assertIs(parse(value)[0].entity.keep_unreferenced, value)
+        for value in ("true", 1, None):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "optional pickup"):
+                parse(value)
+
     def test_unknown_fields_rejected(self):
         raw = json.dumps({"operations": [{"op": "put", "kind": "item", "entity": {
             "id": "a", "name": "A", "description": "x", "scene_id": "tavern", "execute": "rm -rf /"}}]})

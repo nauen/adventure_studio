@@ -83,6 +83,30 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertEqual(harbor.use_rules[0].requires_inventory, ())
             self.assertFalse(harbor.use_rules[0].consume_item)
 
+    def test_optional_pickups_can_be_authored_in_the_last_room(self):
+        from adventure_studio.studio_preview import preview_positions
+        from adventure_studio.story import Item
+
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        base = replace(story, items=tuple(i for i in story.items if i.id != "HarborNote"),
+                       placements=tuple(p for p in story.placements if p.item_id != "HarborNote"))
+        for count in (0, 1, 2, 4):
+            with self.subTest(count=count):
+                extra = tuple(Item(f"Note{i}", f"Note {i}", "Weather", "Workshop",
+                                   keep_unreferenced=True) for i in range(count))
+                candidate = replace(base, items=base.items + extra)
+                raw = canonical_story_json(candidate)
+                parsed = parse_story_document(raw)
+                self.assertEqual(candidate, parsed)
+                self.assertTrue(all(i.id in preview_positions(parsed, "Workshop") for i in extra))
+                if count > 2:
+                    with self.assertRaisesRegex(ValueError, "three pickups"):
+                        compose_story_project(raw)
+                else:
+                    room = parse_document(compose_story_project(raw)).rooms[-1]
+                    self.assertEqual([(h.id, h.x) for h in room.hotspots if h.pickup],
+                                     [(i.id, 200 + n * 26) for n, i in enumerate(extra)])
+
     def test_authored_workshop_round_trip_uses_existing_exit_and_png_contracts(self):
         with TemporaryDirectory() as temporary:
             saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))

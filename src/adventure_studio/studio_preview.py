@@ -32,7 +32,8 @@ def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]
     pickups = [i for i in story.items if i.scene_id == scene_id and i.role == "pickup"]
     positions = {item.id: explicit.get(item.id, (160 + index * 40, 100))
                  for index, item in enumerate(decorations)}
-    positions.update({item.id: explicit.get(item.id, (355 + index * 26, 100))
+    pickup_start = 200 if preview_room_width(story, scene_id) == 320 else 355
+    positions.update({item.id: explicit.get(item.id, (pickup_start + index * 26, 100))
                       for index, item in enumerate(pickups)})
     return positions
 
