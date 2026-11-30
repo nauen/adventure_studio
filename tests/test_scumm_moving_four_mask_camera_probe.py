@@ -1,4 +1,5 @@
 """R06 moving-actor native evidence must reject stationary camera-only footage."""
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ from adventure_studio.scumm_four_mask_camera_probe import (
     verify_moving_actor_crosses_four_masks,
     _author_project,
     verify_moving_actor_native_occlusion,
+    measure_native_costume_at_control_positions,
 )
 
 
@@ -33,6 +35,40 @@ class MovingActorEvidenceTests(unittest.TestCase):
         wrong[3][3]["actor_dark_pixels"] = 0
         with self.assertRaisesRegex(RuntimeError, "ZP03"):
             verify_moving_actor_native_occlusion(control, masked, wrong)
+
+    def test_native_samples_align_after_independent_startup_delay(self):
+        from PIL import Image, ImageDraw
+
+        control = [
+            dict(frame="control-a", seconds=7.3, camera_x=160, world_x=184,
+                 actor_dark_pixels=300),
+            dict(frame="control-b", seconds=7.5, camera_x=160, world_x=196,
+                 actor_dark_pixels=300),
+        ]
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            entries = []
+            for name, seconds, visible, world_x in (
+                    ("loading", 0.2, False, 184),
+                    ("a", 1.1, True, 184),
+                    ("b", 1.3, True, 196)):
+                image = Image.new("RGB", (1024, 768),
+                                  (70, 130, 190) if visible else (0, 0, 0))
+                if visible:
+                    center = 192 + 2 * world_x
+                    ImageDraw.Draw(image).rectangle(
+                        (center - 5, 310, center + 5, 340), fill=(0, 0, 0))
+                image.save(directory / f"scummvm-{name}.png")
+                entries.append({"frame": name, "elapsed_seconds": seconds})
+            (directory / "camera-frame-times.json").write_text(
+                json.dumps(entries), encoding="utf-8")
+            rows = measure_native_costume_at_control_positions(
+                directory, control, control_scene_start=7.3)
+            self.assertEqual([row["frame"] for row in rows], ["a", "b"])
+            self.assertAlmostEqual(rows[1]["seconds"], 7.5)
+            self.assertEqual(rows[0]["capture_seconds"], 1.1)
+            self.assertEqual([row["world_x"] for row in rows], [184, 196])
+            self.assertTrue(all(row["actor_dark_pixels"] >= 100 for row in rows))
 
     def test_product_authoring_preserves_native_walk_and_four_masks(self):
         with TemporaryDirectory() as temporary:

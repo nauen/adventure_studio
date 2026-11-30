@@ -23,7 +23,7 @@ Die Produktreihenfolge bleibt unverändert.
 
 ### Blocker
 
-CI-Paket #401 vor weiterer Produktarbeit abschließen. [Core](https://github.com/nauen/adventure_studio/actions/runs/46507107367) am früheren Head rot wegen alter Matrixstruktur-Erwartungen; [Native-CI](https://github.com/nauen/adventure_studio/actions/runs/46507113425) meldet fehlenden synchronisierten ZP01-Kontrollnachweis. Ursache prüfen, keine Assertions abschalten. Keine Feature-Arbeit parallel.
+CI-Paket #401 vor weiterer Produktarbeit abschließen. [Core](https://github.com/nauen/adventure_studio/actions/runs/46507107367) am früheren Head rot wegen alter Matrixstruktur-Erwartungen; [Native-CI](https://github.com/nauen/adventure_studio/actions/runs/46507113425) meldete fehlenden synchronisierten ZP01-Kontrollnachweis. Wiederholung am Head a92b4a9: [native Artefakte](https://github.com/nauen/adventure_studio/actions/runs/46509308875/artifacts/15422132084) belegen 7,306 s bis zum sichtbaren Raum im transparenten Spiel gegenüber ca. 1,12 s in den Kontrollen. Zeitvergleich an den ersten beobachteten Raum ausgerichtet; Offline-Auswertung der alten Screenshots findet gültige Vergleiche für alle vier Ebenen, native CI-Abnahme des Fixes noch offen. Pixel- und Abgleichgrenzen unverändert. Keine Feature-Arbeit parallel.
 
 ### Danach
 
