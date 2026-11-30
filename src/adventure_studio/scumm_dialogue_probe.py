@@ -94,6 +94,22 @@ def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
     return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
 
 
+def _speech_ink(frame: Path) -> set[tuple[int, int]]:
+    """Black glyphs above the actors, including wrapped speech at authored Y100.
+
+    The dialogue fixtures use a solid blue background. The native viewport
+    begins at (192,184); the actors and Ego occupy the lower part. In
+    particular the Witness's four-line caption ends at Y337, before Ego's
+    silhouette begins. Do not count the actors or verb bar as speech.
+    """
+    from PIL import Image
+    with Image.open(frame) as source:
+        region = source.convert("RGB").crop((192, 184, 832, 344))
+        return {(192 + i % region.width, 184 + i // region.width)
+                for i, pixel in enumerate(region.getdata())
+                if close_rgb(pixel, (0, 0, 0), 10)}
+
+
 def _click(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", str(x), str(y), "click", "1"], timeout=5)
 
@@ -202,15 +218,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             _click(x, y)
             if linear_multispeaker:
                 # Each of two consecutive actorSay lines paints different
-                # black glyphs in the native room's top speech strip.
+                # black glyphs above the correctly placed native speakers.
                 from PIL import Image
 
                 def line_ink() -> set[tuple[int, int]]:
-                    with Image.open(output / "scummvm-linear.png") as frame:
-                        rgb = frame.convert("RGB")
-                        return {(col, row) for row in (range(184, 280) if two_poses else range(184, 216))
-                                for col in range(300, 800)
-                                if close_rgb(rgb.getpixel((col, row)), (0, 0, 0), 10)}
+                    return _speech_ink(output / "scummvm-linear.png")
 
                 def gesture_ink(color=(220, 80, 80)) -> int:
                     with Image.open(output / "scummvm-linear.png") as frame:
@@ -318,6 +330,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             if two_poses:
                                 after_green.append(green)
                             stable = stable + 1 if (current == baseline_red
+                                and len(line_ink()) < 20
                                 and (not two_poses or green == baseline_green)) else 0
                             if stable >= 6:
                                 break
@@ -332,7 +345,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                    "gesture_after_pixels": after,
                                    "gesture_peak_excess_pixels": excess,
                                    "second_pose_after_pixels": after_green,
-                                   "gesture_reset_verified": finished and len(after) >= 6
+                                   "gesture_reset_verified": finished and stable >= 6
                                    and detect_gesture_return(colored, after[-6:])
                                    and (not two_poses or (len(after_green) >= 6
                                         and after_green[-6:] == [baseline_green] * 6))})
@@ -374,10 +387,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     if process.poll() is not None:
                         raise RuntimeError("ScummVM exited while the native Actor was speaking")
                     _capture(output, "speaker")
-                    histogram = _run(["convert", str(output / "scummvm-speaker.png"),
-                                      "-crop", "500x32+300+184", "+repage",
-                                      "-format", "%c", "histogram:info:"])
-                    text_pixels = count_color_pixels(histogram, (0, 0, 0))
+                    text_pixels = len(_speech_ink(output / "scummvm-speaker.png"))
                     if text_pixels >= 100:
                         break
                     time.sleep(0.25)
