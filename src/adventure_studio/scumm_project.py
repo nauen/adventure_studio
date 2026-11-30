@@ -1006,13 +1006,19 @@ def _validate_document(document: GameDocument) -> None:
         if room is None or not isinstance(sequence.hotspot_id, str) or sequence.hotspot_id not in {
                 hotspot.id for hotspot in room.hotspots}:
             raise ValueError("Interaction sequence requires an existing room hotspot")
-        if sequence.verb not in ("Push", "Pull", "Open", "Close", "TalkTo"):
+        if sequence.verb not in ("Push", "Pull", "Open", "Close", "TalkTo", "Use"):
             raise ValueError("Unsupported interaction sequence verb")
         if sequence.verb == "TalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
             if (not target.talk_lines or sequence.condition_hotspot_id is None
                     and sequence.condition_variable is None):
                 raise ValueError("TalkTo alternative requires a linear dialogue and explicit condition")
+        if sequence.verb == "Use":
+            rule = next((r for r in room.use_rules if r.target_id == sequence.hotspot_id), None)
+            if rule is None or rule.destination_room is not None:
+                raise ValueError("Use sequence requires an existing non-transition Use rule")
+            if sequence.condition_hotspot_id is not None or sequence.condition_variable is not None:
+                raise ValueError("Use sequence inherits its inventory guard from the existing Use rule")
         identity = (sequence.room, sequence.hotspot_id, sequence.verb)
         if identity in seen_inputs and identity not in sequence_groups:
             raise ValueError("Duplicate animation verb binding")
@@ -1054,6 +1060,11 @@ def _validate_document(document: GameDocument) -> None:
                     or not valid_condition_object(room, second, sequence.condition_second_value)):
                 raise ValueError("Second object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
+            if sequence.verb == "Use" and (
+                    isinstance(step, EndGameStep)
+                    or isinstance(step, (ObjectStateStep, MoveObjectStep, ObjectClassStep))
+                    and (room.name, step.hotspot_id) in talk_targets):
+                raise ValueError("Use sequence cannot end the game or mutate a bound Talk proxy")
             if isinstance(step, AnimateActorStep):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
@@ -1235,6 +1246,8 @@ def _validate_document(document: GameDocument) -> None:
     if any(len(names) > 8 for names in snapshots.values()):
         raise ValueError("At most eight variable snapshots per native object verb block")
     for group in sequence_groups.values():
+        if group[0].verb == "Use" and len(group) != 1:
+            raise ValueError("Use rule supports one ordered success sequence")
         if len(group) < 2:
             continue
         guards = [item for item in group if item.condition_hotspot_id is not None or item.condition_variable is not None]

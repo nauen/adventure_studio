@@ -27,7 +27,7 @@ from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_assets import CameraCue, ScaleCurve, UseRule, Walkbox, ZPlane
 
 
-VERBS = ("Push", "Pull", "Open", "Close", "TalkTo")
+VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use")
 
 
 def room_camera_form_values(raw: str, room_name: str) -> tuple[int, int, str, bool]:
@@ -2900,6 +2900,14 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         # source/target references are rejected by the normal document validator.
         if previous is not None:
             story_rules.extend(rule for rule in previous.use_rules if rule.authored)
+            for sequence in native.interaction_sequences:
+                if sequence.room != room.name or sequence.verb != "Use":
+                    continue
+                old_rule = next(r for r in previous.use_rules if r.target_id == sequence.hotspot_id)
+                new_rule = next((r for r in story_rules if r.target_id == sequence.hotspot_id), None)
+                if new_rule is None or (new_rule.item_id, new_rule.requires_inventory) != (
+                        old_rule.item_id, old_rule.requires_inventory):
+                    raise ValueError(f"Story changed native Use sequence requirements: {room.name}/{sequence.hotspot_id}")
         rooms.append(replace(room, music_id=music_by_room.get(room.name), zplanes=zplanes,
                              hotspots=tuple(authored_hotspots),
                              walkboxes=previous.walkboxes if previous is not None else (),

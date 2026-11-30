@@ -274,6 +274,23 @@ class ProfessorStoryTests(unittest.TestCase):
                                  "Spielvariable setzen", None, None, "var:WitnessHint", 1)
         with self.assertRaises(ValueError):
             author_use_rule(composed, "Cafe", "Witness", None)
+        from adventure_studio.studio_sequences import set_sequence_condition, set_sequence_skippable
+        with self.assertRaises(ValueError):
+            set_sequence_condition(composed, "Cafe|Witness|Use", "var:WitnessHint", 1)
+        with self.assertRaises(ValueError):
+            append_selected_sequence_step(composed, "Cafe|Witness|Use", "Spiel beenden",
+                                          None, None, None, None)
+        skipped = parse_document(set_sequence_skippable(composed, "Cafe|Witness|Use", True))
+        skipped_source = inject_interaction_sequences(scummc_room_source(cafe), cafe.name,
+                    skipped.interaction_sequences, skipped.actors, skipped.costumes, cafe)
+        self.assertIn("} override {", skipped_source)
+        self.assertGreaterEqual(skipped_source.count(f"{variable} = 1;"), 2)
+        archive = append_sequence_step(composed, "Archive", "DoorLocalCompareArchive", "Use",
+                                       "Spielvariable setzen", None, None, "var:ArchiveHint", 1)
+        modified = replace(story, puzzles=tuple(replace(p, requires=tuple(reversed(p.requires)))
+                                               if p.id == "CompareArchive" else p for p in story.puzzles))
+        with self.assertRaises(ValueError):
+            compose_story_project(canonical_story_json(modified), archive)
 
 
 if __name__ == "__main__":
