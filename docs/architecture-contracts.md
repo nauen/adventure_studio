@@ -50,7 +50,12 @@ ein Binärparser prüft ZPxx; ein ScummVM-Fixture zeigt Verdeckung.
 **Komplexes Rätsel:** Fachliche Bedingungen und Effekte werden
 typisiert; der Compiler bildet sie auf native Skriptvariablen,
 Inventory-/Object-Opcodes ab; mehrere Szenen und Rückwege behalten
-ihre Zustände. Keine Beschränkung auf „Tür mit drei Schlüsseln“ im
+ihre Zustände. Objektzustandsbedingungen in nativen Interaktionssequenzen
+referenzieren lokale Objekte per ID, fremde Raumobjekte per `Room::Object`
+(auch die zweite Bedingung). Der Export deklariert die fremde Ressource
+und liest den globalen SCUMM-Objektzustand; keine Spiegelvariable.
+Schreib-/Bewegungsaktionen bleiben an ihren jeweiligen Raumvertrag
+gebunden. Keine Beschränkung auf „Tür mit drei Schlüsseln“ im
 allgemeinen Datenmodell.
 
 **Cutscene:** Shots sind Editor-Daten. Die Ausgabe besteht aus

@@ -2441,7 +2441,8 @@ def make_app():
                 return (gr.update(choices=[("Immer ausführen", None)], value=None), 0, "==",
                         gr.update(choices=[("Keine", None)], value=None), 0, "==", "and")
             room = identity.split("|", 1)[0] if identity else None
-            _, objects, _ = project_choices(raw, room)
+            rooms, objects, _ = project_choices(raw, room)
+            room = room if room in rooms else rooms[0]
             target, state = sequence_condition_fields(raw, identity)
             document = parse_document(raw)
             choices = [*[(item, item) for item in objects],

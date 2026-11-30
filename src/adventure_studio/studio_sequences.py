@@ -2978,7 +2978,7 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
                            state: int | float | None, operator: str = "==",
                            second_target: str | None = None, second_value: int = 0,
                            second_operator: str = "==", join: str = "and") -> str:
-    """Set or clear a native object-state guard on an existing verb sequence."""
+    """Set or clear a native guard; foreign objects use Room::Object references."""
     document = parse_document(raw)
     index = next((i for i, item in enumerate(document.interaction_sequences)
                   if _identity(item) == identity), None)

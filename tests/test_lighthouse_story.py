@@ -295,14 +295,15 @@ class LighthouseStoryTests(unittest.TestCase):
 
     def test_lantern_switch_uses_existing_power_state_across_rooms(self):
         from adventure_studio.scumm_bootstrap import inject_interaction_sequences
-        from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+        from adventure_studio.studio_sequences import set_sequence_condition
 
         raw = EXAMPLE.read_text(encoding="utf-8")
         with TemporaryDirectory() as temporary:
             saved = author_project(raw, Path(temporary))
             story_raw, guarded = parse_studio_project(saved)
             identity = "LanternRoom|LightSwitch|Push"
-            native = set_sequence_condition(guarded, identity + "|Workshop::DoorLocalRestorePower|2", None, None)
+            native = set_sequence_condition(
+                guarded, identity + "|Workshop::DoorLocalRestorePower|2", None, None)
             for target, state in (("Missing::DoorLocalRestorePower", 2),
                                   ("Workshop::Missing", 2),
                                   ("Workshop::DoorLocalRestorePower", 3),
