@@ -591,6 +591,14 @@ def main() -> None:
                 "gelöscht", timeout=20000)
             expect(page.locator("#native-dialogue-template-select input")).to_have_value(
                 "", timeout=20000)
+            expect(page.locator("#native-dialogue-template-apply")).to_be_disabled(timeout=20000)
+            page.locator("#native-project-export-button").click()
+            with page.expect_download() as deleted_template_info:
+                sequence_link.first.click()
+            deleted_template_file = evidence / "template-deleted-project.json"
+            deleted_template_info.value.save_as(str(deleted_template_file))
+            assert dialogue_speaking_template_choices(
+                deleted_template_file.read_text(encoding="utf-8")) == []
 
             page.locator("#native-dialogue-draft-discard").click()
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)

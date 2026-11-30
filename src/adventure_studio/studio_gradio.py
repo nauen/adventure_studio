@@ -108,7 +108,7 @@ from .studio_actors import (add_actor, actor_summary, costume_names, costume_sum
                             move_actor, costume_animation_names, costume_animation_steps,
                             costume_timeline_images, edit_costume_timeline,
                             render_costume_preview, set_actor_initial_animation, set_actor_initial_zclip, set_actor_room_zclip,
-                            set_actor_costume, set_ego_costume)
+                            set_actor_costume, set_ego_costume, set_actor_talk_target)
 
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "mini_story_chain.json"
@@ -409,7 +409,8 @@ def make_app():
             raise gr.Error("Bitte native Projekt-JSON-Datei auswählen")
         try:
             raw = canonical_project_json(parse_document(Path(file_path).read_text(encoding="utf-8")))
-            return raw, False, *native_selectors(raw), "Natives Projekt geladen und validiert"
+            return (raw, False, *native_selectors(raw), "Natives Projekt geladen und validiert",
+                    gr.update(choices=dialogue_speaking_template_choices(raw), value=None))
         except (OSError, ValueError) as error:
             raise gr.Error(str(error)) from error
 
@@ -418,7 +419,8 @@ def make_app():
             raw = compose_story_project(story_raw, native_raw)
             return (raw, True, *native_selectors(raw),
                     "Story-Räume übernommen; native Actors und Aktionen geprüft. "
-                    "Beim Export wird stets die aktuelle Story neu übersetzt.")
+                    "Beim Export wird stets die aktuelle Story neu übersetzt.",
+                    gr.update(choices=dialogue_speaking_template_choices(raw), value=None))
         except ValueError as error:
             raise gr.Error(f"Story und native Aktionen sind nicht kompatibel: {error}") from error
 
@@ -449,7 +451,8 @@ def make_app():
                                     set_costume_direction_speaking_pose,
                                     edit_costume_timeline) else
                       args[1] if action is add_actor else None)
-            selected_actor = args[0] if action in (set_actor_initial_animation, set_actor_initial_zclip) else (
+            selected_actor = args[0] if action in (set_actor_initial_animation, set_actor_initial_zclip,
+                                                   set_actor_talk_target) else (
                 args[0] if action is add_actor else None)
             actor_room = next((actor.room for actor in parse_document(updated).actors
                                if actor.id == selected_actor), None)
@@ -732,7 +735,8 @@ def make_app():
             story_raw, native_raw = parse_studio_project(Path(file_path).read_text(encoding="utf-8"))
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_selectors(native_raw),
-                    "Story, Actors, Costumes und Interaktionen gemeinsam geladen")
+                    "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None))
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
@@ -987,6 +991,10 @@ def make_app():
                 native_room = gr.Dropdown(label="Raum", elem_id="native-room")
                 native_hotspot = gr.Dropdown(label="Auslösendes Objekt", elem_id="native-hotspot")
                 native_verb = gr.Dropdown(label="Verb", choices=["Push", "Pull", "Open", "Close"], value="Open")
+            gr.Markdown("**NPC-Dialog:** Actor, seinen Raum und das vorhandene Dialogobjekt auswählen. Der sichtbare Actor ersetzt dessen grafischen Platzhalter als natives Talk-Ziel.")
+            with gr.Row():
+                native_actor_talk_save = gr.Button("NPC-Dialog binden", elem_id="native-actor-talk-save")
+                native_actor_talk_reset = gr.Button("NPC-Dialogbindung entfernen", elem_id="native-actor-talk-reset")
             gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
             with gr.Row():
                 native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
@@ -1813,7 +1821,7 @@ def make_app():
                     gr.update(visible=False), gr.update(visible=False))
 
         native_file_outputs = [native_state, native_linked, *native_outputs,
-                               native_report, native_dialogue_draft_session,
+                               native_report, native_dialogue_template_select, native_dialogue_draft_session,
                                native_pending_file, native_file_switch_status,
                                native_file_switch_drafts,
                                native_file_switch_target, native_file_switch_open,
@@ -2026,7 +2034,8 @@ def make_app():
             refresh_pending_speaking_drafts,
             pending_draft_refresh_inputs, pending_draft_refresh_outputs)
         native_sync_button.click(native_sync, [state, native_state],
-                                 [native_state, native_linked, *native_outputs, native_report])
+                                 [native_state, native_linked, *native_outputs, native_report,
+                                  native_dialogue_template_select])
         native_music_add.click(native_music_import,
                                [native_state, native_room, native_music_id, native_music_file],
                                [native_state, *native_outputs, native_report])
@@ -2234,6 +2243,15 @@ def make_app():
             lambda raw, actor_id, costume: native_asset_edit(
                 set_actor_costume, raw, actor_id, costume),
             [native_state, native_actor, native_costume_select],
+            [native_state, *native_outputs, native_report])
+        native_actor_talk_save.click(
+            lambda raw, actor_id, room, hotspot: native_asset_edit(
+                set_actor_talk_target, raw, actor_id, room, hotspot),
+            [native_state, native_actor, native_room, native_hotspot],
+            [native_state, *native_outputs, native_report])
+        native_actor_talk_reset.click(
+            lambda raw, actor_id: native_asset_edit(set_actor_talk_target, raw, actor_id, None, None),
+            [native_state, native_actor],
             [native_state, *native_outputs, native_report])
         native_actor_initial_save.click(
             lambda raw, actor_id, animation: native_asset_edit(
@@ -2652,15 +2670,8 @@ def make_app():
             [native_state, *native_outputs, native_report,
              native_dialogue_template_select, native_dialogue_template_status])
 
-        def refresh_dialogue_templates(raw, selected):
-            choices = dialogue_speaking_template_choices(raw)
-            return gr.update(choices=choices,
-                             value=selected if selected in choices else None)
-
-        native_state.change(
-            refresh_dialogue_templates,
-            [native_state, native_dialogue_template_select],
-            [native_dialogue_template_select])
+        # Template save/rename/delete and project replacement own this dropdown.
+        # A second state.change writer can replay a stale selection after deletion.
 
         def preview_dialogue_template(raw, line, selected):
             try:
@@ -3939,7 +3950,8 @@ def make_app():
                                  [native_game_download])
         studio_file.change(studio_load, [studio_file],
                            [state, pending, *refreshed, report,
-                            native_state, native_linked, *native_outputs, native_report])
+                            native_state, native_linked, *native_outputs, native_report,
+                            native_dialogue_template_select])
         studio_save_button.click(studio_download, [state, native_state], [studio_download_file])
     return app
 

@@ -79,6 +79,37 @@ def _color_center(directory: Path, label: str, rgb: tuple[int, int, int]) -> tup
     return parse_key_bounds(bounds)
 
 
+def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
+                         region: tuple[int, int, int, int]) -> tuple[int, tuple[int, int] | None]:
+    """Measure only the authored NPC's separated body region, not Ego's palette."""
+    from PIL import Image
+    with Image.open(directory / f"scummvm-{label}.png") as image:
+        pixels = image.convert("RGB")
+        points = [(x, y) for y in range(region[1], region[3])
+                  for x in range(region[0], region[2])
+                  if close_rgb(pixels.getpixel((x, y)), rgb, 20)]
+    if not points:
+        return 0, None
+    xs, ys = zip(*points)
+    return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+
+
+def _speech_ink(frame: Path) -> set[tuple[int, int]]:
+    """Black glyphs above the actors, including wrapped speech at authored Y100.
+
+    The dialogue fixtures use a solid blue background. The native viewport
+    begins at (192,184); the actors and Ego occupy the lower part. In
+    particular the Witness's four-line caption ends at Y337, before Ego's
+    silhouette begins. Do not count the actors or verb bar as speech.
+    """
+    from PIL import Image
+    with Image.open(frame) as source:
+        region = source.convert("RGB").crop((192, 184, 832, 344))
+        return {(192 + i % region.width, 184 + i // region.width)
+                for i, pixel in enumerate(region.getdata())
+                if close_rgb(pixel, (0, 0, 0), 10)}
+
+
 def _click(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", str(x), str(y), "click", "1"], timeout=5)
 
@@ -86,7 +117,10 @@ def _click(x: int, y: int) -> None:
 def run(game_directory: Path, output: Path, voice: bool = False,
         nested: bool = False, multispeaker: bool = False,
         linear_multispeaker: bool = False, gesture: bool = False,
-        two_poses: bool = False) -> dict:
+        two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None,
+        bound_actor_region: tuple[int, int, int, int] | None = None) -> dict:
+    if (bound_actor_rgb is None) != (bound_actor_region is None):
+        raise ValueError("Bound NPC evidence needs both its color and authored position region")
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("Virtual X display required")
     if not all((game_directory / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -118,14 +152,41 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 scene_visible = close_rgb(scene_pixel(output, "before"), (70, 130, 190))
                 if scene_visible:
                     before = _color_count(output, "before", ANSWER_RGB)
-                    actor_count = _color_count(output, "before", ACTOR_RGB)
-                if initial_dialogue_ready(scene_visible, actor_count, before):
+                    if bound_actor_rgb is not None:
+                        actor_count, center = _bound_actor_measure(output, "before", bound_actor_rgb,
+                                                                  bound_actor_region)
+                        report["bound_actor_start"] = center
+                    else:
+                        actor_count = _color_count(output, "before", ACTOR_RGB)
+                if (initial_dialogue_ready(scene_visible, actor_count, before)
+                        and (bound_actor_rgb is None or actor_count >= 1200)):
                     ready = True
                     break
                 time.sleep(0.3)
             report.update({"answer_pixels_before": before, "actor_pixels": actor_count})
             if not ready:
                 raise RuntimeError(f"Initial scene/character not ready: {report}")
+            click_frame = "before"
+            if bound_actor_rgb is not None:
+                report["legacy_npc_pixels_before"] = _color_count(output, "before", ACTOR_RGB)
+                if report["legacy_npc_pixels_before"] >= 10:
+                    raise RuntimeError("Bound NPC still shows the separate Story placeholder")
+                # Negative control: the fixture's original Talk object at
+                # world (185,110) must no longer respond to a native click.
+                _click(330, 560)
+                _click(192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
+                deadline = time.monotonic() + 6
+                peak = 0
+                while time.monotonic() < deadline:
+                    _capture(output, "legacy-click")
+                    peak = max(peak, _color_count(output, "legacy-click", ANSWER_RGB))
+                    time.sleep(0.25)
+                report["legacy_click_answer_peak"] = peak
+                if peak >= 10:
+                    raise RuntimeError("Former NPC hotspot still responds to Talk")
+                # Walking to the old location may have moved the camera.
+                click_frame = "bound-ready"
+                _capture(output, click_frame)
             if gesture:
                 from PIL import Image
                 with Image.open(output / "scummvm-before.png") as image:
@@ -142,21 +203,26 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 time.sleep(0.6)
             # The inherited DOTT verb GUI is in fixed 1024x768 Xvfb coords.
             _click(330, 560)  # Talk to
-            x, y = ((192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
-                    if multispeaker or linear_multispeaker else
-                    _color_center(output, "before", ACTOR_RGB))
+            if bound_actor_rgb is not None:
+                count, center = _bound_actor_measure(output, click_frame, bound_actor_rgb,
+                                                     bound_actor_region)
+                report["bound_actor_pixels_at_click"] = count
+                if count < 1200 or center is None:
+                    raise RuntimeError(f"Authored NPC not visible at its expected position: {report}")
+                x, y = center
+                report["bound_actor_click"] = [x, y]
+            else:
+                x, y = ((192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
+                        if multispeaker or linear_multispeaker else
+                        _color_center(output, click_frame, ACTOR_RGB))
             _click(x, y)
             if linear_multispeaker:
                 # Each of two consecutive actorSay lines paints different
-                # black glyphs in the native room's top speech strip.
+                # black glyphs above the correctly placed native speakers.
                 from PIL import Image
 
                 def line_ink() -> set[tuple[int, int]]:
-                    with Image.open(output / "scummvm-linear.png") as frame:
-                        rgb = frame.convert("RGB")
-                        return {(col, row) for row in (range(184, 280) if two_poses else range(184, 216))
-                                for col in range(300, 800)
-                                if close_rgb(rgb.getpixel((col, row)), (0, 0, 0), 10)}
+                    return _speech_ink(output / "scummvm-linear.png")
 
                 def gesture_ink(color=(220, 80, 80)) -> int:
                     with Image.open(output / "scummvm-linear.png") as frame:
@@ -264,6 +330,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             if two_poses:
                                 after_green.append(green)
                             stable = stable + 1 if (current == baseline_red
+                                and len(line_ink()) < 20
                                 and (not two_poses or green == baseline_green)) else 0
                             if stable >= 6:
                                 break
@@ -278,7 +345,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                    "gesture_after_pixels": after,
                                    "gesture_peak_excess_pixels": excess,
                                    "second_pose_after_pixels": after_green,
-                                   "gesture_reset_verified": finished and len(after) >= 6
+                                   "gesture_reset_verified": finished and stable >= 6
                                    and detect_gesture_return(colored, after[-6:])
                                    and (not two_poses or (len(after_green) >= 6
                                         and after_green[-6:] == [baseline_green] * 6))})
@@ -320,10 +387,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     if process.poll() is not None:
                         raise RuntimeError("ScummVM exited while the native Actor was speaking")
                     _capture(output, "speaker")
-                    histogram = _run(["convert", str(output / "scummvm-speaker.png"),
-                                      "-crop", "500x32+300+184", "+repage",
-                                      "-format", "%c", "histogram:info:"])
-                    text_pixels = count_color_pixels(histogram, (0, 0, 0))
+                    text_pixels = len(_speech_ink(output / "scummvm-speaker.png"))
                     if text_pixels >= 100:
                         break
                     time.sleep(0.25)

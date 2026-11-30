@@ -37,6 +37,7 @@ class ActorAsset:
     reset_zclip_on_room_entry: bool = False
     room_zclips: tuple[tuple[str, int], ...] = ()
     restore_profile_on_entry: bool = False
+    talk_hotspot: str | None = None
 
 
 @dataclass(frozen=True)
@@ -379,7 +380,8 @@ def document_dict(document: GameDocument) -> dict:
                        **({"initial_zclip": actor.initial_zclip} if actor.initial_zclip else {}),
                        **({"reset_zclip_on_room_entry": True} if actor.reset_zclip_on_room_entry else {}),
                        **({"room_zclips": dict(actor.room_zclips)} if actor.room_zclips else {}),
-                       **({"restore_profile_on_entry": True} if actor.restore_profile_on_entry else {})}
+                       **({"restore_profile_on_entry": True} if actor.restore_profile_on_entry else {}),
+                       **({"talk_hotspot": actor.talk_hotspot} if actor.talk_hotspot is not None else {})}
                       for actor in document.actors]} if document.actors else {}),
         **({"animation_rules": [{"condition": {"actor_id": rule.condition.actor_id,
                                                "minimum_count": rule.condition.minimum_count},
@@ -726,6 +728,7 @@ def _validate_document(document: GameDocument) -> None:
                            for direction in animation.directions)):
                 raise ValueError(f"Player costume requires {name} at native index {index} in all four directions")
     actor_ids = set()
+    talk_targets = set()
     for actor in document.actors:
         if (not isinstance(actor.id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", actor.id)
                 or actor.id in actor_ids or actor.id in room_names or actor.id in costume_names):
@@ -745,6 +748,17 @@ def _validate_document(document: GameDocument) -> None:
         if actor.room not in room_names:
             raise ValueError(f"Actor {actor.id} references unknown room: {actor.room}")
         room = next(room for room in document.rooms if room.name == actor.room)
+        if actor.talk_hotspot is not None:
+            target = next((h for h in room.hotspots if h.id == actor.talk_hotspot), None)
+            if (not isinstance(actor.talk_hotspot, str) or target is None
+                    or target.pickup or target.exit_destination is not None
+                    or not (target.talk_lines or any(rule.speaker_id == target.id for rule in room.talk_rules))
+                    or any(rule.target_id == target.id for rule in room.use_rules)):
+                raise ValueError(f"Actor {actor.id} requires a dialogue-only Talk target in its room")
+            identity = (actor.room, target.id)
+            if identity in talk_targets:
+                raise ValueError(f"Duplicate native Actor Talk target: {actor.room}/{target.id}")
+            talk_targets.add(identity)
         if type(actor.initial_zclip) is not int or not 0 <= actor.initial_zclip <= min(4, len(room.zplanes)):
             raise ValueError(f"Actor {actor.id} initial Z-clip requires 0 or an existing native room Z-plane (1–4)")
         if not isinstance(actor.room_zclips, tuple):
@@ -1259,7 +1273,7 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Actors must be a list")
     actors = []
     for raw_actor in raw_actors:
-        actor = _only(raw_actor, {"id", "costume", "room", "x", "y", "direction", "display_name", "initial_animation", "initial_zclip", "reset_zclip_on_room_entry", "room_zclips", "restore_profile_on_entry"},
+        actor = _only(raw_actor, {"id", "costume", "room", "x", "y", "direction", "display_name", "initial_animation", "initial_zclip", "reset_zclip_on_room_entry", "room_zclips", "restore_profile_on_entry", "talk_hotspot"},
                       {"id", "costume", "room", "x", "y"})
         room_zclips = actor.get("room_zclips", {})
         if not isinstance(room_zclips, dict):
@@ -1268,7 +1282,8 @@ def parse_document(source: str) -> GameDocument:
                                  actor["x"], actor["y"], actor.get("direction", "S"),
                                  actor.get("display_name"), actor.get("initial_animation"),
                                  actor.get("initial_zclip", 0), actor.get("reset_zclip_on_room_entry", False),
-                                 tuple(sorted(room_zclips.items())), actor.get("restore_profile_on_entry", False)))
+                                 tuple(sorted(room_zclips.items())), actor.get("restore_profile_on_entry", False),
+                                 actor.get("talk_hotspot")))
     raw_animation_rules = data.get("animation_rules", [])
     if not isinstance(raw_animation_rules, list):
         raise ValueError("Animation rules must be a list")

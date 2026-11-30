@@ -1,13 +1,36 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from adventure_studio.scumm_dialogue_probe import (detect_answer_transition,
-                                                   detect_gesture_return, initial_dialogue_ready)
+                                                   detect_gesture_return, initial_dialogue_ready,
+                                                   _speech_ink)
 from adventure_studio.scumm_four_facing_probe import observe_facing_order
 from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_change,
                                                            observed_independent_line_pairs)
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_speech_ink_includes_positioned_wrapped_caption_not_ego_or_verbs(self):
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "frame.png"
+            image = Image.new("RGB", (1024, 768), (70, 130, 190))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((528, 346, 583, 410), fill=(0, 0, 0))
+            draw.rectangle((215, 500, 300, 560), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertEqual(_speech_ink(frame), set())
+            # The old Y184..215 strip misses both lines of the new caption.
+            draw.rectangle((674, 226, 683, 241), fill=(0, 0, 0))
+            draw.rectangle((674, 322, 683, 337), fill=(0, 0, 0))
+            image.save(frame)
+            ink = _speech_ink(frame)
+            self.assertEqual(len(ink), 320)
+            self.assertIn((674, 337), ink)
+            self.assertNotIn((528, 346), ink)
+
     def test_speaking_sequence_detects_both_frames_without_assuming_cycle_phase(self):
         baseline = (0, 0, 0, 0)
         self.assertTrue(observed_speaking_change(

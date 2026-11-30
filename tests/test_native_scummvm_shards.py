@@ -23,8 +23,8 @@ class NativeScummVMShardingTests(unittest.TestCase):
         matches = list(STEP.finditer(contents))
         # Counts include real gameplay and evidence-retention steps. New native
         # capabilities change the matrix length; preserve the per-shard gates.
-        self.assertEqual(len(matches), 184)
-        expected_counts = {"actors": 26, "mask": 12, "geometry": 82, "story": 54}
+        self.assertEqual(len(matches), 186)
+        expected_counts = {"actors": 28, "mask": 12, "geometry": 82, "story": 54}
         observed_counts = {shard: 0 for shard in SHARDS}
         shared = {
             "Restore previously downloaded Ubuntu packages",
@@ -39,6 +39,8 @@ class NativeScummVMShardingTests(unittest.TestCase):
             "Link generated room with upstream game bootstrap",
         }
         required = {
+            "Click Studio-authored NPC COST to open its native Story dialogue": "actors",
+            "Retain native NPC Talk evidence": "actors",
             "Play authored counter and lever puzzle through native goal room": "story",
             "Retain authored native puzzle workflow evidence": "story",
             "Verify authored room background after Studio reload in stock ScummVM": "story",

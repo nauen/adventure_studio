@@ -283,7 +283,8 @@ def inject_inventory_declarations(header: str, icon_ids: tuple[str, ...]) -> str
 
 
 def inject_actor_bindings(source: str, header: str, actors, costumes, room_names: tuple[str, ...],
-                          ego_costume: str | None = None) -> tuple[str, str]:
+                          ego_costume: str | None = None,
+                          unboxed_rooms: tuple[str, ...] = ()) -> tuple[str, str]:
     """Bind authored Actors through native ScummC symbols and ResRoom setup.
 
     This adapter targets the verified upstream Road bootstrap. The project
@@ -343,6 +344,10 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
                       f"        setActorAnimSpeed({road_initial_animation_speed});\n"))
         if actor.display_name is not None:
             setup.append(f'        setActorName("{actor.display_name}");\n')
+        # The interpreter adjusts positions when actors first become visible,
+        # before the room entry script. Match Ego's boxless-room placement.
+        if actor.room in unboxed_rooms:
+            setup.append("        setActorIgnoreBoxes();\n")
         setup.extend((f"        putActorAt({actor.id}, {actor.x}, {actor.y}, {actor.room});\n",
                       f"        setActorDirection({actor_facing_angle(actor.direction)});\n",
                       "        setActorStanding();\n"))
@@ -373,6 +378,25 @@ def inject_actor_room_zclip(source: str, room_name: str, actors) -> str:
         f"            setActorZClip({plane});\n"
         "        }\n" for actor, plane in profiles)
     return source.replace(marker, marker + calls + "        setCurrentActor(VAR_EGO);\n", 1)
+
+
+def inject_actor_talk_bindings(source: str, room_name: str, actors) -> str:
+    """Use Road's native getActorAt/actorObject dispatch; suppress old object hitboxes."""
+    bound = [actor for actor in actors if actor.talk_hotspot is not None]
+    if not bound:
+        return source
+    marker = "    local script entry() {\n"
+    if source.count(marker) != 1:
+        raise ValueError(f"Unexpected entry script for Actor Talk room {room_name}")
+    calls = []
+    for actor in bound:
+        target = actor.talk_hotspot if actor.room == room_name else "0"
+        calls.append(f"        actorObject[{actor.id}] = {target};\n")
+        if actor.room == room_name:
+            # State zero suppresses rendering, class 32 suppresses getObjectAt.
+            calls.extend((f"        setObjectState({target},0);\n",
+                          f"        setObjectClass({target},[160]);\n"))
+    return source.replace(marker, marker + "".join(calls), 1)
 
 
 def inject_actor_room_animations(source: str, room_name: str, actors, costumes) -> str:
