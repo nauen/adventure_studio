@@ -49,6 +49,7 @@ class RoomHotspot:
     authored_exit_position: bool = False
     arrival_position: tuple[int, int] | None = None
     authored_exit_connection: bool = False
+    talk_rewards: tuple[str, ...] = ()  # hidden pickups granted once by TalkTo
 
 
 @dataclass(frozen=True)
@@ -461,6 +462,18 @@ def _validate(room: RoomAsset) -> None:
         raise ValueError("Free exit connection cannot use a dialogue object")
     if any(h.id in used_speakers and h.talk_lines for h in room.hotspots):
         raise ValueError("A character cannot have both linear and branching dialogue")
+    rewards: set[str] = set()
+    for hotspot in room.hotspots:
+        if not isinstance(hotspot.talk_rewards, tuple):
+            raise ValueError("Talk rewards require an ordered tuple of item IDs")
+        if hotspot.talk_rewards and (hotspot.pickup or not (hotspot.talk_lines or hotspot.id in used_speakers)):
+            raise ValueError("Talk rewards require a dialogue speaker")
+        for item in hotspot.talk_rewards:
+            if (not isinstance(item, str) or item not in pickups or item in rewards
+                    or item in {rule.result_id for rule in room.combine_rules}
+                    or not any(h.id == item and h.sprite_pixels is not None for h in room.hotspots)):
+                raise ValueError(f"Invalid or duplicate dialogue reward: {item}")
+            rewards.add(item)
     # Check cycles after hotspot validation so malformed sprite indices receive
     # their canonical asset error instead of a misleading cycle error.
     protected = {0}
@@ -761,14 +774,15 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         # flags bit 1 reverses the direction of palette cycling.
         parts.append(f"    cycle {cycle.name} = {{{cycle.period_ticks},"
                      f"{2 if cycle.reverse else 0},{cycle.first},{cycle.last}}};\n")
-    hidden = {rule.result_id for rule in room.combine_rules}
+    rewards = {item for hotspot in room.hotspots for item in hotspot.talk_rewards}
+    hidden = {rule.result_id for rule in room.combine_rules} | rewards
     hidden.update(choice.object_id for rule in room.talk_rules
                   for stage in (rule, *rule.stages) for choice in stage.choices)
     # ScummC resolves object symbols as it parses each script body. Explicit
     # forward declarations keep the generated helper independent of object
     # layout order (the complete object definitions follow below).
     for item_id in sorted({item for rule in room.combine_rules
-                           for item in (rule.first_id, rule.second_id, rule.result_id)}):
+                           for item in (rule.first_id, rule.second_id, rule.result_id)} | rewards):
         parts.append(f"    object {item_id};\n")
     for item_id in sorted({choice.object_id for rule in room.talk_rules
                            for stage in (rule, *rule.stages) for choice in stage.choices}):
@@ -783,6 +797,16 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             f"        setObjectState({rule.result_id}, 1);\n",
             "    }\n",
         ])
+    def reward_source(hotspot: RoomHotspot) -> str:
+        # State zero denotes the unissued hidden pickup. As for crafted
+        # objects, state one persists after granting, even if later consumed.
+        return "".join(
+            f"            if(getObjectState({item}) == 0) {{\n"
+            f"                pickupObject({item},VAR_ROOM);\n"
+            f"                setObjectState({item},1);\n"
+            "            }\n"
+            for item in hotspot.talk_rewards)
+
     for hotspot in room.hotspots:
         speaker_rule = next((r for r in room.talk_rules if r.speaker_id == hotspot.id), None)
         answer_pair = next(((r, stage, c) for r in room.talk_rules
@@ -840,6 +864,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             parts.append("        case TalkTo:\n")
             for line_index, line in enumerate(hotspot.talk_lines):
                 parts.append(spoken(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.talk.{line_index}", line, 12))
+            parts.append(reward_source(hotspot))
             parts.append("            return;\n")
         if speaker_rule:
             parts.append("        case TalkTo:\n")
@@ -848,6 +873,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                     parts.append(f"            setObjectState({choice.object_id},0);\n")
             for line_index, line in enumerate(speaker_rule.opening_lines):
                 parts.append(spoken(f"room.{room.name.lower()}.dialogue.{room.talk_rules.index(speaker_rule)}.opening.{line_index}", line, 12))
+            parts.append(reward_source(hotspot))
             for choice in speaker_rule.choices:
                 parts.append(f"            setObjectState({choice.object_id},1);\n")
             parts.append("            return;\n")
@@ -907,9 +933,10 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 parts.extend(["        case Preposition:\n",
                               '            sntcPrepo[0] = "with";\n',
                               "            return;\n"])
-            parts.extend(["        case PickUp:\n", "            pickupObject(objA,VAR_ROOM);\n",
-                          "            setObjectState(objA,0);\n",
-                          "            return;\n"])
+            if hotspot.id not in rewards:
+                parts.extend(["        case PickUp:\n", "            pickupObject(objA,VAR_ROOM);\n",
+                              "            setObjectState(objA,0);\n",
+                              "            return;\n"])
             if hotspot.sprite_pixels is not None:
                 parts.extend(["        case Icon:\n",
                               f"            startScript2(vrb,[ResRoom::{hotspot.id}Icon,objA,objB]);\n",

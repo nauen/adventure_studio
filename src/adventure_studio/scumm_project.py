@@ -559,6 +559,7 @@ def document_dict(document: GameDocument) -> dict:
                              if h.object_zplane4_pixels is not None else {}),
                           **({"open_object_zplane4_pixels": _encode_pixels(h.open_object_zplane4_pixels)}
                              if h.open_object_zplane4_pixels is not None else {}),
+                          **({"talk_rewards": list(h.talk_rewards)} if h.talk_rewards else {}),
                           **({"talk_lines": list(h.talk_lines)} if h.talk_lines else {}),
                           **({"talk_actor_lines": list(h.talk_actor_lines)}
                              if h.talk_actor_lines else {}),
@@ -1580,7 +1581,7 @@ def parse_document(source: str) -> GameDocument:
         for item in room["hotspots"]:
             h = _only(item, {"id", "label", "description", "x", "y", "width", "height", "pickup",
                              "sprite_pixels", "open_sprite_pixels", "exit_destination", "talk_lines",
-                             "talk_actor_lines", "talk_face_directions", "object_zplane_pixels",
+                             "talk_actor_lines", "talk_face_directions", "talk_rewards", "object_zplane_pixels",
                              "open_object_zplane_pixels", "object_zplane2_pixels",
                              "open_object_zplane2_pixels", "object_zplane3_pixels",
                              "open_object_zplane3_pixels", "object_zplane4_pixels",
@@ -1593,6 +1594,9 @@ def parse_document(source: str) -> GameDocument:
                 raise ValueError("Arrival position must be a coordinate pair")
             if type(h["pickup"]) is not bool:
                 raise ValueError("Pickup must be a Boolean")
+            talk_rewards = h.get("talk_rewards", [])
+            if not isinstance(talk_rewards, list) or not all(isinstance(x, str) for x in talk_rewards):
+                raise ValueError("Invalid talk reward item IDs")
             talk_lines = h.get("talk_lines", [])
             if not isinstance(talk_lines, list) or not all(isinstance(x, str) for x in talk_lines):
                 raise ValueError("Invalid dialogue lines")
@@ -1627,6 +1631,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("authored_exit_position", False),
                 tuple(h["arrival_position"]) if "arrival_position" in h else None,
                 h.get("authored_exit_connection", False),
+                tuple(talk_rewards),
             ))
         rules = []
         for item in room["use_rules"]:

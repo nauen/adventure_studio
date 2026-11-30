@@ -101,6 +101,14 @@ def change_item(raw: str, item_id: str, name: str, description: str) -> StudioEd
                                                    description=description.strip())))
 
 
+def change_item_giver(raw: str, item_id: str, giver_id: str | None) -> StudioEdit:
+    story = parse_story_document(raw)
+    item = next((item for item in story.items if item.id == item_id), None)
+    if item is None or item.role != "pickup":
+        raise ValueError("Dialogue giver requires an inventory pickup")
+    return _commit(story, PutEntity("item", replace(item, given_by=giver_id or None)))
+
+
 def add_decoration(raw: str, scene_id: str, item_id: str,
                    name: str, description: str) -> StudioEdit:
     story = parse_story_document(raw)

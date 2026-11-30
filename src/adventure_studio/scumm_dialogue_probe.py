@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from .scumm_launch import close_rgb, count_color_pixels, parse_key_bounds, scene_pixel
+from .scumm_launch import close_rgb, count_color_pixels, parse_key_bounds, scene_pixel, colored_item_pixels
 
 
 ACTOR_RGB = (120, 70, 180)
@@ -118,7 +118,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         nested: bool = False, multispeaker: bool = False,
         linear_multispeaker: bool = False, gesture: bool = False,
         two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None,
-        bound_actor_region: tuple[int, int, int, int] | None = None) -> dict:
+        bound_actor_region: tuple[int, int, int, int] | None = None,
+        reward_rgb: tuple[int, int, int] | None = None) -> dict:
     if (bound_actor_rgb is None) != (bound_actor_region is None):
         raise ValueError("Bound NPC evidence needs both its color and authored position region")
     if not os.environ.get("DISPLAY"):
@@ -215,7 +216,33 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 x, y = ((192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
                         if multispeaker or linear_multispeaker else
                         _color_center(output, click_frame, ACTOR_RGB))
+            if reward_rgb is not None:
+                if (colored_item_pixels(output, "before", reward_rgb) >= 10
+                        or colored_item_pixels(output, "before", reward_rgb, inventory=True) >= 10):
+                    raise RuntimeError("Dialogue reward was visible or owned before speaking")
             _click(x, y)
+            if reward_rgb is not None:
+                deadline = time.monotonic() + 30
+                pixels = 0
+                while time.monotonic() < deadline:
+                    _capture(output, "reward")
+                    pixels = colored_item_pixels(output, "reward", reward_rgb, inventory=True)
+                    if pixels >= 40:
+                        break
+                    time.sleep(0.35)
+                report["reward_inventory_pixels"] = pixels
+                if pixels < 40 or colored_item_pixels(output, "reward", reward_rgb) >= 10:
+                    raise RuntimeError(f"Conversation did not transfer hidden reward: {report}")
+                _click(330, 560)
+                _click(x, y)
+                time.sleep(4)
+                _capture(output, "reward-repeated")
+                repeated = colored_item_pixels(output, "reward-repeated", reward_rgb, inventory=True)
+                report["repeated_inventory_pixels"] = repeated
+                report["passed"] = repeated == pixels
+                if not report["passed"]:
+                    raise RuntimeError(f"Repeated conversation changed inventory: {report}")
+                return report
             if linear_multispeaker:
                 # Each of two consecutive actorSay lines paints different
                 # black glyphs above the correctly placed native speakers.
@@ -459,6 +486,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
 
 def main() -> int:
+    if len(sys.argv) == 4 and sys.argv[1] == "--reward":
+        report = run(Path(sys.argv[2]), Path(sys.argv[3]), reward_rgb=(255, 220, 75))
+        print(json.dumps(report, sort_keys=True))
+        return 0 if report["passed"] else 1
     voice = len(sys.argv) == 4 and sys.argv[1] == "--voice"
     nested = len(sys.argv) == 4 and sys.argv[1] == "--nested"
     multispeaker = len(sys.argv) == 4 and sys.argv[1] == "--multispeaker"

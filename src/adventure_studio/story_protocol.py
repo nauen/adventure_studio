@@ -53,7 +53,8 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                     if not isinstance(value, list) or len(value) > 50 or not all(_string(x) for x in value):
                         raise ValueError("Invalid requirements")
                 elif ((cls is Puzzle and name == "opens_scene_id")
-                      or (cls in (DialogueNode, DialogueChoice) and name == "next_node_id")) and value is None:
+                      or (cls in (DialogueNode, DialogueChoice) and name == "next_node_id")
+                      or (cls is Item and name == "given_by")) and value is None:
                     continue
                 elif cls is Placement and name in ("x", "y"):
                     if type(value) is not int:
