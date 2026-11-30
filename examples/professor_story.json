@@ -1,0 +1,105 @@
+{
+  "format_version": 4,
+  "story": {
+    "chapters": [
+      {
+        "id": "Professor",
+        "title": "Der verschwundene Professor",
+        "synopsis": "Eine Ermittlerin sucht einen verschwundenen Professor."
+      }
+    ],
+    "scenes": [
+      {
+        "id": "Office",
+        "chapter_id": "Professor",
+        "title": "Buero",
+        "description": "Das verlassene Buero des Professors."
+      },
+      {
+        "id": "Archive",
+        "chapter_id": "Professor",
+        "title": "Archiv",
+        "description": "Hier beginnt die weitere Spurensuche."
+      }
+    ],
+    "characters": [
+      {
+        "id": "Assistant",
+        "name": "Assistentin",
+        "description": "Sie weiss von den Aufzeichnungen des Professors.",
+        "scene_id": "Office"
+      }
+    ],
+    "items": [
+      {
+        "id": "Notebook",
+        "name": "Notizbuch",
+        "description": "Eine Notiz verweist auf das Archiv.",
+        "scene_id": "Office",
+        "role": "pickup"
+      }
+    ],
+    "puzzles": [
+      {
+        "id": "EnterArchive",
+        "title": "Archiv erreicht.",
+        "scene_id": "Office",
+        "requires": [],
+        "opens_scene_id": "Archive"
+      }
+    ],
+    "starting_scene_id": "Office",
+    "final_puzzle_id": "EnterArchive",
+    "recipes": [],
+    "placements": [
+      {
+        "item_id": "Notebook",
+        "x": 112,
+        "y": 100
+      }
+    ],
+    "dialogues": [
+      {
+        "id": "AssistantTalk",
+        "scene_id": "Office",
+        "entry_node_id": "Greeting"
+      }
+    ],
+    "dialogue_nodes": [
+      {
+        "id": "Greeting",
+        "dialogue_id": "AssistantTalk",
+        "speaker_id": "Assistant",
+        "text": "Was kann ich fuer Sie tun?",
+        "next_node_id": null,
+        "face_direction": "W"
+      },
+      {
+        "id": "NotebookHint",
+        "dialogue_id": "AssistantTalk",
+        "speaker_id": "Assistant",
+        "text": "Die Notiz fuehrt ins Archiv.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    ],
+    "dialogue_choices": [
+      {
+        "id": "Leave",
+        "node_id": "Greeting",
+        "text": "Auf Wiedersehen.",
+        "next_node_id": null
+      },
+      {
+        "id": "AskNotebook",
+        "node_id": "Greeting",
+        "text": "Was bedeutet die Notiz?",
+        "next_node_id": "NotebookHint",
+        "requires_inventory": [
+          "Notebook"
+        ]
+      }
+    ],
+    "assets": []
+  }
+}
