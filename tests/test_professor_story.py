@@ -293,5 +293,59 @@ class ProfessorStoryTests(unittest.TestCase):
             compose_story_project(canonical_story_json(modified), archive)
 
 
+    def test_fourth_pickup_archive_card_without_recipe_survives_native_authoring(self):
+        from adventure_studio.story import Character, Item, Placement, Dialogue, DialogueNode
+        from adventure_studio.export_compatibility import assess_export
+        from adventure_studio.scumm_project import export_document
+
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        self.assertFalse(story.recipes)
+        base = parse_document(compose_story_project(canonical_story_json(story)))
+
+        def pickup_colors(document):
+            return {h.id: room.palette[h.sprite_pixels[0]]
+                    for room in document.rooms for h in room.hotspots if h.pickup}
+
+        original_colors = pickup_colors(base)
+        revised = replace(story,
+            characters=(*story.characters, Character("Archivist", "Archivar", "Er verwaltet die Akten.", "Archive")),
+            items=(*story.items, Item("ArchiveCard", "Archivkarte", "Die Karte erlaubt den Aktenabgleich.",
+                                      "Archive", given_by="Archivist")),
+            placements=(*story.placements, Placement("ArchiveCard", 120, 64)),
+            puzzles=tuple(replace(p, requires=(*p.requires, "ArchiveCard"))
+                          if p.id == "CompareArchive" else p for p in story.puzzles),
+            dialogues=(*story.dialogues, Dialogue("ArchivistTalk", "Archive", "ArchivistGreeting")),
+            dialogue_nodes=(*story.dialogue_nodes, DialogueNode("ArchivistGreeting", "ArchivistTalk",
+                "Archivist", "Hier ist die Archivkarte.", face_direction="W")))
+        self.assertTrue(assess_export(revised).exportable)
+        raw = canonical_story_json(revised)
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(raw, directory)
+            restored_story, restored_native = parse_studio_project(saved)
+            composed = compose_story_project(restored_story, restored_native)
+            self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+            document = parse_document(composed)
+            colors = pickup_colors(document)
+            self.assertEqual({name: colors[name] for name in original_colors}, original_colors)
+            self.assertEqual(set(colors), {*original_colors, "ArchiveCard"})
+            self.assertEqual(len(set(colors.values())), 4)
+            archive = next(room for room in document.rooms if room.name == "Archive")
+            self.assertTrue(archive.authored_background)
+            archivist = next(h for h in archive.hotspots if h.id == "Archivist")
+            self.assertEqual(archivist.talk_rewards, ("ArchiveCard",))
+            source = scummc_room_source(archive)
+            self.assertIn("if(getObjectState(ArchiveCard) == 0)", source)
+            self.assertIn("pickupObject(ArchiveCard,VAR_ROOM);", source)
+            self.assertIn("setObjectState(ArchiveCard,1);", source)
+            self.assertIn("getObjectOwner(ArchiveCard) == VAR_EGO", source)
+            card = source.split("object ArchiveCard {", 1)[1].split("    object ", 1)[0]
+            self.assertIn("state = 0;", card)
+            self.assertNotIn("case PickUp:", card)
+            output = directory / "resources"
+            export_document(document, output)
+            self.assertEqual(set((output / "inventory-ids.txt").read_text().strip().split(",")), set(colors))
+
+
 if __name__ == "__main__":
     unittest.main()
