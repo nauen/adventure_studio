@@ -90,9 +90,9 @@ def run_costume_playback(upstream: Path, generated: Path, destination: Path) -> 
     shutil.copyfile(generated / "game-goal.json", destination / "game-goal.json")
     launch_smoke(destination, destination / "screenshots", scene_only=True)
     # Camera follow and the actor's walk can shift the onscreen X between
-    # captures. Cover the whole playfield band, not one fixed actor X.
+    # captures. Cover the standing costume down to its feet, excluding verbs.
     silhouette = black_costume_pixels(destination / "screenshots" / "scummvm-end.png",
-                                      "240x75+520+260")
+                                      "240x140+520+260")
     if silhouette < 1200:
         raise RuntimeError(f"Native authored costume silhouette not visible: {silhouette}")
     report = {**costume, "linked_in_scummvm": True,

@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 29.11.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 30.11.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -82,7 +82,16 @@ putActorAt. Chrome-Reload: keine leeren Dateiladeevents und keine doppelte
 programmgesteuerte Objektauswahl. Reziproke Geometry-Aufnahme: PNG-Konvertierung
 während kurzer Fokuswechsel aufschieben (rote Aufnahmelücke 4,483–4,649 s,
 grüner Rückwechsel bei 4,552 s); Prüfschwellen unverändert.
-Erneute vollständige Pflicht-CI ausstehend.
+[Native Story](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417185)
+auf `a7d656f` grün; [Ego-Gameplay](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15346296627):
+`native_player_costume_verified=true`, Harbor Start 1536 Pixel/X=311,5,
+Laufklick 1356/X=411, Cellar 1536/X=311,5. [Core-Push](https://github.com/nauen/adventure_studio/actions/runs/46350087215) grün.
+[Actors](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417198)
+rot durch zu kurzen Costume-Messbereich; [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15345633271)
+zeigt 1536 zusammenhängende schwarze Costume-Pixel außerhalb des alten Crops.
+Crop-Höhe 75 → 140 korrigiert (0 → 1552 gemessene Pixel,
+Mindestwert 1200 unverändert). Vollständige Pflicht-CI auf dem korrigierten
+Head ausstehend; keine Integration oder weitere Produktlücke vor Freigabe.
 
 ### Danach
 
