@@ -409,7 +409,8 @@ def make_app():
             raise gr.Error("Bitte native Projekt-JSON-Datei auswählen")
         try:
             raw = canonical_project_json(parse_document(Path(file_path).read_text(encoding="utf-8")))
-            return raw, False, *native_selectors(raw), "Natives Projekt geladen und validiert"
+            return (raw, False, *native_selectors(raw), "Natives Projekt geladen und validiert",
+                    gr.update(choices=dialogue_speaking_template_choices(raw), value=None))
         except (OSError, ValueError) as error:
             raise gr.Error(str(error)) from error
 
@@ -418,7 +419,8 @@ def make_app():
             raw = compose_story_project(story_raw, native_raw)
             return (raw, True, *native_selectors(raw),
                     "Story-Räume übernommen; native Actors und Aktionen geprüft. "
-                    "Beim Export wird stets die aktuelle Story neu übersetzt.")
+                    "Beim Export wird stets die aktuelle Story neu übersetzt.",
+                    gr.update(choices=dialogue_speaking_template_choices(raw), value=None))
         except ValueError as error:
             raise gr.Error(f"Story und native Aktionen sind nicht kompatibel: {error}") from error
 
@@ -733,7 +735,8 @@ def make_app():
             story_raw, native_raw = parse_studio_project(Path(file_path).read_text(encoding="utf-8"))
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_selectors(native_raw),
-                    "Story, Actors, Costumes und Interaktionen gemeinsam geladen")
+                    "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None))
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
@@ -1818,7 +1821,7 @@ def make_app():
                     gr.update(visible=False), gr.update(visible=False))
 
         native_file_outputs = [native_state, native_linked, *native_outputs,
-                               native_report, native_dialogue_draft_session,
+                               native_report, native_dialogue_template_select, native_dialogue_draft_session,
                                native_pending_file, native_file_switch_status,
                                native_file_switch_drafts,
                                native_file_switch_target, native_file_switch_open,
@@ -2031,7 +2034,8 @@ def make_app():
             refresh_pending_speaking_drafts,
             pending_draft_refresh_inputs, pending_draft_refresh_outputs)
         native_sync_button.click(native_sync, [state, native_state],
-                                 [native_state, native_linked, *native_outputs, native_report])
+                                 [native_state, native_linked, *native_outputs, native_report,
+                                  native_dialogue_template_select])
         native_music_add.click(native_music_import,
                                [native_state, native_room, native_music_id, native_music_file],
                                [native_state, *native_outputs, native_report])
@@ -2666,15 +2670,8 @@ def make_app():
             [native_state, *native_outputs, native_report,
              native_dialogue_template_select, native_dialogue_template_status])
 
-        def refresh_dialogue_templates(raw, selected):
-            choices = dialogue_speaking_template_choices(raw)
-            return gr.update(choices=choices,
-                             value=selected if selected in choices else None)
-
-        native_state.change(
-            refresh_dialogue_templates,
-            [native_state, native_dialogue_template_select],
-            [native_dialogue_template_select])
+        # Template save/rename/delete and project replacement own this dropdown.
+        # A second state.change writer can replay a stale selection after deletion.
 
         def preview_dialogue_template(raw, line, selected):
             try:
@@ -3953,7 +3950,8 @@ def make_app():
                                  [native_game_download])
         studio_file.change(studio_load, [studio_file],
                            [state, pending, *refreshed, report,
-                            native_state, native_linked, *native_outputs, native_report])
+                            native_state, native_linked, *native_outputs, native_report,
+                            native_dialogue_template_select])
         studio_save_button.click(studio_download, [state, native_state], [studio_download_file])
     return app
 
