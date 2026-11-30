@@ -1820,6 +1820,8 @@ def make_app():
                                native_file_switch_confirm, native_file_switch_cancel]
 
         def request_native_file_load(path, raw, line, direction, sequence, session):
+            if not path:
+                return (gr.skip(),) * len(native_file_outputs)
             entries = (unsaved_dialogue_speaking_draft_entries(
                 raw, line, direction, sequence, session)
                 if raw and path and path != (session or {}).get("file") else ())
@@ -2301,7 +2303,9 @@ def make_app():
                              value=selected if selected in actors else (actors[0] if actors else None))
 
         native_kind.change(native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor], [native_actor])
-        native_room.change(native_room_update, [native_state, native_room],
+        # native_selectors already refreshes these fields on programmatic room changes.
+        # A queued duplicate refresh can overwrite the next user hotspot selection.
+        native_room.input(native_room_update, [native_state, native_room],
                            [native_hotspot, native_target, native_actor, native_animation,
                             native_actor_initial]).then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],

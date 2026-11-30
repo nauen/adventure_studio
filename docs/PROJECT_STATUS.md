@@ -75,8 +75,14 @@ scheiterte mit 0 sichtbaren Costume-Pixeln: ScummC-Animationsnummern
 überein. Bootstrap bindet nun die nativen Init-/Walk-/Stand-/Talk-Rollen
 vor COST-Zuweisung an die tatsächlich exportierten Nummern; implizite
 Standardnummern und explizite NPC-Aktionen bleiben erhalten.
-Erneute vollständige Pflicht-CI und sichtbare Ego-Bewegung/Raumwechsel
-ausstehend.
+[Native Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46345418197/artifacts/15344127764):
+Spieler nach Laufklick X=411, nach Raumwechsel X=311,5 sichtbar;
+Startposition durch Boxkorrektur falsch. Entry setzt Boxmodus nun vor
+putActorAt. Chrome-Reload: keine leeren Dateiladeevents und keine doppelte
+programmgesteuerte Objektauswahl. Reziproke Geometry-Aufnahme: PNG-Konvertierung
+während kurzer Fokuswechsel aufschieben (rote Aufnahmelücke 4,483–4,649 s,
+grüner Rückwechsel bei 4,552 s); Prüfschwellen unverändert.
+Erneute vollständige Pflicht-CI ausstehend.
 
 ### Danach
 

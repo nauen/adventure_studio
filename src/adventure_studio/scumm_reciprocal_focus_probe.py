@@ -190,7 +190,8 @@ def run_reciprocal_focus(upstream: Path, output: Path) -> dict:
                      scene_only=True, allow_static_scene=True,
                      native_two_actor_walk_probe=True,
                      native_two_actor_capture_frames=330,
-                     native_two_actor_capture_interval=0.02)
+                     native_two_actor_capture_interval=0.01,
+                     native_two_actor_defer_preview=True)
         report["variants"][variant] = {"native_game_started": True}
         persist()
 

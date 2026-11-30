@@ -977,6 +977,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     parts.extend([
         "    local script entry() {\n",
         "        setCurrentActor(VAR_EGO);\n",
+        # putActorAt adjusts coordinates immediately using the current box mode.
+        "        setActorFollowBoxes();\n" if room.walkboxes else "        setActorIgnoreBoxes();\n",
         *(["        if (ASArrivalX != 0) {\n",
            f"            putActorAt(VAR_EGO, ASArrivalX - 1, ASArrivalY, {room.name});\n",
            "            ASArrivalX = 0;\n",
@@ -985,7 +987,6 @@ def scummc_room_source(room: RoomAsset, catalog=None,
            f"            putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n",
            "        }\n"] if authored_arrival else
           [f"        putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n"]),
-        "        setActorFollowBoxes();\n" if room.walkboxes else "        setActorIgnoreBoxes();\n",
         "        setActorStanding();\n",
         *[f"        if(getObjectState({rule.target_id}) == 2) setBoxFlags([{rule.unlock_walkbox}],0);\n"
           f"        else setBoxFlags([{rule.unlock_walkbox}],128);\n" for rule in room.use_rules

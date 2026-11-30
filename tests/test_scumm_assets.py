@@ -42,6 +42,12 @@ class ScummAssetsTests(unittest.TestCase):
         self.assertIn("setActorStanding()", source)
         self.assertIn("walkActorTo(VAR_EGO, 540, 100)", source)
 
+    def test_ego_box_mode_is_set_before_entry_position(self):
+        room = replace(scrolling_fixture(), walkboxes=())
+        source = scummc_room_source(room)
+        self.assertLess(source.index("setActorIgnoreBoxes();"), source.index("putActorAt(VAR_EGO"))
+        self.assertEqual(source.count("setActorIgnoreBoxes();"), 1)
+
     def test_generated_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             bmp, scc = write_room_sources(scrolling_fixture(), Path(tmp))
