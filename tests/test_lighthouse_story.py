@@ -247,6 +247,47 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertIn("setObjectOwner(RepairedFuse, 0);", source)
             self.assertIn("setObjectState(objA,2);", source)
 
+    def test_four_room_route_uses_free_passages_without_extra_inventory(self):
+        from adventure_studio.story import Puzzle, Scene
+        from adventure_studio.export_compatibility import assess_export
+        from adventure_studio.studio_preview import preview_room_width
+
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        if len(story.scenes) == 2:
+            story = replace(story, scenes=(*story.scenes,
+                            Scene("MachineRoom", "Lighthouse", "Maschinenraum", "Maschinen"),
+                            Scene("LanternRoom", "Lighthouse", "Laternenraum", "Licht")),
+                            puzzles=(*story.puzzles,
+                            Puzzle("EnterMachineRoom", "Maschinenraum", "Workshop", (), "MachineRoom"),
+                            Puzzle("EnterLanternRoom", "Laternenraum", "MachineRoom", (), "LanternRoom")),
+                            final_puzzle_id="EnterLanternRoom")
+        self.assertTrue(assess_export(story).exportable)
+        raw = canonical_story_json(story)
+        with TemporaryDirectory() as temporary:
+            saved = author_project(raw, Path(temporary))
+            restored, native = parse_studio_project(saved)
+            composed = compose_story_project(restored, native)
+            self.assertEqual(canonical_studio_project(restored, composed), saved)
+            document = parse_document(composed)
+            self.assertEqual(tuple(r.name for r in document.rooms),
+                             ("Harbor", "Workshop", "MachineRoom", "LanternRoom"))
+            self.assertEqual(tuple(r.geometry.room_width for r in document.rooms),
+                             tuple(preview_room_width(story, r.name) for r in document.rooms))
+            for room, target, destination in (
+                    ("Workshop", "Door2", "MachineRoom"),
+                    ("MachineRoom", "Back3", "Workshop"),
+                    ("MachineRoom", "Door3", "LanternRoom"),
+                    ("LanternRoom", "Back4", "MachineRoom")):
+                asset = next(r for r in document.rooms if r.name == room)
+                hotspot = next(h for h in asset.hotspots if h.id == target)
+                self.assertEqual(hotspot.exit_destination, destination)
+                self.assertIsNone(hotspot.open_sprite_pixels)
+                self.assertNotIn(target, [rule.target_id for rule in asset.use_rules])
+                self.assertIn(f"startRoom({destination});", scummc_room_source(asset))
+            self.assertEqual({h.id for r in document.rooms for h in r.hotspots if h.pickup},
+                             {i.id for i in story.items if i.role in ("pickup", "crafted")})
+            self.assertEqual(document.rooms[0].use_rules[0].item_id, "WorkshopKey")
+
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
         for giver in ("MissingNPC", "WorkshopKey"):
