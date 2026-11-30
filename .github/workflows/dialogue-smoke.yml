@@ -70,19 +70,23 @@ jobs:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe /tmp/dialogue-game /tmp/dialogue-evidence
-      - name: Play Lighthouse LH01 conversation reward in stock ScummVM
+      - name: Play Lighthouse LH01 conversation, door and return in stock ScummVM
         env:
           PYTHONPATH: src
         run: |
-          python -m adventure_studio.story_document examples/lighthouse_story.json /tmp/lighthouse-story
+          python examples/build_lighthouse.py /tmp/lighthouse-story
           python -m adventure_studio.scumm_toolchain /tmp/lighthouse-story /tmp/scummc-upstream /tmp/lighthouse-game
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --reward /tmp/lighthouse-game /tmp/lighthouse-evidence
-      - name: Retain Lighthouse conversation reward evidence
+      - name: Retain Lighthouse project and gameplay evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-lh01-reward
-          path: /tmp/lighthouse-evidence
+          name: lighthouse-lh01
+          path: |
+            /tmp/lighthouse-evidence
+            /tmp/lighthouse-story/lighthouse.studio.json
+            /tmp/lighthouse-story/harbor.png
+            /tmp/lighthouse-story/workshop.png
           if-no-files-found: ignore
       - name: Play German VOC voice in authored opening and answer dialogue lines
         env:

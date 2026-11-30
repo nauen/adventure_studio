@@ -2,6 +2,9 @@
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from examples.build_lighthouse import author_project
 
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_project import parse_document
@@ -18,7 +21,7 @@ class LighthouseStoryTests(unittest.TestCase):
     def test_conversation_grants_hidden_key_once_and_preserves_door_rule(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
         ordinary = canonical_story_json(replace(
-            story, items=(replace(story.items[0], given_by=None),)))
+            story, items=(replace(story.items[0], given_by=None), *story.items[1:])))
         authored = change_item_giver(ordinary, "WorkshopKey", "HarborMaster").story_json
         self.assertIn("talk:HarborMaster", verify_story(parse_story_document(authored)))
         native = compose_story_project(authored)
@@ -54,8 +57,30 @@ class LighthouseStoryTests(unittest.TestCase):
         self.assertEqual(next(h for h in room.hotspots if h.id == "HarborMaster").talk_rewards,
                          ("WorkshopKey", "Permit"))
 
+    def test_authored_workshop_round_trip_uses_existing_exit_and_png_contracts(self):
+        with TemporaryDirectory() as temporary:
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
+            story_raw, native = parse_studio_project(saved)
+            composed = compose_story_project(story_raw, native)
+            self.assertEqual(canonical_studio_project(story_raw, composed), saved)
+            harbor, workshop = parse_document(composed).rooms
+            self.assertTrue(harbor.authored_background)
+            self.assertTrue(workshop.authored_background)
+            self.assertGreater(len(set(harbor.pixels)), 4)
+            self.assertGreater(len(set(workshop.pixels)), 4)
+            door = next(h for h in harbor.hotspots if h.id == "Door")
+            back = next(h for h in workshop.hotspots if h.id == "WorkshopExit")
+            self.assertEqual((door.x, door.y, door.exit_destination), (240, 100, "Workshop"))
+            self.assertEqual(door.arrival_position, (60, 100))
+            self.assertEqual((back.x, back.y, back.exit_destination), (120, 100, "Harbor"))
+            self.assertTrue(back.authored_exit_connection)
+            self.assertEqual(back.arrival_position, (160, 100))
+            self.assertEqual(harbor.use_rules[0].item_id, "WorkshopKey")
+            self.assertFalse(harbor.use_rules[0].consume_item)
+            self.assertIn("startRoom(Harbor);", scummc_room_source(workshop))
+
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
         for giver in ("MissingNPC", "WorkshopKey"):
             with self.subTest(giver=giver), self.assertRaisesRegex(ValueError, "giver"):
-                validate_story(replace(story, items=(replace(story.items[0], given_by=giver),)))
+                validate_story(replace(story, items=(replace(story.items[0], given_by=giver), *story.items[1:])))

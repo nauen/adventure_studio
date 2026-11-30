@@ -38,6 +38,13 @@
         "scene_id": "Harbor",
         "role": "pickup",
         "given_by": "HarborMaster"
+      },
+      {
+        "id": "WorkshopExit",
+        "name": "Ausgang zum Hafen",
+        "description": "Zurueck zur Hafenmeisterin.",
+        "scene_id": "Workshop",
+        "role": "decoration"
       }
     ],
     "puzzles": [
@@ -54,7 +61,13 @@
     "starting_scene_id": "Harbor",
     "final_puzzle_id": "OpenWorkshop",
     "recipes": [],
-    "placements": [],
+    "placements": [
+      {
+        "item_id": "WorkshopExit",
+        "x": 120,
+        "y": 100
+      }
+    ],
     "dialogues": [
       {
         "id": "HarborTalk",
