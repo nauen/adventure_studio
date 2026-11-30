@@ -338,7 +338,10 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                  native_two_actor_capture_frames: int = 210,
                  native_two_actor_capture_interval: float = 0.07,
                  native_two_actor_defer_preview: bool = False,
-                 scene_ready_rgb: tuple[int, int, int] | None = None) -> None:
+                 scene_ready_rgb: tuple[int, int, int] | None = None,
+                 consume_chain_second_item: bool = False) -> None:
+    if consume_chain_second_item and not verify_chain:
+        raise ValueError("Inventory handover requires the real two-room chain")
     if (native_actor_zclip_dynamic_probe or native_actor_zclip_profile_restore_probe or native_transferred_actor_walk_probe or native_transferred_actor_animation_probe or native_transferred_actor_facing_probe or native_transferred_actor_camera_probe or native_transferred_actor_position_probe) and not native_actor_zclip_transfer_probe:
         raise ValueError("Dynamic Actor clipping requires transfer probe")
     if native_actor_zclip_transfer_probe and (not scene_only or scene_walk_clicks or native_two_actor_walk_probe or native_actor_zclip_return_probe):
@@ -1398,6 +1401,37 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                     time.sleep(0.4)
                 if not acquired:
                     raise RuntimeError("Second room pickup was not transferred to inventory")
+                first_rgb = tuple(route[0]["rgb"])
+                handover_checks = {}
+
+                def reject_wrong_handover(frame: str, opened: bool) -> None:
+                    # Use the *other* owned item on the same target, before
+                    # the valid handover and again after the room return.
+                    capture_frame(frame)
+                    wrong_item = colored_item_center(output_directory, frame, first_rgb, inventory=True)
+                    target = (open_door_center(output_directory, frame) if opened
+                              else door_center(output_directory, frame))
+                    for x, y in ((408, 506), wrong_item, target):
+                        subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "1"],
+                                       check=True, timeout=5)
+                        time.sleep(0.3)
+                    time.sleep(6)
+                    capture_frame(frame)
+                    handover_checks[frame] = {
+                        "other_item": colored_item_pixels(output_directory, frame, first_rgb, inventory=True),
+                        "handover_item": colored_item_pixels(output_directory, frame, rgb, inventory=True),
+                        "door": door_pixels(output_directory, frame, open_state=opened),
+                        "opposite_door": door_pixels(output_directory, frame, open_state=not opened),
+                    }
+                    measured = handover_checks[frame]
+                    if (measured["other_item"] < 40 or measured["door"] < 40
+                            or measured["opposite_door"] >= 10
+                            or not (measured["handover_item"] < 10 if opened else measured["handover_item"] >= 40)):
+                        raise RuntimeError(f"Wrong inventory Use changed state: {measured}")
+
+                if consume_chain_second_item:
+                    reject_wrong_handover("handover-wrong-before", opened=False)
+                    capture_frame("chain-second")
                 inventory_x, inventory_y = colored_item_center(output_directory, "chain-second", rgb, inventory=True)
                 second_door = door_center(output_directory, "chain-second")
                 for x, y in ((408, 506), (inventory_x, inventory_y), second_door):
@@ -1414,6 +1448,15 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                     capture_frame("chain-second-open")
                     if (door_pixels(output_directory, "chain-second-open") < 10
                             and door_pixels(output_directory, "chain-second-open", open_state=True) >= 40):
+                        if consume_chain_second_item:
+                            handover_checks["successful"] = {
+                                "other_item": colored_item_pixels(output_directory, "chain-second-open", first_rgb, inventory=True),
+                                "handover_item": colored_item_pixels(output_directory, "chain-second-open", rgb, inventory=True),
+                            }
+                            if (handover_checks["successful"]["other_item"] < 40
+                                    or handover_checks["successful"]["handover_item"] >= 10):
+                                time.sleep(0.4)
+                                continue
                         opened = True
                         break
                     time.sleep(0.4)
@@ -1468,7 +1511,16 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                             capture_frame(frame)
                             return_checks[f"{prefix}_door_open"] = door_pixels(output_directory, frame, open_state=True) >= 40
                             return_checks[f"{prefix}_pickup_gone"] = colored_item_pixels(output_directory, frame, item_rgb) < 10
-                            return_checks[f"{prefix}_item_owned"] = colored_item_pixels(output_directory, frame, item_rgb, inventory=True) >= 40
+                            item_pixels = colored_item_pixels(output_directory, frame, item_rgb, inventory=True)
+                            if consume_chain_second_item and prefix == "middle":
+                                return_checks["middle_item_consumed"] = item_pixels < 10
+                                handover_checks["returned"] = {
+                                    "handover_item": item_pixels,
+                                    "other_item": colored_item_pixels(output_directory, frame, first_rgb, inventory=True),
+                                }
+                                return_checks["middle_other_item_owned"] = handover_checks["returned"]["other_item"] >= 40
+                            else:
+                                return_checks[f"{prefix}_item_owned"] = item_pixels >= 40
                             if all(return_checks.values()):
                                 return
                             if time.monotonic() >= deadline:
@@ -1477,6 +1529,8 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
 
                     back_to_previous("chain-goal", "chain-middle-return")
                     verify_return_state("chain-middle-state", "middle", rgb)
+                    if consume_chain_second_item:
+                        reject_wrong_handover("handover-wrong-after", opened=True)
                     if native_independent_gate_chain_probe:
                         independent_gate_routes["second_open"] = capture_independent_route(
                             "second-open")
@@ -1508,7 +1562,9 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                                 "first_door_opened": door_opened, "intermediate_room_visible": arrived,
                                 "second_item_acquired": acquired, "second_door_opened": opened,
                                 "goal_reached": reached, "return_checks": return_checks,
-                                "returns_preserved": reached and len(return_checks) == 6 and all(return_checks.values())},
+                                "returns_preserved": reached and len(return_checks) == (7 if consume_chain_second_item else 6)
+                                and all(return_checks.values()),
+                                **({"handover": handover_checks} if consume_chain_second_item else {})},
                                indent=2) + "\n", encoding="utf-8",
                 )
                 if native_independent_gate_chain_probe:

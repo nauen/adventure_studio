@@ -66,6 +66,8 @@ on:
       - 'src/adventure_studio/scumm_independent_gate_chain_probe.py'
       - 'src/adventure_studio/scumm_inventory_paging_demo.py'
       - 'src/adventure_studio/scumm_inventory_paging_probe.py'
+      - 'src/adventure_studio/scumm_inventory_handover_probe.py'
+      - 'tests/test_scumm_inventory_handover.py'
       - 'src/adventure_studio/scumm_puzzle_workflow_probe.py'
       - 'src/adventure_studio/scumm_room_background_probe.py'
       - 'src/adventure_studio/scumm_exit_position_probe.py'
@@ -256,6 +258,8 @@ jobs:
               - 'src/adventure_studio/scumm_save_load_probe.py'
             native:
               - '.github/workflows/scummc-experiment.yml'
+              - 'src/adventure_studio/scumm_inventory_handover_probe.py'
+              - 'tests/test_scumm_inventory_handover.py'
               - 'src/adventure_studio/scumm_sound_effect_probe.py'
               - 'src/adventure_studio/scumm_studio_png_probe.py'
               - 'src/adventure_studio/scumm_actor_sequence_probe.py'

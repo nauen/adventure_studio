@@ -228,6 +228,23 @@ def author_room_walkbox_gate(raw: str, room_name: str, door_id: str,
     return _checked(replace(document, rooms=rooms))
 
 
+def author_use_consumption(raw: str, room_name: str, target_id: str, consume: bool) -> str:
+    """Set or reset consumption on an existing, unique inventory Use rule."""
+    if type(consume) is not bool:
+        raise ValueError("Inventarverbrauch muss ein Wahrheitswert sein")
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    if not any(rule.target_id == target_id for rule in room.use_rules):
+        raise ValueError("Bitte ein Objekt mit vorhandener Inventar-Use-Regel wählen")
+    rules = tuple(replace(rule, consume_item=consume) if rule.target_id == target_id else rule
+                  for rule in room.use_rules)
+    return _checked(replace(document, rooms=tuple(
+        replace(item, use_rules=rules) if item.name == room_name else item
+        for item in document.rooms)))
+
+
 def author_room_box_connections(raw: str, room_name: str, connections: str) -> str:
     """Author touching box links and deterministic shortest-hop native BOXM routes.
 
@@ -2738,6 +2755,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if any(any(h.authored_exit_position or h.arrival_position is not None or h.authored_exit_connection for h in r.hotspots)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
         raise ValueError("Story removed room with authored exit position")
+    if any(any(rule.consume_item for rule in r.use_rules)
+           and r.name not in {item.name for item in project.rooms} for r in native.rooms):
+        raise ValueError("Story removed room with authored Use consumption")
     rooms = []
     for room in project.rooms:
         previous = native_by_room.get(room.name)
@@ -2831,8 +2851,15 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         # reject a stale binding instead of silently losing gameplay.
         native_gates = {rule.target_id: rule for rule in previous.use_rules
                         if rule.unlock_walkbox is not None} if previous is not None else {}
+        native_consumptions = {rule.target_id: rule.item_id for rule in previous.use_rules
+                               if rule.consume_item} if previous is not None else {}
         story_rules = []
         for rule in room.use_rules:
+            consumed = native_consumptions.pop(rule.target_id, None)
+            if consumed is not None:
+                if consumed != rule.item_id:
+                    raise ValueError(f"Story changed native Use consumption source: {room.name}/{rule.target_id}")
+                rule = replace(rule, consume_item=True)
             old = native_gates.pop(rule.target_id, None)
             if old is not None:
                 if (old.item_id != rule.item_id or not rule.open_target
@@ -2843,6 +2870,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             story_rules.append(rule)
         if native_gates:
             raise ValueError(f"Story removed native walkbox gate target: {room.name}/{sorted(native_gates)}")
+        if native_consumptions:
+            raise ValueError(f"Story removed native Use consumption target: {room.name}/{sorted(native_consumptions)}")
         rooms.append(replace(room, music_id=music_by_room.get(room.name), zplanes=zplanes,
                              hotspots=tuple(authored_hotspots),
                              walkboxes=previous.walkboxes if previous is not None else (),
