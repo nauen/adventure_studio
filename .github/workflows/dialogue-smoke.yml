@@ -70,7 +70,7 @@ jobs:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe /tmp/dialogue-game /tmp/dialogue-evidence
-      - name: Play Lighthouse LH01–LH04 conversation, recipe, power and light in stock ScummVM
+      - name: Play Lighthouse LH01–LH05 including native save, reload and both ending replays
         env:
           PYTHONPATH: src
         run: |
@@ -81,7 +81,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-lh01-lh04
+          name: lighthouse-lh01-lh05
           path: |
             /tmp/lighthouse-evidence
             /tmp/lighthouse-story/lighthouse.studio.json

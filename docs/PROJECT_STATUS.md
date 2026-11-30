@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – LH05: Das Geheimnis des Leuchtturms
+## Jetzt – PF01: Der verschwundene Professor
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -108,20 +108,33 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Replay verlangt sichtbare Zeile und reguläres Prozessende ohne Host-Quit.
   Implementierung LH04 integriert, RED/GREEN und native Evidenz offen.
 
+- LH05/P02 [#414](https://github.com/nauen/adventure_studio/issues/414):
+  bestehender nativer Save/Load-Pfad auf dasselbe Leuchtturmprojekt
+  übertragen. Echter Slot nach Reparatur in isoliertem Saveverzeichnis;
+  Licht einschalten, zuerst reguläres Ende erreichen, frischer ScummVM-
+  Prozess lädt den unveränderten Slot. Werkstatt, Strom, Inventar,
+  offene Tür und zurückgesetztes Licht prüfen; Licht erneut einschalten,
+  zweites reguläres Ende mit gleicher sichtbarer Erfolgszeile vergleichen.
+  Bestehendes tägliches Dialog-Gate/Artefakt auf LH01–LH05 erweitert.
+  Kein eigenes Save-Format oder neuer Produktcode; Test nicht ausgeführt.
+  Alle fünf LH-Implementierungsanforderungen im Projekt/Replay integriert,
+  keine vollständige native Abnahme oder Release-Freigabe behauptet.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH04 bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05 bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-LH05: vorhandenen nativen Save/Load-Pfad auf das reguläre Leuchtturmprojekt
-übertragen; nach Sicherungsreparatur speichern, Licht einschalten, laden,
-Inventar/Strom/Tür/Lichtzustand wiederherstellen und zum selben Ende spielen.
-LH01–LH04-Evidenz beim täglichen Lauf nachtragen. Danach erst PF01.
-Bereits funktionierende Fähigkeiten übernehmen; keine neuen isolierten
-Forschungsproben. PF/ST-Anforderungen begrenzen Sonderimplementierungen.
+PF01: vorhandene Dialogoptionen, native Objektzustände und Wissensbedingungen
+gegen Notizbuchfund und anschließende neue Dialogoption der Assistentin
+abgleichen. Nur erste konkrete Lücke schließen. PF02 erst danach.
+LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
+Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
+keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
+Sonderimplementierungen.
 
 ## Zuletzt integrierte Teilnachweise
 
