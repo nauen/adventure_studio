@@ -171,6 +171,13 @@ def _scumm_string(value: str) -> str:
     return f'"{value}"'
 
 
+def _valid_inventory_reference(reference: str, pickups: set[str]) -> bool:
+    return (isinstance(reference, str) and
+            (reference in pickups or ("::" in reference
+             and len(reference.split("::")) == 2
+             and all(_IDENTIFIER.fullmatch(part) for part in reference.split("::")))))
+
+
 def _validate(room: RoomAsset) -> None:
     validate_geometry(room.geometry)
     if type(room.authored_background) is not bool:
@@ -436,12 +443,9 @@ def _validate(room: RoomAsset) -> None:
                     raise ValueError("Invalid or reused answer hotspot")
                 used_choices.add(choice.object_id)
                 if (not isinstance(choice.requires_inventory, tuple)
-                        or any(not isinstance(item, str) or not all(_IDENTIFIER.fullmatch(part)
-                               for part in item.split("::")) or len(item.split("::")) > 2
+                        or any(not _valid_inventory_reference(item, pickups)
                                for item in choice.requires_inventory)
-                        or len(set(choice.requires_inventory)) != len(choice.requires_inventory)
-                        or any("::" not in item and item not in pickups
-                               for item in choice.requires_inventory)):
+                        or len(set(choice.requires_inventory)) != len(choice.requires_inventory)):
                     raise ValueError("Invalid dialogue inventory requirements")
                 _scumm_string(choice.caption)
                 if len(choice.reply_lines) > 16:
@@ -500,7 +504,8 @@ def _validate(room: RoomAsset) -> None:
     targets: set[str] = set()
     gated_walkboxes: set[int] = set()
     for rule in room.use_rules:
-        if rule.item_id not in pickups or rule.target_id not in ids or rule.item_id == rule.target_id:
+        if (not _valid_inventory_reference(rule.item_id, pickups)
+                or rule.target_id not in ids or rule.item_id == rule.target_id):
             raise ValueError("Use rule must connect an inventory pickup to another room hotspot")
         if rule.target_id in targets:
             raise ValueError("Multiple use rules for the same target are not yet supported")
@@ -532,9 +537,12 @@ def _validate(room: RoomAsset) -> None:
                 raise ValueError("Walkbox unlock requires an initially passable authored box")
         if rule.open_target and next(h for h in room.hotspots if h.id == rule.target_id).open_sprite_pixels is None:
             raise ValueError("Use rule open target needs an open-state sprite")
+        if (not isinstance(rule.requires_inventory, tuple)
+                or any(not _valid_inventory_reference(item, pickups) for item in rule.requires_inventory)):
+            raise ValueError("Invalid Use inventory requirements")
         if len(set(rule.requires_inventory)) != len(rule.requires_inventory):
             raise ValueError("Duplicate inventory requirements")
-        if rule.item_id in rule.requires_inventory or any(item not in pickups for item in rule.requires_inventory):
+        if rule.item_id in rule.requires_inventory:
             raise ValueError("Use rule inventory requirements must reference distinct pickup items")
     results: set[str] = set()
     combination_inputs: set[str] = set()
@@ -626,23 +634,39 @@ def validate_exit_destination(hotspot: RoomHotspot, rooms_by_name: dict[str, Roo
             raise ValueError(f"Arrival position outside destination room: {hotspot.id}")
 
 
-def validate_dialogue_inventory(room: RoomAsset, rooms_by_name: dict[str, RoomAsset]) -> None:
-    for rule in room.talk_rules:
-        for stage in (rule, *rule.stages):
-            for choice in stage.choices:
-                for reference in choice.requires_inventory:
-                    if "::" not in reference:
-                        continue
-                    owner, item = reference.split("::")
-                    if owner == room.name or owner not in rooms_by_name or not any(
-                            h.id == item and h.pickup for h in rooms_by_name[owner].hotspots):
-                        raise ValueError(f"Invalid foreign dialogue inventory reference: {reference}")
+def _inventory_references(room: RoomAsset) -> set[str]:
+    return ({item for rule in room.use_rules for item in (rule.item_id, *rule.requires_inventory)}
+            | {item for rule in room.talk_rules for stage in (rule, *rule.stages)
+               for choice in stage.choices for item in choice.requires_inventory})
+
+
+def _inventory_origin(room_name: str, reference: str) -> tuple[str, str]:
+    if "::" in reference:
+        owner, item = reference.split("::")
+        return owner, item
+    return room_name, reference
+
+
+def validate_inventory_references(room: RoomAsset, rooms_by_name: dict[str, RoomAsset]) -> None:
+    for reference in _inventory_references(room):
+        if "::" not in reference:
+            continue  # Local references validated by _validate.
+        owner, item = _inventory_origin(room.name, reference)
+        if owner == room.name or owner not in rooms_by_name or not any(
+                h.id == item and h.pickup for h in rooms_by_name[owner].hotspots):
+            raise ValueError(f"Invalid foreign inventory reference: {reference}")
+
+
+def inventory_use_sources(rooms: tuple[RoomAsset, ...]) -> set[tuple[str, str]]:
+    """The native Preposition belongs to the original inventory object."""
+    return {_inventory_origin(room.name, rule.item_id)
+            for room in rooms for rule in room.use_rules}
 
 
 def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
-                       authored_arrival: bool = False) -> str:
+                       authored_arrival: bool = False, use_source_ids=()) -> str:
     _validate(room)
     _validate_stock_v6_zplanes(room)
     if graphical_language_buttons and catalog is None:
@@ -778,8 +802,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     parts = ["#include <scummVars6.s>\n", '#include "common.sch"\n']
     destinations = ({r.destination_room for r in room.use_rules if r.destination_room}
                     | {h.exit_destination for h in room.hotspots if h.exit_destination})
-    requirements = {item for rule in room.talk_rules for stage in (rule, *rule.stages)
-                    for choice in stage.choices for item in choice.requires_inventory}
+    requirements = _inventory_references(room)
     external = {item for item in requirements if "::" in item}
     destinations.update(item.split("::")[0] for item in external)
     for destination in sorted(destinations):
@@ -965,7 +988,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 parts.extend(transition)
             parts.append("            return;\n")
         if hotspot.pickup:
-            if (any(rule.item_id == hotspot.id for rule in room.use_rules)
+            if (hotspot.id in use_source_ids
+                    or any(rule.item_id == hotspot.id for rule in room.use_rules)
                     or any(hotspot.id in (rule.first_id, rule.second_id)
                            for rule in room.combine_rules)):
                 parts.extend(["        case Preposition:\n",
@@ -981,7 +1005,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               "            return;\n"])
         for rule in room.use_rules:
             if rule.target_id == hotspot.id:
-                required_items = ((rule.item_id,) if rule.consume_item else ()) + rule.requires_inventory
+                required_items = (rule.item_id, *rule.requires_inventory)
                 requirements = "".join(
                     f" && getObjectOwner({item}) == VAR_EGO" for item in required_items
                 )
@@ -1098,10 +1122,11 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     return "".join(parts)
 
 
-def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False) -> tuple[Path, Path]:
+def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False,
+                       use_source_ids=()) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
-    source = scummc_room_source(room, authored_arrival=authored_arrival)
+    source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids)
     directory.mkdir(parents=True, exist_ok=True)
     bmp = directory / f"{room.name}.bmp"
     scc = directory / f"{room.name}.scc"
@@ -1256,7 +1281,7 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
     for room in rooms:
         _validate(room)
         _validate_stock_v6_zplanes(room)
-        validate_dialogue_inventory(room, rooms_by_name)
+        validate_inventory_references(room, rooms_by_name)
         for rule in room.use_rules:
             if rule.destination_room is not None and rule.destination_room not in names:
                 raise ValueError(f"Unknown destination room: {rule.destination_room}")
@@ -1270,8 +1295,12 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
         raise ValueError("Duplicate global inventory identifier")
     arrival_rooms = {h.exit_destination for room in rooms for h in room.hotspots
                      if h.arrival_position is not None}
-    generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms)
+    sources = inventory_use_sources(rooms)
+    generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms,
+                                        use_source_ids={item for owner, item in sources if owner == room.name})
                       for room in rooms)
+    inventory = {(room.name, hotspot.id): (room, hotspot)
+                 for room in rooms for hotspot in room.hotspots if hotspot.pickup}
     goal_room = next((room for room in rooms if room.goal_text is not None), None)
     # Fixture-only runtime assertions: every additional inventory prerequisite
     # must be acquired before the use rule can open its target. The palette
@@ -1297,19 +1326,19 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
                            "world_x": pickups[rule.result_id].x,
                            "world_y": pickups[rule.result_id].y}})
         for rule in room.use_rules:
-            source = pickups[rule.item_id]
+            source_room, source = inventory[_inventory_origin(room.name, rule.item_id)]
             assert source.sprite_pixels is not None
             destination = next(h.exit_destination for h in room.hotspots if h.id == rule.target_id)
             # Local UseRules alter in-room objects, not room transitions.
             if destination is not None:
-                fixture_route.append({"room_id": room.name, "item_id": rule.item_id,
-                                      "rgb": list(room.palette[source.sprite_pixels[0]]),
+                fixture_route.append({"room_id": room.name, "item_id": source.id,
+                                      "rgb": list(source_room.palette[source.sprite_pixels[0]]),
                                       "next_room_id": destination})
             for item_id in rule.requires_inventory:
-                hotspot = pickups[item_id]
+                owner, hotspot = inventory[_inventory_origin(room.name, item_id)]
                 assert hotspot.sprite_pixels is not None
                 color_index = hotspot.sprite_pixels[0]
-                gates.append({"item_id": item_id, "rgb": list(room.palette[color_index])})
+                gates.append({"item_id": hotspot.id, "rgb": list(owner.palette[color_index])})
     goal = ({"condition": "end_game", "endings": endings,
              **({key: endings[0][key] for key in ("room_id", "hotspot_id", "verb")}
                 if len(endings) == 1 else {})} if endings else

@@ -247,7 +247,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             bootstrap = inject_multilingual_charset(bootstrap)
         shutil.copyfile(resources / "multilingual-font.char", road / "multilingual-font.char")
     if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues:
-        from .scumm_assets import scummc_room_source
+        from .scumm_assets import inventory_use_sources, scummc_room_source
+        sources = inventory_use_sources(document.rooms)
         for room in document.rooms:
             (resources / f"{room.name}.scc").write_text(
                 scummc_room_source(room, language_catalog if localize_story else None,
@@ -255,7 +256,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    dialogue_voice_cues=tuple(cue for cue in document.dialogue_voice_cues
                                                              if cue.line_id.startswith(f"room.{room.name.lower()}.")),
                                    dialogue_animation_cues=dialogue_animation_bindings(document, room),
-                                   authored_arrival=room.name in arrival_rooms),
+                                   authored_arrival=room.name in arrival_rooms,
+                                   use_source_ids={item for owner, item in sources if owner == room.name}),
                 encoding="utf-8")
     if localize_story:
         if language_catalog is None:

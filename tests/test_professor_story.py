@@ -142,6 +142,17 @@ class ProfessorStoryTests(unittest.TestCase):
                     self.assertIn("case Preposition:", pickup)
                 self.assertEqual(set((output / "inventory-ids.txt").read_text().strip().split(",")),
                                  {"Notebook", "ArchiveFragment"})
+                import json
+                goal = json.loads((output / "game-goal.json").read_text())
+                owner_room = office if expected[1] == "Office::Notebook" else archive
+                item = next(h for h in owner_room.hotspots if h.id == requirements[1])
+                self.assertIn({"item_id": item.id, "rgb": list(owner_room.palette[item.sprite_pixels[0]])},
+                              goal["fixture_inventory_gates"])
+                from adventure_studio.scumm_project import canonical_json
+                for invalid in ("Missing::Notebook", "Archive::ArchiveFragment", "Office::Missing"):
+                    broken = replace(rule, item_id=invalid)
+                    with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                        canonical_json(replace(document, rooms=(office, replace(archive, use_rules=(broken,)))))
 
 
 if __name__ == "__main__":

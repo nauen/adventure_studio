@@ -17,7 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
-                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_dialogue_inventory, write_game_sources)
+                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_inventory_references, write_game_sources)
 from .targets import RoomGeometry
 
 
@@ -800,7 +800,7 @@ def _validate_document(document: GameDocument) -> None:
     rooms_by_name = {room.name: room for room in document.rooms}
     for room in document.rooms:
         _validate(room)
-        validate_dialogue_inventory(room, rooms_by_name)
+        validate_inventory_references(room, rooms_by_name)
         if any(asset.id in {hotspot.id for hotspot in room.hotspots}
                for asset in document.sound_assets if asset.room == room.name):
             raise ValueError(f"Sound symbol conflicts with hotspot in {room.name}")
