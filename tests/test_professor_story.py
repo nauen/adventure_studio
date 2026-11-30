@@ -22,7 +22,7 @@ class ProfessorStoryTests(unittest.TestCase):
         raw = canonical_story_json(story)
         self.assertEqual(parse_story_document(raw), story)
         self.assertNotIn('"requires_inventory":[]', raw)
-        for invalid in (("Missing",), ("Notebook", "Notebook")):
+        for invalid in (("Missing",), ("Notebook", "Notebook"), ("",), None, "Notebook"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 validate_story(replace(story, dialogue_choices=(
                     story.dialogue_choices[0],
@@ -55,7 +55,7 @@ class ProfessorStoryTests(unittest.TestCase):
         self.assertEqual(document.actors[0].talk_hotspot, "Assistant")
 
     def test_requirements_survive_authoring_and_foreign_inventory(self):
-        from adventure_studio.studio_service import change_dialogue_choice
+        from adventure_studio.studio_service import change_dialogue_choice, add_dialogue_choice
         from adventure_studio.story_protocol import parse_operations
         from adventure_studio.story_changes import edit_story
         import json
@@ -68,6 +68,16 @@ class ProfessorStoryTests(unittest.TestCase):
         operations = parse_operations(json.dumps({"operations": [
             {"op": "put", "kind": "dialogue_choice", "entity": choice}]}))
         self.assertEqual(edit_story(story, operations)[0], story)
+        from adventure_studio.studio_catalog import story_catalog
+        self.assertIn(("item", "Notebook", "dialogue_choice", "AskNotebook", "benötigt"),
+                      story_catalog(raw).edges)
+        extra = add_dialogue_choice(raw, "NotebookHint", "AskAgain", "Noch einmal?",
+                                    "Greeting", ["Notebook"]).story_json
+        deeper = parse_document(compose_story_project(extra)).rooms[0]
+        self.assertEqual(deeper.talk_rules[0].stages[0].choices[0].requires_inventory,
+                         ("Notebook",))
+        self.assertIn("if(getObjectOwner(Notebook) == VAR_EGO) setObjectState(AnswerAssistantN2C1,1);",
+                      scummc_room_source(deeper))
         foreign = replace(story, items=(replace(story.items[0], scene_id="Archive"),))
         native = parse_document(compose_story_project(canonical_story_json(foreign)))
         office = native.rooms[0]

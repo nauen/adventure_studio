@@ -316,13 +316,19 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 baseline = _speech_ink(output / "scummvm-professor-unlocked.png")
                 _click(330, 560)
                 _click(736, 440)
+                def spoken_ink(frame):
+                    return _speech_ink(output / f"scummvm-{frame}.png") - baseline
+
+                wait_for("professor-question", lambda f: closed(f)
+                         and len(spoken_ink(f)) >= 40)
+                question = spoken_ink("professor-question")
                 wait_for("professor-hint", lambda f: closed(f)
-                         and len(_speech_ink(output / f"scummvm-{f}.png") - baseline) >= 40)
-                time.sleep(5)
-                _capture(output, "professor-hint-finished")
-                if not closed("professor-hint-finished") or colored_item_pixels(
-                        output, "professor-hint-finished", notebook_rgb, inventory=True) != owned:
-                    raise RuntimeError("Hint did not close or consumed notebook")
+                         and len(spoken_ink(f)) >= 40
+                         and len(spoken_ink(f) ^ question) >= 40)
+                wait_for("professor-hint-finished", lambda f: closed(f)
+                         and len(spoken_ink(f)) < 10
+                         and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned)
+                report["native_question_and_distinct_reply_visible"] = True
                 report["hint_selected_notebook_preserved"] = True
                 report["passed"] = True
                 return report
