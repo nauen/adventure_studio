@@ -428,6 +428,28 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 base = _speech_ink(output / "scummvm-cafe-ready.png")
                 def speech(frame):
                     return _speech_ink(output / f"scummvm-{frame}.png") - base
+                def caption_shape(frame):
+                    ink = speech(frame)
+                    if not ink:
+                        return set()
+                    left = min(x for x, _ in ink)
+                    top = min(y for _, y in ink)
+                    return {(x - left, y - top) for x, y in ink}
+
+                def same_caption(first, second):
+                    return bool(first | second) and len(first & second) / len(first | second) >= 0.85
+
+                def witness_talk(prefix):
+                    _click(330, 560)
+                    _click(*witness_center)
+                    wait_for(prefix + "-caption", lambda f: witness_ready(f) and len(speech(f)) >= 40)
+                    caption = caption_shape(prefix + "-caption")
+                    wait_for(prefix + "-done", lambda f: witness_ready(f) and len(speech(f)) < 10)
+                    return caption
+
+                # Possession alone is not knowledge. Talk before and after the
+                # wrong item; both must retain the original greeting.
+                greeting = witness_talk("cafe-before-show")
                 # A wrong held item must not run the authored Use response.
                 def show(frame, rgb):
                     _click(408, 506)
@@ -435,7 +457,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _click(*authored_item_center(output, frame, rgb, inventory=True))
                     time.sleep(0.3)
                     _click(*witness_center)
-                show("cafe-ready", notebook_rgb)
+                show("cafe-before-show-done", notebook_rgb)
                 deadline = time.monotonic() + 6
                 peak = 0
                 while time.monotonic() < deadline:
@@ -447,19 +469,37 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         or colored_item_pixels(output, "cafe-wrong-item", photo_rgb, inventory=True) != photo_owned):
                     raise RuntimeError("Wrong item produced an NPC Use response or changed inventory")
                 report["wrong_npc_item_caption_peak"] = peak
-                show("cafe-wrong-item", photo_rgb)
+                if not same_caption(greeting, witness_talk("cafe-after-wrong-item")):
+                    raise RuntimeError("Wrong item changed the Witness knowledge dialogue")
+                report["witness_knowledge_not_granted_by_possession_or_wrong_use"] = True
+                show("cafe-after-wrong-item-done", photo_rgb)
                 wait_for("cafe-photo-shown", lambda f: witness_ready(f) and len(speech(f)) >= 40)
-                shown_caption = speech("cafe-photo-shown")
+                shown_caption = caption_shape("cafe-photo-shown")
+                wait_for("cafe-witness-hint", lambda f: witness_ready(f) and len(speech(f)) >= 40
+                         and not same_caption(shown_caption, caption_shape(f))
+                         and not same_caption(greeting, caption_shape(f)))
                 wait_for("cafe-photo-finished", lambda f: witness_ready(f) and len(speech(f)) < 10
                          and colored_item_pixels(output, f, photo_rgb, inventory=True) == photo_owned
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
                          and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
-                _click(330, 560)
-                _click(*witness_center)
-                wait_for("cafe-talk-preserved", lambda f: witness_ready(f) and len(speech(f)) >= 40
-                         and len(speech(f) ^ shown_caption) >= 40)
+                learned = witness_talk("cafe-learned")
+                if same_caption(greeting, learned):
+                    raise RuntimeError("Successful photo Use did not unlock the knowledge dialogue")
+                _run(["xdotool", "key", "w"])
+                _click(448, 400)
+                wait_for("cafe-archive-return", lambda f: comparison_state(f, solved=True))
+                _run(["xdotool", "key", "w"])
+                _click(768, 400)
+                wait_for("cafe-revisit", witness_ready)
+                time.sleep(3)
+                _capture(output, "cafe-revisit-ready")
+                base = _speech_ink(output / "scummvm-cafe-revisit-ready.png")
+                _, witness_center = _bound_actor_measure(output, "cafe-revisit-ready", witness_rgb, witness_region)
+                if witness_center is None or not same_caption(learned, witness_talk("cafe-revisit-learned")):
+                    raise RuntimeError("Witness knowledge lost on room return")
                 report["native_photo_shown_without_consumption"] = True
                 report["native_witness_talk_preserved"] = True
+                report["native_witness_knowledge_persisted"] = True
                 report["passed"] = True
                 return report
             if reward_rgb is not None:

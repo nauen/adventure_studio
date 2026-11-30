@@ -148,19 +148,27 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   ohne Mutation ihres unsichtbaren Dialogobjekts. Café, Foto und sichtbare
   Zeugin im regulären Professor-Projekt; bestehender Replay prüft falschen
   Gegenstand, Fotozeigen ohne Verbrauch und erhaltenes TalkTo.
-  RED/GREEN und Native-Evidenz offen. Das Fotozeigen setzt noch keinen
-  persistenten Wissenszustand.
+  RED/GREEN und Native-Evidenz offen.
+- PF02/P01: bestehende native Interaktionssequenz als Use-Folgeaktion
+  im erfolgreichen Inventarzweig, nach Abwarten der ursprünglichen Antwort.
+  Keine zusätzliche Bedingung oder zweiter Use-Case; fehlende Regel,
+  Raumwechsel in der Grundregel und Mutation gebundener Talk-Proxys
+  abgelehnt. Story-Sync schützt abhängige Inventaranforderungen.
+  Fotozeigen setzt `WitnessHint`, NPC erwidert und TalkTo liest dieselbe
+  Variable. Replay prüft Besitz allein, falschen Gegenstand, erfolgreiche
+  Reaktion und neues Gespräch nach Raumrückkehr. RED/GREEN und native
+  Evidenz offen; Archivkarte/Archivar und alternativer Zugang fehlen.
 
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01 und PF02-Archivabgleich/NPC-Use bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01 und PF02-Archivabgleich/NPC-Use/Wissen bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF02: persistente Wissenswirkung des Fotozeigens, Archivkarte/Archivar
-und alternative gemeinsame Zugangsvoraussetzung ergänzen;
+PF02: Archivkarte/Archivar und alternative gemeinsame
+Zugangsvoraussetzung ergänzen;
 beide Wege unabhängig und in beiden Reihenfolgen nachweisen. Nur konkrete
 Lücken schließen. PF03 erst danach.
 LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote

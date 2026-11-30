@@ -234,15 +234,8 @@ class ProfessorStoryTests(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             saved = author_project(raw, Path(temporary))
         story_raw, native = parse_studio_project(saved)
-        native = append_sequence_step(native, "Cafe", "Witness", "Use",
-                                      "Spielvariable setzen", None, None, "var:WitnessHint", 1)
-        native = append_selected_sequence_step(native, "Cafe|Witness|Use",
-                                      "Gesprochene Zeile", "SpeakerWitness", None, None, None,
-                                      subtitle="Das ist der Professor. Er ist im Labor.")
-        native = append_sequence_step(native, "Cafe", "Witness", "TalkTo",
-                                      "Gesprochene Zeile", "SpeakerWitness", None, None, None,
-                                      subtitle="Das Labor ist sein Versteck.",
-                                      condition_target="var:WitnessHint", condition_state=1)
+        # Exercise the actual reference project, not a second synthetic game.
+        self.assertEqual(len(parse_document(native).interaction_sequences), 2)
         saved = canonical_studio_project(story_raw, native)
         restored_story, restored = parse_studio_project(saved)
         composed = compose_story_project(restored_story, restored)

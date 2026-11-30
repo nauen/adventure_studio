@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import create_costume, move_actor, set_actor_costume, set_actor_talk_target
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan, author_use_rule
+from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan, author_use_rule, append_sequence_step, append_selected_sequence_step
 
 EXAMPLE = Path(__file__).with_name("professor_story.json")
 
@@ -78,6 +78,15 @@ def author_project(story: str, directory: Path) -> str:
         raw = move_actor(raw, "SpeakerWitness", "Cafe", 160, 130, "W")
         raw = set_actor_talk_target(raw, "SpeakerWitness", "Cafe", "Witness")
         raw = author_use_rule(raw, "Cafe", "Witness", "Office::Photo", "Ich zeige das Foto.")
+        raw = append_sequence_step(raw, "Cafe", "Witness", "Use",
+                                   "Spielvariable setzen", None, None, "var:WitnessHint", 1)
+        raw = append_selected_sequence_step(raw, "Cafe|Witness|Use",
+                                   "Gesprochene Zeile", "SpeakerWitness", None, None, None,
+                                   subtitle="Das ist der Professor. Er ist im Labor.")
+        raw = append_sequence_step(raw, "Cafe", "Witness", "TalkTo",
+                                   "Gesprochene Zeile", "SpeakerWitness", None, None, None,
+                                   subtitle="Das Labor ist sein Versteck.",
+                                   condition_target="var:WitnessHint", condition_state=1)
     return canonical_studio_project(story, raw)
 
 
