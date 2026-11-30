@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – LH03: Das Geheimnis des Leuchtturms
+## Jetzt – LH04: Das Geheimnis des Leuchtturms
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -63,19 +63,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Akzeptanztests vorbereitet; keine ausgeführte CI oder native Evidenz.
   Rezepte derzeit mit Zutaten/Ergebnis im selben Raum, bestehende
   Exportgrenzen für Raumkette und Palette bleiben.
-- LH03: reparierte Sicherung gezielt einsetzen und Strom-/Objektzustand
-  dauerhaft ändern; vorhandene Use-/State-/Consumption-Regeln prüfen,
-  erste konkrete Lücke schließen. Kein neues Testspiel.
+- LH03 (O05/O06/O08/P01), [#413](https://github.com/nauen/adventure_studio/pull/413):
+  lokale Use-Ziele auch im letzten Raum, vorhandene Studio-Consumption
+  für die reparierte Sicherung, nativer Objektzustand 2 als Stromanzeige.
+  Akzeptanztest und erweiterter bestehender LH01–LH03-Replay vorbereitet:
+  falscher Gegenstand, Verbrauch nur der Sicherung, Rückkehr mit erhaltenem
+  Stromzustand. RED/GREEN und native Evidenz noch nicht ausgeführt.
+  Story-Solver modelliert den Rätselzustand, Verbrauch bleibt wie bei #400
+  im nativen Projekt; kein Save/Load oder globaler Stromschalter nachgewiesen.
 
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
-und Integration nach Diff-/Vertragsreview gilt unverändert (erneut bestätigt
-30.11.2026). Native Evidenz bleibt offen bis zur tatsächlichen Prüfung.
+und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
+für LH01–LH03 bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-LH03: Sicherung im bestehenden Projekt einsetzen. Danach LH04–LH05.
+LH04: Lichtschalter im Laternenraum nur bei vorhandenem Strom wirksam
+und Spielende erreichbar. LH03-Evidenz beim täglichen Lauf nachtragen.
 LH01/LH02-Evidenz beim täglichen Lauf nachtragen. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.

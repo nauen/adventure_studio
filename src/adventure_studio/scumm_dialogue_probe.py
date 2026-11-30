@@ -330,6 +330,34 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                            if r["room_id"] == "Workshop" and r["result"]["item_id"] == "RepairedFuse"]
                 ingredient_rgbs = [tuple(i["rgb"]) for i in recipe["ingredients"]]
                 result_rgb = tuple(recipe["result"]["rgb"])
+                # The local fuse box is distinct from the free return exit.
+                # Workshop is a fixed 320px viewport; use separated authored regions.
+                box_region = (240, 384, 272, 416)
+                box_click = (256, 400)
+                return_click = (448, 400)
+                closed_rgb, powered_rgb = (60, 220, 90), (50, 220, 220)
+
+                def box_state(frame, powered=False):
+                    expected, absent = ((powered_rgb, closed_rgb) if powered
+                                        else (closed_rgb, powered_rgb))
+                    return (_bound_actor_measure(output, frame, expected, box_region)[0] >= 40
+                            and _bound_actor_measure(output, frame, absent, box_region)[0] < 10)
+
+                _capture(output, "recipe-ready")
+                if not box_state("recipe-ready"):
+                    raise RuntimeError("Fuse box is not initially unpowered")
+                for point in ((408, 506),
+                              authored_item_center(output, "recipe-ready", note_rgb, inventory=True),
+                              box_click):
+                    _click(*point)
+                    time.sleep(0.3)
+                time.sleep(3)
+                _capture(output, "wrong-fuse")
+                if (not box_state("wrong-fuse")
+                        or colored_item_pixels(output, "wrong-fuse", note_rgb, inventory=True) != note_pixels
+                        or colored_item_pixels(output, "wrong-fuse", reward_rgb, inventory=True) != pixels):
+                    raise RuntimeError("Wrong item changed the fuse box or inventory")
+                report["wrong_fuse_preserved"] = True
                 _capture(output, "recipe-ready")
                 if colored_item_pixels(output, "recipe-ready", result_rgb, inventory=True) >= 10 or (
                         colored_item_pixels(output, "recipe-ready", result_rgb) >= 10):
@@ -368,7 +396,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and colored_item_pixels(output, f, note_rgb, inventory=True) >= 40)
                 report["recipe_combined"] = True
                 result_pixels = colored_item_pixels(output, "repaired-fuse", result_rgb, inventory=True)
-                _click(*door_center(output, "repaired-fuse"))
+                _click(*return_click)
                 await_frame("harbor-return", lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
                             and door_pixels(output, f, open_state=True) >= 40
                             and door_pixels(output, f) < 10
@@ -385,7 +413,40 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     report["bound_actor_pixels_after_return"] = count
                     if count < 1200 or _color_count(output, "harbor-return", ACTOR_RGB) >= 10:
                         raise RuntimeError("Native NPC binding was not preserved on return")
-                report["room_route"] = ["Harbor", "Workshop", "Harbor"]
+                _click(*open_door_center(output, "harbor-return"))
+                await_frame("workshop-revisit", lambda f:
+                            close_rgb(scene_pixel(output, f), (120, 70, 180))
+                            and box_state(f)
+                            and colored_item_pixels(output, f, result_rgb, inventory=True) == result_pixels)
+                for point in ((408, 506),
+                              authored_item_center(output, "workshop-revisit", result_rgb, inventory=True),
+                              box_click):
+                    _click(*point)
+                    time.sleep(0.3)
+
+                def power_restored(frame):
+                    return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
+                            and box_state(frame, powered=True)
+                            and colored_item_pixels(output, frame, result_rgb, inventory=True) < 10
+                            and colored_item_pixels(output, frame, result_rgb) < 10
+                            and colored_item_pixels(output, frame, reward_rgb, inventory=True) == pixels
+                            and colored_item_pixels(output, frame, note_rgb, inventory=True) == note_pixels
+                            and all(colored_item_pixels(output, frame, rgb, inventory=True) < 10
+                                    for rgb in ingredient_rgbs))
+
+                await_frame("power-restored", power_restored)
+                report["fuse_consumed_power_restored"] = True
+                _click(*return_click)
+                await_frame("harbor-powered-return", lambda f:
+                            close_rgb(scene_pixel(output, f), (70, 130, 190))
+                            and door_pixels(output, f, open_state=True) >= 40
+                            and colored_item_pixels(output, f, result_rgb, inventory=True) < 10
+                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
+                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
+                _click(*open_door_center(output, "harbor-powered-return"))
+                await_frame("power-persisted", power_restored)
+                report["power_state_persisted"] = True
+                report["room_route"] = ["Harbor", "Workshop", "Harbor", "Workshop", "Harbor", "Workshop"]
                 report["passed"] = True
                 return report
             if linear_multispeaker:
