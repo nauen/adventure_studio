@@ -21,15 +21,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 ### Offen
 
 - Erste tägliche Vollregression und native Bestätigung des Messfixes. Keine Wartebedingung.
-- LH01: allgemeine NPC-Inventarquelle implementiert: optionales Story-Item
+- LH01: [#404](https://github.com/nauen/adventure_studio/pull/404) allgemeine NPC-Inventarquelle implementiert: optionales Story-Item
   `given_by`, Studio-Auswahl/Reset, Solver-Talk-Aktion, native JSON-v1-Talk-Rewards,
   versteckter Pickup bis TalkTo, einmalige Ausgabe über bestehenden Pickup-/State-Pfad.
   [Leuchtturm-Story](../examples/lighthouse_story.json) ist ein erster Abschnitt,
   kein fertiges Spiel. Akzeptanztest `test_lighthouse_story.py` und native
   Dialog-CI für Erhalt/Wiederholung ergänzt; RED/GREEN und Native-Evidenz
   nicht ausgeführt, tägliche Prüfung ausstehend.
-- LH01 weiterhin offen: kombinierter Tür-/Rückweg, echte eigene Grafik und
-  NPC-Costume im selben Projekt. Nächsten bestehenden Autorenpfad abgleichen.
+- LH01 Tür-/Rückweg und eigene einfache Pixelgrafik authoriert (#405).
+  [Projektgenerator](../examples/build_lighthouse.py) verwendet bestehende
+  PNG-Import-, Kamera-, Exit-/Ankunfts- und freie Verbindungs-Operationen.
+  Erzeugt ein gemeinsames `lighthouse.studio.json`, lädt es erneut und
+  exportiert denselben Stand. Bestehende LH01-Dialogprobe prüft nun
+  verschlossene Tür, Schlüssel, Öffnung, Werkstatt und Rückkehr mit Schlüssel
+  und offener Tür in derselben Sitzung. Neue Prüfungen nicht ausgeführt.
+- LH01 weiterhin offen: falscher Inventargegenstand (Story-Adapter entfernt
+  unbenutzte Pickups), echter NPC-Costume statt des bisherigen Talk-Hotspots
+  und erste tägliche Gameplay-Abnahme. Kein vollständiger LH01-Abschluss.
 
 ### Blocker
 
@@ -38,7 +46,9 @@ bewerten; keine ausstehende Prüfung als bestanden kennzeichnen.
 
 ### Danach
 
-LH01-Rückweg im Leuchtturm-Projekt integrieren; danach LH02 (Inventar-Kombinationsrezept),
+LH01: den konkret benötigten zusätzlichen Inventargegenstand (Notiz) als
+bewusst authorierten Pickup ohne Rätselpflicht erhalten; falschen Use im
+selben Spiel prüfen und NPC-Costume anbinden. Danach LH02 (Inventar-Kombinationsrezept),
 dann LH03–LH05. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.

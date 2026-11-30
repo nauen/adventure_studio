@@ -13,7 +13,9 @@ import sys
 import time
 from pathlib import Path
 
-from .scumm_launch import close_rgb, count_color_pixels, parse_key_bounds, scene_pixel, colored_item_pixels
+from .scumm_launch import (close_rgb, count_color_pixels, parse_key_bounds, scene_pixel,
+                           colored_item_pixels, authored_item_center, door_center,
+                           door_pixels, open_door_center)
 
 
 ACTOR_RGB = (120, 70, 180)
@@ -202,6 +204,19 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             if voice:
                 _run(["xdotool", "key", "1"])  # sorted languages: de, en
                 time.sleep(0.6)
+            if reward_rgb is not None:
+                if door_pixels(output, "before") < 40:
+                    raise RuntimeError("Initial workshop door is not visible")
+                _click(*door_center(output, "before"))
+                time.sleep(3)
+                _capture(output, "locked")
+                report["locked_before_reward"] = (
+                    door_pixels(output, "locked") >= 40
+                    and door_pixels(output, "locked", open_state=True) < 10
+                    and close_rgb(scene_pixel(output, "locked"), (70, 130, 190)))
+                if not report["locked_before_reward"]:
+                    raise RuntimeError(f"Door allowed entry without the key: {report}")
+                click_frame = "locked"
             # The inherited DOTT verb GUI is in fixed 1024x768 Xvfb coords.
             _click(330, 560)  # Talk to
             if bound_actor_rgb is not None:
@@ -234,14 +249,50 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if pixels < 40 or colored_item_pixels(output, "reward", reward_rgb) >= 10:
                     raise RuntimeError(f"Conversation did not transfer hidden reward: {report}")
                 _click(330, 560)
-                _click(x, y)
-                time.sleep(4)
+                _click(*_color_center(output, "reward", ACTOR_RGB))
+                time.sleep(5)
                 _capture(output, "reward-repeated")
                 repeated = colored_item_pixels(output, "reward-repeated", reward_rgb, inventory=True)
                 report["repeated_inventory_pixels"] = repeated
-                report["passed"] = repeated == pixels
-                if not report["passed"]:
+                if repeated != pixels:
                     raise RuntimeError(f"Repeated conversation changed inventory: {report}")
+
+                def await_frame(label, predicate):
+                    deadline = time.monotonic() + 20
+                    while time.monotonic() < deadline:
+                        if process.poll() is not None:
+                            raise RuntimeError(f"ScummVM exited during {label}")
+                        _capture(output, label)
+                        if predicate(label):
+                            return
+                        time.sleep(0.35)
+                    raise RuntimeError(f"Lighthouse gameplay did not reach {label}: {report}")
+
+                # Continue the same game and inventory, rather than starting
+                # a separate door/return fixture.
+                key = authored_item_center(output, "reward-repeated", reward_rgb, inventory=True)
+                target = door_center(output, "reward-repeated")
+                for point in ((408, 506), key, target):
+                    _click(*point)
+                    time.sleep(0.3)
+                await_frame("opened", lambda f: door_pixels(output, f, open_state=True) >= 40
+                            and door_pixels(output, f) < 10)
+                report["door_opened"] = True
+                _click(*open_door_center(output, "opened"))
+                await_frame("workshop", lambda f: close_rgb(scene_pixel(output, f), (120, 70, 180))
+                            and door_pixels(output, f) >= 40)
+                report["workshop_arrived"] = True
+                # Goal text belongs to this intermediate reference slice;
+                # leave time for it to clear before the next room click.
+                time.sleep(3)
+                _click(*door_center(output, "workshop"))
+                await_frame("harbor-return", lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
+                            and door_pixels(output, f, open_state=True) >= 40
+                            and door_pixels(output, f) < 10
+                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels)
+                report["returned_with_open_door_and_key"] = True
+                report["room_route"] = ["Harbor", "Workshop", "Harbor"]
+                report["passed"] = True
                 return report
             if linear_multispeaker:
                 # Each of two consecutive actorSay lines paints different

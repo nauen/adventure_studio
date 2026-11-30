@@ -1,0 +1,94 @@
+"""Author the playable Lighthouse project using the same operations as Studio.
+
+Usage from the repository root:
+    PYTHONPATH=src python examples/build_lighthouse.py OUTPUT_DIRECTORY
+The resulting lighthouse.studio.json is the editable combined project.
+"""
+from pathlib import Path
+import sys
+
+from PIL import Image, ImageDraw
+
+from adventure_studio.scumm_project import export_document, parse_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import (
+    author_exit_connection, author_exit_position, author_room_camera_plan,
+    compose_story_project, import_room_background,
+)
+
+EXAMPLE = Path(__file__).with_name("lighthouse_story.json")
+
+
+def author_project(story: str, directory: Path) -> str:
+    directory.mkdir(parents=True, exist_ok=True)
+    raw = compose_story_project(story)
+    # Original small pixel-art backgrounds, with a clear foreground for
+    # actors and objects. The upper right wall/sky stays clear of hotspots.
+    harbor = Image.new("RGB", (640, 200), (70, 130, 190))
+    draw = ImageDraw.Draw(harbor)
+    draw.polygon([(0, 40), (22, 32), (82, 33), (110, 42), (157, 41),
+                  (172, 57), (0, 57)], fill=(56, 83, 117))
+    draw.rectangle((0, 79, 639, 149), fill=(37, 76, 110))
+    for x in range(0, 640, 42):
+        draw.line((x, 87, x + 23, 87), fill=(88, 123, 151), width=2)
+        draw.line((x + 9, 118, x + 34, 118), fill=(54, 95, 131), width=2)
+    draw.rectangle((35, 29, 59, 105), fill=(211, 210, 198))
+    draw.rectangle((31, 24, 63, 38), fill=(52, 65, 87))
+    draw.polygon([(27, 24), (47, 10), (67, 24)], fill=(107, 62, 57))
+    draw.rectangle((39, 27, 55, 34), fill=(104, 115, 129))
+    draw.rectangle((216, 75, 277, 125), fill=(151, 110, 92))
+    draw.polygon([(208, 75), (246, 60), (285, 75)], fill=(68, 51, 61))
+    draw.rectangle((236, 91, 259, 125), fill=(49, 40, 43))
+    draw.rectangle((0, 145, 639, 199), fill=(97, 77, 66))
+    for y in range(150, 200, 12):
+        draw.line((0, y, 639, y), fill=(65, 52, 49))
+    harbor_path = directory / "harbor.png"
+    harbor.save(harbor_path)
+
+    workshop = Image.new("RGB", (320, 200), (120, 70, 180))
+    draw = ImageDraw.Draw(workshop)
+    draw.rectangle((0, 136, 319, 199), fill=(68, 61, 70))
+    for x in range(0, 320, 32):
+        draw.line((x, 136, x, 199), fill=(46, 44, 54))
+    draw.rectangle((100, 54, 149, 135), fill=(91, 65, 63))
+    draw.rectangle((109, 65, 143, 135), fill=(48, 41, 52))
+    draw.rectangle((12, 72, 81, 127), fill=(84, 64, 59))
+    for y in (78, 100, 122):
+        draw.rectangle((10, y, 83, y + 3), fill=(166, 133, 111))
+    draw.rectangle((21, 86, 31, 99), fill=(123, 131, 144))
+    draw.rectangle((43, 107, 57, 121), fill=(149, 89, 84))
+    draw.rectangle((192, 104, 300, 112), fill=(150, 110, 90))
+    draw.rectangle((197, 112, 203, 140), fill=(76, 57, 55))
+    draw.rectangle((289, 112, 295, 140), fill=(76, 57, 55))
+    draw.rectangle((222, 90, 248, 103), fill=(90, 99, 114))
+    workshop_path = directory / "workshop.png"
+    workshop.save(workshop_path)
+
+    raw = import_room_background(raw, "Harbor", str(harbor_path))
+    raw = import_room_background(raw, "Workshop", str(workshop_path))
+    raw = author_room_camera_plan(raw, "Harbor", 60, 100, "follow_ego", True)
+    raw = author_room_camera_plan(raw, "Workshop", 60, 100, "follow_ego", True)
+    raw = author_exit_position(raw, "Harbor", "Door", 240, 100, arrival_position=(60, 100))
+    raw = author_exit_connection(raw, "Workshop", "WorkshopExit", "Harbor")
+    raw = author_exit_position(raw, "Workshop", "WorkshopExit", 120, 100,
+                               arrival_position=(160, 100))
+    return canonical_studio_project(story, raw)
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: PYTHONPATH=src python examples/build_lighthouse.py OUTPUT_DIRECTORY")
+    directory = Path(sys.argv[1])
+    saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+    project_path = directory / "lighthouse.studio.json"
+    project_path.write_text(saved, encoding="utf-8")
+    story, native = parse_studio_project(project_path.read_text(encoding="utf-8"))
+    native = compose_story_project(story, native)
+    (directory / "story.json").write_text(story, encoding="utf-8")
+    (directory / "project.json").write_text(native, encoding="utf-8")
+    export_document(parse_document(native), directory / "resources")
+    print(project_path)
+
+
+if __name__ == "__main__":
+    main()
