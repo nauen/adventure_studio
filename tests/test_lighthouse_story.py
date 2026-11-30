@@ -128,7 +128,7 @@ class LighthouseStoryTests(unittest.TestCase):
 
     def test_authored_workshop_round_trip_uses_existing_exit_and_png_contracts(self):
         with TemporaryDirectory() as temporary:
-            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
+            saved = author_project(canonical_story_json(two_room_story()), Path(temporary))
             story_raw, native = parse_studio_project(saved)
             composed = compose_story_project(story_raw, native)
             self.assertEqual(canonical_studio_project(story_raw, composed), saved)
