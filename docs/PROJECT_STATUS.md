@@ -48,14 +48,15 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Blocker
 
-Für #407 aktuelle Nutzeranweisung: Merge nur mit grüner Pflicht-CI. Die
-bestehende tägliche CI läuft automatisch nur auf main; PR-Head separat
-verifizieren, bevor gemergt und konsolidiert wird. Kein CI-Umbau in diesem Paket.
+Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
+und Integration nach Diff-/Vertragsreview gilt unverändert (erneut bestätigt
+30.11.2026). Native Evidenz bleibt offen bis zur tatsächlichen Prüfung.
 
 ### Danach
 
-LH01: #407 nach grüner Abnahme integrieren und konsolidieren; anschließend
-NPC-Costume über vorhandene Studio-Actor-/Talk-Zuordnung anbinden.
+LH01: NPC-Costume über vorhandene Studio-Actor-/Talk-Zuordnung anbinden.
+Die Notiz und der falsche Use aus #407/#408 sind implementiert; native
+Abnahme beim täglichen Lauf nachtragen.
 Danach LH02 (Inventar-Kombinationsrezept),
 dann LH03–LH05. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
