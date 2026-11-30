@@ -11,11 +11,19 @@ from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.story import compile_story, validate_story, verify_story
 from adventure_studio.story_document import canonical_story_json, parse_story_document
-from adventure_studio.studio_service import add_room_item, change_item_giver, change_position
+from adventure_studio.studio_service import add_inventory_recipe, add_room_item, change_item_giver, change_position
 from adventure_studio.studio_sequences import compose_story_project
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "lighthouse_story.json"
+
+
+def story_before_repair():
+    story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+    repair_items = {i for recipe in story.recipes
+                    for i in (*recipe.ingredients, recipe.result_item_id)}
+    return replace(story, recipes=(), items=tuple(i for i in story.items if i.id not in repair_items),
+                   placements=tuple(p for p in story.placements if p.item_id not in repair_items))
 
 
 class LighthouseStoryTests(unittest.TestCase):
@@ -46,7 +54,7 @@ class LighthouseStoryTests(unittest.TestCase):
         self.assertIn("take:WorkshopKey", verify_story(parse_story_document(reset)))
 
     def test_conversation_grants_all_items_in_one_action(self):
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = story_before_repair()
         second = replace(story.items[0], id="Permit", name="Permit")
         story = replace(story, items=(*story.items, second),
                         puzzles=(replace(story.puzzles[0], requires=("WorkshopKey", "Permit")),))
@@ -88,7 +96,7 @@ class LighthouseStoryTests(unittest.TestCase):
         from adventure_studio.studio_preview import preview_positions
         from adventure_studio.story import Item
 
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = story_before_repair()
         base = replace(story, items=tuple(i for i in story.items if i.id != "HarborNote"),
                        placements=tuple(p for p in story.placements if p.item_id != "HarborNote"))
         for count in (0, 1, 2, 4):
@@ -147,6 +155,55 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertIn("pickupObject(WorkshopKey,VAR_ROOM);", source)
             other = inject_actor_talk_bindings(scummc_room_source(workshop), workshop.name, document.actors)
             self.assertIn("actorObject[SpeakerHarborMaster] = 0;", other)
+
+    def test_repair_recipe_uses_the_same_npc_room_and_authoring_export(self):
+        from adventure_studio.core import execute
+
+        base = canonical_story_json(story_before_repair())
+        raw = add_room_item(base, "Workshop", "Wire", "Draht", "Kupferdraht", "pickup").story_json
+        raw = add_room_item(raw, "Workshop", "BrokenFuse", "Defekte Sicherung", "Durchgebrannt", "pickup").story_json
+        edit = add_inventory_recipe(raw, "RepairFuse", "Sicherung repariert", "Wire", "BrokenFuse",
+                                    "RepairedFuse", "Reparierte Sicherung", "Wieder leitend")
+        self.assertFalse(edit.report.export_warning)
+        raw = edit.story_json
+        for item, x in (("Wire", 85), ("BrokenFuse", 190)):
+            raw = change_position(raw, item, x, 100).story_json
+        story = parse_story_document(raw)
+        self.assertEqual(story, parse_story_document(canonical_story_json(story)))
+        project = compile_story(story)
+        state = project.initial
+        for action in ("talk:HarborMaster", "take:HarborNote", "solve:OpenWorkshop",
+                       "take:Wire", "take:BrokenFuse", "combine:RepairFuse"):
+            state = execute(project, state, action)
+        self.assertFalse(dict(state)["item.Wire"])
+        self.assertFalse(dict(state)["item.BrokenFuse"])
+        for item in ("WorkshopKey", "HarborNote", "RepairedFuse"):
+            self.assertTrue(dict(state)["item." + item])
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            execute(project, state, "combine:RepairFuse")
+        with TemporaryDirectory() as temporary:
+            saved = author_project(raw, Path(temporary))
+            restored, native = parse_studio_project(saved)
+            composed = compose_story_project(restored, native)
+            self.assertEqual(canonical_studio_project(restored, composed), saved)
+            document = parse_document(composed)
+            harbor, workshop = document.rooms
+            self.assertEqual(harbor.combine_rules, ())
+            self.assertEqual(len(workshop.combine_rules), 1)
+            rule = workshop.combine_rules[0]
+            self.assertEqual((rule.first_id, rule.second_id, rule.result_id),
+                             ("Wire", "BrokenFuse", "RepairedFuse"))
+            self.assertEqual(harbor.use_rules[0].item_id, "WorkshopKey")
+            self.assertEqual(next(a for a in document.actors if a.id == "SpeakerHarborMaster").talk_hotspot,
+                             "HarborMaster")
+            source = scummc_room_source(workshop)
+            self.assertIn("setObjectOwner(Wire, 0)", source)
+            self.assertIn("setObjectOwner(BrokenFuse, 0)", source)
+            self.assertIn("pickupObject(RepairedFuse, VAR_ROOM)", source)
+            self.assertIn("if(objB == Wire", source)
+            self.assertIn("if(objB == BrokenFuse", source)
+            result = source.split("object RepairedFuse {", 1)[1]
+            self.assertIn("state = 0;", result)
 
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))

@@ -53,6 +53,28 @@
         "scene_id": "Harbor",
         "role": "pickup",
         "keep_unreferenced": true
+      },
+      {
+        "id": "Wire",
+        "name": "Draht",
+        "description": "Ein Stueck Kupferdraht.",
+        "scene_id": "Workshop",
+        "role": "pickup"
+      },
+      {
+        "id": "BrokenFuse",
+        "name": "Defekte Sicherung",
+        "description": "Der Draht in der Sicherung ist durchgebrannt.",
+        "scene_id": "Workshop",
+        "role": "pickup"
+      },
+      {
+        "id": "RepairedFuse",
+        "name": "Reparierte Sicherung",
+        "description": "Der Strom kann wieder fliessen.",
+        "scene_id": "Workshop",
+        "role": "crafted",
+        "keep_unreferenced": true
       }
     ],
     "puzzles": [
@@ -68,7 +90,17 @@
     ],
     "starting_scene_id": "Harbor",
     "final_puzzle_id": "OpenWorkshop",
-    "recipes": [],
+    "recipes": [
+      {
+        "id": "RepairFuse",
+        "title": "Die Sicherung ist repariert.",
+        "ingredients": [
+          "Wire",
+          "BrokenFuse"
+        ],
+        "result_item_id": "RepairedFuse"
+      }
+    ],
     "placements": [
       {
         "item_id": "WorkshopExit",
@@ -78,6 +110,16 @@
       {
         "item_id": "HarborNote",
         "x": 125,
+        "y": 100
+      },
+      {
+        "item_id": "Wire",
+        "x": 85,
+        "y": 100
+      },
+      {
+        "item_id": "BrokenFuse",
+        "x": 190,
         "y": 100
       }
     ],

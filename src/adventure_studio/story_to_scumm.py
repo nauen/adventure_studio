@@ -205,90 +205,12 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
     return tuple(result), tuple(rules)
 
 
-def _compile_recipe_story(story: Story, provider: ImageProvider) -> GameDocument:
-    """Compile an acyclic inventory-recipe graph into a bounded room."""
-    if (len(story.chapters) != 1 or len(story.scenes) != 2 or len(story.puzzles) != 1
-            or not story.recipes or story.characters):
-        raise ValueError("Recipe SCUMM adapter supports one chapter, one door and two scenes")
-    puzzle = story.puzzles[0]
-    recipes = story.recipes
-    produced = {recipe.result_item_id for recipe in recipes}
-    if (puzzle.id != story.final_puzzle_id or puzzle.scene_id != story.starting_scene_id
-            or puzzle.opens_scene_id is None or puzzle.opens_scene_id == story.starting_scene_id
-            or len(puzzle.requires) != 1 or puzzle.requires[0] not in produced):
-        raise ValueError("One crafted recipe result must unlock the final door")
-    if any(not _ID.fullmatch(v) for v in
-           [*(c.id for c in story.chapters), *(s.id for s in story.scenes),
-            *(i.id for i in story.items), puzzle.id, *(r.id for r in recipes)]):
-        raise ValueError("Story identifiers must be valid SCUMM identifiers")
-    by_id = {i.id: i for i in story.items}
-    ingredients = {item_id for recipe in recipes for item_id in recipe.ingredients}
-    if any(by_id[item_id].role not in ("pickup", "crafted")
-           or by_id[item_id].scene_id != story.starting_scene_id
-           or (by_id[item_id].role == "crafted") != (item_id in produced)
-           for item_id in ingredients):
-        raise ValueError("Recipe ingredients must be local pickups or crafted recipe results")
-    if any(by_id[item_id].scene_id != story.starting_scene_id for item_id in produced):
-        raise ValueError("Crafted results must belong to starting scene")
-    if any(i.role in ("pickup", "crafted") and i.id not in ingredients | produced
-           and not (i.keep_unreferenced and i.scene_id == story.starting_scene_id)
-           for i in story.items):
-        raise ValueError("Recipe fixture has an unreferenced mechanical item")
-    # A consumed ingredient may participate in only one recipe; otherwise the
-    # generated adventure would expose a choice with a dead-end branch.
-    inputs = [item for recipe in recipes for item in recipe.ingredients]
-    if len(inputs) != len(set(inputs)):
-        raise ValueError("A recipe ingredient cannot be consumed by multiple recipes")
-    if any(result != puzzle.requires[0] and result not in ingredients for result in produced):
-        raise ValueError("Every intermediate recipe result must feed another recipe")
-    if "Door" in by_id:
-        raise ValueError("Story item conflicts with generated Door")
-    decorations = [i for i in story.items if i.role == "decoration" and i.scene_id == story.starting_scene_id]
-    if len(decorations) > 4:
-        raise ValueError("Too many decorations for automatic layout")
-    hotspots = [RoomHotspot(i.id, _text(i.name), _text(i.description),
-                            *_item_xy(story, i.id, 160 + index * 40, 100, 640), 16, 16, sprite_pixels=_sprite(1, 4))
-                for index, i in enumerate(decorations)]
-    inventory_items = [i.id for i in story.items if i.role in ("pickup", "crafted")]
-    if len(inventory_items) > len(_RECIPE_COLORS):
-        raise ValueError("Too many recipe inventory objects for the fixed palette")
-    for index, item_id in enumerate(inventory_items):
-        item = by_id[item_id]
-        hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
-                                    *_item_xy(story, item.id, 355 + index * 26, 100, 640), 16, 16, True,
-                                    _sprite(_RECIPE_COLORS[index], 2)))
-    hotspots.append(RoomHotspot("Door", "the exit", _text(puzzle.title),
-                                500 if len(inventory_items) > 5 else 450, 100, 16, 16, False, _sprite(4, 1),
-                                open_sprite_pixels=_sprite(5, 2),
-                                exit_destination=puzzle.opens_scene_id))
-    start_image = _room_image(provider, story.starting_scene_id, 640, False)
-    goal_image = _room_image(provider, puzzle.opens_scene_id, 320, True)
-    if len(inventory_items) > len(_PICKUP_COLORS):
-        if len(start_image.palette) != len(_PALETTE):
-            raise ValueError("Chained recipe rooms require the nine-color base palette")
-        start_palette = start_image.palette + _RECIPE_EXTRA_PALETTE[:len(inventory_items) - len(_PICKUP_COLORS)]
-    else:
-        start_palette = start_image.palette
-    start_room = RoomAsset(story.starting_scene_id, RoomGeometry(640, 200, 320, 200),
-                           start_image.pixels, start_palette, tuple(hotspots), 540,
-                           (UseRule(puzzle.requires[0], "Door", _text(puzzle.title), open_target=True),),
-                           combine_rules=tuple(CombineRule(recipe.ingredients[0], recipe.ingredients[1],
-                                                           recipe.result_item_id, _text(recipe.title))
-                                               for recipe in recipes))
-    goal_room = RoomAsset(puzzle.opens_scene_id, RoomGeometry(320, 200, 320, 200),
-                          goal_image.pixels, goal_image.palette,
-                          goal_text=_text(puzzle.title))
-    return GameDocument(story.chapters[0].id + "Game", (start_room, goal_room))
-
-
 def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = None) -> GameDocument:
     """Compile bounded linear item-and-door puzzles, never story-authored scripts."""
     verify_story(story)
     if story.assets:
         raise ValueError("SCUMM exporter does not yet support versioned asset references")
     provider = image_provider if image_provider is not None else DeterministicStoryImageProvider()
-    if story.recipes:
-        return _compile_recipe_story(story, provider)
     route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
     local_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is None)
     if (len(story.chapters) != 1 or not 1 <= len(route_puzzles) <= 2
@@ -315,7 +237,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     if any(not _ID.fullmatch(id_) for id_ in
            [*(c.id for c in story.chapters), *(s.id for s in story.scenes),
             *(i.id for i in story.items), *(p.id for p in story.puzzles),
-            *(c.id for c in story.characters)]):
+            *(c.id for c in story.characters), *(r.id for r in story.recipes)]):
         raise ValueError("Story identifiers must be valid SCUMM identifiers")
     if ({"Door", "Door2", "Back2", "Back3"} & {i.id for i in story.items}
             or any(f"DoorLocal{p.id}" in {i.id for i in story.items}
@@ -323,7 +245,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         raise ValueError("Story item conflicts with generated exit identifier")
     pickups_by_puzzle = [tuple(next(i for i in story.items if i.id == required)
                                for required in puzzle.requires) for puzzle in ordered_puzzles]
-    if any(item.scene_id != puzzle.scene_id or item.role != "pickup"
+    if any(item.scene_id != puzzle.scene_id or item.role not in ("pickup", "crafted")
            for puzzle, pickups in zip(ordered_puzzles, pickups_by_puzzle) for item in pickups):
         raise ValueError("Each puzzle requires pickups from its own scene")
     local_pickups = {
@@ -331,13 +253,22 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         for p in local_puzzles
     }
     if any(not 1 <= len(p.requires) <= 3
-           or any(item.scene_id != p.scene_id or item.role != "pickup"
+           or any(item.scene_id != p.scene_id or item.role not in ("pickup", "crafted")
                   for item in local_pickups[p.id])
            for p in local_puzzles):
         raise ValueError("Each puzzle requires pickups from its own scene")
     referenced = {item for puzzle in story.puzzles for item in puzzle.requires}
-    if any(i.role == "pickup" and (sum(i.id in p.requires for p in story.puzzles) > 1
-           or (i.id not in referenced and not i.keep_unreferenced)) for i in story.items):
+    by_id = {i.id: i for i in story.items}
+    inputs = [i for recipe in story.recipes for i in recipe.ingredients]
+    produced = {recipe.result_item_id for recipe in story.recipes}
+    if len(inputs) != len(set(inputs)):
+        raise ValueError("A recipe ingredient cannot be consumed by multiple recipes")
+    if any(any(by_id[i].scene_id != by_id[recipe.result_item_id].scene_id
+               for i in recipe.ingredients) for recipe in story.recipes):
+        raise ValueError("Recipe ingredients and result must belong to one room")
+    used_inventory = referenced | set(inputs) | produced
+    if any(i.role in ("pickup", "crafted") and (sum(i.id in p.requires for p in story.puzzles) > 1
+           or (i.id not in used_inventory and not i.keep_unreferenced)) for i in story.items):
         raise ValueError("Unreferenced pickup mechanics are not yet supported")
     for scene in story.scenes:
         if sum(i.role == "decoration" and i.scene_id == scene.id for i in story.items) > 4:
@@ -347,6 +278,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     # the linear exit route and author additional local UseRule targets in it.
     result = []
     pickup_number = 0
+    colors = _RECIPE_COLORS if story.recipes else _PICKUP_COLORS
     for scene_index, scene_id in enumerate(route):
         goal = scene_index == len(ordered_puzzles)
         puzzle = ordered_puzzles[scene_index] if not goal else None
@@ -368,20 +300,29 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
             hotspots.append(RoomHotspot(f"Back{scene_index + 1}", "back", "Back to previous room.",
                                         120, 100, 16, 16, False, _sprite(8, 1),
                                         exit_destination=route[scene_index - 1]))
-        optional_pickups = tuple(i for i in story.items if i.scene_id == scene_id
-                                 and i.role == "pickup" and i.id not in referenced)
-        for index, item in enumerate(pickups + local_room_pickups + optional_pickups):
-            if pickup_number >= len(_PICKUP_COLORS):
-                raise ValueError("Current visual fixture supports at most three pickups across the route")
+        room_recipes = tuple(r for r in story.recipes if by_id[r.result_item_id].scene_id == scene_id)
+        if room_recipes:
+            # Preserve authored inventory order, including hidden recipe outputs.
+            room_inventory = tuple(i for i in story.items if i.scene_id == scene_id
+                                   and i.role in ("pickup", "crafted"))
+        else:
+            optional_pickups = tuple(i for i in story.items if i.scene_id == scene_id
+                                     and i.role == "pickup" and i.id not in referenced)
+            room_inventory = pickups + local_room_pickups + optional_pickups
+        for index, item in enumerate(room_inventory):
+            if pickup_number >= len(colors):
+                raise ValueError("Too many recipe inventory objects for the fixed palette" if story.recipes
+                                 else "Current visual fixture supports at most three pickups across the route")
             hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
                                         *_item_xy(story, item.id, (200 if goal else 355) + index * 26,
                                                   100, width), 16, 16, True,
-                                        _sprite(_PICKUP_COLORS[pickup_number], 2)))
+                                        _sprite(colors[pickup_number], 2)))
             pickup_number += 1
         if not goal:
             door_id = "Door" if scene_index == 0 else f"Door{scene_index + 1}"
             hotspots.append(RoomHotspot(door_id, "the exit", _text(puzzle.title),
-                                        450, 100, 16, 16, False, _sprite(4, 1),
+                                        500 if room_recipes and len(room_inventory) > 5 else 450,
+                                        100, 16, 16, False, _sprite(4, 1),
                                         open_sprite_pixels=_sprite(5, 2),
                                         exit_destination=puzzle.opens_scene_id))
         if room_local_puzzles:
@@ -396,8 +337,13 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                             False, _sprite(4, 1),
                                             open_sprite_pixels=_sprite(5, 2)))
         image = _room_image(provider, scene_id, width, goal)
+        palette = image.palette
+        if room_inventory and pickup_number > len(_PICKUP_COLORS):
+            if len(palette) != len(_PALETTE):
+                raise ValueError("Extended recipe rooms require the nine-color base palette")
+            palette += _RECIPE_EXTRA_PALETTE[:pickup_number - len(_PICKUP_COLORS)]
         result.append(RoomAsset(
-            scene_id, RoomGeometry(width, 200, 320, 200), image.pixels, image.palette,
+            scene_id, RoomGeometry(width, 200, 320, 200), image.pixels, palette,
             hotspots=tuple(hotspots), demo_walk_to_x=540 if not goal and not actors else None,
             use_rules=((UseRule(pickups[0].id, door_id, _text(puzzle.title), open_target=True,
                                 requires_inventory=tuple(item.id for item in pickups[1:])),)
@@ -406,6 +352,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                        requires_inventory=tuple(item.id for item in local_pickups[p.id][1:]))
                                for p in room_local_puzzles)) if not goal else (),
             goal_text=_text(ordered_puzzles[-1].title) if goal else None,
+            combine_rules=tuple(CombineRule(r.ingredients[0], r.ingredients[1], r.result_item_id,
+                                            _text(r.title)) for r in room_recipes),
             talk_rules=talk_rules,
         ))
     active_speakers = {actor for room in result for dialogue in room.talk_rules

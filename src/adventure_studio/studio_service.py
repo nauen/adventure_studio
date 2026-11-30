@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .story import DialogueNode, DialogueChoice, Item, Placement, Story, verify_story
+from .story import DialogueNode, DialogueChoice, Item, Placement, Recipe, Story, verify_story
 from .story_changes import PutEntity, StoryChangeReport, edit_story
 from .story_document import canonical_story_json, parse_story_document
 from .story_to_scumm import compile_story_to_scumm
@@ -130,6 +130,29 @@ def add_room_item(raw: str, scene_id: str, item_id: str, name: str,
     item = Item(item_id, name.strip(), description.strip(), scene_id, role,
                 keep_unreferenced=role == "pickup")
     return _commit(story, PutEntity("item", item))
+
+
+def add_inventory_recipe(raw: str, recipe_id: str, title: str, first_id: str, second_id: str,
+                         result_id: str, result_name: str, result_description: str) -> StudioEdit:
+    """Create one recipe and its hidden result in a single validated proposal."""
+    story = parse_story_document(raw)
+    items = {i.id: i for i in story.items}
+    for id_ in (recipe_id, result_id):
+        if not id_.isascii() or not id_.isidentifier() or not id_[0].isalpha():
+            raise ValueError("Recipe and result need valid stable IDs")
+    if result_id in items or any(r.id == recipe_id for r in story.recipes):
+        raise ValueError("Recipe or result ID already exists")
+    if first_id not in items or second_id not in items or first_id == second_id:
+        raise ValueError("Choose two distinct existing inventory ingredients")
+    first, second = items[first_id], items[second_id]
+    if first.role == "decoration" or second.role == "decoration" or first.scene_id != second.scene_id:
+        raise ValueError("Recipe ingredients must be inventory objects in the same room")
+    if not all(text.strip() for text in (title, result_name, result_description)):
+        raise ValueError("Recipe title, result name and description are required")
+    result = Item(result_id, result_name.strip(), result_description.strip(), first.scene_id,
+                  "crafted", keep_unreferenced=True)
+    recipe = Recipe(recipe_id, title.strip(), (first_id, second_id), result_id)
+    return _commit_many(story, (PutEntity("item", result), PutEntity("recipe", recipe)))
 
 
 def change_puzzle(raw: str, puzzle_id: str, title: str,

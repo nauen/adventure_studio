@@ -324,12 +324,60 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 # Goal text belongs to this intermediate reference slice;
                 # leave time for it to clear before the next room click.
                 time.sleep(3)
-                _click(*door_center(output, "workshop"))
+                # Continue the same reference game with its authored local recipe.
+                manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
+                recipe, = [r for r in manifest["fixture_combinations"]
+                           if r["room_id"] == "Workshop" and r["result"]["item_id"] == "RepairedFuse"]
+                ingredient_rgbs = [tuple(i["rgb"]) for i in recipe["ingredients"]]
+                result_rgb = tuple(recipe["result"]["rgb"])
+                _capture(output, "recipe-ready")
+                if colored_item_pixels(output, "recipe-ready", result_rgb, inventory=True) >= 10 or (
+                        colored_item_pixels(output, "recipe-ready", result_rgb) >= 10):
+                    raise RuntimeError("Crafted result already exists before the recipe")
+                frame = "recipe-ready"
+                for index, rgb in enumerate(ingredient_rgbs):
+                    center = authored_item_center(output, frame, rgb)
+                    _click(328, 506)
+                    _click(*center)
+                    frame = f"ingredient-{index}"
+                    await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
+                                and colored_item_pixels(output, f, rgb) < 10)
+                # Wrong pair: wire and the previously collected note.
+                for point in ((408, 506),
+                              authored_item_center(output, frame, ingredient_rgbs[0], inventory=True),
+                              authored_item_center(output, frame, note_rgb, inventory=True)):
+                    _click(*point)
+                    time.sleep(0.3)
+                time.sleep(3)
+                _capture(output, "wrong-recipe")
+                if (any(colored_item_pixels(output, "wrong-recipe", rgb, inventory=True) < 40
+                        for rgb in (*ingredient_rgbs, note_rgb, reward_rgb))
+                        or colored_item_pixels(output, "wrong-recipe", result_rgb, inventory=True) >= 10):
+                    raise RuntimeError("Wrong combination modified the inventory")
+                report["wrong_recipe_preserved"] = True
+                # Reverse ingredient order deliberately: the recipe is unordered.
+                for point in ((408, 506), *(authored_item_center(output, "wrong-recipe", rgb, inventory=True)
+                                           for rgb in reversed(ingredient_rgbs))):
+                    _click(*point)
+                    time.sleep(0.3)
+                await_frame("repaired-fuse", lambda f:
+                            colored_item_pixels(output, f, result_rgb, inventory=True) >= 40
+                            and all(colored_item_pixels(output, f, rgb, inventory=True) < 10
+                                    for rgb in ingredient_rgbs)
+                            and colored_item_pixels(output, f, reward_rgb, inventory=True) >= 40
+                            and colored_item_pixels(output, f, note_rgb, inventory=True) >= 40)
+                report["recipe_combined"] = True
+                result_pixels = colored_item_pixels(output, "repaired-fuse", result_rgb, inventory=True)
+                _click(*door_center(output, "repaired-fuse"))
                 await_frame("harbor-return", lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
                             and door_pixels(output, f, open_state=True) >= 40
                             and door_pixels(output, f) < 10
                             and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
+                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels
+                            and colored_item_pixels(output, f, result_rgb, inventory=True) == result_pixels
+                            and all(colored_item_pixels(output, f, rgb, inventory=True) < 10
+                                    for rgb in ingredient_rgbs))
+                report["returned_with_repaired_fuse"] = True
                 report["returned_with_open_door_and_key"] = True
                 report["optional_note_preserved"] = True
                 if bound_actor_rgb is not None:

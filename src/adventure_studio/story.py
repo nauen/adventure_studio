@@ -162,8 +162,8 @@ def validate_story(story: Story) -> None:
             raise ValueError(f"Unknown item scene: {item.scene_id}")
         if item.role not in ("pickup", "decoration", "crafted"):
             raise ValueError(f"Unknown item role: {item.role}")
-        if type(item.keep_unreferenced) is not bool or (item.keep_unreferenced and item.role != "pickup"):
-            raise ValueError(f"Only pickups may be kept without a reference: {item.id}")
+        if type(item.keep_unreferenced) is not bool or (item.keep_unreferenced and item.role not in ("pickup", "crafted")):
+            raise ValueError(f"Only inventory items may be kept without a reference: {item.id}")
     for placement in placements.values():
         if placement.item_id not in items or items[placement.item_id].role == "crafted":
             raise ValueError(f"Placement needs a physical item: {placement.item_id}")
@@ -200,8 +200,9 @@ def validate_story(story: Story) -> None:
         raise ValueError(f"Every crafted item needs exactly one producing recipe: {sorted(crafted ^ produced)}")
     used = {item_id for puzzle in puzzles.values() for item_id in puzzle.requires}
     used.update(ingredient for recipe in recipes.values() for ingredient in recipe.ingredients)
-    if produced - used:
-        raise ValueError(f"Unused crafted item: {sorted(produced - used)}")
+    unused = produced - used - {i.id for i in items.values() if i.keep_unreferenced}
+    if unused:
+        raise ValueError(f"Unused crafted item: {sorted(unused)}")
 
     characters = {c.id: c for c in story.characters}
     for dialogue in dialogues.values():
