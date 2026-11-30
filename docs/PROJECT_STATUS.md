@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – LH03: Das Geheimnis des Leuchtturms
+## Jetzt – LH04: Das Geheimnis des Leuchtturms
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -63,7 +63,7 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Akzeptanztests vorbereitet; keine ausgeführte CI oder native Evidenz.
   Rezepte derzeit mit Zutaten/Ergebnis im selben Raum, bestehende
   Exportgrenzen für Raumkette und Palette bleiben.
-- LH03 (O05/O06/O08/P01), Arbeitsbranch `lh03-local-fuse-use`:
+- LH03 (O05/O06/O08/P01), [#413](https://github.com/nauen/adventure_studio/pull/413):
   lokale Use-Ziele auch im letzten Raum, vorhandene Studio-Consumption
   für die reparierte Sicherung, nativer Objektzustand 2 als Stromanzeige.
   Akzeptanztest und erweiterter bestehender LH01–LH03-Replay vorbereitet:
@@ -74,16 +74,14 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Blocker
 
-Aktueller Chat-Auftrag verlangt grüne Pflicht-CI vor Merge; die
-bisherige tägliche Vollregression läuft nur auf main. Manuelle Core- und
-Native/Studio-Workflows auf dem Arbeitsbranch erforderlich. Kein Merge
-ohne grüne Pflichtgates und native LH03-Evidenz.
+Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
+und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
+für LH01–LH03 bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-LH03: RED/GREEN und native Abnahme auf Arbeitsbranch nachholen, dann
-konsolidieren. Erst danach LH04: Lichtschalter im Laternenraum nur bei
-vorhandenem Strom wirksam und Spielende erreichbar.
+LH04: Lichtschalter im Laternenraum nur bei vorhandenem Strom wirksam
+und Spielende erreichbar. LH03-Evidenz beim täglichen Lauf nachtragen.
 LH01/LH02-Evidenz beim täglichen Lauf nachtragen. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.
