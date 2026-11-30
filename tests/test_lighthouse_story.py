@@ -448,6 +448,24 @@ class LighthouseStoryTests(unittest.TestCase):
                 self.assertEqual(skipped.count("shutdown();"), 1)
                 self.assertLess(skipped.index("} override {"), skipped.index("shutdown();"))
 
+            # A native project may define more than one explicit ending;
+            # it does not need the legacy demo arrival caption at all.
+            alternate = parse_document(append_selected_sequence_step(
+                composed, "LanternRoom|LightSwitch|Push|Workshop::DoorLocalRestorePower|2",
+                "Spiel beenden", None, None, None, None))
+            from adventure_studio.scumm_project import canonical_json
+            alternate = replace(alternate, rooms=tuple(
+                replace(room, goal_text=None) for room in alternate.rooms))
+            alternate = parse_document(canonical_json(alternate))
+            export_document(alternate, directory / "alternate-resources")
+            manifest = json.loads((directory / "alternate-resources" / "game-goal.json").read_text())
+            self.assertEqual(manifest["condition"], "end_game")
+            self.assertNotIn("room_id", manifest)
+            self.assertEqual({(e["room_id"], e["hotspot_id"], e["verb"])
+                              for e in manifest["endings"]},
+                             {("Harbor", "HarborMaster", "TalkTo"),
+                              ("LanternRoom", "LightSwitch", "Push")})
+
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
         for giver in ("MissingNPC", "WorkshopKey"):

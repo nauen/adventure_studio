@@ -809,8 +809,12 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError(f"Unknown destination room: {destination}")
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
-    if sum(r.goal_text is not None for r in document.rooms) != 1:
-        raise ValueError("Project needs exactly one goal room")
+    explicit_ending = any(isinstance(step, EndGameStep)
+                          for sequence in document.interaction_sequences
+                          for step in sequence.steps)
+    goal_count = sum(r.goal_text is not None for r in document.rooms)
+    if goal_count > 1 or (not explicit_ending and goal_count != 1):
+        raise ValueError("Project needs exactly one goal room unless an explicit ending is authored")
     actors_by_id = {actor.id: actor for actor in document.actors}
     for room in document.rooms:
         for hotspot in room.hotspots:

@@ -59,7 +59,8 @@ angelegt; ohne Treffer bleibt der generierte Dialog einschließlich seiner
 Inventarausgabe unverändert. Ein expliziter terminaler Schritt `end_game`
 beendet das Spiel nativ nach der Sequenz (auch nach Escape-Override).
 Mehrere Abschlussvarianten sind zulässig; das Exportmanifest unterscheidet
-sie vom bisherigen Demo-Raumeintritt. Die vorhandene Sprachzeile darf ohne VOC
+sie vom bisherigen Demo-Raumeintritt. Native Projekte mit explizitem
+Ende benötigen keine Demo-Zielraumbeschriftung. Die vorhandene Sprachzeile darf ohne VOC
 (`sound_id: null`) exportiert werden. Schreib-/Bewegungsaktionen bleiben an ihren jeweiligen Raumvertrag
 gebunden. Keine Beschränkung auf „Tür mit drei Schlüsseln“ im
 allgemeinen Datenmodell.
