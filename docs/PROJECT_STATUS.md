@@ -99,8 +99,18 @@ Zwischen 10,378 und 10,613 s fehlen Zwischenaufnahmen (56px > 55px);
 verwertbarer Anmarsch nur 78 statt mindestens 90px. Beide Actors treffen
 sich sichtbar bei X=395. Retarget-Capture nutzt nun wie Meeting-Release
 480 Frames bei 20ms statt 300 bei 70ms; keine Prüfschwelle geändert.
-Vollständige Pflicht-CI auf korrigiertem Head ausstehend; keine Integration
-oder weitere Produktlücke vor Freigabe.
+Auf `479db94` [Core](https://github.com/nauen/adventure_studio/actions/runs/46355693788),
+Story, Costume-Playback und COUNT-Gameplay grün. [Actors](https://github.com/nauen/adventure_studio/actions/runs/46355699602/job/141639227110)
+rot beim VOC-Effekt. [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46355699602/artifacts/15348467302):
+2.211.840 PCM-Bytes, ausschließlich Nullbytes; exportierter Key/Close-Code
+enthält startSound/delaySeconds/stopSound einschließlich Escape-Override.
+Schlüssel-Screen-X vor/nach Klick 674–701 bzw. 466–493, Cursor am Door,
+Verbtext Walk to the door. Der Demo-Eintrittslauf macht den Screenshot-Klick
+instabil. Sound-Fixture beginnt am bisherigen Laufziel X540 ohne Demo-Lauf;
+alle Sound-/Voice-Varianten verwenden dieselbe Fixture. Audio-Prüfung und
+Produktcode unverändert. Native erneute Abnahme erforderlich.
+Vollständige Pflicht-CI ausstehend; keine Integration oder weitere
+Produktlücke vor Freigabe.
 
 ### Danach
 

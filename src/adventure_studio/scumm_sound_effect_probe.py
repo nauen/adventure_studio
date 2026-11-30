@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import os
 import subprocess
@@ -27,7 +28,10 @@ def run_sound_effect_probe(upstream: Path, destination: Path,
     if localized:
         sounds.append(SoundAsset("GermanVoice", "Harbor",
                                  original_voc_effect(frequency=330, duration_ms=5000)))
-    document = GameDocument("SoundEffects", (scrolling_fixture(), destination_fixture()),
+    # Start at the demo walk destination without its moving camera: a
+    # screenshot-derived hotspot click must refer to the current viewport.
+    harbor = replace(scrolling_fixture(), ego_start_x=540, demo_walk_to_x=None)
+    document = GameDocument("SoundEffects", (harbor, destination_fixture()),
                             sound_assets=tuple(sounds))
     raw = canonical_json(document)
     if voice_line:
