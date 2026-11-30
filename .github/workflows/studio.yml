@@ -6,9 +6,12 @@ on:
 
 jobs:
   smoke:
+    name: Chrome – ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [routing, objects, dialogue]
     runs-on: ubuntu-24.04
-    # Full Chrome regression includes the existing long NPC dialogue suite after BOXM.
-    # Preserve all assertions; allow sufficient wall time for slower CI runners.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +22,10 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install optional UI dependencies
         run: python -m pip install -e '.[studio]'
+      - name: Install Chrome driver
+        run: |
+          python -m pip install 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
       - name: Verify deterministic editor service
         run: |
           python -m unittest discover -s tests -p test_studio_service.py -v
@@ -55,14 +62,13 @@ jobs:
           sed -n '1,120p' /tmp/adventure-studio/gradio.log
           exit 1
       - name: Click through authored BOXM routing in real Chrome
+        if: ${{ matrix.shard == 'routing' }}
         env:
           ADVENTURE_STUDIO_BOXM_EVIDENCE: /tmp/studio-boxm-evidence
         run: |
-          python -m pip install 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
           python tests/gradio_browser_boxm.py
       - name: Retain authored BOXM browser evidence
-        if: always()
+        if: ${{ always() && matrix.shard == 'routing' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-gradio-boxm-browser
@@ -71,12 +77,13 @@ jobs:
             /tmp/studio-boxm-evidence/*.json
           if-no-files-found: ignore
       - name: Click through two authored Z-planes in real Chrome
+        if: ${{ matrix.shard == 'routing' }}
         env:
           ADVENTURE_STUDIO_ZPLANES_EVIDENCE: /tmp/studio-zplanes-evidence
         run: |
           python tests/gradio_browser_zplanes.py
       - name: Retain authored Z-plane browser evidence
-        if: always()
+        if: ${{ always() && matrix.shard == 'routing' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-gradio-two-zplanes-browser
@@ -85,12 +92,13 @@ jobs:
             /tmp/studio-zplanes-evidence/*.json
           if-no-files-found: ignore
       - name: Click through native object-image Z-mask in real Chrome
+        if: ${{ matrix.shard == 'objects' }}
         env:
           ADVENTURE_STUDIO_OBJECT_ZMASK_EVIDENCE: /tmp/studio-object-zmask-evidence
         run: |
           python tests/gradio_browser_object_zmask.py
       - name: Retain object-Z-mask browser evidence
-        if: always()
+        if: ${{ always() && matrix.shard == 'objects' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-gradio-object-zmask-browser
@@ -99,24 +107,26 @@ jobs:
             /tmp/studio-object-zmask-evidence/*.json
           if-no-files-found: ignore
       - name: Import and reopen authored room background in real Chrome
+        if: ${{ matrix.shard == 'objects' }}
         env:
           ADVENTURE_STUDIO_BACKGROUND_EVIDENCE: /tmp/studio-background-evidence
         run: |
           python tests/gradio_browser_room_background.py
       - name: Retain authored room background browser evidence
-        if: always()
+        if: ${{ always() && matrix.shard == 'objects' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-gradio-room-background-browser
           path: /tmp/studio-background-evidence
           if-no-files-found: ignore
       - name: Click through authored SCAL perspective in real Chrome
+        if: ${{ matrix.shard == 'routing' }}
         env:
           ADVENTURE_STUDIO_SCAL_EVIDENCE: /tmp/studio-scal-evidence
         run: |
           python tests/gradio_browser_scal.py
       - name: Retain authored SCAL browser evidence
-        if: always()
+        if: ${{ always() && matrix.shard == 'routing' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-gradio-scal-browser
@@ -125,17 +135,16 @@ jobs:
             /tmp/studio-scal-evidence/*.json
           if-no-files-found: ignore
       - name: Click through native NPC dialogue pose editing in real Chrome
+        if: ${{ matrix.shard == 'dialogue' }}
         env:
           ADVENTURE_STUDIO_BROWSER_PROJECT: /tmp/studio-browser-story/project.json
           ADVENTURE_STUDIO_BROWSER_EVIDENCE: /tmp/studio-browser-evidence
         run: |
-          python -m pip install 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
           python -m adventure_studio.dialogue_demo examples/mini_story.json /tmp/studio-browser-story --linear-multispeaker
           python -m adventure_studio.dialogue_animation_fixture /tmp/studio-browser-story --two-poses
           python tests/gradio_browser_dialogue.py
       - name: Retain browser screenshot and authored project evidence
-        if: always()
+        if: ${{ always() && matrix.shard == 'dialogue' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-gradio-png-dialogue-browser

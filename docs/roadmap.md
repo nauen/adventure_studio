@@ -1,6 +1,6 @@
 # Adventure Studio – verbindliche Produktroadmap
 
-**Stand: 29.11.2026.** Diese Datei steuert die Produktreihenfolge, nicht
+**Stand: 30.11.2026.** Diese Datei steuert die Produktreihenfolge, nicht
 den aktuellen PR oder CI-Zustand. Das einzige aktive Paket mit Jetzt,
 Offen, Blocker und Danach steht in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 Das unveränderliche Ziel steht in [PRODUCT_VISION.md](PRODUCT_VISION.md),
@@ -14,7 +14,26 @@ NPCs, Inventar, Rätseln, Dialogen und erreichbarem Spielende; nativer
 SCUMM-v6-Export ohne Zusatzruntime, spielbar in unverändertem ScummVM.
 Ein Testspiel ist Entwicklungsmittel, keine Einschränkung des Endziels.
 
-## Verbindliche Reihenfolge bis zum Referenzadventure
+## Verbindliche Entwicklungsreihenfolge nach Referenzspielen
+
+Die fachlichen Anforderungen stehen in [REFERENCE_ADVENTURES.md](REFERENCE_ADVENTURES.md).
+Zuerst die vorhandenen Projekt-/Autorenpfade gegen
+LH01–LH05 abgleichen. Bereits funktionierende Schritte übernehmen; den ersten
+konkreten fehlenden Schritt in Abhängigkeitsreihenfolge mit RED → GREEN →
+gegebenenfalls REFACTOR schließen. Nicht alle drei Spiele parallel entwickeln.
+
+| Reihenfolge | Referenzspiel | Abnahme |
+| --- | --- | --- |
+| 1 | Das Geheimnis des Leuchtturms (LH01–LH05) | Klassischer vollständiger nativer Spielpfad inklusive Inventar/Rätsel, Rückkehr, Save/Load und Ende. |
+| 2 | Der verschwundene Professor (PF01–PF05) | Zwei alternative Lösungswege, NPC-/Wissenszustände und zwei Enden. |
+| 3 | Notfall auf Station 7 (ST01–ST05) | Zeitfenster, parallele Actors, Kamera, Audio und überspringbare Sequenz mit Ende. |
+
+Gemeinsame Anforderungen aller drei Spiele von Anfang an berücksichtigen,
+aber nur konkrete aktuelle Lücken implementieren. Der erste Spielabschluss
+bleibt Meilenstein 1; technische Matrix und weitere Produktphasen bleiben
+bestehen.
+
+## Technische Zuordnung zum ersten Referenzadventure (kein separater Backlog)
 
 Vorhandene Fähigkeiten verwenden, nicht neu implementieren. Die Matrix
 ist kein linearer Backlog. Je Schritt nur konkrete verbleibende
@@ -45,12 +64,14 @@ Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
 
 ## Freigaberegel pro Paket
 
-1. Konkretes Nutzerverhalten, Capability-ID, 0/1/2/N-Grenzen und Abnahme festlegen.
-2. Kleinstes vollständiges Paket: Modell → Studio-Authoring/Persistenz →
-   produktiver ScummC-Export → Tests → tatsächliches Gameplay/Rendering im
-   unveränderten ScummVM. Bestehende Helfer nutzen, Root Cause beheben.
-3. Vollständige relevante Pflicht-CI auf dem finalen Head prüfen;
-   kein Merge bei roten/offenen Gates. Squash-Merge nur grün und mergeable.
+1. Referenzanforderungs-ID und Capability-ID, konkretes Nutzerverhalten,
+   relevante Grenzen und Abnahme festlegen. Vorhandenes Verhalten prüfen.
+2. RED-Akzeptanztest für fehlendes Verhalten zuerst formulieren; kleinste
+   allgemeine Lösung Modell → Authoring/Persistenz → ScummC-Export.
+   REFACTOR nur bei konkreter Vereinfachung. Bestehende Helfer nutzen.
+3. Nach Diff-/Vertragsreview squash-mergen, nicht auf CI warten. Ein täglicher
+   Volltest liefert RED/GREEN-/native Evidenz; ungeprüfte Ergebnisse offen
+   kennzeichnen. Release-Gates bleiben verbindlich (siehe [AGENTS](../AGENTS.md)).
 4. Repo-Hygiene, Projektstatus und betroffene Matrixzeilen konsolidieren.
    Erst danach ein konkretes Folgepaket öffnen.
 5. Jede Übergabe nennt Erledigt, Offen, Blocker, Danach und ungeprüfte Grenzen.

@@ -523,26 +523,33 @@ def verify_moving_actor_native_occlusion(
 
 
 def measure_native_costume_at_control_positions(
-        directory: Path, control: list[dict]) -> list[dict]:
-    """Sample a masked game where the transparent game actually saw the Actor."""
+        directory: Path, control: list[dict], *, control_scene_start: float) -> list[dict]:
+    """Align independently launched games by the first observed native room."""
     from PIL import Image
     from .scumm_camera_zp01_probe import camera_from_sky, costume_pixels
 
     entries = json.loads(
         (directory / "camera-frame-times.json").read_text(encoding="utf-8"))
     rows = []
+    scene_start = None
     for entry in entries:
-        reference = min(control, key=lambda row: abs(
-            row["seconds"] - entry["elapsed_seconds"]))
-        if abs(reference["seconds"] - entry["elapsed_seconds"]) > 0.3:
-            continue
         with Image.open(directory / f"scummvm-{entry['frame']}.png") as image:
             camera_x = camera_from_sky(image)
-            if camera_x is None or abs(camera_x - reference["camera_x"]) > 40:
+            if camera_x is None:
+                continue
+            # Startup/loading latency is not gameplay time. The sky signature
+            # provides an observed common room-entry anchor in each capture.
+            if scene_start is None:
+                scene_start = entry["elapsed_seconds"]
+            seconds = entry["elapsed_seconds"] - scene_start + control_scene_start
+            reference = min(control, key=lambda row: abs(row["seconds"] - seconds))
+            if (abs(reference["seconds"] - seconds) > 0.3
+                    or abs(camera_x - reference["camera_x"]) > 40):
                 continue
             pixels = costume_pixels(image, reference["world_x"], camera_x)
         rows.append({
-            "frame": entry["frame"], "seconds": entry["elapsed_seconds"],
+            "frame": entry["frame"], "seconds": seconds,
+            "capture_seconds": entry["elapsed_seconds"],
             "camera_x": camera_x, "world_x": reference["world_x"],
             "screen_x": round(192 + 2 * (reference["world_x"] - camera_x + 160)),
             "actor_dark_pixels": pixels,
@@ -550,7 +557,6 @@ def measure_native_costume_at_control_positions(
     if not rows:
         raise RuntimeError("No synchronized native costume samples")
     return rows
-
 
 def run_moving_actor(upstream: Path, generated: Path, output: Path) -> dict:
     """Run native moving-Actor export, with independent control per Z-plane."""
@@ -616,16 +622,19 @@ def run_moving_actor(upstream: Path, generated: Path, output: Path) -> dict:
             encoding="utf-8")
         report["motion"] = verify_moving_actor_crosses_four_masks(
             control, camera_observations)
+        control_scene_start = camera_observations[0]["seconds"]
         masked = measure_native_costume_at_control_positions(
-            output / "moving-four-masked-screenshots", control)
+            output / "moving-four-masked-screenshots", control,
+            control_scene_start=control_scene_start)
         wrong = {
             plane: measure_native_costume_at_control_positions(
                 output / f"moving-four-wrong-box-zp{plane:02d}-screenshots",
-                control)
+                control, control_scene_start=control_scene_start)
             for plane in range(1, 5)
         }
         report["comparison"] = verify_moving_actor_native_occlusion(
             control, masked, wrong)
+        report["comparison"]["time_anchor"] = "first observed native room per capture"
         report["status"] = "passed"
         report_path.write_text(
             json.dumps(report, indent=2, sort_keys=True) + "\n",
