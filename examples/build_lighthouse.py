@@ -14,7 +14,7 @@ from adventure_studio.studio_actors import create_costume, move_actor, set_actor
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
     author_exit_connection, author_exit_position, author_room_camera_plan, author_use_consumption,
-    compose_story_project, import_room_background,
+    append_sequence_step, compose_story_project, import_room_background, set_sequence_condition,
 )
 
 EXAMPLE = Path(__file__).with_name("lighthouse_story.json")
@@ -88,6 +88,9 @@ def author_project(story: str, directory: Path) -> str:
         draw.rectangle((134, 45, 186, 128), fill=(86, 88, 98))
         draw.ellipse((143, 50, 177, 86), fill=(111, 108, 108))
         draw.rectangle((145, 88, 175, 121), fill=(70, 68, 80))
+        # The opaque authored LampCover conceals this light until native
+        # state 0 hides it. Keep the lamp's indicator and switch separated.
+        draw.rectangle((160, 64, 175, 79), fill=(255, 220, 75))
         for name, image, filename in (("MachineRoom", machine, "machine.png"),
                                       ("LanternRoom", lantern, "lantern.png")):
             path = directory / filename
@@ -130,6 +133,12 @@ def author_project(story: str, directory: Path) -> str:
     if any(rule.target_id == "DoorLocalRestorePower" for room in parse_document(raw).rooms
            for rule in room.use_rules):
         raw = author_use_consumption(raw, "Workshop", "DoorLocalRestorePower", True)
+    lantern_room = next((r for r in parse_document(raw).rooms if r.name == "LanternRoom"), None)
+    if lantern_room and {"LampCover", "LightSwitch"} <= {h.id for h in lantern_room.hotspots}:
+        raw = append_sequence_step(raw, "LanternRoom", "LightSwitch", "Push",
+                                   "Objektzustand setzen", None, None, "LampCover", 0)
+        raw = set_sequence_condition(raw, "LanternRoom|LightSwitch|Push",
+                                     "Workshop::DoorLocalRestorePower", 2)
     return canonical_studio_project(story, raw)
 
 

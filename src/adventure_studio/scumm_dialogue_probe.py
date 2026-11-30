@@ -343,6 +343,47 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     return (_bound_actor_measure(output, frame, expected, box_region)[0] >= 40
                             and _bound_actor_measure(output, frame, absent, box_region)[0] < 10)
 
+                def passage_ready(frame, rgb, x):
+                    region = (x - 16, 384, x + 16, 416)
+                    return (close_rgb(scene_pixel(output, frame), rgb)
+                            and _bound_actor_measure(output, frame, closed_rgb, region)[0] >= 40)
+
+                lamp_region = (512, 312, 544, 344)
+                def lamp_state(frame, lit=False):
+                    expected, absent = (((255, 220, 75), closed_rgb) if lit
+                                        else (closed_rgb, (255, 220, 75)))
+                    return (close_rgb(scene_pixel(output, frame), (40, 45, 75))
+                            and _bound_actor_measure(output, frame, expected, lamp_region)[0] >= 40
+                            and _bound_actor_measure(output, frame, absent, lamp_region)[0] < 10)
+
+                def visit_lantern(prefix):
+                    _click(768, 400)
+                    await_frame(prefix + "-machine", lambda f: passage_ready(f, (80, 95, 115), 768))
+                    _click(768, 400)
+                    await_frame(prefix + "-lantern", lambda f: passage_ready(f, (40, 45, 75), 448))
+                    time.sleep(3)
+
+                def return_to_workshop(prefix, predicate):
+                    _click(448, 400)
+                    await_frame(prefix + "-machine-return", lambda f: passage_ready(f, (80, 95, 115), 448))
+                    _click(448, 400)
+                    await_frame(prefix + "-workshop", predicate)
+
+                def push_switch():
+                    _click(392, 524)  # Native Push verb
+                    _click(656, 400)  # LightSwitch at world (224,100)
+
+                visit_lantern("without-power")
+                await_frame("lamp-before", lamp_state)
+                push_switch()
+                time.sleep(3)
+                _capture(output, "lamp-blocked")
+                if not lamp_state("lamp-blocked"):
+                    raise RuntimeError("Lamp changed without power")
+                report["light_blocked_without_power"] = True
+                return_to_workshop("without-power", lambda f:
+                                   close_rgb(scene_pixel(output, f), (120, 70, 180)) and box_state(f))
+
                 _capture(output, "recipe-ready")
                 if not box_state("recipe-ready"):
                     raise RuntimeError("Fuse box is not initially unpowered")
@@ -446,24 +487,20 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _click(*open_door_center(output, "harbor-powered-return"))
                 await_frame("power-persisted", power_restored)
                 report["power_state_persisted"] = True
-                # The remaining passages have no inventory prerequisite.
-                # All four rooms are part of the same saved Studio project.
-                def passage_ready(frame, rgb, x):
-                    region = (x - 16, 384, x + 16, 416)
-                    return (close_rgb(scene_pixel(output, frame), rgb)
-                            and _bound_actor_measure(output, frame, closed_rgb, region)[0] >= 40)
-
-                _click(768, 400)  # Workshop Door2
-                await_frame("machine-room", lambda f: passage_ready(f, (80, 95, 115), 768))
-                _click(768, 400)  # MachineRoom Door3
-                await_frame("lantern-room", lambda f: passage_ready(f, (40, 45, 75), 448))
-                time.sleep(3)  # Clear the neutral room-arrival caption.
-                _click(448, 400)  # LanternRoom Back4
-                await_frame("machine-return", lambda f: passage_ready(f, (80, 95, 115), 448))
-                _click(448, 400)  # MachineRoom Back3
-                await_frame("workshop-from-machine", power_restored)
+                visit_lantern("with-power")
+                await_frame("lamp-before-switch", lamp_state)
+                push_switch()
+                await_frame("lamp-lit", lambda f: lamp_state(f, lit=True))
+                report["light_enabled_with_power"] = True
+                return_to_workshop("with-power", power_restored)
+                visit_lantern("light-revisit")
+                await_frame("lamp-persisted", lambda f: lamp_state(f, lit=True))
+                report["light_state_persisted"] = True
+                return_to_workshop("light-revisit", power_restored)
                 report["free_passages_and_return"] = True
-                report["room_route"] = ["Harbor", "Workshop", "Harbor", "Workshop", "Harbor", "Workshop",
+                report["room_route"] = ["Harbor", "Workshop", "MachineRoom", "LanternRoom", "MachineRoom",
+                                        "Workshop", "Harbor", "Workshop", "Harbor", "Workshop",
+                                        "MachineRoom", "LanternRoom", "MachineRoom", "Workshop",
                                         "MachineRoom", "LanternRoom", "MachineRoom", "Workshop"]
                 report["passed"] = True
                 return report

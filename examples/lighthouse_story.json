@@ -80,6 +80,20 @@
         "scene_id": "Workshop",
         "role": "crafted",
         "keep_unreferenced": true
+      },
+      {
+        "id": "LightSwitch",
+        "name": "Lichtschalter",
+        "description": "Schaltet das Leuchtfeuer ein.",
+        "scene_id": "LanternRoom",
+        "role": "decoration"
+      },
+      {
+        "id": "LampCover",
+        "name": "Dunkle Lampe",
+        "description": "Das Leuchtfeuer ist noch aus.",
+        "scene_id": "LanternRoom",
+        "role": "decoration"
       }
     ],
     "puzzles": [
@@ -144,6 +158,16 @@
         "item_id": "BrokenFuse",
         "x": 190,
         "y": 100
+      },
+      {
+        "item_id": "LightSwitch",
+        "x": 224,
+        "y": 100
+      },
+      {
+        "item_id": "LampCover",
+        "x": 160,
+        "y": 64
       }
     ],
     "dialogues": [

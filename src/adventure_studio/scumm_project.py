@@ -967,6 +967,18 @@ def _validate_document(document: GameDocument) -> None:
                              for interaction in document.interaction_sequences
                              for step in interaction.steps
                              if isinstance(step, TransferActorZClipStep)}
+    def valid_condition_object(room, reference, state):
+        if not isinstance(reference, str):
+            return False
+        if "::" in reference:
+            name, reference = reference.split("::", 1)
+            # Local objects have one canonical spelling, preserving variant identity.
+            if name == room.name or name not in rooms_by_name:
+                return False
+            room = rooms_by_name[name]
+        return (any(h.id == reference for h in room.hotspots)
+                and _supported_object_state(room, reference, state))
+
     for sequence in document.interaction_sequences:
         if not isinstance(sequence, InteractionSequence):
             raise ValueError("Invalid typed interaction sequence")
@@ -995,9 +1007,8 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("Variable condition requires one named variable and a signed 16-bit value")
         elif (sequence.condition_hotspot_id is None) != (sequence.condition_state is None):
             raise ValueError("Interaction condition requires both an object and a state")
-        if sequence.condition_hotspot_id is not None and (
-                sequence.condition_hotspot_id not in {hotspot.id for hotspot in room.hotspots}
-                or not _supported_object_state(room, sequence.condition_hotspot_id, sequence.condition_state)):
+        if sequence.condition_hotspot_id is not None and not valid_condition_object(
+                room, sequence.condition_hotspot_id, sequence.condition_state):
             raise ValueError("Interaction condition requires a valid room object and native state")
         second = sequence.condition_second_target
         if second is None:
@@ -1014,9 +1025,8 @@ def _validate_document(document: GameDocument) -> None:
                 game_variable_symbol(second[4:])
                 if not -32768 <= sequence.condition_second_value <= 32767:
                     raise ValueError("Second variable value outside signed 16-bit range")
-            elif (second not in {hotspot.id for hotspot in room.hotspots}
-                    or sequence.condition_second_operator != "=="
-                    or not _supported_object_state(room, second, sequence.condition_second_value)):
+            elif (sequence.condition_second_operator != "=="
+                    or not valid_condition_object(room, second, sequence.condition_second_value)):
                 raise ValueError("Second object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
             if isinstance(step, AnimateActorStep):
