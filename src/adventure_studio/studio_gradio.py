@@ -2204,6 +2204,7 @@ def make_app():
             [native_state, *native_outputs, native_report])
         native_state.change(
             lambda raw: ("\n".join(f"{room.name}: {rule.item_id} → {rule.target_id}"
+                                    + (" (verbrauchen)" if rule.consume_item else " (behalten)")
                                     for room in parse_document(raw).rooms for rule in room.use_rules
                                     if rule.consume_item or rule.authored) or "Keine") if raw else "Keine",
             [native_state], [native_use_consumptions])

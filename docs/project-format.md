@@ -184,6 +184,10 @@ als Werkzeug verwendet; die übrigen müssen bereits im Inventar sein.
 Die Gegenstände können in beliebigen Räumen liegen und mehrere Rätsel
 bedienen. Native Use-Regeln referenzieren fremde Objekte als `Room::Object`;
 alle Voraussetzungen einschließlich Werkzeug prüfen den aktuellen Besitz.
+Studio-native, nicht aus einem Story-Rätsel generierte Use-Regeln tragen
+optional `authored: true`. Sie bleiben beim Story-Sync erhalten und können
+keine generierten Regeln überschreiben. Gebundene NPCs können Gegenstände
+annehmen oder gezeigt bekommen, ohne ihren unsichtbaren Talk-Proxy zu ändern.
 Dekorative Gegenstände bleiben als Hotspots erhalten.
 Die grafische Darstellung ist vorerst eine klar erkennbare,
 deterministisch erzeugte Platzhaltergrafik; keine KI-Bildgenerierung.

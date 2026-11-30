@@ -579,7 +579,7 @@ def document_dict(document: GameDocument) -> dict:
                            **({"unlock_walkbox": r.unlock_walkbox} if r.unlock_walkbox is not None else {}),
                            **({"reversible_walkbox": True} if r.reversible_walkbox else {}),
                            **({"consume_item": True} if r.consume_item else {}),
-                            **({"authored": True} if r.authored else {})}
+                           **({"authored": True} if r.authored else {})}
                           for r in room.use_rules],
             "demo_walk_to_x": room.demo_walk_to_x,
             "goal_text": room.goal_text,

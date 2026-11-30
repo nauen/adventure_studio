@@ -436,10 +436,17 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     time.sleep(0.3)
                     _click(*witness_center)
                 show("cafe-ready", notebook_rgb)
-                time.sleep(5)
-                _capture(output, "cafe-wrong-item")
-                if not witness_ready("cafe-wrong-item") or len(speech("cafe-wrong-item")) >= 40:
-                    raise RuntimeError("Wrong item produced an NPC Use response")
+                deadline = time.monotonic() + 6
+                peak = 0
+                while time.monotonic() < deadline:
+                    _capture(output, "cafe-wrong-item")
+                    peak = max(peak, len(speech("cafe-wrong-item")))
+                    time.sleep(0.3)
+                if (not witness_ready("cafe-wrong-item") or peak >= 40
+                        or colored_item_pixels(output, "cafe-wrong-item", notebook_rgb, inventory=True) != owned
+                        or colored_item_pixels(output, "cafe-wrong-item", photo_rgb, inventory=True) != photo_owned):
+                    raise RuntimeError("Wrong item produced an NPC Use response or changed inventory")
+                report["wrong_npc_item_caption_peak"] = peak
                 show("cafe-wrong-item", photo_rgb)
                 wait_for("cafe-photo-shown", lambda f: witness_ready(f) and len(speech(f)) >= 40)
                 shown_caption = speech("cafe-photo-shown")
