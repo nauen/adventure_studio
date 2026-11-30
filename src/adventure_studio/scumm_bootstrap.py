@@ -736,10 +736,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         literal = encode_scumm_literal(value, voice_charset)
                     say = (f"actorSay({step.actor_id},{literal})" if step.actor_id
                            else f"egoSay({literal})")
-                    return (f"{indent}startSound({sound_id});\n"
-                            f"{indent}{say};\n"
-                            f"{indent}waitForMessage();\n"
-                            f"{indent}stopSound({sound_id});\n")
+                    return ((f"{indent}startSound({sound_id});\n" if sound_id is not None else "")
+                            + f"{indent}{say};\n"
+                            + f"{indent}waitForMessage();\n"
+                            + (f"{indent}stopSound({sound_id});\n" if sound_id is not None else ""))
 
                 if step.variants:
                     for variant in step.variants:
@@ -818,7 +818,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, SoundEffectStep):
                 final_sounds[step.sound_id] = step.operation
             elif isinstance(step, VoiceLineStep):
-                final_sounds[step.sound_id] = "stop"
+                if step.sound_id is not None:
+                    final_sounds[step.sound_id] = "stop"
                 for variant in step.variants:
                     final_sounds[variant.sound_id] = "stop"
         commit = ""
@@ -942,9 +943,22 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             raise ValueError(f"Cannot isolate native interaction hotspot: {sequence.hotspot_id}")
         segment = source[start:end]
         verb_marker = "        verb(int vrb, int objA, int objB) {\n"
-        if segment.count(verb_marker) != 1 or f"        case {sequence.verb}:\n" in segment:
+        case_marker = f"        case {sequence.verb}:\n"
+        extend_talk = sequence.verb == "TalkTo" and segment.count(case_marker) == 1
+        if segment.count(verb_marker) != 1 or (case_marker in segment and not extend_talk):
             raise ValueError(f"Conflicting native interaction verb on {sequence.hotspot_id}")
-        if len(group) == 1:
+        if sequence.verb == "TalkTo" and (not extend_talk or any(
+                condition_expression(item) is None for item in group)):
+            raise ValueError("TalkTo alternative requires existing dialogue and explicit condition")
+        if extend_talk:
+            # A matching alternative returns before the original generated
+            # dialogue. With no match, continue the original case unchanged.
+            native = ""
+            for branch in group:
+                native += (f"            if({full_condition(branch)}) {{\n"
+                           + "".join("    " + line for line in playable_sequence(branch).splitlines(True))
+                           + "                return;\n            }\n")
+        elif len(group) == 1:
             expression = condition_expression(sequence)
             inverse = {"==": "!=", "!=": "==", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
             guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
@@ -976,6 +990,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         insertion = segment.index(verb_marker) + len(verb_marker)
         while segment.startswith("            int ASBefore_", insertion):
             insertion = segment.index("\n", insertion) + 1
+        if extend_talk:
+            insertion = segment.index(case_marker) + len(case_marker)
         segment = segment[:insertion] + native + segment[insertion:]
         source = source[:start] + segment + source[end:]
     return source

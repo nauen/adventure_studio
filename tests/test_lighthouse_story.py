@@ -328,8 +328,8 @@ class LighthouseStoryTests(unittest.TestCase):
             composed = compose_story_project(restored_story, restored)
             self.assertEqual(canonical_studio_project(restored_story, composed), saved)
             document = parse_document(composed)
-            self.assertEqual(document.interaction_sequences[0].condition_hotspot_id,
-                             "Workshop::DoorLocalRestorePower")
+            light = next(s for s in document.interaction_sequences if s.hotspot_id == "LightSwitch")
+            self.assertEqual(light.condition_hotspot_id, "Workshop::DoorLocalRestorePower")
             lantern = next(r for r in document.rooms if r.name == "LanternRoom")
             source = inject_interaction_sequences(scummc_room_source(lantern), lantern.name,
                          document.interaction_sequences, document.actors, document.costumes, lantern)
@@ -341,6 +341,58 @@ class LighthouseStoryTests(unittest.TestCase):
             cover = next(h for h in lantern.hotspots if h.id == "LampCover")
             self.assertEqual((cover.x, cover.y), (160, 64))
             self.assertEqual(lantern.palette[lantern.pixels[70 * 320 + 168]], (255, 220, 75))
+
+    def test_harbor_master_confirms_light_only_after_success(self):
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+
+        with TemporaryDirectory() as temporary:
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
+            story_raw, native = parse_studio_project(saved)
+            # A TalkTo alternative must be created with its guard, not as
+            # an intermediate unconditional override of the existing dialogue.
+            with self.assertRaisesRegex(ValueError, "TalkTo"):
+                append_sequence_step(
+                    native, "Harbor", "HarborMaster", "TalkTo", "Gesprochene Zeile",
+                    "SpeakerHarborMaster", None, None, None, subtitle="Unbewacht")
+            with self.assertRaisesRegex(ValueError, "TalkTo"):
+                set_sequence_condition(native,
+                    "Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0", None, None)
+            saved = canonical_studio_project(story_raw, native)
+            restored_story, restored = parse_studio_project(saved)
+            composed = compose_story_project(restored_story, restored)
+            self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+            document = parse_document(composed)
+            harbor = document.rooms[0]
+            source = inject_interaction_sequences(
+                scummc_room_source(harbor), harbor.name, document.interaction_sequences,
+                document.actors, document.costumes, harbor)
+            npc = source.split("object HarborMaster {", 1)[1]
+            npc = npc.split("    object ", 1)[0]
+            self.assertEqual(npc.count("case TalkTo:"), 1)
+            guard = npc.index("if(getObjectState(LanternRoom::LampCover) == 0)")
+            success = npc.index('actorSay(SpeakerHarborMaster,"Das Leuchtfeuer brennt wieder!")')
+            fallback = npc.index("Hier ist der Werkstattschluessel.")
+            reward = npc.index("pickupObject(WorkshopKey,VAR_ROOM);")
+            self.assertLess(guard, success)
+            self.assertLess(success, fallback)
+            self.assertLess(fallback, reward)
+            self.assertIn("return;", npc[success:fallback])
+            self.assertIn("if(getObjectState(WorkshopKey) == 0)", npc)
+            self.assertNotIn("startSound(None)", npc)
+            self.assertNotIn("stopSound(None)", npc)
+            self.assertIn("waitForMessage();", npc[success:fallback])
+            from adventure_studio.studio_sequences import set_sequence_skippable
+            skippable = parse_document(set_sequence_skippable(
+                composed, "Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0", True))
+            skipped_source = inject_interaction_sequences(
+                scummc_room_source(harbor), harbor.name, skippable.interaction_sequences,
+                skippable.actors, skippable.costumes, harbor)
+            self.assertNotIn("stopSound(None)", skipped_source)
+            with self.assertRaises(ValueError):
+                append_sequence_step(native, "LanternRoom", "LightSwitch", "TalkTo",
+                                     "Gesprochene Zeile", None, None, None, None,
+                                     subtitle="Kein Dialog", condition_target="LampCover", condition_state=0)
 
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
