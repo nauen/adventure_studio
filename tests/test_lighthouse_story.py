@@ -328,8 +328,8 @@ class LighthouseStoryTests(unittest.TestCase):
             composed = compose_story_project(restored_story, restored)
             self.assertEqual(canonical_studio_project(restored_story, composed), saved)
             document = parse_document(composed)
-            self.assertEqual(document.interaction_sequences[0].condition_hotspot_id,
-                             "Workshop::DoorLocalRestorePower")
+            light = next(s for s in document.interaction_sequences if s.hotspot_id == "LightSwitch")
+            self.assertEqual(light.condition_hotspot_id, "Workshop::DoorLocalRestorePower")
             lantern = next(r for r in document.rooms if r.name == "LanternRoom")
             source = inject_interaction_sequences(scummc_room_source(lantern), lantern.name,
                          document.interaction_sequences, document.actors, document.costumes, lantern)
@@ -349,12 +349,15 @@ class LighthouseStoryTests(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
             story_raw, native = parse_studio_project(saved)
-            native = append_sequence_step(
-                native, "Harbor", "HarborMaster", "TalkTo", "Gesprochene Zeile",
-                "SpeakerHarborMaster", None, None, None,
-                subtitle="Das Leuchtfeuer brennt wieder!")
-            native = set_sequence_condition(
-                native, "Harbor|HarborMaster|TalkTo", "LanternRoom::LampCover", 0)
+            # A TalkTo alternative must be created with its guard, not as
+            # an intermediate unconditional override of the existing dialogue.
+            with self.assertRaisesRegex(ValueError, "TalkTo"):
+                append_sequence_step(
+                    native, "Harbor", "HarborMaster", "TalkTo", "Gesprochene Zeile",
+                    "SpeakerHarborMaster", None, None, None, subtitle="Unbewacht")
+            with self.assertRaisesRegex(ValueError, "TalkTo"):
+                set_sequence_condition(native,
+                    "Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0", None, None)
             saved = canonical_studio_project(story_raw, native)
             restored_story, restored = parse_studio_project(saved)
             composed = compose_story_project(restored_story, restored)

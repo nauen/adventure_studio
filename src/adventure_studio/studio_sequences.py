@@ -27,7 +27,7 @@ from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_assets import CameraCue, ScaleCurve, Walkbox, ZPlane
 
 
-VERBS = ("Push", "Pull", "Open", "Close")
+VERBS = ("Push", "Pull", "Open", "Close", "TalkTo")
 
 
 def room_camera_form_values(raw: str, room_name: str) -> tuple[int, int, str, bool]:
@@ -3069,7 +3069,7 @@ def _describe(step: AnimateActorStep | DelayStep | ObjectStateStep | SetGameVari
     if isinstance(step, SoundEffectStep):
         return f"Sound {step.sound_id}: {'starten' if step.operation == 'start' else 'stoppen'}"
     if isinstance(step, VoiceLineStep):
-        return (f"Sprachzeile {step.sound_id} ({step.actor_id or 'Ego'}): {step.text}"
+        return (f"Sprachzeile {step.sound_id or 'ohne VOC'} ({step.actor_id or 'Ego'}): {step.text}"
                 + (" [" + ", ".join(item.language for item in step.variants) + "]"
                    if step.variants else ""))
     if isinstance(step, SetGameVariableStep):
@@ -3144,7 +3144,7 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     elif kind == "Sound stoppen":
         step = SoundEffectStep(target_id, "stop")
     elif kind == "Gesprochene Zeile":
-        step = VoiceLineStep(target_id, subtitle, actor_id)
+        step = VoiceLineStep(target_id or None, subtitle, actor_id)
     elif kind == "Warten":
         if amount is None or type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Wartezeit muss eine ganze Zahl sein")
@@ -3192,8 +3192,9 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          kind: str, actor_id: str | None, animation: str | None,
                          target_id: str | None, amount: int | float | None,
                          x: int | float | None = None, y: int | float | None = None,
-                         direction: str | None = None, subtitle: str | None = None) -> str:
-    """Append to an existing verb sequence or create it; never silently replace another binding."""
+                         direction: str | None = None, subtitle: str | None = None,
+                         condition_target: str | None = None, condition_state: int | float | None = None) -> str:
+    """Append a step or create a sequence; TalkTo alternatives need an atomic guard."""
     document = parse_document(raw)
     if verb not in VERBS:
         raise ValueError("Unbekanntes Verb")
@@ -3203,7 +3204,14 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     index = next((index for index, item in enumerate(sequences)
                   if (item.room, item.hotspot_id, item.verb) == key
                   and item.condition_hotspot_id is None and item.condition_variable is None), None)
-    if index is None:
+    if verb == "TalkTo":
+        if not condition_target or type(condition_state) not in (int, float) or int(condition_state) != condition_state:
+            raise ValueError("TalkTo benötigt eine ausdrückliche Zustandsbedingung")
+        variable = condition_target[4:] if condition_target.startswith("var:") else None
+        sequences.append(InteractionSequence(room, hotspot_id, verb, (step,),
+                         condition_hotspot_id=None if variable is not None else condition_target,
+                         condition_variable=variable, condition_state=int(condition_state)))
+    elif index is None:
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,)))
     else:
         sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))

@@ -139,6 +139,10 @@ def author_project(story: str, directory: Path) -> str:
                                    "Objektzustand setzen", None, None, "LampCover", 0)
         raw = set_sequence_condition(raw, "LanternRoom|LightSwitch|Push",
                                      "Workshop::DoorLocalRestorePower", 2)
+        raw = append_sequence_step(raw, "Harbor", "HarborMaster", "TalkTo",
+                                   "Gesprochene Zeile", "SpeakerHarborMaster", None, None, None,
+                                   subtitle="Das Leuchtfeuer brennt wieder!",
+                                   condition_target="LanternRoom::LampCover", condition_state=0)
     return canonical_studio_project(story, raw)
 
 

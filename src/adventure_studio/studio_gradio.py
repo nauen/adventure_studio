@@ -444,6 +444,9 @@ def make_app():
             if action is append_sequence_step:
                 room, hotspot, verb = args[:3]
                 identity = f"{room}|{hotspot}|{verb}"
+                if verb == "TalkTo":
+                    identity = next(value for _, value in reversed(sequence_choices(updated))
+                                    if value.startswith(identity + "|"))
             else:
                 identity = args[0]
                 room = identity.split("|", 1)[0]
@@ -1028,7 +1031,7 @@ def make_app():
             with gr.Row():
                 native_room = gr.Dropdown(label="Raum", elem_id="native-room")
                 native_hotspot = gr.Dropdown(label="Auslösendes Objekt", elem_id="native-hotspot")
-                native_verb = gr.Dropdown(label="Verb", choices=["Push", "Pull", "Open", "Close"], value="Open")
+                native_verb = gr.Dropdown(label="Verb", choices=["Push", "Pull", "Open", "Close", "TalkTo"], value="Open")
             gr.Markdown("**NPC-Dialog:** Actor, seinen Raum und das vorhandene Dialogobjekt auswählen. Der sichtbare Actor ersetzt dessen grafischen Platzhalter als natives Talk-Ziel.")
             with gr.Row():
                 native_actor_talk_save = gr.Button("NPC-Dialog binden", elem_id="native-actor-talk-save")
@@ -1162,7 +1165,7 @@ def make_app():
                 native_move_y = gr.Number(label="Actor-/Objekt-Ziel Y / Sprechtext-Offset Y", value=100, precision=0)
                 native_face_direction = gr.Dropdown(label="Blickrichtung (Actor drehen)",
                                                     choices=["N", "E", "S", "W"], value="S")
-            native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Unicode, maximal 160 Zeichen)",
+            native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
                                          placeholder="Text, den die Spielfigur spricht")
             gr.Markdown("**Actor laufen lassen** startet den nativen Weg zum Ziel. Mit **Auf Actor warten** kannst du die nachfolgenden Schritte bis zum Ende seiner Laufbewegung anhalten. Beide Aktionen wirken nur auf anwesende Actors, auch nach authoriertem Raumtransfer.")
             gr.Markdown("**Actor-Raumtransfer mit Z-Clipping:** Actor, Zielraum, X/Y und Ziel-Z-Ebene wählen. Transfer am Ende der Sequenz, optional gefolgt von einem Raumwechsel.")
@@ -1177,7 +1180,7 @@ def make_app():
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen")
             with gr.Row():
                 native_condition_object = gr.Dropdown(
-                    label="Interaktion nur bei Objektzustand oder Spielvariable", choices=[("Immer ausführen", None)])
+                    label="Interaktion nur bei Objektzustand oder Spielvariable (auch neues TalkTo)", choices=[("Immer ausführen", None)], allow_custom_value=True)
                 native_condition_operator = gr.Dropdown(label="Vergleich (Spielvariable)",
                     choices=["==", "!=", "<", "<=", ">", ">="], value="==")
                 native_condition_state = gr.Number(label="Erforderlicher Zustand (0–3, 3 mit IM03) / Variablenwert",
@@ -3996,7 +3999,8 @@ def make_app():
         native_add.click(lambda *args: native_edit(append_sequence_step, *args),
                          [native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
-                          native_move_x, native_move_y, native_face_direction, native_subtitle],
+                          native_move_x, native_move_y, native_face_direction, native_subtitle,
+                          native_condition_object, native_condition_state],
                          [native_state, *native_outputs, native_report])
         native_add_selected.click(lambda *args: native_edit(append_selected_sequence_step, *args),
                                   [native_state, native_sequence, native_kind, native_actor,

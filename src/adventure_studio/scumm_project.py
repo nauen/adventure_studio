@@ -252,7 +252,7 @@ class DialogueAnimationCue:
 
 @dataclass(frozen=True)
 class VoiceLineStep:
-    sound_id: str
+    sound_id: str | None
     text: str
     actor_id: str | None = None
     variants: tuple[VoiceVariant, ...] = ()
@@ -986,8 +986,13 @@ def _validate_document(document: GameDocument) -> None:
         if room is None or not isinstance(sequence.hotspot_id, str) or sequence.hotspot_id not in {
                 hotspot.id for hotspot in room.hotspots}:
             raise ValueError("Interaction sequence requires an existing room hotspot")
-        if sequence.verb not in ("Push", "Pull", "Open", "Close"):
+        if sequence.verb not in ("Push", "Pull", "Open", "Close", "TalkTo"):
             raise ValueError("Unsupported interaction sequence verb")
+        if sequence.verb == "TalkTo":
+            target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
+            if (not target.talk_lines or sequence.condition_hotspot_id is None
+                    and sequence.condition_variable is None):
+                raise ValueError("TalkTo alternative requires a linear dialogue and explicit condition")
         identity = (sequence.room, sequence.hotspot_id, sequence.verb)
         if identity in seen_inputs and identity not in sequence_groups:
             raise ValueError("Duplicate animation verb binding")
@@ -1089,9 +1094,10 @@ def _validate_document(document: GameDocument) -> None:
                                                  if asset.room == room.name}):
                     raise ValueError("Interaction sound effect requires a room VOC resource and start/stop operation")
             elif isinstance(step, VoiceLineStep):
-                if (not isinstance(step.sound_id, str)
-                        or step.sound_id not in {asset.id for asset in document.sound_assets
-                                                 if asset.room == room.name}
+                if ((step.sound_id is not None and
+                     (not isinstance(step.sound_id, str)
+                      or step.sound_id not in {asset.id for asset in document.sound_assets
+                                               if asset.room == room.name}))
                         or not isinstance(step.text, str) or not 1 <= len(step.text) <= 160
                         or any(ord(char) < 32 or 0x7F <= ord(char) <= 0x9F or char in '\\"'
                                for char in step.text)
@@ -1099,7 +1105,7 @@ def _validate_document(document: GameDocument) -> None:
                             (not isinstance(step.actor_id, str)
                              or step.actor_id not in {actor.id for actor in document.actors
                                                      if actor.room == room.name}))):
-                    raise ValueError("Voice line requires a room VOC, safe subtitle and optional room Actor")
+                    raise ValueError("Voice line requires a safe subtitle, optional room VOC and optional room Actor")
                 languages = set()
                 for variant in step.variants:
                     if (not isinstance(variant, VoiceVariant)
