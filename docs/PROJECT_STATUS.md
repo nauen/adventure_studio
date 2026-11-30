@@ -109,6 +109,17 @@ Verbtext Walk to the door. Der Demo-Eintrittslauf macht den Screenshot-Klick
 instabil. Sound-Fixture beginnt am bisherigen Laufziel X540 ohne Demo-Lauf;
 alle Sound-/Voice-Varianten verwenden dieselbe Fixture. Audio-Prüfung und
 Produktcode unverändert. Native erneute Abnahme erforderlich.
+[Geometry](https://github.com/nauen/adventure_studio/actions/runs/46355699602/job/141639227139)
+auf `479db94` vollständig grün. Auf `1cee10a` [VOC](https://github.com/nauen/adventure_studio/actions/runs/46370620596/job/141686380988)
+weiterhin rot: [neues Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46370620596/artifacts/15353599861)
+zeigt korrekten Key-Lauf und tatsächliches PCM-Signal (11.266 Nichtnullbytes,
+Offset 1.646.612–1.658.879, ca. 70 ms bei 44,1 kHz Stereo/16 Bit).
+Der feste Escape-Zeitpunkt beendet die gerade gestartete Wiedergabe; die
+bisherigen Zeitfenster melden 0 trotz Signal. Probe wartet jetzt begrenzt
+auf echte PCM-Aktivität, prüft noch laufenden Sound vor Escape und misst
+vor/nach anhand der tatsächlichen Dateioffsets. Schwelle +0,1 unverändert;
+alle vier Sound-/Voice-Varianten verwenden denselben Pfad. Native
+Bestätigung erforderlich, keine Produktcodeänderung.
 Vollständige Pflicht-CI ausstehend; keine Integration oder weitere
 Produktlücke vor Freigabe.
 
