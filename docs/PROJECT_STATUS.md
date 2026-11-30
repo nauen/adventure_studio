@@ -35,20 +35,28 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   exportiert denselben Stand. Bestehende LH01-Dialogprobe prüft nun
   verschlossene Tür, Schlüssel, Öffnung, Werkstatt und Rückkehr mit Schlüssel
   und offener Tür in derselben Sitzung. Neue Prüfungen nicht ausgeführt.
-- LH01 weiterhin offen: falscher Inventargegenstand (Story-Adapter entfernt
-  unbenutzte Pickups), echter NPC-Costume statt des bisherigen Talk-Hotspots
-  und erste tägliche Gameplay-Abnahme. Kein vollständiger LH01-Abschluss.
+- LH01 [#407](https://github.com/nauen/adventure_studio/issues/407): optionale
+  Pickups durch ausdrückliche Autorenabsicht `keep_unreferenced` erhalten,
+  bisherige Bereinigung unbeabsichtigter Restobjekte unverändert.
+  Studio kann Dekoration oder Inventargegenstand anlegen; Story/JSON/AI-Operation,
+  Solver und nativer Export verwenden bestehende Pickup-Semantik.
+  Die Leuchtturm-Notiz ist aufnehmbar, aber kein Türschlüssel.
+  Bestehende LH01-Tests um falschen Use und Inventarerhalt erweitert.
+  Noch keine ausgeführte CI oder native Evidenz für diese Änderung.
+- LH01 weiterhin offen: echter NPC-Costume statt Talk-Hotspot und native
+  Gesamtabnahme. Kein vollständiger LH01-Abschluss.
 
 ### Blocker
 
-Kein CI-Warteblocker. Konkrete Produktdefekte und Release-Risiken separat
-bewerten; keine ausstehende Prüfung als bestanden kennzeichnen.
+Für #407 aktuelle Nutzeranweisung: Merge nur mit grüner Pflicht-CI. Die
+bestehende tägliche CI läuft automatisch nur auf main; PR-Head separat
+verifizieren, bevor gemergt und konsolidiert wird. Kein CI-Umbau in diesem Paket.
 
 ### Danach
 
-LH01: den konkret benötigten zusätzlichen Inventargegenstand (Notiz) als
-bewusst authorierten Pickup ohne Rätselpflicht erhalten; falschen Use im
-selben Spiel prüfen und NPC-Costume anbinden. Danach LH02 (Inventar-Kombinationsrezept),
+LH01: #407 nach grüner Abnahme integrieren und konsolidieren; anschließend
+NPC-Costume über vorhandene Studio-Actor-/Talk-Zuordnung anbinden.
+Danach LH02 (Inventar-Kombinationsrezept),
 dann LH03–LH05. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.

@@ -45,6 +45,7 @@ class Item:
     # Decor items are deliberately retained story content, not solver pickups.
     role: str = "pickup"
     given_by: str | None = None  # receive on speaking to this local character
+    keep_unreferenced: bool = False  # intentional inventory item, even without a puzzle
 
 
 @dataclass(frozen=True)
@@ -161,6 +162,8 @@ def validate_story(story: Story) -> None:
             raise ValueError(f"Unknown item scene: {item.scene_id}")
         if item.role not in ("pickup", "decoration", "crafted"):
             raise ValueError(f"Unknown item role: {item.role}")
+        if type(item.keep_unreferenced) is not bool or (item.keep_unreferenced and item.role != "pickup"):
+            raise ValueError(f"Only pickups may be kept without a reference: {item.id}")
     for placement in placements.values():
         if placement.item_id not in items or items[placement.item_id].role == "crafted":
             raise ValueError(f"Placement needs a physical item: {placement.item_id}")
@@ -343,17 +346,13 @@ def verify_story(story: Story) -> tuple[str, ...]:
 
 
 def consolidate_story(story: Story) -> tuple[Story, tuple[str, ...]]:
-    """Prune unused mechanical pickups; keep authored decorative details.
-
-    This is explicit and deterministic, never performed during plain parsing.
-    In the current bounded model a pickup not referenced by any puzzle or
-    recipe cannot affect gameplay; intentional flavor belongs to decoration.
-    """
+    """Prune accidental orphan pickups; retain explicitly authored optional inventory."""
     validate_story(story)
     required = {item for puzzle in story.puzzles for item in puzzle.requires}
     required.update(item for recipe in story.recipes for item in recipe.ingredients)
     removed = tuple(sorted(item.id for item in story.items
-                           if item.role == "pickup" and item.id not in required))
+                           if item.role == "pickup" and item.id not in required
+                           and not item.keep_unreferenced))
     return replace(story,
                    items=tuple(item for item in story.items if item.id not in removed),
                    placements=tuple(p for p in story.placements if p.item_id not in removed),

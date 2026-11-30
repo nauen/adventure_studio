@@ -63,7 +63,7 @@ def assess_export(story: Story) -> ExportCompatibility:
               "Current door adapter needs one or two sequential puzzles and one extra scene")
 
     if not story.recipes:
-        pickup_count = sum(len(p.requires) for p in story.puzzles)
+        pickup_count = sum(i.role == "pickup" for i in story.items)
         if pickup_count > 3:
             block("FIXTURE_PICKUP_PALETTE_LIMIT", "story", story.starting_scene_id,
                   f"Current fixture has three pickup colors; route requires {pickup_count}")

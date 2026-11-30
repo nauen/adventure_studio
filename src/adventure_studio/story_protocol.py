@@ -56,6 +56,9 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                       or (cls in (DialogueNode, DialogueChoice) and name == "next_node_id")
                       or (cls is Item and name == "given_by")) and value is None:
                     continue
+                elif cls is Item and name == "keep_unreferenced":
+                    if type(value) is not bool:
+                        raise ValueError("Invalid optional pickup flag")
                 elif cls is Placement and name in ("x", "y"):
                     if type(value) is not int:
                         raise ValueError("Invalid placement coordinate")

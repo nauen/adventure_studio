@@ -10,7 +10,7 @@ from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.story import compile_story, validate_story, verify_story
 from adventure_studio.story_document import canonical_story_json, parse_story_document
-from adventure_studio.studio_service import change_item_giver
+from adventure_studio.studio_service import add_room_item, change_item_giver, change_position
 from adventure_studio.studio_sequences import compose_story_project
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 
@@ -33,7 +33,7 @@ class LighthouseStoryTests(unittest.TestCase):
         self.assertFalse(room.use_rules[0].consume_item)
         source = scummc_room_source(room)
         npc = source.split("object HarborMaster {", 1)[1].split("object WorkshopKey {", 1)[0]
-        key = source.split("object WorkshopKey {", 1)[1].split("object Door {", 1)[0]
+        key = source.split("object WorkshopKey {", 1)[1].split("object HarborNote {", 1)[0]
         self.assertIn("case TalkTo:", npc)
         self.assertIn("if(getObjectState(WorkshopKey) == 0)", npc)
         self.assertIn("pickupObject(WorkshopKey,VAR_ROOM);", npc)
@@ -52,10 +52,36 @@ class LighthouseStoryTests(unittest.TestCase):
         actions = compile_story(story).actions
         talk = next(action for action in actions if action.id == "talk:HarborMaster")
         self.assertEqual(len(talk.effects), 4)
-        self.assertFalse(any(action.id.startswith("take:") for action in actions))
+        self.assertEqual([action.id for action in actions if action.id.startswith("take:")], ["take:HarborNote"])
         room = parse_document(compose_story_project(canonical_story_json(story))).rooms[0]
         self.assertEqual(next(h for h in room.hotspots if h.id == "HarborMaster").talk_rewards,
                          ("WorkshopKey", "Permit"))
+
+    def test_optional_inventory_item_survives_authoring_and_is_not_required(self):
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        ordinary = canonical_story_json(replace(
+            story, items=tuple(i for i in story.items if i.id != "HarborNote"),
+            placements=tuple(p for p in story.placements if p.item_id != "HarborNote")))
+        authored = add_room_item(ordinary, "Harbor", "HarborNote",
+                                 "Notiz", "Wetterbericht", "pickup")
+        self.assertFalse(authored.report.export_warning)
+        self.assertFalse(authored.report.consolidated)
+        positioned = change_position(authored.story_json, "HarborNote", 125, 100).story_json
+        with TemporaryDirectory() as temporary:
+            saved = author_project(positioned, Path(temporary))
+            restored_story, native = parse_studio_project(saved)
+            parsed = parse_story_document(restored_story)
+            note = next(i for i in parsed.items if i.id == "HarborNote")
+            self.assertTrue(note.keep_unreferenced)
+            self.assertIn("take:HarborNote", [a.id for a in compile_story(parsed).actions])
+            self.assertNotIn("take:HarborNote", verify_story(parsed))
+            harbor = parse_document(native).rooms[0]
+            hotspot = next(h for h in harbor.hotspots if h.id == note.id)
+            self.assertTrue(hotspot.pickup)
+            self.assertEqual((hotspot.x, hotspot.y), (125, 100))
+            self.assertEqual([r.item_id for r in harbor.use_rules], ["WorkshopKey"])
+            self.assertEqual(harbor.use_rules[0].requires_inventory, ())
+            self.assertFalse(harbor.use_rules[0].consume_item)
 
     def test_authored_workshop_round_trip_uses_existing_exit_and_png_contracts(self):
         with TemporaryDirectory() as temporary:

@@ -69,8 +69,9 @@ def parse_story_document(raw: str) -> Story:
             if entity_type is DialogueNode and isinstance(entry, dict):
                 # Optional v4 extension: old story documents remain byte-compatible.
                 values = _object(entry, expected - {"face_direction"}, entity_type.__name__) if "face_direction" not in entry else _object(entry, expected, entity_type.__name__)
-            elif entity_type is Item and isinstance(entry, dict) and "given_by" not in entry:
-                values = _object(entry, expected - {"given_by"}, entity_type.__name__)
+            elif entity_type is Item and isinstance(entry, dict):
+                optional = {"given_by", "keep_unreferenced"}
+                values = _object(entry, expected - (optional - entry.keys()), entity_type.__name__)
             else:
                 values = _object(entry, expected, entity_type.__name__)
             for field_name, value in values.items():
@@ -85,6 +86,9 @@ def parse_story_document(raw: str) -> Story:
                       or (entity_type is DialogueNode and field_name == "face_direction")
                       or (entity_type is Item and field_name == "given_by")) and value is None:
                     continue
+                elif entity_type is Item and field_name == "keep_unreferenced":
+                    if type(value) is not bool:
+                        raise ValueError("Invalid optional pickup flag")
                 elif entity_type is Placement and field_name in ("x", "y"):
                     if type(value) is not int or value < 0:
                         raise ValueError("Invalid placement coordinate")
@@ -111,6 +115,8 @@ def canonical_story_json(story: Story) -> str:
     for item in data["items"]:
         if item["given_by"] is None:
             del item["given_by"]
+        if not item["keep_unreferenced"]:
+            del item["keep_unreferenced"]
     for node in data["dialogue_nodes"]:
         if node["face_direction"] is None:
             del node["face_direction"]
