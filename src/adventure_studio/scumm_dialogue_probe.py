@@ -6,6 +6,7 @@ fixture is generated independently via dialogue_demo --choices.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -561,6 +562,41 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             slot.is_file() and slot.stat().st_size > 0 and power_restored(f))
                 report["native_save_created"] = True
                 report["native_save_slot"] = str(slot.relative_to(output))
+                saved_digest = hashlib.sha256(slot.read_bytes()).hexdigest()
+
+                def finish_game(prefix):
+                    _click(*return_click)
+                    ready = prefix + "-harbor-success-ready"
+                    await_frame(ready, lambda f:
+                                close_rgb(scene_pixel(output, f), (70, 130, 190))
+                                and door_pixels(output, f, open_state=True) >= 40
+                                and door_pixels(output, f) < 10
+                                and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
+                                and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels
+                                and all(colored_item_pixels(output, f, rgb, inventory=True) < 10
+                                        for rgb in (*ingredient_rgbs, result_rgb)))
+                    baseline = start_return_dialogue(ready)
+                    label = prefix + "-harbor-success-caption"
+
+                    def success_caption(frame):
+                        ink = caption_shape(frame, baseline)
+                        return (40 <= len(ink) < len(original_caption) * 0.85
+                                and len(ink ^ original_caption) >= 40
+                                and colored_item_pixels(output, frame, reward_rgb, inventory=True) == pixels
+                                and colored_item_pixels(output, frame, note_rgb, inventory=True) == note_pixels)
+
+                    await_frame(label, success_caption)
+                    caption = caption_shape(label, baseline)
+                    # No host quit/terminate/key action: the authored native
+                    # shutdown must end the process after the visible line.
+                    try:
+                        exit_code = process.wait(timeout=30)
+                    except subprocess.TimeoutExpired as error:
+                        raise RuntimeError(f"{prefix}: game did not complete after success dialogue") from error
+                    report[prefix + "_native_ending_exit_code"] = exit_code
+                    if exit_code != 0:
+                        raise RuntimeError(f"{prefix}: native game completion exited with {exit_code}")
+                    return caption
 
                 visit_lantern("with-power")
                 await_frame("lamp-before-switch", lamp_state)
@@ -572,13 +608,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("lamp-persisted", lambda f: lamp_state(f, lit=True))
                 report["light_state_persisted"] = True
 
-                # Mutated state is now lit and in another room. Load the
-                # original slot in a fresh stock interpreter, never edit it.
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired as error:
-                    raise RuntimeError("Could not stop pre-load interpreter") from error
+                # Complete the uninterrupted path first, then load the older
+                # checkpoint in a fresh stock interpreter and finish again.
+                return_to_workshop("light-revisit", power_restored)
+                uninterrupted_caption = finish_game("uninterrupted")
+                report["uninterrupted_native_game_ended"] = True
+                if hashlib.sha256(slot.read_bytes()).hexdigest() != saved_digest:
+                    raise RuntimeError("Native save slot changed after saving the checkpoint")
                 process = subprocess.Popen([*args, "--save-slot=1", "tentacle"],
                                            stdout=log, stderr=subprocess.STDOUT, env=environment)
                 await_frame("loaded-workshop", power_restored, timeout=75)
@@ -601,41 +637,30 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("loaded-lamp-lit", lambda f: lamp_state(f, lit=True))
                 report["loaded_light_switch_usable"] = True
                 return_to_workshop("loaded", power_restored)
-                _click(*return_click)
-                await_frame("harbor-success-ready", lambda f:
-                            close_rgb(scene_pixel(output, f), (70, 130, 190))
-                            and door_pixels(output, f, open_state=True) >= 40
-                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
-                baseline = start_return_dialogue("harbor-success-ready")
-
-                def success_caption(frame):
-                    ink = caption_shape(frame, baseline)
-                    return (40 <= len(ink) < len(original_caption) * 0.85
-                            and len(ink ^ original_caption) >= 40
-                            and colored_item_pixels(output, frame, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, frame, note_rgb, inventory=True) == note_pixels)
-
-                await_frame("harbor-success-caption", success_caption)
+                loaded_caption = finish_game("loaded")
+                # A translation-normalized pixel mask of the same spoken text
+                # must match closely on both paths; do not infer equality from
+                # successful process exit alone.
+                overlap = len(uninterrupted_caption & loaded_caption) / len(
+                    uninterrupted_caption | loaded_caption)
+                report["native_ending_caption_overlap"] = overlap
+                if overlap < 0.85:
+                    raise RuntimeError("Reloaded game did not produce the same success caption")
+                if hashlib.sha256(slot.read_bytes()).hexdigest() != saved_digest:
+                    raise RuntimeError("Native save slot changed during reload/replay")
+                report["native_save_sha256"] = saved_digest
                 report["different_npc_caption_after_light"] = True
                 report["npc_caption_ink_before"] = len(original_caption)
-                report["npc_caption_ink_after"] = len(caption_shape("harbor-success-caption", baseline))
-                # No host quit/terminate/key action: the authored native
-                # shutdown must end the process after the visible success line.
-                try:
-                    exit_code = process.wait(timeout=30)
-                except subprocess.TimeoutExpired as error:
-                    raise RuntimeError("Game did not complete after success dialogue") from error
-                report["native_ending_exit_code"] = exit_code
-                if exit_code != 0:
-                    raise RuntimeError(f"Native game completion exited with {exit_code}")
+                report["npc_caption_ink_after"] = len(loaded_caption)
+                report["native_ending_exit_code"] = report["loaded_native_ending_exit_code"]
                 report["native_game_ended"] = True
                 report["native_loaded_continued_to_end"] = True
                 report["free_passages_and_return"] = True
                 report["room_route"] = ["Harbor", "Workshop", "MachineRoom", "LanternRoom", "MachineRoom",
                                         "Workshop", "Harbor", "Workshop", "Harbor", "Workshop",
                                         "MachineRoom", "LanternRoom", "MachineRoom", "Workshop",
-                                        "MachineRoom", "LanternRoom", "Workshop", "Harbor", "Workshop",
+                                        "MachineRoom", "LanternRoom", "MachineRoom", "Workshop", "Harbor",
+                                        "Workshop", "Harbor", "Workshop",
                                         "MachineRoom", "LanternRoom", "MachineRoom", "Workshop", "Harbor"]
                 report["passed"] = True
                 return report
