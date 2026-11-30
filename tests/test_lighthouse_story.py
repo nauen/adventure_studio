@@ -291,6 +291,43 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertTrue(document.rooms[1].use_rules[0].consume_item)
             self.assertTrue(all(r.authored_background for r in document.rooms))
 
+    def test_lantern_switch_uses_existing_power_state_across_rooms(self):
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+
+        raw = EXAMPLE.read_text(encoding="utf-8")
+        raw = add_room_item(raw, "LanternRoom", "LightSwitch", "Lichtschalter",
+                            "Schaltet die Lampe ein", "decoration").story_json
+        raw = add_room_item(raw, "LanternRoom", "LampCover", "Dunkle Lampe",
+                            "Das Leuchtfeuer ist aus", "decoration").story_json
+        with TemporaryDirectory() as temporary:
+            saved = author_project(raw, Path(temporary))
+            story_raw, native = parse_studio_project(saved)
+            native = append_sequence_step(native, "LanternRoom", "LightSwitch", "Push",
+                                          "Objektzustand setzen", None, None, "LampCover", 0)
+            identity = "LanternRoom|LightSwitch|Push"
+            for target, state in (("Missing::DoorLocalRestorePower", 2),
+                                  ("Workshop::Missing", 2),
+                                  ("Workshop::DoorLocalRestorePower", 3)):
+                with self.subTest(target=target, state=state), self.assertRaises(ValueError):
+                    set_sequence_condition(native, identity, target, state)
+            guarded = set_sequence_condition(native, identity, "Workshop::DoorLocalRestorePower", 2)
+            saved = canonical_studio_project(story_raw, guarded)
+            restored_story, restored = parse_studio_project(saved)
+            composed = compose_story_project(restored_story, restored)
+            self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+            document = parse_document(composed)
+            self.assertEqual(document.interaction_sequences[0].condition_hotspot_id,
+                             "Workshop::DoorLocalRestorePower")
+            lantern = next(r for r in document.rooms if r.name == "LanternRoom")
+            source = inject_interaction_sequences(scummc_room_source(lantern), lantern.name,
+                         document.interaction_sequences, document.actors, document.costumes, lantern)
+            self.assertIn("object Workshop::DoorLocalRestorePower;", source)
+            self.assertLess(source.index("object Workshop::DoorLocalRestorePower;"),
+                            source.index("room LanternRoom {"))
+            self.assertIn("if(getObjectState(Workshop::DoorLocalRestorePower) != 2) return;", source)
+            self.assertIn("setObjectState(LampCover,0);", source)
+
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
         for giver in ("MissingNPC", "WorkshopKey"):
