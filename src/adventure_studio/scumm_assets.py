@@ -1206,7 +1206,8 @@ def _native_box_file(room: RoomAsset) -> bytes:
     return boxd + _chunk(b"BOXM", bytes(matrix)) + _chunk(b"SCAL", scal)
 
 
-def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path) -> tuple[tuple[Path, Path], ...]:
+def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
+                       *, endings: tuple[dict, ...] = ()) -> tuple[tuple[Path, Path], ...]:
     """Validate all destinations before writing any linked-room source files."""
     if not rooms:
         raise ValueError("A game must contain at least one room")
@@ -1222,8 +1223,9 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path) -> tuple[t
                 raise ValueError(f"Unknown destination room: {rule.destination_room}")
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
-    if sum(room.goal_text is not None for room in rooms) != 1:
-        raise ValueError("A game needs exactly one goal room")
+    goal_count = sum(room.goal_text is not None for room in rooms)
+    if goal_count > 1 or (not endings and goal_count != 1):
+        raise ValueError("A game needs exactly one goal room unless an explicit ending is authored")
     pickup_ids = [h.id for room in rooms for h in room.hotspots if h.pickup]
     if len(pickup_ids) != len(set(pickup_ids)):
         raise ValueError("Duplicate global inventory identifier")
@@ -1231,10 +1233,7 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path) -> tuple[t
                      if h.arrival_position is not None}
     generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms)
                       for room in rooms)
-    goal_room = next(room for room in rooms if room.goal_text is not None)
-    # Synthetic CI fixture only: the goal room fills its background uniformly,
-    # so the known screen probe color demonstrates the actual destination.
-    probe_rgb = goal_room.palette[goal_room.pixels[0]]
+    goal_room = next((room for room in rooms if room.goal_text is not None), None)
     # Fixture-only runtime assertions: every additional inventory prerequisite
     # must be acquired before the use rule can open its target. The palette
     # colors identify sprites in screenshots without knowing story item names.
@@ -1272,10 +1271,14 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path) -> tuple[t
                 assert hotspot.sprite_pixels is not None
                 color_index = hotspot.sprite_pixels[0]
                 gates.append({"item_id": item_id, "rgb": list(room.palette[color_index])})
+    goal = ({"condition": "end_game", "endings": endings,
+             **({key: endings[0][key] for key in ("room_id", "hotspot_id", "verb")}
+                if len(endings) == 1 else {})} if endings else
+            {"condition": "enter_room", "room_id": goal_room.name,
+             "description": goal_room.goal_text,
+             "fixture_probe_rgb": goal_room.palette[goal_room.pixels[0]]})
     (directory / "game-goal.json").write_text(
-        json.dumps({"condition": "enter_room", "room_id": goal_room.name,
-                    "description": goal_room.goal_text,
-                    "fixture_probe_rgb": probe_rgb,
+        json.dumps({**goal,
                     "fixture_room_geometry": fixture_rooms,
                     "fixture_inventory_gates": gates,
                     "fixture_combinations": fixture_combinations,

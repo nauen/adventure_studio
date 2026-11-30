@@ -56,7 +56,11 @@ referenzieren lokale Objekte per ID, fremde Raumobjekte per `Room::Object`
 und liest den globalen SCUMM-Objektzustand; keine Spiegelvariable.
 Lineare NPC-TalkTo-Alternativen werden atomar mit expliziter Bedingung
 angelegt; ohne Treffer bleibt der generierte Dialog einschließlich seiner
-Inventarausgabe unverändert. Die vorhandene Sprachzeile darf ohne VOC
+Inventarausgabe unverändert. Ein expliziter terminaler Schritt `end_game`
+beendet das Spiel nativ nach der Sequenz (auch nach Escape-Override).
+Mehrere Abschlussvarianten sind zulässig; das Exportmanifest unterscheidet
+sie vom bisherigen Demo-Raumeintritt. Native Projekte mit explizitem
+Ende benötigen keine Demo-Zielraumbeschriftung. Die vorhandene Sprachzeile darf ohne VOC
 (`sound_id: null`) exportiert werden. Schreib-/Bewegungsaktionen bleiben an ihren jeweiligen Raumvertrag
 gebunden. Keine Beschränkung auf „Tür mit drei Schlüsseln“ im
 allgemeinen Datenmodell.

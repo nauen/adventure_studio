@@ -213,6 +213,11 @@ class ChangeRoomStep:
 
 
 @dataclass(frozen=True)
+class EndGameStep:
+    """Terminal native game completion."""
+
+
+@dataclass(frozen=True)
 class MusicCueStep:
     operation: str  # start or stop the room's declared music
 
@@ -278,7 +283,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -454,6 +459,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, CombineInventoryStep)
                                                    else {"type": "change_room", **vars(step)}
                                                    if isinstance(step, ChangeRoomStep)
+                                                   else {"type": "end_game"}
+                                                   if isinstance(step, EndGameStep)
                                                    else {"type": "music_cue", **vars(step)}
                                                    if isinstance(step, MusicCueStep)
                                                    else {"type": "sound_effect", **vars(step)}
@@ -802,8 +809,12 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError(f"Unknown destination room: {destination}")
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
-    if sum(r.goal_text is not None for r in document.rooms) != 1:
-        raise ValueError("Project needs exactly one goal room")
+    explicit_ending = any(isinstance(step, EndGameStep)
+                          for sequence in document.interaction_sequences
+                          for step in sequence.steps)
+    goal_count = sum(r.goal_text is not None for r in document.rooms)
+    if goal_count > 1 or (not explicit_ending and goal_count != 1):
+        raise ValueError("Project needs exactly one goal room unless an explicit ending is authored")
     actors_by_id = {actor.id: actor for actor in document.actors}
     for room in document.rooms:
         for hotspot in room.hotspots:
@@ -1083,6 +1094,9 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction room transition requires an existing destination room")
                 if step_index != len(sequence.steps) - 1:
                     raise ValueError("Interaction room transition must be the final step")
+            elif isinstance(step, EndGameStep):
+                if step_index != len(sequence.steps) - 1:
+                    raise ValueError("Interaction game completion must be the final step")
             elif isinstance(step, MusicCueStep):
                 if step.operation not in ("start", "stop"):
                     raise ValueError("Invalid interaction music operation")
@@ -1420,6 +1434,9 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "change_room":
                 step = _only(raw_step, {"type", "room"}, {"type", "room"})
                 steps.append(ChangeRoomStep(step["room"]))
+            elif kind == "end_game":
+                _only(raw_step, {"type"}, {"type"})
+                steps.append(EndGameStep())
             elif kind == "music_cue":
                 step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
                 steps.append(MusicCueStep(step["operation"]))
@@ -1749,7 +1766,23 @@ def export_document(document: GameDocument, directory: Path) -> None:
     """Generate identical files for identical inputs; never interpret code."""
     _validate_document(document)
     rooms, costumes = _align_costume_room_palettes(document)
-    write_game_sources(rooms, directory)
+    endings = tuple({"room_id": sequence.room, "hotspot_id": sequence.hotspot_id,
+                     "verb": sequence.verb,
+                     **({"condition_hotspot_id": sequence.condition_hotspot_id}
+                        if sequence.condition_hotspot_id is not None else {}),
+                     **({"condition_variable": sequence.condition_variable}
+                        if sequence.condition_variable is not None else {}),
+                     **({"condition_state": sequence.condition_state,
+                         "condition_operator": sequence.condition_operator}
+                        if sequence.condition_state is not None else {}),
+                     **({"condition_second_target": sequence.condition_second_target,
+                         "condition_second_value": sequence.condition_second_value,
+                         "condition_second_operator": sequence.condition_second_operator,
+                         "condition_join": sequence.condition_join}
+                        if sequence.condition_second_target is not None else {})}
+                    for sequence in document.interaction_sequences
+                    if isinstance(sequence.steps[-1], EndGameStep))
+    write_game_sources(rooms, directory, endings=endings)
     for asset in document.music_assets:
         (directory / f"{asset.id}.mid").write_bytes(asset.midi)
     for asset in document.sound_assets:

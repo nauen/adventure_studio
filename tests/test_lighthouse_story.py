@@ -394,6 +394,78 @@ class LighthouseStoryTests(unittest.TestCase):
                                      "Gesprochene Zeile", None, None, None, None,
                                      subtitle="Kein Dialog", condition_target="LampCover", condition_state=0)
 
+    def test_actual_game_end_requires_success_dialogue_not_room_entry(self):
+        import json
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import export_document
+        from adventure_studio.studio_sequences import append_selected_sequence_step
+
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story_raw, native = parse_studio_project(saved)
+            identity = "Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0"
+            from adventure_studio.scumm_project import EndGameStep
+            from adventure_studio.studio_sequences import set_sequence_skippable, sequence_step_fields
+            sequence = next(s for s in parse_document(native).interaction_sequences
+                            if s.hotspot_id == "HarborMaster")
+            self.assertIsInstance(sequence.steps[-1], EndGameStep)
+            self.assertEqual(sequence_step_fields(native, identity, len(sequence.steps) - 1)[0], "Spiel beenden")
+            with self.assertRaises(ValueError):
+                append_selected_sequence_step(native, identity, "Warten", None, None, None, 1)
+            saved = canonical_studio_project(story_raw, native)
+            restored_story, restored = parse_studio_project(saved)
+            composed = compose_story_project(restored_story, restored)
+            self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+            document = parse_document(composed)
+            export_document(document, directory / "resources")
+            goal = json.loads((directory / "resources" / "game-goal.json").read_text())
+            self.assertEqual((goal["condition"], goal["room_id"], goal["hotspot_id"], goal["verb"]),
+                             ("end_game", "Harbor", "HarborMaster", "TalkTo"))
+            self.assertTrue(goal["fixture_combinations"])
+            self.assertEqual(goal["endings"][0]["condition_hotspot_id"], "LanternRoom::LampCover")
+            self.assertEqual(goal["endings"][0]["condition_state"], 0)
+            self.assertNotIn("fixture_probe_rgb", goal)
+            for room in document.rooms:
+                source = inject_interaction_sequences(
+                    scummc_room_source(room), room.name, document.interaction_sequences,
+                    document.actors, document.costumes, room)
+                if room.name != "Harbor":
+                    self.assertNotIn("shutdown();", source)
+                    continue
+                npc = source.split("object HarborMaster {", 1)[1].split("    object ", 1)[0]
+                self.assertEqual(npc.count("shutdown();"), 1)
+                guard = npc.index("if(getObjectState(LanternRoom::LampCover) == 0)")
+                speech = npc.index('actorSay(SpeakerHarborMaster,"Das Leuchtfeuer brennt wieder!")')
+                wait = npc.index("waitForMessage();", speech)
+                ending = npc.index("shutdown();")
+                fallback = npc.index("Hier ist der Werkstattschluessel.")
+                self.assertTrue(guard < speech < wait < ending < fallback)
+                skippable = parse_document(set_sequence_skippable(composed, identity, True))
+                skipped = inject_interaction_sequences(
+                    scummc_room_source(room), room.name, skippable.interaction_sequences,
+                    skippable.actors, skippable.costumes, room)
+                self.assertEqual(skipped.count("shutdown();"), 1)
+                self.assertLess(skipped.index("} override {"), skipped.index("shutdown();"))
+
+            # A native project may define more than one explicit ending;
+            # it does not need the legacy demo arrival caption at all.
+            alternate = parse_document(append_selected_sequence_step(
+                composed, "LanternRoom|LightSwitch|Push|Workshop::DoorLocalRestorePower|2",
+                "Spiel beenden", None, None, None, None))
+            from adventure_studio.scumm_project import canonical_json
+            alternate = replace(alternate, rooms=tuple(
+                replace(room, goal_text=None) for room in alternate.rooms))
+            alternate = parse_document(canonical_json(alternate))
+            export_document(alternate, directory / "alternate-resources")
+            manifest = json.loads((directory / "alternate-resources" / "game-goal.json").read_text())
+            self.assertEqual(manifest["condition"], "end_game")
+            self.assertNotIn("room_id", manifest)
+            self.assertEqual({(e["room_id"], e["hotspot_id"], e["verb"])
+                              for e in manifest["endings"]},
+                             {("Harbor", "HarborMaster", "TalkTo"),
+                              ("LanternRoom", "LightSwitch", "Push")})
+
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
         for giver in ("MissingNPC", "WorkshopKey"):

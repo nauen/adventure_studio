@@ -707,7 +707,7 @@ konkrete Tests/Commits ergänzen, nicht nur Statusbuchstaben setzen.
 | U03 | VOC-Sprache und Soundeffekte | A (Teil) | I (Teil: VOC-Import, Unicode-Sprachzeilen, eigene Sprach-VOC-/Untertitel-Varianten sowie VOC-Zuordnung zu NPC-Dialogzeilen und Antworten) | T (Teil: JSON-/Exporter-/Unicode-/Dialog-Audiobindungstests, 295 lokal) | V (Teil: VOC-Effekt CI `42522610786`; ASCII-Sprachzeile CI `42524819678`; Umlaut + VOC-Escape CI `42526681259`; Sprachvariante CI `42528788315`; native NPC-Dialog-Stimme und Antwortauswahl CI `42533774527`) | Actor-Lipsync und vollständige Dialoggraphen |
 | P01 | Globale Variablen/Objektzustände | A | I (Teil; LH04 raumqualifizierte Lese-Guards, Prüfung ausstehend) | T | V (Teil) | Langzeit-/Room-Scope |
 | P02 | Save/Load kompletter Spielzustand | A (Teil) | I (Teil: native Save/Load der reversiblen R09-Tür über den produktiven ScummC-Export #230, keine eigene Komplettzustands-Garantie) | T (Teil: #230 108/108 native CI grün) | V (Teil: echter ScummVM-Slot nach wieder geöffneter Tür, frischer Interpreter lädt sichtbaren Objektzustand und native Actor-Abkürzung; erneutes Use sperrt Walkbox und führt zum Umweg; [Evidenz 14006824948](https://github.com/nauen/adventure_studio/actions/runs/43359845966/artifacts/14006824948)) | **Nicht vollständig:** Inventar, globale Variablen, Actors, Raumwechsel und gesamter Questzustand nicht als Gesamtsnapshot durchgängig nachgewiesen |
-| P03 | Spielziel/Quest-Fortschritt | A (Projekt) | I (Teil) | T | V (Teil) | Verschiedene Enden |
+| P03 | Spielziel/Quest-Fortschritt | A (Projekt) | I (Teil; LH04 expliziter nativer Abschluss, Prüfung ausstehend) | T | V (Teil) | Verschiedene Enden |
 
 ## 6. Editor-/Compiler-Qualitäten (nicht VM-Opcodes)
 
