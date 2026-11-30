@@ -120,6 +120,14 @@ auf echte PCM-Aktivität, prüft noch laufenden Sound vor Escape und misst
 vor/nach anhand der tatsächlichen Dateioffsets. Schwelle +0,1 unverändert;
 alle vier Sound-/Voice-Varianten verwenden denselben Pfad. Native
 Bestätigung erforderlich, keine Produktcodeänderung.
+[Geometry auf `1cee10a`](https://github.com/nauen/adventure_studio/actions/runs/46370620596/job/141686380986)
+rot im eigenständigen Rendezvous-Probe. [Originalframes](https://github.com/nauen/adventure_studio/actions/runs/46370620596/artifacts/15356030809)
+mit denselben Pixel-ROIs und Kameraberechnung unabhängig ausgewertet:
+beide bei X395, danach A X395/379/323/267/260 und B X395/415/471/527/545
+bei 14,970/15,211/15,445/15,670/15,797 s. Je zwei 56px-Sprünge
+überschreiten 55px, nur zwei statt drei gültige Rückwegschritte je Actor.
+Rendezvous nutzt nun dieselben 480 Frames/20ms wie Meeting-Release und
+Retarget; keine Änderung der Prüfschwellen oder Spielchoreographie.
 Vollständige Pflicht-CI ausstehend; keine Integration oder weitere
 Produktlücke vor Freigabe.
 
