@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -134,11 +135,17 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     "linear_multispeaker": linear_multispeaker, "gesture": gesture,
                     "two_poses": two_poses}
     pcm_path = output / "dialogue-voice.raw"
+    args = ["scummvm", f"--path={game_directory.resolve()}"]
+    saves = None
+    if reward_rgb is not None:
+        saves = Path(tempfile.mkdtemp(prefix="lighthouse-saves-", dir=output))
+        args += [f"--config={saves.resolve() / 'scummvm.ini'}",
+                 f"--savepath={saves.resolve()}"]
     with (output / "scummvm.log").open("w", encoding="utf-8") as log:
-        process = subprocess.Popen(["scummvm", f"--path={game_directory.resolve()}", "tentacle"],
-                                   stdout=log, stderr=subprocess.STDOUT,
-                                   env={**os.environ, "SDL_AUDIODRIVER": "disk" if voice else "dummy",
-                                        **({"SDL_DISKAUDIOFILE": str(pcm_path)} if voice else {})})
+        environment = {**os.environ, "SDL_AUDIODRIVER": "disk" if voice else "dummy",
+                       **({"SDL_DISKAUDIOFILE": str(pcm_path)} if voice else {})}
+        process = subprocess.Popen([*args, "tentacle"], stdout=log,
+                                   stderr=subprocess.STDOUT, env=environment)
         epoch = time.monotonic()
         try:
             ready = False
@@ -270,8 +277,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if repeated != pixels:
                     raise RuntimeError(f"Repeated conversation changed inventory: {report}")
 
-                def await_frame(label, predicate):
-                    deadline = time.monotonic() + 20
+                def await_frame(label, predicate, timeout=20):
+                    deadline = time.monotonic() + timeout
                     while time.monotonic() < deadline:
                         if process.poll() is not None:
                             raise RuntimeError(f"ScummVM exited during {label}")
@@ -522,6 +529,39 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _click(*open_door_center(output, "harbor-powered-return"))
                 await_frame("power-persisted", power_restored)
                 report["power_state_persisted"] = True
+
+                # LH05: save the repaired, still-unlit state through the
+                # same stock ScummVM menu already used by the native probes.
+                from .scumm_save_load_probe import (
+                    open_native_global_menu, verify_global_menu_ready,
+                    verify_no_original_menu_behind_gmm, verify_save_menu_open,
+                )
+                time.sleep(3)
+                await_frame("save-ready", power_restored)
+                open_native_global_menu()
+                time.sleep(2)
+                _capture(output, "save-menu")
+                report["native_save_menu"] = verify_global_menu_ready(
+                    output / "scummvm-save-menu.png")
+                verify_no_original_menu_behind_gmm(output / "scummvm-save-menu.png")
+                verify_save_menu_open(output / "scummvm-save-ready.png",
+                                      output / "scummvm-save-menu.png")
+                _click(512, 367)  # ScummVM Save
+                time.sleep(2)
+                _capture(output, "save-picker")
+                verify_save_menu_open(output / "scummvm-save-menu.png",
+                                      output / "scummvm-save-picker.png")
+                _click(298, 285)  # New Save
+                time.sleep(2)
+                _run(["xdotool", "type", "--clearmodifiers", "--delay", "60",
+                      "Lighthouse repaired"], timeout=15)
+                _click(618, 414)  # Confirm save name
+                slot = saves / "tentacle.s01"
+                await_frame("saved-checkpoint", lambda f:
+                            slot.is_file() and slot.stat().st_size > 0 and power_restored(f))
+                report["native_save_created"] = True
+                report["native_save_slot"] = str(slot.relative_to(output))
+
                 visit_lantern("with-power")
                 await_frame("lamp-before-switch", lamp_state)
                 push_switch()
@@ -531,7 +571,36 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 visit_lantern("light-revisit")
                 await_frame("lamp-persisted", lambda f: lamp_state(f, lit=True))
                 report["light_state_persisted"] = True
-                return_to_workshop("light-revisit", power_restored)
+
+                # Mutated state is now lit and in another room. Load the
+                # original slot in a fresh stock interpreter, never edit it.
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired as error:
+                    raise RuntimeError("Could not stop pre-load interpreter") from error
+                process = subprocess.Popen([*args, "--save-slot=1", "tentacle"],
+                                           stdout=log, stderr=subprocess.STDOUT, env=environment)
+                await_frame("loaded-workshop", power_restored, timeout=75)
+                report["native_saved_room_power_inventory_restored"] = True
+                _click(*return_click)
+                await_frame("loaded-harbor", lambda f:
+                            close_rgb(scene_pixel(output, f), (70, 130, 190))
+                            and door_pixels(output, f, open_state=True) >= 40
+                            and door_pixels(output, f) < 10
+                            and colored_item_pixels(output, f, result_rgb, inventory=True) < 10
+                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
+                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
+                report["loaded_open_door_restored"] = True
+                _click(*open_door_center(output, "loaded-harbor"))
+                await_frame("loaded-workshop-revisit", power_restored)
+                visit_lantern("loaded")
+                await_frame("loaded-lamp-unlit", lamp_state)
+                report["loaded_light_rolled_back"] = True
+                push_switch()
+                await_frame("loaded-lamp-lit", lambda f: lamp_state(f, lit=True))
+                report["loaded_light_switch_usable"] = True
+                return_to_workshop("loaded", power_restored)
                 _click(*return_click)
                 await_frame("harbor-success-ready", lambda f:
                             close_rgb(scene_pixel(output, f), (70, 130, 190))
@@ -561,10 +630,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if exit_code != 0:
                     raise RuntimeError(f"Native game completion exited with {exit_code}")
                 report["native_game_ended"] = True
+                report["native_loaded_continued_to_end"] = True
                 report["free_passages_and_return"] = True
                 report["room_route"] = ["Harbor", "Workshop", "MachineRoom", "LanternRoom", "MachineRoom",
                                         "Workshop", "Harbor", "Workshop", "Harbor", "Workshop",
                                         "MachineRoom", "LanternRoom", "MachineRoom", "Workshop",
+                                        "MachineRoom", "LanternRoom", "Workshop", "Harbor", "Workshop",
                                         "MachineRoom", "LanternRoom", "MachineRoom", "Workshop", "Harbor"]
                 report["passed"] = True
                 return report
