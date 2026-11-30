@@ -829,8 +829,8 @@ def make_app():
             with gr.Accordion("Dialoge und Antworten", open=False):
                 dialogue_grid = gr.Dataframe(headers=["ID", "Szene", "Startknoten"], interactive=False)
                 dialogue_node_grid = gr.Dataframe(headers=["ID", "Dialog", "Sprecher", "Text", "Weiter"], interactive=False)
-                dialogue_choice_grid = gr.Dataframe(headers=["ID", "Knoten", "Antworttext", "Weiter/Ende"], interactive=False)
-                gr.Markdown("Einfache Gespräche und bis zu drei terminale Antwortzweige werden als SCUMM v6 exportiert. Mehrstufige Dialogbäume und spielverändernde Antworten sind noch nicht implementiert.")
+                dialogue_choice_grid = gr.Dataframe(headers=["ID", "Knoten", "Antworttext", "Weiter/Ende", "Inventarbedingungen"], interactive=False)
+                gr.Markdown("Einfache und mehrstufige Gespräche mit bis zu drei Antworten pro Stufe werden als SCUMM v6 exportiert. Inventarbedingungen gelten für Sichtbarkeit und Auswahl.")
             with gr.Accordion("Asset-Referenzen", open=False):
                 asset_grid = gr.Dataframe(headers=["ID", "Zieltyp", "Ziel-ID", "Art", "Quelle"], interactive=False)
                 gr.Markdown("Asset-IDs und SHA-256-Hashes sind versionierte Metadaten. Die Bilddateien selbst werden noch nicht aus externen Providern geladen.")
@@ -1840,6 +1840,8 @@ def make_app():
                                         inputs=[state, dialogue_terminal_choice],
                                         outputs=[dialogue_new_speaker])
         def answer_inventory(raw, choice_id=None):
+            if not raw:
+                return gr.update(choices=[], value=[])
             story = parse_story_document(raw)
             choice = next((c for c in story.dialogue_choices if c.id == choice_id), None)
             return gr.update(choices=[(i.name, i.id) for i in story.items

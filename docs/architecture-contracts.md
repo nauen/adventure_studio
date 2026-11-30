@@ -56,7 +56,10 @@ referenzieren lokale Objekte per ID, fremde Raumobjekte per `Room::Object`
 und liest den globalen SCUMM-Objektzustand; keine Spiegelvariable.
 Lineare NPC-TalkTo-Alternativen werden atomar mit expliziter Bedingung
 angelegt; ohne Treffer bleibt der generierte Dialog einschließlich seiner
-Inventarausgabe unverändert. Ein expliziter terminaler Schritt `end_game`
+Inventarausgabe unverändert. Dialogantworten können `requires_inventory`
+verwenden: alle referenzierten Inventarobjekte müssen Ego gehören. Native
+fremde Objekte werden als `Room::Object` referenziert. Sichtbarkeit pro
+Stufe und Auswahl werden separat geprüft, kein Verbrauch. Ein expliziter terminaler Schritt `end_game`
 beendet das Spiel nativ nach der Sequenz (auch nach Escape-Override).
 Mehrere Abschlussvarianten sind zulässig; das Exportmanifest unterscheidet
 sie vom bisherigen Demo-Raumeintritt. Native Projekte mit explizitem

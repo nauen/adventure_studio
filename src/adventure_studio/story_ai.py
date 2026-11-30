@@ -23,7 +23,7 @@ Benutze ausschließlich die vorhandenen Datenfelder aus der aktuellen Story.
 Für neue Gegenstände: id, name, description, scene_id, role ('decoration' oder 'pickup'), optional given_by (lokaler NPC mit Dialog, nur pickup), keep_unreferenced=true fuer bewusst erhaltene Inventargegenstaende ohne Raetselreferenz (pickup oder crafted, letztere mit Rezept).
 Für Positionen: {'item_id':'ID','x':ganze_Zahl,'y':ganze_Zahl}.
 Für Dialoge: Lege erst Sprecher als character an, dann dialogue, dialogue_node
-und bei Verzweigungen dialogue_choice. Null beendet eine Gesprächsroute.
+und bei Verzweigungen dialogue_choice. Optional requires_inventory als Liste von Inventar-IDs: alle müssen im Besitz sein. Null beendet eine Gesprächsroute.
 Jeder Dialogknoten muss vom Start erreichbar sein und einen möglichen Abschluss haben.
 AssetRef speichert nur referenzierte Herkunft und SHA-256-Hash; er erfindet keine Binärdatei.
 Bestehende Entities bei Änderungen vollständig mit allen Feldern zurückgeben.

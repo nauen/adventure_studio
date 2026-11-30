@@ -270,7 +270,7 @@ Ausgabe verwendet erst dann v3, wenn mindestens eine Position definiert ist.
 | --- | --- | --- |
 | `dialogues` | `id`, `scene_id`, `entry_node_id` | Gespräch mit Einstieg |
 | `dialogue_nodes` | `id`, `dialogue_id`, `speaker_id`, `text`, `next_node_id` | gesprochener Text und direkter Folgeeintrag |
-| `dialogue_choices` | `id`, `node_id`, `text`, `next_node_id` | auswählbare Antwort mit optionaler Fortsetzung |
+| `dialogue_choices` | `id`, `node_id`, `text`, `next_node_id`, optional `requires_inventory` (Liste von Inventar-IDs) | auswählbare Antwort mit optionaler Fortsetzung und Besitzbedingungen |
 | `assets` | `id`, `target_kind`, `target_id`, `asset_kind`, `source_id`, `digest` | referenzierte externe Asset-Datei |
 
 `next_node_id: null` beendet einen Gesprächsweg. Knoten besitzen entweder
