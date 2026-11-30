@@ -147,5 +147,65 @@ class ProfessorStoryTests(unittest.TestCase):
                         canonical_json(replace(document, rooms=(office, replace(archive, use_rules=(broken,)))))
 
 
+    def test_photo_can_be_shown_to_bound_witness_without_consumption_or_lost_dialogue(self):
+        from adventure_studio.story import Scene, Character, Item, Placement, Puzzle, Dialogue, DialogueNode
+        from adventure_studio.scumm_assets import UseRule
+        from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
+        from adventure_studio.scumm_project import canonical_json
+        from adventure_studio.studio_actors import set_actor_talk_target
+
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = replace(story,
+            scenes=(*story.scenes, Scene("Cafe", "Professor", "Cafe", "Treffpunkt der Zeugin.")),
+            characters=(*story.characters, Character("Witness", "Zeugin", "Sie kennt das Foto.", "Cafe")),
+            items=(*story.items, Item("Photo", "Foto", "Ein Foto des Professors.", "Office",
+                                     keep_unreferenced=True)),
+            placements=(*story.placements, Placement("Photo", 72, 100)),
+            puzzles=(*story.puzzles, Puzzle("EnterCafe", "Cafe erreicht.", "Archive", (), "Cafe")),
+            final_puzzle_id="EnterCafe",
+            dialogues=(*story.dialogues, Dialogue("WitnessTalk", "Cafe", "WitnessGreeting")),
+            dialogue_nodes=(*story.dialogue_nodes, DialogueNode(
+                "WitnessGreeting", "WitnessTalk", "Witness", "Was moechten Sie wissen?",
+                face_direction="W")))
+        raw = canonical_story_json(story)
+        native = compose_story_project(raw)
+        native = set_actor_talk_target(native, "SpeakerWitness", "Cafe", "Witness")
+        document = parse_document(native)
+        cafe = document.rooms[-1]
+        rule = UseRule("Office::Photo", "Witness", "Ich zeige das Foto.")
+        # The existing typed UseRule must coexist with the Actor's Talk binding.
+        # Neither the proxy state nor the player's original photo may change.
+        with_use = replace(document, rooms=(*document.rooms[:-1],
+                                            replace(cafe, use_rules=(rule,))))
+        parsed = parse_document(canonical_json(with_use))
+        source = scummc_room_source(parsed.rooms[-1])
+        source = inject_actor_talk_bindings(source, "Cafe", parsed.actors)
+        self.assertIn("actorObject[SpeakerWitness] = Witness;", source)
+        self.assertIn("setObjectState(Witness,0);", source)
+        witness = source.split("object Witness {", 1)[1].split("    object ", 1)[0]
+        self.assertIn("case TalkTo:", witness)
+        self.assertIn('actorSay(SpeakerWitness,"Was moechten Sie wissen?")', witness)
+        use = witness.split("case Use:", 1)[1]
+        self.assertIn("objB == Office::Photo && getObjectOwner(Office::Photo) == VAR_EGO", use)
+        self.assertIn('egoSay("Ich zeige das Foto.")', use)
+        self.assertNotIn("setObjectOwner(Office::Photo, 0)", use)
+        self.assertNotIn("setObjectState(objA,", use)
+
+        # The authoring path must not silently discard the additional Use
+        # on Story regeneration, or allow a mutation of the hidden Actor proxy.
+        from adventure_studio.studio_sequences import author_use_rule
+        authored = author_use_rule(native, "Cafe", "Witness", "Office::Photo", "Ich zeige das Foto.")
+        saved = canonical_studio_project(raw, authored)
+        restored_story, restored_native = parse_studio_project(saved)
+        composed = compose_story_project(restored_story, restored_native)
+        self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+        self.assertEqual(parse_document(composed).rooms[-1].use_rules[0].item_id, "Office::Photo")
+        with self.assertRaises(ValueError):
+            canonical_json(replace(with_use, rooms=(*with_use.rooms[:-1],
+                replace(with_use.rooms[-1], use_rules=(replace(rule, hide_target=True),)))))
+        with self.assertRaises(ValueError):
+            author_use_rule(native, "Cafe", "Witness", "Office::Missing", "Fehler.")
+
+
 if __name__ == "__main__":
     unittest.main()
