@@ -70,9 +70,40 @@ def author_project(story: str, directory: Path) -> str:
     raw = author_room_camera_plan(raw, "Harbor", 60, 100, "follow_ego", True)
     raw = author_room_camera_plan(raw, "Workshop", 60, 100, "follow_ego", True)
     raw = author_exit_position(raw, "Harbor", "Door", 240, 100, arrival_position=(60, 100))
-    raw = author_exit_connection(raw, "Workshop", "WorkshopExit", "Harbor")
-    raw = author_exit_position(raw, "Workshop", "WorkshopExit", 120, 100,
-                               arrival_position=(160, 100))
+    workshop_room = next(r for r in parse_document(raw).rooms if r.name == "Workshop")
+    if any(h.id == "Back2" for h in workshop_room.hotspots):
+        raw = author_exit_position(raw, "Workshop", "Back2", 120, 100,
+                                   arrival_position=(160, 100))
+        # Two further compact rooms, using the existing PNG and exit authoring operations.
+        machine = Image.new("RGB", (320, 200), (80, 95, 115))
+        draw = ImageDraw.Draw(machine)
+        draw.rectangle((0, 136, 319, 199), fill=(52, 57, 64))
+        draw.rectangle((40, 54, 100, 127), fill=(95, 78, 64))
+        draw.ellipse((48, 65, 92, 109), fill=(175, 151, 110), outline=(62, 53, 47), width=4)
+        draw.line((70, 87, 136, 87, 136, 120), fill=(175, 151, 110), width=5)
+        draw.rectangle((265, 55, 307, 135), fill=(58, 64, 71))
+        lantern = Image.new("RGB", (320, 200), (40, 45, 75))
+        draw = ImageDraw.Draw(lantern)
+        draw.rectangle((0, 136, 319, 199), fill=(67, 63, 70))
+        draw.rectangle((134, 45, 186, 128), fill=(86, 88, 98))
+        draw.ellipse((143, 50, 177, 86), fill=(111, 108, 108))
+        draw.rectangle((145, 88, 175, 121), fill=(70, 68, 80))
+        for name, image, filename in (("MachineRoom", machine, "machine.png"),
+                                      ("LanternRoom", lantern, "lantern.png")):
+            path = directory / filename
+            image.save(path)
+            raw = import_room_background(raw, name, str(path))
+            raw = author_room_camera_plan(raw, name, 60, 100, "follow_ego", True)
+        for room, target, x, arrival in (
+                ("Workshop", "Door2", 280, (60, 100)),
+                ("MachineRoom", "Back3", 120, (240, 100)),
+                ("MachineRoom", "Door3", 280, (60, 100)),
+                ("LanternRoom", "Back4", 120, (240, 100))):
+            raw = author_exit_position(raw, room, target, x, 100, arrival_position=arrival)
+    else:
+        raw = author_exit_connection(raw, "Workshop", "WorkshopExit", "Harbor")
+        raw = author_exit_position(raw, "Workshop", "WorkshopExit", 120, 100,
+                                   arrival_position=(160, 100))
     # Own transparent PNG costume, imported through the same authoring
     # functions as the Studio. The Story's facing line supplies its native speaker.
     npc = Image.new("RGBA", (32, 48), (0, 0, 0, 0))

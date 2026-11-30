@@ -446,7 +446,20 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _click(*open_door_center(output, "harbor-powered-return"))
                 await_frame("power-persisted", power_restored)
                 report["power_state_persisted"] = True
-                report["room_route"] = ["Harbor", "Workshop", "Harbor", "Workshop", "Harbor", "Workshop"]
+                # The remaining passages have no inventory prerequisite.
+                # All four rooms are part of the same saved Studio project.
+                _click(768, 400)  # Workshop Door2
+                await_frame("machine-room", lambda f: close_rgb(scene_pixel(output, f), (80, 95, 115)))
+                _click(768, 400)  # MachineRoom Door3
+                await_frame("lantern-room", lambda f: close_rgb(scene_pixel(output, f), (40, 45, 75)))
+                time.sleep(3)  # Clear the neutral room-arrival caption.
+                _click(448, 400)  # LanternRoom Back4
+                await_frame("machine-return", lambda f: close_rgb(scene_pixel(output, f), (80, 95, 115)))
+                _click(448, 400)  # MachineRoom Back3
+                await_frame("workshop-from-machine", power_restored)
+                report["free_passages_and_return"] = True
+                report["room_route"] = ["Harbor", "Workshop", "Harbor", "Workshop", "Harbor", "Workshop",
+                                        "MachineRoom", "LanternRoom", "MachineRoom", "Workshop"]
                 report["passed"] = True
                 return report
             if linear_multispeaker:

@@ -23,7 +23,11 @@ def preview_room_width(story: Story, scene_id: str) -> int:
     if scene_id not in {scene.id for scene in story.scenes}:
         raise ValueError(f"Unknown scene ID: {scene_id}")
     final = next((p for p in story.puzzles if p.id == story.final_puzzle_id), None)
-    return 320 if final is not None and final.opens_scene_id == scene_id else 640
+    if final is not None and final.opens_scene_id == scene_id:
+        return 320
+    # Free passages need no scrolling pickup/door layout.
+    return 320 if any(p.scene_id == scene_id and p.opens_scene_id is not None
+                      and not p.requires for p in story.puzzles) else 640
 
 
 def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]:
@@ -42,7 +46,8 @@ def authoring_scene_preview(story: Story, scene_id: str
                             ) -> tuple[int, int, bytes, tuple[tuple[int, int, int], ...], tuple[tuple[str, int, int, int, int], ...]]:
     width = preview_room_width(story, scene_id)
     height = 200
-    is_goal = width == 320
+    is_goal = any(p.id == story.final_puzzle_id and p.opens_scene_id == scene_id
+                  for p in story.puzzles)
     request = ImageRequest(f"scene-{scene_id.lower()}-{'goal' if is_goal else 'main'}",
                            f"Story scene {scene_id}", width, height)
     image = DeterministicStoryImageProvider().generate(request)
@@ -74,6 +79,6 @@ def authoring_scene_preview(story: Story, scene_id: str
     # Exits are editor annotations, not a compiled/simulated game state.
     for puzzle in story.puzzles:
         if puzzle.scene_id == scene_id and puzzle.opens_scene_id is not None:
-            marker("the exit", 450, 100)
+            marker("the exit" if puzzle.requires else puzzle.title, 280 if width == 320 else 450, 100)
 
     return width, height, image.pixels, image.palette, tuple(hotspots)

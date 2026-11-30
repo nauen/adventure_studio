@@ -20,6 +20,18 @@
         "chapter_id": "Lighthouse",
         "title": "Werkstatt",
         "description": "Hier beginnt die Reparatur des Leuchtfeuers."
+      },
+      {
+        "id": "MachineRoom",
+        "chapter_id": "Lighthouse",
+        "title": "Maschinenraum",
+        "description": "Das Getriebe des Leuchtturms."
+      },
+      {
+        "id": "LanternRoom",
+        "chapter_id": "Lighthouse",
+        "title": "Laternenraum",
+        "description": "Hier steht die noch dunkle Lampe."
       }
     ],
     "characters": [
@@ -38,13 +50,6 @@
         "scene_id": "Harbor",
         "role": "pickup",
         "given_by": "HarborMaster"
-      },
-      {
-        "id": "WorkshopExit",
-        "name": "Ausgang zum Hafen",
-        "description": "Zurueck zur Hafenmeisterin.",
-        "scene_id": "Workshop",
-        "role": "decoration"
       },
       {
         "id": "HarborNote",
@@ -95,10 +100,24 @@
           "RepairedFuse"
         ],
         "opens_scene_id": null
+      },
+      {
+        "id": "EnterMachineRoom",
+        "title": "Zum Maschinenraum",
+        "scene_id": "Workshop",
+        "requires": [],
+        "opens_scene_id": "MachineRoom"
+      },
+      {
+        "id": "EnterLanternRoom",
+        "title": "Laternenraum erreicht.",
+        "scene_id": "MachineRoom",
+        "requires": [],
+        "opens_scene_id": "LanternRoom"
       }
     ],
     "starting_scene_id": "Harbor",
-    "final_puzzle_id": "OpenWorkshop",
+    "final_puzzle_id": "EnterLanternRoom",
     "recipes": [
       {
         "id": "RepairFuse",
@@ -111,11 +130,6 @@
       }
     ],
     "placements": [
-      {
-        "item_id": "WorkshopExit",
-        "x": 120,
-        "y": 100
-      },
       {
         "item_id": "HarborNote",
         "x": 125,

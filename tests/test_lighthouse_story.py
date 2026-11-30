@@ -9,7 +9,7 @@ from examples.build_lighthouse import author_project
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.story import compile_story, validate_story, verify_story
+from adventure_studio.story import Item, Placement, compile_story, validate_story, verify_story
 from adventure_studio.story_document import canonical_story_json, parse_story_document
 from adventure_studio.studio_service import add_inventory_recipe, add_room_item, change_item_giver, change_position
 from adventure_studio.studio_sequences import author_use_consumption, compose_story_project
@@ -18,8 +18,17 @@ from adventure_studio.studio_project import canonical_studio_project, parse_stud
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "lighthouse_story.json"
 
 
-def story_before_repair():
+def two_room_story():
     story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+    return replace(story, scenes=story.scenes[:2], puzzles=story.puzzles[:2],
+                   final_puzzle_id="OpenWorkshop",
+                   items=(*story.items[:1], Item("WorkshopExit", "Ausgang zum Hafen",
+                           "Zurueck zur Hafenmeisterin.", "Workshop", "decoration"), *story.items[1:]),
+                   placements=(Placement("WorkshopExit", 120, 100), *story.placements))
+
+
+def story_before_repair():
+    story = two_room_story()
     repair_items = {i for recipe in story.recipes
                     for i in (*recipe.ingredients, recipe.result_item_id)}
     return replace(story, recipes=(), items=tuple(i for i in story.items if i.id not in repair_items),
@@ -29,7 +38,7 @@ def story_before_repair():
 
 class LighthouseStoryTests(unittest.TestCase):
     def test_conversation_grants_hidden_key_once_and_preserves_door_rule(self):
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = two_room_story()
         ordinary = canonical_story_json(replace(
             story, items=(replace(story.items[0], given_by=None), *story.items[1:])))
         authored = change_item_giver(ordinary, "WorkshopKey", "HarborMaster").story_json
@@ -68,7 +77,7 @@ class LighthouseStoryTests(unittest.TestCase):
                          ("WorkshopKey", "Permit"))
 
     def test_optional_inventory_item_survives_authoring_and_is_not_required(self):
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = two_room_story()
         ordinary = canonical_story_json(replace(
             story, items=tuple(i for i in story.items if i.id != "HarborNote"),
             placements=tuple(p for p in story.placements if p.item_id != "HarborNote")))
@@ -207,7 +216,7 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertIn("state = 0;", result)
 
     def test_local_fuse_use_in_last_room_survives_studio_round_trip(self):
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = two_room_story()
         from adventure_studio.core import execute
 
         project = compile_story(story)
@@ -248,19 +257,10 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertIn("setObjectState(objA,2);", source)
 
     def test_four_room_route_uses_free_passages_without_extra_inventory(self):
-        from adventure_studio.story import Puzzle, Scene
         from adventure_studio.export_compatibility import assess_export
         from adventure_studio.studio_preview import preview_room_width
 
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
-        if len(story.scenes) == 2:
-            story = replace(story, scenes=(*story.scenes,
-                            Scene("MachineRoom", "Lighthouse", "Maschinenraum", "Maschinen"),
-                            Scene("LanternRoom", "Lighthouse", "Laternenraum", "Licht")),
-                            puzzles=(*story.puzzles,
-                            Puzzle("EnterMachineRoom", "Maschinenraum", "Workshop", (), "MachineRoom"),
-                            Puzzle("EnterLanternRoom", "Laternenraum", "MachineRoom", (), "LanternRoom")),
-                            final_puzzle_id="EnterLanternRoom")
         self.assertTrue(assess_export(story).exportable)
         raw = canonical_story_json(story)
         with TemporaryDirectory() as temporary:
@@ -274,6 +274,7 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertEqual(tuple(r.geometry.room_width for r in document.rooms),
                              tuple(preview_room_width(story, r.name) for r in document.rooms))
             for room, target, destination in (
+                    ("Workshop", "Back2", "Harbor"),
                     ("Workshop", "Door2", "MachineRoom"),
                     ("MachineRoom", "Back3", "Workshop"),
                     ("MachineRoom", "Door3", "LanternRoom"),
@@ -287,6 +288,8 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertEqual({h.id for r in document.rooms for h in r.hotspots if h.pickup},
                              {i.id for i in story.items if i.role in ("pickup", "crafted")})
             self.assertEqual(document.rooms[0].use_rules[0].item_id, "WorkshopKey")
+            self.assertTrue(document.rooms[1].use_rules[0].consume_item)
+            self.assertTrue(all(r.authored_background for r in document.rooms))
 
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))

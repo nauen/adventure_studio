@@ -87,6 +87,8 @@ jobs:
             /tmp/lighthouse-story/lighthouse.studio.json
             /tmp/lighthouse-story/harbor.png
             /tmp/lighthouse-story/workshop.png
+            /tmp/lighthouse-story/machine.png
+            /tmp/lighthouse-story/lantern.png
             /tmp/lighthouse-story/harbor_master.png
           if-no-files-found: ignore
       - name: Play German VOC voice in authored opening and answer dialogue lines
