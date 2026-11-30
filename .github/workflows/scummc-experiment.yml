@@ -1,11 +1,14 @@
 name: Experimental SCUMM v6 compatibility probe
 
-# Full stock-ScummVM gameplay regression is a mandatory merge gate.
-# Independent mask / room geometry / actor-audio / story gameplay groups
-# run on separate fresh runners and must each succeed. Experimental engine
+# Native gameplay groups run on independent fresh runners. The caller selects
+# mandatory groups; manual dispatch runs the complete stock-ScummVM regression. Experimental engine
 # detection assertions remain explicitly bounded inside their steps.
 on:
   workflow_call:
+    inputs:
+      shards:
+        type: string
+        default: '["mask","geometry-motion-a","geometry-motion-b","geometry-masks","geometry-gates","geometry-gate-return","geometry-clipping","actors","story"]'
   workflow_dispatch:
 
 jobs:
@@ -14,11 +17,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [mask, geometry, actors, story]
+        shard: ${{ fromJSON(inputs.shards || '["mask","geometry-motion-a","geometry-motion-b","geometry-masks","geometry-gates","geometry-gate-return","geometry-clipping","actors","story"]') }}
     runs-on: ubuntu-24.04
     # ScummVM pulls a large data package. The Ubuntu mirror occasionally
     # stalls; give the full job enough time while bounding the install step.
-    timeout-minutes: ${{ matrix.shard == 'geometry' && 180 || 75 }}
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +46,8 @@ jobs:
         with:
           path: /tmp/scumm-experimental-apt
           key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+      - name: Install native image dependency
+        run: python -m pip install 'Pillow>=10,<13'
       - name: Fetch unmodified ScummC
         run: git clone --depth 1 https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
       - name: Fix legacy ScummC tool help paths in ephemeral checkout
@@ -114,14 +119,13 @@ jobs:
         # This is NOT a visual ScummVM occlusion/walking acceptance test.
         # Kept separate from the existing screenshot baseline.
       - name: Verify native 256-color room bitmap palette in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_room_palette_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-room-palette-256
       - name: Retain native 256-color room palette evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-room-palette-256
@@ -132,56 +136,52 @@ jobs:
       # gates remain mandatory below, but cannot prevent this evidence from
       # running and uploading a failure report of its own.
       - name: Verify native transferred Actor positioning in destination room
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-transferred-actor-position --position
       - name: Retain native transferred Actor position evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-transferred-actor-position
           path: /tmp/native-transferred-actor-position
           if-no-files-found: ignore
       - name: Verify native transferred Actor camera follow and return
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-transferred-actor-camera --camera
       - name: Retain native transferred Actor camera evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-transferred-actor-camera
           path: /tmp/native-transferred-actor-camera
           if-no-files-found: ignore
       - name: Verify native transferred Actor facing in destination room
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-transferred-actor-facing --facing
       - name: Retain native transferred Actor facing evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-transferred-actor-facing
           path: /tmp/native-transferred-actor-facing
           if-no-files-found: ignore
       - name: Verify Studio-authored ZP01 occlusion during native pan and return
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-a' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_camera_zp01_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-r06-camera-zp01
       - name: Retain native R06 four-phase controls, source games and timestamps
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-a' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-camera-zp01
@@ -197,15 +197,14 @@ jobs:
             /tmp/native-r06-camera-zp01/*-screenshots/scummvm-launch.log
           if-no-files-found: ignore
       - name: Build and launch two authored native Actors with four room Z-masks (R06 stage 1)
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-a' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_two_actor_four_mask_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_two_actor_four_mask_probe /tmp/scummc-upstream /tmp/native-r06-two-actors-four-mask
       - name: Retain native two-Actor masked/transparent games and pixel-tracked routes
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-a' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-two-actors-four-mask
@@ -219,14 +218,14 @@ jobs:
             /tmp/native-r06-two-actors-four-mask/*/screenshots/r06-two-actor-walk-capture.json
           if-no-files-found: ignore
       - name: Compile and play native R06 camera handoff to second moving Actor
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-a' }}
         env:
           PYTHONPATH: src
         run: |
           python -m unittest discover -s tests -p 'test_scumm_two_actor_camera_handoff_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_two_actor_camera_handoff_probe /tmp/scummc-upstream /tmp/native-r06-camera-handoff
       - name: Retain three genuine ScummVM camera-handoff control games and frames
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-a' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-two-actor-camera-handoff
@@ -239,15 +238,14 @@ jobs:
             /tmp/native-r06-camera-handoff/*/screenshots/r06-two-actor-walk-capture.json
           if-no-files-found: ignore
       - name: Prove opposite-direction native Actor movement behind four Z-masks
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-a' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_opposing_actor_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_opposing_actor_probe /tmp/scummc-upstream /tmp/native-r06-opposing-two-actors
       - name: Retain actual opposing-Actor masked and control ScummVM gameplay frames
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-a' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-opposing-two-actors
@@ -261,15 +259,14 @@ jobs:
             /tmp/native-r06-opposing-two-actors/*/screenshots/scummvm-launch.log
             /tmp/native-r06-opposing-two-actors/*/screenshots/r06-two-actor-walk-capture.json
       - name: Verify R06 native focus handoff during opposite-direction Actor walks
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-a' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_opposing_handoff_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_opposing_handoff_probe /tmp/scummc-upstream /tmp/native-r06-opposing-handoff
       - name: Retain R06 opposing-focus masked and native control games
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-a' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-opposing-handoff
@@ -283,15 +280,14 @@ jobs:
             /tmp/native-r06-opposing-handoff/*/screenshots/scummvm-launch.log
             /tmp/native-r06-opposing-handoff/*/screenshots/r06-two-actor-walk-capture.json
       - name: Prove reciprocal A-B-A native camera focus during opposite walks
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-a' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_reciprocal_focus_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_reciprocal_focus_probe /tmp/scummc-upstream /tmp/native-r06-reciprocal-focus
       - name: Retain reciprocal A-B-A masked and control native ScummVM gameplay
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-a' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-reciprocal-focus
@@ -305,15 +301,14 @@ jobs:
             /tmp/native-r06-reciprocal-focus/*/screenshots/scummvm-launch.log
             /tmp/native-r06-reciprocal-focus/*/screenshots/r06-two-actor-walk-capture.json
       - name: Prove two native Actors walk both outbound and return Z-mask routes
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-a' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_return_walk_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_return_walk_probe /tmp/scummc-upstream /tmp/native-r06-return-walk
       - name: Retain two-Actor return gameplay and all stock ScummVM mask controls
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-a' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-return-walk
@@ -327,15 +322,14 @@ jobs:
             /tmp/native-r06-return-walk/*/screenshots/scummvm-launch.log
             /tmp/native-r06-return-walk/*/screenshots/r06-two-actor-walk-capture.json
       - name: Prove staggered native two-Actor return with one Actor temporarily stopped
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-b' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_staggered_return_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_staggered_return_probe /tmp/scummc-upstream /tmp/native-r06-staggered-return
       - name: Retain staggered Actor return game and native positive-negative controls
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-b' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-staggered-return
@@ -349,15 +343,14 @@ jobs:
             /tmp/native-r06-staggered-return/*/screenshots/scummvm-launch.log
             /tmp/native-r06-staggered-return/*/screenshots/r06-two-actor-walk-capture.json
       - name: Prove native two-Actor rendezvous at common X and separate return routes
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-b' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_rendezvous_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_rendezvous_probe /tmp/scummc-upstream /tmp/native-r06-rendezvous
       - name: Retain rendezvous native ScummVM games and all mask controls
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-b' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-rendezvous
@@ -371,15 +364,14 @@ jobs:
             /tmp/native-r06-rendezvous/*/screenshots/scummvm-launch.log
             /tmp/native-r06-rendezvous/*/screenshots/r06-two-actor-walk-capture.json
       - name: Prove native rendezvous stillness and A-first B-second Actor release
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-b' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_meeting_release_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_meeting_release_probe /tmp/scummc-upstream /tmp/native-r06-meeting-release
       - name: Retain native meeting and delayed release masked and control games
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-b' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-meeting-release
@@ -393,15 +385,14 @@ jobs:
             /tmp/native-r06-meeting-release/*/screenshots/scummvm-launch.log
             /tmp/native-r06-meeting-release/*/screenshots/r06-two-actor-walk-capture.json
       - name: Prove native camera inspection panorama while two Actors wait at meeting
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-b' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_meeting_camera_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_meeting_camera_probe /tmp/scummc-upstream /tmp/native-r06-meeting-camera
       - name: Retain native meeting camera tour and ScummVM controls
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-b' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-meeting-camera
@@ -415,15 +406,14 @@ jobs:
             /tmp/native-r06-meeting-camera/*/screenshots/scummvm-launch.log
             /tmp/native-r06-meeting-camera/*/screenshots/r06-two-actor-walk-capture.json
       - name: Prove native Actor B camera follow resumes after scripted meeting inspection
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-b' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_camera_resume_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_camera_resume_probe /tmp/scummc-upstream /tmp/native-r06-camera-resume
       - name: Retain native camera reacquisition ScummVM gameplay and mask controls
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-b' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-camera-resume
@@ -437,15 +427,14 @@ jobs:
             /tmp/native-r06-camera-resume/*/screenshots/scummvm-launch.log
             /tmp/native-r06-camera-resume/*/screenshots/r06-two-actor-walk-capture.json
       - name: Prove stock ScummVM Actor B mid-walk destination retarget without wait
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-motion-b' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           python -m unittest discover -s tests -p 'test_scumm_retarget_walk_probe.py' -v
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_retarget_walk_probe /tmp/scummc-upstream /tmp/native-r06-retarget-walk
       - name: Retain native mid-walk retarget games and mask-control screenshots
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-motion-b' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-retarget-walk
@@ -459,14 +448,13 @@ jobs:
             /tmp/native-r06-retarget-walk/*/screenshots/scummvm-launch.log
             /tmp/native-r06-retarget-walk/*/screenshots/r06-two-actor-walk-capture.json
       - name: Verify moving Actor crosses four native Z-masks with camera round-trip
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-masks' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_four_mask_camera_probe --moving /tmp/scummc-upstream /tmp/generated-room /tmp/native-r06-moving-four-mask
       - name: Retain moving-Actor four-mask native gameplay evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-masks' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-moving-four-mask
@@ -480,14 +468,13 @@ jobs:
             /tmp/native-r06-moving-four-mask/*-screenshots/scummvm-*.png
           if-no-files-found: ignore
       - name: Verify four simultaneous Studio Z-masks through native camera pan and return
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-masks' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_four_mask_camera_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-r06-four-mask-camera
       - name: Retain four-mask camera-pan native gameplay evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-masks' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r06-four-mask-camera
@@ -503,13 +490,13 @@ jobs:
             /tmp/native-r06-four-mask-camera/*-screenshots/scummvm-launch.log
           if-no-files-found: ignore
       - name: Verify R08 triangle BOXD walking boundary in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-gates' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_triangle_walkbox_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-r08-triangle-walkbox
       - name: Retain native R08 triangle gameplay and rectangular control
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-gates' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r08-triangle-walkbox
@@ -525,13 +512,13 @@ jobs:
             /tmp/native-r08-triangle-walkbox/*-screenshots/scummvm-launch.log
           if-no-files-found: ignore
       - name: Verify R08 concave connected Walkboxes in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-gates' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_concave_walkbox_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-r08-concave-walkbox
       - name: Retain native R08 concave route and independent control games
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-gates' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r08-concave-walkbox
@@ -551,7 +538,6 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_object_third_image_probe /tmp/scummc-upstream /tmp/native-object-im03
       - name: Retain native IM03 object image evidence
         if: ${{ always() && matrix.shard == 'mask' }}
@@ -565,7 +551,6 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_object_im03_zp01_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-im03-zp01
       - name: Retain native IM03 ZP01 independent control games
         if: ${{ always() && matrix.shard == 'mask' }}
@@ -579,7 +564,6 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_object_im03_zp02_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-im03-zp02
       - name: Retain native IM03 ZP02 independent control games
         if: ${{ always() && matrix.shard == 'mask' }}
@@ -593,7 +577,6 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_object_im03_zp03_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-im03-zp03
       - name: Retain native IM03 ZP03 independent control games
         if: ${{ always() && matrix.shard == 'mask' }}
@@ -607,7 +590,6 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_object_im03_zp04_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-im03-zp04
       - name: Retain native IM03 ZP04 independent control games
         if: ${{ always() && matrix.shard == 'mask' }}
@@ -621,7 +603,6 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_object_zmask_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-object-zmask
       - name: Retain object Z-mask native screenshots
         if: ${{ always() && matrix.shard == 'mask' }}
@@ -645,11 +626,10 @@ jobs:
           if-no-files-found: ignore
       - name: Play two independent native door gates and compare Actor routes with control
         timeout-minutes: 35
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-gates' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           mkdir -p /tmp/native-r09-independent-gates
           (while sleep 60; do echo "[R09 heartbeat $(date -u +%FT%TZ)] native gate process still running"; ps -eo pid,etime,stat,comm,args | grep -E 'scummvm|scumm_independent_gate_chain_probe|scummc|xvfb' | grep -v grep || true; done) &
           heartbeat_pid=$!
@@ -657,7 +637,7 @@ jobs:
           set -o pipefail
           xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_independent_gate_chain_probe /tmp/scummc-upstream /tmp/native-r09-independent-gates 2>&1 | tee /tmp/native-r09-independent-gates/diagnostics.log
       - name: Retain independent Story gate state and native ScummVM screenshots
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-gates' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r09-independent-gates
@@ -670,14 +650,13 @@ jobs:
             /tmp/native-r09-independent-gates/*/screenshots/scummvm-launch.log
           if-no-files-found: ignore
       - name: Prove two independent reversible R09 gates in the same stock-ScummVM room
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-gate-return' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_same_room_gate_probe /tmp/scummc-upstream /tmp/native-r09-two-gate-room-return --room-return
       - name: Retain native two-gate room-return Gameplay evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-gate-return' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r09-two-gate-room-return
@@ -692,14 +671,13 @@ jobs:
             /tmp/native-r09-two-gate-room-return/*/screenshots/scummvm-launch.log
           if-no-files-found: ignore
       - name: Verify reversible R09 door closes and reopens native walkbox in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-gates' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dynamic_walkbox_gate_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-r09-reversible-walkbox-gate --reversible --save-load
       - name: Retain native reversible R09 gameplay and independent control
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-gates' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r09-reversible-walkbox-gate
@@ -716,14 +694,13 @@ jobs:
             /tmp/native-r09-reversible-walkbox-gate/reversible-save-load/scummvm-load.log
           if-no-files-found: ignore
       - name: Verify open and closed R09 gate across genuine native room exit and reentry
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-gates' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dynamic_walkbox_gate_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-r09-gate-room-return --reversible --room-return
       - name: Retain native R09 room-return actor routes and distinct control games
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-gates' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r09-gate-room-return
@@ -735,14 +712,13 @@ jobs:
             /tmp/native-r09-gate-room-return/*-screenshots/scummvm-launch.log
           if-no-files-found: ignore
       - name: Verify native door-controlled R09 walkbox detour and shortcut in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-gates' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dynamic_walkbox_gate_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-r09-dynamic-walkbox-gate
       - name: Retain real R09 walkbox door-route gameplay evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-gates' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-r09-dynamic-walkbox-gate
@@ -754,13 +730,13 @@ jobs:
             /tmp/native-r09-dynamic-walkbox-gate/*-screenshots/scummvm-launch.log
           if-no-files-found: ignore
       - name: Verify six-box cyclic BOXM detours and disconnected control in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-gates' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_boxm_routing_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-boxm-routing
       - name: Retain native BOXM routing evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-gates' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-boxm-routing
@@ -775,15 +751,14 @@ jobs:
             /tmp/native-boxm-routing/*-screenshots/scummvm-frame-report.json
           if-no-files-found: ignore
       - name: Verify sequence-driven native Actor Z-clipping and restoration
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_probe /tmp/scummc-upstream /tmp/native-actor-zclip
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_probe /tmp/scummc-upstream /tmp/native-initial-actor-zclip --initial
       - name: Retain native Actor Z-clipping screenshots and report
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-actor-zclip
@@ -796,120 +771,117 @@ jobs:
             /tmp/native-initial-actor-zclip
           if-no-files-found: ignore
       - name: Verify native Actor Z-clipping reset after real room return
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_return_probe /tmp/scummc-upstream /tmp/native-actor-zclip-return
       - name: Retain native Actor Z-clipping room-return evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-actor-zclip-return
           path: /tmp/native-actor-zclip-return
           if-no-files-found: ignore
       - name: Verify native Actor transfer with destination Z-clipping
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-actor-zclip-transfer
       - name: Retain native Actor transfer Z-clipping evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-actor-zclip-transfer
           path: /tmp/native-actor-zclip-transfer
           if-no-files-found: ignore
       - name: Verify reusable native Actor destination clipping profiles
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-actor-zclip-profiles --profiles
       - name: Retain native Actor destination profile evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-actor-zclip-profiles
           path: /tmp/native-actor-zclip-profiles
           if-no-files-found: ignore
       - name: Compile and play native presence-guarded Actor entry profiles
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-present-actor-entry-profile --entry-restore
       - name: Retain native presence-guarded Actor entry profile evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-present-actor-entry-profile
           path: /tmp/native-present-actor-entry-profile
           if-no-files-found: ignore
       - name: Verify dynamic native Actor clipping after room transfer
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-dynamic-transferred-actor-zclip --dynamic
       - name: Retain native transferred Actor dynamic clipping evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-dynamic-transferred-actor-zclip
           path: /tmp/native-dynamic-transferred-actor-zclip
           if-no-files-found: ignore
       - name: Verify native room clipping profile restoration in interaction
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-interaction-zclip-profile --restore-profile
       - name: Retain native interaction clipping profile evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-interaction-zclip-profile
           path: /tmp/native-interaction-zclip-profile
           if-no-files-found: ignore
       - name: Verify native transferred Actor walks in destination room
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-transferred-actor-walk --walk
       - name: Retain native transferred Actor walk evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-transferred-actor-walk
           path: /tmp/native-transferred-actor-walk
           if-no-files-found: ignore
       - name: Verify native transferred Actor action animation in destination room
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-clipping' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_actor_zclip_transfer_probe /tmp/scummc-upstream /tmp/native-transferred-actor-animation --animation
       - name: Retain native transferred Actor animation evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-clipping' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-transferred-actor-animation
           path: /tmp/native-transferred-actor-animation
           if-no-files-found: ignore
       - name: Verify four independently selected Studio-authored Z-plane layers in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-masks' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_multi_zplane_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-multi-zplanes
       - name: Retain multi-Z-plane native screenshot evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-masks' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-four-zplanes
@@ -920,14 +892,13 @@ jobs:
             /tmp/native-multi-zplanes/*-screenshots/scummvm-frame-report.json
           if-no-files-found: ignore
       - name: Verify simultaneous independently authored ZP01/ZP02 on adjacent walkboxes in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-masks' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_simultaneous_zplane_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-simultaneous-zplanes
       - name: Retain simultaneous two-mask native gameplay and control evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-masks' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-simultaneous-zplanes
@@ -940,14 +911,13 @@ jobs:
             /tmp/native-simultaneous-zplanes/*-screenshots/scummvm-frame-report.json
           if-no-files-found: ignore
       - name: Verify three simultaneous Studio PNG Z-masks on connected native walkboxes
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-masks' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_three_simultaneous_zplane_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-three-simultaneous-zplanes
       - name: Retain three-mask stock-ScummVM screenshots and control games
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-masks' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-three-simultaneous-zplanes
@@ -958,14 +928,13 @@ jobs:
             /tmp/native-three-simultaneous-zplanes/*-screenshots/scummvm-frame-report.json
           if-no-files-found: ignore
       - name: Verify four simultaneous Studio PNG Z-masks on connected native walkboxes
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-masks' }}
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_four_simultaneous_zplane_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-four-simultaneous-zplanes
       - name: Retain four-mask stock-ScummVM screenshots and independent control games
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-masks' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-four-simultaneous-zplanes
@@ -976,13 +945,13 @@ jobs:
             /tmp/native-four-simultaneous-zplanes/*-screenshots/scummvm-frame-report.json
           if-no-files-found: ignore
       - name: Verify Studio-authored SCAL perspective in stock ScummVM
-        if: ${{ matrix.shard == 'geometry' }}
+        if: ${{ matrix.shard == 'geometry-masks' }}
         env:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_authored_scal_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-authored-scal
       - name: Retain Studio-authored SCAL gameplay evidence
-        if: ${{ always() && matrix.shard == 'geometry' }}
+        if: ${{ always() && matrix.shard == 'geometry-masks' }}
         uses: actions/upload-artifact@v4
         with:
           name: native-authored-scal
@@ -1317,7 +1286,6 @@ jobs:
           PYTHONPATH: src
         run: |
           # Each matrix shard has a fresh Python environment. This probe imports PIL.
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_room_visual_probe /tmp/scummc-upstream /tmp/generated-room /tmp/native-visual-comparison
       - name: Retain native mask and scaling comparison evidence
         if: ${{ always() && matrix.shard == 'story' }}
@@ -1612,7 +1580,6 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_puzzle_workflow_probe /tmp/scummc-upstream /tmp/native-puzzle-workflow
       - name: Retain authored native puzzle workflow evidence
         if: ${{ always() && matrix.shard == 'story' }}
@@ -1626,7 +1593,6 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pip install 'Pillow>=10,<13'
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_room_background_probe /tmp/scummc-upstream /tmp/native-room-background
       - name: Retain authored room background gameplay evidence
         if: ${{ always() && matrix.shard == 'story' }}

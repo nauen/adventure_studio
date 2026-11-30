@@ -1,10 +1,10 @@
 name: Native and Studio integration acceptance
 
-# One PR workflow run, six independent and still mandatory risk-based jobs.
-# Draft PRs run only fast Core push tests. No gameplay assertions are removed.
+# PRs run the required scope; nightly and manual runs always execute everything.
 on:
   workflow_dispatch:
-  # R06 branch-level native gate also runs when PR events are unavailable.
+  schedule:
+    - cron: '15 2 * * *'
   push:
     branches:
       - feat/r06-moving-actor-four-zmasks
@@ -14,364 +14,91 @@ on:
       - feature/product-native-puzzle-workflow
   pull_request:
     types: [ready_for_review, synchronize, opened, reopened]
-    paths:
-      - '.devcontainer/devcontainer.json'
-      - '.devcontainer/install-scummc.sh'
-      - '.devcontainer/setup.sh'
-      - '.devcontainer/start-studio.sh'
-      - '.github/workflows/dialogue-smoke.yml'
-      - '.github/workflows/font-smoke.yml'
-      - '.github/workflows/language-runtime.yml'
-      - '.github/workflows/native-validation.yml'
-      - '.github/workflows/scumm-inventory-paging.yml'
-      - '.github/workflows/scummc-experiment.yml'
-      - '.github/workflows/studio.yml'
-      - 'examples/language_probe.json'
-      - 'examples/recipe_chain_story.json'
-      - 'examples/recipe_graph_story.json'
-      - 'examples/recipe_nine_items_story.json'
-      - 'examples/recipe_story.json'
-      - 'pyproject.toml'
-      - 'src/adventure_studio/ai_provider.py'
-      - 'src/adventure_studio/dialogue_animation_fixture.py'
-      - 'src/adventure_studio/dialogue_demo.py'
-      - 'src/adventure_studio/localization.py'
-      - 'src/adventure_studio/scumm_actor_sequence_probe.py'
-      - 'src/adventure_studio/scumm_assets.py'
-      - 'src/adventure_studio/scumm_authored_scal_probe.py'
-      - 'src/adventure_studio/scumm_bootstrap.py'
-      - 'src/adventure_studio/scumm_boxm_routing_probe.py'
-      - 'src/adventure_studio/scumm_camera_probe.py'
-      - 'src/adventure_studio/scumm_camera_zp01_probe.py'
-      - 'src/adventure_studio/scumm_dialogue_probe.py'
-      - 'src/adventure_studio/scumm_dialogue_voice_fixture.py'
-      - 'src/adventure_studio/scumm_dynamic_walkbox_gate_probe.py'
-      - 'src/adventure_studio/scumm_font.py'
-      - 'src/adventure_studio/scumm_font_probe.py'
-      - 'src/adventure_studio/scumm_four_facing_probe.py'
-      - 'src/adventure_studio/scumm_four_simultaneous_zplane_probe.py'
-      - 'src/adventure_studio/scumm_four_mask_camera_probe.py'
-      - 'src/adventure_studio/scumm_two_actor_four_mask_probe.py'
-      - 'src/adventure_studio/scumm_two_actor_camera_handoff_probe.py'
-      - 'src/adventure_studio/scumm_opposing_actor_probe.py'
-      - 'src/adventure_studio/scumm_opposing_handoff_probe.py'
-      - 'src/adventure_studio/scumm_reciprocal_focus_probe.py'
-      - 'src/adventure_studio/scumm_return_walk_probe.py'
-      - 'src/adventure_studio/scumm_staggered_return_probe.py'
-      - 'src/adventure_studio/scumm_rendezvous_probe.py'
-      - 'src/adventure_studio/scumm_meeting_release_probe.py'
-      - 'src/adventure_studio/scumm_meeting_camera_probe.py'
-      - 'src/adventure_studio/scumm_camera_resume_probe.py'
-      - 'src/adventure_studio/scumm_retarget_walk_probe.py'
-      - 'src/adventure_studio/scumm_independent_gate_chain_probe.py'
-      - 'src/adventure_studio/scumm_inventory_paging_demo.py'
-      - 'src/adventure_studio/scumm_inventory_paging_probe.py'
-      - 'src/adventure_studio/scumm_inventory_handover_probe.py'
-      - 'tests/test_scumm_inventory_handover.py'
-      - 'src/adventure_studio/scumm_puzzle_workflow_probe.py'
-      - 'src/adventure_studio/scumm_room_background_probe.py'
-      - 'src/adventure_studio/scumm_exit_position_probe.py'
-      - 'src/adventure_studio/scumm_object_third_image_probe.py'
-      - 'src/adventure_studio/scumm_object_im03_zp01_probe.py'
-      - 'src/adventure_studio/scumm_object_im03_zp02_probe.py'
-      - 'src/adventure_studio/scumm_object_im03_zp03_probe.py'
-      - 'src/adventure_studio/scumm_object_im03_zp04_probe.py'
-      - 'src/adventure_studio/scumm_language_package.py'
-      - 'src/adventure_studio/scumm_language_runtime_probe.py'
-      - 'src/adventure_studio/scumm_launch.py'
-      - 'src/adventure_studio/scumm_multi_zplane_probe.py'
-      - 'src/adventure_studio/scumm_object_zmask_probe.py'
-      - 'src/adventure_studio/scumm_project.py'
-      - 'src/adventure_studio/scumm_same_room_gate_probe.py'
-      - 'src/adventure_studio/scumm_save_load_probe.py'
-      - 'src/adventure_studio/scumm_sound_effect_probe.py'
-      - 'src/adventure_studio/scumm_studio_png_probe.py'
-      - 'src/adventure_studio/scumm_toolchain.py'
-      - 'src/adventure_studio/scumm_triangle_walkbox_probe.py'
-      - 'src/adventure_studio/scumm_voc_fixture.py'
-      - 'src/adventure_studio/scumm_walkbox_boundary_probe.py'
-      - 'src/adventure_studio/scumm_walkbox_save_probe.py'
-      - 'src/adventure_studio/story.py'
-      - 'src/adventure_studio/story_ai.py'
-      - 'src/adventure_studio/story_changes.py'
-      - 'src/adventure_studio/story_document.py'
-      - 'src/adventure_studio/story_protocol.py'
-      - 'src/adventure_studio/story_to_scumm.py'
-      - 'src/adventure_studio/studio_catalog.py'
-      - 'src/adventure_studio/studio_export.py'
-      - 'src/adventure_studio/studio_gradio.py'
-      - 'src/adventure_studio/studio_project.py'
-      - 'src/adventure_studio/studio_sequences.py'
-      - 'src/adventure_studio/studio_service.py'
-      - 'tests/gradio_browser_boxm.py'
-      - 'tests/gradio_browser_dialogue.py'
-      - 'tests/gradio_browser_object_zmask.py'
-      - 'tests/gradio_browser_scal.py'
-      - 'tests/gradio_browser_zplanes.py'
-      - 'tests/gradio_browser_room_background.py'
-      - 'tests/test_dialogue_animation.py'
-      - 'tests/test_localization.py'
-      - 'tests/test_scumm_bootstrap.py'
-      - 'tests/test_scumm_camera_cues.py'
-      - 'tests/test_scumm_camera_zp01_probe.py'
-      - 'tests/test_scumm_four_mask_camera_probe.py'
-      - 'tests/test_scumm_two_actor_four_mask_probe.py'
-      - 'tests/test_scumm_two_actor_camera_handoff_probe.py'
-      - 'tests/test_scumm_opposing_actor_probe.py'
-      - 'tests/test_scumm_opposing_handoff_probe.py'
-      - 'tests/test_scumm_reciprocal_focus_probe.py'
-      - 'tests/test_scumm_return_walk_probe.py'
-      - 'tests/test_scumm_staggered_return_probe.py'
-      - 'tests/test_scumm_rendezvous_probe.py'
-      - 'tests/test_scumm_meeting_release_probe.py'
-      - 'tests/test_scumm_meeting_camera_probe.py'
-      - 'tests/test_scumm_camera_resume_probe.py'
-      - 'tests/test_scumm_retarget_walk_probe.py'
-      - 'tests/test_scumm_moving_four_mask_camera_probe.py'
-      - 'tests/test_scumm_dialogue_probe.py'
-      - 'tests/test_scumm_font.py'
-      - 'tests/test_scumm_language_package.py'
-      - 'tests/test_scumm_same_room_gate_probe.py'
-      - 'tests/test_scumm_triangle_walkbox_probe.py'
-      - 'tests/test_scumm_walkbox_save_probe.py'
-      - 'tests/test_story_ai.py'
-      - 'tests/test_story_document.py'
-      - 'tests/test_story_protocol.py'
-      - 'tests/test_story_to_scumm.py'
-      - 'tests/test_story_v4.py'
-      - 'tests/test_studio_catalog.py'
-      - 'tests/test_studio_export.py'
-      - 'tests/test_studio_position.py'
-      - 'tests/test_studio_service.py'
 
 concurrency:
-  group: native-acceptance-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: native-acceptance-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   changes:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     outputs:
-      studio: ${{ steps.filter.outputs.studio }}
-      dialogue: ${{ steps.filter.outputs.dialogue }}
-      inventory: ${{ steps.filter.outputs.inventory }}
-      font: ${{ steps.filter.outputs.font }}
-      language: ${{ steps.filter.outputs.language }}
-      native: ${{ steps.filter.outputs.native }}
+      native: ${{ steps.scope.outputs.native }}
+      studio: ${{ steps.scope.outputs.studio }}
+      dialogue: ${{ steps.scope.outputs.dialogue }}
+      inventory: ${{ steps.scope.outputs.inventory }}
+      font: ${{ steps.scope.outputs.font }}
+      language: ${{ steps.scope.outputs.language }}
     steps:
-      - name: Check changed paths against existing PR test contracts
-        if: github.event_name == 'pull_request' && (github.event.action == 'ready_for_review' || github.event.pull_request.draft == false)
-        uses: dorny/paths-filter@v3
-        id: filter
+      - uses: actions/checkout@v4
         with:
-          filters: |
-            studio:
-              - '.github/workflows/studio.yml'
-              - '.devcontainer/devcontainer.json'
-              - '.devcontainer/start-studio.sh'
-              - '.devcontainer/setup.sh'
-              - '.devcontainer/install-scummc.sh'
-              - 'pyproject.toml'
-              - 'src/adventure_studio/studio_service.py'
-              - 'src/adventure_studio/story_ai.py'
-              - 'src/adventure_studio/studio_catalog.py'
-              - 'src/adventure_studio/ai_provider.py'
-              - 'src/adventure_studio/story_protocol.py'
-              - 'src/adventure_studio/story.py'
-              - 'src/adventure_studio/story_document.py'
-              - 'src/adventure_studio/story_changes.py'
-              - 'src/adventure_studio/studio_export.py'
-              - 'src/adventure_studio/studio_gradio.py'
-              - 'src/adventure_studio/studio_project.py'
-              - 'src/adventure_studio/studio_sequences.py'
-              - 'tests/test_studio_service.py'
-              - 'tests/test_story_ai.py'
-              - 'tests/test_studio_catalog.py'
-              - 'tests/test_story_protocol.py'
-              - 'tests/test_story_v4.py'
-              - 'tests/test_studio_export.py'
-              - 'tests/test_studio_position.py'
-              - 'tests/test_dialogue_animation.py'
-              - 'tests/gradio_browser_dialogue.py'
-              - 'tests/gradio_browser_boxm.py'
-              - 'tests/gradio_browser_scal.py'
-              - 'tests/gradio_browser_zplanes.py'
-              - 'tests/gradio_browser_room_background.py'
-              - 'tests/gradio_browser_object_zmask.py'
-            dialogue:
-              - '.github/workflows/dialogue-smoke.yml'
-              - 'src/adventure_studio/dialogue_demo.py'
-              - 'src/adventure_studio/scumm_dialogue_probe.py'
-              - 'src/adventure_studio/scumm_four_facing_probe.py'
-              - 'src/adventure_studio/scumm_dialogue_voice_fixture.py'
-              - 'src/adventure_studio/dialogue_animation_fixture.py'
-              - 'src/adventure_studio/studio_sequences.py'
-              - 'src/adventure_studio/scumm_assets.py'
-              - 'src/adventure_studio/scumm_project.py'
-              - 'src/adventure_studio/story_to_scumm.py'
-              - 'src/adventure_studio/scumm_toolchain.py'
-              - 'src/adventure_studio/scumm_launch.py'
-              - 'examples/recipe_story.json'
-              - 'examples/recipe_chain_story.json'
-              - 'examples/recipe_graph_story.json'
-              - 'tests/test_scumm_dialogue_probe.py'
-              - 'tests/test_story_v4.py'
-            inventory:
-              - '.github/workflows/scumm-inventory-paging.yml'
-              - 'src/adventure_studio/scumm_bootstrap.py'
-              - 'src/adventure_studio/scumm_inventory_paging_demo.py'
-              - 'src/adventure_studio/scumm_inventory_paging_probe.py'
-              - 'src/adventure_studio/scumm_puzzle_workflow_probe.py'
-              - 'src/adventure_studio/scumm_object_third_image_probe.py'
-              - 'src/adventure_studio/scumm_object_im03_zp01_probe.py'
-              - 'src/adventure_studio/scumm_object_im03_zp02_probe.py'
-              - 'src/adventure_studio/scumm_object_im03_zp03_probe.py'
-              - 'src/adventure_studio/scumm_object_im03_zp04_probe.py'
-              - 'src/adventure_studio/scumm_toolchain.py'
-              - 'src/adventure_studio/story_to_scumm.py'
-              - 'src/adventure_studio/scumm_project.py'
-              - 'examples/recipe_nine_items_story.json'
-              - 'tests/test_story_document.py'
-              - 'tests/test_scumm_bootstrap.py'
-            font:
-              - '.github/workflows/font-smoke.yml'
-              - 'src/adventure_studio/localization.py'
-              - 'src/adventure_studio/scumm_font.py'
-              - 'src/adventure_studio/scumm_font_probe.py'
-              - 'src/adventure_studio/scumm_language_package.py'
-              - 'src/adventure_studio/scumm_toolchain.py'
-              - 'examples/language_probe.json'
-              - 'tests/test_localization.py'
-              - 'tests/test_scumm_font.py'
-              - 'tests/test_scumm_language_package.py'
-            language:
-              - '.github/workflows/language-runtime.yml'
-              - 'src/adventure_studio/scumm_bootstrap.py'
-              - 'src/adventure_studio/scumm_toolchain.py'
-              - 'src/adventure_studio/scumm_font.py'
-              - 'src/adventure_studio/scumm_language_package.py'
-              - 'src/adventure_studio/scumm_language_runtime_probe.py'
-              - 'src/adventure_studio/scumm_save_load_probe.py'
-            native:
-              - '.github/workflows/scummc-experiment.yml'
-              - 'src/adventure_studio/scumm_inventory_handover_probe.py'
-              - 'tests/test_scumm_inventory_handover.py'
-              - 'src/adventure_studio/scumm_sound_effect_probe.py'
-              - 'src/adventure_studio/scumm_studio_png_probe.py'
-              - 'src/adventure_studio/scumm_actor_sequence_probe.py'
-              - 'src/adventure_studio/scumm_voc_fixture.py'
-              - 'src/adventure_studio/scumm_launch.py'
-              - 'src/adventure_studio/story_to_scumm.py'
-              - 'tests/test_story_to_scumm.py'
-              - 'src/adventure_studio/scumm_walkbox_boundary_probe.py'
-              - 'src/adventure_studio/scumm_triangle_walkbox_probe.py'
-              - 'tests/test_scumm_triangle_walkbox_probe.py'
-              - 'src/adventure_studio/scumm_boxm_routing_probe.py'
-              - 'src/adventure_studio/scumm_dynamic_walkbox_gate_probe.py'
-              - 'src/adventure_studio/scumm_independent_gate_chain_probe.py'
-              - 'src/adventure_studio/scumm_same_room_gate_probe.py'
-              - 'tests/test_scumm_same_room_gate_probe.py'
-              - 'src/adventure_studio/scumm_walkbox_save_probe.py'
-              - 'tests/test_scumm_walkbox_save_probe.py'
-              - 'src/adventure_studio/scumm_authored_scal_probe.py'
-              - 'src/adventure_studio/scumm_multi_zplane_probe.py'
-              - 'src/adventure_studio/scumm_four_simultaneous_zplane_probe.py'
-              - 'src/adventure_studio/scumm_four_mask_camera_probe.py'
-              - 'src/adventure_studio/scumm_two_actor_four_mask_probe.py'
-              - 'src/adventure_studio/scumm_two_actor_camera_handoff_probe.py'
-              - 'src/adventure_studio/scumm_opposing_actor_probe.py'
-              - 'src/adventure_studio/scumm_opposing_handoff_probe.py'
-              - 'src/adventure_studio/scumm_reciprocal_focus_probe.py'
-              - 'src/adventure_studio/scumm_return_walk_probe.py'
-              - 'src/adventure_studio/scumm_staggered_return_probe.py'
-              - 'src/adventure_studio/scumm_rendezvous_probe.py'
-              - 'src/adventure_studio/scumm_meeting_release_probe.py'
-              - 'src/adventure_studio/scumm_meeting_camera_probe.py'
-              - 'src/adventure_studio/scumm_camera_resume_probe.py'
-              - 'src/adventure_studio/scumm_retarget_walk_probe.py'
-              - 'tests/test_scumm_two_actor_four_mask_probe.py'
-              - 'tests/test_scumm_two_actor_camera_handoff_probe.py'
-              - 'tests/test_scumm_opposing_actor_probe.py'
-              - 'tests/test_scumm_opposing_handoff_probe.py'
-              - 'tests/test_scumm_reciprocal_focus_probe.py'
-              - 'tests/test_scumm_return_walk_probe.py'
-              - 'tests/test_scumm_staggered_return_probe.py'
-              - 'tests/test_scumm_rendezvous_probe.py'
-              - 'tests/test_scumm_meeting_release_probe.py'
-              - 'tests/test_scumm_meeting_camera_probe.py'
-              - 'tests/test_scumm_camera_resume_probe.py'
-              - 'tests/test_scumm_retarget_walk_probe.py'
-              - 'src/adventure_studio/scumm_object_zmask_probe.py'
-              - 'src/adventure_studio/scumm_room_palette_probe.py'
-              - 'src/adventure_studio/scumm_room_background_probe.py'
-              - 'src/adventure_studio/scumm_exit_position_probe.py'
-              - 'tests/test_scumm_room_palette_probe.py'
-              - 'src/adventure_studio/scumm_camera_probe.py'
-              - 'src/adventure_studio/scumm_camera_zp01_probe.py'
-              - 'src/adventure_studio/studio_sequences.py'
-              - 'src/adventure_studio/studio_gradio.py'
-              - 'src/adventure_studio/studio_project.py'
-              - 'tests/gradio_browser_zplanes.py'
-              - 'tests/gradio_browser_room_background.py'
-              - 'tests/test_scumm_camera_cues.py'
-              - 'tests/test_scumm_camera_zp01_probe.py'
-              - 'tests/test_scumm_four_mask_camera_probe.py'
-              - 'tests/test_scumm_two_actor_four_mask_probe.py'
-              - 'tests/test_scumm_two_actor_camera_handoff_probe.py'
-              - 'tests/test_scumm_opposing_actor_probe.py'
-              - 'tests/test_scumm_opposing_handoff_probe.py'
-              - 'tests/test_scumm_reciprocal_focus_probe.py'
-              - 'tests/test_scumm_return_walk_probe.py'
-              - 'tests/test_scumm_staggered_return_probe.py'
-              - 'tests/test_scumm_rendezvous_probe.py'
-              - 'tests/test_scumm_meeting_release_probe.py'
-              - 'tests/test_scumm_meeting_camera_probe.py'
-              - 'tests/test_scumm_camera_resume_probe.py'
-              - 'tests/test_scumm_retarget_walk_probe.py'
-              - 'tests/test_scumm_moving_four_mask_camera_probe.py'
+          fetch-depth: 2
+      - name: Select required CI scope (unknown paths run everything)
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 .github/scripts/ci_scope.py "$BASE_SHA"
+          else
+            python3 .github/scripts/ci_scope.py
+          fi
 
   studio:
     needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/feature/r06-present-actor-entry-profile' || github.ref == 'refs/heads/feature/product-native-puzzle-workflow')) || ((github.event.action == 'ready_for_review' || github.event.pull_request.draft == false) && needs.changes.outputs.studio == 'true') }}
+    if: ${{ needs.changes.outputs.studio != '[]' }}
     uses: ./.github/workflows/studio.yml
-    permissions:
-      contents: read
+    with:
+      shards: ${{ needs.changes.outputs.studio }}
 
   dialogue:
     needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/feature/r06-present-actor-entry-profile' || github.ref == 'refs/heads/feature/product-native-puzzle-workflow')) || ((github.event.action == 'ready_for_review' || github.event.pull_request.draft == false) && needs.changes.outputs.dialogue == 'true') }}
+    if: ${{ needs.changes.outputs.dialogue == 'true' }}
     uses: ./.github/workflows/dialogue-smoke.yml
-    permissions:
-      contents: read
 
   inventory:
     needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/feature/r06-present-actor-entry-profile' || github.ref == 'refs/heads/feature/product-native-puzzle-workflow')) || ((github.event.action == 'ready_for_review' || github.event.pull_request.draft == false) && needs.changes.outputs.inventory == 'true') }}
+    if: ${{ needs.changes.outputs.inventory == 'true' }}
     uses: ./.github/workflows/scumm-inventory-paging.yml
-    permissions:
-      contents: read
 
   font:
     needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' || ((github.event.action == 'ready_for_review' || github.event.pull_request.draft == false) && needs.changes.outputs.font == 'true') }}
+    if: ${{ needs.changes.outputs.font == 'true' }}
     uses: ./.github/workflows/font-smoke.yml
-    permissions:
-      contents: read
 
   language:
     needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/feature/r06-present-actor-entry-profile' || github.ref == 'refs/heads/feature/product-native-puzzle-workflow')) || ((github.event.action == 'ready_for_review' || github.event.pull_request.draft == false) && needs.changes.outputs.language == 'true') }}
+    if: ${{ needs.changes.outputs.language == 'true' }}
     uses: ./.github/workflows/language-runtime.yml
-    permissions:
-      contents: read
 
   native:
     needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' || ((github.event.action == 'ready_for_review' || github.event.pull_request.draft == false) && needs.changes.outputs.native == 'true') }}
+    if: ${{ needs.changes.outputs.native != '[]' }}
     uses: ./.github/workflows/scummc-experiment.yml
-    permissions:
-      contents: read
+    with:
+      shards: ${{ needs.changes.outputs.native }}
+
+  merge-gate:
+    name: Native and Studio merge gate
+    if: ${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    needs: [changes, studio, dialogue, inventory, font, language, native]
+    runs-on: ubuntu-24.04
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - name: Require every selected job and no unexpected skips
+        run: |
+          python3 - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ["NEEDS"])
+          assert jobs["changes"]["result"] == "success", jobs
+          scope = jobs["changes"]["outputs"]
+          for name in ("studio", "native", "dialogue", "inventory", "font", "language"):
+              expected = "success" if json.loads(scope[name]) else "skipped"
+              actual = jobs[name]["result"]
+              assert actual == expected, f"{name}: expected {expected}, got {actual}"
+          PY

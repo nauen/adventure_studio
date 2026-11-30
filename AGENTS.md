@@ -140,6 +140,13 @@ Der Status „fertig“ ist für spielrelevante Funktionen erst auf Stufe 4
 mit erfüllten Akzeptanzkriterien zulässig. Compiler-Erfolg oder
 Screenshots anderer Features nicht als Gameplay-Nachweis umetikettieren.
 
+## CI-Freigabe (Nutzerentscheidung 30.11.2026)
+
+- Core auf jedem Commit. Vor Merge müssen Core und der aggregierte Native/Studio-Merge-Gate am finalen Head grün sein; alle ausgewählten Jobs sind Pflicht. Neue/unklare oder gemeinsam genutzte Modell-/Compiler-Pfade lösen die Vollprüfung aus. Reine Markdown-Dokumentation benötigt keine Gameplay-Prüfung.
+- Neue Gameplay-Funktionen brauchen weiterhin einen konkreten nativen Nachweis; bestehende Proben möglichst erweitern, nicht redundant neue Reports/Spezialproben erstellen. Falls automatische Auswahl den neuen Pfad nicht abdeckt, Vollprüfung manuell anstoßen.
+- Vollständige Regression aller Gruppen täglich um 02:15 UTC sowie per manuellem Workflow vor Release. Vor neuer Produktarbeit letzten abgeschlossenen Volltest prüfen; bei Fehlern zuerst Ursache beheben, keine weiteren Feature-Merges bis grün. Ein noch laufender planmäßiger Nightly blockiert nicht, wenn der letzte abgeschlossene Volltest grün ist.
+- Status/Matrix im Feature-PR vorbereiten, nach Merge nur fehlende belegte Informationen ergänzen. Keine separaten Konsolidierungscommits ohne tatsächlichen Dokumentationsbedarf. Keine Pflichtgates umgehen.
+
 ## Workflow
 
 1. Betroffene Dateien, Versionsgrenzen und passende Tests prüfen.

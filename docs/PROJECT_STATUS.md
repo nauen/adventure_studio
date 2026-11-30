@@ -6,35 +6,31 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – Konsolidierung O05/O06; Roadmap-Punkt 5
+## Jetzt – CI-Durchlaufzeit reduzieren (#undefined)
 
-Keine parallelen Feature-Pakete. Die native Inventarübergabe ist integriert;
-Main-Core und Dokumentationskonsolidierung abschließen, bevor ein neues Paket beginnt.
+Ein vom Nutzer vorgezogenes Entwicklungsblocker-Paket, keine parallele Produktarbeit.
+Die Produktreihenfolge bleibt unverändert.
 
 ### Erledigt
 
-- [#400](https://github.com/nauen/adventure_studio/pull/400) squash-gemergt als [2967483](https://github.com/nauen/adventure_studio/commit/2967483355b0f8ea58be1e8a794391cd4da9693a); [#399](https://github.com/nauen/adventure_studio/issues/399) automatisch completed geschlossen. Live 0 offene PRs/Issues nach Merge.
-- Optionales validiertes `UseRule.consume_item` (default false), Studio-Aktivierung/Reset, Projekt-JSON-v1 und Story-Sync mit Ablehnung veralteter Bindungen. Nativer Owner-Guard und vorhandenes `setObjectOwner(..., 0)`; reversible Walkbox-Gates dürfen ihren Use-Gegenstand nicht verbrauchen. Keine Zusatzruntime.
-- Finaler Head `42d5fc12`: [Core](https://github.com/nauen/adventure_studio/actions/runs/46484040642) 554 Tests grün, inklusive 0/1/2/N und ungültiger Bindungen; [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46484096084) alle acht relevanten Jobs erfolgreich, Language/Font planmäßig übersprungen.
-- [Chrome-Authoring](https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15409843024): Use-Verbrauch auswählen, speichern, neu laden, Story-Sync und Reset. [Stock-ScummVM-Report](https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15408318409): Key/Badge-Pixel nach falschem Use 240/240, nach erfolgreichem Use 240/0, nach Raumrückkehr und erneutem falschen Use 240/0; Ziel erreicht, beide Türen offen und alle sieben Rückkehrprüfungen erfolgreich (Harbor→Cellar→Archive→Cellar→Harbor).
-- O05/O06 bleiben Teilfähigkeiten: kein separates Give-Verb, kein Transfer in Actor-Inventare, kein Savegame-Reload-Nachweis. Browser- und Native-Probe authorieren getrennte Projekte über denselben produktiven Helfer; kein Export exakt derselben Browser-Datei behauptet.
-- Vorherige A01/A02/A10-, R04- und weitere Nachweise bleiben im [Status vor #400](https://github.com/nauen/adventure_studio/blob/0e881aa9ee1f40aa260aa7e2f418813c96332378/docs/PROJECT_STATUS.md) erhalten. #378 bleibt historisch zurückgestellt, nicht reaktivieren.
+- O05/O06 [#400](https://github.com/nauen/adventure_studio/pull/400) integriert und konsolidiert; [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46504930222) grün. Native Evidenz und Grenzen im [Status vor CI-Paket](https://github.com/nauen/adventure_studio/blob/d8011cf69c88508e4cce158bf53969b081b52796/docs/PROJECT_STATUS.md).
+- [Laufzeitbefund](https://github.com/nauen/adventure_studio/actions/runs/46484096084): Geometry 111,3 min, Studio 29,3 min; Core 3,4 min. 41 Geometry-Proben mit Artefaktpaaren in sechs unabhängige Gruppen, Chrome in drei Gruppen; keine Gameplay-Assertion gestrichen. Konservative Scope-Auswahl und aggregiertes Merge-Gate; Vollprüfung bei unklaren/gemeinsamen Pfaden, nachts und vor Releases.
 
 ### Offen
 
-- Main-Core nach #400 sowie Core nach dieser Dokumentationskonsolidierung live prüfen. Keine vollständige O05/O06- oder Roadmap-Punkt-5-Abdeckung behaupten.
+- Vollständige Pflicht-CI auf finalem Head der CI-Änderung; neue Gruppierungen und Artefakte live prüfen. Zielzeiten sind Schätzungen, keine bereits gemessene Verbesserung.
+- Bei grünen Gates squash-mergen und nur fehlende Abschlussinformationen konsolidieren.
 
 ### Blocker
 
-[Main-Core nach #400](https://github.com/nauen/adventure_studio/actions/runs/46504713221) gestartet; vor neuem Feature-Paket aktuellen Main-Head und dessen CI prüfen.
+CI-Paket #undefined vor weiterer Produktarbeit abschließen. Keine Feature-Arbeit parallel.
 
 ### Danach
 
 Roadmap-Punkt 5: reguläres Authoring vorhandener Inventar-Kombinationsrezepte
 (O07) gegen den nativen Export und bestehende Gameplay-Nachweise abgleichen.
 Nur einen tatsächlich fehlenden, für das Referenzadventure nötigen
-Autoren-/Spielerpfad als Folgepaket öffnen; keine zusätzliche Kombinationsprobe
-ohne konkreten Produktblocker.
+Autoren-/Spielerpfad als Folgepaket öffnen.
 
 ## Zuletzt integrierte Teilnachweise
 

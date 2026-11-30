@@ -49,8 +49,10 @@ Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
 2. Kleinstes vollständiges Paket: Modell → Studio-Authoring/Persistenz →
    produktiver ScummC-Export → Tests → tatsächliches Gameplay/Rendering im
    unveränderten ScummVM. Bestehende Helfer nutzen, Root Cause beheben.
-3. Vollständige relevante Pflicht-CI auf dem finalen Head prüfen;
-   kein Merge bei roten/offenen Gates. Squash-Merge nur grün und mergeable.
+3. Core und risikobasierten Native/Studio-Merge-Gate auf dem finalen Head
+   prüfen (siehe [AGENTS](../AGENTS.md#ci-freigabe-nutzerentscheidung-30112026));
+   unbekannte/gemeinsame Pfade: Vollprüfung. Nächtliche und Release-Vollprüfung
+   bleiben erhalten. Kein Merge bei roten/offenen Pflichtgates. Squash-Merge nur grün und mergeable.
 4. Repo-Hygiene, Projektstatus und betroffene Matrixzeilen konsolidieren.
    Erst danach ein konkretes Folgepaket öffnen.
 5. Jede Übergabe nennt Erledigt, Offen, Blocker, Danach und ungeprüfte Grenzen.
