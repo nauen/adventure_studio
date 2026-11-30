@@ -381,6 +381,18 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertIn("if(getObjectState(WorkshopKey) == 0)", npc)
             self.assertNotIn("startSound(None)", npc)
             self.assertNotIn("stopSound(None)", npc)
+            self.assertIn("waitForMessage();", npc[success:fallback])
+            from adventure_studio.studio_sequences import set_sequence_skippable
+            skippable = parse_document(set_sequence_skippable(
+                composed, "Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0", True))
+            skipped_source = inject_interaction_sequences(
+                scummc_room_source(harbor), harbor.name, skippable.interaction_sequences,
+                skippable.actors, skippable.costumes, harbor)
+            self.assertNotIn("stopSound(None)", skipped_source)
+            with self.assertRaises(ValueError):
+                append_sequence_step(native, "LanternRoom", "LightSwitch", "TalkTo",
+                                     "Gesprochene Zeile", None, None, None, None,
+                                     subtitle="Kein Dialog", condition_target="LampCover", condition_state=0)
 
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))

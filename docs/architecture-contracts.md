@@ -54,7 +54,10 @@ ihre Zustände. Objektzustandsbedingungen in nativen Interaktionssequenzen
 referenzieren lokale Objekte per ID, fremde Raumobjekte per `Room::Object`
 (auch die zweite Bedingung). Der Export deklariert die fremde Ressource
 und liest den globalen SCUMM-Objektzustand; keine Spiegelvariable.
-Schreib-/Bewegungsaktionen bleiben an ihren jeweiligen Raumvertrag
+Lineare NPC-TalkTo-Alternativen werden atomar mit expliziter Bedingung
+angelegt; ohne Treffer bleibt der generierte Dialog einschließlich seiner
+Inventarausgabe unverändert. Die vorhandene Sprachzeile darf ohne VOC
+(`sound_id: null`) exportiert werden. Schreib-/Bewegungsaktionen bleiben an ihren jeweiligen Raumvertrag
 gebunden. Keine Beschränkung auf „Tür mit drei Schlüsseln“ im
 allgemeinen Datenmodell.
 

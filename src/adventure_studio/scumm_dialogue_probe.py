@@ -246,13 +246,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             if reward_rgb is not None:
                 deadline = time.monotonic() + 30
                 pixels = 0
-                original_caption = set()
-                baseline_ink = _speech_ink(output / f"scummvm-{click_frame}.png")
                 while time.monotonic() < deadline:
                     _capture(output, "reward")
-                    ink = _speech_ink(output / "scummvm-reward.png") - baseline_ink
-                    if len(ink) > len(original_caption):
-                        original_caption = ink
                     pixels = colored_item_pixels(output, "reward", reward_rgb, inventory=True)
                     if pixels >= 40:
                         break
@@ -459,7 +454,38 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     report["bound_actor_pixels_after_return"] = count
                     if count < 1200 or _color_count(output, "harbor-return", ACTOR_RGB) >= 10:
                         raise RuntimeError("Native NPC binding was not preserved on return")
-                _click(*open_door_center(output, "harbor-return"))
+
+                # Compare the same NPC from the same arrival position before
+                # and after light. Translation-normalize the new glyph mask
+                # so a moved but identical caption cannot count as success.
+                def caption_shape(frame, baseline):
+                    ink = _speech_ink(output / f"scummvm-{frame}.png") - baseline
+                    if not ink:
+                        return set()
+                    left = min(x for x, _ in ink)
+                    top = min(y for _, y in ink)
+                    return {(x - left, y - top) for x, y in ink}
+
+                def start_return_dialogue(frame):
+                    if bound_actor_rgb is None:
+                        raise RuntimeError("Lighthouse NPC requires authored actor evidence")
+                    count, center = _bound_actor_measure(output, frame, bound_actor_rgb, bound_actor_region)
+                    if count < 1200 or center is None:
+                        raise RuntimeError("NPC not visible for return dialogue")
+                    baseline = _speech_ink(output / f"scummvm-{frame}.png")
+                    _click(330, 560)
+                    _click(*center)
+                    return baseline
+
+                baseline = start_return_dialogue("harbor-return")
+                await_frame("harbor-before-light-caption", lambda f:
+                            len(caption_shape(f, baseline)) >= 40)
+                original_caption = caption_shape("harbor-before-light-caption", baseline)
+                await_frame("harbor-before-light-dismissed", lambda f:
+                            len(caption_shape(f, baseline)) < 10
+                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
+                            and colored_item_pixels(output, f, result_rgb, inventory=True) == result_pixels)
+                _click(*open_door_center(output, "harbor-before-light-dismissed"))
                 await_frame("workshop-revisit", lambda f:
                             close_rgb(scene_pixel(output, f), (120, 70, 180))
                             and box_state(f)
@@ -508,24 +534,19 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and door_pixels(output, f, open_state=True) >= 40
                             and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
                             and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
-                if bound_actor_rgb is None or len(original_caption) < 40:
-                    raise RuntimeError("Missing original NPC caption evidence")
-                count, center = _bound_actor_measure(output, "harbor-success-ready",
-                                                     bound_actor_rgb, bound_actor_region)
-                if count < 1200 or center is None:
-                    raise RuntimeError("NPC not visible for success dialogue")
-                baseline = _speech_ink(output / "scummvm-harbor-success-ready.png")
-                _click(330, 560)
-                _click(*center)
+                baseline = start_return_dialogue("harbor-success-ready")
 
                 def success_caption(frame):
-                    ink = _speech_ink(output / f"scummvm-{frame}.png") - baseline
-                    return (len(ink) >= 40 and len(ink ^ original_caption) >= 40
+                    ink = caption_shape(frame, baseline)
+                    return (40 <= len(ink) < len(original_caption) * 0.85
+                            and len(ink ^ original_caption) >= 40
                             and colored_item_pixels(output, frame, reward_rgb, inventory=True) == pixels
                             and colored_item_pixels(output, frame, note_rgb, inventory=True) == note_pixels)
 
                 await_frame("harbor-success-caption", success_caption)
                 report["different_npc_caption_after_light"] = True
+                report["npc_caption_ink_before"] = len(original_caption)
+                report["npc_caption_ink_after"] = len(caption_shape("harbor-success-caption", baseline))
                 report["free_passages_and_return"] = True
                 report["room_route"] = ["Harbor", "Workshop", "MachineRoom", "LanternRoom", "MachineRoom",
                                         "Workshop", "Harbor", "Workshop", "Harbor", "Workshop",
