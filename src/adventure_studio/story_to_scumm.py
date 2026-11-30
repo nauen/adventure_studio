@@ -297,13 +297,14 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                     for index, i in enumerate(decorations)]
         actors, talk_rules = _character_dialogue_objects(story, scene_id, width)
         hotspots.extend(actors)
-        if len(route) > 2 and scene_index > 0:
+        if scene_index > 0 and (len(route) > 2 or not ordered_puzzles[scene_index - 1].requires):
             # Visible, unconditional passage back to the previous story scene.
             # Object ownership and door states belong to the SCUMM engine;
             # revisit tests must prove that they survive these transitions.
             hotspots.append(RoomHotspot(f"Back{scene_index + 1}", "back", "Back to previous room.",
                                         120, 100, 16, 16, False,
-                                        _sprite(1, 4) if not goal and width == 320 else _sprite(8, 1),
+                                        _sprite(1, 4) if (not ordered_puzzles[scene_index - 1].requires
+                                                          or not goal and width == 320) else _sprite(8, 1),
                                         exit_destination=route[scene_index - 1]))
         room_recipes = tuple(r for r in story.recipes if by_id[r.result_item_id].scene_id == scene_id)
         if room_recipes:
