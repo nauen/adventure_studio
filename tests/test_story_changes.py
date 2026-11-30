@@ -17,6 +17,14 @@ class StoryChangeTests(unittest.TestCase):
         self.assertEqual(report.changes, ())
         self.assertEqual(original.items[1].id, "pineapple")  # Decorations are retained.
 
+    def test_explicit_optional_pickup_survives_consolidation(self):
+        original = pirate_story()
+        note = Item("note", "Notiz", "Wetterbericht", "tavern", keep_unreferenced=True)
+        changed, report = edit_story(original, (PutEntity("item", note),))
+        self.assertIn(note, changed.items)
+        self.assertEqual(report.consolidated, ())
+        self.assertNotIn("take:note", report.playable_path)
+
     def test_recipe_addition_and_removal_requires_consistent_atomic_edits(self):
         original = pirate_story()
         with self.assertRaisesRegex(ValueError, "Recipe"):

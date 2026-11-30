@@ -231,6 +231,7 @@ def _compile_recipe_story(story: Story, provider: ImageProvider) -> GameDocument
     if any(by_id[item_id].scene_id != story.starting_scene_id for item_id in produced):
         raise ValueError("Crafted results must belong to starting scene")
     if any(i.role in ("pickup", "crafted") and i.id not in ingredients | produced
+           and not (i.keep_unreferenced and i.scene_id == story.starting_scene_id)
            for i in story.items):
         raise ValueError("Recipe fixture has an unreferenced mechanical item")
     # A consumed ingredient may participate in only one recipe; otherwise the
@@ -334,8 +335,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                   for item in local_pickups[p.id])
            for p in local_puzzles):
         raise ValueError("Each puzzle requires pickups from its own scene")
-    if any(i.role == "pickup" and sum(i.id in puzzle.requires for puzzle in story.puzzles) != 1
-           for i in story.items):
+    referenced = {item for puzzle in story.puzzles for item in puzzle.requires}
+    if any(i.role == "pickup" and (sum(i.id in p.requires for p in story.puzzles) > 1
+           or (i.id not in referenced and not i.keep_unreferenced)) for i in story.items):
         raise ValueError("Unreferenced pickup mechanics are not yet supported")
     for scene in story.scenes:
         if sum(i.role == "decoration" and i.scene_id == scene.id for i in story.items) > 4:
@@ -366,14 +368,17 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
             hotspots.append(RoomHotspot(f"Back{scene_index + 1}", "back", "Back to previous room.",
                                         120, 100, 16, 16, False, _sprite(8, 1),
                                         exit_destination=route[scene_index - 1]))
+        optional_pickups = tuple(i for i in story.items if i.scene_id == scene_id
+                                 and i.role == "pickup" and i.id not in referenced)
+        for index, item in enumerate(pickups + local_room_pickups + optional_pickups):
+            if pickup_number >= len(_PICKUP_COLORS):
+                raise ValueError("Current visual fixture supports at most three pickups across the route")
+            hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
+                                        *_item_xy(story, item.id, (200 if goal else 355) + index * 26,
+                                                  100, width), 16, 16, True,
+                                        _sprite(_PICKUP_COLORS[pickup_number], 2)))
+            pickup_number += 1
         if not goal:
-            for index, item in enumerate(pickups + local_room_pickups):
-                if pickup_number >= len(_PICKUP_COLORS):
-                    raise ValueError("Current visual fixture supports at most three pickups across the route")
-                hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
-                                            *_item_xy(story, item.id, 355 + index * 26, 100, width), 16, 16, True,
-                                            _sprite(_PICKUP_COLORS[pickup_number], 2)))
-                pickup_number += 1
             door_id = "Door" if scene_index == 0 else f"Door{scene_index + 1}"
             hotspots.append(RoomHotspot(door_id, "the exit", _text(puzzle.title),
                                         450, 100, 16, 16, False, _sprite(4, 1),

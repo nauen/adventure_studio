@@ -111,6 +111,13 @@ def change_item_giver(raw: str, item_id: str, giver_id: str | None) -> StudioEdi
 
 def add_decoration(raw: str, scene_id: str, item_id: str,
                    name: str, description: str) -> StudioEdit:
+    return add_room_item(raw, scene_id, item_id, name, description, "decoration")
+
+
+def add_room_item(raw: str, scene_id: str, item_id: str, name: str,
+                  description: str, role: str) -> StudioEdit:
+    if role not in ("decoration", "pickup"):
+        raise ValueError("Choose decoration or pickup")
     story = parse_story_document(raw)
     if scene_id not in {scene.id for scene in story.scenes}:
         raise ValueError("Unknown scene ID")
@@ -120,7 +127,8 @@ def add_decoration(raw: str, scene_id: str, item_id: str,
         raise ValueError("Object ID already exists")
     if not name.strip() or not description.strip():
         raise ValueError("Object name and description cannot be empty")
-    item = Item(item_id, name.strip(), description.strip(), scene_id, "decoration")
+    item = Item(item_id, name.strip(), description.strip(), scene_id, role,
+                keep_unreferenced=role == "pickup")
     return _commit(story, PutEntity("item", item))
 
 

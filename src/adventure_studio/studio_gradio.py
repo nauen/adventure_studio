@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .studio_catalog import relationship_svg, story_catalog
 from .story_ai import preview_ai_response, propose_story_change
-from .studio_service import (accept_proposal, add_decoration, change_item, change_item_giver,
+from .studio_service import (accept_proposal, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
                              change_position, change_puzzle, change_scene,
@@ -852,10 +852,12 @@ def make_app():
             save_item = gr.Button("Gegenstandsänderung prüfen")
             item_giver = gr.Dropdown(label="Erhalt durch NPC-Gespräch (leer: im Raum aufnehmen)")
             save_item_giver = gr.Button("Inventarquelle prüfen")
-            gr.Markdown("### Dekorationsobjekt hinzufügen\nEin neues Objekt bleibt in der Story; die einfache SCUMM-Vorschau positioniert es vorläufig automatisch.")
+            gr.Markdown("### Raumobjekt hinzufügen\nDekoration oder aufnehmbaren Gegenstand anlegen. Ein bewusst angelegter Pickup bleibt auch ohne Rätselreferenz erhalten.")
             new_id = gr.Textbox(label="Stabile Objekt-ID (z. B. Fridge)")
             new_name = gr.Textbox(label="Name")
             new_description = gr.Textbox(label="Beschreibung")
+            new_role = gr.Dropdown(label="Objektart", choices=[("Dekoration", "decoration"),
+                                   ("Inventargegenstand", "pickup")], value="decoration")
             add_item = gr.Button("Objekt hinzufügen: Vorschau")
         with gr.Tab("Rätsel"):
             puzzle_select = gr.Dropdown(label="Rätsel")
@@ -1787,8 +1789,8 @@ def make_app():
                         [state, item_select, item_name, item_description], [pending, report])
         save_item_giver.click(lambda *args: propose(change_item_giver, *args),
                               [state, item_select, item_giver], [pending, report])
-        add_item.click(lambda *args: propose(add_decoration, *args),
-                       [state, scene_select, new_id, new_name, new_description], [pending, report])
+        add_item.click(lambda *args: propose(add_room_item, *args),
+                       [state, scene_select, new_id, new_name, new_description, new_role], [pending, report])
         save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_items],
                           [pending, report])
         save_dialogue.click(lambda *args: propose(change_dialogue_line, *args),

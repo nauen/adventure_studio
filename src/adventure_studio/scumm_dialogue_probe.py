@@ -268,10 +268,36 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         time.sleep(0.35)
                     raise RuntimeError(f"Lighthouse gameplay did not reach {label}: {report}")
 
+                # A deliberately optional pickup is neither a door requirement
+                # nor a decoration. Try it on the locked door in this same game.
+                note_rgb = (225, 80, 180)
+                note = authored_item_center(output, "reward-repeated", note_rgb)
+                _click(328, 506)
+                _click(*note)
+                await_frame("note-picked", lambda f:
+                            colored_item_pixels(output, f, note_rgb, inventory=True) >= 40
+                            and colored_item_pixels(output, f, note_rgb) < 10)
+                note_pixels = colored_item_pixels(output, "note-picked", note_rgb, inventory=True)
+                for point in ((408, 506),
+                              authored_item_center(output, "note-picked", note_rgb, inventory=True),
+                              door_center(output, "note-picked")):
+                    _click(*point)
+                    time.sleep(0.3)
+                time.sleep(3)
+                _capture(output, "wrong-item")
+                report["wrong_item_preserved"] = (
+                    door_pixels(output, "wrong-item") >= 40
+                    and door_pixels(output, "wrong-item", open_state=True) < 10
+                    and close_rgb(scene_pixel(output, "wrong-item"), (70, 130, 190))
+                    and colored_item_pixels(output, "wrong-item", note_rgb, inventory=True) == note_pixels
+                    and colored_item_pixels(output, "wrong-item", reward_rgb, inventory=True) == pixels)
+                if not report["wrong_item_preserved"]:
+                    raise RuntimeError(f"Optional item incorrectly changed door or inventory: {report}")
+
                 # Continue the same game and inventory, rather than starting
                 # a separate door/return fixture.
-                key = authored_item_center(output, "reward-repeated", reward_rgb, inventory=True)
-                target = door_center(output, "reward-repeated")
+                key = authored_item_center(output, "wrong-item", reward_rgb, inventory=True)
+                target = door_center(output, "wrong-item")
                 for point in ((408, 506), key, target):
                     _click(*point)
                     time.sleep(0.3)
@@ -289,8 +315,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("harbor-return", lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
                             and door_pixels(output, f, open_state=True) >= 40
                             and door_pixels(output, f) < 10
-                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels)
+                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
+                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
                 report["returned_with_open_door_and_key"] = True
+                report["optional_note_preserved"] = True
                 report["room_route"] = ["Harbor", "Workshop", "Harbor"]
                 report["passed"] = True
                 return report
