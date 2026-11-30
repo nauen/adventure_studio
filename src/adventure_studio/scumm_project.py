@@ -569,7 +569,8 @@ def document_dict(document: GameDocument) -> dict:
                            "destination_room": r.destination_room, "open_target": r.open_target,
                            "requires_inventory": list(r.requires_inventory),
                            **({"unlock_walkbox": r.unlock_walkbox} if r.unlock_walkbox is not None else {}),
-                           **({"reversible_walkbox": True} if r.reversible_walkbox else {})}
+                           **({"reversible_walkbox": True} if r.reversible_walkbox else {}),
+                           **({"consume_item": True} if r.consume_item else {})}
                           for r in room.use_rules],
             "demo_walk_to_x": room.demo_walk_to_x,
             "goal_text": room.goal_text,
@@ -1630,7 +1631,7 @@ def parse_document(source: str) -> GameDocument:
         rules = []
         for item in room["use_rules"]:
             r = _only(item, {"item_id", "target_id", "response", "hide_target", "destination_room",
-                             "open_target", "requires_inventory", "unlock_walkbox", "reversible_walkbox"},
+                             "open_target", "requires_inventory", "unlock_walkbox", "reversible_walkbox", "consume_item"},
                       {"item_id", "target_id", "response", "hide_target", "destination_room",
                        "open_target", "requires_inventory"})
             if type(r["hide_target"]) is not bool or type(r["open_target"]) is not bool:
@@ -1641,6 +1642,8 @@ def parse_document(source: str) -> GameDocument:
                 raise ValueError("Inventory requirement IDs must be strings")
             if "reversible_walkbox" in r and type(r["reversible_walkbox"]) is not bool:
                 raise ValueError("Reversible walkbox flag must be boolean")
+            if "consume_item" in r and type(r["consume_item"]) is not bool:
+                raise ValueError("Use item consumption flag must be boolean")
             if "unlock_walkbox" in r and (type(r["unlock_walkbox"]) is not int or r["unlock_walkbox"] < 1):
                 raise ValueError("Walkbox unlock must be a positive native box index")
             rules.append(UseRule(**{**r, "requires_inventory": tuple(r["requires_inventory"])}))

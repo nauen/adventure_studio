@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – Konsolidierung A01/A02/A10; Übergang zu Roadmap-Punkt 5
+## Jetzt – O05/O06: native Inventarübergabe (#399)
 
 Keine parallelen Feature-Pakete. NPC-Talk ist integriert; die nächste
 konkrete Produktlücke liegt in Inventarübergaben (O05/O06).
@@ -21,17 +21,17 @@ konkrete Produktlücke liegt in Inventarübergaben (O05/O06).
 
 ### Offen
 
-- Main-Core nach #398 und Dokumentationskonsolidierung. Danach O05/O06: Gegenstand bei erfolgreicher Inventarübergabe aus dem Ego-Inventar entfernen, ohne andere Gegenstände zu verlieren. Bestehende native Pickup-/Kombinations- und Use-Regeln erhalten; vorhandenes `setObjectOwner(..., 0)` aus der nativen Kombinationslogik wiederverwenden, nicht eigene Inventar-Runtime bauen. Modell-/Authoring-Grenze und konkrete Interaktion vor Implementierung am vorhandenen Compilerfluss festlegen.
+- [#399](https://github.com/nauen/adventure_studio/issues/399): optionales `UseRule.consume_item`, standardmäßig false. Studio-Auswahl eines bestehenden Use-Ziels, Aktivierung/Reset, JSON-v1, Studio-Reload und Story-Sync; veraltete Bindungen werden abgelehnt. Nativer Owner-Guard und `setObjectOwner(..., 0)` wie bei Kombinationen, keine Zusatzruntime. Reversible Walkbox-Gates dürfen ihren Use-Gegenstand nicht verbrauchen. Keine neue Give-Verb-/Actor-Inventaroberfläche; Verbrauch an bestehender Use-Regel.
 - Abnahme des Folgepakets: regulär authoriert, gespeichert, neu geladen, exportiert; im stock ScummVM Gegenstand aufnehmen, übergeben, gezielt verschwinden lassen, anderer Gegenstand bleibt, erneute/ungültige Übergabe ohne unbeabsichtigte Änderung; Rückkehr in Raum mit erhaltenem Zustand. 0/1/2/N im Modell prüfen, keine künstliche Fixture-Grenze als Modellgrenze. Nicht Teil dieses Pakets: frei konfigurierbare Actor-Inventaroberflächen oder allgemeines Rätsel-/Zustandsgraph-System.
 
 ### Blocker
 
-[Main-Core nach #398](https://github.com/nauen/adventure_studio/actions/runs/46466302618) gestartet. Vor jedem Push/Merge Live-Status prüfen; keine parallele Entwicklung vor Konsolidierung.
+[Main-Core nach #398](https://github.com/nauen/adventure_studio/actions/runs/46466302618) und [Konsolidierung](https://github.com/nauen/adventure_studio/actions/runs/46469893212) grün. Neue Pflicht-CI und ScummVM-Gameplay für #399 ausstehend; erst danach Matrix aktualisieren und mergen.
 
 ### Danach
 
-Roadmap-Punkt 5, genau ein O05/O06-Paket zur Inventarübergabe. Erst nach
-grüner Konsolidierung umsetzen; keine isolierte Actor-Komfortarbeit.
+#399 vollständig abnehmen, bei grünen Pflichtgates integrieren und
+konsolidieren; anschließend verbleibende konkrete Inventar-Produktblocker prüfen.
 
 ## Zuletzt integrierte Teilnachweise
 

@@ -63,6 +63,7 @@ class UseRule:
     requires_inventory: tuple[str, ...] = ()
     unlock_walkbox: int | None = None  # native index 1..N, changed by successful Use
     reversible_walkbox: bool = False  # repeated Use toggles door and its native box
+    consume_item: bool = False  # successful Use removes its source from Ego's inventory
 
 
 @dataclass(frozen=True)
@@ -491,6 +492,10 @@ def _validate(room: RoomAsset) -> None:
             raise ValueError("Use rule cannot hide and open the same target")
         if type(rule.reversible_walkbox) is not bool:
             raise ValueError("Reversible walkbox flag must be boolean")
+        if type(rule.consume_item) is not bool:
+            raise ValueError("Use item consumption flag must be boolean")
+        if rule.consume_item and rule.reversible_walkbox:
+            raise ValueError("A reversible walkbox gate cannot consume its Use item")
         if rule.reversible_walkbox and rule.unlock_walkbox is None:
             raise ValueError("Reversible door requires an authored walkbox gate")
         if rule.unlock_walkbox is not None:
@@ -911,14 +916,17 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               "            return;\n"])
         for rule in room.use_rules:
             if rule.target_id == hotspot.id:
+                required_items = ((rule.item_id,) if rule.consume_item else ()) + rule.requires_inventory
                 requirements = "".join(
-                    f" && getObjectOwner({item}) == VAR_EGO" for item in rule.requires_inventory
+                    f" && getObjectOwner({item}) == VAR_EGO" for item in required_items
                 )
                 parts.extend([
                     "        case Use:\n",
                     f"            if(objB == {rule.item_id}{requirements}) {{\n",
                     say(f"room.{room.name.lower()}.use.{room.use_rules.index(rule)}.response", rule.response, 16),
                 ])
+                if rule.consume_item:
+                    parts.append(f"                setObjectOwner({rule.item_id}, 0);\n")
                 if rule.hide_target:
                     parts.append("                setObjectState(objA,0);\n")
                 if rule.reversible_walkbox:

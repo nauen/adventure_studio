@@ -31,7 +31,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_room_scale_curve, author_room_camera_plan, room_camera_form_values,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -674,6 +674,19 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
+    def native_use_consumption_author(raw, room, target, consume):
+        if raw is None:
+            raise gr.Error("Bitte zuerst ein natives Projekt laden")
+        try:
+            updated = author_use_consumption(raw, room, target, consume)
+            rule = next(rule for item in parse_document(updated).rooms if item.name == room
+                        for rule in item.use_rules if rule.target_id == target)
+            return (updated, *native_selectors(updated, selected_room=room),
+                    f"{rule.item_id} bei erfolgreichem Use mit {target}: "
+                    + ("verbrauchen" if consume else "behalten"))
+        except (ValueError, TypeError) as error:
+            raise gr.Error(str(error)) from error
+
     def native_scal_author(raw, room, slot, scale1, y1, scale2, y2, box_numbers):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
@@ -995,6 +1008,13 @@ def make_app():
             with gr.Row():
                 native_actor_talk_save = gr.Button("NPC-Dialog binden", elem_id="native-actor-talk-save")
                 native_actor_talk_reset = gr.Button("NPC-Dialogbindung entfernen", elem_id="native-actor-talk-reset")
+            gr.Markdown("**Inventarübergabe:** Ein vorhandenes Use-Ziel im gewählten Raum auswählen. "
+                        "Bei erfolgreichem Use kann der verwendete Gegenstand verbraucht werden; "
+                        "weitere benötigte Gegenstände bleiben erhalten.")
+            with gr.Row():
+                native_use_consume = gr.Button("Use-Gegenstand verbrauchen", elem_id="native-use-consume")
+                native_use_keep = gr.Button("Use-Gegenstand behalten", elem_id="native-use-keep")
+            native_use_consumptions = gr.Textbox(label="Aktive Inventarübergaben", interactive=False)
             gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
             with gr.Row():
                 native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
@@ -2090,6 +2110,19 @@ def make_app():
         native_gate_add.click(native_walkbox_gate_author,
                               [native_state, native_room, native_gate_door, native_gate_box, native_gate_reversible],
                               [native_state, *native_outputs, native_report])
+        native_use_consume.click(
+            lambda raw, room, target: native_use_consumption_author(raw, room, target, True),
+            [native_state, native_room, native_hotspot],
+            [native_state, *native_outputs, native_report])
+        native_use_keep.click(
+            lambda raw, room, target: native_use_consumption_author(raw, room, target, False),
+            [native_state, native_room, native_hotspot],
+            [native_state, *native_outputs, native_report])
+        native_state.change(
+            lambda raw: "\n".join(f"{room.name}: {rule.item_id} → {rule.target_id}"
+                                   for room in parse_document(raw).rooms for rule in room.use_rules
+                                   if rule.consume_item) or "Keine" if raw else "Keine",
+            [native_state], [native_use_consumptions])
         native_scal_add.click(native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,
                                native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes],
