@@ -79,6 +79,21 @@ def _color_center(directory: Path, label: str, rgb: tuple[int, int, int]) -> tup
     return parse_key_bounds(bounds)
 
 
+def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
+                         region: tuple[int, int, int, int]) -> tuple[int, tuple[int, int] | None]:
+    """Measure only the authored NPC's separated body region, not Ego's palette."""
+    from PIL import Image
+    with Image.open(directory / f"scummvm-{label}.png") as image:
+        pixels = image.convert("RGB")
+        points = [(x, y) for y in range(region[1], region[3])
+                  for x in range(region[0], region[2])
+                  if close_rgb(pixels.getpixel((x, y)), rgb, 20)]
+    if not points:
+        return 0, None
+    xs, ys = zip(*points)
+    return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+
+
 def _click(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", str(x), str(y), "click", "1"], timeout=5)
 
@@ -86,7 +101,10 @@ def _click(x: int, y: int) -> None:
 def run(game_directory: Path, output: Path, voice: bool = False,
         nested: bool = False, multispeaker: bool = False,
         linear_multispeaker: bool = False, gesture: bool = False,
-        two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None) -> dict:
+        two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None,
+        bound_actor_region: tuple[int, int, int, int] | None = None) -> dict:
+    if (bound_actor_rgb is None) != (bound_actor_region is None):
+        raise ValueError("Bound NPC evidence needs both its color and authored position region")
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("Virtual X display required")
     if not all((game_directory / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -118,8 +136,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 scene_visible = close_rgb(scene_pixel(output, "before"), (70, 130, 190))
                 if scene_visible:
                     before = _color_count(output, "before", ANSWER_RGB)
-                    actor_count = _color_count(output, "before", bound_actor_rgb or ACTOR_RGB)
-                if initial_dialogue_ready(scene_visible, actor_count, before):
+                    if bound_actor_rgb is not None:
+                        actor_count, center = _bound_actor_measure(output, "before", bound_actor_rgb,
+                                                                  bound_actor_region)
+                        report["bound_actor_start"] = center
+                    else:
+                        actor_count = _color_count(output, "before", ACTOR_RGB)
+                if (initial_dialogue_ready(scene_visible, actor_count, before)
+                        and (bound_actor_rgb is None or actor_count >= 1200)):
                     ready = True
                     break
                 time.sleep(0.3)
@@ -163,11 +187,18 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 time.sleep(0.6)
             # The inherited DOTT verb GUI is in fixed 1024x768 Xvfb coords.
             _click(330, 560)  # Talk to
-            x, y = ((192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
-                    if multispeaker or linear_multispeaker else
-                    _color_center(output, click_frame, bound_actor_rgb or ACTOR_RGB))
             if bound_actor_rgb is not None:
+                count, center = _bound_actor_measure(output, click_frame, bound_actor_rgb,
+                                                     bound_actor_region)
+                report["bound_actor_pixels_at_click"] = count
+                if count < 1200 or center is None:
+                    raise RuntimeError(f"Authored NPC not visible at its expected position: {report}")
+                x, y = center
                 report["bound_actor_click"] = [x, y]
+            else:
+                x, y = ((192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
+                        if multispeaker or linear_multispeaker else
+                        _color_center(output, click_frame, ACTOR_RGB))
             _click(x, y)
             if linear_multispeaker:
                 # Each of two consecutive actorSay lines paints different

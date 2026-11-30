@@ -319,11 +319,13 @@ class ActorBootstrapTests(unittest.TestCase):
         actors = (ActorAsset('Companion', 'NativeGesture', 'Harbor', 300, 110, 'W', 'Companion'),
                   ActorAsset('Guide', 'NativeGesture', 'Cellar', 80, 100, 'E'))
         generated, declaration = inject_actor_bindings(source, header, actors,
-                                                        (gesture_fixture(),), ('Harbor', 'Cellar'))
+                                                        (gesture_fixture(),), ('Harbor', 'Cellar'),
+                                                        unboxed_rooms=('Harbor',))
         self.assertIn('actor Companion;', declaration)
         self.assertIn('actor Guide;', declaration)
         self.assertEqual(generated.count('cost NativeGestureCost = "NativeGesture.cost";'), 1)
-        self.assertIn('putActorAt(Companion, 300, 110, Harbor);', generated)
+        self.assertIn('setActorIgnoreBoxes();\n        putActorAt(Companion, 300, 110, Harbor);', generated)
+        self.assertEqual(generated.count('setActorIgnoreBoxes();'), 1)
         self.assertIn('setActorDirection(270);', generated)
         self.assertIn('putActorAt(Guide, 80, 100, Cellar);', generated)
         self.assertIn('room Cellar;', generated)

@@ -6,13 +6,31 @@ from pathlib import Path
 
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
-from adventure_studio.scumm_npc_talk_probe import author_npc_talk_project
+from adventure_studio.scumm_npc_talk_probe import NPC_RGB, author_npc_talk_project
+from adventure_studio.scumm_dialogue_probe import _bound_actor_measure
 from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.studio_actors import add_actor, move_actor, set_actor_talk_target
 from adventure_studio.studio_sequences import compose_story_project
 
 
 class NativeNpcTalkTests(unittest.TestCase):
+    def test_bound_actor_pixel_measure_rejects_corner_and_ego_palette(self):
+        from PIL import Image, ImageDraw
+        region = (600, 300, 644, 370)
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            frame = Image.new("RGB", (1024, 768), (70, 130, 190))
+            draw = ImageDraw.Draw(frame)
+            draw.rectangle((192, 184, 213, 193), fill=NPC_RGB)
+            draw.rectangle((568, 400, 613, 427), fill=NPC_RGB)
+            frame.save(directory / "scummvm-before.png")
+            self.assertEqual(_bound_actor_measure(directory, "before", NPC_RGB, region),
+                             (0, None))
+            draw.rectangle((608, 308, 635, 365), fill=NPC_RGB)
+            frame.save(directory / "scummvm-before.png")
+            self.assertEqual(_bound_actor_measure(directory, "before", NPC_RGB, region),
+                             (1624, (621, 336)))
+
     def test_link_roundtrip_sync_reset_and_native_source(self):
         with tempfile.TemporaryDirectory() as directory:
             story, raw = author_npc_talk_project(

@@ -30,7 +30,7 @@ def author_npc_talk_project(story_raw: str, output: Path) -> tuple[str, str]:
     image.save(png)
     raw = create_costume(raw, str(png), "CustomKeeperCostume")
     raw = add_actor(raw, "CustomKeeper", "CustomKeeperCostume", "Harbor",
-                    215, 105, "S", "Hafenwaechter")
+                    215, 90, "S", "Hafenwaechter")
     raw = set_actor_initial_animation(raw, "CustomKeeper", "stand")
     raw = set_actor_talk_target(raw, "CustomKeeper", "Harbor", "HarborKeeper")
     saved = canonical_studio_project(story, raw)
@@ -48,7 +48,10 @@ def run_npc_talk(upstream: Path, story_path: Path, output: Path) -> dict:
     (build / "project.json").write_text(raw, encoding="utf-8")
     export_document(parse_document(raw), build / "resources")
     game = compile_story_game(build, upstream, output / "game")
-    report = run(game, output / "screenshots", bound_actor_rgb=NPC_RGB)
+    # The default Ego shares COST palette slots; the NPC stands above and
+    # to the right of the old click target, separated from Ego's approach.
+    report = run(game, output / "screenshots", bound_actor_rgb=NPC_RGB,
+                 bound_actor_region=(600, 300, 644, 370))
     if not report["passed"] or not report.get("bound_actor_click"):
         raise RuntimeError(f"Native visible NPC Talk was not proven: {report}")
     return report

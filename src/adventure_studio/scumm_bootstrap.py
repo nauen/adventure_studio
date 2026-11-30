@@ -283,7 +283,8 @@ def inject_inventory_declarations(header: str, icon_ids: tuple[str, ...]) -> str
 
 
 def inject_actor_bindings(source: str, header: str, actors, costumes, room_names: tuple[str, ...],
-                          ego_costume: str | None = None) -> tuple[str, str]:
+                          ego_costume: str | None = None,
+                          unboxed_rooms: tuple[str, ...] = ()) -> tuple[str, str]:
     """Bind authored Actors through native ScummC symbols and ResRoom setup.
 
     This adapter targets the verified upstream Road bootstrap. The project
@@ -343,6 +344,10 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
                       f"        setActorAnimSpeed({road_initial_animation_speed});\n"))
         if actor.display_name is not None:
             setup.append(f'        setActorName("{actor.display_name}");\n')
+        # The interpreter adjusts positions when actors first become visible,
+        # before the room entry script. Match Ego's boxless-room placement.
+        if actor.room in unboxed_rooms:
+            setup.append("        setActorIgnoreBoxes();\n")
         setup.extend((f"        putActorAt({actor.id}, {actor.x}, {actor.y}, {actor.room});\n",
                       f"        setActorDirection({actor_facing_angle(actor.direction)});\n",
                       "        setActorStanding();\n"))

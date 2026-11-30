@@ -1164,6 +1164,7 @@ jobs:
             /tmp/native-npc-talk/build/studio.json
             /tmp/native-npc-talk/build/project.json
             /tmp/native-npc-talk/build/resources/Harbor.scc
+            /tmp/native-npc-talk/build/resources/bootstrap.scc
             /tmp/native-npc-talk/screenshots/scummvm-*.png
             /tmp/native-npc-talk/screenshots/dialogue-report.json
             /tmp/native-npc-talk/screenshots/scummvm.log
