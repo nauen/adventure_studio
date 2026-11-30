@@ -126,10 +126,27 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             report.update({"answer_pixels_before": before, "actor_pixels": actor_count})
             if not ready:
                 raise RuntimeError(f"Initial scene/character not ready: {report}")
+            click_frame = "before"
             if bound_actor_rgb is not None:
                 report["legacy_npc_pixels_before"] = _color_count(output, "before", ACTOR_RGB)
                 if report["legacy_npc_pixels_before"] >= 10:
                     raise RuntimeError("Bound NPC still shows the separate Story placeholder")
+                # Negative control: the fixture's original Talk object at
+                # world (185,110) must no longer respond to a native click.
+                _click(330, 560)
+                _click(192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
+                deadline = time.monotonic() + 6
+                peak = 0
+                while time.monotonic() < deadline:
+                    _capture(output, "legacy-click")
+                    peak = max(peak, _color_count(output, "legacy-click", ANSWER_RGB))
+                    time.sleep(0.25)
+                report["legacy_click_answer_peak"] = peak
+                if peak >= 10:
+                    raise RuntimeError("Former NPC hotspot still responds to Talk")
+                # Walking to the old location may have moved the camera.
+                click_frame = "bound-ready"
+                _capture(output, click_frame)
             if gesture:
                 from PIL import Image
                 with Image.open(output / "scummvm-before.png") as image:
@@ -148,7 +165,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             _click(330, 560)  # Talk to
             x, y = ((192 + 185 * 2 + 16, 184 + 110 * 2 + 16)
                     if multispeaker or linear_multispeaker else
-                    _color_center(output, "before", bound_actor_rgb or ACTOR_RGB))
+                    _color_center(output, click_frame, bound_actor_rgb or ACTOR_RGB))
             if bound_actor_rgb is not None:
                 report["bound_actor_click"] = [x, y]
             _click(x, y)

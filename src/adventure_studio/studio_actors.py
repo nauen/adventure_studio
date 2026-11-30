@@ -447,10 +447,13 @@ def move_actor(raw: str, actor_id: str, room: str, x: int | float, y: int | floa
     if (type(x) not in (int, float) or type(y) not in (int, float)
             or int(x) != x or int(y) != y):
         raise ValueError("Actor-Position benötigt ganze Pixelkoordinaten")
+    selected = next((actor for actor in document.actors if actor.id == actor_id), None)
+    if selected is None:
+        raise ValueError("Unbekannter Actor")
+    if selected.talk_hotspot is not None and selected.room != room:
+        raise ValueError("Vor dem Raumwechsel die NPC-Dialogbindung entfernen")
     actors = tuple(replace(actor, room=room, x=int(x), y=int(y), direction=direction)
                    if actor.id == actor_id else actor for actor in document.actors)
-    if not any(actor.id == actor_id for actor in document.actors):
-        raise ValueError("Unbekannter Actor")
     return canonical_json(replace(document, actors=actors))
 
 
@@ -461,6 +464,8 @@ def set_actor_talk_target(raw: str, actor_id: str, room: str | None,
     actor = next((item for item in document.actors if item.id == actor_id), None)
     if actor is None:
         raise ValueError("Unbekannter Actor")
+    if room is not None and hotspot_id is None:
+        raise ValueError("Bitte ein Dialogobjekt auswählen")
     if hotspot_id is not None and room != actor.room:
         raise ValueError("Actor und Dialogobjekt müssen im selben Raum liegen")
     actors = tuple(replace(item, talk_hotspot=hotspot_id) if item.id == actor_id else item

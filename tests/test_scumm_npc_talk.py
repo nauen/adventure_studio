@@ -8,7 +8,7 @@ from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
 from adventure_studio.scumm_npc_talk_probe import author_npc_talk_project
 from adventure_studio.scumm_project import canonical_json, parse_document
-from adventure_studio.studio_actors import add_actor, set_actor_talk_target
+from adventure_studio.studio_actors import add_actor, move_actor, set_actor_talk_target
 from adventure_studio.studio_sequences import compose_story_project
 
 
@@ -40,6 +40,12 @@ class NativeNpcTalkTests(unittest.TestCase):
                 set_actor_talk_target(raw, "CustomKeeper", wrong_room, wrong_target)
         with self.assertRaises(ValueError):
             set_actor_talk_target(raw, "Unknown", "Harbor", "HarborKeeper")
+        with self.assertRaises(ValueError):
+            set_actor_talk_target(raw, "CustomKeeper", "Harbor", None)
+        with self.assertRaises(ValueError):
+            move_actor(raw, "CustomKeeper", destination.name, 100, 100, "S")
+        moved = parse_document(move_actor(raw, "CustomKeeper", room.name, 220, 105, "S"))
+        self.assertEqual(moved.actors[0].talk_hotspot, "HarborKeeper")
 
     def test_multiple_independent_links_and_duplicate_rejection(self):
         with tempfile.TemporaryDirectory() as directory:
