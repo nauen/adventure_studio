@@ -271,6 +271,13 @@ class ProfessorStoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             set_sequence_condition(composed, "Cafe|Witness|Use", "var:WitnessHint", 1)
         with self.assertRaises(ValueError):
+            append_sequence_step(composed, "Cafe", "Witness", "Use",
+                                 "Spielvariable setzen", None, None, "var:WitnessHint", 2,
+                                 condition_target="var:WitnessHint", condition_state=1)
+        with self.assertRaises(ValueError):
+            append_selected_sequence_step(composed, "Cafe|Witness|Use", "Objektzustand setzen",
+                                          None, None, "Witness", 1)
+        with self.assertRaises(ValueError):
             append_selected_sequence_step(composed, "Cafe|Witness|Use", "Spiel beenden",
                                           None, None, None, None)
         skipped = parse_document(set_sequence_skippable(composed, "Cafe|Witness|Use", True))

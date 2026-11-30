@@ -1015,8 +1015,9 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("TalkTo alternative requires a linear dialogue and explicit condition")
         if sequence.verb == "Use":
             rule = next((r for r in room.use_rules if r.target_id == sequence.hotspot_id), None)
-            if rule is None or rule.destination_room is not None:
-                raise ValueError("Use sequence requires an existing non-transition Use rule")
+            target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
+            if rule is None or rule.destination_room is not None or target.pickup:
+                raise ValueError("Use sequence requires an existing non-transition Use rule on a room object")
             if sequence.condition_hotspot_id is not None or sequence.condition_variable is not None:
                 raise ValueError("Use sequence inherits its inventory guard from the existing Use rule")
         identity = (sequence.room, sequence.hotspot_id, sequence.verb)
@@ -1063,6 +1064,7 @@ def _validate_document(document: GameDocument) -> None:
             if sequence.verb == "Use" and (
                     isinstance(step, EndGameStep)
                     or isinstance(step, (ObjectStateStep, MoveObjectStep, ObjectClassStep))
+                    and isinstance(step.hotspot_id, str)
                     and (room.name, step.hotspot_id) in talk_targets):
                 raise ValueError("Use sequence cannot end the game or mutate a bound Talk proxy")
             if isinstance(step, AnimateActorStep):

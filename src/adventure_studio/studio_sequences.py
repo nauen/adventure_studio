@@ -3238,6 +3238,8 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     document = parse_document(raw)
     if verb not in VERBS:
         raise ValueError("Unbekanntes Verb")
+    if verb == "Use" and condition_target is not None:
+        raise ValueError("Use übernimmt die Inventarbedingung der vorhandenen Use-Regel")
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle)
     key = (room, hotspot_id, verb)
     sequences = list(document.interaction_sequences)

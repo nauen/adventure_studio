@@ -1004,9 +1004,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         elif extend_use:
             # Extend the successful inventory branch, never the outer Use
             # case: failed ownership/operand checks still return unchanged.
-            guard = "            if(objB == " + rule.item_id + "".join(
-                f" && getObjectOwner({item}) == VAR_EGO"
-                for item in (rule.item_id, *rule.requires_inventory)) + ") {\n"
+            from .scumm_assets import use_rule_guard
+            guard = f"            if({use_rule_guard(rule)}) {{\n"
             success_return = "                return;\n            }\n            return;\n"
             case_start = segment.index(case_marker) + len(case_marker)
             if not segment.startswith(guard, case_start):
