@@ -16,9 +16,21 @@ from adventure_studio.studio_sequences import compose_story_project
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "professor_story.json"
 
 
+def archive_story():
+    story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+    return replace(story, scenes=tuple(s for s in story.scenes if s.id != "Cafe"),
+                   characters=tuple(c for c in story.characters if c.scene_id != "Cafe"),
+                   items=tuple(i for i in story.items if i.id != "Photo"),
+                   placements=tuple(p for p in story.placements if p.item_id != "Photo"),
+                   puzzles=tuple(p for p in story.puzzles if p.id != "EnterCafe"),
+                   final_puzzle_id="EnterArchive",
+                   dialogues=tuple(d for d in story.dialogues if d.scene_id != "Cafe"),
+                   dialogue_nodes=tuple(n for n in story.dialogue_nodes if n.dialogue_id != "WitnessTalk"))
+
+
 class ProfessorStoryTests(unittest.TestCase):
     def test_notebook_unlocks_only_the_guarded_dialogue_option(self):
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = archive_story()
         raw = canonical_story_json(story)
         self.assertEqual(parse_story_document(raw), story)
         self.assertNotIn('"requires_inventory":[]', raw)
@@ -59,7 +71,7 @@ class ProfessorStoryTests(unittest.TestCase):
         from adventure_studio.story_protocol import parse_operations
         from adventure_studio.story_changes import edit_story
         import json
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = archive_story()
         raw = canonical_story_json(story)
         updated = change_dialogue_choice(raw, "AskNotebook", "Notiz?", "NotebookHint").story_json
         self.assertEqual(parse_story_document(updated).dialogue_choices[1].requires_inventory,
@@ -98,7 +110,7 @@ class ProfessorStoryTests(unittest.TestCase):
     def test_archive_comparison_uses_notebook_from_office_without_duplicate_or_consumption(self):
         from adventure_studio.scumm_project import export_document
         from adventure_studio.export_compatibility import assess_export
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = archive_story()
         for requirements in (("Notebook", "ArchiveFragment"),
                              ("ArchiveFragment", "Notebook")):
             with self.subTest(requirements=requirements), TemporaryDirectory() as temporary:
@@ -145,6 +157,71 @@ class ProfessorStoryTests(unittest.TestCase):
                     broken = replace(rule, item_id=invalid)
                     with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                         canonical_json(replace(document, rooms=(office, replace(archive, use_rules=(broken,)))))
+
+
+    def test_photo_can_be_shown_to_bound_witness_without_consumption_or_lost_dialogue(self):
+        from adventure_studio.scumm_assets import UseRule
+        from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
+        from adventure_studio.scumm_project import canonical_json
+        from adventure_studio.studio_actors import set_actor_talk_target
+
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        raw = canonical_story_json(story)
+        native = compose_story_project(raw)
+        native = set_actor_talk_target(native, "SpeakerWitness", "Cafe", "Witness")
+        document = parse_document(native)
+        cafe = document.rooms[-1]
+        rule = UseRule("Office::Photo", "Witness", "Ich zeige das Foto.")
+        # The existing typed UseRule must coexist with the Actor's Talk binding.
+        # Neither the proxy state nor the player's original photo may change.
+        with_use = replace(document, rooms=(*document.rooms[:-1],
+                                            replace(cafe, use_rules=(rule,))))
+        parsed = parse_document(canonical_json(with_use))
+        source = scummc_room_source(parsed.rooms[-1])
+        source = inject_actor_talk_bindings(source, "Cafe", parsed.actors)
+        self.assertIn("actorObject[SpeakerWitness] = Witness;", source)
+        self.assertIn("setObjectState(Witness,0);", source)
+        witness = source.split("object Witness {", 1)[1].split("    object ", 1)[0]
+        self.assertIn("case TalkTo:", witness)
+        self.assertIn('actorSay(SpeakerWitness,"Was moechten Sie wissen?")', witness)
+        use = witness.split("case Use:", 1)[1]
+        self.assertIn("objB == Office::Photo && getObjectOwner(Office::Photo) == VAR_EGO", use)
+        self.assertIn('egoSay("Ich zeige das Foto.")', use)
+        self.assertNotIn("setObjectOwner(Office::Photo, 0)", use)
+        self.assertNotIn("setObjectState(objA,", use)
+
+        # The authoring path must not silently discard the additional Use
+        # on Story regeneration, or allow a mutation of the hidden Actor proxy.
+        from adventure_studio.studio_sequences import author_use_rule
+        authored = author_use_rule(native, "Cafe", "Witness", "Office::Photo", "Ich zeige das Foto.")
+        saved = canonical_studio_project(raw, authored)
+        restored_story, restored_native = parse_studio_project(saved)
+        composed = compose_story_project(restored_story, restored_native)
+        self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+        authored_rule = parse_document(composed).rooms[-1].use_rules[0]
+        self.assertEqual(authored_rule.item_id, "Office::Photo")
+        self.assertTrue(authored_rule.authored)
+        with TemporaryDirectory() as temporary:
+            fixture = author_project(raw, Path(temporary))
+            fixture_story, fixture_native = parse_studio_project(fixture)
+            self.assertEqual(canonical_studio_project(fixture_story,
+                             compose_story_project(fixture_story, fixture_native)), fixture)
+            self.assertEqual(parse_document(fixture_native).rooms[-1].use_rules[0], authored_rule)
+        edited = author_use_rule(composed, "Cafe", "Witness", "Office::Notebook", "Notiz gezeigt.")
+        self.assertEqual(parse_document(edited).rooms[-1].use_rules[0].response, "Notiz gezeigt.")
+        removed = author_use_rule(edited, "Cafe", "Witness", None)
+        self.assertEqual(parse_document(compose_story_project(raw, removed)).rooms[-1].use_rules, ())
+        with self.assertRaises(ValueError):
+            author_use_rule(native, "Archive", "DoorLocalCompareArchive", "Office::Photo", "Fehler.")
+        with self.assertRaises(ValueError):
+            compose_story_project(canonical_story_json(replace(story,
+                items=tuple(i for i in story.items if i.id != "Photo"),
+                placements=tuple(p for p in story.placements if p.item_id != "Photo"))), composed)
+        with self.assertRaises(ValueError):
+            canonical_json(replace(with_use, rooms=(*with_use.rooms[:-1],
+                replace(with_use.rooms[-1], use_rules=(replace(rule, hide_target=True),)))))
+        with self.assertRaises(ValueError):
+            author_use_rule(native, "Cafe", "Witness", "Office::Missing", "Fehler.")
 
 
 if __name__ == "__main__":

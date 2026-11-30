@@ -31,7 +31,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -689,6 +689,16 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
+    def native_use_rule_author(raw, room, target, item, response):
+        if raw is None:
+            raise gr.Error("Bitte zuerst ein natives Projekt laden")
+        try:
+            updated = author_use_rule(raw, room, target, item, response)
+            return (updated, *native_selectors(updated, selected_room=room),
+                    "Use-Regel gespeichert" if item is not None else "Use-Regel entfernt")
+        except (ValueError, TypeError) as error:
+            raise gr.Error(str(error)) from error
+
     def native_use_consumption_author(raw, room, target, consume):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
@@ -1038,6 +1048,14 @@ def make_app():
             with gr.Row():
                 native_actor_talk_save = gr.Button("NPC-Dialog binden", elem_id="native-actor-talk-save")
                 native_actor_talk_reset = gr.Button("NPC-Dialogbindung entfernen", elem_id="native-actor-talk-reset")
+            gr.Markdown("**Inventar zeigen:** Vorhandenes Objekt oder NPC als Auslöser wählen. "
+                        "Inventargegenstand (auch aus anderem Raum) und Antwort festlegen. "
+                        "Story-generierte Rätselregeln werden nicht überschrieben.")
+            native_use_source = gr.Dropdown(label="Inventargegenstand für Use")
+            native_use_response = gr.Textbox(label="Antwort bei erfolgreichem Use")
+            with gr.Row():
+                native_use_save = gr.Button("Use-Regel speichern")
+                native_use_remove = gr.Button("Authorierte Use-Regel entfernen")
             gr.Markdown("**Inventarübergabe:** Ein vorhandenes Use-Ziel im gewählten Raum auswählen. "
                         "Bei erfolgreichem Use kann der verwendete Gegenstand verbraucht werden; "
                         "weitere benötigte Gegenstände bleiben erhalten.")
@@ -2158,6 +2176,24 @@ def make_app():
         native_gate_add.click(native_walkbox_gate_author,
                               [native_state, native_room, native_gate_door, native_gate_box, native_gate_reversible],
                               [native_state, *native_outputs, native_report])
+        def native_use_fields(raw, room, target):
+            document = parse_document(raw) if raw else None
+            if document is None:
+                return gr.update(choices=[], value=None), ""
+            sources = [(f"{r.name}: {h.label}", h.id if r.name == room else f"{r.name}::{h.id}")
+                       for r in document.rooms for h in r.hotspots if h.pickup]
+            rule = next((rule for r in document.rooms if r.name == room
+                         for rule in r.use_rules if rule.target_id == target and rule.authored), None)
+            return gr.update(choices=sources, value=rule.item_id if rule else None), rule.response if rule else ""
+        for control in (native_state, native_room, native_hotspot):
+            control.change(native_use_fields, [native_state, native_room, native_hotspot],
+                           [native_use_source, native_use_response])
+        native_use_save.click(native_use_rule_author,
+                              [native_state, native_room, native_hotspot, native_use_source, native_use_response],
+                              [native_state, *native_outputs, native_report])
+        native_use_remove.click(lambda raw, room, target: native_use_rule_author(raw, room, target, None, ""),
+                                [native_state, native_room, native_hotspot],
+                                [native_state, *native_outputs, native_report])
         native_use_consume.click(
             lambda raw, room, target: native_use_consumption_author(raw, room, target, True),
             [native_state, native_room, native_hotspot],
@@ -2168,8 +2204,9 @@ def make_app():
             [native_state, *native_outputs, native_report])
         native_state.change(
             lambda raw: ("\n".join(f"{room.name}: {rule.item_id} → {rule.target_id}"
+                                    + (" (verbrauchen)" if rule.consume_item else " (behalten)")
                                     for room in parse_document(raw).rooms for rule in room.use_rules
-                                    if rule.consume_item) or "Keine") if raw else "Keine",
+                                    if rule.consume_item or rule.authored) or "Keine") if raw else "Keine",
             [native_state], [native_use_consumptions])
         native_scal_add.click(native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,

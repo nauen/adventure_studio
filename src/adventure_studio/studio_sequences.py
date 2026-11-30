@@ -24,7 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_assets import CameraCue, ScaleCurve, Walkbox, ZPlane
+from .scumm_assets import CameraCue, ScaleCurve, UseRule, Walkbox, ZPlane
 
 
 VERBS = ("Push", "Pull", "Open", "Close", "TalkTo")
@@ -226,6 +226,30 @@ def author_room_walkbox_gate(raw: str, room_name: str, door_id: str,
     rooms = tuple(replace(item, use_rules=rules) if item.name == room_name else item
                   for item in document.rooms)
     return _checked(replace(document, rooms=rooms))
+
+
+def author_use_rule(raw: str, room_name: str, target_id: str,
+                    item_id: str | None, response: str = "") -> str:
+    """Create, edit or explicitly remove a Studio-owned non-state-mutating Use rule."""
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    if room is None or not any(h.id == target_id for h in room.hotspots):
+        raise ValueError("Bitte ein vorhandenes Raumobjekt wählen")
+    existing = next((r for r in room.use_rules if r.target_id == target_id), None)
+    if existing is not None and not existing.authored:
+        raise ValueError("Story-generierte Use-Regel kann hier nicht ersetzt werden")
+    if item_id is None:
+        if existing is None:
+            raise ValueError("Keine authorierte Use-Regel vorhanden")
+        rules = tuple(r for r in room.use_rules if r != existing)
+    else:
+        if not isinstance(response, str) or not response.strip():
+            raise ValueError("Use-Antwort darf nicht leer sein")
+        rule = (replace(existing, item_id=item_id, response=response.strip()) if existing
+                else UseRule(item_id, target_id, response.strip(), authored=True))
+        rules = tuple(rule if r == existing else r for r in room.use_rules) if existing else (*room.use_rules, rule)
+    return _checked(replace(document, rooms=tuple(
+        replace(r, use_rules=rules) if r.name == room_name else r for r in document.rooms)))
 
 
 def author_use_consumption(raw: str, room_name: str, target_id: str, consume: bool) -> str:
@@ -2755,9 +2779,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if any(any(h.authored_exit_position or h.arrival_position is not None or h.authored_exit_connection for h in r.hotspots)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
         raise ValueError("Story removed room with authored exit position")
-    if any(any(rule.consume_item for rule in r.use_rules)
+    if any(any(rule.consume_item or rule.authored for rule in r.use_rules)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
-        raise ValueError("Story removed room with authored Use consumption")
+        raise ValueError("Story removed room with authored Use rule or consumption")
     rooms = []
     for room in project.rooms:
         previous = native_by_room.get(room.name)
@@ -2852,7 +2876,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         native_gates = {rule.target_id: rule for rule in previous.use_rules
                         if rule.unlock_walkbox is not None} if previous is not None else {}
         native_consumptions = {rule.target_id: rule.item_id for rule in previous.use_rules
-                               if rule.consume_item} if previous is not None else {}
+                               if rule.consume_item and not rule.authored} if previous is not None else {}
         story_rules = []
         for rule in room.use_rules:
             consumed = native_consumptions.pop(rule.target_id, None)
@@ -2872,6 +2896,10 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             raise ValueError(f"Story removed native walkbox gate target: {room.name}/{sorted(native_gates)}")
         if native_consumptions:
             raise ValueError(f"Story removed native Use consumption target: {room.name}/{sorted(native_consumptions)}")
+        # Explicit native Use rules survive regeneration; collisions and stale
+        # source/target references are rejected by the normal document validator.
+        if previous is not None:
+            story_rules.extend(rule for rule in previous.use_rules if rule.authored)
         rooms.append(replace(room, music_id=music_by_room.get(room.name), zplanes=zplanes,
                              hotspots=tuple(authored_hotspots),
                              walkboxes=previous.walkboxes if previous is not None else (),
