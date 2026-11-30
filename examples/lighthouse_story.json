@@ -94,7 +94,8 @@
         "dialogue_id": "HarborTalk",
         "speaker_id": "HarborMaster",
         "text": "Hier ist der Werkstattschluessel. Bitte repariere das Licht.",
-        "next_node_id": null
+        "next_node_id": null,
+        "face_direction": "W"
       }
     ],
     "dialogue_choices": [],

@@ -10,6 +10,7 @@ import sys
 from PIL import Image, ImageDraw
 
 from adventure_studio.scumm_project import export_document, parse_document
+from adventure_studio.studio_actors import create_costume, move_actor, set_actor_costume, set_actor_talk_target
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
     author_exit_connection, author_exit_position, author_room_camera_plan,
@@ -72,6 +73,29 @@ def author_project(story: str, directory: Path) -> str:
     raw = author_exit_connection(raw, "Workshop", "WorkshopExit", "Harbor")
     raw = author_exit_position(raw, "Workshop", "WorkshopExit", 120, 100,
                                arrival_position=(160, 100))
+    # Own transparent PNG costume, imported through the same authoring
+    # functions as the Studio. The Story's facing line supplies its native speaker.
+    npc = Image.new("RGBA", (32, 48), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(npc)
+    draw.rectangle((8, 3, 24, 7), fill=(42, 48, 65, 255))
+    draw.rectangle((5, 7, 26, 10), fill=(42, 48, 65, 255))
+    draw.rectangle((10, 11, 23, 18), fill=(215, 164, 120, 255))
+    draw.rectangle((9, 12, 12, 13), fill=(49, 40, 43, 255))
+    draw.rectangle((4, 19, 27, 38), fill=(195, 40, 45, 255))
+    draw.rectangle((2, 22, 5, 34), fill=(195, 40, 45, 255))
+    draw.rectangle((26, 22, 29, 34), fill=(195, 40, 45, 255))
+    draw.rectangle((13, 19, 17, 26), fill=(244, 224, 172, 255))
+    draw.line((16, 27, 16, 37), fill=(112, 31, 39, 255))
+    draw.rectangle((8, 39, 14, 45), fill=(50, 50, 68, 255))
+    draw.rectangle((18, 39, 24, 45), fill=(50, 50, 68, 255))
+    draw.rectangle((5, 46, 14, 47), fill=(34, 30, 34, 255))
+    draw.rectangle((18, 46, 27, 47), fill=(34, 30, 34, 255))
+    npc_path = directory / "harbor_master.png"
+    npc.save(npc_path)
+    raw = create_costume(raw, str(npc_path), "HarborMasterCoat")
+    raw = set_actor_costume(raw, "SpeakerHarborMaster", "HarborMasterCoat")
+    raw = move_actor(raw, "SpeakerHarborMaster", "Harbor", 160, 130, "W")
+    raw = set_actor_talk_target(raw, "SpeakerHarborMaster", "Harbor", "HarborMaster")
     return canonical_studio_project(story, raw)
 
 
