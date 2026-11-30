@@ -90,8 +90,17 @@ Laufklick 1356/X=411, Cellar 1536/X=311,5. [Core-Push](https://github.com/nauen/
 rot durch zu kurzen Costume-Messbereich; [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15345633271)
 zeigt 1536 zusammenhängende schwarze Costume-Pixel außerhalb des alten Crops.
 Crop-Höhe 75 → 140 korrigiert (0 → 1552 gemessene Pixel,
-Mindestwert 1200 unverändert). Vollständige Pflicht-CI auf dem korrigierten
-Head ausstehend; keine Integration oder weitere Produktlücke vor Freigabe.
+Mindestwert 1200 unverändert). [Studio/Chrome](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417217) grün.
+[Geometry](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417234)
+rot im Retarget-Probe beim erneuten Rendezvous-Nachweis. Aus den echten
+[Frames](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15347641321)
+rekonstruiert: A bei X=530/522/484/452/396/395, Kamera X=400 beim Lauf.
+Zwischen 10,378 und 10,613 s fehlen Zwischenaufnahmen (56px > 55px);
+verwertbarer Anmarsch nur 78 statt mindestens 90px. Beide Actors treffen
+sich sichtbar bei X=395. Retarget-Capture nutzt nun wie Meeting-Release
+480 Frames bei 20ms statt 300 bei 70ms; keine Prüfschwelle geändert.
+Vollständige Pflicht-CI auf korrigiertem Head ausstehend; keine Integration
+oder weitere Produktlücke vor Freigabe.
 
 ### Danach
 
