@@ -18,7 +18,7 @@ class StudioCatalog:
     recipes: tuple[tuple[str, str, str, str], ...]
     dialogues: tuple[tuple[str, str, str], ...]
     dialogue_nodes: tuple[tuple[str, str, str, str, str], ...]
-    dialogue_choices: tuple[tuple[str, str, str, str], ...]
+    dialogue_choices: tuple[tuple[str, str, str, str, str], ...]
     assets: tuple[tuple[str, str, str, str, str], ...]
     edges: tuple[tuple[str, str, str, str, str], ...]
 
@@ -42,7 +42,7 @@ def story_catalog(raw: str) -> StudioCatalog:
     dialogues = tuple((d.id, d.scene_id, d.entry_node_id) for d in story.dialogues)
     nodes = tuple((n.id, n.dialogue_id, n.speaker_id, n.text, n.next_node_id or "–")
                   for n in story.dialogue_nodes)
-    choices = tuple((c.id, c.node_id, c.text, c.next_node_id or "Ende")
+    choices = tuple((c.id, c.node_id, c.text, c.next_node_id or "Ende", ", ".join(c.requires_inventory))
                     for c in story.dialogue_choices)
     assets = tuple((a.id, a.target_kind, a.target_id, a.asset_kind, a.source_id)
                    for a in story.assets)
@@ -73,6 +73,8 @@ def story_catalog(raw: str) -> StudioCatalog:
             edges.append(("dialogue_node", node.id, "dialogue_node", node.next_node_id, "weiter"))
     for choice in story.dialogue_choices:
         edges.append(("dialogue_node", choice.node_id, "dialogue_choice", choice.id, "Antwort"))
+        edges.extend(("item", item, "dialogue_choice", choice.id, "benötigt")
+                     for item in choice.requires_inventory)
         if choice.next_node_id:
             edges.append(("dialogue_choice", choice.id, "dialogue_node", choice.next_node_id, "führt zu"))
     for asset in story.assets:

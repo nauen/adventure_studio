@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – PF01: Der verschwundene Professor
+## Jetzt – PF02: Der verschwundene Professor
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -120,17 +120,27 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Alle fünf LH-Implementierungsanforderungen im Projekt/Replay integriert,
   keine vollständige native Abnahme oder Release-Freigabe behauptet.
 
+- PF01/D02 [#414](https://github.com/nauen/adventure_studio/issues/414):
+  optionale Inventarbedingungen an vorhandenen Dialogantworten (Story-v4
+  und Native-v1), Studio-Auswahl, AI-Operationen, Referenzerhalt und
+  raumqualifizierte native Eigentümerprüfung. Jede Stufe zeigt nur
+  erfüllte Antworten, Auswahl prüft Sichtbarkeit und Besitz erneut.
+  Erster Professor-Abschnitt mit eigenen PNGs und gebundenem Actor.
+  Regulärer Studio-Roundtrip und täglicher Dialog-Replay vor/nach
+  Notizbuchfund, verborgenem Klick und erhaltener Notiz vorbereitet.
+  RED/GREEN und Native-Evidenz offen; noch kein vollständiges Professor-Spiel.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05 bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05 und PF01 bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF01: vorhandene Dialogoptionen, native Objektzustände und Wissensbedingungen
-gegen Notizbuchfund und anschließende neue Dialogoption der Assistentin
-abgleichen. Nur erste konkrete Lücke schließen. PF02 erst danach.
+PF02: unabhängige Archiv-/Café-Hinweise und erreichbare Verzweigung
+gegen bestehende Story-/Use-/Dialogpfade abgleichen; nur erste konkrete
+Lücke schließen. PF03 erst danach.
 LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen

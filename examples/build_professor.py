@@ -1,0 +1,74 @@
+"""Author PF01 with the regular combined Studio project and PNG imports."""
+from pathlib import Path
+import sys
+
+from PIL import Image, ImageDraw
+
+from adventure_studio.scumm_project import export_document, parse_document
+from adventure_studio.studio_actors import create_costume, move_actor, set_actor_costume, set_actor_talk_target
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan
+
+EXAMPLE = Path(__file__).with_name("professor_story.json")
+
+
+def author_project(story: str, directory: Path) -> str:
+    directory.mkdir(parents=True, exist_ok=True)
+    raw = compose_story_project(story)
+    office = Image.new("RGB", (320, 200), (70, 130, 190))
+    draw = ImageDraw.Draw(office)
+    draw.rectangle((0, 144, 319, 199), fill=(91, 77, 65))
+    draw.rectangle((8, 48, 80, 133), fill=(112, 82, 61))
+    for y in (58, 84, 110):
+        draw.rectangle((12, y, 76, y + 3), fill=(179, 147, 103))
+        for x in range(16, 68, 11):
+            draw.rectangle((x, y + 4, x + 7, y + 18), fill=(97, 112, 137))
+    draw.rectangle((98, 120, 139, 138), fill=(100, 72, 54))
+    draw.rectangle((275, 60, 310, 106), fill=(100, 95, 85))
+    archive = Image.new("RGB", (320, 200), (120, 70, 180))
+    draw = ImageDraw.Draw(archive)
+    draw.rectangle((0, 144, 319, 199), fill=(92, 82, 74))
+    for x in (20, 85, 200, 265):
+        draw.rectangle((x, 50, x + 35, 136), fill=(103, 76, 62))
+        for y in (65, 88, 111):
+            draw.rectangle((x + 4, y, x + 31, y + 4), fill=(185, 157, 125))
+    for room, image in (("Office", office), ("Archive", archive)):
+        path = directory / (room.lower() + ".png")
+        image.save(path)
+        raw = import_room_background(raw, room, str(path))
+        raw = author_room_camera_plan(raw, room, 60, 100, "follow_ego", True)
+    assistant = Image.new("RGBA", (32, 48), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(assistant)
+    draw.rectangle((7, 3, 24, 19), fill=(65, 53, 49, 255))
+    draw.rectangle((10, 9, 21, 18), fill=(215, 164, 120, 255))
+    draw.rectangle((4, 19, 27, 38), fill=(195, 40, 45, 255))
+    draw.rectangle((2, 22, 5, 35), fill=(195, 40, 45, 255))
+    draw.rectangle((26, 22, 29, 35), fill=(195, 40, 45, 255))
+    draw.rectangle((14, 19, 17, 26), fill=(230, 219, 190, 255))
+    draw.rectangle((8, 39, 14, 47), fill=(43, 48, 64, 255))
+    draw.rectangle((18, 39, 24, 47), fill=(43, 48, 64, 255))
+    path = directory / "assistant.png"
+    assistant.save(path)
+    raw = create_costume(raw, str(path), "AssistantCoat")
+    raw = set_actor_costume(raw, "SpeakerAssistant", "AssistantCoat")
+    raw = move_actor(raw, "SpeakerAssistant", "Office", 160, 130, "W")
+    raw = set_actor_talk_target(raw, "SpeakerAssistant", "Office", "Assistant")
+    return canonical_studio_project(story, raw)
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: PYTHONPATH=src python examples/build_professor.py OUTPUT_DIRECTORY")
+    directory = Path(sys.argv[1])
+    path = directory / "professor.studio.json"
+    path.write_text(author_project(EXAMPLE.read_text(encoding="utf-8"), directory), encoding="utf-8")
+    story, native = parse_studio_project(path.read_text(encoding="utf-8"))
+    native = compose_story_project(story, native)
+    (directory / "story.json").write_text(story, encoding="utf-8")
+    (directory / "project.json").write_text(native, encoding="utf-8")
+    export_document(parse_document(native), directory / "resources")
+    print(path)
+
+
+if __name__ == "__main__":
+    main()

@@ -829,8 +829,8 @@ def make_app():
             with gr.Accordion("Dialoge und Antworten", open=False):
                 dialogue_grid = gr.Dataframe(headers=["ID", "Szene", "Startknoten"], interactive=False)
                 dialogue_node_grid = gr.Dataframe(headers=["ID", "Dialog", "Sprecher", "Text", "Weiter"], interactive=False)
-                dialogue_choice_grid = gr.Dataframe(headers=["ID", "Knoten", "Antworttext", "Weiter/Ende"], interactive=False)
-                gr.Markdown("Einfache Gespräche und bis zu drei terminale Antwortzweige werden als SCUMM v6 exportiert. Mehrstufige Dialogbäume und spielverändernde Antworten sind noch nicht implementiert.")
+                dialogue_choice_grid = gr.Dataframe(headers=["ID", "Knoten", "Antworttext", "Weiter/Ende", "Inventarbedingungen"], interactive=False)
+                gr.Markdown("Einfache und mehrstufige Gespräche mit bis zu drei Antworten pro Stufe werden als SCUMM v6 exportiert. Inventarbedingungen gelten für Sichtbarkeit und Auswahl.")
             with gr.Accordion("Asset-Referenzen", open=False):
                 asset_grid = gr.Dataframe(headers=["ID", "Zieltyp", "Ziel-ID", "Art", "Quelle"], interactive=False)
                 gr.Markdown("Asset-IDs und SHA-256-Hashes sind versionierte Metadaten. Die Bilddateien selbst werden noch nicht aus externen Providern geladen.")
@@ -898,12 +898,14 @@ def make_app():
                 dialogue_answer_id = gr.Textbox(label="Neue Antwort-ID (z. B. AskAgain)")
                 dialogue_answer_text = gr.Textbox(label="Antworttext")
                 dialogue_answer_target = gr.Dropdown(label="Zielknoten", choices=[("Gespräch beenden", None)])
+            dialogue_answer_items = gr.Dropdown(label="Benötigte Inventargegenstände", multiselect=True)
             dialogue_answer_add = gr.Button("Antwort hinzufügen: Änderung prüfen")
             gr.Markdown("**Bestehende Antwort bearbeiten:** Antworttext und Folgeknoten ändern, ohne die stabile Antwort-ID zu verlieren.")
             dialogue_edit_choice = gr.Dropdown(label="Antwort auswählen")
             with gr.Row():
                 dialogue_edit_text = gr.Textbox(label="Antworttext bearbeiten")
                 dialogue_edit_target = gr.Dropdown(label="Weiter zu", choices=[("Gespräch beenden", None)])
+            dialogue_edit_items = gr.Dropdown(label="Benötigte Inventargegenstände bearbeiten", multiselect=True)
             dialogue_edit_save = gr.Button("Antwortänderung prüfen")
             gr.Markdown("**Antwort fortsetzen:** Eine bisher abschließende Antwort erhält eine neue gesprochene Zeile. Anschließend können an diese Zeile weitere Antworten angehängt werden.")
             with gr.Row():
@@ -1837,21 +1839,31 @@ def make_app():
         dialogue_terminal_choice.change(next_speaker_choices,
                                         inputs=[state, dialogue_terminal_choice],
                                         outputs=[dialogue_new_speaker])
+        def answer_inventory(raw, choice_id=None):
+            if not raw:
+                return gr.update(choices=[], value=[])
+            story = parse_story_document(raw)
+            choice = next((c for c in story.dialogue_choices if c.id == choice_id), None)
+            return gr.update(choices=[(i.name, i.id) for i in story.items
+                                      if i.role in ("pickup", "crafted")],
+                             value=list(choice.requires_inventory) if choice else [])
+        app.load(answer_inventory, [state], [dialogue_answer_items])
+        state.change(answer_inventory, [state], [dialogue_answer_items])
         dialogue_answer_add.click(lambda *args: propose(add_dialogue_choice, *args),
                                   [state, dialogue_node_select, dialogue_answer_id,
-                                   dialogue_answer_text, dialogue_answer_target], [pending, report])
+                                   dialogue_answer_text, dialogue_answer_target, dialogue_answer_items], [pending, report])
         state.change(lambda raw: gr.update(
             choices=[(f"{choice.id}: {choice.text[:48]}", choice.id)
                      for choice in parse_story_document(raw).dialogue_choices] if raw else [], value=None),
             [state], [dialogue_edit_choice])
         def selected_answer(raw, choice_id):
             answer_text, target = dialogue_choice_fields(raw, choice_id)
-            return answer_text, gr.update(**target)
+            return answer_text, gr.update(**target), answer_inventory(raw, choice_id)
         dialogue_edit_choice.change(selected_answer, [state, dialogue_edit_choice],
-                                    [dialogue_edit_text, dialogue_edit_target])
+                                    [dialogue_edit_text, dialogue_edit_target, dialogue_edit_items])
         dialogue_edit_save.click(lambda *args: propose(change_dialogue_choice, *args),
                                  [state, dialogue_edit_choice, dialogue_edit_text,
-                                  dialogue_edit_target], [pending, report])
+                                  dialogue_edit_target, dialogue_edit_items], [pending, report])
         dialogue_extend.click(lambda *args: propose(extend_dialogue_choice, *args),
                               [state, dialogue_terminal_choice, dialogue_new_node_id,
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])

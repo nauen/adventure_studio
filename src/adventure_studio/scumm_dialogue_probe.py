@@ -123,7 +123,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         linear_multispeaker: bool = False, gesture: bool = False,
         two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None,
         bound_actor_region: tuple[int, int, int, int] | None = None,
-        reward_rgb: tuple[int, int, int] | None = None) -> dict:
+        reward_rgb: tuple[int, int, int] | None = None,
+        professor: bool = False) -> dict:
     if (bound_actor_rgb is None) != (bound_actor_region is None):
         raise ValueError("Bound NPC evidence needs both its color and authored position region")
     if not os.environ.get("DISPLAY"):
@@ -251,6 +252,86 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         or colored_item_pixels(output, "before", reward_rgb, inventory=True) >= 10):
                     raise RuntimeError("Dialogue reward was visible or owned before speaking")
             _click(x, y)
+            if professor:
+                notebook_rgb = (255, 220, 75)
+                notebook_region = (416, 384, 448, 416)
+                answer_regions = ((672, 424, 704, 456), (720, 424, 752, 456))
+
+                def wait_for(label, predicate):
+                    deadline = time.monotonic() + 30
+                    while time.monotonic() < deadline:
+                        if process.poll() is not None:
+                            raise RuntimeError(f"Professor exited during {label}")
+                        _capture(output, label)
+                        if predicate(label):
+                            return
+                        time.sleep(0.35)
+                    raise RuntimeError(f"Professor dialogue did not reach {label}: {report}")
+
+                def option_pixels(frame):
+                    return tuple(_bound_actor_measure(output, frame, ANSWER_RGB, region)[0]
+                                 for region in answer_regions)
+
+                def menu(frame, unlocked=False):
+                    first, second = option_pixels(frame)
+                    return first >= 40 and (second >= 40 if unlocked else second < 10)
+
+                def closed(frame):
+                    return max(option_pixels(frame)) < 10
+
+                wait_for("professor-locked", menu)
+                report["unknown_option_hidden"] = True
+                if colored_item_pixels(output, "professor-locked", notebook_rgb, inventory=True) >= 10:
+                    raise RuntimeError("Notebook already owned before pickup")
+                _click(330, 560)
+                _click(736, 440)  # hidden hint answer
+                time.sleep(4)
+                _capture(output, "professor-hidden-click")
+                if not menu("professor-hidden-click"):
+                    raise RuntimeError("Hidden answer was selectable")
+                report["unknown_option_not_selectable"] = True
+                _click(330, 560)
+                _click(688, 440)  # unconditional farewell
+                wait_for("professor-closed", closed)
+                time.sleep(4)
+                _capture(output, "professor-notebook-ready")
+                count, center = _bound_actor_measure(output, "professor-notebook-ready",
+                                                     notebook_rgb, notebook_region)
+                if count < 40 or center is None:
+                    raise RuntimeError("Notebook not visible before pickup")
+                _click(328, 506)
+                _click(*center)
+                wait_for("professor-notebook-owned", lambda f:
+                         colored_item_pixels(output, f, notebook_rgb, inventory=True) >= 40
+                         and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10)
+                owned = colored_item_pixels(output, "professor-notebook-owned", notebook_rgb, inventory=True)
+                count, center = _bound_actor_measure(output, "professor-notebook-owned",
+                                                     bound_actor_rgb, bound_actor_region)
+                if count < 1200 or center is None:
+                    raise RuntimeError("Professor NPC missing after notebook pickup")
+                _click(330, 560)
+                _click(*center)
+                wait_for("professor-unlocked", lambda f: menu(f, unlocked=True))
+                report["notebook_unlocked_option"] = True
+                baseline = _speech_ink(output / "scummvm-professor-unlocked.png")
+                _click(330, 560)
+                _click(736, 440)
+                def spoken_ink(frame):
+                    return _speech_ink(output / f"scummvm-{frame}.png") - baseline
+
+                wait_for("professor-question", lambda f: closed(f)
+                         and len(spoken_ink(f)) >= 40)
+                question = spoken_ink("professor-question")
+                wait_for("professor-hint", lambda f: closed(f)
+                         and len(spoken_ink(f)) >= 40
+                         and len(spoken_ink(f) ^ question) >= 40)
+                wait_for("professor-hint-finished", lambda f: closed(f)
+                         and len(spoken_ink(f)) < 10
+                         and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned)
+                report["native_question_and_distinct_reply_visible"] = True
+                report["hint_selected_notebook_preserved"] = True
+                report["passed"] = True
+                return report
             if reward_rgb is not None:
                 deadline = time.monotonic() + 30
                 pixels = 0
@@ -907,6 +988,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
 
 def main() -> int:
+    if len(sys.argv) == 4 and sys.argv[1] == "--professor":
+        report = run(Path(sys.argv[2]), Path(sys.argv[3]), professor=True,
+                     bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
+        print(json.dumps(report, sort_keys=True))
+        return 0 if report["passed"] else 1
     if len(sys.argv) == 4 and sys.argv[1] == "--reward":
         report = run(Path(sys.argv[2]), Path(sys.argv[3]), reward_rgb=(255, 220, 75),
                      bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))

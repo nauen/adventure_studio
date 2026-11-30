@@ -220,8 +220,11 @@ def extend_dialogue_line(raw: str, node_id: str, new_node_id: str,
 
 
 def add_dialogue_choice(raw: str, node_id: str, choice_id: str, text: str,
-                        target_node_id: str | None = None) -> StudioEdit:
+                        target_node_id: str | None = None,
+                        requires_inventory: list[str] | None = None) -> StudioEdit:
     """Offer a new answer, optionally returning to an existing dialogue stage."""
+    if requires_inventory is not None and not isinstance(requires_inventory, (list, tuple)):
+        raise ValueError("Answer inventory requirements must be a list of IDs")
     story = parse_story_document(raw)
     node = next((item for item in story.dialogue_nodes if item.id == node_id), None)
     if node is None or node.next_node_id is not None:
@@ -236,12 +239,15 @@ def add_dialogue_choice(raw: str, node_id: str, choice_id: str, text: str,
                                                                 if n.dialogue_id == node.dialogue_id}):
         raise ValueError("Answer target must be in the same dialogue")
     return _commit(story, PutEntity("dialogue_choice", DialogueChoice(
-        choice_id, node_id, text.strip(), target_node_id)))
+        choice_id, node_id, text.strip(), target_node_id, tuple(requires_inventory or ()))))
 
 
 def change_dialogue_choice(raw: str, choice_id: str, text: str,
-                           target_node_id: str | None) -> StudioEdit:
+                           target_node_id: str | None,
+                           requires_inventory: list[str] | None = None) -> StudioEdit:
     """Edit an existing answer without changing its stable identity or parent."""
+    if requires_inventory is not None and not isinstance(requires_inventory, (list, tuple)):
+        raise ValueError("Answer inventory requirements must be a list of IDs")
     story = parse_story_document(raw)
     choice = next((item for item in story.dialogue_choices if item.id == choice_id), None)
     if choice is None:
@@ -255,7 +261,8 @@ def change_dialogue_choice(raw: str, choice_id: str, text: str,
             node.id for node in story.dialogue_nodes if node.dialogue_id == parent.dialogue_id}:
         raise ValueError("Answer target must be in the same dialogue")
     return _commit(story, PutEntity("dialogue_choice", replace(
-        choice, text=text.strip(), next_node_id=target_node_id)))
+        choice, text=text.strip(), next_node_id=target_node_id,
+        requires_inventory=choice.requires_inventory if requires_inventory is None else tuple(requires_inventory))))
 
 
 def extend_dialogue_choice(raw: str, choice_id: str, new_node_id: str,

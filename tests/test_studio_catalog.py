@@ -51,7 +51,8 @@ class StudioCatalogTests(unittest.TestCase):
         raw = dialogue_fixture(SAMPLE, choices=True)
         catalog = story_catalog(raw)
         self.assertEqual(len(catalog.dialogue_choices), 2)
-        for choice_id, node_id, label, next_node in catalog.dialogue_choices:
+        for choice_id, node_id, label, next_node, requirements in catalog.dialogue_choices:
+            self.assertEqual(requirements, "")
             self.assertIn(("dialogue_node", node_id, "dialogue_choice", choice_id, "Antwort"), catalog.edges)
             self.assertTrue(label)
             self.assertTrue(next_node)

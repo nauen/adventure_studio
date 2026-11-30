@@ -61,8 +61,9 @@ def assess_export(story: Story) -> ExportCompatibility:
 
     if not story.recipes:
         referenced = {item for p in story.puzzles for item in p.requires}
+        choice_items = {item for choice in story.dialogue_choices for item in choice.requires_inventory}
         pickup_count = sum(len(p.requires) for p in story.puzzles) + sum(
-            i.keep_unreferenced and i.id not in referenced for i in story.items)
+            (i.keep_unreferenced or i.id in choice_items) and i.id not in referenced for i in story.items)
         if pickup_count > 3:
             block("FIXTURE_PICKUP_PALETTE_LIMIT", "story", story.starting_scene_id,
                   f"Current fixture has three pickup colors; route requires {pickup_count}")
