@@ -139,9 +139,64 @@ def run_connections(evidence):
             browser.close()
 
 
+def run_player(evidence):
+    from adventure_studio.studio_actors import create_costume
+
+    evidence.mkdir(parents=True, exist_ok=True)
+    story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
+    png = evidence / "player.png"
+    Image.new("RGBA", (16, 24), (220, 35, 190, 255)).save(png)
+    raw = create_costume(compose_story_project(story), str(png), "PlayerArt", True)
+    raw = create_costume(raw, str(png), "AlternateArt", True)
+    fixture = evidence / "input.studio.json"
+    fixture.write_text(canonical_studio_project(story, raw))
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        try:
+            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
+            page.locator("#studio-project-file input[type=file]").set_input_files(str(fixture))
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            report = page.locator("#native-project-report textarea, #native-project-report input")
+            expect(report).to_have_value(re.compile(r"Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=30000)
+            current = page.locator("#native-ego-current textarea, #native-ego-current input")
+            link = page.locator("#studio-project-download a[download]").first
+            previous_href = None
+            for name in ("PlayerArt", "AlternateArt", None):
+                if name is not None:
+                    selector = page.locator("#native-costume-select input")
+                    if selector.input_value() != name:
+                        selector.click()
+                        page.get_by_role("option", name=name, exact=True).click()
+                    page.locator("#native-ego-save").click()
+                else:
+                    page.locator("#native-ego-reset").click()
+                expect(current).to_have_value(name or "Standard", timeout=30000)
+                page.locator("#studio-project-save").click()
+                expect(link).to_be_visible(timeout=30000)
+                if previous_href is not None:
+                    expect(link).not_to_have_attribute("href", previous_href, timeout=30000)
+                previous_href = link.get_attribute("href")
+                with page.expect_download() as downloading:
+                    link.click()
+                saved = evidence / f"{name or 'default'}.studio.json"
+                downloading.value.save_as(str(saved))
+                restored_story, restored = parse_studio_project(saved.read_text())
+                assert parse_document(restored).ego_costume == name
+                assert compose_story_project(restored_story, restored) == restored
+            page.screenshot(path=str(evidence / "player.png"), full_page=True)
+            (evidence / "result.json").write_text(json.dumps({"real_chrome_player_costume": True}))
+        except Exception:
+            page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+            raise
+        finally:
+            browser.close()
+
+
 if __name__ == "__main__":
     evidence = Path(os.environ.get("ADVENTURE_STUDIO_BACKGROUND_EVIDENCE",
                                   "/tmp/studio-background-evidence"))
     run(640, evidence)
     run(960, evidence / "extended")
     run_connections(evidence / "connections")
+    run_player(evidence / "player")

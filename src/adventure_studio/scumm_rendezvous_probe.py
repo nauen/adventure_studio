@@ -210,7 +210,10 @@ def run_native_rendezvous(upstream: Path, output: Path) -> dict:
         launch_smoke(game, root / "screenshots", seconds=6,
                      scene_only=True, allow_static_scene=True,
                      native_two_actor_walk_probe=True,
-                     native_two_actor_capture_frames=300)
+                     # Match the meeting-release and retarget probes: sparse
+                     # captures missed intermediate pixels on both return legs.
+                     native_two_actor_capture_frames=480,
+                     native_two_actor_capture_interval=0.02)
         report["variants"][variant] = {"stock_scummvm_started": True}
         persist()
 

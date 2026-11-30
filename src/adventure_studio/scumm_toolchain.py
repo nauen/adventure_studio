@@ -164,7 +164,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap = retarget_upstream_bootstrap(original, start)
     bootstrap, header = inject_actor_bindings(
         bootstrap, header, document.actors, document.costumes,
-        tuple(room.name for room in document.rooms))
+        tuple(room.name for room in document.rooms), document.ego_costume)
     header = inject_actor_initial_flags(header, document.actors)
     arrival_rooms = {h.exit_destination for room in document.rooms for h in room.hotspots
                      if h.arrival_position is not None}
@@ -177,9 +177,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
-    if document.actors:
+    used_costumes = {actor.costume for actor in document.actors}
+    if document.ego_costume is not None:
+        used_costumes.add(document.ego_costume)
+    if used_costumes:
         cost_compiler = _tool(upstream, "cost")
-        for costume_name in sorted({actor.costume for actor in document.actors}):
+        for costume_name in sorted(used_costumes):
             source = resources / f"{costume_name}.scost"
             target = resources / f"{costume_name}.cost"
             if not source.is_file():

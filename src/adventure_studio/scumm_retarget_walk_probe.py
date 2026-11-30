@@ -181,7 +181,10 @@ def run_native_walk_retarget(upstream: Path, output: Path) -> dict:
         launch_smoke(game, root / "screenshots", seconds=6,
                      scene_only=True, allow_static_scene=True,
                      native_two_actor_walk_probe=True,
-                     native_two_actor_capture_frames=300)
+                     # Same dense capture as the staggered rendezvous release:
+                     # a 235ms gap lost 56px of A's approach at 300 frames.
+                     native_two_actor_capture_frames=480,
+                     native_two_actor_capture_interval=0.02)
         report["variants"][variant] = {"stock_scummvm_started": True}
         persist()
 

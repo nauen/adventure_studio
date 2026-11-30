@@ -151,9 +151,9 @@ def assert_native_two_actor_authoring(document, expected_masks=(0, 1, 2, 3, 4),
 
 
 def play_two_actor_walk(output: Path, capture_frame, process, *, frame_count: int = 210,
-                        capture_interval: float = 0.07) -> dict:
+                        capture_interval: float = 0.07, defer_preview: bool = False) -> dict:
     """Click real native Close/Key action; retain every frame without faking motion."""
-    from .scumm_launch import colored_item_center
+    from .scumm_launch import colored_item_center, convert_frame
 
     # The native room entry runs the camera cues before showing verbs.
     # Wait for actual toolbar pixels rather than an elapsed-time guess.
@@ -183,6 +183,7 @@ def play_two_actor_walk(output: Path, capture_frame, process, *, frame_count: in
                        check=True, timeout=10)
         time.sleep(0.15)
     captured = []
+    deferred = []
     # Capture the same real-gameplay span at higher temporal resolution.
     # Narrow Z-mask intersections previously produced only one genuine
     # control frame, so an animation blank could make the positive control
@@ -196,13 +197,22 @@ def play_two_actor_walk(output: Path, capture_frame, process, *, frame_count: in
             raise RuntimeError("Stock ScummVM quit during two-Actor native walk")
         label = f"r06-two-actor-walk-{index:03d}"
         acquisition = []
-        capture_frame(label, on_framebuffer_capture=lambda start, end: acquisition.extend((start, end)))
+        # Capture the brief focus swaps without synchronous PNG conversion.
+        # Resume ordinary recording after six seconds to retain the full pan.
+        dense = defer_preview and time.monotonic() - initiated < 6
+        if dense:
+            deferred.append(capture_frame(label, defer_preview=True,
+                on_framebuffer_capture=lambda start, end: acquisition.extend((start, end))))
+        else:
+            capture_frame(label, on_framebuffer_capture=lambda start, end: acquisition.extend((start, end)))
         start, end = acquisition
         captured.append({"frame": label,
                          "seconds_since_native_input": round(end - initiated, 3),
                          "capture_started_seconds": round(start - initiated, 3),
                          "capture_finished_seconds": round(end - initiated, 3)})
         time.sleep(capture_interval)
+    for image_path in deferred:
+        convert_frame(image_path)
     result = {"click_verb": "Close", "click_hotspot": "Key",
               "native_hotspot_screen_position": [key_x, key_y],
               "captured_frames": captured,

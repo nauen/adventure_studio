@@ -2862,6 +2862,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                              use_rules=tuple(story_rules)))
     composed = replace(project, rooms=tuple(rooms),
                        costumes=native.costumes, actors=native.actors,
+                       ego_costume=native.ego_costume,
                        animation_rules=native.animation_rules,
                        animation_input_rules=native.animation_input_rules,
                        animation_triggers=native.animation_triggers,

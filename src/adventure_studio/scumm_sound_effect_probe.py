@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import os
 import subprocess
@@ -27,7 +28,10 @@ def run_sound_effect_probe(upstream: Path, destination: Path,
     if localized:
         sounds.append(SoundAsset("GermanVoice", "Harbor",
                                  original_voc_effect(frequency=330, duration_ms=5000)))
-    document = GameDocument("SoundEffects", (scrolling_fixture(), destination_fixture()),
+    # Start at the demo walk destination without its moving camera: a
+    # screenshot-derived hotspot click must refer to the current viewport.
+    harbor = replace(scrolling_fixture(), ego_start_x=540, demo_walk_to_x=None)
+    document = GameDocument("SoundEffects", (harbor, destination_fixture()),
                             sound_assets=tuple(sounds))
     raw = canonical_json(document)
     if voice_line:
@@ -81,12 +85,15 @@ def run_sound_effect_probe(upstream: Path, destination: Path,
                        stdout=subprocess.DEVNULL)
 
     pcm_path = destination / "sound-effect.raw"
+
+    def activity(sample: bytes) -> float:
+        return sum(value not in (0, 128) for value in sample) / len(sample) if sample else 0.0
+
     with (frames / "scummvm.log").open("w", encoding="utf-8") as log:
         game = subprocess.Popen(["scummvm", f"--path={game_dir.resolve()}", "tentacle"],
                                 stdout=log, stderr=subprocess.STDOUT,
                                 env={**os.environ, "SDL_AUDIODRIVER": "disk",
                                      "SDL_DISKAUDIOFILE": str(pcm_path)})
-        epoch = time.monotonic()
         try:
             time.sleep(6)
             if game.poll() is not None:
@@ -95,20 +102,40 @@ def run_sound_effect_probe(upstream: Path, destination: Path,
                 # The native keyboard language selector maps sorted 'de' to 1.
                 subprocess.run(["xdotool", "key", "1"], check=True, timeout=10)
                 time.sleep(2.5)
+            before_start = pcm_path.stat().st_size
+            time.sleep(1.2)
             frame("before")
             key_x, key_y = colored_item_center(frames, "before", (255, 220, 75))
+            before_end = pcm_path.stat().st_size
             for x, y in ((234, 563), (key_x, key_y)):
                 subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "1"],
                                check=True, timeout=10)
             start_at = time.monotonic()
-            # The actor first walks to the clicked hotspot (~1.5 s), then
-            # the sequence starts. Skip only after native sound is playing.
-            time.sleep(2.4 if voice_line else 3.1)
+            # Native walking time varies. Observe actual PCM onset instead of
+            # sending Escape after an assumed walk duration. Keep the same
+            # activity threshold and require sustained sound before skipping.
+            deadline = start_at + 8
+            while time.monotonic() < deadline:
+                if game.poll() is not None:
+                    raise RuntimeError("ScummVM exited before native sound onset")
+                pcm = pcm_path.read_bytes()
+                if len(pcm) - before_end >= 8192 and activity(pcm[-8192:]) > activity(pcm[before_start:before_end]) + 0.1:
+                    onset_offset = len(pcm) - 8192
+                    onset_seconds = time.monotonic() - start_at
+                    break
+                time.sleep(0.05)
+            else:
+                raise RuntimeError("Native VOC sound never became audible before Escape")
+            time.sleep(1)
             if voice_line:
                 frame("speaking")
+            stop_offset = pcm_path.stat().st_size
             subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=10)
-            stop_at = time.monotonic()
-            time.sleep(3)
+            time.sleep(1)
+            after_start = pcm_path.stat().st_size
+            time.sleep(1.6)
+            after_end = pcm_path.stat().st_size
+            time.sleep(0.4)
             frame("after")
             if game.poll() is not None:
                 raise RuntimeError("ScummVM exited after skipped sound interaction")
@@ -120,16 +147,7 @@ def run_sound_effect_probe(upstream: Path, destination: Path,
                 game.kill()
                 game.wait(timeout=5)
 
-    duration = time.monotonic() - epoch
     pcm = pcm_path.read_bytes() if pcm_path.exists() else b""
-
-    def activity(start: float, end: float) -> float:
-        if duration <= 0 or len(pcm) < 8192 or end <= start:
-            return 0.0
-        first = int(max(0, start - epoch) / duration * len(pcm))
-        last = int(min(duration, end - epoch) / duration * len(pcm))
-        sample = pcm[first:last]
-        return sum(value not in (0, 128) for value in sample) / len(sample) if sample else 0.0
 
     report = {
         "native_sound_id": "BellSound",
@@ -139,13 +157,17 @@ def run_sound_effect_probe(upstream: Path, destination: Path,
         "selected_language": "de" if localized else None,
         "escape_sent": True,
         "pcm_bytes": len(pcm),
-        "before_click": round(activity(start_at - 1.4, start_at - 0.2), 4),
-        "during_sound": round(activity(start_at + 1.8, stop_at - 0.15), 4)
-        if voice_line else round(activity(start_at + 2.0, stop_at - 0.15), 4),
-        "after_escape": round(activity(stop_at + 1.0, stop_at + 2.6), 4),
+        "sound_onset_seconds_after_click": round(onset_seconds, 3),
+        "before_click": round(activity(pcm[before_start:before_end]), 4),
+        "during_sound": round(activity(pcm[onset_offset:stop_offset]), 4),
+        "at_escape": round(activity(pcm[stop_offset - 8192:stop_offset]), 4),
+        "after_escape": round(activity(pcm[after_start:after_end]), 4),
     }
     report["sound_effect_audible_and_stopped"] = bool(
         report["pcm_bytes"] >= 8192
+        and min(before_end - before_start, stop_offset - onset_offset,
+                after_end - after_start) >= 8192
+        and report["at_escape"] > report["before_click"] + 0.1
         and report["during_sound"] > report["before_click"] + 0.1
         and report["during_sound"] > report["after_escape"] + 0.1)
     (destination / "sound-effect-report.json").write_text(

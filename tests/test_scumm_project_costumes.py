@@ -33,6 +33,61 @@ class ProjectCostumeTests(unittest.TestCase):
             self.assertIn("anim gesture @ 24", script)
             self.assertEqual(len(list(Path(tmp).glob("NativeGesture_*.bmp"))), 3)
 
+    def test_player_costume_roundtrip_export_and_reset(self):
+        from PIL import Image
+        from adventure_studio.studio_actors import create_costume, set_ego_costume
+        from adventure_studio.scumm_bootstrap import inject_actor_bindings
+        from adventure_studio.studio_sequences import compose_story_project
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
+        raw = compose_story_project(story)
+        with TemporaryDirectory() as tmp:
+            png = Path(tmp) / "player.png"
+            Image.new("RGBA", (16, 24), (220, 35, 190, 255)).save(png)
+            raw = create_costume(raw, str(png), "PlayerArt", True)
+            with self.assertRaisesRegex(ValueError, "Unknown player costume"):
+                set_ego_costume(raw, "Missing")
+            selected = set_ego_costume(raw, "PlayerArt")
+            doc = parse_document(selected)
+            self.assertEqual(doc.ego_costume, "PlayerArt")
+            self.assertEqual(compose_story_project(story, selected), selected)
+            saved = canonical_studio_project(story, selected)
+            self.assertEqual(json.loads(saved)["native"]["ego_costume"], "PlayerArt")
+            restored_story, restored = parse_studio_project(saved)
+            self.assertEqual(compose_story_project(restored_story, restored), selected)
+            self.assertEqual(set_ego_costume(selected, None), raw)
+            self.assertEqual(parse_studio_project(canonical_studio_project(story, raw))[1], raw)
+            self.assertNotIn("ego_costume", json.loads(raw))
+            export_document(doc, Path(tmp))
+            self.assertIn("anim walk @ 8", (Path(tmp) / "PlayerArt.scost").read_text())
+            self.assertIn("anim init @ 4", (Path(tmp) / "PlayerArt.scost").read_text())
+            source = ('    cost egoCost = "devil.cost";\n'
+                      '        setCurrentActor(hero);\n        initActor();\n'
+                      '        setActorCostume(egoCost);\n')
+            bound, header = inject_actor_bindings(source, "", (), doc.costumes, ("Harbor",), doc.ego_costume)
+            self.assertIn('cost egoCost = "PlayerArt.cost";', bound)
+            self.assertIn("setActorInitFrame(4);\n        setActorWalkFrame(8);\n"
+                          "        setActorStandFrame(12);\n        setActorTalkFrame(16, 20);\n"
+                          "        setActorCostume(egoCost);", bound)
+            self.assertEqual(header, "")
+            implicit = replace(doc.costumes[0], animations=tuple(
+                replace(item, index=None) if item.name in ("init", "walk", "stand") else item
+                for item in doc.costumes[0].animations))
+            implicit_doc = parse_document(canonical_json(replace(doc, costumes=(implicit,))))
+            bound, _ = inject_actor_bindings(source, "", (), implicit_doc.costumes,
+                                             ("Harbor",), implicit_doc.ego_costume)
+            self.assertIn("setActorInitFrame(1);\n        setActorWalkFrame(2);\n"
+                          "        setActorStandFrame(3);\n        setActorTalkFrame(16, 20);\n"
+                          "        setActorCostume(egoCost);", bound)
+            with self.assertRaisesRegex(ValueError, "player costume setup"):
+                inject_actor_bindings(source.replace("initActor();", ""), "", (), doc.costumes,
+                                      ("Harbor",), doc.ego_costume)
+            self.assertEqual(inject_actor_bindings(source, "", (), doc.costumes, ("Harbor",)), (source, ""))
+            incomplete = replace(doc.costumes[0], animations=tuple(
+                item for item in doc.costumes[0].animations if item.name != "walk"))
+            with self.assertRaisesRegex(ValueError, "requires walk"):
+                canonical_json(replace(doc, costumes=(incomplete,)))
+
     def test_legacy_document_has_no_costume_field(self):
         game = self.document()
         legacy = GameDocument(game.id, game.rooms)

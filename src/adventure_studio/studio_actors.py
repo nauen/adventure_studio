@@ -64,7 +64,7 @@ def _costume_image(path: str) -> tuple[int, int, bytes, tuple[tuple[int, int, in
     return width, height, values, tuple(palette)
 
 
-def create_costume(raw: str, png_path: str, name: str) -> str:
+def create_costume(raw: str, png_path: str, name: str, playable: bool = False) -> str:
     """Create a Costume from actual uploaded art, with a native idle and action pose."""
     document = parse_document(raw)
     width, height, pixels, palette = _costume_image(png_path)
@@ -78,6 +78,10 @@ def create_costume(raw: str, png_path: str, name: str) -> str:
         CostumeAnimation("talk_start", directions, 16),
         CostumeAnimation("talk_stop", directions, 20),
         CostumeAnimation("gesture", actions, 24)))
+    if playable:
+        costume = replace(costume, animations=(CostumeAnimation("init", directions, 4),
+                                               CostumeAnimation("walk", directions, 8),
+                                               *costume.animations))
     return canonical_json(replace(document, costumes=(*document.costumes, costume)))
 
 
@@ -447,6 +451,11 @@ def move_actor(raw: str, actor_id: str, room: str, x: int | float, y: int | floa
     if not any(actor.id == actor_id for actor in document.actors):
         raise ValueError("Unbekannter Actor")
     return canonical_json(replace(document, actors=actors))
+
+
+def set_ego_costume(raw: str, costume_name: str | None) -> str:
+    """Choose an authored native COST for the existing player, or restore the default."""
+    return canonical_json(replace(parse_document(raw), ego_costume=costume_name))
 
 
 def set_actor_costume(raw: str, actor_id: str, costume_name: str) -> str:

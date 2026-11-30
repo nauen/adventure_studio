@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 29.11.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 30.11.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -65,8 +65,83 @@ nicht bloß zusätzliche NPCs.
 
 ### Blocker
 
-Kein rotes Gate auf #393. Dokumentationskonsolidierung vor dem
-nächsten Feature vollständig integrieren.
+[#394](https://github.com/nauen/adventure_studio/pull/394) integriert;
+[Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46320203010) grün.
+[#396](https://github.com/nauen/adventure_studio/pull/396):
+Persistenzfix 55741ec, [Core](https://github.com/nauen/adventure_studio/actions/runs/46332885577)
+und Studio/Chrome grün. [Native Story](https://github.com/nauen/adventure_studio/actions/runs/46332892618)
+scheiterte mit 0 sichtbaren Costume-Pixeln: ScummC-Animationsnummern
+4/8/12/16/20 stimmen nicht mit den nativen Ego-Defaultrollen 1/2/3/4/5
+überein. Bootstrap bindet nun die nativen Init-/Walk-/Stand-/Talk-Rollen
+vor COST-Zuweisung an die tatsächlich exportierten Nummern; implizite
+Standardnummern und explizite NPC-Aktionen bleiben erhalten.
+[Native Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46345418197/artifacts/15344127764):
+Spieler nach Laufklick X=411, nach Raumwechsel X=311,5 sichtbar;
+Startposition durch Boxkorrektur falsch. Entry setzt Boxmodus nun vor
+putActorAt. Chrome-Reload: keine leeren Dateiladeevents und keine doppelte
+programmgesteuerte Objektauswahl. Reziproke Geometry-Aufnahme: PNG-Konvertierung
+während kurzer Fokuswechsel aufschieben (rote Aufnahmelücke 4,483–4,649 s,
+grüner Rückwechsel bei 4,552 s); Prüfschwellen unverändert.
+[Native Story](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417185)
+auf `a7d656f` grün; [Ego-Gameplay](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15346296627):
+`native_player_costume_verified=true`, Harbor Start 1536 Pixel/X=311,5,
+Laufklick 1356/X=411, Cellar 1536/X=311,5. [Core-Push](https://github.com/nauen/adventure_studio/actions/runs/46350087215) grün.
+[Actors](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417198)
+rot durch zu kurzen Costume-Messbereich; [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15345633271)
+zeigt 1536 zusammenhängende schwarze Costume-Pixel außerhalb des alten Crops.
+Crop-Höhe 75 → 140 korrigiert (0 → 1552 gemessene Pixel,
+Mindestwert 1200 unverändert). [Studio/Chrome](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417217) grün.
+[Geometry](https://github.com/nauen/adventure_studio/actions/runs/46350092830/job/141621417234)
+rot im Retarget-Probe beim erneuten Rendezvous-Nachweis. Aus den echten
+[Frames](https://github.com/nauen/adventure_studio/actions/runs/46350092830/artifacts/15347641321)
+rekonstruiert: A bei X=530/522/484/452/396/395, Kamera X=400 beim Lauf.
+Zwischen 10,378 und 10,613 s fehlen Zwischenaufnahmen (56px > 55px);
+verwertbarer Anmarsch nur 78 statt mindestens 90px. Beide Actors treffen
+sich sichtbar bei X=395. Retarget-Capture nutzt nun wie Meeting-Release
+480 Frames bei 20ms statt 300 bei 70ms; keine Prüfschwelle geändert.
+Auf `479db94` [Core](https://github.com/nauen/adventure_studio/actions/runs/46355693788),
+Story, Costume-Playback und COUNT-Gameplay grün. [Actors](https://github.com/nauen/adventure_studio/actions/runs/46355699602/job/141639227110)
+rot beim VOC-Effekt. [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46355699602/artifacts/15348467302):
+2.211.840 PCM-Bytes, ausschließlich Nullbytes; exportierter Key/Close-Code
+enthält startSound/delaySeconds/stopSound einschließlich Escape-Override.
+Schlüssel-Screen-X vor/nach Klick 674–701 bzw. 466–493, Cursor am Door,
+Verbtext Walk to the door. Der Demo-Eintrittslauf macht den Screenshot-Klick
+instabil. Sound-Fixture beginnt am bisherigen Laufziel X540 ohne Demo-Lauf;
+alle Sound-/Voice-Varianten verwenden dieselbe Fixture. Audio-Prüfung und
+Produktcode unverändert. Native erneute Abnahme erforderlich.
+[Geometry](https://github.com/nauen/adventure_studio/actions/runs/46355699602/job/141639227139)
+auf `479db94` vollständig grün. Auf `1cee10a` [VOC](https://github.com/nauen/adventure_studio/actions/runs/46370620596/job/141686380988)
+weiterhin rot: [neues Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46370620596/artifacts/15353599861)
+zeigt korrekten Key-Lauf und tatsächliches PCM-Signal (11.266 Nichtnullbytes,
+Offset 1.646.612–1.658.879, ca. 70 ms bei 44,1 kHz Stereo/16 Bit).
+Der feste Escape-Zeitpunkt beendet die gerade gestartete Wiedergabe; die
+bisherigen Zeitfenster melden 0 trotz Signal. Probe wartet jetzt begrenzt
+auf echte PCM-Aktivität, prüft noch laufenden Sound vor Escape und misst
+vor/nach anhand der tatsächlichen Dateioffsets. Schwelle +0,1 unverändert;
+alle vier Sound-/Voice-Varianten verwenden denselben Pfad. Native
+Bestätigung erforderlich, keine Produktcodeänderung.
+[Geometry auf `1cee10a`](https://github.com/nauen/adventure_studio/actions/runs/46370620596/job/141686380986)
+rot im eigenständigen Rendezvous-Probe. [Originalframes](https://github.com/nauen/adventure_studio/actions/runs/46370620596/artifacts/15356030809)
+mit denselben Pixel-ROIs und Kameraberechnung unabhängig ausgewertet:
+beide bei X395, danach A X395/379/323/267/260 und B X395/415/471/527/545
+bei 14,970/15,211/15,445/15,670/15,797 s. Je zwei 56px-Sprünge
+überschreiten 55px, nur zwei statt drei gültige Rückwegschritte je Actor.
+Rendezvous nutzt nun dieselben 480 Frames/20ms wie Meeting-Release und
+Retarget; keine Änderung der Prüfschwellen oder Spielchoreographie.
+Auf `c69046d` [Actors inkl. VOC](https://github.com/nauen/adventure_studio/actions/runs/46375401482/job/141701687497),
+Core, R06 Guard, Story, Studio/Chrome und alle übrigen Jobs außer Geometry
+vollständig grün. [Geometry](https://github.com/nauen/adventure_studio/actions/runs/46375401482/job/141701687618)
+rot im reziproken A-B-A-Fokus bei abschließendem Kamera-Rückweg.
+[Originalframes](https://github.com/nauen/adventure_studio/actions/runs/46375401482/artifacts/15357122012)
+mit camera_from_sky-Farbgrenzen ausgewertet: letzte Aufnahme masked
+12,356s/X352, transparent 12,772s/X248, wrong-box 12,481s/X320;
+alle drei noch im abschließenden Rückschwenk Richtung X160. Das
+330-Frame-Budget bei 10ms und verzögerter PNG-Konvertierung endet zu früh.
+Nur Framebudget auf bereits unterstützte 480 erhöht; Intervall, frühe
+Aufnahmedichte, Choreographie und Prüfschwellen unverändert. Native
+Bestätigung erforderlich.
+Vollständige Pflicht-CI ausstehend; keine Integration oder weitere
+Produktlücke vor Freigabe.
 
 ### Danach
 

@@ -312,6 +312,7 @@ class GameDocument:
     dialogue_voice_cues: tuple[DialogueVoiceCue, ...] = ()
     dialogue_animation_cues: tuple[DialogueAnimationCue, ...] = ()
     speaking_sequence_templates: tuple[SpeakingSequenceTemplate, ...] = ()
+    ego_costume: str | None = None
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -348,6 +349,7 @@ def document_dict(document: GameDocument) -> dict:
     return {
         "format_version": 1,
         "id": document.id,
+        **({"ego_costume": document.ego_costume} if document.ego_costume is not None else {}),
         **({"speaking_sequence_templates": [
             {"name": template.name, "costume": template.costume,
              "frames": list(template.frames)}
@@ -706,6 +708,23 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Duplicate or conflicting costume name")
         costume_names.add(costume.name)
         costumes_by_name[costume.name] = costume
+    if document.ego_costume is not None:
+        if not isinstance(document.ego_costume, str) or document.ego_costume not in costume_names:
+            raise ValueError("Unknown player costume")
+        costume = costumes_by_name[document.ego_costume]
+        # Implicit ScummC init/walk/stand use slots 1..3. Explicit authoring
+        # indices are animation numbers; the player bootstrap binds its frame
+        # roles to these numbers instead of changing shared COST resources.
+        for name, index in (("init", 4), ("walk", 8), ("stand", 12),
+                            ("talk_start", 16), ("talk_stop", 20)):
+            animation = next((item for item in costume.animations if item.name == name), None)
+            if (animation is None or
+                    (animation.index != index and not (index <= 12 and animation.index is None))
+                    or {item.direction for item in animation.directions} != {"N", "E", "S", "W"}
+                    or any(not any(command in {frame.id for frame in costume.frames}
+                                   for command in direction.commands)
+                           for direction in animation.directions)):
+                raise ValueError(f"Player costume requires {name} at native index {index} in all four directions")
     actor_ids = set()
     for actor in document.actors:
         if (not isinstance(actor.id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", actor.id)
@@ -1190,7 +1209,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -1678,7 +1697,7 @@ def parse_document(source: str) -> GameDocument:
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
                             data.get("default_voice_language", "en"), tuple(voice_cues),
-                            tuple(animation_cues), tuple(templates))
+                            tuple(animation_cues), tuple(templates), data.get("ego_costume"))
     _validate_document(document)
     return document
 
@@ -1707,6 +1726,8 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
     entries are absolute *room* palette indices, not RGB entries of their own.
     """
     used_costumes = {actor.costume for actor in document.actors}
+    if document.ego_costume is not None:
+        used_costumes.add(document.ego_costume)
     if not used_costumes:
         return document.rooms, document.costumes
     linked = [costume for costume in document.costumes if costume.name in used_costumes]

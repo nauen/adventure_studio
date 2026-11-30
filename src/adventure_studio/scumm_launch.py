@@ -337,6 +337,7 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                  native_two_actor_walk_probe: bool = False,
                  native_two_actor_capture_frames: int = 210,
                  native_two_actor_capture_interval: float = 0.07,
+                 native_two_actor_defer_preview: bool = False,
                  scene_ready_rgb: tuple[int, int, int] | None = None) -> None:
     if (native_actor_zclip_dynamic_probe or native_actor_zclip_profile_restore_probe or native_transferred_actor_walk_probe or native_transferred_actor_animation_probe or native_transferred_actor_facing_probe or native_transferred_actor_camera_probe or native_transferred_actor_position_probe) and not native_actor_zclip_transfer_probe:
         raise ValueError("Dynamic Actor clipping requires transfer probe")
@@ -588,7 +589,8 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                     from .scumm_two_actor_four_mask_probe import play_two_actor_walk
                     play_two_actor_walk(output_directory, capture_frame, process,
                                         frame_count=native_two_actor_capture_frames,
-                                        capture_interval=native_two_actor_capture_interval)
+                                        capture_interval=native_two_actor_capture_interval,
+                                        defer_preview=native_two_actor_defer_preview)
                 for label, screen_x, screen_y in scene_walk_clicks:
                     click = subprocess.run(
                         ["xdotool", "mousemove", str(screen_x), str(screen_y), "click", "1"],
