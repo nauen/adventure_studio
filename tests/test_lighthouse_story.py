@@ -9,7 +9,7 @@ from examples.build_lighthouse import author_project
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.story import Puzzle, compile_story, validate_story, verify_story
+from adventure_studio.story import compile_story, validate_story, verify_story
 from adventure_studio.story_document import canonical_story_json, parse_story_document
 from adventure_studio.studio_service import add_inventory_recipe, add_room_item, change_item_giver, change_position
 from adventure_studio.studio_sequences import author_use_consumption, compose_story_project
@@ -23,6 +23,7 @@ def story_before_repair():
     repair_items = {i for recipe in story.recipes
                     for i in (*recipe.ingredients, recipe.result_item_id)}
     return replace(story, recipes=(), items=tuple(i for i in story.items if i.id not in repair_items),
+                   puzzles=tuple(p for p in story.puzzles if not repair_items.intersection(p.requires)),
                    placements=tuple(p for p in story.placements if p.item_id not in repair_items))
 
 
@@ -207,14 +208,26 @@ class LighthouseStoryTests(unittest.TestCase):
 
     def test_local_fuse_use_in_last_room_survives_studio_round_trip(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
-        if not any(p.id == "RestorePower" for p in story.puzzles):
-            story = replace(story, puzzles=(*story.puzzles, Puzzle(
-                "RestorePower", "Sicherungskasten", "Workshop", ("RepairedFuse",))))
+        from adventure_studio.core import execute
+
+        project = compile_story(story)
+        state = project.initial
+        for action in ("talk:HarborMaster", "take:HarborNote", "solve:OpenWorkshop"):
+            state = execute(project, state, action)
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            execute(project, state, "solve:RestorePower")
+        for action in ("take:Wire", "take:BrokenFuse", "combine:RepairFuse", "solve:RestorePower"):
+            state = execute(project, state, action)
+        self.assertTrue(dict(state)["puzzle.RestorePower"])
         raw = canonical_story_json(story)
         with TemporaryDirectory() as temporary:
             saved = author_project(raw, Path(temporary))
             restored, native = parse_studio_project(saved)
-            updated = author_use_consumption(native, "Workshop", "DoorLocalRestorePower", True)
+            self.assertTrue(parse_document(native).rooms[1].use_rules[0].consume_item)
+            reset = author_use_consumption(native, "Workshop", "DoorLocalRestorePower", False)
+            self.assertFalse(parse_document(reset).rooms[1].use_rules[0].consume_item)
+            updated = author_use_consumption(reset, "Workshop", "DoorLocalRestorePower", True)
+            self.assertEqual(updated, native)
             saved = canonical_studio_project(restored, updated)
             restored, native = parse_studio_project(saved)
             composed = compose_story_project(restored, native)
@@ -225,6 +238,8 @@ class LighthouseStoryTests(unittest.TestCase):
                              ("RepairedFuse", "DoorLocalRestorePower", True, True))
             target = next(h for h in workshop.hotspots if h.id == rule.target_id)
             self.assertIsNone(target.exit_destination)
+            self.assertEqual(target.label, "Sicherungskasten")
+            self.assertEqual((target.x, target.y), (24, 100))
             self.assertIsNotNone(target.open_sprite_pixels)
             self.assertFalse(harbor.use_rules[0].consume_item)
             source = scummc_room_source(workshop)

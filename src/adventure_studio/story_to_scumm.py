@@ -326,13 +326,11 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                         open_sprite_pixels=_sprite(5, 2),
                                         exit_destination=puzzle.opens_scene_id))
         if room_local_puzzles:
-            if goal:
-                raise ValueError("Local gate puzzles are not supported in the goal room")
             for index, local in enumerate(room_local_puzzles):
-                x = 500 + index * 24
+                x = (24 if goal else 500) + index * 24
                 if x + 16 > width:
                     raise ValueError("Too many local doors for automatic room layout")
-                hotspots.append(RoomHotspot(f"DoorLocal{local.id}", "the side door",
+                hotspots.append(RoomHotspot(f"DoorLocal{local.id}", _text(local.title),
                                             _text(local.title), x, 100, 16, 16,
                                             False, _sprite(4, 1),
                                             open_sprite_pixels=_sprite(5, 2)))
@@ -347,10 +345,11 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
             hotspots=tuple(hotspots), demo_walk_to_x=540 if not goal and not actors else None,
             use_rules=((UseRule(pickups[0].id, door_id, _text(puzzle.title), open_target=True,
                                 requires_inventory=tuple(item.id for item in pickups[1:])),)
-                       + tuple(UseRule(local_pickups[p.id][0].id, f"DoorLocal{p.id}",
-                                       _text(p.title), open_target=True,
-                                       requires_inventory=tuple(item.id for item in local_pickups[p.id][1:]))
-                               for p in room_local_puzzles)) if not goal else (),
+                       if not goal else ()) + tuple(
+                           UseRule(local_pickups[p.id][0].id, f"DoorLocal{p.id}",
+                                   _text(p.title), open_target=True,
+                                   requires_inventory=tuple(item.id for item in local_pickups[p.id][1:]))
+                           for p in room_local_puzzles),
             goal_text=_text(ordered_puzzles[-1].title) if goal else None,
             combine_rules=tuple(CombineRule(r.ingredients[0], r.ingredients[1], r.result_item_id,
                                             _text(r.title)) for r in room_recipes),

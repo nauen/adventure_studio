@@ -13,7 +13,7 @@ from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import create_costume, move_actor, set_actor_costume, set_actor_talk_target
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    author_exit_connection, author_exit_position, author_room_camera_plan,
+    author_exit_connection, author_exit_position, author_room_camera_plan, author_use_consumption,
     compose_story_project, import_room_background,
 )
 
@@ -96,6 +96,9 @@ def author_project(story: str, directory: Path) -> str:
     raw = set_actor_costume(raw, "SpeakerHarborMaster", "HarborMasterCoat")
     raw = move_actor(raw, "SpeakerHarborMaster", "Harbor", 160, 130, "W")
     raw = set_actor_talk_target(raw, "SpeakerHarborMaster", "Harbor", "HarborMaster")
+    if any(rule.target_id == "DoorLocalRestorePower" for room in parse_document(raw).rooms
+           for rule in room.use_rules):
+        raw = author_use_consumption(raw, "Workshop", "DoorLocalRestorePower", True)
     return canonical_studio_project(story, raw)
 
 
