@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – LH02: Das Geheimnis des Leuchtturms
+## Jetzt – LH03: Das Geheimnis des Leuchtturms
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -52,10 +52,20 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   werden nicht mehr mit der optionalen Notiz verwechselt.
 - LH01-Umsetzung im Referenzprojekt fortgeschrieben; vollständige native
   Abnahme aller Schritte weiterhin offen. Keine fertige Capability behauptet.
-- LH02: im selben Projekt die Sicherungsreparatur über bestehende
-  Kombinationsrezepte authorieren; zuerst den regulären Story-/Studio-Pfad
-  für Rezept neben NPC und Raumkette abgleichen. Nur erste konkrete Lücke
-  schließen; kein neues Testspiel.
+- LH02 [#411](https://github.com/nauen/adventure_studio/issues/411): den
+  separaten Rezept-Demo-Adapter entfernt; vorhandene CombineRule wird im
+  regulären Raumexport neben NPCs und Raumübergängen erzeugt.
+  Studio-Rezepterstellung legt Ergebnis und Rezept atomar an; bewusst
+  erhaltenes crafted-Ergebnis darf vor Anschluss an ein Rätsel bestehen.
+  Draht und defekte Sicherung in der Werkstatt, reparierte Sicherung als
+  verborgenes Ergebnis; bestehende Leuchtturm-Abnahme um falsche
+  Kombination, umgekehrte Reihenfolge, Verbrauch und Rückkehr erweitert.
+  Akzeptanztests vorbereitet; keine ausgeführte CI oder native Evidenz.
+  Rezepte derzeit mit Zutaten/Ergebnis im selben Raum, bestehende
+  Exportgrenzen für Raumkette und Palette bleiben.
+- LH03: reparierte Sicherung gezielt einsetzen und Strom-/Objektzustand
+  dauerhaft ändern; vorhandene Use-/State-/Consumption-Regeln prüfen,
+  erste konkrete Lücke schließen. Kein neues Testspiel.
 
 ### Blocker
 
@@ -65,9 +75,8 @@ und Integration nach Diff-/Vertragsreview gilt unverändert (erneut bestätigt
 
 ### Danach
 
-LH02: Sicherungsrezept im bestehenden Leuchtturm-Projekt integrieren.
-Danach LH03 (Sicherung einsetzen), LH04–LH05. LH01-Evidenz beim täglichen
-Lauf nachtragen. Bereits funktionierende Fähigkeiten übernehmen; keine
+LH03: Sicherung im bestehenden Projekt einsetzen. Danach LH04–LH05.
+LH01/LH02-Evidenz beim täglichen Lauf nachtragen. Bereits funktionierende Fähigkeiten übernehmen; keine
 neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.
 

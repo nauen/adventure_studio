@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .studio_catalog import relationship_svg, story_catalog
 from .story_ai import preview_ai_response, propose_story_change
-from .studio_service import (accept_proposal, add_room_item, change_item, change_item_giver,
+from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
                              change_position, change_puzzle, change_scene,
@@ -864,6 +864,15 @@ def make_app():
             puzzle_title = gr.Textbox(label="Rätseltitel")
             puzzle_items = gr.Textbox(label="Benötigte Gegenstands-IDs, mit Komma getrennt")
             save_puzzle = gr.Button("Rätseländerung prüfen")
+            gr.Markdown("### Inventar-Kombinationsrezept\nZwei vorhandene Inventarobjekte aus demselben Raum kombinieren; Ergebnis und Rezept werden gemeinsam angelegt.")
+            recipe_id = gr.Textbox(label="Rezept-ID")
+            recipe_title = gr.Textbox(label="Text bei erfolgreicher Kombination")
+            recipe_first = gr.Textbox(label="Erste Zutaten-ID")
+            recipe_second = gr.Textbox(label="Zweite Zutaten-ID")
+            recipe_result_id = gr.Textbox(label="Neue Ergebnis-ID")
+            recipe_result_name = gr.Textbox(label="Ergebnisname")
+            recipe_result_description = gr.Textbox(label="Ergebnisbeschreibung")
+            add_recipe = gr.Button("Rezept hinzufügen: Vorschau")
         with gr.Tab("Dialogzeilen"):
             gr.Markdown("Gesprächszeilen bearbeiten und zusätzliche Antwortstufen anlegen. Antworten können zu einem vorhandenen Knoten (auch zum Gesprächseinstieg) zurückführen oder das Gespräch beenden. Änderungen werden vor der Übernahme auf Erreichbarkeit und einen möglichen Abschluss geprüft.")
             dialogue_node_select = gr.Dropdown(label="Dialogzeile")
@@ -1793,6 +1802,9 @@ def make_app():
                        [state, scene_select, new_id, new_name, new_description, new_role], [pending, report])
         save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_items],
                           [pending, report])
+        add_recipe.click(lambda *args: propose(add_inventory_recipe, *args),
+                         [state, recipe_id, recipe_title, recipe_first, recipe_second,
+                          recipe_result_id, recipe_result_name, recipe_result_description], [pending, report])
         save_dialogue.click(lambda *args: propose(change_dialogue_line, *args),
                             [state, dialogue_node_select, dialogue_text, dialogue_speaker], [pending, report])
         save_dialogue_facing.click(lambda *args: propose(change_dialogue_facing, *args),

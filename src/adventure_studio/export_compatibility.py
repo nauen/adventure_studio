@@ -53,12 +53,8 @@ def assess_export(story: Story) -> ExportCompatibility:
         block("CHAPTER_ROUTE_UNSUPPORTED", "story", story.starting_scene_id,
               "Current exporter only handles one chapter")
 
-    if story.recipes:
-        if (len(story.scenes) != 2 or len(story.puzzles) != 1
-                or story.characters):
-            block("RECIPE_FIXTURE_TOPOLOGY", "story", story.starting_scene_id,
-                  "Recipe adapter requires two scenes, one puzzle and no characters")
-    elif not 1 <= len(story.puzzles) <= 2 or len(story.scenes) != len(story.puzzles) + 1:
+    route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
+    if not 1 <= len(route_puzzles) <= 2 or len(story.scenes) != len(route_puzzles) + 1:
         block("LINEAR_ROUTE_FIXTURE_LIMIT", "story", story.starting_scene_id,
               "Current door adapter needs one or two sequential puzzles and one extra scene")
 
