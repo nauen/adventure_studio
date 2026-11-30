@@ -643,6 +643,13 @@ def validate_exit_destination(hotspot: RoomHotspot, rooms_by_name: dict[str, Roo
             raise ValueError(f"Arrival position outside destination room: {hotspot.id}")
 
 
+def use_rule_guard(rule: UseRule) -> str:
+    """The native successful-Use predicate shared by source and sequence injection."""
+    return f"objB == {rule.item_id}" + "".join(
+        f" && getObjectOwner({item}) == VAR_EGO"
+        for item in (rule.item_id, *rule.requires_inventory))
+
+
 def _inventory_references(room: RoomAsset) -> set[str]:
     return ({item for rule in room.use_rules for item in (rule.item_id, *rule.requires_inventory)}
             | {item for rule in room.talk_rules for stage in (rule, *rule.stages)
@@ -1014,13 +1021,9 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               "            return;\n"])
         for rule in room.use_rules:
             if rule.target_id == hotspot.id:
-                required_items = (rule.item_id, *rule.requires_inventory)
-                requirements = "".join(
-                    f" && getObjectOwner({item}) == VAR_EGO" for item in required_items
-                )
                 parts.extend([
                     "        case Use:\n",
-                    f"            if(objB == {rule.item_id}{requirements}) {{\n",
+                    f"            if({use_rule_guard(rule)}) {{\n",
                     say(f"room.{room.name.lower()}.use.{room.use_rules.index(rule)}.response", rule.response, 16),
                 ])
                 if rule.consume_item:

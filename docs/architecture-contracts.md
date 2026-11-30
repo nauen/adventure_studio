@@ -63,7 +63,12 @@ für Haupt- und Zusatzanforderungen der Use-Regeln; Preposition und Icon
 bleiben am originalen Inventarobjekt im Ursprungsraum. Studio-authorierte
 Use-Regeln (`authored: true`) werden beim Story-Sync erhalten und dürfen
 keine generierten Regeln ersetzen. Actor-Talk-Proxys erlauben Use ohne
-Änderung ihres Objektzustands, Raumwechsel oder Walkbox-Effekt. Sichtbarkeit pro
+Änderung ihres Objektzustands, Raumwechsel oder Walkbox-Effekt. Eine
+`InteractionSequence` mit Verb `Use` erweitert genau einen bestehenden
+Nicht-Übergangs-Use-Erfolgszweig nach dessen Aktionen und `waitForMessage()`.
+Sie erbt dessen Inventarbedingungen, benötigt keine zweite Bedingung und
+verwendet dieselbe native Aktions-/Override-Logik. EndGame und direkte
+Mutation eines Actor-Talk-Proxys bleiben dort abgelehnt. Sichtbarkeit pro
 Stufe und Auswahl werden separat geprüft, kein Verbrauch. Ein expliziter terminaler Schritt `end_game`
 beendet das Spiel nativ nach der Sequenz (auch nach Escape-Override).
 Mehrere Abschlussvarianten sind zulässig; das Exportmanifest unterscheidet

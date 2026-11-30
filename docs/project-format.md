@@ -187,7 +187,12 @@ alle Voraussetzungen einschließlich Werkzeug prüfen den aktuellen Besitz.
 Studio-native, nicht aus einem Story-Rätsel generierte Use-Regeln tragen
 optional `authored: true`. Sie bleiben beim Story-Sync erhalten und können
 keine generierten Regeln überschreiben. Gebundene NPCs können Gegenstände
-annehmen oder gezeigt bekommen, ohne ihren unsichtbaren Talk-Proxy zu ändern.
+annehmen oder gezeigt bekommen, ohne ihren unsichtbaren Talk-Proxy zu ändern. Eine native Interaktionssequenz
+mit Verb `Use` ergänzt einen vorhandenen Nicht-Übergangs-Use-Erfolgszweig,
+erbt dessen Inventarbedingungen und läuft nach dessen Antwort und Effekten.
+Pro Ziel gibt es eine solche Sequenz, keine zusätzliche Bedingung; ein
+direkter Spielabschluss und Mutation gebundener Talk-Proxys sind dabei
+nicht zulässig.
 Dekorative Gegenstände bleiben als Hotspots erhalten.
 Die grafische Darstellung ist vorerst eine klar erkennbare,
 deterministisch erzeugte Platzhaltergrafik; keine KI-Bildgenerierung.

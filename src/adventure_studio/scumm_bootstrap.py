@@ -946,12 +946,20 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         verb_marker = "        verb(int vrb, int objA, int objB) {\n"
         case_marker = f"        case {sequence.verb}:\n"
         extend_talk = sequence.verb == "TalkTo" and segment.count(case_marker) == 1
-        if segment.count(verb_marker) != 1 or (case_marker in segment and not extend_talk):
+        extend_use = sequence.verb == "Use" and segment.count(case_marker) == 1
+        if segment.count(verb_marker) != 1 or (case_marker in segment and not (extend_talk or extend_use)):
             raise ValueError(f"Conflicting native interaction verb on {sequence.hotspot_id}")
         if sequence.verb == "TalkTo" and (not extend_talk or any(
                 condition_expression(item) is None for item in group)):
             raise ValueError("TalkTo alternative requires existing dialogue and explicit condition")
-        if extend_talk:
+        if sequence.verb == "Use":
+            rule = next((r for r in room_asset.use_rules if r.target_id == sequence.hotspot_id), None) if room_asset else None
+            if (not extend_use or rule is None or rule.destination_room is not None
+                    or len(group) != 1 or condition_expression(sequence) is not None):
+                raise ValueError("Use sequence requires one existing guarded Use branch")
+            native = ("                waitForMessage();\n"
+                      + "".join("    " + line for line in playable_sequence(sequence).splitlines(True)))
+        elif extend_talk:
             # A matching alternative returns before the original generated
             # dialogue. With no match, continue the original case unchanged.
             native = ""
@@ -993,6 +1001,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             insertion = segment.index("\n", insertion) + 1
         if extend_talk:
             insertion = segment.index(case_marker) + len(case_marker)
+        elif extend_use:
+            # Extend the successful inventory branch, never the outer Use
+            # case: failed ownership/operand checks still return unchanged.
+            from .scumm_assets import use_rule_guard
+            guard = f"            if({use_rule_guard(rule)}) {{\n"
+            success_return = "                return;\n            }\n            return;\n"
+            case_start = segment.index(case_marker) + len(case_marker)
+            if not segment.startswith(guard, case_start):
+                raise ValueError("Unexpected native Use guard")
+            insertion = segment.find(success_return, case_start + len(guard))
+            if insertion < 0:
+                raise ValueError("Missing native Use success return")
         segment = segment[:insertion] + native + segment[insertion:]
         source = source[:start] + segment + source[end:]
     return source

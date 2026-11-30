@@ -224,5 +224,74 @@ class ProfessorStoryTests(unittest.TestCase):
             author_use_rule(native, "Cafe", "Witness", "Office::Missing", "Fehler.")
 
 
+    def test_only_successful_photo_use_records_persistent_witness_knowledge(self):
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import SetGameVariableStep, game_variable_symbol
+        from adventure_studio.studio_sequences import append_sequence_step, append_selected_sequence_step, author_use_rule
+
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        raw = canonical_story_json(story)
+        with TemporaryDirectory() as temporary:
+            saved = author_project(raw, Path(temporary))
+        story_raw, native = parse_studio_project(saved)
+        # Exercise the actual reference project, not a second synthetic game.
+        self.assertEqual(len(parse_document(native).interaction_sequences), 2)
+        saved = canonical_studio_project(story_raw, native)
+        restored_story, restored = parse_studio_project(saved)
+        composed = compose_story_project(restored_story, restored)
+        self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+        document = parse_document(composed)
+        cafe = document.rooms[-1]
+        use_sequence = next(s for s in document.interaction_sequences if s.verb == "Use")
+        self.assertEqual(use_sequence.steps[0], SetGameVariableStep("WitnessHint", 1))
+        source = inject_interaction_sequences(scummc_room_source(cafe), cafe.name,
+                                              document.interaction_sequences,
+                                              document.actors, document.costumes, cafe)
+        witness = source.split("object Witness {", 1)[1].split("    object ", 1)[0]
+        self.assertEqual(witness.count("case Use:"), 1)
+        use = witness.split("case Use:", 1)[1]
+        variable = game_variable_symbol("WitnessHint")
+        guard = "if(objB == Office::Photo && getObjectOwner(Office::Photo) == VAR_EGO) {"
+        guarded = use.split(guard, 1)[1].split("            }", 1)[0]
+        self.assertIn('egoSay("Ich zeige das Foto.")', guarded)
+        self.assertIn("waitForMessage();", guarded)
+        self.assertIn(f"{variable} = 1;", guarded)
+        self.assertIn('actorSay(SpeakerWitness,"Das ist der Professor. Er ist im Labor.")', guarded)
+        self.assertLess(guarded.index("waitForMessage();"), guarded.index(f"{variable} = 1;"))
+        self.assertEqual(source.count(f"{variable} = 1;"), 1)
+        self.assertNotIn("setObjectOwner(Office::Photo, 0)", use)
+        self.assertIn(f"if({variable} == 1)", witness)
+        self.assertIn("Was moechten Sie wissen?", witness)
+        with self.assertRaises(ValueError):
+            append_sequence_step(composed, "Cafe", "Back3", "Use",
+                                 "Spielvariable setzen", None, None, "var:WitnessHint", 1)
+        with self.assertRaises(ValueError):
+            author_use_rule(composed, "Cafe", "Witness", None)
+        from adventure_studio.studio_sequences import set_sequence_condition, set_sequence_skippable
+        with self.assertRaises(ValueError):
+            set_sequence_condition(composed, "Cafe|Witness|Use", "var:WitnessHint", 1)
+        with self.assertRaises(ValueError):
+            append_sequence_step(composed, "Cafe", "Witness", "Use",
+                                 "Spielvariable setzen", None, None, "var:WitnessHint", 2,
+                                 condition_target="var:WitnessHint", condition_state=1)
+        with self.assertRaises(ValueError):
+            append_selected_sequence_step(composed, "Cafe|Witness|Use", "Objektzustand setzen",
+                                          None, None, "Witness", 1)
+        with self.assertRaises(ValueError):
+            append_selected_sequence_step(composed, "Cafe|Witness|Use", "Spiel beenden",
+                                          None, None, None, None)
+        skipped = parse_document(set_sequence_skippable(composed, "Cafe|Witness|Use", True))
+        skipped_source = inject_interaction_sequences(scummc_room_source(cafe), cafe.name,
+                    skipped.interaction_sequences, skipped.actors, skipped.costumes, cafe)
+        self.assertIn("} override {", skipped_source)
+        self.assertGreaterEqual(skipped_source.count(f"{variable} = 1;"), 2)
+        archive = append_sequence_step(composed, "Archive", "DoorLocalCompareArchive", "Use",
+                                       "Spielvariable setzen", None, None, "var:ArchiveHint", 1)
+        modified = replace(story, puzzles=tuple(replace(p, requires=tuple(reversed(p.requires)))
+                                               if p.id == "CompareArchive" else p for p in story.puzzles))
+        with self.assertRaises(ValueError):
+            compose_story_project(canonical_story_json(modified), archive)
+
+
 if __name__ == "__main__":
     unittest.main()
