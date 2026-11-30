@@ -199,7 +199,19 @@ class ProfessorStoryTests(unittest.TestCase):
         restored_story, restored_native = parse_studio_project(saved)
         composed = compose_story_project(restored_story, restored_native)
         self.assertEqual(canonical_studio_project(restored_story, composed), saved)
-        self.assertEqual(parse_document(composed).rooms[-1].use_rules[0].item_id, "Office::Photo")
+        authored_rule = parse_document(composed).rooms[-1].use_rules[0]
+        self.assertEqual(authored_rule.item_id, "Office::Photo")
+        self.assertTrue(authored_rule.authored)
+        edited = author_use_rule(composed, "Cafe", "Witness", "Office::Notebook", "Notiz gezeigt.")
+        self.assertEqual(parse_document(edited).rooms[-1].use_rules[0].response, "Notiz gezeigt.")
+        removed = author_use_rule(edited, "Cafe", "Witness", None)
+        self.assertEqual(parse_document(compose_story_project(raw, removed)).rooms[-1].use_rules, ())
+        with self.assertRaises(ValueError):
+            author_use_rule(native, "Archive", "DoorLocalCompareArchive", "Office::Photo", "Fehler.")
+        with self.assertRaises(ValueError):
+            compose_story_project(canonical_story_json(replace(story,
+                items=tuple(i for i in story.items if i.id != "Photo"),
+                placements=tuple(p for p in story.placements if p.item_id != "Photo"))), composed)
         with self.assertRaises(ValueError):
             canonical_json(replace(with_use, rooms=(*with_use.rooms[:-1],
                 replace(with_use.rooms[-1], use_rules=(replace(rule, hide_target=True),)))))

@@ -578,7 +578,8 @@ def document_dict(document: GameDocument) -> dict:
                            "requires_inventory": list(r.requires_inventory),
                            **({"unlock_walkbox": r.unlock_walkbox} if r.unlock_walkbox is not None else {}),
                            **({"reversible_walkbox": True} if r.reversible_walkbox else {}),
-                           **({"consume_item": True} if r.consume_item else {})}
+                           **({"consume_item": True} if r.consume_item else {}),
+                            **({"authored": True} if r.authored else {})}
                           for r in room.use_rules],
             "demo_walk_to_x": room.demo_walk_to_x,
             "goal_text": room.goal_text,
@@ -766,8 +767,11 @@ def _validate_document(document: GameDocument) -> None:
             if (not isinstance(actor.talk_hotspot, str) or target is None
                     or target.pickup or target.exit_destination is not None
                     or not (target.talk_lines or any(rule.speaker_id == target.id for rule in room.talk_rules))
-                    or any(rule.target_id == target.id for rule in room.use_rules)):
-                raise ValueError(f"Actor {actor.id} requires a dialogue-only Talk target in its room")
+                    or any(rule.target_id == target.id and
+                           (rule.hide_target or rule.open_target or rule.destination_room is not None
+                            or rule.unlock_walkbox is not None)
+                           for rule in room.use_rules)):
+                raise ValueError(f"Actor {actor.id} requires a dialogue-only Talk target in its room (non-mutating Use permitted)")
             identity = (actor.room, target.id)
             if identity in talk_targets:
                 raise ValueError(f"Duplicate native Actor Talk target: {actor.room}/{target.id}")
@@ -1680,7 +1684,7 @@ def parse_document(source: str) -> GameDocument:
         rules = []
         for item in room["use_rules"]:
             r = _only(item, {"item_id", "target_id", "response", "hide_target", "destination_room",
-                             "open_target", "requires_inventory", "unlock_walkbox", "reversible_walkbox", "consume_item"},
+                             "open_target", "requires_inventory", "unlock_walkbox", "reversible_walkbox", "consume_item", "authored"},
                       {"item_id", "target_id", "response", "hide_target", "destination_room",
                        "open_target", "requires_inventory"})
             if type(r["hide_target"]) is not bool or type(r["open_target"]) is not bool:
