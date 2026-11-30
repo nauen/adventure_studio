@@ -219,9 +219,14 @@ class ToolchainTests(unittest.TestCase):
             self.assertEqual(len(calls), 4)
 
     def test_opt_in_story_localization_is_gated_and_generates_scumm_branches(self):
+        from adventure_studio.story import Puzzle
+        from adventure_studio.story_document import parse_story_document, canonical_story_json
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            build_story_document(EXAMPLE.read_text(encoding="utf-8"), root / "build")
+            story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+            story = replace(story, puzzles=(replace(story.puzzles[0], requires=()),
+                                            Puzzle("Inspect", "Inspect the lock.", "Cellar", ("Key",))))
+            build_story_document(canonical_story_json(story), root / "build")
             fake_upstream(root / "scummc")
             resources = root / "build" / "resources"
             with self.assertRaisesRegex(ValueError, "verified language package"):
@@ -280,6 +285,10 @@ class ToolchainTests(unittest.TestCase):
             self.assertIn("GameLanguage ==", localized)
             self.assertIn("/* de */", localized)
             self.assertIn("/* en */", localized)
+            self.assertIn("case Preposition:", localized)
+            cellar = (resources / "Cellar.scc").read_text(encoding="utf-8")
+            self.assertIn("object Harbor::Key;", cellar)
+            self.assertIn("if(objB == Harbor::Key && getObjectOwner(Harbor::Key) == VAR_EGO)", cellar)
             self.assertTrue((root / "game" / "tentacle.001").is_file())
             compile_story_game(root / "build", root / "scummc", root / "game",
                                runner=fake_run, localize_story=True,

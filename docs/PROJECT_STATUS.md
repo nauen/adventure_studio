@@ -130,17 +130,29 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Notizbuchfund, verborgenem Klick und erhaltener Notiz vorbereitet.
   RED/GREEN und Native-Evidenz offen; noch kein vollständiges Professor-Spiel.
 
+- PF02/O05/O06 [#414](https://github.com/nauen/adventure_studio/issues/414):
+  bestehende Use-Regeln akzeptieren Inventar aus anderen Räumen als
+  `Room::Object`, primäre und zusätzliche Anforderungen prüfen nativen
+  Besitz. Ein Gegenstand bleibt einmalig im Ursprungsraum und kann mehrere
+  Rätsel bedienen. Ursprungs-Preposition, lokalisierter Compiler,
+  Manifest-Farbauflösung, Preflight und Story-Sync berücksichtigt.
+  Professor-Archivabgleich mit Büro-Notizbuch und Aktenfragment authoriert;
+  gleicher Replay prüft fehlenden Gegenstand, erfolgreichen Use ohne
+  Verbrauch und Persistenz über Raumrückkehr. RED/GREEN und Native-Evidenz
+  nicht ausgeführt. PF02 bleibt aktiv: unabhängiger Café-Hinweis und
+  gemeinsame Zugangsvoraussetzung fehlen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05 und PF01 bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01 und PF02-Archivabgleich bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF02: unabhängige Archiv-/Café-Hinweise und erreichbare Verzweigung
-gegen bestehende Story-/Use-/Dialogpfade abgleichen; nur erste konkrete
-Lücke schließen. PF03 erst danach.
+PF02: Café-Hinweis und gemeinsame Zugangsvoraussetzung ergänzen;
+beide Wege unabhängig und in beiden Reihenfolgen nachweisen. Nur konkrete
+Lücken schließen. PF03 erst danach.
 LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen

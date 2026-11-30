@@ -81,7 +81,7 @@ class StoryToScummTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             export_document(game, Path(tmp))
             room_source = (Path(tmp) / "Tavern.scc").read_text(encoding="utf-8")
-            self.assertIn("if(objB == Key && getObjectOwner(Badge) == VAR_EGO)", room_source)
+            self.assertIn("if(objB == Key && getObjectOwner(Key) == VAR_EGO && getObjectOwner(Badge) == VAR_EGO)", room_source)
             self.assertEqual((Path(tmp) / "inventory-ids.txt").read_text().strip(), "Badge,Key")
             self.assertTrue((Path(tmp) / "Inv_Badge.bmp").is_file())
             goal = json.loads((Path(tmp) / "game-goal.json").read_text())
@@ -181,7 +181,7 @@ class StoryToScummTests(unittest.TestCase):
             self.assertIn(f"startRoom({destination});", source)
             self.assertNotIn("getObjectState(objA)", source)
 
-    def test_branching_and_cross_room_pickups_fail_closed(self):
+    def test_branching_fails_closed_but_same_pickup_can_open_two_rooms(self):
         from adventure_studio.story import verify_story
         story = small_story()
         extra = Puzzle("Other", "Another lock", "Tavern", ("Key",), "Shed")
@@ -189,10 +189,11 @@ class StoryToScummTests(unittest.TestCase):
             compile_story_to_scumm(replace(story, puzzles=story.puzzles + (extra,),
                                            scenes=story.scenes + (Scene("Final", "intro", "Final", "Final room"),)))
         other = Puzzle("Other", "Another lock", "Shed", ("Key",), "Final")
-        with self.assertRaisesRegex(ValueError, "own scene"):
-            compile_story_to_scumm(replace(story, puzzles=story.puzzles + (other,),
-                                           scenes=story.scenes + (Scene("Final", "intro", "Final", "Final room"),),
-                                           final_puzzle_id="Other"))
+        game = compile_story_to_scumm(replace(story, puzzles=story.puzzles + (other,),
+                                               scenes=story.scenes + (Scene("Final", "intro", "Final", "Final room"),),
+                                               final_puzzle_id="Other"))
+        self.assertEqual(game.rooms[1].use_rules[0].item_id, "Tavern::Key")
+        self.assertEqual([h.id for room in game.rooms for h in room.hotspots if h.pickup], ["Key"])
 
 
 if __name__ == "__main__":

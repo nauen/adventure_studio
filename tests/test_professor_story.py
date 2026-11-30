@@ -78,7 +78,7 @@ class ProfessorStoryTests(unittest.TestCase):
                          ("Notebook",))
         self.assertIn("if(getObjectOwner(Notebook) == VAR_EGO) setObjectState(AnswerAssistantN2C1,1);",
                       scummc_room_source(deeper))
-        foreign = replace(story, items=(replace(story.items[0], scene_id="Archive"),))
+        foreign = replace(story, items=(replace(story.items[0], scene_id="Archive"), *story.items[1:]))
         native = parse_document(compose_story_project(canonical_story_json(foreign)))
         office = native.rooms[0]
         self.assertEqual(office.talk_rules[0].choices[1].requires_inventory, ("Archive::Notebook",))
@@ -93,6 +93,58 @@ class ProfessorStoryTests(unittest.TestCase):
             with self.subTest(reference=reference), self.assertRaises(ValueError):
                 canonical_json(replace(native, rooms=(replace(office, talk_rules=(invalid,)),
                                                       *native.rooms[1:])))
+
+
+    def test_archive_comparison_uses_notebook_from_office_without_duplicate_or_consumption(self):
+        from adventure_studio.scumm_project import export_document
+        from adventure_studio.export_compatibility import assess_export
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        for requirements in (("Notebook", "ArchiveFragment"),
+                             ("ArchiveFragment", "Notebook")):
+            with self.subTest(requirements=requirements), TemporaryDirectory() as temporary:
+                revised = replace(story, puzzles=(*story.puzzles[:-1],
+                                  replace(story.puzzles[-1], requires=requirements)))
+                self.assertTrue(assess_export(revised).exportable)
+                raw = canonical_story_json(revised)
+                saved = author_project(raw, Path(temporary))
+                restored_story, restored_native = parse_studio_project(saved)
+                composed = compose_story_project(restored_story, restored_native)
+                self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+                document = parse_document(composed)
+                office, archive = document.rooms
+                self.assertEqual([h.id for h in office.hotspots if h.pickup], ["Notebook"])
+                self.assertEqual([h.id for h in archive.hotspots if h.pickup], ["ArchiveFragment"])
+                rule = next(r for r in archive.use_rules if r.target_id == "DoorLocalCompareArchive")
+                expected = tuple("Office::Notebook" if item == "Notebook" else item
+                                 for item in requirements)
+                self.assertEqual((rule.item_id, *rule.requires_inventory), expected)
+                self.assertFalse(rule.consume_item)
+                output = Path(temporary)
+                export_document(document, output)
+                source = (output / "Archive.scc").read_text(encoding="utf-8")
+                self.assertIn("object Office::Notebook;", source)
+                self.assertIn(f"objB == {expected[0]}", source)
+                for item in expected:
+                    self.assertIn(f"getObjectOwner({item}) == VAR_EGO", source)
+                    self.assertNotIn(f"setObjectOwner({item}, 0)", source)
+                self.assertIn("setObjectState(objA,2);", source)
+                pickup = (output / "Office.scc").read_text(encoding="utf-8").split(
+                    "object Notebook {", 1)[1].split("    object ", 1)[0]
+                if requirements[0] == "Notebook":
+                    self.assertIn("case Preposition:", pickup)
+                self.assertEqual(set((output / "inventory-ids.txt").read_text().strip().split(",")),
+                                 {"Notebook", "ArchiveFragment"})
+                import json
+                goal = json.loads((output / "game-goal.json").read_text())
+                owner_room = office if expected[1] == "Office::Notebook" else archive
+                item = next(h for h in owner_room.hotspots if h.id == requirements[1])
+                self.assertIn({"item_id": item.id, "rgb": list(owner_room.palette[item.sprite_pixels[0]])},
+                              goal["fixture_inventory_gates"])
+                from adventure_studio.scumm_project import canonical_json
+                for invalid in ("Missing::Notebook", "Archive::ArchiveFragment", "Office::Missing"):
+                    broken = replace(rule, item_id=invalid)
+                    with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                        canonical_json(replace(document, rooms=(office, replace(archive, use_rules=(broken,)))))
 
 
 if __name__ == "__main__":

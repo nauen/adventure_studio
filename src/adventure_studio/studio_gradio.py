@@ -865,7 +865,7 @@ def make_app():
         with gr.Tab("Rätsel"):
             puzzle_select = gr.Dropdown(label="Rätsel")
             puzzle_title = gr.Textbox(label="Rätseltitel")
-            puzzle_items = gr.Textbox(label="Benötigte Gegenstands-IDs, mit Komma getrennt")
+            puzzle_items = gr.Textbox(label="Benötigte Gegenstands-IDs aus beliebigen Räumen, mit Komma getrennt")
             save_puzzle = gr.Button("Rätseländerung prüfen")
             gr.Markdown("### Inventar-Kombinationsrezept\nZwei vorhandene Inventarobjekte aus demselben Raum kombinieren; Ergebnis und Rezept werden gemeinsam angelegt.")
             recipe_id = gr.Textbox(label="Rezept-ID")
