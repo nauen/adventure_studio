@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – CI-Durchlaufzeit reduzieren (#undefined)
+## Jetzt – CI-Durchlaufzeit reduzieren (#401)
 
 Ein vom Nutzer vorgezogenes Entwicklungsblocker-Paket, keine parallele Produktarbeit.
 Die Produktreihenfolge bleibt unverändert.
@@ -23,7 +23,7 @@ Die Produktreihenfolge bleibt unverändert.
 
 ### Blocker
 
-CI-Paket #undefined vor weiterer Produktarbeit abschließen. Keine Feature-Arbeit parallel.
+CI-Paket #401 vor weiterer Produktarbeit abschließen. Keine Feature-Arbeit parallel.
 
 ### Danach
 
