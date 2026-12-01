@@ -162,6 +162,22 @@ class StudioServiceTests(unittest.TestCase):
             with self.subTest(recipe=recipe_id, first=first, second=second), self.assertRaises(ValueError):
                 change_inventory_recipe(raw, recipe_id, title, first, second)
 
+    def test_recipe_replacement_keeps_former_ingredient_as_optional_pickup(self):
+        from adventure_studio.studio_service import add_room_item, change_inventory_recipe
+
+        raw = (Path(__file__).resolve().parents[1] / "examples/lighthouse_story.json").read_text()
+        raw = add_room_item(raw, "Workshop", "SpareWire", "Ersatzdraht", "Ein weiterer Draht",
+                            "pickup").story_json
+        before = parse_story_document(raw)
+        edit = change_inventory_recipe(raw, "RepairFuse", "Repariert", "SpareWire", "BrokenFuse")
+        after = parse_story_document(edit.story_json)
+        self.assertEqual({i.id for i in after.items}, {i.id for i in before.items})
+        self.assertTrue(next(i for i in after.items if i.id == "Wire").keep_unreferenced)
+        self.assertEqual(after.placements, before.placements)
+        self.assertEqual(after.recipes[0].result_item_id, "RepairedFuse")
+        self.assertEqual(after.recipes[0].ingredients, ("SpareWire", "BrokenFuse"))
+        self.assertEqual(edit.report.consolidated, ())
+
     def test_preview_must_be_confirmed_against_unchanged_base(self):
         edit = change_scene(SAMPLE, "Harbor", "Neuer Hafen", "Ein stilles Haus")
         proposal = prepare_proposal(SAMPLE, edit)
