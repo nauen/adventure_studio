@@ -71,52 +71,6 @@ jobs:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe /tmp/dialogue-game /tmp/dialogue-evidence
-      - name: Play Professor PF01–PF05 in both hint, pass, conversation and ending orders in stock ScummVM
-        env:
-          PYTHONPATH: src
-        run: |
-          python examples/build_professor.py /tmp/professor-story
-          python -m adventure_studio.scumm_toolchain /tmp/professor-story /tmp/scummc-upstream /tmp/professor-game
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --professor /tmp/professor-game /tmp/professor-evidence
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --professor-cafe-first /tmp/professor-game /tmp/professor-cafe-first-evidence
-      - name: Retain Professor project and gameplay evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: professor-pf01-pf05-endings
-          path: |
-            /tmp/professor-evidence
-            /tmp/professor-cafe-first-evidence
-            /tmp/professor-story/professor.studio.json
-            /tmp/professor-story/office.png
-            /tmp/professor-story/archive.png
-            /tmp/professor-story/assistant.png
-            /tmp/professor-story/archivist.png
-            /tmp/professor-story/cafe.png
-            /tmp/professor-story/witness.png
-            /tmp/professor-story/labor.png
-            /tmp/professor-story/professor.png
-          if-no-files-found: ignore
-      - name: Play Station 7 ST01–ST05 repair, pre-window save/load and both evacuation ending paths
-        if: ${{ !cancelled() && steps.prepared_road.outcome == 'success' }}
-        env:
-          PYTHONPATH: src
-        run: |
-          python examples/build_station.py /tmp/station-story
-          python -m adventure_studio.scumm_toolchain /tmp/station-story /tmp/scummc-upstream /tmp/station-game
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/station-game /tmp/station-evidence
-      - name: Retain Station 7 project and gameplay evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: station-st01-st05-ending
-          path: |
-            /tmp/station-evidence
-            /tmp/station-story/station.studio.json
-            /tmp/station-story/*.png
-            /tmp/station-story/*.voc
-            /tmp/station-story/*.mid
-          if-no-files-found: ignore
       - name: Play German VOC voice in authored opening and answer dialogue lines
         env:
           PYTHONPATH: src
@@ -548,4 +502,104 @@ jobs:
             /tmp/lighthouse-evidence
             /tmp/lighthouse-story/lighthouse.studio.json
             /tmp/lighthouse-story/*.png
+          if-no-files-found: ignore
+
+  reference-native:
+    name: ${{ matrix.title }} independent native acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - reference: professor
+            title: Professor PF01–PF05
+          - reference: station
+            title: Station 7 ST01–ST05
+    env:
+      PYTHONPATH: src
+      REFERENCE: ${{ matrix.reference }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install multilingual native font renderer
+        run: |
+          python -m pip install 'Pillow>=10,<12' 'fonttools>=4,<5'
+      - name: Restore previously downloaded Ubuntu packages
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/scumm-experimental-apt
+          key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.reference }}
+          restore-keys: |
+            ubuntu-24.04-scumm-experimental-apt-
+      - name: Install ScummC build tools and ScummVM interaction dependencies
+        timeout-minutes: 35
+        run: |
+          sudo mkdir -p /tmp/scumm-experimental-apt/partial
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Dir::Cache::archives=/tmp/scumm-experimental-apt -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Save downloaded Ubuntu packages even when install times out
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/scumm-experimental-apt
+          key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.reference }}
+      - name: Build compatible upstream ScummC tools
+        run: |
+          git clone --depth 1 https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          test -f /tmp/scummc-upstream/man/tools/scc.xml
+          test -f /tmp/scummc-upstream/man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' /tmp/scummc-upstream/Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' /tmp/scummc-upstream/Makefile.target
+          cd /tmp/scummc-upstream
+          ./configure
+          make -j2
+      - name: Prepare upstream road assets required by the compiler
+        id: prepared_road
+        working-directory: /tmp/scummc-upstream/examples/road
+        run: |
+          make
+          test -s vera-gui.char
+      - name: Build the selected complete reference adventure
+        id: reference_build
+        run: |
+          case "$REFERENCE" in
+            professor|station) ;;
+            *) exit 2 ;;
+          esac
+          python "examples/build_${REFERENCE}.py" /tmp/reference-story
+          python -m adventure_studio.scumm_toolchain /tmp/reference-story /tmp/scummc-upstream /tmp/reference-game
+          python -m adventure_studio.reference_acceptance record "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
+      - name: Professor archive-first path through both native endings
+        if: ${{ matrix.reference == 'professor' && steps.reference_build.outcome == 'success' }}
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --professor /tmp/reference-game /tmp/reference-evidence/archive-first
+      - name: Professor witness-first path through both native endings
+        if: ${{ !cancelled() && matrix.reference == 'professor' && steps.reference_build.outcome == 'success' }}
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --professor-cafe-first /tmp/reference-game /tmp/reference-evidence/witness-first
+      - name: Station repair, timeout, save/load and both evacuation ending paths
+        if: ${{ matrix.reference == 'station' && steps.reference_build.outcome == 'success' }}
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/reference-game /tmp/reference-evidence
+      - name: Require all reference replay reports and unchanged linked resources
+        if: ${{ !cancelled() && steps.reference_build.outcome == 'success' }}
+        run: python -m adventure_studio.reference_acceptance verify "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
+      - name: Retain reference project, linked game and all available gameplay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.reference }}-independent-native-acceptance
+          path: |
+            /tmp/reference-evidence
+            /tmp/reference-game
+            /tmp/reference-story/*.studio.json
+            /tmp/reference-story/project.json
+            /tmp/reference-story/story.json
+            /tmp/reference-story/*.png
+            /tmp/reference-story/*.voc
+            /tmp/reference-story/*.mid
+            /tmp/reference-story/resources/*.scc
           if-no-files-found: ignore

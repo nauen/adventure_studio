@@ -374,6 +374,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   nicht als atomare Mehrdatei-Transaktion garantiert. Statisches Review;
   RED/GREEN und Native-Evidenz offen. LH-Abnahme weiterhin aktiv.
 
+- Unabhängige Referenz-Abnahmejobs [#437](https://github.com/nauen/adventure_studio/pull/437):
+  PF und ST je eigener Matrix-Runner mit frischem ScummC-Arbeitsverzeichnis,
+  fail-fast deaktiviert. Kein Legacy-Dialogfehler unterdrückt PF/ST;
+  nach erfolgreichem PF-Build werden Archiv- und Zeugin-zuerst-Pfad
+  unabhängig versucht. SHA256 beider verlinkten Ressourcen und des
+  Zielmanifests vor/nach den Replays, verpflichtende Abschlussberichte
+  für beide PF-Reihenfolgen mit Enden und geladenem Wissen bzw. ST mit
+  geladenem Alarm/Inventar/Versorgung, Timeout/Retry und beiden Endpfaden.
+  RED-Spezifikation [b5d522f](https://github.com/nauen/adventure_studio/commit/b5d522f78f00254e8e326d9307a9ce5b5157df05).
+  Artefakte enthalten vollständige Projekte, Spiel, Quellen und auch
+  bei Fehlern verfügbare Evidenz. Zwei zusätzliche Runner-Jobs im selben
+  täglichen Workflow, kein zusätzlicher Trigger. PF/ST weiterhin
+  CLI-Build, durchgängiger Browser-Nachweis noch offen. Statisches Review;
+  RED/GREEN und Native-Evidenz offen. LH-Abnahme weiterhin aktiv.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
