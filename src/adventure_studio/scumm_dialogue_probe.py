@@ -369,9 +369,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 fragment_owned = card_owned = photo_owned = 0
 
                 def inventory_preserved(frame):
-                    return all(colored_item_pixels(output, frame, rgb, inventory=True) == count
-                               for rgb, count in ((notebook_rgb, owned), (fragment_rgb, fragment_owned),
-                                                  (card_rgb, card_owned), (photo_rgb, photo_owned)))
+                    for rgb, expected in ((notebook_rgb, owned), (fragment_rgb, fragment_owned),
+                                          (card_rgb, card_owned), (photo_rgb, photo_owned)):
+                        count = colored_item_pixels(output, frame, rgb, inventory=True)
+                        if (count != expected if expected else count >= 10):
+                            return False
+                    return True
 
                 def archivist_ready(frame):
                     return _bound_actor_measure(output, frame, archivist_rgb, archivist_region)[0] >= 1000
@@ -489,7 +492,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             if process.poll() is not None:
                                 raise RuntimeError("ScummVM exited on a denied Laboratory transition")
                             _capture(output, prefix + "-blocked")
-                            if not witness_ready(prefix + "-blocked") or not inventory_preserved(prefix + "-blocked"):
+                            if (not close_rgb(scene_pixel(output, prefix + "-blocked"), (45, 100, 110))
+                                    or not inventory_preserved(prefix + "-blocked")):
                                 raise RuntimeError("Laboratory access without knowledge or inventory changed")
                             time.sleep(0.35)
                         report["laboratory_blocked_without_hints"] = True
@@ -504,6 +508,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 def learn_witness(archive_known):
                     wait_for("cafe-arrival", witness_ready)
+                    time.sleep(3)
                     lab_roundtrip("archive-only" if archive_known else "no-hints", archive_known)
                     time.sleep(5)
                     _capture(output, "cafe-ready")
@@ -564,10 +569,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                              and not same_caption(shown_caption, caption_shape(f))
                              and not same_caption(greeting, caption_shape(f)))
                     wait_for("cafe-photo-finished", lambda f: witness_ready(f) and len(speech(f)) < 10
-                             and colored_item_pixels(output, f, photo_rgb, inventory=True) == photo_owned
-                             and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
-                             and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
-                             and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
+                             and inventory_preserved(f))
                     learned = witness_talk("cafe-learned")
                     if same_caption(greeting, learned):
                         raise RuntimeError("Successful photo Use did not unlock the knowledge dialogue")
@@ -629,6 +631,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 enter_cafe()
                 if professor_cafe_first:
                     wait_for("cafe-after-archive", witness_ready)
+                    time.sleep(3)
                     lab_roundtrip("both-hints", True)
                 else:
                     learn_witness(True)

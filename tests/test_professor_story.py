@@ -431,6 +431,8 @@ class ProfessorStoryTests(unittest.TestCase):
         laboratory = next(r for r in document.rooms if r.name == "Labor")
         self.assertTrue(laboratory.authored_background)
         self.assertTrue(any(h.exit_destination == "Cafe" for h in laboratory.hotspots))
+        back_source = scummc_room_source(laboratory)
+        self.assertIn("case WalkTo:\n            startRoom(Cafe);\n            return;", back_source)
         gate = next(s for s in document.interaction_sequences if s.verb == "WalkTo")
         self.assertEqual((gate.condition_variable, gate.condition_state,
                           gate.condition_second_target, gate.condition_second_value,

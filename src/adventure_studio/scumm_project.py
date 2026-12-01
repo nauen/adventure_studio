@@ -1255,8 +1255,10 @@ def _validate_document(document: GameDocument) -> None:
     if any(len(names) > 8 for names in snapshots.values()):
         raise ValueError("At most eight variable snapshots per native object verb block")
     for group in sequence_groups.values():
-        if group[0].verb in ("Use", "WalkTo") and len(group) != 1:
-            raise ValueError("Use and WalkTo support one ordered success sequence per target")
+        if group[0].verb == "Use" and len(group) != 1:
+            raise ValueError("Use rule supports one ordered success sequence")
+        if group[0].verb == "WalkTo" and len(group) != 1:
+            raise ValueError("WalkTo supports one ordered success sequence per free exit")
         if len(group) < 2:
             continue
         guards = [item for item in group if item.condition_hotspot_id is not None or item.condition_variable is not None]
