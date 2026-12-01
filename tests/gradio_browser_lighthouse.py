@@ -54,6 +54,10 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
         "Objekt versetzen", None, None, "LampCover", None, 208, 112)
     expected_native = append_sequence_step(expected_native, "Harbor", "HarborNote", "Close",
         "Kamera schwenken", None, None, None, None, 460, None)
+    from adventure_studio.studio_sequences import author_room_box_connections
+    expected_native = author_room_walkbox(expected_native, "Harbor", 2,
+                                          "616,80; 639,80; 639,145; 616,145")
+    expected_native = author_room_box_connections(expected_native, "Harbor", "1-2")
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     report = {"passed": False}
@@ -449,6 +453,36 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-action-add").click()
             expect(page.locator("#native-action-steps textarea")).to_have_value(
                 re.compile("Kamera zu X=460"), timeout=30000)
+            page.locator("#native-walkbox-index input").fill("2")
+            expect(corners).to_have_value("", timeout=30000)
+            corners.fill("616,80; 639,80; 639,145; 616,145")
+            page.locator("#native-walkbox-add").click()
+            expect(status).to_have_value(re.compile(r"Walkbox 2 für Harbor gespeichert"), timeout=30000)
+            route_preview = page.locator("#native-box-routes-preview img").first
+            expect(route_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-box-routes-preview img');
+                return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
+            }""", timeout=30000)
+            route_preview.scroll_into_view_if_needed()
+            rect = route_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 320.5 * rect["scale"], rect["y"] + 110.5 * rect["scale"])
+            expect(page.locator("#native-box-routes-first input")).to_have_value("1", timeout=30000)
+            page.mouse.click(rect["x"] + 628.5 * rect["scale"], rect["y"] + 110.5 * rect["scale"])
+            expect(page.locator("#native-box-routes-second input")).to_have_value("2", timeout=30000)
+            page.locator("#native-box-routes-link").click()
+            routes = page.locator("#native-box-routes-connections textarea, #native-box-routes-connections input")
+            expect(routes).to_have_value("1-2", timeout=30000)
+            route_preview.screenshot(path=str(evidence / "harbor-box-links-visual.png"))
+            report["visual_box_links"] = routes.input_value()
+            page.locator("#native-box-routes-add").click()
+            expect(status).to_have_value(re.compile("BOXM-Wege für Harbor gespeichert"), timeout=30000)
+            page.locator("#native-walkbox-index input").fill("1")
             edited = evidence / "edited.studio.json"
             save(edited)
             story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
@@ -469,6 +503,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(stationary).to_be_checked(timeout=30000)
             expect(ego_preview).to_be_visible(timeout=30000)
             report["visual_camera_cue_plan_reopened"] = True
+            expect(routes).to_have_value("1-2", timeout=30000)
+            report["visual_box_links_reopened"] = True
             report["ego_start_edited_and_reopened"] = True
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
@@ -529,6 +565,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             from adventure_studio.scumm_assets import CameraCue
             assert harbor.camera_cues == (CameraCue("set", 160), CameraCue("follow_ego"))
             report["visual_camera_cue_plan_exported"] = True
+            assert harbor.box_routes == ((0, None, None), (None, 1, 2), (None, 1, 2))
+            report["visual_box_links_exported"] = True
             sequence = next(s for s in document.interaction_sequences
                             if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Push"))
             from adventure_studio.scumm_project import WalkActorStep, WaitActorStep
