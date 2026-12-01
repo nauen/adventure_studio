@@ -1770,6 +1770,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Produkt-/Schemaänderung oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01/LH04/LH05 / Schriftmessung bei unvollständigem
+  Screenshot: Pillow kann beim Zuschneiden außerhalb der
+  Bildgrenzen schwarze Pixel ergänzen; diese würden als
+  Schrift gezählt. Der gemeinsame Schriftmesshelfer lehnt
+  jetzt Bilder ohne vollständige Messregion (192,184) bis
+  (831,343) ab. Ausschnitt und Schwarz-Toleranz unverändert;
+  Konvertierung nur noch für den Ausschnitt.
+  RED-Spezifikation
+  [f6ff5b7](https://github.com/nauen/adventure_studio/commit/f6ff5b7a244cf79ccdfbdcad16389cd60a504d80)
+  für verkürzte Breite/Höhe und exakte Randpixel.
+  Gemeinsamer Dialoghelfer, keine Änderung der PF/ST-Gates.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

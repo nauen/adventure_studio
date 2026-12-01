@@ -222,7 +222,9 @@ def _speech_ink(frame: Path) -> set[tuple[int, int]]:
     """
     from PIL import Image
     with Image.open(frame) as source:
-        region = source.convert("RGB").crop((192, 184, 832, 344))
+        if source.width < 832 or source.height < 344:
+            raise ValueError("Screenshot does not contain the native speech viewport")
+        region = source.crop((192, 184, 832, 344)).convert("RGB")
         return {(192 + i % region.width, 184 + i // region.width)
                 for i, pixel in enumerate(region.getdata())
                 if close_rgb(pixel, (0, 0, 0), 10)}

@@ -65,6 +65,24 @@ class DialogueProbeTests(unittest.TestCase):
             self.assertIn((674, 337), ink)
             self.assertNotIn((528, 346), ink)
 
+    def test_speech_ink_rejects_truncated_viewport_instead_of_counting_black_padding(self):
+        from PIL import Image, ImageDraw
+
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "frame.png"
+            # A full caption region needs x=192..831 and y=184..343.
+            # Pillow pads outside-image crop pixels with black.
+            for size in ((831, 768), (1024, 343), (700, 300)):
+                with self.subTest(size=size):
+                    Image.new("RGB", size, (70, 130, 190)).save(frame)
+                    with self.assertRaisesRegex(ValueError, "speech viewport"):
+                        _speech_ink(frame)
+            exact = Image.new("RGB", (832, 344), (70, 130, 190))
+            draw = ImageDraw.Draw(exact)
+            draw.point((831, 343), fill=(0, 0, 0))
+            exact.save(frame)
+            self.assertEqual(_speech_ink(frame), {(831, 343)})
+
     def test_workshop_arrival_measures_ego_in_world_coordinates(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_dialogue_probe import _fixed_room_ego_x, _fixed_room_ego_position
