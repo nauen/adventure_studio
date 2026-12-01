@@ -40,6 +40,18 @@ class InventoryHandoverTests(unittest.TestCase):
                              for r in room.use_rules), 2)
         self.assertEqual(compose_story_project(self.story, both), both)
 
+    def test_generated_use_rules_show_both_consumption_states(self):
+        from adventure_studio.studio_gradio import inventory_handover_summary
+
+        self.assertIn("Harbor: Key → Door (behalten)", inventory_handover_summary(self.raw))
+        self.assertIn("Cellar: Badge → Door2 (behalten)", inventory_handover_summary(self.raw))
+        updated = author_use_consumption(self.raw, "Cellar", "Door2", True)
+        self.assertIn("Cellar: Badge → Door2 (verbrauchen)", inventory_handover_summary(updated))
+        self.assertIn("Harbor: Key → Door (behalten)", inventory_handover_summary(updated))
+        kept = author_use_consumption(updated, "Cellar", "Door2", False)
+        self.assertEqual(inventory_handover_summary(kept), inventory_handover_summary(self.raw))
+        self.assertEqual(inventory_handover_summary(None), "Keine")
+
     def test_multiple_independent_rules_and_additional_requirement(self):
         base = scrolling_fixture()
         key = next(h for h in base.hotspots if h.id == "Key")
