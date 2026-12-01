@@ -317,13 +317,22 @@ def _professor_speech_ink(frame: Path, npc_rgb=None) -> set[tuple[int, int]]:
     return ink
 
 
+def lighthouse_caption_ink(frame: Path, harbor) -> set[tuple[int, int]]:
+    # Native initActor uses palette index 15, which is not black for an
+    # authored room. Subtract the caller's pre-dialogue baseline.
+    color = harbor.palette[15] if len(harbor.palette) > 15 else (0, 0, 0)
+    return _professor_speech_ink(frame, color)
+
+
 def _click(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", str(x), str(y), "click", "1"], timeout=5)
 
 
 def _walk_click(x: int, y: int) -> None:
     _run(["xdotool", "key", "w"])
-    _click(x, y)
+    # The native mouse watcher must sample the new object position before
+    # the button event. This remains a real mouse click, not a script call.
+    _run(["xdotool", "mousemove", str(x), str(y), "sleep", "0.15", "click", "1"], timeout=5)
 
 
 def run(game_directory: Path, output: Path, voice: bool = False,
@@ -621,8 +630,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _click(*comparison)
 
                 def go_to_archive():
-                    _run(["xdotool", "key", "w"])
-                    _click(768, 400)
+                    _walk_click(768, 400)
 
                 card_rgb = (245, 100, 60)
                 card_region = (432, 312, 464, 344)
@@ -756,8 +764,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and _actor_body_measure(output, frame, witness_rgb, witness_region)[0] >= 1000)
 
                 def enter_cafe():
-                    _run(["xdotool", "key", "w"])
-                    _click(768, 400)
+                    _walk_click(768, 400)
 
                 lab_greetings = {}
                 lab_learned = {}
@@ -908,8 +915,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     # Exercise the actual existing exit; inventory ownership by
                     # itself must not authorize it. A successful entry also
                     # exercises the two independently bound native Actors.
-                    _run(["xdotool", "key", "w"])
-                    _click(768, 400)
+                    _walk_click(768, 400)
                     if not allowed:
                         deadline = time.monotonic() + 6
                         while time.monotonic() < deadline:
@@ -925,8 +931,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for(prefix + "-laboratory", laboratory_ready)
                     time.sleep(4)
                     laboratory_conversations(prefix)
-                    _run(["xdotool", "key", "w"])
-                    _click(448, 400)
+                    _walk_click(448, 400)
                     wait_for(prefix + "-cafe-return", lambda f: witness_ready(f) and inventory_preserved(f))
                     report[prefix + "_laboratory_roundtrip"] = True
 
@@ -1017,11 +1022,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     if same_caption(greeting, learned):
                         raise RuntimeError("Successful photo Use did not unlock the knowledge dialogue")
                     lab_roundtrip("both-hints" if archive_known else "witness-only", True)
-                    _run(["xdotool", "key", "w"])
-                    _click(448, 400)
+                    _walk_click(448, 400)
                     wait_for("cafe-archive-return", lambda f: comparison_state(f, solved=archive_known))
-                    _run(["xdotool", "key", "w"])
-                    _click(768, 400)
+                    _walk_click(768, 400)
                     wait_for("cafe-revisit", witness_ready)
                     time.sleep(3)
                     _capture(output, "cafe-revisit-ready")
@@ -1040,8 +1043,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for("archive-before-witness", comparison_state)
                     enter_cafe()
                     learn_witness(False)
-                    _run(["xdotool", "key", "w"])
-                    _click(448, 400)
+                    _walk_click(448, 400)
                 else:
                     go_to_archive()
                     wait_for("archive-before-pass", comparison_state)
@@ -1052,16 +1054,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for("cafe-pass-without-hint", witness_ready)
                     time.sleep(3)
                     lab_roundtrip("pass-without-hint", False)
-                    _run(["xdotool", "key", "w"])
-                    _click(448, 400)
+                    _walk_click(448, 400)
                 wait_for("archive-pass-return", comparison_state)
                 if (_bound_actor_measure(output, "archive-pass-return", pass_rgb, pass_region)[0] >= 10
                         or not inventory_preserved("archive-pass-return")):
                     raise RuntimeError("Pass duplicated in its original room or inventory lost")
                 report["pass_original_room_empty"] = True
                 archive_hint = learn_archive()
-                _run(["xdotool", "key", "w"])
-                _click(448, 400)
+                _walk_click(448, 400)
                 wait_for("archive-office-return", lambda f:
                          close_rgb(scene_pixel(output, f), (70, 130, 190))
                          and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10
@@ -1102,8 +1102,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
                         != {("Labor", "PublishResearch", "Push"), ("Labor", "ProtectResearch", "Push")}):
                     raise RuntimeError("Professor must declare both authored terminal endings")
-                _run(["xdotool", "key", "w"])
-                _click(768, 400)
+                _walk_click(768, 400)
                 wait_for("decision-laboratory", terminal_state)
                 time.sleep(4)
                 laboratory_conversations("decision")
@@ -1170,8 +1169,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 # Verify the original archive clue after load and prove the
                 # saved pass still authorizes the ordinary return route.
-                _run(["xdotool", "key", "w"])
-                _click(448, 400)
+                _walk_click(448, 400)
                 wait_for("loaded-cafe", lambda f: witness_ready(f) and inventory_preserved(f))
                 time.sleep(3)
                 _capture(output, "loaded-witness-ready")
@@ -1193,8 +1191,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 wait_for("loaded-witness-done", lambda f: witness_ready(f) and inventory_preserved(f)
                          and len(loaded_witness_ink(f)) < 10)
                 report["loaded_witness_knowledge_restored"] = True
-                _run(["xdotool", "key", "w"])
-                _click(448, 400)
+                _walk_click(448, 400)
                 wait_for("loaded-archive", lambda f: comparison_state(f, solved=True)
                          and inventory_preserved(f))
                 time.sleep(3)
@@ -1205,8 +1202,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 enter_cafe()
                 wait_for("loaded-cafe-reentry", lambda f: witness_ready(f) and inventory_preserved(f))
                 time.sleep(3)
-                _run(["xdotool", "key", "w"])
-                _click(768, 400)
+                _walk_click(768, 400)
                 wait_for("loaded-lab-return", terminal_state)
                 time.sleep(4)
                 laboratory_conversations("loaded-return")
@@ -1245,12 +1241,18 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["reward_scene_pixels"] = colored_item_pixels(output, "reward", reward_rgb)
                 if pixels < 40 or report["reward_scene_pixels"] >= 10:
                     raise RuntimeError(f"Conversation did not transfer hidden reward: {report}")
-                baseline = _speech_ink(output / "scummvm-reward.png")
+                harbor = next(room for room in exported.rooms if room.name == "Harbor")
+
+                def harbor_ink(frame):
+                    return lighthouse_caption_ink(output / f"scummvm-{frame}.png", harbor)
+
+                baseline = harbor_ink("reward")
 
                 def repeat_ink(frame):
-                    return len(_speech_ink(output / f"scummvm-{frame}.png") - baseline)
+                    return len(harbor_ink(frame) - baseline)
 
                 _click(330, 560)
+                time.sleep(0.25)
                 if bound_actor_rgb is not None:
                     count, center = _actor_body_measure(output, "reward", bound_actor_rgb, bound_actor_region)
                     if count < 1200 or center is None:
@@ -1672,7 +1674,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 # and after light. Translation-normalize the new glyph mask
                 # so a moved but identical caption cannot count as success.
                 def caption_shape(frame, baseline):
-                    ink = _speech_ink(output / f"scummvm-{frame}.png") - baseline
+                    ink = harbor_ink(frame) - baseline
                     if not ink:
                         return set()
                     left = min(x for x, _ in ink)
@@ -1685,8 +1687,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     count, center = _actor_body_measure(output, frame, bound_actor_rgb, bound_actor_region)
                     if count < 1200 or center is None:
                         raise RuntimeError("NPC not visible for return dialogue")
-                    baseline = _speech_ink(output / f"scummvm-{frame}.png")
+                    baseline = harbor_ink(frame)
                     _click(330, 560)
+                    time.sleep(0.25)
                     _click(*center)
                     return baseline
 
