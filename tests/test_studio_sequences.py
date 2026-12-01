@@ -36,6 +36,27 @@ from test_scumm_toolchain import fake_upstream
 
 
 class NativeSequenceEditorTests(unittest.TestCase):
+    def test_box_route_refresh_ignores_duplicate_snapshot_but_reloads_changes(self):
+        from adventure_studio.studio_sequences import (
+            refresh_room_box_connections, author_room_walkbox,
+            author_room_box_connections,
+        )
+
+        raw = canonical_json(GameDocument("box_refresh", (scrolling_fixture(), destination_fixture())))
+        raw = author_room_walkbox(raw, "Harbor", 1, "0,70; 110,70; 110,150; 0,150")
+        raw = author_room_walkbox(raw, "Harbor", 2, "110,70; 240,70; 240,150; 110,150")
+        context, text, note, choices = refresh_room_box_connections(raw, "Harbor", None)
+        self.assertEqual((text, choices), ("", [1, 2]))
+        # Another event from the same load may not clear a typed 1-2 draft.
+        self.assertIsNone(refresh_room_box_connections(raw, "Harbor", context))
+        saved = author_room_box_connections(raw, "Harbor", "1-2")
+        updated, text, note, choices = refresh_room_box_connections(saved, "Harbor", context)
+        self.assertEqual(text, "1-2")
+        self.assertIsNone(refresh_room_box_connections(saved, "Harbor", updated))
+        extended = author_room_walkbox(saved, "Harbor", 3, "240,70; 639,70; 639,150; 240,150")
+        self.assertEqual(refresh_room_box_connections(extended, "Harbor", updated)[1], "1-2")
+        self.assertEqual(refresh_room_box_connections(extended, "Cellar", updated)[1], "")
+
     def test_room_mask_refresh_ignores_duplicate_selection_but_reloads_changes(self):
         from adventure_studio.studio_sequences import (
             refresh_room_zplane_selection, new_room_zplane_draft,
