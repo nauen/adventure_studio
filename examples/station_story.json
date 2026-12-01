@@ -1,0 +1,138 @@
+{
+  "format_version": 4,
+  "story": {
+    "chapters": [
+      {
+        "id": "Station7",
+        "title": "Notfall auf Station 7",
+        "synopsis": "Ein Stromausfall gefaehrdet die Station. Die Besatzung muss die Evakuierung vorbereiten."
+      }
+    ],
+    "scenes": [
+      {
+        "id": "Control",
+        "chapter_id": "Station7",
+        "title": "Kontrollraum",
+        "description": "Der Hauptstrom ist ausgefallen."
+      },
+      {
+        "id": "Service",
+        "chapter_id": "Station7",
+        "title": "Technikgang",
+        "description": "Die Technikerin und der Wartungsroboter suchen den Defekt."
+      },
+      {
+        "id": "Reactor",
+        "chapter_id": "Station7",
+        "title": "Reaktorraum",
+        "description": "Hier liegt die Energieversorgung."
+      },
+      {
+        "id": "Airlock",
+        "chapter_id": "Station7",
+        "title": "Luftschleuse",
+        "description": "Hier wird die Evakuierung vorbereitet."
+      }
+    ],
+    "characters": [
+      {
+        "id": "Technician",
+        "name": "Technikerin",
+        "description": "Sie prueft die Stromversorgung.",
+        "scene_id": "Service"
+      },
+      {
+        "id": "Robot",
+        "name": "Wartungsroboter",
+        "description": "Er prueft die Leitungen.",
+        "scene_id": "Service"
+      }
+    ],
+    "items": [
+      {
+        "id": "AlarmPanel",
+        "name": "Alarm ausloesen",
+        "description": "Startet den Notfallalarm und die Inspektion.",
+        "scene_id": "Service",
+        "role": "decoration"
+      },
+      {
+        "id": "StatusPanel",
+        "name": "Alarm quittieren",
+        "description": "Quittiert den Alarm am lokalen Kontrollpult.",
+        "scene_id": "Service",
+        "role": "decoration"
+      }
+    ],
+    "puzzles": [
+      {
+        "id": "EnterService",
+        "title": "Zum Technikgang",
+        "scene_id": "Control",
+        "requires": [],
+        "opens_scene_id": "Service"
+      },
+      {
+        "id": "EnterReactor",
+        "title": "Zum Reaktorraum",
+        "scene_id": "Service",
+        "requires": [],
+        "opens_scene_id": "Reactor"
+      },
+      {
+        "id": "EnterAirlock",
+        "title": "Zur Luftschleuse",
+        "scene_id": "Reactor",
+        "requires": [],
+        "opens_scene_id": "Airlock"
+      }
+    ],
+    "starting_scene_id": "Control",
+    "final_puzzle_id": "EnterAirlock",
+    "recipes": [],
+    "placements": [
+      {
+        "item_id": "AlarmPanel",
+        "x": 40,
+        "y": 40
+      },
+      {
+        "item_id": "StatusPanel",
+        "x": 80,
+        "y": 40
+      }
+    ],
+    "dialogues": [
+      {
+        "id": "TechnicianTalk",
+        "scene_id": "Service",
+        "entry_node_id": "TechnicianGreeting"
+      },
+      {
+        "id": "RobotTalk",
+        "scene_id": "Service",
+        "entry_node_id": "RobotGreeting"
+      }
+    ],
+    "dialogue_nodes": [
+      {
+        "id": "TechnicianGreeting",
+        "dialogue_id": "TechnicianTalk",
+        "speaker_id": "Technician",
+        "text": "Wir muessen die Hauptleitung pruefen.",
+        "next_node_id": null,
+        "face_direction": "E"
+      },
+      {
+        "id": "RobotGreeting",
+        "dialogue_id": "RobotTalk",
+        "speaker_id": "Robot",
+        "text": "Inspektionsmodus bereit.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    ],
+    "dialogue_choices": [],
+    "assets": []
+  }
+}

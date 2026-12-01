@@ -1,0 +1,115 @@
+"""ST01: author the actual station game, not a separate geometry fixture."""
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from examples.build_station import EXAMPLE, author_project
+from adventure_studio.scumm_assets import scummc_room_source
+from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings, inject_interaction_sequences
+from adventure_studio.scumm_project import (
+    ObjectStateStep, SetGameVariableStep, SoundEffectStep, WalkActorStep, export_document, parse_document,
+)
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import compose_story_project
+
+
+class StationStoryTests(unittest.TestCase):
+    def test_alarm_starts_independent_masked_walks_without_waiting_and_allows_acknowledgement(self):
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            composed = compose_story_project(story, native)
+            self.assertEqual(canonical_studio_project(story, composed), saved)
+            document = parse_document(composed)
+            self.assertEqual([r.name for r in document.rooms], ["Control", "Service", "Reactor", "Airlock"])
+            self.assertTrue(all(r.authored_background for r in document.rooms))
+            service = next(r for r in document.rooms if r.name == "Service")
+            self.assertEqual((service.geometry.room_width, service.geometry.room_height), (320, 200))
+            actors = {a.id: a for a in document.actors if a.room == "Service"}
+            self.assertEqual(set(actors), {"SpeakerTechnician", "SpeakerRobot"})
+            self.assertNotEqual(actors["SpeakerTechnician"].costume, actors["SpeakerRobot"].costume)
+            self.assertEqual([(a.x, a.y, a.initial_zclip) for a in
+                              (actors["SpeakerTechnician"], actors["SpeakerRobot"])],
+                             [(32, 85, 1), (288, 135, 1)])
+            self.assertEqual(len(service.zplanes), 1)
+            self.assertEqual([box.mask for box in service.walkboxes], [1])
+            mask = service.zplanes[0].pixels
+            for y in (54, 84, 104, 134):
+                self.assertEqual(mask[y * 320 + 160], 1)
+                self.assertEqual(mask[y * 320 + 96], 0)
+            alarm = next(s for s in document.interaction_sequences
+                         if (s.room, s.hotspot_id, s.verb) == ("Service", "AlarmPanel", "Push"))
+            self.assertEqual((alarm.condition_variable, alarm.condition_state), ("Alarm", 0))
+            self.assertEqual(alarm.steps, (
+                SetGameVariableStep("Alarm", 1), ObjectStateStep("AlarmPanel", 0),
+                SoundEffectStep("StationSiren", "start"),
+                WalkActorStep("SpeakerTechnician", 264, 85),
+                WalkActorStep("SpeakerRobot", 56, 135),
+            ))
+            acknowledgement = next(s for s in document.interaction_sequences
+                         if (s.room, s.hotspot_id, s.verb) == ("Service", "StatusPanel", "Push"))
+            self.assertEqual((acknowledgement.condition_variable, acknowledgement.condition_state),
+                             ("Alarm", 1))
+            self.assertEqual(acknowledgement.steps,
+                             (SetGameVariableStep("AlarmAcknowledged", 1), ObjectStateStep("StatusPanel", 0)))
+            source = inject_actor_talk_bindings(scummc_room_source(service), "Service", document.actors)
+            source = inject_interaction_sequences(source, service.name, document.interaction_sequences,
+                                                  document.actors, document.costumes, service)
+            alarm_code = source.split("object AlarmPanel {", 1)[1].split("    object ", 1)[0]
+            actions = ("if(ASGameVar_Alarm != 0) return;", "ASGameVar_Alarm = 1;",
+                       "setObjectState(AlarmPanel,0);", "startSound(StationSiren);",
+                       "walkActorTo(SpeakerTechnician, 264, 85);",
+                       "walkActorTo(SpeakerRobot, 56, 135);")
+            positions = [alarm_code.index(action) for action in actions]
+            self.assertEqual(positions, sorted(positions))
+            self.assertNotIn("waitForActor", alarm_code)
+            self.assertNotIn("delaySeconds", alarm_code)
+            status = source.split("object StatusPanel {", 1)[1].split("    object ", 1)[0]
+            self.assertIn("if(ASGameVar_Alarm != 1) return;", status)
+            self.assertIn("ASGameVar_AlarmAcknowledged = 1;", status)
+            self.assertIn("setObjectState(StatusPanel,0);", status)
+            self.assertEqual([(s.id, s.room) for s in document.sound_assets], [("StationSiren", "Service")])
+            export_document(document, directory / "resources")
+            self.assertTrue((directory / "resources" / "ServiceZ01.bmp").is_file())
+            self.assertTrue((directory / "resources" / "Service.box").is_file())
+            self.assertEqual((directory / "resources" / "StationSiren.voc").read_bytes(),
+                             (directory / "station-siren.voc").read_bytes())
+
+    def test_motion_probe_rejects_serial_walks_mask_leaks_and_late_acknowledgement(self):
+        from copy import deepcopy
+        from adventure_studio.scumm_station_probe import verify_motion
+
+        # Synthetic observations exercise only the evaluator; they do not
+        # substitute for the real ScummVM evidence from the daily replay.
+        def frame(tech, robot, ack=False):
+            return {"actors": {"technician": (1000, tech) if tech is not None else (0, None),
+                               "robot": (1000, robot) if robot is not None else (0, None)},
+                    "panels": {"status": 1024 if ack else 0}, "bulkhead": [500, 500],
+                    "masked_ink": {"technician": 0, "robot": 0}}
+
+        trace = [frame(32, 288), frame(64, 256), frame(None, None, True),
+                 frame(220, 100, True), frame(264, 56, True)]
+        evidence = verify_motion(trace, 2)
+        self.assertTrue(evidence["native_walks_overlapped"])
+        self.assertEqual(evidence["native_player_input_during_actor_motion"], ["technician", "robot"])
+        for invalid, index in (
+                (trace, 4),
+                ([frame(32, 288), frame(64, 288), frame(None, 288, True),
+                  frame(220, 288, True), frame(264, 288, True), frame(264, 256, True),
+                  frame(264, None, True), frame(264, 100, True), frame(264, 56, True)], 2),
+        ):
+            with self.assertRaises(ValueError):
+                verify_motion(invalid, index)
+        leaked = deepcopy(trace)
+        leaked[2]["masked_ink"]["robot"] = 120
+        with self.assertRaises(ValueError):
+            verify_motion(leaked, 2)
+        missing = deepcopy(trace)
+        missing[2]["bulkhead"] = [0, 0]
+        with self.assertRaises(ValueError):
+            verify_motion(missing, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
