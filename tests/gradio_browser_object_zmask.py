@@ -502,6 +502,13 @@ def main() -> None:
                 assert replace(zp04_obj, third_object_zplane4_pixels=None) == zp03_obj
                 page.screenshot(path=str(evidence / "authored-im03-zp04.png"), full_page=True)
                 preview = page.locator("#native-object-zplane-preview img").first
+                # The import refreshes selectors and chooses the first hotspot.
+                expect(selection).to_have_value("Key", timeout=30000)
+                expect(preview).not_to_be_visible(timeout=30000)
+                selection.click()
+                selection.fill("Door")
+                page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
+                expect(selection).to_have_value("Door", timeout=30000)
                 expect(preview).to_be_visible(timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-object-zplane-preview img');
@@ -554,13 +561,20 @@ def main() -> None:
                 assert max(y for x, y in pixels) - min(y for x, y in pixels) == 2
                 assert all(abs(x - 8) <= 2 and abs(y - 8) <= 2 for x, y in pixels)
                 assert replace(corrected_obj, third_object_zplane4_pixels=bytes(256)) == zp04_obj
-                # Changing state and layer must reload the selected independent mask.
+                # First change the layer, then the state; wait for each image
+                # update before another edit so the selected draft is unambiguous.
                 old_src = preview.get_attribute("src")
-                state_selection.click()
-                page.get_by_role("option", name="Grundbild (1)", exact=True).click(timeout=12000)
                 layer_selection.click()
                 page.get_by_role("option", name="ZP01 (1)", exact=True).click(timeout=12000)
                 expect(preview).not_to_have_attribute("src", old_src, timeout=30000)
+                old_src = preview.get_attribute("src")
+                state_selection.click()
+                page.get_by_role("option", name="Grundbild (1)", exact=True).click(timeout=12000)
+                expect(preview).not_to_have_attribute("src", old_src, timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-object-zplane-preview img');
+                    return image && image.complete && image.naturalWidth === 16;
+                }""", timeout=30000)
                 mode.get_by_role("radio", name="Freigeben", exact=True).check()
                 paint_at(8, 8)
                 page.locator("#native-object-zplane-draft-apply").click()
