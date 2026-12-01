@@ -614,6 +614,16 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Bestehende Masken müssen zuvor importiert worden sein; keine
   Objektmasken-Bearbeitung oder freihändiger Ziehmodus in diesem Paket.
 
+- Studio-R06: neue Raum-Z-Masken direkt ohne PNG-Datei anlegen.
+  Expliziter leerer Entwurf nur für die nächste freie Ebene 1–9,
+  Bemalen mit vorhandenem Pinsel/Radierer, Verwerfen ohne Änderung,
+  Übernehmen hängt genau eine Ebene an. Kein Überschreiben bereits
+  angelegter Ebenen durch veraltete Neuentwürfe. Bestehende Chrome-
+  Z-Ebenen-Abnahme prüft Erstellen in Cellar, Export vor/nach
+  Übernehmen und unveränderte übrige Projektdaten. RED-Spezifikation
+  [c8504c5](https://github.com/nauen/adventure_studio/commit/c8504c503c1770c851e477d69490a22ba6c18a15).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

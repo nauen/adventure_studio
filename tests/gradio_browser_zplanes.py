@@ -177,7 +177,7 @@ def main() -> None:
                 }""", timeout=30000)
                 page.locator("#native-zplane-brush-radius input").fill("4")
 
-                def paint_at(x, y):
+                def paint_at(x, y, width=640):
                     preview.scroll_into_view_if_needed()
                     before_src = preview.get_attribute("src")
                     rect = preview.evaluate("""img => {
@@ -189,10 +189,10 @@ def main() -> None:
                     page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
                                      rect["y"] + (y + .5) * rect["scale"])
                     expect(preview).not_to_have_attribute("src", before_src, timeout=30000)
-                    page.wait_for_function("""() => {
+                    page.wait_for_function("""width => {
                         const image = document.querySelector('#native-zplane-preview img');
-                        return image && image.complete && image.naturalWidth === 640;
-                    }""", timeout=30000)
+                        return image && image.complete && image.naturalWidth === width;
+                    }""", arg=width, timeout=30000)
 
                 page.get_by_role("radio", name="Verdecken", exact=True).check()
                 paint_at(520, 130)
@@ -231,6 +231,45 @@ def main() -> None:
                     replace(r, zplanes=corrected.zplanes) if r.name == "Harbor" else r
                     for r in parse_document(edited.read_text()).rooms))
                 page.screenshot(path=str(evidence / "zplane-corrected.png"), full_page=True)
+                page.locator("#native-room input").click()
+                page.get_by_role("option", name="Cellar", exact=True).click()
+                page.locator("#native-zplane-index input").fill("1")
+                expect(preview).not_to_be_visible(timeout=30000)
+                page.locator("#native-zplane-draft-new").click()
+                expect(preview).to_be_visible(timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-zplane-preview img');
+                    return image && image.complete && image.naturalWidth === 320 && image.naturalHeight === 200;
+                }""", timeout=30000)
+                page.get_by_role("radio", name="Verdecken", exact=True).check()
+                page.locator("#native-zplane-brush-radius input").fill("4")
+                paint_at(150, 100, width=320)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as new_draft_download:
+                    link.first.click()
+                new_draft_file = evidence / "new-zplane-before-apply.json"
+                new_draft_download.value.save_as(str(new_draft_file))
+                assert parse_document(new_draft_file.read_text()) == corrected_doc
+                page.locator("#native-zplane-draft-apply").click()
+                expect(report).to_have_value("Z-Masken-Entwurf für Cellar, Ebene 1 gespeichert",
+                                             timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as new_mask_download:
+                    link.first.click()
+                new_mask_file = evidence / "new-zplane-without-png.json"
+                new_mask_download.value.save_as(str(new_mask_file))
+                new_doc = parse_document(new_mask_file.read_text())
+                cellar = next(r for r in new_doc.rooms if r.name == "Cellar")
+                plane, = cellar.zplanes
+                assert plane.index == 1
+                pixels = [(i % 320, i // 320) for i, p in enumerate(plane.pixels) if p]
+                assert len(pixels) == 81
+                assert max(p[0] for p in pixels) - min(p[0] for p in pixels) == 8
+                assert max(p[1] for p in pixels) - min(p[1] for p in pixels) == 8
+                assert all(abs(x - 150) <= 6 and abs(y - 100) <= 6 for x, y in pixels)
+                assert new_doc == replace(corrected_doc, rooms=tuple(
+                    replace(r, zplanes=cellar.zplanes) if r.name == "Cellar" else r
+                    for r in corrected_doc.rooms))
                 (evidence / "result.json").write_text(json.dumps({
                     "studio_four_room_zplanes": True,
                     "walkbox_mask_assignments": [1, 2, 3, 4],
@@ -238,6 +277,7 @@ def main() -> None:
                     "studio_camera_roundtrip": True,
                     "studio_camera_reload_and_edit": True,
                     "visual_zplane_paint_erase_and_explicit_apply": True,
+                    "visual_new_zplane_without_png": True,
                 }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
                 print("Four Z-plane PNGs, BOXD/BOXM and camera cues authored in real Chrome")
             except Exception:

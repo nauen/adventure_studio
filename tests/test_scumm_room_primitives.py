@@ -418,6 +418,45 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                 self.assertEqual(mask.getpixel((0, 0)), 255)
                 self.assertEqual(mask.getpixel((500, 80)), 0)
 
+    @unittest.skipUnless(find_spec("PIL"), "Z-plane preview requires optional studio Pillow")
+    def test_create_new_room_zplane_without_png_preserves_existing_data(self):
+        from adventure_studio.studio_sequences import (
+            new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft,
+            render_room_zplane_draft, commit_room_zplane_draft)
+
+        room = native_room()
+        raw = canonical_json(GameDocument("new_mask_draft", (room, destination_fixture())))
+        self.assertIsNone(load_room_zplane_draft(raw, "Harbor", 2))
+        draft = new_room_zplane_draft(raw, "Harbor", 2)
+        self.assertEqual(draft, ("Harbor", 2, None, bytes(640 * 200)))
+        self.assertEqual(render_room_zplane_draft(raw, draft).getpixel((500, 80)),
+                         (240, 175, 95))
+        painted = paint_room_zplane_draft(raw, draft, (500, 80), 1, True)
+        self.assertEqual(parse_document(raw).rooms[0].zplanes, room.zplanes)
+        updated = commit_room_zplane_draft(raw, painted)
+        expected = bytearray(640 * 200)
+        for y in range(79, 82):
+            for x in range(499, 502):
+                expected[y * 640 + x] = 1
+        self.assertEqual(parse_document(updated), replace(parse_document(raw), rooms=(
+            replace(room, zplanes=room.zplanes + (ZPlane(2, bytes(expected)),)),
+            destination_fixture())))
+        self.assertEqual(load_room_zplane_draft(updated, "Harbor", 2)[3], bytes(expected))
+        with self.assertRaisesRegex(ValueError, "Entwurf"):
+            commit_room_zplane_draft(updated, painted)
+        for room_name, index in (("Harbor", 1), ("Harbor", 3), ("Harbor", 10),
+                                 ("Harbor", True), ("Missing", 1)):
+            with self.subTest(room=room_name, index=index), self.assertRaises(ValueError):
+                new_room_zplane_draft(raw, room_name, index)
+        first = new_room_zplane_draft(raw, "Cellar", 1)
+        self.assertEqual(first[3], bytes(320 * 200))
+        with tempfile.TemporaryDirectory() as directory:
+            write_room_sources(parse_document(updated).rooms[0], Path(directory))
+            from PIL import Image
+            with Image.open(Path(directory) / "HarborZ02.bmp") as mask:
+                self.assertEqual(mask.convert("L").getpixel((500, 80)), 255)
+                self.assertEqual(mask.convert("L").getpixel((0, 0)), 0)
+
     def test_walkbox_edit_fields_restore_existing_geometry_and_mask(self):
         from adventure_studio.studio_sequences import room_walkbox_form_values
 
