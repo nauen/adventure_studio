@@ -1521,6 +1521,27 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   oder eindeutige Attempt-Bindung lokaler Läufe ohne CI-Kontext.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / Veröffentlichung des Abnahmeberichts: ein
+  fehlgeschlagener erneuter Record oder CLI-Verify konnte
+  den alten erfolgreichen reference-report.json stehen
+  lassen. Beide Einstiegspunkte entfernen jetzt den alten
+  Abschlussbericht vor der Ressourcen-/Evidenzprüfung,
+  auch wenn diese scheitert. Ein neuer Bericht wird erst
+  nach erfolgreicher Verifikation vollständig in einem
+  privaten temporären Verzeichnis auf dem Zieldateisystem
+  geschrieben, geschlossen und per os.replace atomar
+  veröffentlicht. Fehler räumen das temporäre Verzeichnis auf.
+  RED-Spezifikation
+  [977ee1b](https://github.com/nauen/adventure_studio/commit/977ee1b95121c28302ea36520e9832cf1ea0b45e)
+  für neuen Record mit/ohne Fehler, fehlgeschlagene LH-Verifikation
+  und simulierten Veröffentlichungsfehler mit erneuter Erholung.
+  Gemeinsamer Abnahme-Einstiegspunkt; keine Änderung der PF/ST-Gates.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI. Keine
+  Crash-Durabilitätsgarantie oder parallele Writer-Koordination;
+  die reine verify_reference-Funktion bleibt ohne Schreibeffekte.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
