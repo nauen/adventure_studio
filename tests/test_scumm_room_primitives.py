@@ -511,6 +511,56 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                 self.assertEqual(mask.convert("L").getpixel((8, 8)), 255)
                 self.assertEqual(mask.convert("L").getpixel((7, 8)), 0)
 
+    @unittest.skipUnless(find_spec("PIL"), "Object mask preview requires optional studio Pillow")
+    def test_create_object_zplane_without_png_preserves_independent_states(self):
+        from adventure_studio.studio_sequences import (
+            new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft,
+            render_object_zplane_draft, commit_object_zplane_draft)
+
+        room = scrolling_fixture()
+        original = next(h for h in room.hotspots if h.id == "Door")
+        door = replace(original, third_sprite_pixels=original.sprite_pixels)
+        room = replace(room, hotspots=tuple(door if h.id == "Door" else h for h in room.hotspots))
+        raw = canonical_json(GameDocument("new_object_masks", (room, destination_fixture())))
+        expected = bytes(int(x <= 1 and y <= 1) for y in range(16) for x in range(16))
+        for state, prefix in ((1, ""), (2, "open_"), (3, "third_")):
+            for layer in (1, 2, 3, 4):
+                with self.subTest(state=state, layer=layer):
+                    if layer < 4:
+                        with self.assertRaises(ValueError):
+                            new_object_zplane_draft(raw, "Harbor", "Door", state, layer + 1)
+                    self.assertIsNone(load_object_zplane_draft(raw, "Harbor", "Door", state, layer))
+                    draft = new_object_zplane_draft(raw, "Harbor", "Door", state, layer)
+                    self.assertIsNone(draft[6])
+                    self.assertEqual(draft[7], bytes(256))
+                    self.assertEqual(render_object_zplane_draft(raw, draft).size, (16, 16))
+                    painted = paint_object_zplane_draft(raw, draft, (0, 0), 1, True)
+                    self.assertEqual(painted[7], expected)
+                    before = parse_document(raw)
+                    field = prefix + "object_zplane" + (str(layer) if layer > 1 else "") + "_pixels"
+                    changed = replace(next(h for h in before.rooms[0].hotspots if h.id == "Door"),
+                                      **{field: expected})
+                    updated = commit_object_zplane_draft(raw, painted)
+                    self.assertEqual(parse_document(updated), replace(before, rooms=(
+                        replace(before.rooms[0], hotspots=tuple(
+                            changed if h.id == "Door" else h for h in before.rooms[0].hotspots)),
+                        *before.rooms[1:])))
+                    with self.assertRaisesRegex(ValueError, "Entwurf"):
+                        commit_object_zplane_draft(updated, painted)
+                    with self.assertRaises(ValueError):
+                        new_object_zplane_draft(updated, "Harbor", "Door", state, layer)
+                    raw = updated
+        for hotspot, state, layer in (("Key", 2, 1), ("Missing", 1, 1),
+                                       ("Door", 1, 5), ("Door", True, 1)):
+            with self.assertRaises(ValueError):
+                new_object_zplane_draft(raw, "Harbor", hotspot, state, layer)
+        with tempfile.TemporaryDirectory() as directory:
+            write_room_sources(parse_document(raw).rooms[0], Path(directory))
+            from PIL import Image
+            with Image.open(Path(directory) / "DoorThirdZ04.bmp") as mask:
+                self.assertEqual(mask.convert("L").getpixel((0, 0)), 255)
+                self.assertEqual(mask.convert("L").getpixel((2, 2)), 0)
+
     def test_walkbox_edit_fields_restore_existing_geometry_and_mask(self):
         from adventure_studio.studio_sequences import room_walkbox_form_values
 

@@ -899,7 +899,7 @@ def import_object_zplane(raw: str, room_name: str, hotspot_id: str, png_path: st
 
 
 # Draft identity includes the selected object image and its original mask.
-ObjectZPlaneDraft = tuple[str, str, int, int, tuple[int, int], bytes, bytes, bytes]
+ObjectZPlaneDraft = tuple[str, str, int, int, tuple[int, int], bytes, bytes | None, bytes]
 
 
 def _object_zplane_target(document: GameDocument, room_name: str, hotspot_id: str,
@@ -914,7 +914,9 @@ def _object_zplane_target(document: GameDocument, room_name: str, hotspot_id: st
     field = prefix + "object_zplane" + (str(layer) if layer > 1 else "") + "_pixels"
     sprite = getattr(hotspot, prefix + "sprite_pixels")
     mask = getattr(hotspot, field)
-    if sprite is None or mask is None:
+    if sprite is None or any(getattr(hotspot, prefix + "object_zplane" +
+                                    (str(i) if i > 1 else "") + "_pixels") is None
+                             for i in range(1, layer)):
         return None
     return room, hotspot, field, sprite, mask
 
@@ -922,10 +924,21 @@ def _object_zplane_target(document: GameDocument, room_name: str, hotspot_id: st
 def load_object_zplane_draft(raw: str, room_name: str, hotspot_id: str,
                              state: int, layer: int) -> ObjectZPlaneDraft | None:
     target = _object_zplane_target(parse_document(raw), room_name, hotspot_id, state, layer)
-    if target is None:
+    if target is None or target[4] is None:
         return None
     room, hotspot, field, sprite, mask = target
     return room_name, hotspot_id, state, layer, (hotspot.width, hotspot.height), sprite, mask, mask
+
+
+def new_object_zplane_draft(raw: str, room_name: str, hotspot_id: str,
+                             state: int, layer: int) -> ObjectZPlaneDraft:
+    """Start an empty mask for the next unused layer of an existing image."""
+    target = _object_zplane_target(parse_document(raw), room_name, hotspot_id, state, layer)
+    if target is None or target[4] is not None:
+        raise ValueError("Neue Objekt-Z-Ebene benötigt ein vorhandenes Bild und die nächste freie ZP01–04")
+    room, hotspot, field, sprite, _ = target
+    size = (hotspot.width, hotspot.height)
+    return room_name, hotspot_id, state, layer, size, sprite, None, bytes(size[0] * size[1])
 
 
 def _check_object_zplane_draft(document: GameDocument, draft: ObjectZPlaneDraft):
