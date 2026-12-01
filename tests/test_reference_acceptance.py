@@ -3,6 +3,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from zipfile import ZipFile
 from pathlib import Path
 
 from adventure_studio.reference_acceptance import record_linked_game, verify_reference
@@ -80,6 +81,54 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         (self.game / "tentacle.001").unlink()
         with self.assertRaises(ValueError):
             verify_reference("professor", self.game, self.evidence)
+
+    def lighthouse(self):
+        for name in ("project.json", "story.json", "README.txt"):
+            (self.game / name).write_bytes(name.encode("ascii"))
+        for name in ("edited.studio.json", "reopened.studio.json"):
+            (self.evidence / name).write_bytes(b"same combined project")
+        archive = self.evidence / "adventure.zip"
+        with ZipFile(archive, "w") as bundle:
+            for path in self.game.iterdir():
+                bundle.write(path, path.name)
+        browser = {
+            "passed": True, "edited_and_saved": True,
+            "reopened_and_synced": True, "real_browser_native_export": True,
+            "native_zip_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+            "linked_sha256": {name: hashlib.sha256((self.game / name).read_bytes()).hexdigest()
+                              for name in ("tentacle.000", "tentacle.001")},
+        }
+        (self.evidence / "browser-report.json").write_text(json.dumps(browser))
+        self.report("gameplay", passed=True, native_game_ended=True,
+                    native_loaded_continued_to_end=True, native_save_created=True,
+                    native_saved_room_power_inventory_restored=True,
+                    native_ending_caption_overlap=1.0, native_ending_exit_code=0)
+
+    def test_lighthouse_requires_exact_downloaded_zip_and_complete_browser_report(self):
+        self.lighthouse()
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertEqual(result["verified_replays"], ["gameplay"])
+        report_path = self.evidence / "browser-report.json"
+        report = json.loads(report_path.read_text())
+        report["linked_sha256"] = {}
+        report_path.write_text(json.dumps(report))
+        with self.assertRaises(ValueError):
+            verify_reference("lighthouse", self.game, self.evidence)
+        self.lighthouse()
+        (self.game / "project.json").write_bytes(b"not the exported project")
+        with self.assertRaises(ValueError):
+            verify_reference("lighthouse", self.game, self.evidence)
+        self.lighthouse()
+        (self.evidence / "reopened.studio.json").write_bytes(b"different project")
+        with self.assertRaises(ValueError):
+            verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_actual_native_save_and_ending(self):
+        self.lighthouse()
+        self.report("gameplay", passed=True, native_game_ended=True,
+                    native_loaded_continued_to_end=True)
+        with self.assertRaises(ValueError):
+            verify_reference("lighthouse", self.game, self.evidence)
 
     def test_missing_initial_resource_rejected(self):
         (self.game / "tentacle.000").unlink()
