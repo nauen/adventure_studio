@@ -789,6 +789,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [1026a8d](https://github.com/nauen/adventure_studio/commit/1026a8da2f206aae53f8558c836f0292b7c2967a);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-O01: bewegliche Raumobjekte in nativen Interaktionen
+  grafisch positionieren. Klicks rasten auf die linke obere Ecke der
+  8-Pixel-Zelle ein; die vollständige Bildfläche muss im Raum liegen.
+  Vorschau auf echtem Hintergrund mit gelbem Ausgangsrechteck und
+  weiß umrandetem IM01-Zielbild. Inventargegenstände und Objekte ohne
+  Bild sind ausgeschlossen. Klickentwurf ist an Raum und Objekt
+  gebunden; alle drei bestehenden Speicherwege bleiben erhalten.
+  Chrome-LH-Abnahme authoriert optionales LightSwitch/Pull mit
+  LampCover-Ziel X208/Y112 (Klick X211/Y115) und prüft Save/Reload
+  sowie exakten nativen ZIP-Projektstand. Core-Spezifikation prüft
+  Raster, Bildgrenzen, Vorschau, Zielbindung und unveränderte
+  Ausgangsgeometrie. Keine separate native Ausführung der optionalen
+  Objektbewegung, kein vollständiges Runtime-Rendering.
+  RED-Spezifikationen [911508c](https://github.com/nauen/adventure_studio/commit/911508c04c40574637de8d996eb1bb8a516bdf58),
+  [7a8b5df](https://github.com/nauen/adventure_studio/commit/7a8b5dfc230591464f76afe7e2179e879729be8e);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
