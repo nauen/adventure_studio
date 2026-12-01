@@ -21,7 +21,9 @@ from .scumm_recipe_plan import plan_recipes
 # Road's 4 x 2 native inventory grid, at fixed CI viewport scale 2.
 # Icons are centered in 40x16 logical-pixel slots at y=160 and 180.
 INVENTORY_REGION = (528, 500, 832, 580)
-_INVENTORY_CROP = "304x80+528+500"
+_INVENTORY_CROP = (f"{INVENTORY_REGION[2] - INVENTORY_REGION[0]}x"
+                   f"{INVENTORY_REGION[3] - INVENTORY_REGION[1]}+"
+                   f"{INVENTORY_REGION[0]}+{INVENTORY_REGION[1]}")
 
 
 def convert_frame(image_path: Path) -> Path:
@@ -150,9 +152,11 @@ def colored_item_center(output_directory: Path, frame: str,
         if not match:
             raise ValueError(f"Invalid inventory icon bounds: {result.stdout[:100]!r}")
         width, height, x, y = map(int, match.groups())
-        if not (1 <= width <= 304 and 1 <= height <= 80 and x + width <= 304 and y + height <= 80):
+        left, top, right, bottom = INVENTORY_REGION
+        if not (1 <= width <= right - left and 1 <= height <= bottom - top
+                and x + width <= right - left and y + height <= bottom - top):
             raise ValueError("Inventory icon outside fixed strip")
-        return 528 + x + width // 2, 500 + y + height // 2
+        return left + x + width // 2, top + y + height // 2
     return parse_key_bounds(result.stdout)
 
 
