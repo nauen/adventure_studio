@@ -157,6 +157,17 @@ class StationStoryTests(unittest.TestCase):
         self.assertNotIn("if(!(ASGameVar_MainPower == 1)) return;", cleared_source)
         with self.assertRaises(ValueError):
             set_sequence_condition(composed, identity, "Missing", 2)
+        combined = set_sequence_condition(composed, identity, "var:MainPower", 1,
+                                          second_target="DoorLocalRepairPower", second_value=2, join="and")
+        combined_document = parse_document(combined)
+        combined_source = inject_interaction_sequences(scummc_room_source(reactor), reactor.name,
+                            combined_document.interaction_sequences, document.actors, document.costumes, reactor)
+        combined_code = combined_source.split("object CoolingPanel {", 1)[1].split("    object ", 1)[0]
+        self.assertIn("if(!((ASGameVar_MainPower == 1) && (getObjectState(DoorLocalRepairPower) == 2))) return;", combined_code)
+        self.assertLess(combined_code.index("if(!("), combined_code.index("setObjectOwner(Coolant, 0);"))
+        from adventure_studio.studio_sequences import duplicate_sequence_variant
+        with self.assertRaises(ValueError):
+            duplicate_sequence_variant(composed, identity, "var:MainPower", 0)
 
 
 if __name__ == "__main__":

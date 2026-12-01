@@ -110,6 +110,22 @@ Inventarobjekte im Zielfeld und Besitzbedingungen am ausgewählten WalkTo
 bearbeiten. JSON-v1 bleibt rückwärtskompatibel; der Story-Solver prüft nicht
 alle nativen Bedingungen. Native Abnahme PF03 steht noch aus.
 
+### Zusätzliche Zustandsbedingung für Inventar-Use
+
+Eine vorhandene nicht raumwechselnde Use-Regel kann genau eine
+`Use`-Interaktionsfolge besitzen. Über die vorhandene Studio-Funktion für
+Sequenzbedingungen kann diese einen optionalen einfachen oder kombinierten
+Zustands-Guard erhalten, mit denselben referenzgeprüften Objekt- und
+Variablenbedingungen wie andere Folgen. Der Guard wird unmittelbar nach
+`case Use:` und **vor** der vorhandenen Operanden-/Besitzprüfung, Antwort,
+Verbrauch, Objektänderung und allen Erfolgsschritten ausgeführt. Bei falschem
+Zustand kehrt das Script ohne Änderung zurück. Ohne Guard bleibt der
+bisherige Use-Export unverändert. Mehrere Use-Folgen für dasselbe Ziel und
+Use mit Raumwechsel bleiben unzulässig; keine neuen JSON-Felder. Das
+Studio speichert die Bedingung über den vorhandenen Sequenzeditor.
+ST02 verwendet dies zur Kühlmittelverwendung erst nach Hauptstromreparatur.
+Der native Nachweis steht noch aus.
+
 ## Wiederholbare Actor-Animationen durch Spielaktionen (P0.5)
 
 `GameDocument` v1 erlaubt optional `animation_triggers`. Jeder Eintrag
