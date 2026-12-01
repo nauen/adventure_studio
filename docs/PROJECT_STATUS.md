@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – PF05: Der verschwundene Professor
+## Jetzt – ST01: Notfall auf Station 7
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -222,21 +222,39 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Inventarerhalt, Wiederbesuch. Keine neuen Compiler-Sonderfälle.
   PF04 authoriert; RED/GREEN und Native-Evidenz nicht ausgeführt.
 
+- PF05/P01/P02/P03 [#428](https://github.com/nauen/adventure_studio/pull/428):
+  reguläres Professor-Projekt um zwei bedienbare Forschungsterminals
+  erweitert. Bewachter nativer Push benötigt beide Labor-Wissensvariablen;
+  setzt PublicationDecision auf 1 (Veröffentlichung) oder 2 (Schutz),
+  enthüllt die eigene farbige Anzeige, spricht die eigene Konsequenz und
+  beendet das Spiel per vorhandenem EndGameStep. Keine neue Exportlogik.
+  RED-Spezifikation [b6ee93d](https://github.com/nauen/adventure_studio/commit/b6ee93d9878ec803bc535f52d95cd186c0bf16e3)
+  prüft Roundtrip, Guards, Ablauf und Manifest mit zwei expliziten Enden.
+  Beide regulären Replays erweitert: beide Entscheidungen ohne/eine
+  Unterrichtung gesperrt; native ScummVM-Save-Oberfläche, isolierter
+  Speicherstand vor Entscheidung, erstes natives Ende, Laden desselben
+  unveränderten Slots in frischem Prozess, beide Labor- und Hinweisdialoge,
+  Inventar und Rückweg prüfen, alternatives Ende mit anderer Anzeige und
+  Konsequenztext. Zweites Replay in umgekehrter Reihenfolge. PF01–PF05
+  damit authoriert, RED/GREEN und Native-Evidenz weiterhin nicht ausgeführt.
+  Story-Solver bleibt Puzzle-Subset; kein Release und keine vollständige
+  Spiel-/Engine-Kompatibilität behauptet.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05 und PF01–PF04 einschließlich beider Hinweis-/Pass-Erhaltswege und unabhängiger Labor-NPCs bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05 und PF01–PF05 einschließlich beider Hinweis-/Pass-Erhaltswege, unabhängiger Labor-NPCs, Save/Load und beider Enden bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF05: Entscheidung zur Veröffentlichung oder zum Schutz der Entdeckung,
-beide Konsequenzen und erreichbare Enden; Save/Load vor der Entscheidung
-muss den jeweils anderen Pfad ermöglichen. Vorhandene Dialog-/Zustands- und
-EndGame-Schritte sowie LH05-Save/Load-Pfad prüfen und wiederverwenden;
-fehlenden konkreten Autoren-/Exportpfad zuerst mit RED spezifizieren.
-Beide regulären Professor-Replays erweitern, ST01 erst danach.
-LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
+ST01: reguläres Station-7-Referenzprojekt mit eigenen Räumen und Assets,
+Alarmsequenz sichtbar/hörbar, Technikerin und Wartungsroboter bewegen sich
+unabhängig im Gang hinter Vordergrundobjekten; Spieler bleibt im vorgesehenen
+interaktiven Abschnitt handlungsfähig. Bestehende Z-Masken, Actor-, Audio-
+und Sequenzpfade zuerst prüfen, konkrete Lücke mit RED spezifizieren.
+ST02 erst danach. LH01–LH05 und PF01–PF05-Evidenz beim täglichen Lauf
+nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.
