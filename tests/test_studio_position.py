@@ -290,6 +290,46 @@ class StudioPositionTests(unittest.TestCase):
             edit_scale_object_layers(layered, "Harbor", layers, "earlier", "Curtain", 1)
         self.assertEqual(parse_document(layered).rooms[0].hotspots[-1], screen)
 
+        from adventure_studio.studio_sequences import edit_scale_actor_poses, render_scale_actor_poses, author_room_scale_curve
+        two = add_actor(layered, "SecondActor", "PreviewCoat", "Harbor", 160, 111, "E", "")
+        candidate = author_room_scale_curve(two, "Harbor", *fields)
+        poses = edit_scale_actor_poses(candidate, "Harbor", (), "set", "SecondActor", (160, 111), "E", -1)
+        poses = edit_scale_actor_poses(candidate, "Harbor", poses, "set", "PreviewActor", (160, 110), "W", -1)
+        image, samples = render_scale_actor_poses(candidate, "Harbor", poses, layers)
+        self.assertEqual(tuple(s[0] for s in samples), ("PreviewActor", "SecondActor"))
+        self.assertEqual(image.getpixel((156, 104)), (20, 230, 40))
+        # Each actor uses its own world Y in a nonconstant curve.
+        perspective = author_room_scale_curve(two, "Harbor", 1, 80, 70, 255, 150, "1")
+        _, perspective_samples = render_scale_actor_poses(perspective, "Harbor",
+            (("PreviewActor", 160, 110, "W", -1), ("SecondActor", 180, 140, "E", -1)))
+        self.assertEqual(tuple((s[0], s[5], s[6]) for s in perspective_samples),
+                         (("PreviewActor", 167, 5), ("SecondActor", 233, 7)))
+        tied = (("SecondActor", 160, 110, "E", -1), ("PreviewActor", 160, 110, "W", -1))
+        tied_image, tied_samples = render_scale_actor_poses(candidate, "Harbor", tied, layers)
+        self.assertEqual(tuple(s[0] for s in tied_samples), ("SecondActor", "PreviewActor"))
+        self.assertEqual(tied_image.getpixel((156, 104)), (230, 20, 40))
+        # The lower actor is masked by ZP01 at the left edge, but the
+        # higher actor remains visible; masks do not erase earlier actors.
+        clipped = edit_scale_actor_poses(candidate, "Harbor", poses, "set", "SecondActor", (160, 111), "E", 0)
+        image, _ = render_scale_actor_poses(candidate, "Harbor", clipped, layers)
+        self.assertEqual(image.getpixel((156, 106)), (230, 20, 40))
+        image, _ = render_scale_actor_poses(candidate, "Harbor", clipped, layers, background=None)
+        self.assertEqual(image.getpixel((163, 106)), (20, 230, 40))
+        moved = edit_scale_actor_poses(candidate, "Harbor", clipped, "set", "SecondActor", (180, 130), "E", 2)
+        self.assertEqual(len(moved), 2)
+        self.assertEqual(edit_scale_actor_poses(candidate, "Harbor", moved, "remove", "SecondActor", None, None, None),
+                         (("PreviewActor", 160, 110, "W", -1),))
+        for point, direction, plane in (((10, 10), "W", 0), ((160, 110), "N", 0),
+                                         ((160, 110), "W", 3)):
+            with self.assertRaises(ValueError):
+                edit_scale_actor_poses(candidate, "Harbor", poses, "set", "PreviewActor", point, direction, plane)
+        with self.assertRaises(ValueError):
+            render_scale_actor_poses(candidate, "Harbor", (*poses, poses[0]), layers)
+        image, _ = render_room_scale_preview(two, "Harbor", *fields, object_layers=layers, actor_poses=poses)
+        self.assertEqual(image.getpixel((156, 104)), (20, 230, 40))
+        self.assertEqual(parse_document(two).actors[0].direction, "W")
+        self.assertEqual(parse_document(two).actors[-1].y, 111)
+
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_scale_curve_uses_native_interpolation_and_assigned_boxes(self):
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
