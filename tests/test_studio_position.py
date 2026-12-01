@@ -58,6 +58,56 @@ class StudioPositionTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "geometry"):
                     compile_story_to_scumm(parse_story_document(edited.story_json))
 
+    def test_native_hotspot_click_uses_actual_dimensions_and_preserves_resources(self):
+        from dataclasses import replace
+        from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+        from adventure_studio.studio_sequences import (
+            native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position)
+
+        room = scrolling_fixture()
+        raw = canonical_json(GameDocument("position_native", (room, destination_fixture())))
+        self.assertEqual(native_hotspot_geometry(raw, "Harbor", "Door"), (450, 100, 16, 16))
+        self.assertEqual(native_hotspot_click_position(raw, "Harbor", "Door", (620, 180)), (620, 180))
+        for point in ((625, 180), (620, 185), (-1, 0), (True, 20), (20.5, 50)):
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                native_hotspot_click_position(raw, "Harbor", "Door", point)
+        moved = author_hotspot_position(raw, "Harbor", "Key", 360, 120)
+        before = parse_document(raw)
+        self.assertEqual(parse_document(moved), replace(before, rooms=(
+            replace(room, hotspots=tuple(replace(h, x=360, y=120) if h.id == "Key" else h
+                                         for h in room.hotspots)), before.rooms[1])))
+        door = author_hotspot_position(raw, "Harbor", "Door", 480, 80)
+        updated = parse_document(door).rooms[0]
+        self.assertEqual(updated, replace(room, hotspots=tuple(
+            replace(h, x=480, y=80, authored_exit_position=True) if h.id == "Door" else h
+            for h in room.hotspots)))
+        self.assertIsNone(native_hotspot_geometry(raw, "Cellar", "Door"))
+        with self.assertRaises(ValueError):
+            author_hotspot_position(raw, "Cellar", "Door", 80, 80)
+
+    def test_linked_position_uses_story_proposal_and_keeps_native_exit(self):
+        from adventure_studio.studio_sequences import compose_story_project, author_exit_position
+        from adventure_studio.studio_service import accept_proposal
+        from adventure_studio.studio_gradio import prepare_native_story_position
+        from adventure_studio.scumm_project import parse_document
+
+        raw = compose_story_project(SAMPLE)
+        native = author_exit_position(raw, "Harbor", "Door", 480, 80, arrival_position=(180, 112))
+        proposal = prepare_native_story_position(SAMPLE, native, "Harbor", "Key", 270, 130)
+        story = accept_proposal(SAMPLE, proposal)
+        self.assertEqual(item_position(story, "Key"), (270, 130))
+        composed = parse_document(compose_story_project(story, native))
+        previous = parse_document(native)
+        key = next(h for h in composed.rooms[0].hotspots if h.id == "Key")
+        self.assertEqual((key.x, key.y), (270, 130))
+        self.assertEqual(next(h for h in composed.rooms[0].hotspots if h.id == "Door"),
+                         next(h for h in previous.rooms[0].hotspots if h.id == "Door"))
+        with self.assertRaises(ValueError):
+            prepare_native_story_position(SAMPLE, native, "Harbor", "Door", 270, 130)
+        with self.assertRaises(ValueError):
+            prepare_native_story_position(SAMPLE, native, "Cellar", "Key", 270, 130)
+
     def test_consolidation_removes_placement_with_unused_pickup(self):
         from dataclasses import replace
         from adventure_studio.story import Item
