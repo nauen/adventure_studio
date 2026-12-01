@@ -1517,16 +1517,6 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
                 report["prelight_dialogue_finished"] = True
                 _walk_click(*open_door_center(output, "harbor-before-light-dismissed"))
-                await_frame("workshop-revisit", lambda f:
-                            close_rgb(scene_pixel(output, f), (120, 70, 180))
-                            and box_state(f)
-                            and colored_item_pixels(output, f, result_rgb, inventory=True) == result_pixels)
-                for point in ((408, 506),
-                              authored_item_center(output, "workshop-revisit", result_rgb, inventory=True),
-                              box_click):
-                    _click(*point)
-                    time.sleep(0.3)
-
                 def power_checkpoint_pixels(frame):
                     # Scene-only counts: the consumed ingredients/result must
                     # not reappear in the Workshop, even outside inventory.
@@ -1534,6 +1524,23 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             for rgb in (*ingredient_rgbs, result_rgb)] + [
                         _bound_actor_measure(output, frame, rgb, box_region)[0]
                         for rgb in (closed_rgb, powered_rgb)]
+
+                def power_before(frame):
+                    counts = recipe_inventory(frame)
+                    return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
+                            and box_state(frame)
+                            and max(counts[:2]) < 10
+                            and counts[2:] == [result_pixels, pixels, note_pixels]
+                            and max(power_checkpoint_pixels(frame)[:3]) < 10)
+
+                await_frame("workshop-revisit", power_before)
+                report["power_before_inventory"] = recipe_inventory("workshop-revisit")
+                report["power_before_workshop_pixels"] = power_checkpoint_pixels("workshop-revisit")
+                for point in ((408, 506),
+                              authored_item_center(output, "workshop-revisit", result_rgb, inventory=True),
+                              box_click):
+                    _click(*point)
+                    time.sleep(0.3)
 
                 def power_restored(frame):
                     return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
@@ -1547,6 +1554,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and max(power_checkpoint_pixels(frame)[:3]) < 10)
 
                 await_frame("power-restored", power_restored)
+                report["power_restored_inventory"] = recipe_inventory("power-restored")
+                report["power_restored_workshop_pixels"] = power_checkpoint_pixels("power-restored")
                 report["fuse_consumed_power_restored"] = True
                 _walk_click(*return_click)
                 await_frame("harbor-powered-return", lambda f:
@@ -1557,6 +1566,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
                 _walk_click(*open_door_center(output, "harbor-powered-return"))
                 await_frame("power-persisted", power_restored)
+                report["power_persisted_inventory"] = recipe_inventory("power-persisted")
+                report["power_persisted_workshop_pixels"] = power_checkpoint_pixels("power-persisted")
                 report["power_state_persisted"] = True
 
                 # LH05: save the repaired, still-unlit state with the same native menu.
