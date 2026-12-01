@@ -1162,6 +1162,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statischer Review; RED/GREEN und Native-Evidenz offen.
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- LH-Abnahmekette / LH02-Konsistenz: der Chrome-Rezeptumbau
+  aus #485 war im unabhängigen Verifier noch nicht verpflichtend;
+  dessen Unit-Fixture benutzte weiterhin das ursprüngliche Rezept.
+  Verifier verlangt jetzt die Chrome-Sync-/Reload-Checks und
+  RepairFuse mit unveränderter Ergebnis-ID, dem neuen Antworttext
+  und der authorierten Reihenfolge BrokenFuse, Wire in Story
+  und nativer Kombinationsregel. Beide nativen Klickreplays
+  werden an genau diese exportierte Regel gebunden.
+  Unit-Fixture bildet dieselbe echte Story-Änderung und erneute
+  Komposition ab; unveränderte Story samt passendem alten Export
+  und alte/falsche native Regel werden abgewiesen.
+  RED-Spezifikation [6b43292](https://github.com/nauen/adventure_studio/commit/6b432922c4adca637a93b8bf522117518bd2e55d).
+  Statischer Review; RED/GREEN und Native-Evidenz offen.
+  Keine Änderung an Produktcode/Schema/Compiler, kein zusätzlicher
+  Workflow. Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
