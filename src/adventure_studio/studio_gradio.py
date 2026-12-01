@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1337,8 +1337,10 @@ def make_app():
             native_movement_draft = gr.State(None)
             native_transfer_plane = gr.Dropdown(label="Z-Verdeckung im Zielraum", choices=[], visible=False,
                                                 elem_id="native-action-transfer-plane")
-            native_movement_preview = gr.Image(label="Bewegungsziel (Walkboxes grün, Ziel weiß, Z-Maske magenta, Objektursprung gelb)", height=300,
+            native_movement_preview = gr.Image(label="Bewegungsziel (Walkboxes grün, Ziel weiß, Z-Maske magenta, Objektursprung gelb; Kameraausschnitt cyan)", height=300,
                                                interactive=False, format="png", visible=False, elem_id="native-action-movement-preview")
+            native_camera_pan_info = gr.Textbox(label="Kameraausschnitt (geometrische Vorschau)", interactive=False, visible=False,
+                                                elem_id="native-action-camera-pan-info")
             native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
                                          placeholder="Text, den die Spielfigur spricht")
             gr.Markdown("**Actor laufen lassen** startet den nativen Weg zum Ziel. Mit **Auf Actor warten** kannst du die nachfolgenden Schritte bis zum Ende seiner Laufbewegung anhalten. Beide Aktionen wirken nur auf anwesende Actors, auch nach authoriertem Raumtransfer.")
@@ -4641,8 +4643,28 @@ def make_app():
             [native_state, *native_outputs, native_report])
         def movement_preview_fields(raw, room, kind, target, actor, amount, x, y, picked):
             destination = action_movement_room(room, kind, target)
+            hidden_info = gr.update(value="", visible=False)
             if not raw or not destination:
-                return gr.update(value=None, visible=False), None
+                return gr.update(value=None, visible=False), None, hidden_info
+            if kind == CAMERA_PAN_KIND:
+                world_x = None
+                info = "Kameramitte per Bildklick oder Welt-X wählen (Y wird nicht verwendet)."
+                if ((picked is None or picked == (destination, x))
+                        and type(x) in (int, float) and isfinite(x) and x == int(x)):
+                    try:
+                        left, top, right, bottom = camera_pan_viewport(raw, destination, int(x))
+                        world_x = int(x)
+                        center = (left + right) // 2
+                        info = (f"Wunsch-X {world_x}; begrenzte Mitte X{center}; "
+                                f"Ausschnitt X{left}–{right - 1}, Y{top}–{bottom - 1} "
+                                f"({right-left} × {bottom-top} Pixel). "
+                                "Geometrische Vorschau, keine native Kamerasimulation.")
+                    except ValueError:
+                        pass
+                image = render_camera_pan_preview(raw, destination, world_x)
+                return (gr.update(value=image, visible=image is not None),
+                        (destination, kind) if image is not None else None,
+                        gr.update(value=info, visible=image is not None))
             draft = None
             expected = (destination, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (destination, x, y)
             if ((picked is None or picked == expected)
@@ -4658,19 +4680,19 @@ def make_app():
                     pass
             if kind == OBJECT_MOVEMENT_KIND:
                 image = render_object_movement_preview(raw, destination, target, draft)
-                return gr.update(value=image, visible=image is not None), (destination, kind, target) if image is not None else None
+                return gr.update(value=image, visible=image is not None), (destination, kind, target) if image is not None else None, hidden_info
             plane = None
             if kind == ACTOR_TRANSFER_KIND and type(amount) in (int, float) and isfinite(amount) and amount == int(amount):
                 plane = transfer_preview_plane(raw, destination, actor, int(amount))
             image = render_action_movement_preview(raw, destination, kind, draft, plane=plane)
-            return gr.update(value=image, visible=image is not None), (destination, kind) if image is not None else None
+            return gr.update(value=image, visible=image is not None), (destination, kind) if image is not None else None, hidden_info
 
         for trigger in (native_state, native_room, native_kind, native_target, native_actor, native_amount,
                         native_move_x, native_move_y, native_movement_draft):
             trigger.change(movement_preview_fields,
                 [native_state, native_room, native_kind, native_target, native_actor, native_amount,
                  native_move_x, native_move_y, native_movement_draft],
-                [native_movement_preview, native_movement_view])
+                [native_movement_preview, native_movement_view, native_camera_pan_info])
 
         def transfer_plane_fields(raw, room, kind, target, actor, amount):
             if not raw or kind != ACTOR_TRANSFER_KIND:
@@ -4700,6 +4722,9 @@ def make_app():
             if not raw or not destination or view != expected:
                 raise gr.Error("Bitte zuerst Raum, Bewegungsaktion und gegebenenfalls Zielobjekt auswählen")
             try:
+                if kind == CAMERA_PAN_KIND:
+                    x = camera_pan_click_x(raw, destination, evt.index)
+                    return x, gr.skip(), (destination, x)
                 if kind == OBJECT_MOVEMENT_KIND:
                     x, y = object_movement_click_position(raw, destination, target, evt.index)
                     return x, y, (destination, x, y, target)
