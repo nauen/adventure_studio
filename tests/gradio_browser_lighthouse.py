@@ -425,6 +425,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             switch_rgb = list(lantern.palette[switch.sprite_pixels[2 * switch.width + 4]])
             assert 24 < switch_x < 296 and 80 < switch_y < 145
             wait_composed_pixel(switch_rgb, switch_x, switch_y)
+            wait_composed_pixel(list(lantern.palette[1]), switch.x // 8 * 8 + 9, switch.y + 9)
             report["visual_scal_clean_palette"] = True
             page.locator("#native-scal-object-stack-earlier").click()
             expect(stack).to_have_value("LightSwitch:1; LampCover:0", timeout=30000)
