@@ -857,6 +857,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [b75d97b](https://github.com/nauen/adventure_studio/commit/b75d97b437abfd9f089ffa3b39a62b6228352aef);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R10: SCAL-Perspektive grafisch bearbeiten.
+  Oberen und unteren Y-Anker per Bildklick setzen, zugeordnete
+  Walkboxen cyan markieren und eine eindeutige Box am gewünschten
+  Weltpunkt prüfen. Gemeinsame native Interpolationsformel mit
+  dem SCAL-Probe; schematische 48-Pixel-Referenzfigur mit berechneter
+  Größe (kein Kostümrenderer). Vorschau prüft den vollständigen
+  Entwurf mit bestehender SCAL-Validierung; Raum-/Slot-/Geometrieguard
+  vor Übernahme. Chrome-LH-Abnahme setzt LanternRoom Y2=150 per
+  Bildklick, prüft an X160/Y110 Skalierung 167/255 und 31 Pixel
+  Referenzhöhe, Save/Reload und exakten nativen ZIP-Projektstand.
+  Core-Spezifikation für Ankergrenzen, Interpolation, Slot-Boxen
+  und erhaltene BOXM-Wege. Keine separate native Messung des
+  neuen Vorschaupunkts.
+  RED-Spezifikationen [004491e](https://github.com/nauen/adventure_studio/commit/004491e11c8f4608f46580a2db6178d19e321a76),
+  [643266b](https://github.com/nauen/adventure_studio/commit/643266b40d2df8cbc9cb78d0e6e31f3398cf8a70);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

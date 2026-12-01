@@ -24,7 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_assets import CameraCue, RoomAsset, ScaleCurve, UseRule, Walkbox, ZPlane
+from .scumm_assets import CameraCue, RoomAsset, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
 
 
 VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo")
@@ -1030,6 +1030,62 @@ def author_room_scale_curve(raw: str, room_name: str, slot: int, scale1: int,
     updated = replace(room, walkboxes=boxes, scale_curves=curves, scale_slots=None)
     rooms = tuple(updated if item.name == room_name else item for item in document.rooms)
     return _checked(replace(document, rooms=rooms))
+
+
+def scale_curve_click(raw: str, room_name: str, point: tuple[int, int],
+                      anchor: str, y1: int, y2: int) -> tuple[int, int]:
+    """Move one Y anchor using a world-space pixel; retain the other anchor."""
+    _, y = ego_start_click_position(raw, room_name, point)
+    if anchor not in ("upper", "lower") or any(type(v) is not int for v in (y1, y2)):
+        raise ValueError("Bitte einen gültigen SCAL-Anker wählen")
+    upper, lower = (y, y2) if anchor == "upper" else (y1, y)
+    room = next(r for r in parse_document(raw).rooms if r.name == room_name)
+    if not 0 <= upper < lower < room.geometry.room_height:
+        raise ValueError("Oberer SCAL-Anker muss vor dem unteren liegen")
+    return upper, lower
+
+
+def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
+                              y1: int, scale2: int, y2: int, box_indices: str,
+                              *, point: tuple[int, int] | None = None):
+    """Render a validated SCAL draft and a schematic 48-pixel reference figure.
+
+    Sample only a uniquely selected walkbox that will use this slot after save.
+    The reference figure is illustrative, not the native costume renderer.
+    """
+    from PIL import ImageDraw
+
+    candidate = author_room_scale_curve(raw, room_name, slot, scale1, y1, scale2, y2, box_indices)
+    room = next(r for r in parse_document(candidate).rooms if r.name == room_name)
+    image = render_room_walkbox_preview(candidate, room_name, None)
+    draw = ImageDraw.Draw(image, "RGBA")
+    for box in room.walkboxes:
+        if box.scale_slot == slot:
+            draw.polygon(box.corners, fill=(80, 225, 255, 35))
+            draw.line((*box.corners, box.corners[0]), fill=(80, 225, 255, 255), width=2)
+    width = room.geometry.room_width
+    draw.line((0, y1, width - 1, y1), fill=(80, 225, 255, 255), width=2)
+    draw.line((0, y2, width - 1, y2), fill=(255, 190, 60, 255), width=2)
+    sample = None
+    if point is not None:
+        x, y = ego_start_click_position(raw, room_name, point)
+        try:
+            index = walkbox_link_click_index(candidate, room_name, (x, y))
+        except ValueError:
+            index = None
+        if index is not None and room.walkboxes[index - 1].scale_slot == slot:
+            scale = expected_vertical_scale(y, y1=y1, scale1=scale1, y2=y2, scale2=scale2)
+            height = max(1, round(48 * scale / 255))
+            head = max(1, height // 6)
+            half = max(1, height // 5)
+            top = y - height + 1
+            color = (255, 255, 255, 255)
+            draw.ellipse((x - head, top, x + head, top + 2 * head), fill=color)
+            draw.line((x, top + 2 * head, x, y - height // 3), fill=color, width=max(1, height // 10))
+            draw.line((x - half, y - height // 2, x + half, y - height // 2), fill=color, width=2)
+            draw.line((x - half, y, x, y - height // 3, x + half, y), fill=color, width=2)
+            sample = (index, x, y, scale, height)
+    return image, sample
 
 
 def validate_background_width(current: int, width: int) -> None:

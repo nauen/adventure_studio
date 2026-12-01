@@ -273,7 +273,38 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
 
             select_lantern()
             expect(page.locator("#native-scal-y2 input")).to_have_value("155", timeout=30000)
-            page.locator("#native-scal-y2 input").fill("150")
+            page.locator("#native-scal-pick-mode input").click()
+            page.get_by_role("option", name="Y unten", exact=True).click()
+            scale_preview = page.locator("#native-scal-preview img").first
+            expect(scale_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-scal-preview img');
+                return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
+            }""", timeout=30000)
+            scale_preview.scroll_into_view_if_needed()
+            rect = scale_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 160.5 * rect["scale"], rect["y"] + 150.5 * rect["scale"])
+            expect(page.locator("#native-scal-y2 input")).to_have_value("150", timeout=30000)
+            page.locator("#native-scal-pick-mode input").click()
+            page.get_by_role("option", name="Figurengröße prüfen", exact=True).click()
+            scale_preview.scroll_into_view_if_needed()
+            rect = scale_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 160.5 * rect["scale"], rect["y"] + 110.5 * rect["scale"])
+            scale_note = page.locator("#native-scal-preview-note textarea, #native-scal-preview-note input")
+            expect(scale_note).to_have_value(re.compile(r"167/255.*31 Pixel"), timeout=30000)
+            scale_preview.screenshot(path=str(evidence / "lantern-scal-visual.png"))
+            report["visual_scal_y2"] = int(page.locator("#native-scal-y2 input").input_value())
+            report["visual_scal_sample"] = scale_note.input_value()
             page.locator("#native-scal-add").click()
             expect(status).to_have_value(re.compile(r"SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
             corners = page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")
@@ -514,6 +545,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["visual_arrival_edited_and_reopened"] = True
             select_lantern()
             expect(page.locator("#native-scal-y2 input")).to_have_value("150", timeout=30000)
+            report["visual_scal_reopened"] = True
             select_room("Workshop")
             expect(corners).to_have_value("40,80; 296,80; 296,145; 40,145", timeout=30000)
             expect(layer).to_have_value("0", timeout=30000)
@@ -588,6 +620,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                               if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Close"))
             assert camera_pan.steps == (PanCameraStep(460),)
             report["visual_camera_pan_exported"] = True
+            lantern = next(r for r in document.rooms if r.name == "LanternRoom")
+            from adventure_studio.scumm_assets import ScaleCurve
+            assert lantern.scale_curves == (ScaleCurve(1, 80, 70, 255, 150),)
+            assert lantern.walkboxes[0].scale_slot == 1
+            report["visual_scal_exported"] = True
             workshop = next(r for r in document.rooms if r.name == "Workshop")
             box, = workshop.walkboxes
             report["workshop_boundary_x"] = min(x for x, _ in box.corners)

@@ -131,6 +131,14 @@ class ScaleCurve:
     y2: int
 
 
+def expected_vertical_scale(y: int, *, y1: int = 70, scale1: int = 80,
+                            y2: int = 155, scale2: int = 255) -> int:
+    """ScummVM boxes.cpp getScaleFromSlot integer interpolation for x1 == x2."""
+    if type(y) is not int or not y1 < y2:
+        raise ValueError("Invalid perspective sample")
+    return max(1, min(255, int((scale2 - scale1) * (y - y1) / (y2 - y1)) + scale1))
+
+
 @dataclass(frozen=True)
 class CameraCue:
     """One native v6 camera operation, ordered within room entry."""
