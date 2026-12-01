@@ -321,7 +321,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None,
         bound_actor_region: tuple[int, int, int, int] | None = None,
         reward_rgb: tuple[int, int, int] | None = None,
-        professor: bool = False, professor_cafe_first: bool = False) -> dict:
+        professor: bool = False, professor_cafe_first: bool = False,
+        professor_project_path: Path | None = None) -> dict:
     if reward_rgb is not None:
         # Preflight and process startup can fail before the report-writing
         # finally block. Never leave a previous Lighthouse success visible.
@@ -492,7 +493,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             if professor:
                 from PIL import Image
                 from .scumm_project import parse_document
-                professor_project = parse_document((game_directory / "project.json").read_text())
+                source_project = professor_project_path or game_directory / "project.json"
+                professor_project = parse_document(source_project.read_text(encoding="utf-8"))
 
                 def professor_ink(frame, *, npc_only=False):
                     with Image.open(frame) as source:
@@ -2127,9 +2129,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
 
 def main() -> int:
-    if len(sys.argv) == 4 and sys.argv[1] in ("--professor", "--professor-cafe-first"):
+    if len(sys.argv) in (4, 5) and sys.argv[1] in ("--professor", "--professor-cafe-first"):
         report = run(Path(sys.argv[2]), Path(sys.argv[3]), professor=True,
                      professor_cafe_first=sys.argv[1] == "--professor-cafe-first",
+                     professor_project_path=Path(sys.argv[4]) if len(sys.argv) == 5 else None,
                      bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
         print(json.dumps(report, sort_keys=True))
         return 0 if report["passed"] else 1

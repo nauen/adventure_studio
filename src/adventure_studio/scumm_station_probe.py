@@ -234,7 +234,18 @@ def run(game: Path, output: Path) -> dict:
             wait_for("control", lambda f: close_rgb(f["room_pixel"], (65, 88, 120), 8))
             time.sleep(2)
             _run(["xdotool", "key", "w"])
+            time.sleep(0.25)
             _click(768, 400)
+            # A real click can be missed during SDL startup. Retry only
+            # while the original room is still positively identified.
+            time.sleep(4)
+            first_entry = capture("first-service-entry")
+            if close_rgb(first_entry["room_pixel"], (65, 88, 120), 8):
+                _run(["xdotool", "key", "w"])
+                time.sleep(0.25)
+                _click(768, 400)
+                report["service_entry_retried"] = True
+
             def service_ready(f):
                 return (close_rgb(f["room_pixel"], (80, 105, 125), 8)
                         and all(count >= 800 and x is not None and abs(x - ACTORS[name][2]) <= 5
