@@ -47,6 +47,22 @@ class DialogueProbeTests(unittest.TestCase):
             image.save(frame)
             self.assertEqual(_fixed_room_ego_x(frame), 103.5)
 
+    def test_lantern_perspective_measures_position_and_unclipped_silhouette(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_dialogue_probe import _lantern_ego_measure
+
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "lantern.png"
+            image = Image.new("RGB", (1024, 768), (40, 45, 75))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((0, 0, 200, 200), fill=(0, 0, 0))
+            draw.rectangle((300, 500, 400, 560), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertEqual(_lantern_ego_measure(frame), (0, None, None))
+            draw.rectangle((342, 340, 362, 383), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertEqual(_lantern_ego_measure(frame), (924, 80, 99.5))
+
     def test_speaking_sequence_detects_both_frames_without_assuming_cycle_phase(self):
         baseline = (0, 0, 0, 0)
         self.assertTrue(observed_speaking_change(

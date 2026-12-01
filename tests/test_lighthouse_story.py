@@ -8,7 +8,7 @@ from examples.build_lighthouse import author_project
 
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.story import Item, Placement, compile_story, validate_story, verify_story
 from adventure_studio.story_document import canonical_story_json, parse_story_document
 from adventure_studio.studio_service import add_inventory_recipe, add_room_item, change_item_giver, change_position
@@ -350,6 +350,29 @@ class LighthouseStoryTests(unittest.TestCase):
                 self.assertEqual(mask.convert("L").getpixel((240, 80)), 0)
             self.assertEqual((resources / "MachineRoom.box").read_bytes()[25], 1)
             self.assertIn('"MachineRoomZ01.bmp"', (resources / "MachineRoom.scc").read_text())
+
+    def test_lantern_perspective_survives_studio_roundtrip_and_native_export(self):
+        import struct
+        from adventure_studio.scumm_assets import ScaleCurve
+
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            composed = compose_story_project(story, native)
+            self.assertEqual(canonical_studio_project(story, composed), saved)
+            document = parse_document(composed)
+            lantern = next(r for r in document.rooms if r.name == "LanternRoom")
+            self.assertEqual(lantern.scale_curves, (ScaleCurve(1, 80, 70, 255, 155),))
+            self.assertEqual(lantern.walkboxes[0].scale_slot, 1)
+            resources = directory / "resources"
+            export_document(document, resources)
+            data = (resources / "LanternRoom.box").read_bytes()
+            self.assertEqual(struct.unpack_from("<H", data, 27)[0], 0x8000)
+            scal = data.index(b"SCAL")
+            self.assertEqual(struct.unpack_from("<HHHH", data, scal + 8),
+                             (80, 70, 255, 155))
+            self.assertEqual(data[scal + 16:scal + 40], bytes(24))
 
     def test_lantern_switch_uses_existing_power_state_across_rooms(self):
         from adventure_studio.scumm_bootstrap import inject_interaction_sequences
