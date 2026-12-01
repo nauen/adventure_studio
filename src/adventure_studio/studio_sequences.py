@@ -27,7 +27,7 @@ from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_assets import CameraCue, ScaleCurve, UseRule, Walkbox, ZPlane
 
 
-VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use")
+VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo")
 
 
 def room_camera_form_values(raw: str, room_name: str) -> tuple[int, int, str, bool]:
@@ -2901,7 +2901,14 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         if previous is not None:
             story_rules.extend(rule for rule in previous.use_rules if rule.authored)
             for sequence in native.interaction_sequences:
-                if sequence.room != room.name or sequence.verb != "Use":
+                if sequence.room != room.name:
+                    continue
+                if sequence.verb == "WalkTo":
+                    old_exit = next(h for h in previous.hotspots if h.id == sequence.hotspot_id)
+                    new_exit = next((h for h in authored_hotspots if h.id == sequence.hotspot_id), None)
+                    if new_exit is None or new_exit.exit_destination != old_exit.exit_destination:
+                        raise ValueError(f"Story changed guarded exit: {room.name}/{sequence.hotspot_id}")
+                if sequence.verb != "Use":
                     continue
                 old_rule = next(r for r in previous.use_rules if r.target_id == sequence.hotspot_id)
                 new_rule = next((r for r in story_rules if r.target_id == sequence.hotspot_id), None)
@@ -3234,7 +3241,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
                          condition_target: str | None = None, condition_state: int | float | None = None) -> str:
-    """Append a step or create a sequence; TalkTo alternatives need an atomic guard."""
+    """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
     if verb not in VERBS:
         raise ValueError("Unbekanntes Verb")
@@ -3246,9 +3253,9 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     index = next((index for index, item in enumerate(sequences)
                   if (item.room, item.hotspot_id, item.verb) == key
                   and item.condition_hotspot_id is None and item.condition_variable is None), None)
-    if verb == "TalkTo":
+    if verb in ("TalkTo", "WalkTo"):
         if not condition_target or type(condition_state) not in (int, float) or int(condition_state) != condition_state:
-            raise ValueError("TalkTo benötigt eine ausdrückliche Zustandsbedingung")
+            raise ValueError(f"{verb} benötigt eine ausdrückliche Zustandsbedingung")
         variable = condition_target[4:] if condition_target.startswith("var:") else None
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,),
                          condition_hotspot_id=None if variable is not None else condition_target,

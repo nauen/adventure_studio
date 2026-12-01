@@ -124,7 +124,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None,
         bound_actor_region: tuple[int, int, int, int] | None = None,
         reward_rgb: tuple[int, int, int] | None = None,
-        professor: bool = False) -> dict:
+        professor: bool = False, professor_cafe_first: bool = False) -> dict:
     if (bound_actor_rgb is None) != (bound_actor_region is None):
         raise ValueError("Bound NPC evidence needs both its color and authored position region")
     if not os.environ.get("DISPLAY"):
@@ -362,47 +362,19 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _run(["xdotool", "key", "w"])
                     _click(768, 400)
 
-                go_to_archive()
-                wait_for("archive-uncompared", comparison_state)
-                time.sleep(3)
-                use_item("archive-uncompared", notebook_rgb)
-                time.sleep(4)
-                _capture(output, "archive-missing-fragment")
-                if not comparison_state("archive-missing-fragment") or colored_item_pixels(
-                        output, "archive-missing-fragment", notebook_rgb, inventory=True) != owned:
-                    raise RuntimeError("Archive comparison succeeded without the fragment or consumed notebook")
-                report["archive_missing_fragment_blocks_use"] = True
-                count, center = _bound_actor_measure(output, "archive-missing-fragment",
-                                                     fragment_rgb, fragment_region)
-                if count < 40 or center is None:
-                    raise RuntimeError("Archive fragment not visible before pickup")
-                _click(328, 506)
-                _click(*center)
-                wait_for("archive-fragment-owned", lambda f: comparison_state(f)
-                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) >= 40
-                         and _bound_actor_measure(output, f, fragment_rgb, fragment_region)[0] < 10)
-                fragment_owned = colored_item_pixels(output, "archive-fragment-owned", fragment_rgb, inventory=True)
                 card_rgb = (245, 100, 60)
                 card_region = (432, 312, 464, 344)
                 archivist_rgb = (105, 155, 215)
                 archivist_region = (550, 340, 635, 460)
-                if (colored_item_pixels(output, "archive-fragment-owned", card_rgb, inventory=True) >= 10
-                        or _bound_actor_measure(output, "archive-fragment-owned", card_rgb, card_region)[0] >= 10):
-                    raise RuntimeError("Archive card is visible before the Archivist grants it")
-                _click(328, 506)
-                _click(448, 328)
-                time.sleep(3)
-                _capture(output, "archive-hidden-card-click")
-                if colored_item_pixels(output, "archive-hidden-card-click", card_rgb, inventory=True) >= 10:
-                    raise RuntimeError("Hidden archive card can be picked up")
-                use_item("archive-hidden-card-click", notebook_rgb)
-                time.sleep(4)
-                _capture(output, "archive-missing-card")
-                if (not comparison_state("archive-missing-card")
-                        or colored_item_pixels(output, "archive-missing-card", notebook_rgb, inventory=True) != owned
-                        or colored_item_pixels(output, "archive-missing-card", fragment_rgb, inventory=True) != fragment_owned):
-                    raise RuntimeError("Archive comparison succeeded without its card or consumed inventory")
-                report["archive_missing_card_blocks_use"] = True
+                fragment_owned = card_owned = photo_owned = 0
+
+                def inventory_preserved(frame):
+                    for rgb, expected in ((notebook_rgb, owned), (fragment_rgb, fragment_owned),
+                                          (card_rgb, card_owned), (photo_rgb, photo_owned)):
+                        count = colored_item_pixels(output, frame, rgb, inventory=True)
+                        if (count != expected if expected else count >= 10):
+                            return False
+                    return True
 
                 def archivist_ready(frame):
                     return _bound_actor_measure(output, frame, archivist_rgb, archivist_region)[0] >= 1000
@@ -425,26 +397,211 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                              and colored_item_pixels(output, f, card_rgb, inventory=True) >= 40)
                     return {(x - left, y - top) for x, y in caption}
 
-                greeting_card = talk_to_archivist("archive-card-granted")
-                card_owned = colored_item_pixels(output, "archive-card-granted-done", card_rgb, inventory=True)
-                if _bound_actor_measure(output, "archive-card-granted-done", card_rgb, card_region)[0] >= 10:
-                    raise RuntimeError("Granted card appears as a room pickup")
-                talk_to_archivist("archive-repeat-reward")
-                if colored_item_pixels(output, "archive-repeat-reward-done", card_rgb, inventory=True) != card_owned:
-                    raise RuntimeError("Repeated Archivist talk changed the card inventory")
-                report["native_archivist_card_granted_once"] = True
-                use_item("archive-repeat-reward-done", notebook_rgb)
-                wait_for("archive-compared", lambda f: comparison_state(f, solved=True)
-                         and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
-                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
-                         and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
-                report["cross_room_use_preserves_both_items"] = True
-                report["cross_room_use_preserves_archive_card"] = True
-                time.sleep(5)
-                archive_hint = talk_to_archivist("archive-hint")
-                if len(greeting_card & archive_hint) / len(greeting_card | archive_hint) >= 0.85:
-                    raise RuntimeError("Archive comparison did not unlock the Archivist's knowledge dialogue")
-                report["native_archive_knowledge_learned"] = True
+                def learn_archive():
+                    nonlocal fragment_owned, card_owned
+                    wait_for("archive-uncompared", comparison_state)
+                    time.sleep(3)
+                    use_item("archive-uncompared", notebook_rgb)
+                    time.sleep(4)
+                    _capture(output, "archive-missing-fragment")
+                    if not comparison_state("archive-missing-fragment") or colored_item_pixels(
+                            output, "archive-missing-fragment", notebook_rgb, inventory=True) != owned:
+                        raise RuntimeError("Archive comparison succeeded without the fragment or consumed notebook")
+                    report["archive_missing_fragment_blocks_use"] = True
+                    count, center = _bound_actor_measure(output, "archive-missing-fragment",
+                                                         fragment_rgb, fragment_region)
+                    if count < 40 or center is None:
+                        raise RuntimeError("Archive fragment not visible before pickup")
+                    _click(328, 506)
+                    _click(*center)
+                    wait_for("archive-fragment-owned", lambda f: comparison_state(f)
+                             and colored_item_pixels(output, f, fragment_rgb, inventory=True) >= 40
+                             and _bound_actor_measure(output, f, fragment_rgb, fragment_region)[0] < 10)
+                    fragment_owned = colored_item_pixels(output, "archive-fragment-owned", fragment_rgb, inventory=True)
+                    if (colored_item_pixels(output, "archive-fragment-owned", card_rgb, inventory=True) >= 10
+                            or _bound_actor_measure(output, "archive-fragment-owned", card_rgb, card_region)[0] >= 10):
+                        raise RuntimeError("Archive card is visible before the Archivist grants it")
+                    _click(328, 506)
+                    _click(448, 328)
+                    time.sleep(3)
+                    _capture(output, "archive-hidden-card-click")
+                    if colored_item_pixels(output, "archive-hidden-card-click", card_rgb, inventory=True) >= 10:
+                        raise RuntimeError("Hidden archive card can be picked up")
+                    use_item("archive-hidden-card-click", notebook_rgb)
+                    time.sleep(4)
+                    _capture(output, "archive-missing-card")
+                    if (not comparison_state("archive-missing-card")
+                            or colored_item_pixels(output, "archive-missing-card", notebook_rgb, inventory=True) != owned
+                            or colored_item_pixels(output, "archive-missing-card", fragment_rgb, inventory=True) != fragment_owned):
+                        raise RuntimeError("Archive comparison succeeded without its card or consumed inventory")
+                    report["archive_missing_card_blocks_use"] = True
+
+                    greeting_card = talk_to_archivist("archive-card-granted")
+                    card_owned = colored_item_pixels(output, "archive-card-granted-done", card_rgb, inventory=True)
+                    if _bound_actor_measure(output, "archive-card-granted-done", card_rgb, card_region)[0] >= 10:
+                        raise RuntimeError("Granted card appears as a room pickup")
+                    talk_to_archivist("archive-repeat-reward")
+                    if colored_item_pixels(output, "archive-repeat-reward-done", card_rgb, inventory=True) != card_owned:
+                        raise RuntimeError("Repeated Archivist talk changed the card inventory")
+                    report["native_archivist_card_granted_once"] = True
+                    use_item("archive-repeat-reward-done", notebook_rgb)
+                    wait_for("archive-compared", lambda f: comparison_state(f, solved=True)
+                             and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
+                             and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
+                             and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
+                    report["cross_room_use_preserves_both_items"] = True
+                    report["cross_room_use_preserves_archive_card"] = True
+                    time.sleep(5)
+                    archive_hint = talk_to_archivist("archive-hint")
+                    if len(greeting_card & archive_hint) / len(greeting_card | archive_hint) >= 0.85:
+                        raise RuntimeError("Archive comparison did not unlock the Archivist's knowledge dialogue")
+                    report["native_archive_knowledge_learned"] = True
+                    return archive_hint
+
+                def take_photo(frame):
+                    nonlocal photo_owned
+                    photo_region = (336, 384, 368, 416)
+                    count, center = _bound_actor_measure(output, frame, photo_rgb, photo_region)
+                    if count < 40 or center is None:
+                        raise RuntimeError("Photo missing in its original room")
+                    _click(328, 506)
+                    _click(*center)
+                    wait_for("professor-photo-owned", lambda f:
+                             colored_item_pixels(output, f, photo_rgb, inventory=True) >= 40
+                             and _bound_actor_measure(output, f, photo_rgb, photo_region)[0] < 10)
+                    photo_owned = colored_item_pixels(output, "professor-photo-owned", photo_rgb, inventory=True)
+
+                witness_rgb = (50, 165, 190)
+                witness_region = (470, 340, 560, 460)
+                def witness_ready(frame):
+                    return (close_rgb(scene_pixel(output, frame), (45, 100, 110))
+                            and _bound_actor_measure(output, frame, witness_rgb, witness_region)[0] >= 1000)
+
+                def enter_cafe():
+                    _run(["xdotool", "key", "w"])
+                    _click(768, 400)
+
+                def lab_roundtrip(prefix, allowed):
+                    # Exercise the actual existing exit; inventory ownership by
+                    # itself must not authorize it.
+                    _run(["xdotool", "key", "w"])
+                    _click(768, 400)
+                    if not allowed:
+                        deadline = time.monotonic() + 6
+                        while time.monotonic() < deadline:
+                            if process.poll() is not None:
+                                raise RuntimeError("ScummVM exited on a denied Laboratory transition")
+                            _capture(output, prefix + "-blocked")
+                            if (not close_rgb(scene_pixel(output, prefix + "-blocked"), (45, 100, 110))
+                                    or not inventory_preserved(prefix + "-blocked")):
+                                raise RuntimeError("Laboratory access without knowledge or inventory changed")
+                            time.sleep(0.35)
+                        report["laboratory_blocked_without_hints"] = True
+                        return
+                    wait_for(prefix + "-laboratory", lambda f:
+                             close_rgb(scene_pixel(output, f), (110, 145, 100)) and inventory_preserved(f))
+                    time.sleep(4)
+                    _run(["xdotool", "key", "w"])
+                    _click(448, 400)
+                    wait_for(prefix + "-cafe-return", lambda f: witness_ready(f) and inventory_preserved(f))
+                    report[prefix + "_laboratory_roundtrip"] = True
+
+                def learn_witness(archive_known):
+                    wait_for("cafe-arrival", witness_ready)
+                    time.sleep(3)
+                    lab_roundtrip("archive-only" if archive_known else "no-hints", archive_known)
+                    time.sleep(5)
+                    _capture(output, "cafe-ready")
+                    _, witness_center = _bound_actor_measure(output, "cafe-ready", witness_rgb, witness_region)
+                    if witness_center is None:
+                        raise RuntimeError("Visible Witness missing")
+                    base = _speech_ink(output / "scummvm-cafe-ready.png")
+                    def speech(frame):
+                        return _speech_ink(output / f"scummvm-{frame}.png") - base
+                    def caption_shape(frame):
+                        ink = speech(frame)
+                        if not ink:
+                            return set()
+                        left = min(x for x, _ in ink)
+                        top = min(y for _, y in ink)
+                        return {(x - left, y - top) for x, y in ink}
+
+                    def same_caption(first, second):
+                        return bool(first | second) and len(first & second) / len(first | second) >= 0.85
+
+                    def witness_talk(prefix):
+                        _click(330, 560)
+                        _click(*witness_center)
+                        wait_for(prefix + "-caption", lambda f: witness_ready(f) and len(speech(f)) >= 40)
+                        caption = caption_shape(prefix + "-caption")
+                        wait_for(prefix + "-done", lambda f: witness_ready(f) and len(speech(f)) < 10)
+                        return caption
+
+                    # Possession alone is not knowledge. Talk before and after the
+                    # wrong item; both must retain the original greeting.
+                    greeting = witness_talk("cafe-before-show")
+                    # A wrong held item must not run the authored Use response.
+                    def show(frame, rgb):
+                        _click(408, 506)
+                        time.sleep(0.3)
+                        _click(*authored_item_center(output, frame, rgb, inventory=True))
+                        time.sleep(0.3)
+                        _click(*witness_center)
+                    show("cafe-before-show-done", notebook_rgb)
+                    deadline = time.monotonic() + 6
+                    peak = 0
+                    while time.monotonic() < deadline:
+                        _capture(output, "cafe-wrong-item")
+                        peak = max(peak, len(speech("cafe-wrong-item")))
+                        time.sleep(0.3)
+                    if (not witness_ready("cafe-wrong-item") or peak >= 40
+                            or colored_item_pixels(output, "cafe-wrong-item", notebook_rgb, inventory=True) != owned
+                            or colored_item_pixels(output, "cafe-wrong-item", photo_rgb, inventory=True) != photo_owned):
+                        raise RuntimeError("Wrong item produced an NPC Use response or changed inventory")
+                    report["wrong_npc_item_caption_peak"] = peak
+                    if not same_caption(greeting, witness_talk("cafe-after-wrong-item")):
+                        raise RuntimeError("Wrong item changed the Witness knowledge dialogue")
+                    report["witness_knowledge_not_granted_by_possession_or_wrong_use"] = True
+                    show("cafe-after-wrong-item-done", photo_rgb)
+                    wait_for("cafe-photo-shown", lambda f: witness_ready(f) and len(speech(f)) >= 40)
+                    shown_caption = caption_shape("cafe-photo-shown")
+                    wait_for("cafe-witness-hint", lambda f: witness_ready(f) and len(speech(f)) >= 40
+                             and not same_caption(shown_caption, caption_shape(f))
+                             and not same_caption(greeting, caption_shape(f)))
+                    wait_for("cafe-photo-finished", lambda f: witness_ready(f) and len(speech(f)) < 10
+                             and inventory_preserved(f))
+                    learned = witness_talk("cafe-learned")
+                    if same_caption(greeting, learned):
+                        raise RuntimeError("Successful photo Use did not unlock the knowledge dialogue")
+                    lab_roundtrip("both-hints" if archive_known else "witness-only", True)
+                    _run(["xdotool", "key", "w"])
+                    _click(448, 400)
+                    wait_for("cafe-archive-return", lambda f: comparison_state(f, solved=archive_known))
+                    _run(["xdotool", "key", "w"])
+                    _click(768, 400)
+                    wait_for("cafe-revisit", witness_ready)
+                    time.sleep(3)
+                    _capture(output, "cafe-revisit-ready")
+                    base = _speech_ink(output / "scummvm-cafe-revisit-ready.png")
+                    _, witness_center = _bound_actor_measure(output, "cafe-revisit-ready", witness_rgb, witness_region)
+                    if witness_center is None or not same_caption(learned, witness_talk("cafe-revisit-learned")):
+                        raise RuntimeError("Witness knowledge lost on room return")
+                    report["native_photo_shown_without_consumption"] = True
+                    report["native_witness_talk_preserved"] = True
+                    report["native_witness_knowledge_persisted"] = True
+
+                report["professor_hint_order"] = "witness-first" if professor_cafe_first else "archive-first"
+                if professor_cafe_first:
+                    take_photo("professor-hint-finished")
+                    go_to_archive()
+                    wait_for("archive-before-witness", comparison_state)
+                    enter_cafe()
+                    learn_witness(False)
+                    _run(["xdotool", "key", "w"])
+                    _click(448, 400)
+                else:
+                    go_to_archive()
+                archive_hint = learn_archive()
                 _run(["xdotool", "key", "w"])
                 _click(448, 400)
                 wait_for("archive-office-return", lambda f:
@@ -453,16 +610,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
                          and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
                          and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
-                photo_region = (336, 384, 368, 416)
-                count, center = _bound_actor_measure(output, "archive-office-return", photo_rgb, photo_region)
-                if count < 40 or center is None:
-                    raise RuntimeError("Photo missing in its original room")
-                _click(328, 506)
-                _click(*center)
-                wait_for("professor-photo-owned", lambda f:
-                         colored_item_pixels(output, f, photo_rgb, inventory=True) >= 40
-                         and _bound_actor_measure(output, f, photo_rgb, photo_region)[0] < 10)
-                photo_owned = colored_item_pixels(output, "professor-photo-owned", photo_rgb, inventory=True)
+                if professor_cafe_first:
+                    if not inventory_preserved("archive-office-return"):
+                        raise RuntimeError("Inventory changed after the alternate clue order")
+                else:
+                    take_photo("archive-office-return")
                 go_to_archive()
                 wait_for("archive-comparison-persisted", lambda f: comparison_state(f, solved=True)
                          and _bound_actor_measure(output, f, fragment_rgb, fragment_region)[0] < 10
@@ -476,95 +628,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Archive knowledge or card lost on room return")
                 report["native_archive_knowledge_persisted"] = True
 
-                _run(["xdotool", "key", "w"])
-                _click(768, 400)
-                witness_rgb = (50, 165, 190)
-                witness_region = (470, 340, 560, 460)
-                def witness_ready(frame):
-                    return (close_rgb(scene_pixel(output, frame), (45, 100, 110))
-                            and _bound_actor_measure(output, frame, witness_rgb, witness_region)[0] >= 1000)
-                wait_for("cafe-arrival", witness_ready)
-                time.sleep(5)
-                _capture(output, "cafe-ready")
-                _, witness_center = _bound_actor_measure(output, "cafe-ready", witness_rgb, witness_region)
-                if witness_center is None:
-                    raise RuntimeError("Visible Witness missing")
-                base = _speech_ink(output / "scummvm-cafe-ready.png")
-                def speech(frame):
-                    return _speech_ink(output / f"scummvm-{frame}.png") - base
-                def caption_shape(frame):
-                    ink = speech(frame)
-                    if not ink:
-                        return set()
-                    left = min(x for x, _ in ink)
-                    top = min(y for _, y in ink)
-                    return {(x - left, y - top) for x, y in ink}
-
-                def same_caption(first, second):
-                    return bool(first | second) and len(first & second) / len(first | second) >= 0.85
-
-                def witness_talk(prefix):
-                    _click(330, 560)
-                    _click(*witness_center)
-                    wait_for(prefix + "-caption", lambda f: witness_ready(f) and len(speech(f)) >= 40)
-                    caption = caption_shape(prefix + "-caption")
-                    wait_for(prefix + "-done", lambda f: witness_ready(f) and len(speech(f)) < 10)
-                    return caption
-
-                # Possession alone is not knowledge. Talk before and after the
-                # wrong item; both must retain the original greeting.
-                greeting = witness_talk("cafe-before-show")
-                # A wrong held item must not run the authored Use response.
-                def show(frame, rgb):
-                    _click(408, 506)
-                    time.sleep(0.3)
-                    _click(*authored_item_center(output, frame, rgb, inventory=True))
-                    time.sleep(0.3)
-                    _click(*witness_center)
-                show("cafe-before-show-done", notebook_rgb)
-                deadline = time.monotonic() + 6
-                peak = 0
-                while time.monotonic() < deadline:
-                    _capture(output, "cafe-wrong-item")
-                    peak = max(peak, len(speech("cafe-wrong-item")))
-                    time.sleep(0.3)
-                if (not witness_ready("cafe-wrong-item") or peak >= 40
-                        or colored_item_pixels(output, "cafe-wrong-item", notebook_rgb, inventory=True) != owned
-                        or colored_item_pixels(output, "cafe-wrong-item", photo_rgb, inventory=True) != photo_owned):
-                    raise RuntimeError("Wrong item produced an NPC Use response or changed inventory")
-                report["wrong_npc_item_caption_peak"] = peak
-                if not same_caption(greeting, witness_talk("cafe-after-wrong-item")):
-                    raise RuntimeError("Wrong item changed the Witness knowledge dialogue")
-                report["witness_knowledge_not_granted_by_possession_or_wrong_use"] = True
-                show("cafe-after-wrong-item-done", photo_rgb)
-                wait_for("cafe-photo-shown", lambda f: witness_ready(f) and len(speech(f)) >= 40)
-                shown_caption = caption_shape("cafe-photo-shown")
-                wait_for("cafe-witness-hint", lambda f: witness_ready(f) and len(speech(f)) >= 40
-                         and not same_caption(shown_caption, caption_shape(f))
-                         and not same_caption(greeting, caption_shape(f)))
-                wait_for("cafe-photo-finished", lambda f: witness_ready(f) and len(speech(f)) < 10
-                         and colored_item_pixels(output, f, photo_rgb, inventory=True) == photo_owned
-                         and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
-                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
-                         and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
-                learned = witness_talk("cafe-learned")
-                if same_caption(greeting, learned):
-                    raise RuntimeError("Successful photo Use did not unlock the knowledge dialogue")
-                _run(["xdotool", "key", "w"])
-                _click(448, 400)
-                wait_for("cafe-archive-return", lambda f: comparison_state(f, solved=True))
-                _run(["xdotool", "key", "w"])
-                _click(768, 400)
-                wait_for("cafe-revisit", witness_ready)
-                time.sleep(3)
-                _capture(output, "cafe-revisit-ready")
-                base = _speech_ink(output / "scummvm-cafe-revisit-ready.png")
-                _, witness_center = _bound_actor_measure(output, "cafe-revisit-ready", witness_rgb, witness_region)
-                if witness_center is None or not same_caption(learned, witness_talk("cafe-revisit-learned")):
-                    raise RuntimeError("Witness knowledge lost on room return")
-                report["native_photo_shown_without_consumption"] = True
-                report["native_witness_talk_preserved"] = True
-                report["native_witness_knowledge_persisted"] = True
+                enter_cafe()
+                if professor_cafe_first:
+                    wait_for("cafe-after-archive", witness_ready)
+                    time.sleep(3)
+                    lab_roundtrip("both-hints", True)
+                else:
+                    learn_witness(True)
                 report["passed"] = True
                 return report
             if reward_rgb is not None:
@@ -1223,8 +1293,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
 
 def main() -> int:
-    if len(sys.argv) == 4 and sys.argv[1] == "--professor":
+    if len(sys.argv) == 4 and sys.argv[1] in ("--professor", "--professor-cafe-first"):
         report = run(Path(sys.argv[2]), Path(sys.argv[3]), professor=True,
+                     professor_cafe_first=sys.argv[1] == "--professor-cafe-first",
                      bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
         print(json.dumps(report, sort_keys=True))
         return 0 if report["passed"] else 1

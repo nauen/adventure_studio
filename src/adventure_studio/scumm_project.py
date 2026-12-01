@@ -1006,7 +1006,7 @@ def _validate_document(document: GameDocument) -> None:
         if room is None or not isinstance(sequence.hotspot_id, str) or sequence.hotspot_id not in {
                 hotspot.id for hotspot in room.hotspots}:
             raise ValueError("Interaction sequence requires an existing room hotspot")
-        if sequence.verb not in ("Push", "Pull", "Open", "Close", "TalkTo", "Use"):
+        if sequence.verb not in ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo"):
             raise ValueError("Unsupported interaction sequence verb")
         if sequence.verb == "TalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
@@ -1020,6 +1020,11 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("Use sequence requires an existing non-transition Use rule on a room object")
             if sequence.condition_hotspot_id is not None or sequence.condition_variable is not None:
                 raise ValueError("Use sequence inherits its inventory guard from the existing Use rule")
+        if sequence.verb == "WalkTo":
+            target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
+            if (target.exit_destination is None or target.open_sprite_pixels is not None
+                    or sequence.condition_hotspot_id is None and sequence.condition_variable is None):
+                raise ValueError("WalkTo sequence requires a free exit and explicit condition")
         identity = (sequence.room, sequence.hotspot_id, sequence.verb)
         if identity in seen_inputs and identity not in sequence_groups:
             raise ValueError("Duplicate animation verb binding")
@@ -1061,6 +1066,8 @@ def _validate_document(document: GameDocument) -> None:
                     or not valid_condition_object(room, second, sequence.condition_second_value)):
                 raise ValueError("Second object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
+            if sequence.verb == "WalkTo" and isinstance(step, (ChangeRoomStep, EndGameStep)):
+                raise ValueError("WalkTo sequence cannot replace its native room transition")
             if sequence.verb == "Use" and (
                     isinstance(step, EndGameStep)
                     or isinstance(step, (ObjectStateStep, MoveObjectStep, ObjectClassStep))
@@ -1250,6 +1257,8 @@ def _validate_document(document: GameDocument) -> None:
     for group in sequence_groups.values():
         if group[0].verb == "Use" and len(group) != 1:
             raise ValueError("Use rule supports one ordered success sequence")
+        if group[0].verb == "WalkTo" and len(group) != 1:
+            raise ValueError("WalkTo supports one ordered success sequence per free exit")
         if len(group) < 2:
             continue
         guards = [item for item in group if item.condition_hotspot_id is not None or item.condition_variable is not None]

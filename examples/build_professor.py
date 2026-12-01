@@ -1,4 +1,4 @@
-"""Author PF01 with the regular combined Studio project and PNG imports."""
+"""Author PF01/PF02 with the regular combined Studio project and PNG imports."""
 from pathlib import Path
 import sys
 
@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import create_costume, move_actor, set_actor_costume, set_actor_talk_target
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan, author_use_rule, append_sequence_step, append_selected_sequence_step
+from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan, author_use_rule, append_sequence_step, append_selected_sequence_step, author_exit_position, set_sequence_condition
 
 EXAMPLE = Path(__file__).with_name("professor_story.json")
 
@@ -105,6 +105,27 @@ def author_project(story: str, directory: Path) -> str:
                                    "Gesprochene Zeile", "SpeakerWitness", None, None, None,
                                    subtitle="Das Labor ist sein Versteck.",
                                    condition_target="var:WitnessHint", condition_state=1)
+    if any(room.name == "Labor" for room in parse_document(raw).rooms):
+        laboratory = Image.new("RGB", (320, 200), (110, 145, 100))
+        draw = ImageDraw.Draw(laboratory)
+        draw.rectangle((0, 144, 319, 199), fill=(66, 75, 72))
+        draw.rectangle((30, 42, 94, 130), fill=(68, 87, 85))
+        draw.rectangle((38, 51, 86, 85), fill=(130, 205, 185))
+        draw.rectangle((195, 106, 305, 126), fill=(105, 117, 110))
+        draw.rectangle((200, 127, 207, 144), fill=(65, 75, 75))
+        draw.rectangle((293, 127, 300, 144), fill=(65, 75, 75))
+        path = directory / "labor.png"
+        laboratory.save(path)
+        raw = import_room_background(raw, "Labor", str(path))
+        raw = author_room_camera_plan(raw, "Labor", 60, 100, "follow_ego", True)
+        raw = author_exit_position(raw, "Cafe", "Door3", 280, 100, arrival_position=(80, 104))
+        raw = append_sequence_step(raw, "Cafe", "Door3", "WalkTo",
+                                   "Gesprochene Zeile", None, None, None, None,
+                                   subtitle="Ich kenne den Ort.",
+                                   condition_target="var:ArchiveHint", condition_state=1)
+        raw = set_sequence_condition(raw, "Cafe|Door3|WalkTo|var:ArchiveHint|1",
+                                     "var:ArchiveHint", 1, second_target="var:WitnessHint",
+                                     second_value=1, join="or")
     return canonical_studio_project(story, raw)
 
 

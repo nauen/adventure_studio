@@ -26,6 +26,12 @@
         "chapter_id": "Professor",
         "title": "Cafe",
         "description": "Treffpunkt der Zeugin."
+      },
+      {
+        "id": "Labor",
+        "chapter_id": "Professor",
+        "title": "Labor",
+        "description": "Das Versteck des Professors."
       }
     ],
     "characters": [
@@ -105,10 +111,17 @@
         "scene_id": "Archive",
         "requires": [],
         "opens_scene_id": "Cafe"
+      },
+      {
+        "id": "EnterLabor",
+        "title": "Labor erreicht.",
+        "scene_id": "Cafe",
+        "requires": [],
+        "opens_scene_id": "Labor"
       }
     ],
     "starting_scene_id": "Office",
-    "final_puzzle_id": "EnterCafe",
+    "final_puzzle_id": "EnterLabor",
     "recipes": [],
     "placements": [
       {
