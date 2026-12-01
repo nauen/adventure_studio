@@ -1344,6 +1344,26 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Produkt-/Schemaänderung oder zusätzliche CI.
   Geplanter Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH02 / gemeinsamer Inventar- und Rezept-Klickpfad:
+  `authored_item_center` sollte nach leerem 4%-Farbtreffer mit
+  8% erneut suchen, behandelte den ImageMagick-Leerwert
+  `1x1-1-1` im Inventar aber als ungültige Geometrie.
+  Jetzt wird genau dieser Leerwert vor der geometrischen
+  Auswertung beider Viewports typisiert erkannt; nur er löst
+  die zweite Suche aus. Ungültige oder außerhalb des Viewports
+  liegende Bounds werden sofort abgewiesen. Der bestehende
+  Kamera-Sweep für verdeckte/nicht sichtbare Rezeptzutaten
+  benutzt denselben Leerwertvertrag und bleibt erhalten.
+  RED-Spezifikation
+  [a65cedf](https://github.com/nauen/adventure_studio/commit/a65cedfa2bdec94e4c1bde78b1151c0fda7486e1);
+  Regressionen über den echten Parser mit simuliertem
+  ImageMagick-Output für beide Viewports, direkte Treffer,
+  leere Zweitsuche und fehlerhafte Bounds.
+  Statisches Review; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI;
+  keine Änderung an den Farbtoleranzen oder Viewportgrenzen.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
