@@ -1299,8 +1299,7 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
     draw.line((0, y2, width - 1, y2), fill=(255, 190, 60, 255), width=2)
     sample = None
     if actor_poses:
-        image, _ = render_scale_actor_poses(candidate, room_name, actor_poses, layers, background=image)
-        return image, None
+        return render_scale_actor_poses(candidate, room_name, actor_poses, layers, background=image)
     if point is not None:
         x, y = ego_start_click_position(raw, room_name, point)
         try:
