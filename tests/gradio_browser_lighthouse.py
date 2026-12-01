@@ -473,6 +473,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             corners = page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")
             layer = page.locator("#native-zplane-box-layer input")
             select_room("MachineRoom")
+            expect(page.locator("#native-zplane-box-selection textarea, #native-zplane-box-selection input")).to_have_value(
+                "MachineRoom: Walkbox 1", timeout=30000)
             expect(layer).to_have_value("0", timeout=30000)
             mask_preview = page.locator("#native-zplane-preview img").first
             expect(mask_preview).not_to_be_visible(timeout=30000)

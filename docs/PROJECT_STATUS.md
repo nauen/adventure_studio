@@ -1994,6 +1994,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - [Dialog-Recheck 46654362506](https://github.com/nauen/adventure_studio/actions/runs/46654362506/job/142666710153): frühere Dateiwechselliste passiert, weitere PNG-, Isolations-, Stapel-/Sprite-Sheet-Gates bis Zeile 1241; Abschlussgalerie bleibt 8 statt 17 nach Import. Keine Exception im Gradio-Log. Stapel-Save liefert tatsächliche persistierte Abschlussframe-Anzahl, Galerie und Auswahl gemeinsam; Refresh coalesced und serialisiert. Browser-Spezifikation 657e29a verlangt expliziten Save-Bericht mit 17 Frames, behält Galerie- und Export-Gates. Native Bestätigung offen.
 
+- [Studio-Scaled-Click-Recheck 46657591121](https://github.com/nauen/adventure_studio/actions/runs/46657591121): BOXM und Objektmasken erreichen weitere unabhängige Browser-Spezifikationen. Tatsächliches RED in Raumhintergrund-Test (Hotspot-Klick X559 statt X480) durch dieselbe veraltete Scale-up-Formel; vorhandener Gradio-Scale-down-Helfer für alle drei Raumhintergrund-Klicks und die folgende Z-Maskenmalerei wiederverwendet. Z-Plane-Shard meldet Walkbox 2 Z-Ebene 0 statt 1: vorherige 0 ist kein Beleg, dass der neue Boxkontext geladen ist. Sichtbarer geladener Raum/Box-Kontext, Stale-Guard und atomarer Save-Refresh; Browser wartet auf tatsächlichen Kontext, bestehende Persistenz-/Export-Gates bleiben. LH ebenfalls auf exakten Kontext synchronisiert. Neuer manueller Volltest ausdrücklich beauftragt. GREEN offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

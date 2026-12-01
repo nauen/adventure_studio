@@ -6,6 +6,7 @@ import re
 import tempfile
 
 from PIL import Image
+from gradio_browser_lighthouse import click_image_pixel, visible_preview
 from playwright.sync_api import expect, sync_playwright
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project, canonical_studio_project
@@ -39,24 +40,15 @@ def run(width, evidence):
             expect(page.locator("#native-exit-x input")).to_have_value("450", timeout=30000)
             expect(page.locator("#native-hotspot-size textarea, #native-hotspot-size input")).to_have_value(
                 "16 × 16 Pixel", timeout=30000)
-            hotspot_preview = page.locator("#native-hotspot-preview img").first
-            expect(hotspot_preview).to_be_visible(timeout=30000)
+            hotspot_preview = visible_preview(page, "native-hotspot-preview")
             page.wait_for_function("""width => {
                 const image = document.querySelector('#native-hotspot-preview img');
                 return image && image.complete && image.naturalWidth === width && image.naturalHeight === 200;
             }""", arg=width, timeout=30000)
-            hotspot_preview.scroll_into_view_if_needed()
-            rect = hotspot_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 480.5 * rect["scale"],
-                             rect["y"] + 80.5 * rect["scale"])
+            click_image_pixel(page, hotspot_preview, 480, 80)
             expect(page.locator("#native-exit-x input")).to_have_value("480", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("80", timeout=30000)
-            arrival_preview = page.locator("#native-arrival-preview img").first
+            arrival_preview = visible_preview(page, "native-arrival-preview")
             expect(page.locator("#native-arrival-target textarea, #native-arrival-target input")).to_have_value(
                 re.compile(r"Cellar: Raumstart"), timeout=30000)
             expect(arrival_preview).to_be_visible(timeout=30000)
@@ -64,15 +56,7 @@ def run(width, evidence):
                 const image = document.querySelector('#native-arrival-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
             }""", timeout=30000)
-            arrival_preview.scroll_into_view_if_needed()
-            rect = arrival_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 180.5 * rect["scale"],
-                             rect["y"] + 112.5 * rect["scale"])
+            click_image_pixel(page, arrival_preview, 180, 112)
             expect(page.locator("#native-arrival-x input")).to_have_value("180", timeout=30000)
             expect(page.locator("#native-arrival-y input")).to_have_value("112", timeout=30000)
             page.locator("#native-exit-save").click()
@@ -124,15 +108,7 @@ def run(width, evidence):
             expect(page.locator("#native-exit-x input")).to_have_value(str(key.x), timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value(str(key.y), timeout=30000)
             expect(hotspot_preview).to_be_visible(timeout=30000)
-            hotspot_preview.scroll_into_view_if_needed()
-            rect = hotspot_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 270.5 * rect["scale"],
-                             rect["y"] + 130.5 * rect["scale"])
+            click_image_pixel(page, hotspot_preview, 270, 130)
             expect(page.locator("#native-exit-x input")).to_have_value("270", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("130", timeout=30000)
             page.locator("#native-hotspot-save").click()
