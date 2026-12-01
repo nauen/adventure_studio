@@ -699,8 +699,8 @@ def make_app():
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
-            current = next(r for r in parse_document(raw).rooms if r.name == room)
-            if loaded != (room, current.walkboxes, current.box_routes):
+            current = next((r for r in parse_document(raw).rooms if r.name == room), None)
+            if current is None or loaded != (room, current.walkboxes, current.box_routes):
                 raise ValueError("Bitte Raum erneut auswählen und Verbindungsentwurf prüfen")
             updated = author_room_box_connections(raw, room, connections)
             return (updated, *native_selectors(updated, selected_room=room),
