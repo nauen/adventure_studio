@@ -154,6 +154,44 @@ class StudioPositionTests(unittest.TestCase):
         self.assertEqual(preview.getpixel((200, 125)), (255, 255, 255))
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
+    def test_structured_camera_cue_edits_are_ordered_and_leave_project_unchanged(self):
+        from adventure_studio.studio_sequences import (
+            compose_story_project, room_camera_cue_steps, edit_room_camera_cues,
+            room_camera_form_values, author_room_camera_plan)
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.scumm_assets import CameraCue
+
+        raw = compose_story_project(SAMPLE)
+        draft = "follow_ego"
+        draft = edit_room_camera_cues(raw, "Harbor", draft, "append", None, "set", 160)
+        draft = edit_room_camera_cues(raw, "Harbor", draft, "up", 1)
+        self.assertEqual(draft, "set:160;follow_ego")
+        draft = edit_room_camera_cues(raw, "Harbor", draft, "append", None, "pan", 460)
+        draft = edit_room_camera_cues(raw, "Harbor", draft, "append", None, "wait", None)
+        draft = edit_room_camera_cues(raw, "Harbor", draft, "append", None, "hold", 120)
+        draft = edit_room_camera_cues(raw, "Harbor", draft, "replace", 4, "hold", 60)
+        draft = edit_room_camera_cues(raw, "Harbor", draft, "down", 1)
+        draft = edit_room_camera_cues(raw, "Harbor", draft, "remove", 2)
+        self.assertEqual(draft, "set:160;pan:460;wait;hold:60")
+        self.assertEqual(room_camera_cue_steps(raw, "Harbor", draft),
+                         (CameraCue("set", 160), CameraCue("pan", 460),
+                          CameraCue("wait"), CameraCue("hold", ticks=60)))
+        for action, index, kind, value in (
+            ("append", None, "pan", 640), ("append", None, "hold", 0),
+            ("append", None, "hold", 601), ("append", None, "set", True),
+            ("replace", 0, "pan", 20.5), ("up", 0, None, None),
+            ("down", 3, None, None), ("remove", 4, None, None)):
+            with self.subTest(action=action, index=index, kind=kind), self.assertRaises(ValueError):
+                edit_room_camera_cues(raw, "Harbor", draft, action, index, kind, value)
+        with self.assertRaises(ValueError):
+            room_camera_cue_steps(raw, "Harbor", "set:160;;wait")
+        x, y, original_cues, stationary = room_camera_form_values(raw, "Harbor")
+        changed = author_room_camera_plan(raw, "Harbor", x, y, draft, stationary)
+        self.assertEqual(room_camera_form_values(raw, "Harbor")[2], original_cues)
+        self.assertEqual(room_camera_form_values(changed, "Harbor")[2], draft)
+        self.assertEqual(parse_document(changed).rooms[1:], parse_document(raw).rooms[1:])
+        self.assertEqual(edit_room_camera_cues(raw, "Harbor", "wait", "remove", 0), "")
+
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_camera_pan_preserves_world_x_and_clamps_viewport(self):
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
