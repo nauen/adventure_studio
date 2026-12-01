@@ -11,6 +11,26 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_new_native_manual_save_excludes_existing_and_automatic_slots(self):
+        from adventure_studio.scumm_dialogue_probe import _new_manual_save
+
+        with tempfile.TemporaryDirectory() as directory:
+            saves = Path(directory)
+            old = saves / "tentacle.s01"
+            old.write_bytes(b"old")
+            (saves / "tentacle.s00").write_bytes(b"autosave")
+            (saves / "tentacle.c02").write_bytes(b"temporary")
+            before = {old}
+            self.assertIsNone(_new_manual_save(saves, before))
+            new = saves / "tentacle.s07"
+            new.touch()
+            self.assertIsNone(_new_manual_save(saves, before))
+            new.write_bytes(b"new")
+            self.assertEqual(_new_manual_save(saves, before), new)
+            (saves / "tentacle.s09").write_bytes(b"ambiguous")
+            with self.assertRaisesRegex(RuntimeError, "multiple"):
+                _new_manual_save(saves, before)
+
     def test_speech_ink_includes_positioned_wrapped_caption_not_ego_or_verbs(self):
         from PIL import Image, ImageDraw
 
