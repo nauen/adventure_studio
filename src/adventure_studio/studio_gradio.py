@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1365,11 +1365,20 @@ def make_app():
                     choices=[("Walkbox (0)", 0), ("Ohne Maske (nur Vorschau)", -1)],
                     value=0, elem_id="native-scal-zclip")
             with gr.Row():
-                native_scal_object = gr.Dropdown(label="Einzelobjekt zur Kompositionsprobe", choices=[("Kein Objekt", "")],
+                native_scal_object = gr.Dropdown(label="Objekt zur Kompositionsprobe", choices=[("Kein Objekt", "")],
                     value="", elem_id="native-scal-object")
                 native_scal_object_state = gr.Dropdown(label="Objektbildzustand (nur Vorschau)", choices=[("1 – IM01", 1)],
                     value=1, elem_id="native-scal-object-state")
-            gr.Markdown("Statische Kompositionsprobe eines einzelnen Objektbildes mit seiner gewählten Z-Ebene. Keine Änderung der Spielzustände oder Simulation der nativen Zeichenreihenfolge.")
+            native_scal_stack = gr.State(None)
+            native_scal_stack_text = gr.Textbox(label="Kompositionsfolge (zuerst → zuletzt gezeichnet)",
+                interactive=False, elem_id="native-scal-object-stack")
+            with gr.Row():
+                native_scal_stack_set = gr.Button("Objekt übernehmen", elem_id="native-scal-object-stack-set")
+                native_scal_stack_earlier = gr.Button("Früher zeichnen", elem_id="native-scal-object-stack-earlier")
+                native_scal_stack_later = gr.Button("Später zeichnen", elem_id="native-scal-object-stack-later")
+                native_scal_stack_remove = gr.Button("Objekt entfernen", elem_id="native-scal-object-stack-remove")
+                native_scal_stack_clear = gr.Button("Folge leeren", elem_id="native-scal-object-stack-clear")
+            gr.Markdown("Leere Folge: Einzelobjekt direkt prüfen. Sonst die ausgewählten Bildzustände mit Objekt übernehmen in die Vorschaufolge schreiben. Die explizite Reihenfolge gilt nur für diese statische Editorprobe; keine Änderung von Spielzuständen oder nativer Zeichenreihenfolge.")
             native_scal_preview = gr.Image(label="SCAL-Entwurf (Cyan: oberer Anker und Slot-Boxen; Gelb: unterer Anker)",
                 height=300, interactive=False, format="png", visible=False, elem_id="native-scal-preview")
             native_scal_preview_note = gr.Textbox(label="Perspektivprobe (Standpose, keine Runtime-Simulation)",
@@ -3294,22 +3303,43 @@ def make_app():
             choices = [("Kein Objekt", "")]
             if selected:
                 choices += [(h.id, h.id) for h in selected.hotspots if h.sprite_pixels is not None]
-            return gr.update(choices=choices, value=""), gr.update(choices=[("1 – IM01", 1)], value=1)
+            stack = (room, selected.hotspots, ()) if selected else None
+            return (gr.update(choices=choices, value=""),
+                    gr.update(choices=[("1 – IM01", 1)], value=1), stack, "")
 
         for control in (native_state, native_room):
             control.change(scal_object_choices, [native_state, native_room],
-                           [native_scal_object, native_scal_object_state])
+                           [native_scal_object, native_scal_object_state, native_scal_stack, native_scal_stack_text])
 
-        def scal_object_states(raw, room, object_id):
+        def scal_object_states(raw, room, object_id, stack):
             states = scale_object_state_choices(raw, room, object_id) if raw and object_id else (1,)
             choices = [("0 – verborgen" if i == 0 else f"{i} – IM{i:02d}", i) for i in states]
-            return gr.update(choices=choices, value=1 if 1 in states else None)
+            saved = dict(stack[2]).get(object_id, 1) if stack and stack[0] == room else 1
+            return gr.update(choices=choices, value=saved if saved in states else None)
 
-        native_scal_object.change(scal_object_states, [native_state, native_room, native_scal_object],
+        native_scal_object.change(scal_object_states, [native_state, native_room, native_scal_object, native_scal_stack],
                                   [native_scal_object_state])
 
+        def scal_stack_edit(action, raw, room, stack, object_id, state):
+            try:
+                current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
+                if current is None or stack is None or stack[:2] != (room, current.hotspots):
+                    raise ValueError("Bitte Raum für die Kompositionsprobe erneut wählen")
+                layers = edit_scale_object_layers(raw, room, stack[2], action, object_id, state)
+                text = "; ".join(f"{key}:{value}" for key, value in layers)
+                return (room, current.hotspots, layers), text, "" if action == "clear" or not layers else gr.skip()
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        for button, action in ((native_scal_stack_set, "set"), (native_scal_stack_earlier, "earlier"),
+                               (native_scal_stack_later, "later"), (native_scal_stack_remove, "remove"),
+                               (native_scal_stack_clear, "clear")):
+            button.click(lambda *args, op=action: scal_stack_edit(op, *args),
+                [native_state, native_room, native_scal_stack, native_scal_object, native_scal_object_state],
+                [native_scal_stack, native_scal_stack_text, native_scal_object])
+
         def scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point, actor_id, direction, zclip,
-                                object_id, object_state):
+                                object_id, object_state, stack):
             try:
                 current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
                 if current is None or loaded != (room, slot, current.walkboxes, current.scale_curves, current.scale_slots):
@@ -3323,10 +3353,12 @@ def make_app():
                 valid_pose = not actor_id or direction in actor_pose_directions(raw, actor_id)
                 valid_plane = zclip in (-1, 0) or any(p.index == zclip and p.index <= 4 for p in current.zplanes)
                 valid_object = not object_id or object_state in scale_object_state_choices(raw, room, object_id)
+                layers = stack[2] if stack is not None and stack[:2] == (room, current.hotspots) else ()
+                composed = layers or (((object_id, object_state),) if valid_object and object_id else ())
                 image, sample = render_room_scale_preview(raw, room, *map(int, values), boxes,
                     point=sample_point if valid_pose and valid_plane else None,
                     actor_id=actor_id or None, direction=direction, zclip=zclip,
-                    object_id=object_id if valid_object and object_id else None, object_state=object_state)
+                    object_layers=composed)
                 note = "Gültiger Entwurf; per Bildklick Y-Anker setzen oder Figurengröße prüfen."
                 if sample is not None:
                     index, x, y, scale, height = sample
@@ -3345,9 +3377,10 @@ def make_app():
                     note = "Bitte eine vorhandene Z-Ebene auswählen."
                 elif sample_point is not None:
                     note = "Keine eindeutige Walkbox mit diesem SCAL-Slot am gewählten Punkt."
-                if object_id and valid_object:
-                    state_label = "verborgen" if object_state == 0 else f"IM{object_state:02d}"
-                    note += f" Objektprobe: {object_id}, {state_label}."
+                if composed:
+                    note += " Objektprobe (Zeichenfolge): " + "; ".join(
+                        f"{key}, " + ("verborgen" if state == 0 else f"IM{state:02d}")
+                        for key, state in composed) + "."
                 elif not valid_object:
                     note += " Bitte einen vorhandenen Objektbildzustand auswählen."
                 return gr.update(value=image, visible=True), loaded, note
@@ -3356,11 +3389,11 @@ def make_app():
 
         for control in (native_scal_loaded, native_scal_s1, native_scal_y1, native_scal_s2,
                         native_scal_y2, native_scal_boxes, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip,
-                        native_scal_object, native_scal_object_state):
+                        native_scal_object, native_scal_object_state, native_scal_stack):
             control.change(scal_preview_fields,
                 [native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
                  native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip,
-                 native_scal_object, native_scal_object_state],
+                 native_scal_object, native_scal_object_state, native_scal_stack],
                 [native_scal_preview, native_scal_view, native_scal_preview_note])
 
         def scal_pick(raw, room, slot, loaded, view, mode, y1, y2, evt: gr.SelectData):
