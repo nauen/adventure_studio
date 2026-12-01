@@ -128,6 +128,15 @@ class DelayStep:
 
 
 @dataclass(frozen=True)
+class TimedObjectStateStep:
+    """Start a nonblocking, guarded room-local object-state transition."""
+    hotspot_id: str
+    seconds: int
+    active_state: int
+    expired_state: int
+
+
+@dataclass(frozen=True)
 class MoveActorStep:
     actor_id: str
     x: int
@@ -283,7 +292,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -434,6 +443,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, MoveObjectStep)
                                                    else {"type": "set_object_state", **vars(step)}
                                                    if isinstance(step, ObjectStateStep)
+                                                   else {"type": "timed_object_state", **vars(step)}
+                                                   if isinstance(step, TimedObjectStateStep)
                                                    else {"type": "move_actor", **vars(step)}
                                                    if isinstance(step, MoveActorStep)
                                                    else {"type": "transfer_actor_zclip", **vars(step)}
@@ -1012,6 +1023,7 @@ def _validate_document(document: GameDocument) -> None:
             room = rooms_by_name[name]
         return any(h.id == reference and h.pickup for h in room.hotspots)
 
+    timed_targets = set()
     for sequence in document.interaction_sequences:
         if not isinstance(sequence, InteractionSequence):
             raise ValueError("Invalid typed interaction sequence")
@@ -1182,6 +1194,24 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, DelayStep):
                 if type(step.seconds) is not int or step.seconds < 1:
                     raise ValueError("Interaction delay must be positive whole seconds")
+            elif isinstance(step, TimedObjectStateStep):
+                target = next((h for h in room.hotspots if h.id == step.hotspot_id), None)
+                key = (room.name, step.hotspot_id)
+                if (target is None or target.pickup or target.exit_destination is not None
+                        or key in talk_targets or target.sprite_pixels is None
+                        or any(r.target_id == target.id for r in room.use_rules)
+                        or type(step.seconds) is not int or not 1 <= step.seconds <= 600
+                        or type(step.active_state) is not int or type(step.expired_state) is not int
+                        or step.active_state not in (0, 2, 3) or step.expired_state == step.active_state
+                        or any(state not in (0, 1, 2, 3)
+                               or state == 2 and target.open_sprite_pixels is None
+                               or state == 3 and target.third_sprite_pixels is None
+                               for state in (step.active_state, step.expired_state))
+                        or sequence.verb not in ("Push", "Pull", "Open", "Close")
+                        or sequence.skippable or step_index != len(sequence.steps) - 1
+                        or key in timed_targets):
+                    raise ValueError("Timed state requires a unique room decoration, existing distinct image states, 1–600 seconds and a non-skippable terminal verb step")
+                timed_targets.add(key)
             elif isinstance(step, TransferActorZClipStep):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 target = rooms_by_name.get(step.room) if isinstance(step.room, str) else None
@@ -1434,6 +1464,11 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "delay_seconds":
                 step = _only(raw_step, {"type", "seconds"}, {"type", "seconds"})
                 steps.append(DelayStep(step["seconds"]))
+            elif kind == "timed_object_state":
+                fields = {"type", "hotspot_id", "seconds", "active_state", "expired_state"}
+                step = _only(raw_step, fields, fields)
+                steps.append(TimedObjectStateStep(step["hotspot_id"], step["seconds"],
+                                                  step["active_state"], step["expired_state"]))
             elif kind == "move_actor":
                 step = _only(raw_step, {"type", "actor_id", "x", "y"},
                              {"type", "actor_id", "x", "y"})

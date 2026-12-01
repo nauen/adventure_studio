@@ -559,7 +559,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en") -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, WaitCameraStep,
                                 PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep,
@@ -588,8 +588,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     actors_by_id = {actor.id: actor for actor in actors}
     costumes_by_name = {costume.name: costume for costume in costumes}
     recipes = {rule.result_id: rule for rule in room_asset.combine_rules} if room_asset else {}
+    timers = {step.hotspot_id: (f"ASWindowTimer{index}", step)
+              for index, step in enumerate(step for sequence in active for step in sequence.steps
+                                           if isinstance(step, TimedObjectStateStep))}
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
-               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep))}
+               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep, TimedObjectStateStep))}
     targets.update(step.result_id for sequence in active for step in sequence.steps
                    if isinstance(step, CombineInventoryStep))
     targets.update(ref for item in active for ref in item.requires_inventory)
@@ -622,6 +625,22 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         declarations += [f'    sound {asset.id} = "{asset.id}.soun";\n'
                          for asset in sorted(room_sounds, key=lambda item: item.id)
                          if f'    sound {asset.id} = "{asset.id}.soun";\n' not in source]
+    if timers:
+        entry_marker = "    local script entry() {\n"
+        if source.count(entry_marker) != 1:
+            raise ValueError("Missing native entry for timed room state")
+        # A local script is discarded when changing rooms. Expire an abandoned
+        # active window at the next entry instead of leaving it permanently armed.
+        recovery = "".join(
+            f"        if(getObjectState({target}) == {step.active_state}) setObjectState({target},{step.expired_state});\n"
+            for target, (_, step) in timers.items())
+        source = source.replace(entry_marker, entry_marker + recovery, 1)
+        declarations += [
+            f"    local script {name}() {{\n"
+            f"        delaySeconds({step.seconds});\n"
+            f"        if(getObjectState({target}) == {step.active_state}) setObjectState({target},{step.expired_state});\n"
+            "    }\n"
+            for target, (name, step) in timers.items()]
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
@@ -672,6 +691,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(inventory_action(step, "            "))
             elif isinstance(step, DelayStep):
                 instructions.append(f"            delaySeconds({step.seconds});\n")
+            elif isinstance(step, TimedObjectStateStep):
+                name, _ = timers[step.hotspot_id]
+                instructions.extend((
+                    f"            if(getObjectState({step.hotspot_id}) == {step.active_state}) return;\n",
+                    f"            stopScript({name});\n",
+                    f"            setObjectState({step.hotspot_id},{step.active_state});\n",
+                    f"            {name}();\n",
+                ))
             elif isinstance(step, MoveActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                putActorAt({step.actor_id}, {step.x}, {step.y}, {room_name});\n"

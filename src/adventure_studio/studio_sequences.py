@@ -10,7 +10,7 @@ import re
 import tempfile
 import unicodedata
 
-from .scumm_project import (AnimateActorStep, DelayStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
+from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset,
@@ -3100,6 +3100,8 @@ def _describe(step: AnimateActorStep | DelayStep | ObjectStateStep | SetGameVari
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
         return f"Warten: {step.seconds} s"
+    if isinstance(step, TimedObjectStateStep):
+        return f"Zeitfenster {step.hotspot_id}: {step.active_state} → {step.expired_state} nach {step.seconds} s"
     if isinstance(step, MoveActorStep):
         return f"Actor {step.actor_id}: zu ({step.x}, {step.y}) setzen"
     if isinstance(step, TransferActorZClipStep):
@@ -3213,6 +3215,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = SoundEffectStep(target_id, "stop")
     elif kind == "Gesprochene Zeile":
         step = VoiceLineStep(target_id or None, subtitle, actor_id)
+    elif kind == "Objekt-Zeitfenster starten":
+        if any(type(value) not in (int, float) or int(value) != value for value in (amount, x, y)):
+            raise ValueError("Zeitfenster benötigt ganze Sekunden und aktive/abgelaufene Bildzustände")
+        step = TimedObjectStateStep(target_id, int(amount), int(x), int(y))
     elif kind == "Warten":
         if amount is None or type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Wartezeit muss eine ganze Zahl sein")
@@ -3366,6 +3372,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Actor drehen", step.actor_id, None, None, 1, 320, 100, step.direction)
     if isinstance(step, DelayStep):
         return ("Warten", None, None, None, step.seconds, 320, 100, "S")
+    if isinstance(step, TimedObjectStateStep):
+        return ("Objekt-Zeitfenster starten", None, None, step.hotspot_id, step.seconds,
+                step.active_state, step.expired_state, "S")
     if isinstance(step, PickupObjectStep):
         return ("Gegenstand aufnehmen", None, None, step.hotspot_id, 1, 320, 100, "S")
     if isinstance(step, CombineInventoryStep):
