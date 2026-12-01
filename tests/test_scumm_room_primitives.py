@@ -1077,6 +1077,34 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         self.assertEqual(tuple(box.scale_slot for box in assigned.walkboxes), (1, 2))
         self.assertEqual([c.slot for c in assigned.scale_curves], [1, 2])
 
+    def test_studio_scal_replaces_only_selected_slot_assignments(self):
+        from adventure_studio.studio_sequences import room_scale_form_values
+
+        base = native_room(occlusion=False, far_scale=255)
+        raw = canonical_json(GameDocument("scale_unbind", (base, destination_fixture())))
+        raw = author_room_scale_curve(raw, "Harbor", 1, 80, 70, 255, 155, "1,2")
+        before = parse_document(raw)
+        reduced = author_room_scale_curve(raw, "Harbor", 1, 80, 70, 255, 155, "1")
+        room = parse_document(reduced).rooms[0]
+        self.assertEqual(tuple(b.scale_slot for b in room.walkboxes), (1, None))
+        self.assertEqual(room.walkboxes[1], replace(before.rooms[0].walkboxes[1], scale_slot=None))
+        self.assertEqual(room.box_routes, before.rooms[0].box_routes)
+        self.assertEqual(struct.unpack_from("<H", _native_box_file(room), 48)[0], 255)
+        self.assertEqual(room_scale_form_values(reduced, "Harbor", 1)[-1], "1")
+        separate = author_room_scale_curve(reduced, "Harbor", 2, 120, 80, 220, 145, "2")
+        cleared = author_room_scale_curve(separate, "Harbor", 1, 80, 70, 255, 155, "")
+        result = parse_document(cleared)
+        self.assertEqual(tuple(b.scale_slot for b in result.rooms[0].walkboxes), (None, 2))
+        self.assertEqual(result.rooms[0].scale_curves, parse_document(separate).rooms[0].scale_curves)
+        self.assertEqual(result.rooms[0].walkboxes[1], parse_document(separate).rooms[0].walkboxes[1])
+        self.assertEqual(result.rooms[0].box_routes, base.box_routes)
+        self.assertEqual(result.rooms[1:], before.rooms[1:])
+        self.assertEqual(room_scale_form_values(cleared, "Harbor", 1)[-1], "")
+        self.assertEqual(author_room_scale_curve(cleared, "Harbor", 1,
+                         *room_scale_form_values(cleared, "Harbor", 1)), cleared)
+        with self.assertRaises(ValueError):
+            author_room_scale_curve(cleared, "Harbor", 3, 80, 70, 255, 155, "")
+
     def test_studio_scal_form_reads_selected_room_and_slot(self):
         from adventure_studio.studio_sequences import room_scale_form_values
 

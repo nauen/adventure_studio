@@ -1334,8 +1334,10 @@ def make_app():
                                             elem_id="native-gate-add")
                 native_gate_remove = gr.Button("Walkbox-Zuordnung entfernen", elem_id="native-gate-remove", interactive=False)
             gr.Markdown("**Native Perspektive (SCAL):** Skalierung 1–255 zwischen zwei Y-Werten. "
-                        "Slot 1–4 wird vorhandenen Walkboxen zugeordnet; "
-                        "andere Boxen, BOXM-Wege und Kurven bleiben erhalten. "
+                        "Die Liste enthält alle Walkboxen für den gewählten Slot 1–4. "
+                        "Entfernte Nummern lösen dessen Zuordnung und nutzen wieder ihre feste Skalierung. "
+                        "Eine bestehende Kurve darf ohne Zuordnung bleiben (leere Liste). "
+                        "Andere Boxen, BOXM-Wege und Kurven bleiben erhalten. "
                         "Beim Raum- oder Slotwechsel werden vorhandene Werte und Zuordnungen geladen.")
             with gr.Row():
                 native_scal_slot = gr.Number(label="SCAL-Slot (1–4)", value=1, precision=0,

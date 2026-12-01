@@ -1044,6 +1044,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   kein manueller Testlauf; Daily-Ergebnis weiterhin nicht sichtbar.
 
 
+- LH01 / Studio-R10: gespeicherte SCAL-Walkbox-Zuordnungen
+  korrigierbar. Der Formularwert ist die vollständige Liste für
+  den gewählten Slot, nicht nur eine additive Liste. Weggelassene
+  Boxen dieses Slots verlieren die Bindung und verwenden ihren
+  festen Scale-Wert (bei Studio-Zuordnung 255); andere Boxen,
+  Kurven, BOXM, Geometrie und Masken bleiben erhalten. Leere Liste
+  für eine bestehende Kurve erlaubt; neue Kurve weiterhin nur
+  mit mindestens einer Box. Vorschau und Speichern verwenden
+  dieselbe Modelloperation. RED-Spezifikationen
+  [e1ee30f](https://github.com/nauen/adventure_studio/commit/e1ee30f8d23604f8da9ffd2a4fbf2e68b38c2abe),
+  [1c291a9](https://github.com/nauen/adventure_studio/commit/1c291a9ed7aa5e01381ff3b68451059da286128f):
+  Core inklusive BOXD-Wert, bestehender Chrome-SCAL-Pfad mit
+  Änderung 1,2→1 und Export/Reload; Vorschau-Regression ergänzt.
+  Keine Schema-/Compileränderung oder zusätzliche CI. RED/GREEN
+  und Browser-/Native-Evidenz offen; kein neuer Daily-Lauf sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

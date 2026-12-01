@@ -1009,7 +1009,7 @@ def room_scale_form_values(raw: str, room_name: str, slot: int) -> tuple[int, in
 
 def author_room_scale_curve(raw: str, room_name: str, slot: int, scale1: int,
                             y1: int, scale2: int, y2: int, box_indices: str) -> str:
-    """Author native SCAL curve and bind selected boxes without losing BOXM paths."""
+    """Set a SCAL curve and its complete assignment list, preserving other slots and BOXM."""
     document = parse_document(raw)
     room = next((item for item in document.rooms if item.name == room_name), None)
     if room is None:
@@ -1024,8 +1024,9 @@ def author_room_scale_curve(raw: str, room_name: str, slot: int, scale1: int,
         raise ValueError(f"SCAL: Slot 1–4, Skalierung 1–255 und 0 ≤ y1 < y2 < {height} eingeben")
     if room.scale_slots is not None and any(room.scale_slots):
         raise ValueError("Vorhandene rohe SCAL-Daten dürfen nicht still überschrieben werden")
-    tokens = [part.strip() for part in box_indices.split(",")]
-    if not tokens or any(not re.fullmatch(r"[1-9]\d*", part) for part in tokens):
+    tokens = [part.strip() for part in box_indices.split(",")] if box_indices.strip() else []
+    if ((not tokens and not any(curve.slot == slot for curve in room.scale_curves))
+            or any(not re.fullmatch(r"[1-9]\d*", part) for part in tokens)):
         raise ValueError("Walkbox-Nummern als 1,2,3 eingeben")
     indices = tuple(int(part) for part in tokens)
     if len(set(indices)) != len(indices) or any(i > len(room.walkboxes) for i in indices):
@@ -1033,7 +1034,8 @@ def author_room_scale_curve(raw: str, room_name: str, slot: int, scale1: int,
     curve = ScaleCurve(slot, scale1, y1, scale2, y2)
     curves = tuple(sorted(tuple(item for item in room.scale_curves if item.slot != slot)
                           + (curve,), key=lambda item: item.slot))
-    boxes = tuple(replace(box, scale=255, scale_slot=slot) if index in indices else box
+    boxes = tuple(replace(box, scale=255, scale_slot=slot) if index in indices
+                  else replace(box, scale_slot=None) if box.scale_slot == slot else box
                   for index, box in enumerate(room.walkboxes, start=1))
     updated = replace(room, walkboxes=boxes, scale_curves=curves, scale_slots=None)
     rooms = tuple(updated if item.name == room_name else item for item in document.rooms)

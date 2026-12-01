@@ -82,6 +82,37 @@ def main() -> None:
                                 "assigned_boxes": [1, 2],
                                 "boxm_routes_preserved": True},
                                indent=2, sort_keys=True) + "\n", encoding="utf-8")
+                # Reload the real download and edit the full assignment list.
+                page.locator("#native-project-file input[type=file]").set_input_files(str(saved))
+                expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
+                boxes = page.locator("#native-scal-boxes textarea, #native-scal-boxes input")
+                expect(boxes).to_have_value("1,2", timeout=30000)
+                boxes.fill("1")
+                page.locator("#native-scal-add").click()
+                expect(report).to_have_value(re.compile(r"SCAL-Kurve 1.*gespeichert"), timeout=30000)
+                previous_href = link.first.get_attribute("href") if link.count() else None
+                page.locator("#native-project-export-button").click()
+                expect(link.first).to_be_visible(timeout=30000)
+                if previous_href:
+                    expect(link.first).not_to_have_attribute("href", previous_href, timeout=30000)
+                with page.expect_download() as downloading:
+                    link.first.click()
+                reduced = evidence / "reduced-scal-project.json"
+                downloading.value.save_as(str(reduced))
+                edited = next(item for item in parse_document(reduced.read_text()).rooms
+                              if item.name == "Harbor")
+                assert tuple(b.scale_slot for b in edited.walkboxes) == (1, None)
+                assert edited.walkboxes[1].scale == 255
+                assert edited.box_routes == room.box_routes
+                assert edited.scale_curves == room.scale_curves
+                page.locator("#native-project-file input[type=file]").set_input_files(str(reduced))
+                expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
+                expect(boxes).to_have_value("1", timeout=30000)
+                page.screenshot(path=str(evidence / "reduced-scal.png"), full_page=True)
+                result = json.loads((evidence / "result.json").read_text())
+                result["removed_assignment_reopened"] = True
+                (evidence / "result.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
+                                                       encoding="utf-8")
                 print("Native SCAL Studio click-path and JSON roundtrip passed")
             except Exception:
                 if not page.is_closed():
