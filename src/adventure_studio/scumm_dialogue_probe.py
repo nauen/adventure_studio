@@ -317,6 +317,11 @@ def _professor_speech_ink(frame: Path, npc_rgb=None) -> set[tuple[int, int]]:
     return ink
 
 
+def archive_caption_ink(ink: set[tuple[int, int]]) -> set[tuple[int, int]]:
+    """Archive NPC speech is above the Ego walk silhouette at Y330+."""
+    return {(x, y) for x, y in ink if y < 328}
+
+
 def lighthouse_caption_ink(frame: Path, harbor) -> set[tuple[int, int]]:
     # Native initActor uses palette index 15, which is not black for an
     # authored room. Subtract the caller's pre-dialogue baseline.
@@ -673,10 +678,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     count, center = _actor_body_measure(output, prefix + "-ready", archivist_rgb, archivist_region)
                     if count < 1000 or center is None:
                         raise RuntimeError("Visible Archivist missing")
-                    baseline = professor_ink(output / f"scummvm-{prefix}-ready.png")
+                    baseline = archive_caption_ink(professor_ink(
+                        output / f"scummvm-{prefix}-ready.png", npc_only=True))
                     def ink(frame):
-                        return professor_ink(output / f"scummvm-{frame}.png") - baseline
+                        return archive_caption_ink(professor_ink(
+                            output / f"scummvm-{frame}.png", npc_only=True)) - baseline
                     _click(330, 560)
+                    time.sleep(0.25)
                     _click(*center)
                     wait_for(prefix + "-caption", lambda f: archivist_ready(f) and len(ink(f)) >= 40)
                     caption = ink(prefix + "-caption")

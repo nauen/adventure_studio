@@ -11,6 +11,15 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_archive_caption_excludes_observed_ego_motion_below_caption_zone(self):
+        from adventure_studio.scumm_dialogue_probe import archive_caption_ink
+        # Both erroneous archive caption frames in 46664193178 counted
+        # black Ego silhouette pixels at screen X238..253, Y330..343.
+        ego_motion = {(x, y) for x in range(238, 254) for y in range(330, 344)}
+        speech = {(x, y) for x in range(490, 570) for y in range(286, 302)}
+        self.assertEqual(archive_caption_ink(ego_motion), set())
+        self.assertEqual(archive_caption_ink(ego_motion | speech), speech)
+
     def test_terminal_push_clears_cursor_without_another_game_click(self):
         from unittest.mock import patch, call
         from adventure_studio.scumm_dialogue_probe import _push_terminal
