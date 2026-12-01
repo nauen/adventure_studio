@@ -183,7 +183,7 @@ class StudioPositionTests(unittest.TestCase):
         masked = render_action_movement_preview(raw, "MachineRoom", kind, (200, 120), plane=1)
         self.assertEqual(masked.size, (room.geometry.room_width, room.geometry.room_height))
         self.assertEqual(masked.getpixel((200, 120)), (255, 255, 255))
-        self.assertNotEqual(masked.getpixel((196, 116)), baseline.getpixel((196, 116)))
+        self.assertNotEqual(masked.getpixel((190, 120)), baseline.getpixel((190, 120)))
         validate_action_movement_draft("MachineRoom", kind, 200, 120, ("MachineRoom", 200, 120))
         with self.assertRaises(ValueError):
             validate_action_movement_draft("Workshop", kind, 200, 120, ("MachineRoom", 200, 120))
