@@ -800,6 +800,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_game_variables = {}
         end_positions = {}
         end_directions = {}
+        final_stands = {}
         end_talk_colors = {}
         end_talk_positions = {}
         end_clipping = {}
@@ -820,9 +821,21 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_states[step.hotspot_id] = 1
             elif isinstance(step, ObjectStateStep):
                 end_states[step.hotspot_id] = step.state
+            elif isinstance(step, AnimateActorStep):
+                # Only an explicitly authored final stand is an end pose.
+                # Other animation cues remain transient and are not replayed.
+                if step.animation == "stand":
+                    actor = actors_by_id[step.actor_id]
+                    final_stands[step.actor_id] = next(
+                        item.index for item in costumes_by_name[actor.costume].animations
+                        if item.name == "stand")
+                else:
+                    final_stands.pop(step.actor_id, None)
             elif isinstance(step, (MoveActorStep, WalkActorStep)):
+                final_stands.pop(step.actor_id, None)
                 end_positions[step.actor_id] = (step.x, step.y, room_name, True)
             elif isinstance(step, TransferActorZClipStep):
+                final_stands.pop(step.actor_id, None)
                 end_positions[step.actor_id] = (step.x, step.y, step.room, False)
                 end_clipping[step.actor_id] = (transfer_plane(step), False)
             elif isinstance(step, ActorZClipStep):
@@ -892,6 +905,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += (f"                    setCurrentActor({actor});\n"
                        f"                    setActorDirection({native_direction});\n"
                        "                    setCurrentActor(VAR_EGO);\n"
+                       "                }\n")
+        for actor, index in final_stands.items():
+            commit += (f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"
+                       f"                    animateActor({actor},{index});\n"
                        "                }\n")
         for values, command in ((end_talk_colors, lambda color: f"setActorTalkColor({color});"),
                                 (end_talk_positions, lambda pos: f"setActorTalkPos({pos[0]},{pos[1]});")):

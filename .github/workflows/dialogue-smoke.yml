@@ -34,7 +34,7 @@ jobs:
         run: |
           sudo mkdir -p /tmp/scumm-experimental-apt/partial
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Dir::Cache::archives=/tmp/scumm-experimental-apt -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Dir::Cache::archives=/tmp/scumm-experimental-apt -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
       - name: Save downloaded Ubuntu packages even when install times out
         if: always()
         uses: actions/cache/save@v4
@@ -118,7 +118,7 @@ jobs:
             /tmp/professor-story/labor.png
             /tmp/professor-story/professor.png
           if-no-files-found: ignore
-      - name: Play Station 7 ST01–ST03 alarm, ordered repair and native timed airlock
+      - name: Play Station 7 ST01–ST04 repair, timed airlock and normal/skipped evacuation
         if: ${{ !cancelled() && steps.prepared_road.outcome == 'success' }}
         env:
           PYTHONPATH: src
@@ -130,12 +130,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: station-st01-st03-window
+          name: station-st01-st04-evacuation
           path: |
             /tmp/station-evidence
             /tmp/station-story/station.studio.json
             /tmp/station-story/*.png
             /tmp/station-story/*.voc
+            /tmp/station-story/*.mid
           if-no-files-found: ignore
       - name: Play German VOC voice in authored opening and answer dialogue lines
         env:

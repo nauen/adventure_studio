@@ -153,6 +153,19 @@ inkompatible Änderungen werden abgewiesen. ST03 verwendet IM02 orange
 bzw. abgeschlossen), dazu ein getrenntes Schleusenobjekt. Native Abnahme
 und Browserprüfung stehen aus.
 
+### Expliziter finaler Stand im nativen Skip-Commit (ST04)
+
+Bei einer überspringbaren Interaktionsfolge werden vorübergehende
+Animationen nicht im Override erneut gestartet. Ein ausdrücklich
+authorierter letzter Animationsschritt `stand` eines Actors wird dagegen
+nach den finalen Positionen und Richtungen auch im Override ausgeführt,
+sofern keine spätere Actor-Bewegung, kein Transfer und keine andere
+Animation diesen Stand überschreibt. Er verwendet den vorhandenen
+indizierten Costume-Eintrag, keine neue Runtime oder JSON-Struktur.
+ST04 verwendet die Regel, damit Escape während der Signalgeste nicht
+die Geste als unbeabsichtigte Endpose zurücklässt. Andere
+Animations-Endzustände sind nicht generell als persistent definiert.
+
 ## Wiederholbare Actor-Animationen durch Spielaktionen (P0.5)
 
 `GameDocument` v1 erlaubt optional `animation_triggers`. Jeder Eintrag

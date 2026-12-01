@@ -46,6 +46,12 @@
         "name": "Wartungsroboter",
         "description": "Er prueft die Leitungen.",
         "scene_id": "Service"
+      },
+      {
+        "id": "Pilot",
+        "name": "Pilotin",
+        "description": "Bereitet die Rettungskapsel vor.",
+        "scene_id": "Airlock"
       }
     ],
     "items": [
@@ -104,6 +110,13 @@
         "name": "Kuehlkreislauf",
         "description": "Erst nach Wiederherstellung des Hauptstroms befuellen.",
         "scene_id": "Reactor",
+        "role": "decoration"
+      },
+      {
+        "id": "EvacuationPanel",
+        "name": "Evakuierung vorbereiten",
+        "description": "Erst nach geoeffneter Schleuse die Rettungskapsel vorbereiten.",
+        "scene_id": "Airlock",
         "role": "decoration"
       }
     ],
@@ -182,6 +195,11 @@
         "item_id": "CoolingPanel",
         "x": 240,
         "y": 64
+      },
+      {
+        "item_id": "EvacuationPanel",
+        "x": 184,
+        "y": 48
       }
     ],
     "dialogues": [
@@ -194,6 +212,11 @@
         "id": "RobotTalk",
         "scene_id": "Service",
         "entry_node_id": "RobotGreeting"
+      },
+      {
+        "id": "PilotTalk",
+        "scene_id": "Airlock",
+        "entry_node_id": "PilotGreeting"
       }
     ],
     "dialogue_nodes": [
@@ -212,6 +235,14 @@
         "text": "Inspektionsmodus bereit.",
         "next_node_id": null,
         "face_direction": "W"
+      },
+      {
+        "id": "PilotGreeting",
+        "dialogue_id": "PilotTalk",
+        "speaker_id": "Pilot",
+        "text": "Die Kapsel wartet auf die Freigabe.",
+        "next_node_id": null,
+        "face_direction": "E"
       }
     ],
     "dialogue_choices": [],
