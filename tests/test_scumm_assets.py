@@ -95,6 +95,35 @@ class ScummAssetsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "exactly one goal"):
                 write_game_sources((scrolling_fixture(), replace(destination_fixture(), goal_text=None)), Path(tmp))
 
+    def test_shared_inventory_icon_palette_preserves_foreign_cycles_and_fails_closed_when_full(self):
+        from PIL import Image
+        from adventure_studio.palette_animation import PaletteCycle
+        origin, target = scrolling_fixture(), destination_fixture()
+        target = replace(target, palette_cycles=(PaletteCycle("Cycle", 2, 3, 5),))
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            write_game_sources((origin, target), directory)
+            with Image.open(directory / "Inv_Key.bmp") as icon:
+                source_index = 3
+                key = next(h for h in origin.hotspots if h.id == "Key")
+                pos = key.sprite_pixels.index(source_index)
+                index = icon.getpixel((12 + pos % key.width, pos // key.width))
+                self.assertGreaterEqual(index, max(len(origin.palette), len(target.palette)))
+                self.assertEqual(tuple(icon.getpalette()[index * 3:index * 3 + 3]),
+                                 origin.palette[source_index])
+            for room in (origin, target):
+                with Image.open(directory / f"{room.name}.bmp") as background:
+                    self.assertEqual(background.tobytes(), room.pixels)
+                    self.assertEqual(tuple(background.getpalette()[index * 3:index * 3 + 3]),
+                                     origin.palette[source_index])
+            self.assertIn("cycle Cycle", (directory / "Cellar.scc").read_text())
+        full = replace(target, palette=target.palette + ((0, 0, 0),) * (256 - len(target.palette)))
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            with self.assertRaisesRegex(ValueError, "No shared inventory icon palette"):
+                write_game_sources((origin, full), directory)
+            self.assertEqual(list(directory.iterdir()), [])
+
     def test_use_rules_reject_invalid_references_and_duplicates(self):
         room = scrolling_fixture()
         for rules in (

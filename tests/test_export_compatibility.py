@@ -29,6 +29,31 @@ class ExportCompatibilityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compile_story_to_scumm(extended)
 
+    def test_inventory_palette_limit_is_shared_without_requiring_recipes(self):
+        story = parse_story_document(SAMPLE)
+        for count in (9, 10):
+            with self.subTest(count=count):
+                extra = tuple(Item(f"Extra{i}", f"Extra {i}", "Optional item", "Archive",
+                                   keep_unreferenced=True)
+                              for i in range(count - len(story.items)))
+                revised = replace(story, items=(*story.items, *extra),
+                                  placements=(*story.placements,
+                                      *(Placement(item.id, 16 + (i % 5) * 24, 40 + (i // 5) * 24)
+                                        for i, item in enumerate(extra))))
+                report = assess_export(revised)
+                if count == 9:
+                    self.assertTrue(report.exportable)
+                    document = compile_story_to_scumm(revised)
+                    colors = {room.palette[h.sprite_pixels[0]]
+                              for room in document.rooms for h in room.hotspots if h.pickup}
+                    self.assertEqual(len(colors), count)
+                    self.assertTrue(all(room.palette[9:15] == document.rooms[0].palette[9:15]
+                                        for room in document.rooms))
+                else:
+                    self.assertIn("FIXTURE_PICKUP_PALETTE_LIMIT", {b.code for b in report.blockers})
+                    with self.assertRaisesRegex(ValueError, "at most 9 inventory"):
+                        compile_story_to_scumm(revised)
+
     def test_unknown_adapter_limit_is_explicit_not_guessed_from_exception_text(self):
         story = parse_story_document(SAMPLE)
         # Invalid authoring documents are never accepted at the JSON boundary;

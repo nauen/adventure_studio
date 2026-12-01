@@ -157,18 +157,29 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Fotozeigen setzt `WitnessHint`, NPC erwidert und TalkTo liest dieselbe
   Variable. Replay prüft Besitz allein, falschen Gegenstand, erfolgreiche
   Reaktion und neues Gespräch nach Raumrückkehr. RED/GREEN und native
-  Evidenz offen; Archivkarte/Archivar und alternativer Zugang fehlen.
+  Evidenz offen.
+- PF02/O05: gemeinsamer vorhandener Inventar-Palettenpfad für bis zu neun
+  Story-Inventarobjekte auch ohne Rezepte, alte drei Farben und
+  Raum-PNG-/Story-Sync erhalten. Alle Räume reservieren die benötigten
+  gemeinsamen Inventarfarben für native Verb-Icons; nachträglich erweiterte
+  PNG-Projekte behalten vorhandene Palettenindizes und erhalten nur im
+  Export gemeinsame zusätzliche Icon-Farben. Preflight verwendet dasselbe Limit.
+  Professor-Archivkarte wird einmalig vom sichtbaren Archivar erteilt;
+  Aktenabgleich benötigt Notizbuch, Fragment und Karte, erfolgreiche
+  Use-Folgeaktion setzt `ArchiveHint`. Replay prüft fehlende Karte,
+  verborgenen Pickup, einmalige Belohnung, Inventarerhalt, neue Dialogzeile
+  und Raumrückkehr. RED/GREEN und Native-Evidenz offen. Alternativer Zugang
+  und unabhängige Reihenfolgen sind noch nicht nachgewiesen.
 
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01 und PF02-Archivabgleich/NPC-Use/Wissen bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01 und PF02-Archivabgleich/NPC-Use/Wissen/Archivkarte bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF02: Archivkarte/Archivar und alternative gemeinsame
-Zugangsvoraussetzung ergänzen;
+PF02: alternative gemeinsame Zugangsvoraussetzung ergänzen;
 beide Wege unabhängig und in beiden Reihenfolgen nachweisen. Nur konkrete
 Lücken schließen. PF03 erst danach.
 LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote

@@ -22,8 +22,9 @@ from .targets import RoomGeometry
 
 _ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 _PICKUP_COLORS = (3, 7, 8)
-_RECIPE_COLORS = (3, 7, 8, 9, 10, 11, 12, 13, 14)
-_RECIPE_EXTRA_PALETTE = ((245, 100, 60), (85, 95, 245),
+_INVENTORY_COLORS = (*_PICKUP_COLORS, 9, 10, 11, 12, 13, 14)
+FIXTURE_INVENTORY_LIMIT = len(_INVENTORY_COLORS)
+_INVENTORY_EXTRA_PALETTE = ((245, 100, 60), (85, 95, 245),
                          (255, 155, 35), (175, 80, 240),
                          (100, 245, 190), (235, 110, 130))
 
@@ -286,7 +287,13 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     # the linear exit route and author additional local UseRule targets in it.
     result = []
     pickup_number = 0
-    colors = _RECIPE_COLORS if story.recipes else _PICKUP_COLORS
+    colors = _INVENTORY_COLORS
+    inventory_count = sum(i.role in ("pickup", "crafted") for i in story.items)
+    if inventory_count > FIXTURE_INVENTORY_LIMIT:
+        raise ValueError(f"Current visual fixture supports at most {FIXTURE_INVENTORY_LIMIT} inventory objects across the route")
+    # Inventory verb images use indices of the active room palette, so
+    # reserve the same extended colors even in rooms without pickups.
+    extra_palette = _INVENTORY_EXTRA_PALETTE[:max(0, inventory_count - len(_PICKUP_COLORS))]
     for scene_index, scene_id in enumerate(route):
         goal = scene_index == len(ordered_puzzles)
         puzzle = ordered_puzzles[scene_index] if not goal else None
@@ -321,9 +328,6 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
             room_inventory = tuple(dict.fromkeys(i for i in ordered_items
                                                  if i.scene_id == scene_id and i.role == "pickup"))
         for index, item in enumerate(room_inventory):
-            if pickup_number >= len(colors):
-                raise ValueError("Too many recipe inventory objects for the fixed palette" if story.recipes
-                                 else "Current visual fixture supports at most three pickups across the route")
             hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
                                         *_item_xy(story, item.id, (200 if width == 320 else 355) + index * 26,
                                                   100, width), 16, 16, True,
@@ -349,10 +353,10 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                             open_sprite_pixels=_sprite(5, 2)))
         image = _room_image(provider, scene_id, width, goal)
         palette = image.palette
-        if room_inventory and pickup_number > len(_PICKUP_COLORS):
+        if extra_palette:
             if len(palette) != len(_PALETTE):
-                raise ValueError("Extended recipe rooms require the nine-color base palette")
-            palette += _RECIPE_EXTRA_PALETTE[:pickup_number - len(_PICKUP_COLORS)]
+                raise ValueError("Extended inventory rooms require the nine-color base palette")
+            palette += extra_palette
         result.append(RoomAsset(
             scene_id, RoomGeometry(width, 200, 320, 200), image.pixels, palette,
             hotspots=tuple(hotspots), demo_walk_to_x=540 if width == 640 and not actors else None,
