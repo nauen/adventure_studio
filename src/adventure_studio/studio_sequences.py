@@ -339,6 +339,24 @@ def author_room_box_connections(raw: str, room_name: str, connections: str) -> s
     return _checked(replace(document, rooms=rooms))
 
 
+def room_scale_form_values(raw: str, room_name: str, slot: int) -> tuple[int, int, int, int, str]:
+    """Read the selected persisted SCAL slot and its actual box assignments."""
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    if type(slot) is not int or not 1 <= slot <= 4:
+        raise ValueError("SCAL-Slot muss zwischen 1 und 4 liegen")
+    curve = next((item for item in room.scale_curves if item.slot == slot), None)
+    if curve is None:
+        return (80, 70, 255, 155,
+                ",".join(str(i) for i, box in enumerate(room.walkboxes, 1)
+                         if box.scale_slot is None))
+    assigned = ",".join(str(i) for i, box in enumerate(room.walkboxes, 1)
+                        if box.scale_slot == slot)
+    return curve.scale1, curve.y1, curve.scale2, curve.y2, assigned
+
+
 def author_room_scale_curve(raw: str, room_name: str, slot: int, scale1: int,
                             y1: int, scale2: int, y2: int, box_indices: str) -> str:
     """Author native SCAL curve and bind selected boxes without losing BOXM paths."""

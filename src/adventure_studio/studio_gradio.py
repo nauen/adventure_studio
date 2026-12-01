@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1167,7 +1167,8 @@ def make_app():
                                             elem_id="native-gate-add")
             gr.Markdown("**Native Perspektive (SCAL):** Skalierung 1–255 zwischen zwei Y-Werten. "
                         "Slot 1–4 wird vorhandenen Walkboxen zugeordnet; "
-                        "andere Boxen, BOXM-Wege und Kurven bleiben erhalten.")
+                        "andere Boxen, BOXM-Wege und Kurven bleiben erhalten. "
+                        "Beim Raum- oder Slotwechsel werden vorhandene Werte und Zuordnungen geladen.")
             with gr.Row():
                 native_scal_slot = gr.Number(label="SCAL-Slot (1–4)", value=1, precision=0,
                                              elem_id="native-scal-slot")
@@ -2493,6 +2494,19 @@ def make_app():
         native_state.change(native_camera_fields, [native_state, native_room],
                             [native_camera_ego_x, native_camera_ego_y,
                              native_camera_cues, native_camera_stationary])
+        def native_scal_fields(raw, room, slot):
+            if (raw is None or type(slot) not in (int, float)
+                    or not isfinite(slot) or slot != int(slot) or not 1 <= slot <= 4):
+                return (gr.skip(),) * 5
+            rooms = parse_document(raw).rooms
+            selected = room if any(item.name == room for item in rooms) else rooms[0].name
+            return room_scale_form_values(raw, selected, int(slot))
+
+        for control in (native_room, native_state, native_scal_slot):
+            control.change(native_scal_fields, [native_state, native_room, native_scal_slot],
+                           [native_scal_s1, native_scal_y1, native_scal_s2,
+                            native_scal_y2, native_scal_boxes])
+
         def native_actor_update(raw, actor):
             animations = actor_animations(raw, actor) if raw is not None else ()
             initial = next((item.initial_animation for item in parse_document(raw).actors

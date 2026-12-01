@@ -678,6 +678,29 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         self.assertEqual(tuple(box.scale_slot for box in assigned.walkboxes), (1, 2))
         self.assertEqual([c.slot for c in assigned.scale_curves], [1, 2])
 
+    def test_studio_scal_form_reads_selected_room_and_slot(self):
+        from adventure_studio.studio_sequences import room_scale_form_values
+
+        raw = canonical_json(GameDocument("scale_form", (
+            native_room(occlusion=False, far_scale=255), destination_fixture())))
+        self.assertEqual(room_scale_form_values(raw, "Harbor", 1),
+                         (80, 70, 255, 155, "1,2"))
+        raw = author_room_scale_curve(raw, "Harbor", 1, 100, 75, 240, 150, "1,2")
+        raw = author_room_scale_curve(raw, "Harbor", 2, 120, 80, 220, 145, "2")
+        self.assertEqual(room_scale_form_values(raw, "Harbor", 1),
+                         (100, 75, 240, 150, "1"))
+        self.assertEqual(room_scale_form_values(raw, "Harbor", 2),
+                         (120, 80, 220, 145, "2"))
+        self.assertEqual(room_scale_form_values(raw, "Harbor", 3),
+                         (80, 70, 255, 155, ""))
+        other = parse_document(raw).rooms[1]
+        self.assertEqual(room_scale_form_values(raw, other.name, 1),
+                         (80, 70, 255, 155, ""))
+        self.assertEqual(author_room_scale_curve(raw, "Harbor", 1,
+                         *room_scale_form_values(raw, "Harbor", 1)), raw)
+        with self.assertRaises(ValueError):
+            room_scale_form_values(raw, "Harbor", 5)
+
     def test_studio_scal_rejects_invalid_and_nonzero_raw_curves(self):
         base = native_room()
         raw = canonical_json(GameDocument("bad_scal", (base, destination_fixture())))
