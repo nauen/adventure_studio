@@ -1114,6 +1114,17 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["passed"] = True
                 return report
             if reward_rgb is not None:
+                def await_frame(label, predicate, timeout=20):
+                    deadline = time.monotonic() + timeout
+                    while time.monotonic() < deadline:
+                        if process.poll() is not None:
+                            raise RuntimeError(f"ScummVM exited during {label}")
+                        _capture(output, label)
+                        if predicate(label):
+                            return
+                        time.sleep(0.35)
+                    raise RuntimeError(f"Lighthouse gameplay did not reach {label}: {report}")
+
                 deadline = time.monotonic() + 30
                 pixels = 0
                 while time.monotonic() < deadline:
@@ -1126,6 +1137,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["reward_scene_pixels"] = colored_item_pixels(output, "reward", reward_rgb)
                 if pixels < 40 or report["reward_scene_pixels"] >= 10:
                     raise RuntimeError(f"Conversation did not transfer hidden reward: {report}")
+                baseline = _speech_ink(output / "scummvm-reward.png")
+
+                def repeat_ink(frame):
+                    return len(_speech_ink(output / f"scummvm-{frame}.png") - baseline)
+
                 _click(330, 560)
                 if bound_actor_rgb is not None:
                     count, center = _bound_actor_measure(output, "reward", bound_actor_rgb, bound_actor_region)
@@ -1134,24 +1150,17 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _click(*center)
                 else:
                     _click(*_color_center(output, "reward", ACTOR_RGB))
-                time.sleep(5)
-                _capture(output, "reward-repeated")
+                await_frame("reward-repeat-caption", lambda f: repeat_ink(f) >= 40
+                            and close_rgb(scene_pixel(output, f), (70, 130, 190)))
+                report["repeated_reward_caption_ink"] = repeat_ink("reward-repeat-caption")
+                await_frame("reward-repeated", lambda f: repeat_ink(f) < 10
+                            and close_rgb(scene_pixel(output, f), (70, 130, 190)))
+                report["repeated_reward_dismissed_ink"] = repeat_ink("reward-repeated")
                 repeated = colored_item_pixels(output, "reward-repeated", reward_rgb, inventory=True)
                 report["repeated_inventory_pixels"] = repeated
                 report["repeated_reward_scene_pixels"] = colored_item_pixels(output, "reward-repeated", reward_rgb)
                 if repeated != pixels or report["repeated_reward_scene_pixels"] >= 10:
                     raise RuntimeError(f"Repeated conversation changed reward visibility or inventory: {report}")
-
-                def await_frame(label, predicate, timeout=20):
-                    deadline = time.monotonic() + timeout
-                    while time.monotonic() < deadline:
-                        if process.poll() is not None:
-                            raise RuntimeError(f"ScummVM exited during {label}")
-                        _capture(output, label)
-                        if predicate(label):
-                            return
-                        time.sleep(0.35)
-                    raise RuntimeError(f"Lighthouse gameplay did not reach {label}: {report}")
 
                 # A deliberately optional pickup is neither a door requirement
                 # nor a decoration. Try it on the locked door in this same game.
