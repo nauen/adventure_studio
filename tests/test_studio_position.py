@@ -259,6 +259,37 @@ class StudioPositionTests(unittest.TestCase):
                 render_scale_object_layer(with_object, "Harbor", obj, state, 1)
         self.assertEqual(parse_document(with_object).rooms[0].hotspots[-1], curtain)
 
+        from adventure_studio.studio_sequences import render_scale_object_layers, edit_scale_object_layers
+        screen = RoomHotspot("Screen", "screen", "A screen.", 160, 96, 16, 16,
+            sprite_pixels=bytes([4]) * 256, object_zplane_pixels=bytes(256))
+        project = parse_document(with_object)
+        layered = canonical_json(replace(project, rooms=(
+            replace(project.rooms[0], hotspots=(*project.rooms[0].hotspots, screen)), *project.rooms[1:])))
+        layers = edit_scale_object_layers(layered, "Harbor", (), "set", "Curtain", 1)
+        layers = edit_scale_object_layers(layered, "Harbor", layers, "set", "Screen", 1)
+        self.assertEqual(layers, (("Curtain", 1), ("Screen", 1)))
+        art, mask = render_scale_object_layers(layered, "Harbor", layers, 1)
+        self.assertEqual((art.getpixel((156, 106)), mask.getpixel((156, 106))), (room.palette[1], 255))
+        self.assertEqual((art.getpixel((163, 106)), mask.getpixel((163, 106))), (room.palette[4], 0))
+        image, sample = render_room_scale_preview(layered, "Harbor", *fields,
+            point=(160, 110), actor_id="PreviewActor", direction="E", object_layers=layers)
+        self.assertEqual(sample, (1, 160, 110, 255, 8))
+        self.assertEqual(image.getpixel((163, 106)), (20, 230, 40))
+        reverse = edit_scale_object_layers(layered, "Harbor", layers, "earlier", "Screen", 1)
+        art, mask = render_scale_object_layers(layered, "Harbor", reverse, 1)
+        self.assertEqual((art.getpixel((163, 106)), mask.getpixel((163, 106))), (room.palette[1], 255))
+        self.assertEqual(edit_scale_object_layers(layered, "Harbor", reverse, "later", "Screen", 1), layers)
+        hidden = edit_scale_object_layers(layered, "Harbor", layers, "set", "Screen", 0)
+        self.assertEqual(hidden, (("Curtain", 1), ("Screen", 0)))
+        self.assertEqual(render_scale_object_layers(layered, "Harbor", hidden, 1)[1].getpixel((163, 106)), 255)
+        self.assertEqual(edit_scale_object_layers(layered, "Harbor", hidden, "remove", "Screen", 0), (("Curtain", 1),))
+        for bad in ((("Curtain", 1), ("Curtain", 2)), (("Screen", 2),), (("Missing", 1),), (("Curtain", True),)):
+            with self.assertRaises(ValueError):
+                render_scale_object_layers(layered, "Harbor", bad, 1)
+        with self.assertRaises(ValueError):
+            edit_scale_object_layers(layered, "Harbor", layers, "earlier", "Curtain", 1)
+        self.assertEqual(parse_document(layered).rooms[0].hotspots[-1], screen)
+
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_scale_curve_uses_native_interpolation_and_assigned_boxes(self):
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture

@@ -1069,25 +1069,83 @@ def scale_object_state_choices(raw: str, room_name: str, object_id: str | None):
     """Offer only image states actually present in the selected room object."""
     room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
     obj = next((h for h in room.hotspots if h.id == object_id), None) if room else None
+    return _scale_object_states(obj)
+
+
+def _scale_object_states(obj: RoomHotspot | None) -> tuple[int, ...]:
     if obj is None or obj.sprite_pixels is None:
         return ()
     return ((0, 1) + ((2,) if obj.open_sprite_pixels is not None else ())
             + ((3,) if obj.third_sprite_pixels is not None else ()))
 
 
+def _validate_scale_object_layers(raw: str, room_name: str, layers):
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None or not isinstance(layers, (tuple, list)):
+        raise ValueError("Bitte einen vorhandenen Raum und eine Objektfolge wählen")
+    objects = {obj.id: obj for obj in room.hotspots}
+    result = []
+    seen = set()
+    for entry in layers:
+        if not isinstance(entry, (tuple, list)) or len(entry) != 2:
+            raise ValueError("Objektfolge benötigt Objekt-ID und Bildzustand")
+        object_id, state = entry
+        if (not isinstance(object_id, str) or object_id in seen or type(state) is not int
+                or state not in _scale_object_states(objects.get(object_id))):
+            raise ValueError("Objektfolge enthält ein doppeltes Objekt oder einen ungültigen Bildzustand")
+        seen.add(object_id)
+        result.append((object_id, state))
+    return room, tuple(result)
+
+
+def edit_scale_object_layers(raw: str, room_name: str, layers, action: str,
+                             object_id: str, state: int):
+    """Edit a temporary ordered composition; first entry drawn first."""
+    _, layers = _validate_scale_object_layers(raw, room_name, layers)
+    entries = list(layers)
+    index = next((i for i, pair in enumerate(entries) if pair[0] == object_id), None)
+    if action == "set":
+        _validate_scale_object_layers(raw, room_name, ((object_id, state),))
+        if index is None:
+            entries.append((object_id, state))
+        else:
+            entries[index] = (object_id, state)
+    elif action == "clear":
+        entries.clear()
+    elif action in ("remove", "earlier", "later"):
+        if index is None:
+            raise ValueError("Bitte ein Objekt aus der Kompositionsfolge wählen")
+        if action == "remove":
+            entries.pop(index)
+        else:
+            target = index + (-1 if action == "earlier" else 1)
+            if not 0 <= target < len(entries):
+                raise ValueError("Objekt kann nicht weiter verschoben werden")
+            entries[index], entries[target] = entries[target], entries[index]
+    else:
+        raise ValueError("Unbekannte Kompositionsaktion")
+    return tuple(entries)
+
+
 def render_scale_object_layer(raw: str, room_name: str, object_id: str | None,
                               state: int, plane_index: int):
-    """Compose one opaque authored object on room art and a single mask plane.
+    """Compatibility entry point for a single-object preview."""
+    return render_scale_object_layers(raw, room_name,
+        () if object_id is None else ((object_id, state),), plane_index)
+
+
+def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: int):
+    """Compose opaque authored objects in explicitly selected editor order.
 
     ScummC scc_roobj.c emits opaque SMAP data (transparent index -1).
     ScummVM gfx.cpp decodeMask replaces the corresponding opaque strip
     mask when a plane exists, but skips a missing plane. This is a static
-    comparison, not the native object redraw queue or multi-object ordering.
+    comparison, not the native object redraw queue or engine ordering.
     """
     from PIL import Image
 
-    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
-    if room is None or type(plane_index) is not int or not 0 <= plane_index <= 9:
+    room, layers = _validate_scale_object_layers(raw, room_name, layers)
+    if type(plane_index) is not int or not 0 <= plane_index <= 9:
         raise ValueError("Bitte vorhandenen Raum und gültige Z-Ebene wählen")
     size = room.geometry.room_width, room.geometry.room_height
     art = Image.frombytes("P", size, room.pixels)
@@ -1099,25 +1157,22 @@ def render_scale_object_layer(raw: str, room_name: str, object_id: str | None,
         raise ValueError("Gewählte Z-Ebene fehlt im Raum")
     mask = (Image.frombytes("L", size, plane.pixels).point([0, 255] + [0] * 254)
             if plane else Image.new("L", size))
-    if object_id is None:
-        return art, mask
-    states = scale_object_state_choices(raw, room_name, object_id)
-    if type(state) is not int or state not in states:
-        raise ValueError("Objektbildzustand ist im gewählten Raum nicht vorhanden")
-    if state == 0:
-        return art, mask
-    obj = next(h for h in room.hotspots if h.id == object_id)
-    prefix = ("", "open_", "third_")[state - 1]
-    position = (obj.x // 8 * 8, obj.y)
-    sprite = Image.frombytes("P", (obj.width, obj.height), getattr(obj, prefix + "sprite_pixels"))
-    sprite.putpalette(palette)
-    art.paste(sprite.convert("RGB"), position)
-    if 1 <= plane_index <= 4:
-        field = prefix + "object_zplane" + (str(plane_index) if plane_index > 1 else "") + "_pixels"
-        pixels = getattr(obj, field)
-        if pixels is not None:
-            mask.paste(Image.frombytes("L", (obj.width, obj.height), pixels).point(
-                [0, 255] + [0] * 254), position)
+    objects = {obj.id: obj for obj in room.hotspots}
+    for object_id, state in layers:
+        if state == 0:
+            continue
+        obj = objects[object_id]
+        prefix = ("", "open_", "third_")[state - 1]
+        position = (obj.x // 8 * 8, obj.y)
+        sprite = Image.frombytes("P", (obj.width, obj.height), getattr(obj, prefix + "sprite_pixels"))
+        sprite.putpalette(palette)
+        art.paste(sprite.convert("RGB"), position)
+        if 1 <= plane_index <= 4:
+            field = prefix + "object_zplane" + (str(plane_index) if plane_index > 1 else "") + "_pixels"
+            pixels = getattr(obj, field)
+            if pixels is not None:
+                mask.paste(Image.frombytes("L", (obj.width, obj.height), pixels).point(
+                    [0, 255] + [0] * 254), position)
     return art, mask
 
 
@@ -1125,20 +1180,23 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                               y1: int, scale2: int, y2: int, box_indices: str,
                               *, point: tuple[int, int] | None = None,
                               actor_id: str | None = None, direction: str = "S", zclip: int = 0,
-                              object_id: str | None = None, object_state: int = 1):
+                              object_id: str | None = None, object_state: int = 1,
+                              object_layers=None):
     """Render a validated SCAL draft with an optional authored stand pose.
 
     Sample only a uniquely selected walkbox that will use this slot after save.
-    The still preview uses approximate scaling and one optional opaque object
-    state on room art, not native costume rasterization or runtime redraw order.
+    The still preview uses approximate scaling and explicit editor object
+    order, not native costume rasterization or runtime redraw order.
     """
-    from PIL import Image, ImageChops, ImageDraw
+    from PIL import ImageChops, ImageDraw
 
     candidate = author_room_scale_curve(raw, room_name, slot, scale1, y1, scale2, y2, box_indices)
     room = next(r for r in parse_document(candidate).rooms if r.name == room_name)
     background = None
-    if object_id is not None:
-        background, _ = render_scale_object_layer(candidate, room_name, object_id, object_state, 0)
+    layers = object_layers if object_layers is not None else (
+        () if object_id is None else ((object_id, object_state),))
+    if layers:
+        background, _ = render_scale_object_layers(candidate, room_name, layers, 0)
     image = render_room_walkbox_preview(candidate, room_name, None, background=background)
     draw = ImageDraw.Draw(image, "RGBA")
     for box in room.walkboxes:
@@ -1162,7 +1220,7 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                 left, top = x + offset[0], y + offset[1]
                 plane_index = scale_preview_mask_index(candidate, room_name, index, zclip)
                 if plane_index:
-                    _, mask = render_scale_object_layer(candidate, room_name, object_id, object_state, plane_index)
+                    _, mask = render_scale_object_layers(candidate, room_name, layers, plane_index)
                     occluded = mask.crop((left, top, left + pose.width, top + pose.height))
                     visible_alpha = ImageChops.multiply(pose.getchannel("A"), ImageChops.invert(occluded))
                     pose.putalpha(visible_alpha)
