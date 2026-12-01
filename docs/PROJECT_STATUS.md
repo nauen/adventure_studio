@@ -1952,6 +1952,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   und Native-Evidenz offen. Keine neue CI pro Feature, tägliche
   nächtliche Vollregression bleibt unverändert.
 
+- LH-Browser-Abnahme: tatsächliches RED im [Job 142616148307](https://github.com/nauen/adventure_studio/actions/runs/46639941478/job/142616148307) auf Produktstand 9f80fb8: Ego-Kameravorschau im DOM vorhanden, aber lazy geladen und unsichtbar. Der Browser-Replay scrollt nun vor jeder positiven Bildsichtbarkeitsprüfung den Gradio-Bildblock in den Viewport; echte Bildsichtbarkeit, Pixelmaße, Koordinaten und sämtliche Gameplay-Gates bleiben unverändert. Ursache als Lazy-Load-Hypothese, GREEN noch offen. Nutzerauftrag 01.12.: zusätzliche manuelle Regression und gezielte Wiederholung ausdrücklich autorisiert; [Vollregression 46642198927](https://github.com/nauen/adventure_studio/actions/runs/46642198927) prüft 082a2a1 einschließlich IM01. Diagnosebranch enthält nur einmaligen Trigger, nicht nach main übernehmen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

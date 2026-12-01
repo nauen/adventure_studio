@@ -50,6 +50,17 @@ def screen_image_point(rect, natural_size, point):
             inverse(top + (height - nh * scale) / 2, y))
 
 
+def visible_preview(page, element_id):
+    """Bring the Gradio image block into view before waiting for its lazy image."""
+    from playwright.sync_api import expect
+
+    block = page.locator(f"#{element_id}")
+    block.scroll_into_view_if_needed(timeout=30000)
+    image = block.locator("img").first
+    expect(image).to_be_visible(timeout=30000)
+    return image
+
+
 def click_image_pixel(page, image, x, y):
     """Use a real browser mouse click with the rendered image's current geometry."""
     image.scroll_into_view_if_needed()
@@ -183,7 +194,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(placement_y).to_have_value("130", timeout=30000)
             expect(placement_direction).to_have_value("W", timeout=30000)
             actor_preview = page.locator("#native-placement-preview img").first
-            expect(actor_preview).to_be_visible(timeout=30000)
+            actor_preview = visible_preview(page, "native-placement-preview")
             page.wait_for_function("""() => {
                 const image = document.querySelector('#native-placement-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
@@ -212,7 +223,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             arrival_preview = page.locator("#native-arrival-preview img").first
             arrival_target = page.locator("#native-arrival-target textarea, #native-arrival-target input")
             expect(arrival_target).to_have_value("Workshop: Ankunft 60,100", timeout=30000)
-            expect(arrival_preview).to_be_visible(timeout=30000)
+            arrival_preview = visible_preview(page, "native-arrival-preview")
             page.wait_for_function("""() => {
                 const image = document.querySelector('#native-arrival-preview img');
                 return image && image.complete && image.naturalWidth === 320 && image.naturalHeight === 200;
@@ -238,7 +249,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(ego_y).to_have_value("100", timeout=30000)
             expect(cues).to_have_value("follow_ego", timeout=30000)
             expect(stationary).to_be_checked(timeout=30000)
-            expect(ego_preview).to_be_visible(timeout=30000)
+            ego_preview = visible_preview(page, "native-camera-ego-preview")
             page.wait_for_function("""() => {
                 const image = document.querySelector('#native-camera-ego-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
@@ -253,7 +264,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-camera-cue-operation input").click()
             page.get_by_role("option", name="set", exact=True).click()
             cue_preview = page.locator("#native-camera-cue-preview img").first
-            expect(cue_preview).to_be_visible(timeout=30000)
+            cue_preview = visible_preview(page, "native-camera-cue-preview")
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-camera-cue-preview img');
                 return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
@@ -281,7 +292,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.get_by_role("option", name="Actor laufen lassen", exact=True).click()
             expect(page.locator("#native-action-actor input")).to_have_value("SpeakerHarborMaster", timeout=30000)
             movement_preview = page.locator("#native-action-movement-preview img").first
-            expect(movement_preview).to_be_visible(timeout=30000)
+            movement_preview = visible_preview(page, "native-action-movement-preview")
             page.wait_for_function("""() => {
                 const image = document.querySelector('#native-action-movement-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
@@ -327,7 +338,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-scal-pick-mode input").click()
             page.get_by_role("option", name="Y unten", exact=True).click()
             scale_preview = page.locator("#native-scal-preview img").first
-            expect(scale_preview).to_be_visible(timeout=30000)
+            scale_preview = visible_preview(page, "native-scal-preview")
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-scal-preview img');
                 return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
@@ -466,7 +477,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             mask_preview = page.locator("#native-zplane-preview img").first
             expect(mask_preview).not_to_be_visible(timeout=30000)
             page.locator("#native-zplane-draft-new").click()
-            expect(mask_preview).to_be_visible(timeout=30000)
+            mask_preview = visible_preview(page, "native-zplane-preview")
             page.wait_for_function("""() => {
                 const image = document.querySelector('#native-zplane-preview img');
                 return image && image.complete && image.naturalWidth === 320 && image.naturalHeight === 200;
@@ -489,7 +500,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-zplane-box-add").click()
             expect(status).to_have_value(re.compile(r"Walkbox 1 verwendet Z-Ebene 1"), timeout=30000)
             expect(page.locator("#native-scal-boxes textarea, #native-scal-boxes input")).to_have_value("1", timeout=30000)
-            expect(scale_preview).to_be_visible(timeout=30000)
+            scale_preview = visible_preview(page, "native-scal-preview")
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-scal-preview img');
                 return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
@@ -533,7 +544,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(layer).to_have_value("0", timeout=30000)
             expect(corners).to_have_value("24,80; 296,80; 296,145; 24,145", timeout=30000)
             preview = page.locator("#native-walkbox-preview img").first
-            expect(preview).to_be_visible(timeout=30000)
+            preview = visible_preview(page, "native-walkbox-preview")
             page.wait_for_function("""() => {
                 const image = document.querySelector('#native-walkbox-preview img');
                 return image && image.naturalWidth === 320 && image.naturalHeight === 200;
@@ -566,7 +577,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-action-transfer-plane input").click()
             page.get_by_role("option", name="ZP01", exact=True).click()
             expect(page.locator("#native-action-amount input")).to_have_value("1", timeout=30000)
-            expect(movement_preview).to_be_visible(timeout=30000)
+            movement_preview = visible_preview(page, "native-action-movement-preview")
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-action-movement-preview img');
                 return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
@@ -588,7 +599,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.get_by_role("option", name="Objekt versetzen", exact=True).click()
             page.locator("#native-action-target input").click()
             page.get_by_role("option", name="Objekt: LampCover", exact=True).click()
-            expect(movement_preview).to_be_visible(timeout=30000)
+            movement_preview = visible_preview(page, "native-action-movement-preview")
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-action-movement-preview img');
                 return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
@@ -618,7 +629,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.get_by_role("option", name="Close", exact=True).click()
             page.locator("#native-action-kind input").click()
             page.get_by_role("option", name="Kamera schwenken", exact=True).click()
-            expect(movement_preview).to_be_visible(timeout=30000)
+            movement_preview = visible_preview(page, "native-action-movement-preview")
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-action-movement-preview img');
                 return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
@@ -647,7 +658,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-walkbox-add").click()
             expect(status).to_have_value(re.compile(r"Walkbox 2 für Harbor gespeichert"), timeout=30000)
             route_preview = page.locator("#native-box-routes-preview img").first
-            expect(route_preview).to_be_visible(timeout=30000)
+            route_preview = visible_preview(page, "native-box-routes-preview")
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-box-routes-preview img');
                 return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
@@ -752,13 +763,13 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(placement_x).to_have_value("168", timeout=30000)
             expect(placement_y).to_have_value("130", timeout=30000)
             expect(placement_direction).to_have_value("W", timeout=30000)
-            expect(actor_preview).to_be_visible(timeout=30000)
+            actor_preview = visible_preview(page, "native-placement-preview")
             report["actor_placement_edited_and_reopened"] = True
             expect(ego_x).to_have_value("68", timeout=30000)
             expect(ego_y).to_have_value("100", timeout=30000)
             expect(cues).to_have_value("set:160;follow_ego", timeout=30000)
             expect(stationary).to_be_checked(timeout=30000)
-            expect(ego_preview).to_be_visible(timeout=30000)
+            ego_preview = visible_preview(page, "native-camera-ego-preview")
             report["visual_camera_cue_plan_reopened"] = True
             expect(routes).to_have_value("1-2", timeout=30000)
             report["visual_box_links_reopened"] = True
