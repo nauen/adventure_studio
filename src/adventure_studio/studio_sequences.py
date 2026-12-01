@@ -841,7 +841,7 @@ def _direct_box_links(room: RoomAsset) -> tuple[tuple[int, int], ...]:
 
 
 def render_room_walkbox_preview(raw: str, room_name: str, selected_index: int | None,
-                                draft_text: str | None = None):
+                                draft_text: str | None = None, *, background=None):
     """Render saved world-space geometry without changing the native document."""
     from PIL import Image, ImageDraw
 
@@ -852,6 +852,10 @@ def render_room_walkbox_preview(raw: str, room_name: str, selected_index: int | 
     image = Image.frombytes("P", size, room.pixels)
     image.putpalette([c for rgb in room.palette for c in rgb])
     image = image.convert("RGB")
+    if background is not None:
+        if background.size != size or background.mode != "RGB":
+            raise ValueError("Vorschau-Hintergrund muss der Raumgröße entsprechen")
+        image = background.copy()
     if type(selected_index) is int and 1 <= selected_index <= len(room.walkboxes):
         mask = room.walkboxes[selected_index - 1].mask
         plane = next((item for item in room.zplanes if item.index == mask), None)
@@ -1061,21 +1065,81 @@ def scale_preview_mask_index(raw: str, room_name: str, box_index: int, zclip: in
     return index
 
 
+def scale_object_state_choices(raw: str, room_name: str, object_id: str | None):
+    """Offer only image states actually present in the selected room object."""
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    obj = next((h for h in room.hotspots if h.id == object_id), None) if room else None
+    if obj is None or obj.sprite_pixels is None:
+        return ()
+    return ((0, 1) + ((2,) if obj.open_sprite_pixels is not None else ())
+            + ((3,) if obj.third_sprite_pixels is not None else ()))
+
+
+def render_scale_object_layer(raw: str, room_name: str, object_id: str | None,
+                              state: int, plane_index: int):
+    """Compose one opaque authored object on room art and a single mask plane.
+
+    ScummC scc_roobj.c emits opaque SMAP data (transparent index -1).
+    ScummVM gfx.cpp decodeMask replaces the corresponding opaque strip
+    mask when a plane exists, but skips a missing plane. This is a static
+    comparison, not the native object redraw queue or multi-object ordering.
+    """
+    from PIL import Image
+
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None or type(plane_index) is not int or not 0 <= plane_index <= 9:
+        raise ValueError("Bitte vorhandenen Raum und gültige Z-Ebene wählen")
+    size = room.geometry.room_width, room.geometry.room_height
+    art = Image.frombytes("P", size, room.pixels)
+    palette = [c for rgb in room.palette for c in rgb]
+    art.putpalette(palette)
+    art = art.convert("RGB")
+    plane = next((p for p in room.zplanes if p.index == plane_index), None)
+    if plane_index and plane is None:
+        raise ValueError("Gewählte Z-Ebene fehlt im Raum")
+    mask = (Image.frombytes("L", size, plane.pixels).point([0, 255] + [0] * 254)
+            if plane else Image.new("L", size))
+    if object_id is None:
+        return art, mask
+    states = scale_object_state_choices(raw, room_name, object_id)
+    if type(state) is not int or state not in states:
+        raise ValueError("Objektbildzustand ist im gewählten Raum nicht vorhanden")
+    if state == 0:
+        return art, mask
+    obj = next(h for h in room.hotspots if h.id == object_id)
+    prefix = ("", "open_", "third_")[state - 1]
+    position = (obj.x // 8 * 8, obj.y)
+    sprite = Image.frombytes("P", (obj.width, obj.height), getattr(obj, prefix + "sprite_pixels"))
+    sprite.putpalette(palette)
+    art.paste(sprite.convert("RGB"), position)
+    if 1 <= plane_index <= 4:
+        field = prefix + "object_zplane" + (str(plane_index) if plane_index > 1 else "") + "_pixels"
+        pixels = getattr(obj, field)
+        if pixels is not None:
+            mask.paste(Image.frombytes("L", (obj.width, obj.height), pixels).point(
+                [0, 255] + [0] * 254), position)
+    return art, mask
+
+
 def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                               y1: int, scale2: int, y2: int, box_indices: str,
                               *, point: tuple[int, int] | None = None,
-                              actor_id: str | None = None, direction: str = "S", zclip: int = 0):
+                              actor_id: str | None = None, direction: str = "S", zclip: int = 0,
+                              object_id: str | None = None, object_state: int = 1):
     """Render a validated SCAL draft with an optional authored stand pose.
 
     Sample only a uniquely selected walkbox that will use this slot after save.
-    The still preview uses approximate scaling and the selected room mask,
-    not native costume rasterization, object-state masks or runtime actor state.
+    The still preview uses approximate scaling and one optional opaque object
+    state on room art, not native costume rasterization or runtime redraw order.
     """
     from PIL import Image, ImageChops, ImageDraw
 
     candidate = author_room_scale_curve(raw, room_name, slot, scale1, y1, scale2, y2, box_indices)
     room = next(r for r in parse_document(candidate).rooms if r.name == room_name)
-    image = render_room_walkbox_preview(candidate, room_name, None)
+    background = None
+    if object_id is not None:
+        background, _ = render_scale_object_layer(candidate, room_name, object_id, object_state, 0)
+    image = render_room_walkbox_preview(candidate, room_name, None, background=background)
     draw = ImageDraw.Draw(image, "RGBA")
     for box in room.walkboxes:
         if box.scale_slot == slot:
@@ -1098,8 +1162,7 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                 left, top = x + offset[0], y + offset[1]
                 plane_index = scale_preview_mask_index(candidate, room_name, index, zclip)
                 if plane_index:
-                    plane = next(p for p in room.zplanes if p.index == plane_index)
-                    mask = Image.frombytes("L", image.size, plane.pixels).point([0, 255] + [0] * 254)
+                    _, mask = render_scale_object_layer(candidate, room_name, object_id, object_state, plane_index)
                     occluded = mask.crop((left, top, left + pose.width, top + pose.height))
                     visible_alpha = ImageChops.multiply(pose.getchannel("A"), ImageChops.invert(occluded))
                     pose.putalpha(visible_alpha)
