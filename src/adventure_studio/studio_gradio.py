@@ -487,7 +487,7 @@ def make_app():
                                     edit_costume_timeline) else
                       args[1] if action is add_actor else None)
             selected_actor = args[0] if action in (set_actor_initial_animation, set_actor_initial_zclip,
-                                                   set_actor_talk_target) else (
+                                                   set_actor_talk_target, move_actor) else (
                 args[0] if action is add_actor else None)
             actor_room = next((actor.room for actor in parse_document(updated).actors
                                if actor.id == selected_actor), None)
@@ -1064,7 +1064,18 @@ def make_app():
                     native_actor_y = gr.Number(label="Position Y", value=120, precision=0)
                     native_actor_direction = gr.Dropdown(label="Blickrichtung", choices=["N", "E", "S", "W"], value="S")
                 native_actor_button = gr.Button("Actor im gewählten Raum anlegen")
-                native_actor_move = gr.Button("Ausgewählten Actor an diese Position bewegen")
+                native_place_loaded = gr.State(None)
+                gr.Markdown("**Vorhandenen Actor positionieren:** Die gespeicherten Werte werden beim Wechsel des Actors geladen. Der Zielraum ist unabhängig vom Raum der Interaktionsbearbeitung.")
+                with gr.Row():
+                    native_place_actor = gr.Dropdown(label="Vorhandener Actor", elem_id="native-placement-actor")
+                    native_place_room = gr.Dropdown(label="Zielraum des Actors", elem_id="native-placement-room")
+                with gr.Row():
+                    native_place_x = gr.Number(label="Actor-Position X", precision=0, elem_id="native-placement-x")
+                    native_place_y = gr.Number(label="Actor-Position Y", precision=0, elem_id="native-placement-y")
+                    native_place_direction = gr.Dropdown(label="Actor-Blickrichtung", choices=["N", "E", "S", "W"],
+                                                         elem_id="native-placement-direction")
+                native_actor_move = gr.Button("Actor-Position speichern", elem_id="native-placement-save")
+                gr.Markdown("**Weitere Actor-Einstellungen:** Die folgenden Einstellungen beziehen sich auf den Actor im Interaktionsablauf.")
                 native_actor_costume_save = gr.Button("Ausgewähltem Actor diese Costume zuweisen")
                 native_actor_list = gr.Textbox(label="Actors im Projekt", lines=4, interactive=False)
                 with gr.Row():
@@ -2685,10 +2696,36 @@ def make_app():
                                    native_room, native_actor_x, native_actor_y,
                                    native_actor_direction, native_actor_name],
                                   [native_state, *native_outputs, native_report])
-        native_actor_move.click(lambda raw, actor_id, room, x, y, direction:
-                                native_asset_edit(move_actor, raw, actor_id, room, x, y, direction),
-                                [native_state, native_actor, native_room, native_actor_x,
-                                 native_actor_y, native_actor_direction],
+        def native_placement_fields(raw, actor_id):
+            document = parse_document(raw) if raw is not None else None
+            actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
+            return (gr.update(choices=[r.name for r in document.rooms] if document else [],
+                              value=actor.room if actor else None),
+                    actor.x if actor else None, actor.y if actor else None,
+                    actor.direction if actor else None,
+                    (actor.id, actor.room, actor.x, actor.y, actor.direction) if actor else None)
+
+        def native_placement_update(raw, selected):
+            actors = [a.id for a in parse_document(raw).actors] if raw is not None else []
+            actor_id = selected if selected in actors else (actors[0] if actors else None)
+            return gr.update(choices=actors, value=actor_id), *native_placement_fields(raw, actor_id)
+
+        placement_fields = [native_place_room, native_place_x, native_place_y,
+                            native_place_direction, native_place_loaded]
+        native_state.change(native_placement_update, [native_state, native_place_actor],
+                            [native_place_actor, *placement_fields])
+        native_place_actor.input(native_placement_fields, [native_state, native_place_actor],
+                                 placement_fields)
+        def native_placement_save(raw, actor_id, room, x, y, direction, loaded):
+            document = parse_document(raw) if raw is not None else None
+            actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
+            if actor is None or loaded != (actor.id, actor.room, actor.x, actor.y, actor.direction):
+                raise gr.Error("Bitte den Actor erneut auswählen und seine Position bearbeiten")
+            return native_asset_edit(move_actor, raw, actor_id, room, x, y, direction)
+
+        native_actor_move.click(native_placement_save,
+                                [native_state, native_place_actor, native_place_room, native_place_x,
+                                 native_place_y, native_place_direction, native_place_loaded],
                                 [native_state, *native_outputs, native_report])
         native_ego_save.click(lambda raw, costume: native_asset_edit(set_ego_costume, raw, costume),
                               [native_state, native_costume_select],
