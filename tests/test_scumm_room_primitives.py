@@ -1757,6 +1757,43 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                 self.assertNotIn("setBoxFlags([2],128);", source)
                 self.assertEqual(source.count("createBoxMatrix();"), 2)
 
+    def test_r09_native_rebuild_rejects_omitted_touching_edges(self):
+        from adventure_studio.studio_sequences import author_room_walkbox_gate
+
+        raw = canonical_json(GameDocument("gate_routes", (scrolling_fixture(), destination_fixture())))
+        for index, corners in ((1, "0,70; 110,70; 110,150; 0,150"),
+                               (2, "110,70; 240,70; 240,150; 110,150"),
+                               (3, "240,70; 639,70; 639,150; 240,150")):
+            raw = author_room_walkbox(raw, "Harbor", index, corners)
+        separated = author_room_box_connections(raw, "Harbor", "1-2")
+        # A static BOXM may intentionally leave touching boxes disconnected.
+        scummc_room_source(parse_document(separated).rooms[0])
+        for incomplete in (raw, separated):
+            gated = author_room_walkbox_gate(incomplete, "Harbor", "Door", 2, reversible=True)
+            with self.subTest(incomplete=incomplete == raw), self.assertRaisesRegex(
+                    ValueError, "createBoxMatrix.*BOXM"):
+                scummc_room_source(parse_document(gated).rooms[0])
+        # Connecting every geometric neighbor is a valid native gate layout.
+        connected = author_room_box_connections(separated, "Harbor", "1-2; 2-3")
+        gated = author_room_walkbox_gate(connected, "Harbor", "Door", 2, reversible=True)
+        self.assertIn("createBoxMatrix();", scummc_room_source(parse_document(gated).rooms[0]))
+        # Alternatively, actually separate the polygons before enabling a gate.
+        gap = author_room_walkbox(separated, "Harbor", 3, "250,70; 639,70; 639,150; 250,150")
+        gated_gap = author_room_walkbox_gate(gap, "Harbor", "Door", 2, reversible=True)
+        self.assertIn("createBoxMatrix();", scummc_room_source(parse_document(gated_gap).rooms[0]))
+
+    def test_r09_native_rebuild_rejects_diagonal_authored_connection(self):
+        from adventure_studio.studio_sequences import author_room_walkbox_gate
+
+        raw = canonical_json(GameDocument("diagonal_gate", (scrolling_fixture(), destination_fixture())))
+        raw = author_room_walkbox(raw, "Harbor", 1, "0,70; 110,70; 150,150; 0,150")
+        raw = author_room_walkbox(raw, "Harbor", 2, "110,70; 639,70; 639,150; 150,150")
+        raw = author_room_box_connections(raw, "Harbor", "1-2")
+        scummc_room_source(parse_document(raw).rooms[0])
+        gated = author_room_walkbox_gate(raw, "Harbor", "Door", 2)
+        with self.assertRaisesRegex(ValueError, "createBoxMatrix.*BOXM.*1-2"):
+            scummc_room_source(parse_document(gated).rooms[0])
+
     def test_r09_gate_form_reads_selected_door_and_saved_mode(self):
         from adventure_studio.scumm_assets import UseRule
         from adventure_studio.studio_sequences import (
