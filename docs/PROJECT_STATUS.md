@@ -727,6 +727,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   RED-Spezifikation [43e41d3](https://github.com/nauen/adventure_studio/commit/43e41d3cd4ea34e4b0476c3c0c30e952f63e417e);
   keine zusätzliche CI-Ausführung; RED/GREEN und Native-Evidenz offen.
 
+- LH01 / Studio-A02: vorhandene Actors grafisch über dem tatsächlichen
+  Zielraum positionieren. Die Vorschau zeigt gespeicherte Walkboxes,
+  Actor-Fußpunkte (ausgewählt/andere) und einen getrennten Klick- bzw.
+  Zahlenentwurf. Beim Zielraumwechsel werden fremde Koordinaten nicht
+  ungeprüft übernommen. Die bestehende native Speicherung und
+  NPC-Dialogbindungsvalidierung bleiben unverändert. Keine Simulation
+  von Costume, Perspektive oder Z-Verdeckung in dieser Positionsvorschau.
+  Bestehende Chrome-LH-Abnahme setzt die Hafenmeisterin X168/Y130 per
+  Bildklick, prüft den unveränderten Projektstand vor Übernahme und
+  danach Save/Reload und exakten ZIP-Projektstand. Core-Spezifikation
+  prüft Raumdimensionen, Marker und ungültige Klickkoordinaten.
+  RED-Spezifikationen [b5e2395](https://github.com/nauen/adventure_studio/commit/b5e2395f13cd2c0d7f3fd8eafb794c64c8766e0a),
+  [54c5ad8](https://github.com/nauen/adventure_studio/commit/54c5ad8259992fa5b32a9939f915dbc89cc3c0ab);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
