@@ -290,6 +290,29 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                 write_room_sources(replace(document.rooms[0], hotspots=(
                     document.rooms[0].hotspots[0], bad)), root / "invalid")
 
+    @unittest.skipUnless(find_spec("PIL"), "Room preview requires optional studio Pillow")
+    def test_walkbox_preview_uses_world_geometry_routes_and_selected_mask(self):
+        from adventure_studio.studio_sequences import render_room_walkbox_preview
+
+        raw = canonical_json(GameDocument("walkbox_preview",
+                                          (native_room(), destination_fixture())))
+        image = render_room_walkbox_preview(raw, "Harbor", 2)
+        self.assertEqual(image.size, (640, 200))
+        self.assertEqual(image.mode, "RGB")
+        self.assertEqual(image.getpixel((200, 70)), (255, 190, 60))
+        self.assertEqual(image.getpixel((120, 110)), (80, 225, 255))
+        self.assertNotEqual(image.getpixel((500, 65)), (240, 175, 95))
+        self.assertEqual(image.getpixel((300, 30)), (70, 130, 190))
+        unmasked = render_room_walkbox_preview(raw, "Harbor", 1)
+        self.assertEqual(unmasked.getpixel((500, 65)), (240, 175, 95))
+        self.assertEqual(unmasked.getpixel((20, 70)), (255, 190, 60))
+        disconnected = author_room_box_connections(raw, "Harbor", "")
+        self.assertNotEqual(render_room_walkbox_preview(disconnected, "Harbor", 2)
+                            .getpixel((120, 110)), (80, 225, 255))
+        self.assertEqual(render_room_walkbox_preview(raw, "Cellar", 1)
+                         .getpixel((20, 70)), (120, 70, 180))
+        self.assertEqual(canonical_json(parse_document(raw)), raw)
+
     def test_walkbox_edit_fields_restore_existing_geometry_and_mask(self):
         from adventure_studio.studio_sequences import room_walkbox_form_values
 
