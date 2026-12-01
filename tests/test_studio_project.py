@@ -195,6 +195,57 @@ class StudioProjectPersistenceTests(unittest.TestCase):
         self.assertEqual(compose_story_project(story, raw), raw)
         self.assertEqual(parse_document(compose_story_project(story, raw)).rooms[0].demo_walk_to_x, 540)
 
+    def test_lighthouse_authored_base_object_images_survive_story_sync_and_export(self):
+        from adventure_studio.studio_sequences import import_object_base_image
+
+        story = (EXAMPLES / "lighthouse_story.json").read_text(encoding="utf-8")
+        raw = compose_story_project(story)
+        original = parse_document(raw)
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            expected = {}
+            for room_id, object_id in (("LanternRoom", "LightSwitch"), ("Workshop", "Wire")):
+                room = next(r for r in original.rooms if r.name == room_id)
+                hotspot = next(h for h in room.hotspots if h.id == object_id)
+                size = (hotspot.width, hotspot.height)
+                image = Image.new("RGB", size, room.palette[2])
+                image.putpixel((0, 0), room.palette[3])
+                path = root / f"{object_id}.png"
+                image.save(path)
+                raw = import_object_base_image(raw, room_id, object_id, str(path))
+                expected[object_id] = image.tobytes()
+                for bad in (Image.new("RGB", (size[0] + 1, size[1]), room.palette[2]),
+                            Image.new("RGBA", size, (*room.palette[2], 0))):
+                    invalid = root / "invalid.png"
+                    bad.save(invalid)
+                    with self.assertRaises(ValueError):
+                        import_object_base_image(raw, room_id, object_id, str(invalid))
+            document = parse_document(raw)
+            self.assertEqual(compose_story_project(story, raw), raw)
+            saved = canonical_studio_project(story, raw)
+            restored_story, restored = parse_studio_project(saved)
+            self.assertEqual(parse_document(restored), document)
+            edited = json.loads(restored_story)
+            edited["story"]["chapters"][0]["title"] += " II"
+            self.assertEqual(compose_story_project(json.dumps(edited), restored), raw)
+            resources = root / "resources"
+            export_document(document, resources)
+            for room in document.rooms:
+                for hotspot in room.hotspots:
+                    if hotspot.id not in expected:
+                        continue
+                    self.assertTrue(hotspot.authored_sprite)
+                    prior = next(h for r in original.rooms if r.name == room.name
+                                 for h in r.hotspots if h.id == hotspot.id)
+                    self.assertEqual(replace(hotspot, sprite_pixels=prior.sprite_pixels,
+                                             authored_sprite=False), prior)
+                    with Image.open(resources / f"{hotspot.id}.bmp") as image:
+                        self.assertEqual(image.convert("RGB").tobytes(), expected[hotspot.id])
+            edited["story"]["items"] = [i for i in edited["story"]["items"]
+                                        if i["id"] != "LightSwitch"]
+            with self.assertRaisesRegex(ValueError, "Story removed native IM01 target: LanternRoom/LightSwitch"):
+                compose_story_project(json.dumps(edited), restored)
+
     def test_story_cannot_silently_remove_room_music_binding(self):
         story = (EXAMPLES / "mini_story_chain.json").read_text(encoding="utf-8")
         smaller = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
