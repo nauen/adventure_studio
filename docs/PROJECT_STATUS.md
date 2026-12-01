@@ -1501,6 +1501,26 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   anhand der Ressourcenidentität prüfbar.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / Identität der Browser-Abnahme: die vorangegangene
+  Bindung des nativen Reports an CI-Kontext und Ressourcen
+  ließ den Browserreport bei bytegleichem Export aus einem
+  anderen Attempt noch zu. Jetzt erfasst der Chrome-Probe
+  seinen eigenen Run-Kontext, den der Abschlussverifier
+  zusätzlich zu ZIP- und Projektidentität abgleicht.
+  Im bestehenden Lighthouse-Job wird die ScummC-Revision
+  bereits nach der Road-Vorbereitung vor Browserexport und
+  Serverstart in GITHUB_ENV gesetzt; äußerer Record, Browser
+  und natives Replay verwenden damit denselben Kontext.
+  RED-Spezifikation
+  [cc3dfb9](https://github.com/nauen/adventure_studio/commit/cc3dfb99e2132aaf3767fff9c5a4f10eee3139f2)
+  verlangt auch bei aktuellem nativen Report die Ablehnung
+  eines Browserreports aus einem anderen Attempt.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung, kein zusätzlicher Job oder
+  Trigger; täglicher Zeitplan unverändert. Keine Signatur
+  oder eindeutige Attempt-Bindung lokaler Läufe ohne CI-Kontext.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

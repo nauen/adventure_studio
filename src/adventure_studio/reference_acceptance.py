@@ -113,6 +113,8 @@ def _verify_lighthouse_visual_authoring(browser: dict, project) -> None:
 
 def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     browser = _read_report(evidence / "browser-report.json")
+    if browser.get("browser_run_context") != run_context():
+        raise ValueError("Lighthouse browser CI identity mismatch: browser_run_context")
     _require(browser, ("passed", "edited_and_saved", "reopened_and_synced",
                        "real_browser_native_export", "perspective_edited_and_reopened",
                        "walkbox_edited_and_reopened", "machine_visual_zplane_created_and_reopened",
