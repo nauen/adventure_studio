@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from hashlib import sha1
+from hashlib import sha1, sha256
 from math import isfinite
 from pathlib import Path
 import re
@@ -1479,6 +1479,19 @@ def load_room_zplane_draft(raw: str, room_name: str, index: int) -> ZPlaneDraft 
         return None
     pixels = room.zplanes[index - 1].pixels
     return room_name, index, pixels, pixels
+
+
+def room_zplane_selection_key(raw: str, room_name: str, index: int) -> tuple[str, str, int]:
+    return sha256(raw.encode("utf-8")).hexdigest(), room_name, index
+
+
+def refresh_room_zplane_selection(raw: str, room_name: str, index: int,
+                                 previous: tuple[str, str, int] | None):
+    """Ignore duplicate refreshes, but reload on real project or selection changes."""
+    context = room_zplane_selection_key(raw, room_name, index)
+    if context == previous:
+        return None
+    return context, load_room_zplane_draft(raw, room_name, index)
 
 
 def new_room_zplane_draft(raw: str, room_name: str, index: int) -> ZPlaneDraft:

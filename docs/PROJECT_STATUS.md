@@ -1954,6 +1954,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - LH-Browser-Abnahme: tatsächliches RED im [Job 142616148307](https://github.com/nauen/adventure_studio/actions/runs/46639941478/job/142616148307) auf Produktstand 9f80fb8: Ego-Kameravorschau im DOM vorhanden, aber lazy geladen und unsichtbar. Der Browser-Replay scrollt nun vor jeder positiven Bildsichtbarkeitsprüfung den Gradio-Bildblock in den Viewport; echte Bildsichtbarkeit, Pixelmaße, Koordinaten und sämtliche Gameplay-Gates bleiben unverändert. Ursache als Lazy-Load-Hypothese, GREEN noch offen. Nutzerauftrag 01.12.: zusätzliche manuelle Regression und gezielte Wiederholung ausdrücklich autorisiert; [Vollregression 46642198927](https://github.com/nauen/adventure_studio/actions/runs/46642198927) prüft 082a2a1 einschließlich IM01. Diagnosebranch enthält nur einmaligen Trigger, nicht nach main übernehmen.
 
+- LH/R06: [Recheck 46642624818](https://github.com/nauen/adventure_studio/actions/runs/46642624818) überwindet die Kameravorschau und erreicht den Raum-Z-Masken-Editor. Dort verschwindet ein neu angelegter Entwurf vor dem ersten Pinsel-Klick. Mehrere unabhängige Change-Handler können identische Auswahlstände neu laden. Produktfix serialisiert Maskeneditor-Ereignisse und ignoriert doppelte Refreshs für denselben Projektinhalt, Raum und Ebene; echte Wechsel und expliziter Reset laden weiterhin die gespeicherte Maske. Deterministische RED-Spezifikation 8c9a3dc, native Bestätigung offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

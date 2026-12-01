@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
                                ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
@@ -1226,6 +1226,7 @@ def make_app():
                         "Projektwechsel lädt die gespeicherte Maske erneut. Löschen ist nur für die "
                         "höchste gespeicherte, nicht referenzierte Ebene ohne offene Entwurfsänderung möglich.")
             native_zplane_draft = gr.State(None)
+            native_zplane_context = gr.State(None)
             with gr.Row():
                 native_zplane_brush_mode = gr.Radio(choices=["Verdecken", "Freigeben"], value="Verdecken",
                     label="Pinselmodus", elem_id="native-zplane-brush-mode")
@@ -2540,12 +2541,15 @@ def make_app():
                                 [native_state, native_room, native_zplane_index, native_zplane_file],
                                 [native_state, *native_outputs, native_report])
 
-        def native_zplane_editor_load(raw, room, index):
+        def native_zplane_editor_load(raw, room, index, previous=None):
             if (not raw or not room or type(index) not in (int, float)
                     or not isfinite(index) or index != int(index)):
-                return None, None
-            draft = load_room_zplane_draft(raw, room, int(index))
-            return draft, render_room_zplane_draft(raw, draft) if draft is not None else None
+                return None, None, None
+            refreshed = refresh_room_zplane_selection(raw, room, int(index), previous)
+            if refreshed is None:
+                return gr.skip(), gr.skip(), gr.skip()
+            context, draft = refreshed
+            return draft, render_room_zplane_draft(raw, draft) if draft is not None else None, context
 
         def native_zplane_editor_new(raw, room, index):
             if (not raw or not room or type(index) not in (int, float)
@@ -2553,7 +2557,7 @@ def make_app():
                 raise gr.Error("Bitte Raum und nächste freie Z-Ebenennummer wählen")
             try:
                 draft = new_room_zplane_draft(raw, room, int(index))
-                return draft, render_room_zplane_draft(raw, draft)
+                return draft, render_room_zplane_draft(raw, draft), room_zplane_selection_key(raw, room, int(index))
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
@@ -2587,24 +2591,30 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
+        # Serialize notifications and edits to the same draft. A redundant
+        # refresh must not overwrite an unsaved new or painted mask.
+        mask_selection = [native_state, native_room, native_zplane_index]
+        mask_outputs = [native_zplane_draft, native_zplane_preview, native_zplane_context]
         native_zplane_remove.click(native_zplane_editor_remove,
-            [native_state, native_room, native_zplane_index, native_zplane_draft],
-            [native_state, native_zplane_draft, native_zplane_preview, native_report])
-        for control in (native_state, native_room, native_zplane_index):
-            control.change(native_zplane_editor_load, [native_state, native_room, native_zplane_index],
-                           [native_zplane_draft, native_zplane_preview])
+            [*mask_selection, native_zplane_draft],
+            [native_state, native_zplane_draft, native_zplane_preview, native_report],
+            concurrency_id="room-zplane-editor", concurrency_limit=1)
+        for control in mask_selection:
+            control.change(native_zplane_editor_load, [*mask_selection, native_zplane_context],
+                           mask_outputs, concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_draft_new.click(native_zplane_editor_new,
-            [native_state, native_room, native_zplane_index], [native_zplane_draft, native_zplane_preview])
+            mask_selection, mask_outputs, concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_draft_reset.click(native_zplane_editor_load,
-            [native_state, native_room, native_zplane_index], [native_zplane_draft, native_zplane_preview])
+            mask_selection, mask_outputs, concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_editor_click.__annotations__["evt"] = gr.SelectData
         native_zplane_preview.select(native_zplane_editor_click,
-            [native_state, native_room, native_zplane_index, native_zplane_draft,
-             native_zplane_brush_radius, native_zplane_brush_mode],
-            [native_zplane_draft, native_zplane_preview])
+            [*mask_selection, native_zplane_draft, native_zplane_brush_radius, native_zplane_brush_mode],
+            [native_zplane_draft, native_zplane_preview],
+            concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_draft_apply.click(native_zplane_editor_apply,
-            [native_state, native_room, native_zplane_index, native_zplane_draft],
-            [native_state, *native_outputs, native_report])
+            [*mask_selection, native_zplane_draft],
+            [native_state, *native_outputs, native_report],
+            concurrency_id="room-zplane-editor", concurrency_limit=1)
         def native_object_mask_load(raw, room, hotspot, state, layer):
             draft = load_object_zplane_draft(raw, room, hotspot, state, layer) if raw else None
             return draft, render_object_zplane_draft(raw, draft) if draft is not None else None
