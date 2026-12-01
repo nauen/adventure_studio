@@ -76,6 +76,40 @@ class StationStoryTests(unittest.TestCase):
             self.assertEqual((directory / "resources" / "StationSiren.voc").read_bytes(),
                              (directory / "station-siren.voc").read_bytes())
 
+    def test_motion_probe_rejects_serial_walks_mask_leaks_and_late_acknowledgement(self):
+        from copy import deepcopy
+        from adventure_studio.scumm_station_probe import verify_motion
+
+        # Synthetic observations exercise only the evaluator; they do not
+        # substitute for the real ScummVM evidence from the daily replay.
+        def frame(tech, robot, ack=False):
+            return {"actors": {"technician": (1000, tech) if tech is not None else (0, None),
+                               "robot": (1000, robot) if robot is not None else (0, None)},
+                    "panels": {"status": 1024 if ack else 0}, "bulkhead": [500, 500],
+                    "masked_ink": {"technician": 0, "robot": 0}}
+
+        trace = [frame(32, 288), frame(64, 256), frame(None, None, True),
+                 frame(220, 100, True), frame(264, 56, True)]
+        evidence = verify_motion(trace, 2)
+        self.assertTrue(evidence["native_walks_overlapped"])
+        self.assertEqual(evidence["native_player_input_during_actor_motion"], ["technician", "robot"])
+        for invalid, index in (
+                (trace, 4),
+                ([frame(32, 288), frame(64, 288), frame(None, 288, True),
+                  frame(220, 288, True), frame(264, 288, True), frame(264, 256, True),
+                  frame(264, None, True), frame(264, 100, True), frame(264, 56, True)], 2),
+        ):
+            with self.assertRaises(ValueError):
+                verify_motion(invalid, index)
+        leaked = deepcopy(trace)
+        leaked[2]["masked_ink"]["robot"] = 120
+        with self.assertRaises(ValueError):
+            verify_motion(leaked, 2)
+        missing = deepcopy(trace)
+        missing[2]["bulkhead"] = [0, 0]
+        with self.assertRaises(ValueError):
+            verify_motion(missing, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

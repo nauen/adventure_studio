@@ -52,6 +52,7 @@ jobs:
           ./configure
           make -j2
       - name: Prepare upstream road assets required by the compiler
+        id: prepared_road
         working-directory: /tmp/scummc-upstream/examples/road
         run: |
           make
@@ -116,6 +117,25 @@ jobs:
             /tmp/professor-story/witness.png
             /tmp/professor-story/labor.png
             /tmp/professor-story/professor.png
+          if-no-files-found: ignore
+      - name: Play Station 7 ST01 alarm and independent masked Actor movement
+        if: ${{ !cancelled() && steps.prepared_road.outcome == 'success' }}
+        env:
+          PYTHONPATH: src
+        run: |
+          python examples/build_station.py /tmp/station-story
+          python -m adventure_studio.scumm_toolchain /tmp/station-story /tmp/scummc-upstream /tmp/station-game
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/station-game /tmp/station-evidence
+      - name: Retain Station 7 project and gameplay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: station-st01-alarm
+          path: |
+            /tmp/station-evidence
+            /tmp/station-story/station.studio.json
+            /tmp/station-story/*.png
+            /tmp/station-story/*.voc
           if-no-files-found: ignore
       - name: Play German VOC voice in authored opening and answer dialogue lines
         env:

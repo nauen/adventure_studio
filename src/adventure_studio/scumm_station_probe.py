@@ -39,9 +39,11 @@ def observation(output: Path, label: str) -> dict:
             "room_pixel": image.getpixel((208, 224)),
             "actors": {name: _measure(image, region, rgb) for name, (rgb, region, _, _) in ACTORS.items()},
             "panels": {name: _measure(image, region, rgb)[0] for name, (rgb, region, _) in PANELS.items()},
-            # Foreground remains present in both actor lanes during occlusion.
-            "bulkhead": [_measure(image, (448, y, 576, y + 8), (112, 121, 132))[0]
-                         for y in (304, 400)],
+            # Foreground stripe pixels remain present in both actor lanes.
+            "bulkhead": [_measure(image, (456, y, 568, y + 8), (112, 121, 132))[0]
+                         for y in (316, 412)],
+            "masked_ink": {name: _measure(image, (448, region[1], 576, region[3]), rgb)[0]
+                           for name, (rgb, region, _, _) in ACTORS.items()},
         }
 
 
@@ -52,6 +54,7 @@ def verify_motion(trace: list[dict], ack_index: int) -> dict:
         raise ValueError("Missing actual acknowledgement frame")
     result = {}
     moving_after_ack = []
+    motion_intervals = []
     for name, (_, _, start, end) in ACTORS.items():
         direction = 1 if end > start else -1
         samples = [(i, f["actors"][name]) for i, f in enumerate(trace)]
@@ -66,15 +69,21 @@ def verify_motion(trace: list[dict], ack_index: int) -> dict:
         hidden = [i for i, (count, _) in samples if count < 10 and
                   trace[i]["bulkhead"][0] >= 100 and trace[i]["bulkhead"][1] >= 100
                   and before[0] < i < after[-1]]
+        if any(f["masked_ink"][name] >= 10 for f in trace):
+            raise ValueError(f"{name}: Actor ink leaked into the opaque Z-plane")
         if not hidden or destinations[-1] <= hidden[0]:
             raise ValueError(f"{name}: no real disappear/reappear behind foreground")
+        motion_intervals.append((before[0], destinations[0]))
         if destinations[0] > ack_index:
             moving_after_ack.append(name)
         result[name] = {"start_side_frames": len(before), "occluded_frames": len(hidden),
                         "far_side_frames": len(after), "destination_frames": len(destinations)}
+    if max(start for start, _ in motion_intervals) >= min(end for _, end in motion_intervals):
+        raise ValueError("Both native walks did not overlap in time")
     if not moving_after_ack:
         raise ValueError("Player acknowledgement did not complete during the independent walks")
     return {"native_independent_walks_and_occlusion": result,
+            "native_walks_overlapped": True,
             "native_player_input_during_actor_motion": moving_after_ack}
 
 
