@@ -1942,7 +1942,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 # The native cursor/actor walk to the NPC must complete first.
                 time.sleep(3.6)
                 _capture(output, "spoken")
-            root_y = 120 if nested or multispeaker else 130
+            root_y = 120  # same safe entry row in flat and nested menus
             for _ in range(35):
                 if process.poll() is not None:
                     raise RuntimeError("ScummVM quit during dialogue")
@@ -1958,7 +1958,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 raise RuntimeError(f"Talk to did not reveal both answer objects: {report}")
             # The two identical-colored answer sprites must not be treated as
             # one ImageMagick bounding box: its center can lie in the gap.
-            # Keep the flat fixture's native input position unchanged.
+            # Click the actual safe root answer row, not the speech caption.
             answer_x = 192 + 240 * 2 + 16
             answer_y = 184 + root_y * 2 + 16
             _click(330, 560)  # Re-select Talk to; SCUMM may reset the verb.
