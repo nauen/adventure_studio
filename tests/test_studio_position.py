@@ -155,6 +155,42 @@ class StudioPositionTests(unittest.TestCase):
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_visual_scale_curve_uses_native_interpolation_and_assigned_boxes(self):
+        from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+        from adventure_studio.studio_sequences import (
+            author_room_walkbox, author_room_box_connections, author_room_scale_curve,
+            scale_curve_click, render_room_scale_preview, room_scale_form_values)
+
+        raw = canonical_json(GameDocument("visual_scal", (scrolling_fixture(), destination_fixture())))
+        raw = author_room_walkbox(raw, "Harbor", 1, "24,80; 320,80; 320,145; 24,145")
+        raw = author_room_walkbox(raw, "Harbor", 2, "320,80; 616,80; 616,145; 320,145")
+        raw = author_room_box_connections(raw, "Harbor", "1-2")
+        fields = (1, 80, 70, 255, 150, "1")
+        self.assertEqual(scale_curve_click(raw, "Harbor", (200, 150), "lower", 70, 155), (70, 150))
+        with self.assertRaises(ValueError):
+            scale_curve_click(raw, "Harbor", (200, 69), "lower", 70, 155)
+        with self.assertRaises(ValueError):
+            scale_curve_click(raw, "Harbor", (640, 100), "upper", 70, 155)
+        image, sample = render_room_scale_preview(raw, "Harbor", *fields, point=(160, 110))
+        self.assertEqual(image.size, (640, 200))
+        self.assertEqual(image.getpixel((0, 70)), (80, 225, 255))
+        self.assertEqual(image.getpixel((0, 150)), (255, 190, 60))
+        self.assertEqual(sample, (1, 160, 110, 167, 31))
+        _, sample = render_room_scale_preview(raw, "Harbor", *fields, point=(160, 140))
+        self.assertEqual(sample, (1, 160, 140, 233, 44))
+        for point in ((400, 110), (160, 60), (320, 110)):
+            _, sample = render_room_scale_preview(raw, "Harbor", *fields, point=point)
+            self.assertIsNone(sample)
+        before = parse_document(raw)
+        self.assertEqual(room_scale_form_values(raw, "Harbor", 1), (80, 70, 255, 155, "1,2"))
+        updated = author_room_scale_curve(raw, "Harbor", *fields)
+        after = parse_document(updated)
+        self.assertEqual(after.rooms[0].box_routes, before.rooms[0].box_routes)
+        self.assertEqual(after.rooms[0].walkboxes[1], before.rooms[0].walkboxes[1])
+        self.assertEqual(after.rooms[1:], before.rooms[1:])
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_box_links_select_unique_polygons_and_preserve_native_routes(self):
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
         from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
