@@ -18,7 +18,8 @@ from pathlib import Path
 
 from .scumm_launch import (close_rgb, count_color_pixels, parse_key_bounds, scene_pixel,
                            colored_item_pixels, authored_item_center, door_center,
-                           door_pixels, open_door_center, inventory_slot_marker_pixels)
+                           door_pixels, open_door_center, inventory_slot_marker_pixels,
+                           inventory_marker_pixels)
 
 
 ACTOR_RGB = (120, 70, 180)
@@ -365,8 +366,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     # Closed door, open door, key, optional note.
                     return [door_pixels(output, frame),
                             door_pixels(output, frame, open_state=True),
-                            colored_item_pixels(output, frame, reward_rgb, inventory=True),
-                            colored_item_pixels(output, frame, note_rgb, inventory=True)]
+                            *inventory_marker_pixels(output, frame, (reward_rgb, note_rgb))]
 
                 if door_pixels(output, click_frame) < 40:
                     raise RuntimeError("Initial workshop door is not visible")
@@ -1363,8 +1363,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 # Count in manifest order: ingredient A, ingredient B, result, key, note.
                 def recipe_inventory(frame):
-                    return [colored_item_pixels(output, frame, rgb, inventory=True)
-                            for rgb in (*ingredient_rgbs, result_rgb, reward_rgb, note_rgb)]
+                    return inventory_marker_pixels(
+                        output, frame, (*ingredient_rgbs, result_rgb, reward_rgb, note_rgb))
 
                 _capture(output, "recipe-ready")
                 wrong_fuse_before = recipe_inventory("recipe-ready")
