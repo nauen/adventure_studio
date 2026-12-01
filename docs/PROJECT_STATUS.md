@@ -1952,6 +1952,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   und Native-Evidenz offen. Keine neue CI pro Feature, tägliche
   nächtliche Vollregression bleibt unverändert.
 
+- D02 / verschachtelte native Dialogantworten: [reales RED](https://github.com/nauen/adventure_studio/actions/runs/46639941478/job/142616148075), [Artefakt mit Screenshots und Harbor.scc](https://github.com/nauen/adventure_studio/actions/runs/46639941478/artifacts/15484676306). Die 1056 magentafarbenen Pixel in options.png stammen vom gesprochenen Text; noch kein Antwortobjekt sichtbar. nested.png zeigt weiterhin beide Root-Objekte, nicht die zweite Ebene. Der Replay prüft jetzt die zwei konkreten 16x16-Antwortslots getrennt (magenta Rand und gelber Kern), statt gleichfarbige Schrift und NPC außerhalb der Slots mitzuzählen. Beide Optionen müssen sichtbar sein; alte Ebene muss weiterhin verschwinden. RED-Spezifikation [9001d81](https://github.com/nauen/adventure_studio/commit/9001d81b21043375ef4eb895e657f974f1ea9a40); kein geänderter Produktcode oder gelockertes Gameplay-Gate. Native Bestätigung offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
