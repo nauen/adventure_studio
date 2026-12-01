@@ -63,6 +63,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                dialogue_speaking_timeline_preview,
                                dialogue_animation_phase_selection,
                                edit_dialogue_animation_phases, edit_dialogue_animation)
+from .studio_actors import actor_pose_directions, render_scaled_actor_pose
 from .studio_sequences import (dialogue_ending_animation_selection,
                                switch_dialogue_speaking_draft,
                                record_dialogue_speaking_draft,
@@ -1355,9 +1356,14 @@ def make_app():
             native_scal_pick_mode = gr.Dropdown(label="Bildklick", choices=[
                 ("Y oben", "upper"), ("Y unten", "lower"), ("Figurengröße prüfen", "sample")],
                 value="sample", elem_id="native-scal-pick-mode")
+            with gr.Row():
+                native_scal_actor = gr.Dropdown(label="Actor für Perspektivprobe (auch aus anderen Räumen)",
+                    choices=[("Referenzfigur", "")], value="", elem_id="native-scal-actor")
+                native_scal_direction = gr.Dropdown(label="Blickrichtung der Standpose", choices=["S"],
+                    value="S", elem_id="native-scal-direction")
             native_scal_preview = gr.Image(label="SCAL-Entwurf (Cyan: oberer Anker und Slot-Boxen; Gelb: unterer Anker)",
                 height=300, interactive=False, format="png", visible=False, elem_id="native-scal-preview")
-            native_scal_preview_note = gr.Textbox(label="Perspektivprobe (schematische 48-Pixel-Referenzfigur)",
+            native_scal_preview_note = gr.Textbox(label="Perspektivprobe (Standpose, keine Runtime-Simulation)",
                 interactive=False, elem_id="native-scal-preview-note")
             native_scal_add = gr.Button("SCAL-Perspektive übernehmen", elem_id="native-scal-add")
             with gr.Row():
@@ -3247,7 +3253,24 @@ def make_app():
                            [native_scal_s1, native_scal_y1, native_scal_s2,
                             native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample])
 
-        def scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point):
+        def scal_actor_choices(raw, selected):
+            choices = [("Referenzfigur", "")]
+            if raw:
+                choices += [(a.id, a.id) for a in parse_document(raw).actors
+                            if actor_pose_directions(raw, a.id)]
+            return gr.update(choices=choices, value=selected if selected in {v for _, v in choices} else "")
+
+        native_state.change(scal_actor_choices, [native_state, native_scal_actor], [native_scal_actor])
+
+        def scal_direction_choices(raw, actor_id, direction):
+            choices = actor_pose_directions(raw, actor_id) if raw and actor_id else ("S",)
+            return gr.update(choices=choices, value=direction if direction in choices else (choices[0] if choices else None))
+
+        for control in (native_state, native_scal_actor):
+            control.change(scal_direction_choices, [native_state, native_scal_actor, native_scal_direction],
+                           [native_scal_direction])
+
+        def scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point, actor_id, direction):
             try:
                 current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
                 if current is None or loaded != (room, slot, current.walkboxes, current.scale_curves, current.scale_slots):
@@ -3257,11 +3280,21 @@ def make_app():
                     raise ValueError("SCAL-Werte müssen ganze Zahlen sein")
                 # A sample belongs to the loaded room and slot, not the next one.
                 sample_point = point[2:] if point is not None and point[:2] == (room, slot) else None
-                image, sample = render_room_scale_preview(raw, room, *map(int, values), boxes, point=sample_point)
+                # Retain geometry while the direction selector refreshes.
+                valid_pose = not actor_id or direction in actor_pose_directions(raw, actor_id)
+                image, sample = render_room_scale_preview(raw, room, *map(int, values), boxes,
+                    point=sample_point if valid_pose else None, actor_id=actor_id or None, direction=direction)
                 note = "Gültiger Entwurf; per Bildklick Y-Anker setzen oder Figurengröße prüfen."
                 if sample is not None:
                     index, x, y, scale, height = sample
-                    note = f"Box {index}, X{x}/Y{y}: {scale}/255; Referenzhöhe {height} Pixel (schematisch)."
+                    if actor_id:
+                        _, _, frame = render_scaled_actor_pose(raw, actor_id, direction, scale)
+                        note = (f"Box {index}, X{x}/Y{y}: {scale}/255; Höhe {height} Pixel; "
+                                f"{actor_id}, {direction}, {frame} (Standpose, Editor-Skalierung).")
+                    else:
+                        note = f"Box {index}, X{x}/Y{y}: {scale}/255; Referenzhöhe {height} Pixel (schematisch)."
+                elif not valid_pose:
+                    note = "Bitte eine vorhandene Blickrichtung der Standpose auswählen."
                 elif sample_point is not None:
                     note = "Keine eindeutige Walkbox mit diesem SCAL-Slot am gewählten Punkt."
                 return gr.update(value=image, visible=True), loaded, note
@@ -3269,10 +3302,10 @@ def make_app():
                 return gr.update(value=None, visible=False), None, str(error)
 
         for control in (native_scal_loaded, native_scal_s1, native_scal_y1, native_scal_s2,
-                        native_scal_y2, native_scal_boxes, native_scal_sample):
+                        native_scal_y2, native_scal_boxes, native_scal_sample, native_scal_actor, native_scal_direction):
             control.change(scal_preview_fields,
                 [native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
-                 native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample],
+                 native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor, native_scal_direction],
                 [native_scal_preview, native_scal_view, native_scal_preview_note])
 
         def scal_pick(raw, room, slot, loaded, view, mode, y1, y2, evt: gr.SelectData):
