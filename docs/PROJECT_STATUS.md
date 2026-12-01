@@ -1364,6 +1364,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   keine Änderung an den Farbtoleranzen oder Viewportgrenzen.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / gemeinsamer Studio-Export (Datenintegrität):
+  Story- und Native-ZIP wurden bisher nach einer frühen Existenzprüfung
+  mit copyfile veröffentlicht. Eine zwischenzeitlich entstandene Zieldatei
+  konnte überschrieben werden; ein Kopierfehler konnte eine Teil-ZIP
+  hinterlassen. Jetzt wird das vollständige Archiv im privaten temporären
+  Verzeichnis auf dem Zieldateisystem geschrieben und erst geschlossen
+  per atomarem Hardlink ohne Überschreiben veröffentlicht.
+  Existiert das Ziel inzwischen, bleibt es unverändert; bei Fehler wird
+  die temporäre Datei aufgeräumt. Dateisysteme ohne Hardlink-Unterstützung
+  weisen den Export explizit ab (kein unsicherer Kopier-Fallback).
+  Keine Crash-Durabilitätsgarantie oder Änderung am ZIP-Inhalt/-Format.
+  RED-Spezifikation
+  [46ba669](https://github.com/nauen/adventure_studio/commit/46ba669d0a70f7376c5d2a18aa907f5549b4202d)
+  für beide öffentlichen Exportpfade, späte Zielkollision und
+  fehlgeschlagene Veröffentlichung; bestehende Determinismus- und
+  ZIP-Vertragstests bleiben erhalten. Statisches Review; RED/GREEN
+  und Browser-/Native-Evidenz offen. Kein zusätzlicher Workflow.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
