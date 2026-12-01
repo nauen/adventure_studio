@@ -362,6 +362,54 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             layer.fill("1")
             page.locator("#native-zplane-box-add").click()
             expect(status).to_have_value(re.compile(r"Walkbox 1 verwendet Z-Ebene 1"), timeout=30000)
+            expect(page.locator("#native-scal-boxes textarea, #native-scal-boxes input")).to_have_value("1", timeout=30000)
+            expect(scale_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-scal-preview img');
+                return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
+            }""", timeout=30000)
+            scale_preview.scroll_into_view_if_needed()
+            rect = scale_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 200.5 * rect["scale"], rect["y"] + 120.5 * rect["scale"])
+            expect(scale_note).to_have_value(re.compile(r"SpeakerHarborMaster.*ZP01"), timeout=30000)
+            scale_preview.screenshot(path=str(evidence / "machine-scal-mask-on.png"))
+            page.locator("#native-scal-zclip input").click()
+            page.get_by_role("option", name="Ohne Maske (nur Vorschau)", exact=True).click()
+            expect(scale_note).to_have_value(re.compile(r"SpeakerHarborMaster.*ohne Maske"), timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-scal-preview img');
+                if (!img || !img.complete || img.naturalWidth !== 320) return false;
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+                const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+                const pixels = ctx.getImageData(186, 80, 28, 41).data;
+                for (let i = 0; i < pixels.length; i += 4) {
+                    if (pixels[i] === 195 && pixels[i+1] === 40 && pixels[i+2] === 45) return true;
+                }
+                return false;
+            }""", timeout=30000)
+            scale_preview.screenshot(path=str(evidence / "machine-scal-mask-off.png"))
+            page.locator("#native-scal-zclip input").click()
+            page.get_by_role("option", name="Walkbox (0)", exact=True).click()
+            expect(scale_note).to_have_value(re.compile(r"SpeakerHarborMaster.*ZP01"), timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-scal-preview img');
+                if (!img || !img.complete || img.naturalWidth !== 320) return false;
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+                const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+                const pixels = ctx.getImageData(186, 80, 28, 41).data;
+                for (let i = 0; i < pixels.length; i += 4) {
+                    if (pixels[i] === 195 && pixels[i+1] === 40 && pixels[i+2] === 45) return false;
+                }
+                return true;
+            }""", timeout=30000)
+            report["visual_scal_mask_comparison"] = scale_note.input_value()
             select_room("Workshop")
             expect(layer).to_have_value("0", timeout=30000)
             expect(corners).to_have_value("24,80; 296,80; 296,145; 24,145", timeout=30000)
