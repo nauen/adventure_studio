@@ -155,6 +155,55 @@ class StudioPositionTests(unittest.TestCase):
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_actor_composition_selects_authored_animation_frames_not_commands(self):
+        from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+        from adventure_studio.scumm_costume import CostumeAsset, CostumeAnimation, CostumeDirection, CostumeFrame
+        from adventure_studio.studio_actors import (
+            add_actor, actor_pose_animation_choices, actor_pose_directions, actor_pose_frame_choices,
+            render_scaled_actor_pose)
+        from adventure_studio.studio_sequences import (
+            author_room_walkbox, author_room_scale_curve, edit_scale_actor_poses,
+            render_scale_actor_poses, render_room_scale_preview)
+
+        palette = tuple([(0, 0, 0)] * 16 + [(0, 0, 0), (230, 20, 40), (20, 230, 40)] + [(0, 0, 0)] * 29)
+        idle = CostumeFrame("Idle", 8, 8, bytes([1]) * 64, -4, -7)
+        gesture = CostumeFrame("Gesture", 8, 8, bytes([2]) * 64, -2, -5)
+        costume = CostumeAsset("PoseCoat", palette, (idle, gesture), (
+            CostumeAnimation("stand", (CostumeDirection("W", ("Idle",)),), 12),
+            CostumeAnimation("gesture", (CostumeDirection("E", ("COUNT", "Idle", "Gesture", "Idle", "HIDE")),
+                                         CostumeDirection("N", ("NOP",))), 24),
+            CostumeAnimation("commands", (CostumeDirection("S", ("SHOW", "NOP")),), 28)))
+        raw = canonical_json(GameDocument("pose_frames", (scrolling_fixture(), destination_fixture()),
+                                          costumes=(costume,)))
+        raw = add_actor(raw, "PreviewActor", "PoseCoat", "Harbor", 160, 110, "W", "")
+        raw = author_room_walkbox(raw, "Harbor", 1, "24,80; 616,80; 616,145; 24,145")
+        self.assertEqual(actor_pose_animation_choices(raw, "PreviewActor"), ("stand", "gesture"))
+        self.assertEqual(actor_pose_directions(raw, "PreviewActor", "gesture"), ("E",))
+        self.assertEqual(actor_pose_frame_choices(raw, "PreviewActor", "gesture", "E"), ("Idle", "Gesture"))
+        image, offset, frame = render_scaled_actor_pose(raw, "PreviewActor", "E", 255,
+                                                        animation="gesture", frame_id="Gesture")
+        self.assertEqual((image.getpixel((0, 0)), offset, frame), ((20, 230, 40, 255), (-2, -5), "Gesture"))
+        for animation, direction, frame_id in (("gesture", "E", "COUNT"), ("gesture", "N", "Idle"),
+                                                ("stand", "W", "Gesture"), ("missing", "E", None)):
+            with self.assertRaises(ValueError):
+                render_scaled_actor_pose(raw, "PreviewActor", direction, 255,
+                                         animation=animation, frame_id=frame_id)
+        fields = (1, 255, 70, 255, 150, "1")
+        candidate = author_room_scale_curve(raw, "Harbor", *fields)
+        poses = edit_scale_actor_poses(candidate, "Harbor", (), "set", "PreviewActor", (160, 110), "E", -1,
+                                       animation="gesture", frame_id="Gesture")
+        self.assertEqual(poses, (("PreviewActor", 160, 110, "E", -1, "gesture", "Gesture"),))
+        image, samples = render_scale_actor_poses(candidate, "Harbor", poses)
+        self.assertEqual(image.getpixel((158, 105)), (20, 230, 40))
+        self.assertEqual(samples[0][-1], "Gesture")
+        image, _ = render_room_scale_preview(raw, "Harbor", *fields, point=(160, 110),
+            actor_id="PreviewActor", direction="E", animation="gesture", frame_id="Gesture")
+        self.assertEqual(image.getpixel((158, 105)), (20, 230, 40))
+        self.assertEqual(parse_document(raw).actors[0].direction, "W")
+        self.assertEqual(parse_document(raw).costumes[0], costume)
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_scal_costume_preview_uses_direction_palette_transparency_and_origin(self):
         from dataclasses import replace
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
