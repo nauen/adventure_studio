@@ -1490,6 +1490,8 @@ def make_app():
                                                     choices=["N", "E", "S", "W"], value="S")
             native_movement_view = gr.State(None)
             native_movement_draft = gr.State(None)
+            native_movement_selection = gr.Textbox(label="Geladener Bewegungsentwurf",
+                interactive=False, elem_id="native-action-movement-selection")
             native_transfer_plane = gr.Dropdown(label="Z-Verdeckung im Zielraum", choices=[], visible=False,
                                                 elem_id="native-action-transfer-plane")
             native_movement_preview = gr.Image(label="Bewegungsziel (Walkboxes grün, Ziel weiß, Z-Maske magenta, Objektursprung gelb; Kameraausschnitt cyan)", height=300,
@@ -2106,24 +2108,24 @@ def make_app():
             return (raw, None, *rest)
 
         story_file.change(load_and_clear, inputs=[story_file], outputs=[state, pending, *refreshed, report])
-        scene_select.change(scene_fields, inputs=[state, scene_select], outputs=[scene_title, scene_description])
-        scene_select.change(safe_render_scene, inputs=[state, scene_select], outputs=[preview])
+        scene_select.input(scene_fields, inputs=[state, scene_select], outputs=[scene_title, scene_description])
+        scene_select.input(safe_render_scene, inputs=[state, scene_select], outputs=[preview])
         def update_room_objects(raw, scene_id):
             choices = room_items(raw, scene_id)
             item_id = choices[0][1] if choices else None
             return gr.update(choices=choices, value=item_id), *position_fields(raw, item_id or "")
 
-        scene_select.change(update_room_objects, inputs=[state, scene_select],
+        scene_select.input(update_room_objects, inputs=[state, scene_select],
                             outputs=[position_item, position_x, position_y])
-        position_item.change(position_fields, inputs=[state, position_item],
+        position_item.input(position_fields, inputs=[state, position_item],
                              outputs=[position_x, position_y])
         preview.select(choose_pixel, inputs=[state, scene_select, position_item],
                        outputs=[position_x, position_y])
-        item_select.change(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
-        item_select.change(lambda raw, item: gr.update(**item_giver_fields(raw, item)),
+        item_select.input(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
+        item_select.input(lambda raw, item: gr.update(**item_giver_fields(raw, item)),
                            inputs=[state, item_select], outputs=[item_giver])
-        puzzle_select.change(puzzle_fields, inputs=[state, puzzle_select], outputs=[puzzle_title, puzzle_items])
-        recipe_select.change(recipe_fields, inputs=[state, recipe_select],
+        puzzle_select.input(puzzle_fields, inputs=[state, puzzle_select], outputs=[puzzle_title, puzzle_items])
+        recipe_select.input(recipe_fields, inputs=[state, recipe_select],
                              outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
         dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
         dialogue_node_select.change(dialogue_facing_fields,
@@ -3927,10 +3929,33 @@ def make_app():
              native_dialogue_speaking_preview, native_dialogue_direction_preview,
              native_dialogue_speaking_sequence, native_dialogue_direction_status],
             concurrency_id="dialogue-animation-editor", concurrency_limit=1)
+        def save_uniform_dialogue_sequence(action, raw, line, value, reset, direction, session):
+            outcome = native_edit(action, raw, line, value, reset)
+            updated = outcome[0]
+            saved = dialogue_speaking_sequence_selection(updated, line, direction)
+            # A uniform edit replaces every facing of this line. Remove only
+            # drafts for this line; preserve every unrelated line's draft.
+            project_id = parse_document(updated).id
+            session = dict(session or {})
+            session["drafts"] = {key: draft for key, draft in session.get("drafts", {}).items()
+                                 if key[:2] != (project_id, line)}
+            session = record_dialogue_speaking_draft(updated, line, direction, saved, session)
+            return (*outcome, *dialogue_animation_refresh(updated, line, direction, session),
+                    saved, session)
+
+        uniform_dialogue_outputs = [
+            native_state, *native_outputs, native_report, native_dialogue_animation_line,
+            native_dialogue_animation, native_dialogue_reset, native_dialogue_speaking_frame,
+            native_dialogue_speaking_preview, native_dialogue_direction_preview,
+            native_dialogue_speaking_sequence, native_dialogue_direction_status,
+            native_dialogue_saved_sequence, native_dialogue_draft_session]
+
         native_dialogue_sequence_apply.click(
-            lambda *args: native_edit(assign_dialogue_speaking_sequence, *args),
+            lambda *args: save_uniform_dialogue_sequence(assign_dialogue_speaking_sequence, *args),
             [native_state, native_dialogue_animation_line, native_dialogue_speaking_sequence,
-             native_dialogue_reset], [native_state, *native_outputs, native_report]).then(
+             native_dialogue_reset, native_dialogue_direction, native_dialogue_draft_session],
+            uniform_dialogue_outputs,
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1).then(
                  refresh_pending_speaking_drafts,
                  pending_draft_refresh_inputs, pending_draft_refresh_outputs)
         def remember_dialogue_template(raw, line, name, sequence):
@@ -4213,12 +4238,12 @@ def make_app():
             lambda: "", outputs=[native_dialogue_draft_animation_status])
 
         native_dialogue_template_apply.click(
-            lambda raw, line, name, reset: native_edit(
-                apply_dialogue_speaking_template,
-                raw, line, name, reset),
+            lambda *args: save_uniform_dialogue_sequence(apply_dialogue_speaking_template, *args),
             [native_state, native_dialogue_animation_line,
-             native_dialogue_template_select, native_dialogue_reset],
-            [native_state, *native_outputs, native_report]).then(
+             native_dialogue_template_select, native_dialogue_reset,
+             native_dialogue_direction, native_dialogue_draft_session],
+            uniform_dialogue_outputs,
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1).then(
                 refresh_pending_speaking_drafts,
                 pending_draft_refresh_inputs, pending_draft_refresh_outputs)
 
@@ -5300,7 +5325,8 @@ def make_app():
             destination = action_movement_room(room, kind, target)
             hidden_info = gr.update(value="", visible=False)
             if not raw or not destination:
-                return gr.update(value=None, visible=False), None, hidden_info
+                return gr.update(value=None, visible=False), None, hidden_info, ""
+            selection = f"{destination}: {kind}"
             if kind == CAMERA_PAN_KIND:
                 world_x = None
                 info = "Kameramitte per Bildklick oder Welt-X wählen (Y wird nicht verwendet)."
@@ -5319,7 +5345,8 @@ def make_app():
                 image = render_camera_pan_preview(raw, destination, world_x)
                 return (gr.update(value=image, visible=image is not None),
                         (destination, kind) if image is not None else None,
-                        gr.update(value=info, visible=image is not None))
+                        gr.update(value=info, visible=image is not None),
+                        selection if image is not None else "")
             draft = None
             expected = (destination, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (destination, x, y)
             if ((picked is None or picked == expected)
@@ -5335,19 +5362,27 @@ def make_app():
                     pass
             if kind == OBJECT_MOVEMENT_KIND:
                 image = render_object_movement_preview(raw, destination, target, draft)
-                return gr.update(value=image, visible=image is not None), (destination, kind, target) if image is not None else None, hidden_info
+                return (gr.update(value=image, visible=image is not None),
+                        (destination, kind, target) if image is not None else None,
+                        hidden_info, f"{selection}: {target}" if image is not None else "")
             plane = None
             if kind == ACTOR_TRANSFER_KIND and type(amount) in (int, float) and isfinite(amount) and amount == int(amount):
                 plane = transfer_preview_plane(raw, destination, actor, int(amount))
             image = render_action_movement_preview(raw, destination, kind, draft, plane=plane)
-            return gr.update(value=image, visible=image is not None), (destination, kind) if image is not None else None, hidden_info
+            return (gr.update(value=image, visible=image is not None),
+                    (destination, kind) if image is not None else None, hidden_info,
+                    selection if image is not None else "")
 
-        for trigger in (native_state, native_room, native_kind, native_target, native_actor, native_amount,
-                        native_move_x, native_move_y, native_movement_draft):
-            trigger.change(movement_preview_fields,
-                [native_state, native_room, native_kind, native_target, native_actor, native_amount,
-                 native_move_x, native_move_y, native_movement_draft],
-                [native_movement_preview, native_movement_view, native_camera_pan_info])
+        gr.on([control.change for control in (native_state, native_room, native_kind,
+                    native_target, native_actor, native_amount, native_move_x,
+                    native_move_y, native_movement_draft)],
+              movement_preview_fields,
+              [native_state, native_room, native_kind, native_target, native_actor, native_amount,
+               native_move_x, native_move_y, native_movement_draft],
+              [native_movement_preview, native_movement_view, native_camera_pan_info,
+               native_movement_selection],
+              concurrency_id="movement-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
 
         def transfer_plane_fields(raw, room, kind, target, actor, amount):
             if not raw or kind != ACTOR_TRANSFER_KIND:
@@ -5391,7 +5426,8 @@ def make_app():
         movement_pick.__annotations__["evt"] = gr.SelectData
         native_movement_preview.select(movement_pick,
             [native_state, native_room, native_kind, native_target, native_movement_view],
-            [native_move_x, native_move_y, native_movement_draft])
+            [native_move_x, native_move_y, native_movement_draft],
+            concurrency_id="movement-editor", concurrency_limit=1)
         for control in (native_move_x, native_move_y):
             control.input(lambda: None, [], [native_movement_draft])
 

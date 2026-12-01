@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import traceback
 from math import floor, ceil
 from pathlib import Path
 from zipfile import ZipFile
@@ -638,6 +639,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.get_by_role("option", name="Close", exact=True).click()
             page.locator("#native-action-kind input").click()
             page.get_by_role("option", name="Kamera schwenken", exact=True).click()
+            expect(page.locator("#native-action-movement-selection textarea, #native-action-movement-selection input")).to_have_value(
+                "Harbor: Kamera schwenken", timeout=30000)
             movement_preview = visible_preview(page, "native-action-movement-preview")
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-action-movement-preview img');
@@ -889,7 +892,13 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.screenshot(path=str(evidence / "exported.png"), full_page=True)
             report["passed"] = True
         except Exception:
-            page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+            # Preserve the actual error even if Chrome cannot capture the large page.
+            report["failure"] = traceback.format_exc()
+            print(report["failure"], flush=True)
+            try:
+                page.screenshot(path=str(evidence / "failure.png"), timeout=5000)
+            except Exception:
+                report["failure_screenshot_error"] = traceback.format_exc()
             raise
         finally:
             (evidence / "browser-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
