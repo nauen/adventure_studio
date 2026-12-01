@@ -297,6 +297,23 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     if replays[0]["inventory"] != replays[1]["inventory"]:
         raise ValueError("Lighthouse recipe orders produced different inventory")
 
+    # LH05: measure the actual saved/reloaded state, not just completion.
+    # Inventory counts use the same order as the LH02 recipe checkpoint.
+    saved_inventory = gameplay.get("native_saved_inventory")
+    restored_inventory = gameplay.get("native_loaded_inventory")
+    dialogue_inventory = gameplay.get("native_loaded_dialogue_inventory")
+    for counts in (saved_inventory, restored_inventory, dialogue_inventory):
+        if (not inventory_counts(counts) or max(counts[:3]) >= 10
+                or counts[3:] != before[3:]):
+            raise ValueError("LH05 saved or restored inventory mismatch")
+    for field in ("native_saved_workshop_pixels", "native_loaded_workshop_pixels"):
+        counts = gameplay.get(field)
+        if not inventory_counts(counts) or max(counts[:4]) >= 10 or counts[4] < 40:
+            raise ValueError(f"LH05 consumed objects or workshop power mismatch: {field}")
+    prelight_overlap = gameplay.get("native_loaded_prelight_caption_overlap")
+    if type(prelight_overlap) not in (int, float) or not 0.85 <= prelight_overlap <= 1:
+        raise ValueError("LH05 restored pre-light dialogue mismatch")
+
     expected_x = browser.get("workshop_arrival_x")
     observed_x = gameplay.get("native_workshop_arrival_x")
     if (type(expected_x) is not int or type(observed_x) not in (int, float)
@@ -345,6 +362,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "visual_scal_y2": visual_scal_y2,
             "native_lantern_perspective_pixels": perspective,
             "native_save_sha256": save_digest,
+            "native_loaded_inventory": restored_inventory,
+            "native_loaded_prelight_caption_overlap": prelight_overlap,
             "power_consumes_repaired_fuse": True,
             "light_guards_verified": True,
             "native_recipe_orders": orders,
