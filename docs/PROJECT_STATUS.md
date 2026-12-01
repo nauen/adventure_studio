@@ -1212,6 +1212,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Schema-/Compileränderung oder zusätzliche CI.
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- Walkbox-/Tür-Gate-Konsistenz: der bisherige ScummC-Writer
+  setzte beim Öffnen, Schließen und Raumwiedereintritt die
+  kompletten BOXD-Flags auf 0 bzw. 128. Damit gingen zulässige
+  authorierte Richtungs-/sonstige Flags zur Laufzeit verloren.
+  Jetzt wird die gespeicherte Flagmaske für den offenen Zustand
+  verwendet und nur das native Unsichtbarkeitsbit 0x80 zur
+  Sperre ergänzt. Bestehende Validierung (keine initial
+  gesperrte/unsichtbare Gate-Box) und createBoxMatrix bleiben
+  unverändert. Unit-Regression prüft Geometrieänderung mit
+  erhaltener gemeinsamer Kante, Z-Ebene, SCAL-Slot, BOXM und
+  Türbindung sowie generierte Flags für einmaliges und
+  reversibles Gate inklusive Raumwiedereintritt.
+  RED-Spezifikation [3bd8e8f](https://github.com/nauen/adventure_studio/commit/3bd8e8f3c5e3dcff90f55079f6740b77bd9d5ae8).
+  Kein neuer Workflow oder Schemawechsel; statischer Review,
+  RED/GREEN und Native-Evidenz offen. Daily-Lauf bei
+  Statusabfrage nicht sichtbar. Native Neuberechnung der
+  Nachbarschaft durch createBoxMatrix ist unverändert.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
