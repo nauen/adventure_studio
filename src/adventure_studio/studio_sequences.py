@@ -2787,6 +2787,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     native = parse_document(native_raw)
     music_by_room = {room.name: room.music_id for room in native.rooms}
     native_by_room = {room.name: room for room in native.rooms}
+    if any(r.music_id is not None and r.name not in {item.name for item in project.rooms}
+           for r in native.rooms):
+        raise ValueError("Story removed room with authored music")
     if any(r.authored_background and r.name not in {item.name for item in project.rooms}
            for r in native.rooms):
         raise ValueError("Story removed room with authored background")
@@ -2975,7 +2978,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        sound_assets=native.sound_assets,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
-    composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues)
+    composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
+                       speaking_sequence_templates=native.speaking_sequence_templates)
     return canonical_json(composed)
 
 

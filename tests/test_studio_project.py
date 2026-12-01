@@ -1,0 +1,130 @@
+"""Combined Studio project must preserve all supported native authoring data."""
+import json
+import unittest
+from dataclasses import fields, replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PIL import Image
+
+from adventure_studio.music_demo import original_midi_theme
+from adventure_studio.scumm_assets import RoomAsset
+from adventure_studio.scumm_project import (
+    GameDocument, DialogueVoiceCue, SpeakingSequenceTemplate, canonical_json,
+    export_document, parse_document,
+)
+from adventure_studio.scumm_voc_fixture import original_voc_effect
+from adventure_studio.studio_actors import create_costume
+from adventure_studio.studio_project import (
+    NATIVE_FIELDS, ROOM_OVERRIDE_FIELDS, canonical_studio_project, parse_studio_project,
+)
+from adventure_studio.studio_sequences import (
+    append_sequence_step, compose_story_project, import_room_music, import_room_sound,
+    set_default_voice_language,
+)
+from adventure_studio.story_document import canonical_story_json, parse_story_document
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+class StudioProjectPersistenceTests(unittest.TestCase):
+    def test_native_model_fields_are_explicitly_accounted_for(self):
+        # Story owns the identity, room list and generated narrative rules.
+        # Every other top-level field and room authoring field needs a
+        # persistence decision when extending the native data model.
+        self.assertEqual(NATIVE_FIELDS, {f.name for f in fields(GameDocument)} - {"id", "rooms"})
+        self.assertEqual(ROOM_OVERRIDE_FIELDS, {f.name for f in fields(RoomAsset)}
+                         - {"name", "goal_text", "combine_rules", "talk_rules"})
+
+    def test_audio_voice_and_templates_survive_combined_project_and_story_sync(self):
+        story = canonical_story_json(parse_story_document(
+            (EXAMPLES / "lighthouse_story.json").read_text(encoding="utf-8")))
+        raw = compose_story_project(story)
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            midi = original_midi_theme()
+            (directory / "theme.mid").write_bytes(midi)
+            raw = import_room_music(raw, "Harbor", "HarborTheme", str(directory / "theme.mid"))
+            sounds = {}
+            for name, frequency, room in (("VoiceDE", 440, "Harbor"),
+                                          ("VoiceEN", 550, "Harbor"),
+                                          ("SwitchSound", 660, "LanternRoom")):
+                payload = original_voc_effect(frequency)
+                sounds[name] = payload
+                path = directory / (name + ".voc")
+                path.write_bytes(payload)
+                raw = import_room_sound(raw, room, name, str(path))
+            raw = set_default_voice_language(raw, "de")
+            raw = append_sequence_step(raw, "LanternRoom", "LightSwitch", "Push",
+                                       "Sound starten", None, None, "SwitchSound", None)
+            png = directory / "costume.png"
+            Image.new("RGBA", (16, 24), (200, 80, 90, 255)).save(png)
+            raw = create_costume(raw, str(png), "SpeechCostume")
+            doc = parse_document(raw)
+            harbor = next(r for r in doc.rooms if r.name == "Harbor")
+            npc = next(h for h in harbor.hotspots if h.id == "HarborMaster")
+            costume = next(c for c in doc.costumes if c.name == "SpeechCostume")
+            voice = DialogueVoiceCue("room.harbor.object.harbormaster.talk.0",
+                                    npc.talk_lines[0], "VoiceDE", (("en", "VoiceEN"),))
+            template = SpeakingSequenceTemplate("Greeting", costume.name,
+                                               (costume.frames[0].id, costume.frames[0].id))
+            doc = replace(doc, dialogue_voice_cues=(voice,), speaking_sequence_templates=(template,))
+            raw = canonical_json(doc)
+            self.assertEqual(compose_story_project(story, raw), raw)
+            saved = canonical_studio_project(story, raw)
+            layer = json.loads(saved)["native"]
+            self.assertEqual(layer["room_overrides"]["Harbor"]["music_id"], "HarborTheme")
+            self.assertEqual(layer["default_voice_language"], "de")
+            self.assertEqual(len(layer["sound_assets"]), 3)
+            self.assertEqual(len(layer["music_assets"]), 1)
+            self.assertEqual(len(layer["dialogue_voice_cues"]), 1)
+            self.assertEqual(len(layer["speaking_sequence_templates"]), 1)
+            restored_story, restored = parse_studio_project(saved)
+            self.assertEqual(restored_story, story)
+            self.assertEqual(parse_document(restored), doc)
+            self.assertEqual(compose_story_project(restored_story, restored), raw)
+            self.assertEqual(canonical_studio_project(restored_story, restored), saved)
+
+            # A Story-only title edit must not erase unrelated native assets.
+            edited = json.loads(story)
+            edited["story"]["chapters"][0]["title"] += " II"
+            updated = compose_story_project(json.dumps(edited), restored)
+            self.assertEqual(parse_document(updated), doc)
+            resources = directory / "resources"
+            export_document(parse_document(updated), resources)
+            self.assertEqual((resources / "HarborTheme.mid").read_bytes(), midi)
+            for name, payload in sounds.items():
+                self.assertEqual((resources / (name + ".voc")).read_bytes(), payload)
+
+            # Reject missing resources and dangling references at load time;
+            # never quietly strip the sequence or voice binding to make it valid.
+            for field in ("music_assets", "sound_assets", "costumes"):
+                broken = json.loads(saved)
+                del broken["native"][field]
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    parse_studio_project(json.dumps(broken))
+
+    def test_story_cannot_silently_remove_room_music_binding(self):
+        story = (EXAMPLES / "mini_story_chain.json").read_text(encoding="utf-8")
+        smaller = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
+        with TemporaryDirectory() as temporary:
+            theme = Path(temporary) / "theme.mid"
+            theme.write_bytes(original_midi_theme())
+            raw = import_room_music(compose_story_project(story), "Archive", "ArchiveTheme", str(theme))
+            _, restored = parse_studio_project(canonical_studio_project(story, raw))
+            with self.assertRaisesRegex(ValueError, "Story removed room with authored music"):
+                compose_story_project(smaller, restored)
+
+    def test_legacy_empty_native_layer_keeps_default_voice_language(self):
+        story = canonical_story_json(parse_story_document(
+            (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")))
+        saved = canonical_studio_project(story)
+        self.assertEqual(json.loads(saved)["native"], {})
+        restored_story, restored = parse_studio_project(saved)
+        self.assertEqual(restored_story, story)
+        self.assertEqual(parse_document(restored).default_voice_language, "en")
+        self.assertEqual(canonical_studio_project(restored_story, restored), saved)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -349,11 +349,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Daily-Dialogue-Aufruf statt vorherigem direktem CLI-Replay.
   Browser-/Gameplay-Evidenz und RED/GREEN noch nicht ausgeführt.
 
+- Gemeinsame Persistenz / ST01–ST04 [#435](https://github.com/nauen/adventure_studio/pull/435):
+  fehlende Studio-v1-Felder music_assets, sound_assets, room.music_id,
+  default_voice_language, dialogue_voice_cues und speaking_sequence_templates
+  ergänzt; Vorlagen auch beim Story-Sync erhalten. Entfernen eines Raums
+  mit Musikbindung wird abgewiesen. RED-Spezifikation
+  [ff734c6](https://github.com/nauen/adventure_studio/commit/ff734c618d7079839d0b775a31b6eb5e609cb16a):
+  Feldabdeckung gegen native Dataclasses, kombinierter Save/Load/Sync,
+  MIDI/VOC-Originalbytes, Sprachvarianten, Vorlagen und Negativfälle.
+  Studio-Daily ergänzt, ST01-Audioerwartung an zwei VOC-Assets angepasst.
+  Keine Formatversionserhöhung; bereits verlorene Bytes nicht rekonstruierbar.
+  Statisches Review; RED/GREEN sowie Browser-/Native-Evidenz offen.
+  LH bleibt das aktive Referenz-Abnahmepaket.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01–PF05 und ST01–ST05 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur, Zeitfenster und Evakuierungssequenz bleibt bis zur tatsächlichen Prüfung offen. Implementierungsstand 15/15 ist kein Abnahmegrad. Konkrete beim statischen Review entdeckte Stationslücke: das gemeinsame Studio-v1-Format speichert music_assets/sound_assets und room.music_id bislang nicht (studio_project.py). ST01/ST04 sind dadurch im gemeinsamen Projektpfad blockiert; getrennt beheben, nicht als abgenommen werten.
+für LH01–LH05, PF01–PF05 und ST01–ST05 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur, Zeitfenster und Evakuierungssequenz bleibt bis zur tatsächlichen Prüfung offen. Implementierungsstand 15/15 ist kein Abnahmegrad. Die in #434 identifizierte Audio-Persistenzlücke ist in #435 im Code behoben; ihre Regression und die native ST01/ST04-Abnahme stehen noch aus.
 
 ### Danach
 

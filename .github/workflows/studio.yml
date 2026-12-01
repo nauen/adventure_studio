@@ -30,6 +30,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_studio_service.py -v
           python -m unittest discover -s tests -p test_studio_export.py -v
+          python -m unittest discover -s tests -p test_studio_project.py -v
           python -m unittest discover -s tests -p test_studio_position.py -v
           python -m unittest discover -s tests -p test_story_ai.py -v
           python -m unittest discover -s tests -p test_studio_catalog.py -v
