@@ -324,6 +324,90 @@ class ToolchainTests(unittest.TestCase):
             self.assertTrue((output / "game-goal.json").is_file())
             self.assertTrue((root / "scummc" / "examples" / "road" / "Inv_Key.bmp").is_file())
 
+    def test_stale_native_outputs_cannot_pass_as_a_fresh_compile(self):
+        for stage in ("Harbor.roobj", "bootstrap.roobj", "tentacle.001"):
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                build_story_document(EXAMPLE.read_text(encoding="utf-8"), root / "build")
+                fake_upstream(root / "scummc")
+                resources = root / "build" / "resources"
+                for name in ("Harbor.roobj", "bootstrap.roobj"):
+                    (resources / name).write_bytes(b"old object")
+                output = root / "game"
+                output.mkdir()
+                previous = {"tentacle.000": b"old index", "tentacle.001": b"old data",
+                            "game-goal.json": b"old manifest"}
+                for name, payload in previous.items():
+                    (output / name).write_bytes(payload)
+
+                def incomplete_runner(args, **kwargs):
+                    target = Path(args[args.index("-o") + 1])
+                    if args[0].endswith("/sld"):
+                        target.with_suffix(".000").write_bytes(b"new index")
+                        if stage != "tentacle.001":
+                            target.with_suffix(".001").write_bytes(b"new data")
+                    elif target.name != stage:
+                        target.write_bytes(b"new object")
+
+                with self.assertRaises(RuntimeError):
+                    compile_story_game(root / "build", root / "scummc", output,
+                                       runner=incomplete_runner)
+                self.assertEqual({name: (output / name).read_bytes() for name in previous},
+                                 previous)
+
+    def test_stale_sound_resource_does_not_mask_missing_soun_output(self):
+        from adventure_studio.scumm_voc_fixture import original_voc_effect
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_story_document(EXAMPLE.read_text(encoding="utf-8"), root / "build")
+            project = root / "build" / "project.json"
+            resources = root / "build" / "resources"
+            payload = original_voc_effect()
+            document = replace(parse_document(project.read_text(encoding="utf-8")),
+                               sound_assets=(SoundAsset("Bell", "Harbor", payload),))
+            project.write_text(canonical_json(document), encoding="utf-8")
+            (resources / "Bell.voc").write_bytes(payload)
+            (resources / "Bell.soun").write_bytes(b"old sound")
+            fake_upstream(root / "scummc")
+            tool = root / "scummc" / "soun"
+            tool.write_text("fake executable", encoding="utf-8")
+            tool.chmod(0o755)
+            calls = []
+
+            def missing_sound_output(args, **kwargs):
+                calls.append(args)
+
+            with self.assertRaisesRegex(RuntimeError, "did not produce native VOC"):
+                compile_story_game(root / "build", root / "scummc", root / "game",
+                                   runner=missing_sound_output)
+            self.assertEqual(len(calls), 1)
+            self.assertFalse((resources / "Bell.soun").exists())
+            self.assertFalse((root / "game").exists())
+
+    def test_successful_rebuild_replaces_all_linked_outputs_and_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_story_document(EXAMPLE.read_text(encoding="utf-8"), root / "build")
+            fake_upstream(root / "scummc")
+            output = root / "game"
+            output.mkdir()
+            for name in ("tentacle.000", "tentacle.001", "game-goal.json"):
+                (output / name).write_bytes(b"old")
+
+            def complete_runner(args, **kwargs):
+                target = Path(args[args.index("-o") + 1])
+                if args[0].endswith("/sld"):
+                    target.with_suffix(".000").write_bytes(b"new index")
+                    target.with_suffix(".001").write_bytes(b"new data")
+                else:
+                    target.write_bytes(b"new object")
+
+            compile_story_game(root / "build", root / "scummc", output, runner=complete_runner)
+            self.assertEqual((output / "tentacle.000").read_bytes(), b"new index")
+            self.assertEqual((output / "tentacle.001").read_bytes(), b"new data")
+            self.assertEqual((output / "game-goal.json").read_bytes(),
+                             (root / "build" / "resources" / "game-goal.json").read_bytes())
+
     def test_corrupt_inventory_manifest_is_rejected_before_compilation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -362,6 +362,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statisches Review; RED/GREEN sowie Browser-/Native-Evidenz offen.
   LH bleibt das aktive Referenz-Abnahmepaket.
 
+- Native Compiler-Ausgabefrische [#436](https://github.com/nauen/adventure_studio/pull/436):
+  veraltete SOUN/COST/ROOBJ-Zielartefakte vor jeweiligem Toolaufruf
+  entfernen; Linker in leerem temporären Verzeichnis, Veröffentlichung
+  erst nach beiden nichtleeren Ressourcendateien und Zielmanifest.
+  Ein fehlender Compiler-/Linker-Output ersetzt kein vorheriges Spiel.
+  RED-Spezifikation [c9b04b8](https://github.com/nauen/adventure_studio/commit/c9b04b808673ab04f1a7bc46b3d224de1b404688),
+  Negativfälle alte Room-/Bootstrap-/VOC-Artefakte, unvollständiges Linken,
+  vollständiger Rebuild. Direkter CLI-Build verwendet weiterhin mutierbares
+  Road-Arbeitsverzeichnis, Studio-ZIP private Kopie. Veröffentlichung
+  nicht als atomare Mehrdatei-Transaktion garantiert. Statisches Review;
+  RED/GREEN und Native-Evidenz offen. LH-Abnahme weiterhin aktiv.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

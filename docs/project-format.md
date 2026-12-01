@@ -423,3 +423,18 @@ Diagnose und Abnahme; ScummVM benötigt es nicht als Runtime-Ressource.
 Der ältere reine Story-ZIP-Export bleibt unverändert. Der Leuchtturm-Replay
 prüft beide tatsächlich im Browser heruntergeladenen Ressourcendateien
 bis zum Spielende mit Save/Load; die native Ausführung steht aus.
+
+### Frische native Compiler-Ausgaben
+
+Vor jedem externen ScummC-Compileraufruf werden die erwarteten generierten
+SOUN-, COST- und ROOBJ-Zieldateien im Build-Arbeitsverzeichnis entfernt.
+Ein fehlender neuer Output kann dadurch nicht durch eine alte Datei
+kaschiert werden. Der Linker arbeitet in einem leeren temporären
+Verzeichnis neben dem gewünschten Ausgabeordner. Erst wenn beide neuen
+SCUMM-Ressourcendateien nichtleer vorliegen und das Zielmanifest kopiert
+werden konnte, werden sie im Ausgabeordner veröffentlicht. Ein fehlender
+Compiler-/Linker-Output überschreibt keinen vorherigen Spielstand der
+Build-Ausgabe. Die abschließende Veröffentlichung dreier Dateien ist
+nicht als atomare Mehrdatei-Transaktion garantiert. Der direkte CLI-Compiler
+verwendet weiterhin das vorbereitete Upstream-Road-Arbeitsverzeichnis;
+der Studio-ZIP-Export isoliert es wie bisher durch eine temporäre Kopie.
