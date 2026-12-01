@@ -313,6 +313,32 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                          .getpixel((20, 70)), (120, 70, 180))
         self.assertEqual(canonical_json(parse_document(raw)), raw)
 
+    @unittest.skipUnless(find_spec("PIL"), "Room preview requires optional studio Pillow")
+    def test_walkbox_click_draft_is_editable_and_only_commits_on_authoring(self):
+        from adventure_studio.studio_sequences import (
+            edit_room_walkbox_draft, render_room_walkbox_preview)
+
+        raw = canonical_json(GameDocument("click_draft",
+                                          (scrolling_fixture(), destination_fixture())))
+        draft = ""
+        for point in ((20, 80), (140, 80), (140, 140), (20, 140)):
+            draft = edit_room_walkbox_draft(raw, "Harbor", draft, point)
+        self.assertEqual(draft, "20,80; 140,80; 140,140; 20,140")
+        image = render_room_walkbox_preview(raw, "Harbor", 1, draft)
+        self.assertEqual(image.getpixel((20, 80)), (255, 255, 255))
+        self.assertEqual(parse_document(raw).rooms[0].walkboxes, ())
+        with self.assertRaises(ValueError):
+            edit_room_walkbox_draft(raw, "Harbor", draft, (30, 100))
+        draft = edit_room_walkbox_draft(raw, "Harbor", draft, None)
+        self.assertEqual(draft, "20,80; 140,80; 140,140")
+        for point in ((-1, 0), (640, 100), (20, 80), (1.5, 80)):
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                edit_room_walkbox_draft(raw, "Harbor", draft, point)
+        result = author_room_walkbox(raw, "Harbor", 1, draft)
+        self.assertEqual(parse_document(result).rooms[0].walkboxes[0].corners,
+                         ((20, 80), (140, 80), (140, 140), (140, 140)))
+        self.assertEqual(edit_room_walkbox_draft(raw, "Harbor", "", None), "")
+
     def test_walkbox_edit_fields_restore_existing_geometry_and_mask(self):
         from adventure_studio.studio_sequences import room_walkbox_form_values
 
