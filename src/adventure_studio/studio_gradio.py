@@ -444,7 +444,7 @@ def make_app():
             if action is append_sequence_step:
                 room, hotspot, verb = args[:3]
                 identity = f"{room}|{hotspot}|{verb}"
-                if verb == "TalkTo":
+                if verb in ("TalkTo", "WalkTo"):
                     identity = next(value for _, value in reversed(sequence_choices(updated))
                                     if value.startswith(identity + "|"))
             else:
@@ -1043,7 +1043,7 @@ def make_app():
             with gr.Row():
                 native_room = gr.Dropdown(label="Raum", elem_id="native-room")
                 native_hotspot = gr.Dropdown(label="Auslösendes Objekt", elem_id="native-hotspot")
-                native_verb = gr.Dropdown(label="Verb", choices=["Push", "Pull", "Open", "Close", "TalkTo", "Use"], value="Open")
+                native_verb = gr.Dropdown(label="Verb", choices=["Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo"], value="Open")
             gr.Markdown("**NPC-Dialog:** Actor, seinen Raum und das vorhandene Dialogobjekt auswählen. Der sichtbare Actor ersetzt dessen grafischen Platzhalter als natives Talk-Ziel.")
             with gr.Row():
                 native_actor_talk_save = gr.Button("NPC-Dialog binden", elem_id="native-actor-talk-save")
@@ -1203,7 +1203,7 @@ def make_app():
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen")
             with gr.Row():
                 native_condition_object = gr.Dropdown(
-                    label="Interaktion nur bei Objektzustand oder Spielvariable (auch neues TalkTo)", choices=[("Immer ausführen", None)], allow_custom_value=True)
+                    label="Interaktion nur bei Objektzustand oder Spielvariable (auch neues TalkTo/WalkTo)", choices=[("Immer ausführen", None)], allow_custom_value=True)
                 native_condition_operator = gr.Dropdown(label="Vergleich (Spielvariable)",
                     choices=["==", "!=", "<", "<=", ">", ">="], value="==")
                 native_condition_state = gr.Number(label="Erforderlicher Zustand (0–3, 3 mit IM03) / Variablenwert",

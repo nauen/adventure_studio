@@ -947,12 +947,21 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         case_marker = f"        case {sequence.verb}:\n"
         extend_talk = sequence.verb == "TalkTo" and segment.count(case_marker) == 1
         extend_use = sequence.verb == "Use" and segment.count(case_marker) == 1
-        if segment.count(verb_marker) != 1 or (case_marker in segment and not (extend_talk or extend_use)):
+        extend_walk = sequence.verb == "WalkTo" and segment.count(case_marker) == 1
+        if segment.count(verb_marker) != 1 or (case_marker in segment and not (extend_talk or extend_use or extend_walk)):
             raise ValueError(f"Conflicting native interaction verb on {sequence.hotspot_id}")
         if sequence.verb == "TalkTo" and (not extend_talk or any(
                 condition_expression(item) is None for item in group)):
             raise ValueError("TalkTo alternative requires existing dialogue and explicit condition")
-        if sequence.verb == "Use":
+        if sequence.verb == "WalkTo":
+            target = next((h for h in room_asset.hotspots if h.id == sequence.hotspot_id), None) if room_asset else None
+            condition = full_condition(sequence)
+            if (not extend_walk or target is None or target.exit_destination is None
+                    or target.open_sprite_pixels is not None or len(group) != 1 or condition is None
+                    or any(isinstance(step, (ChangeRoomStep, EndGameStep)) for step in sequence.steps)):
+                raise ValueError("WalkTo sequence requires one explicitly guarded free exit")
+            native = f"            if(!({condition})) return;\n" + playable_sequence(sequence)
+        elif sequence.verb == "Use":
             rule = next((r for r in room_asset.use_rules if r.target_id == sequence.hotspot_id), None) if room_asset else None
             if (not extend_use or rule is None or rule.destination_room is not None
                     or len(group) != 1 or condition_expression(sequence) is not None):
@@ -999,7 +1008,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         insertion = segment.index(verb_marker) + len(verb_marker)
         while segment.startswith("            int ASBefore_", insertion):
             insertion = segment.index("\n", insertion) + 1
-        if extend_talk:
+        if extend_talk or extend_walk:
             insertion = segment.index(case_marker) + len(case_marker)
         elif extend_use:
             # Extend the successful inventory branch, never the outer Use
