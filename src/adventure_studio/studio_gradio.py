@@ -1395,6 +1395,8 @@ def make_app():
                 native_scal_stack_remove = gr.Button("Objekt entfernen", elem_id="native-scal-object-stack-remove")
                 native_scal_stack_clear = gr.Button("Folge leeren", elem_id="native-scal-object-stack-clear")
             gr.Markdown("Leere Folge: Einzelobjekt direkt prüfen. Sonst die ausgewählten Bildzustände mit Objekt übernehmen in die Vorschaufolge schreiben. Die explizite Reihenfolge gilt nur für diese statische Editorprobe; keine Änderung von Spielzuständen oder nativer Zeichenreihenfolge.")
+            native_scal_show_geometry = gr.Checkbox(label="Walkboxen und SCAL-Anker einblenden", value=True,
+                elem_id="native-scal-show-geometry")
             native_scal_preview = gr.Image(label="SCAL-Entwurf (Cyan: oberer Anker und Slot-Boxen; Gelb: unterer Anker)",
                 height=300, interactive=False, format="png", visible=False, elem_id="native-scal-preview")
             native_scal_preview_note = gr.Textbox(label="Perspektivprobe (Standpose, keine Runtime-Simulation)",
@@ -3415,7 +3417,7 @@ def make_app():
                 [native_scal_actor_stack, native_scal_actor_stack_text])
 
         def scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point, actor_id, direction, zclip,
-                                object_id, object_state, stack, actor_stack, animation, frame_id):
+                                object_id, object_state, stack, actor_stack, animation, frame_id, show_geometry):
             try:
                 current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
                 if current is None or loaded != (room, slot, current.walkboxes, current.scale_curves, current.scale_slots):
@@ -3436,7 +3438,8 @@ def make_app():
                 image, sample = render_room_scale_preview(raw, room, *map(int, values), boxes,
                     point=sample_point if valid_pose and valid_plane else None,
                     actor_id=actor_id or None, direction=direction, zclip=zclip,
-                    object_layers=composed, actor_poses=poses, animation=animation, frame_id=frame_id or None)
+                    object_layers=composed, actor_poses=poses, animation=animation, frame_id=frame_id or None,
+                    show_geometry=show_geometry)
                 note = "Gültiger Entwurf; per Bildklick Y-Anker setzen oder Figurengröße prüfen."
                 if poses:
                     if sample_point is not None:
@@ -3470,6 +3473,7 @@ def make_app():
                         for key, state in composed) + "."
                 elif not valid_object:
                     note += " Bitte einen vorhandenen Objektbildzustand auswählen."
+                note += " Geometrie eingeblendet." if show_geometry else " Geometrie ausgeblendet."
                 return gr.update(value=image, visible=True), loaded, note
             except ValueError as error:
                 return gr.update(value=None, visible=False), None, str(error)
@@ -3477,12 +3481,12 @@ def make_app():
         for control in (native_scal_loaded, native_scal_s1, native_scal_y1, native_scal_s2,
                         native_scal_y2, native_scal_boxes, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip,
                         native_scal_object, native_scal_object_state, native_scal_stack, native_scal_actor_stack,
-                        native_scal_animation, native_scal_frame):
+                        native_scal_animation, native_scal_frame, native_scal_show_geometry):
             control.change(scal_preview_fields,
                 [native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
                  native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip,
                  native_scal_object, native_scal_object_state, native_scal_stack, native_scal_actor_stack,
-                 native_scal_animation, native_scal_frame],
+                 native_scal_animation, native_scal_frame, native_scal_show_geometry],
                 [native_scal_preview, native_scal_view, native_scal_preview_note])
 
         def scal_pick(raw, room, slot, loaded, view, mode, y1, y2, evt: gr.SelectData):
