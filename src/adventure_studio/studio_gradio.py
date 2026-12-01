@@ -718,7 +718,7 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_walkbox_zplane_author(raw, room, box_index, zplane_index):
+    def native_walkbox_zplane_author(raw, room, box_index, zplane_index, loaded):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
@@ -726,6 +726,8 @@ def make_app():
             if any(type(v) not in (int, float) or not isfinite(v) or v != int(v)
                    for v in values):
                 raise ValueError("Walkbox und Z-Ebene müssen ganze Zahlen sein")
+            if refresh_walkbox_mask_selection(raw, room, int(box_index), loaded) is not None:
+                raise ValueError("Bitte die geladene Walkbox abwarten und Z-Ebene prüfen")
             updated = author_room_walkbox_zplane(raw, room, *map(int, values))
             return (updated, *native_selectors(updated, selected_room=room),
                     f"Walkbox {int(box_index)} verwendet Z-Ebene {int(zplane_index)}; "
@@ -1313,6 +1315,8 @@ def make_app():
                 native_zplane_box_add = gr.Button("Z-Ebene der Walkbox zuweisen",
                                                   elem_id="native-zplane-box-add")
             native_walkbox_mask_context = gr.State(None)
+            native_walkbox_mask_selection = gr.Textbox(label="Geladene Walkbox für Z-Ebene", interactive=False,
+                                                       elem_id="native-zplane-box-selection")
             gr.Markdown("**Native Walkbox-Wege (BOXM):** Nach dem Anlegen von mindestens zwei benachbarten Walkboxen Verbindungen als `1-2; 2-3` eingeben. Nur gemeinsame Kanten können verbunden werden. Aus den Verbindungen entstehen native kürzeste Next-Hop-Wege. Leere Eingabe entfernt alle Verbindungen; getrennte Boxen bleiben unerreichbar.")
             with gr.Row():
                 native_box_routes_connections = gr.Textbox(label="Walkbox-Verbindungen", value="", elem_id="native-box-routes-connections")
@@ -2711,10 +2715,15 @@ def make_app():
                                  [native_state, *native_outputs, native_report, *box_route_outputs,
                                   native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context],
                                  concurrency_id="box-routes-editor", concurrency_limit=1)
-        native_zplane_box_add.click(native_walkbox_zplane_author,
+        def save_walkbox_mask(raw, room, index, layer, loaded):
+            outcome = native_walkbox_zplane_author(raw, room, index, layer, loaded)
+            return (*outcome, *native_walkbox_mask(outcome[0], room, index, None))
+
+        native_zplane_box_add.click(save_walkbox_mask,
                                     [native_state, native_room, native_zplane_box_index,
-                                     native_zplane_box_layer],
-                                    [native_state, *native_outputs, native_report],
+                                     native_zplane_box_layer, native_walkbox_mask_context],
+                                    [native_state, *native_outputs, native_report, native_zplane_box_layer,
+                                     native_walkbox_mask_context, native_walkbox_mask_selection],
                                     concurrency_id="walkbox-mask-assignment", concurrency_limit=1)
         native_box_routes_add.click(save_routes_and_refresh,
                                     [native_state, native_room, native_box_routes_connections, native_box_routes_loaded],
@@ -3289,14 +3298,14 @@ def make_app():
         def native_walkbox_mask(raw, room, index, previous):
             if (not raw or not room or type(index) not in (int, float)
                     or not isfinite(index) or index != int(index) or not 1 <= index <= 254):
-                return gr.skip(), gr.skip()
+                return None, None, ""
             if not any(item.name == room for item in parse_document(raw).rooms):
-                return gr.skip(), gr.skip()
+                return None, None, ""
             refreshed = refresh_walkbox_mask_selection(raw, room, int(index), previous)
             if refreshed is None:
-                return gr.skip(), gr.skip()
+                return gr.skip(), gr.skip(), gr.skip()
             context, layer = refreshed
-            return layer, context
+            return layer, context, f"{room}: Walkbox {int(index)}" if layer is not None else ""
 
         gr.on([native_room.change, native_state.change, native_walkbox_index.change],
               native_walkbox_geometry,
@@ -3307,7 +3316,7 @@ def make_app():
         gr.on([native_room.change, native_state.change, native_zplane_box_index.change],
               native_walkbox_mask,
               [native_state, native_room, native_zplane_box_index, native_walkbox_mask_context],
-              [native_zplane_box_layer, native_walkbox_mask_context],
+              [native_zplane_box_layer, native_walkbox_mask_context, native_walkbox_mask_selection],
               concurrency_id="walkbox-mask-assignment", concurrency_limit=1,
               trigger_mode="always_last", show_progress="hidden")
 
