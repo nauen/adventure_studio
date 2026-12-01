@@ -1247,6 +1247,52 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             record_linked_game(self.game, self.evidence)
         self.assertFalse(target.exists())
 
+    def test_failed_record_cannot_reuse_previous_build_identity(self):
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        resource = self.game / "tentacle.000"
+        original = resource.read_bytes()
+        resource.unlink()
+        with self.assertRaises(ValueError):
+            record_linked_game(self.game, self.evidence)
+        resource.write_bytes(original)
+        self.assertFalse((self.evidence / "linked-before.json").exists())
+        self.assertFalse((self.evidence / "run-context.json").exists())
+        with self.assertRaises(ValueError):
+            verify_reference("lighthouse", self.game, self.evidence)
+        record_linked_game(self.game, self.evidence)
+        verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_failed_record_publication_cannot_leave_valid_identity(self):
+        from os import replace
+
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        linked = self.evidence / "linked-before.json"
+        context = self.evidence / "run-context.json"
+        expected_entries = set(self.evidence.iterdir()) - {linked, context}
+
+        def reject_linked_publication(source, destination):
+            if Path(destination) == linked:
+                self.assertFalse(linked.exists())
+                self.assertTrue(context.is_file())
+                self.assertEqual(json.loads(Path(source).read_text()),
+                                 {name: hashlib.sha256((self.game / name).read_bytes()).hexdigest()
+                                  for name in ("tentacle.000", "tentacle.001", "game-goal.json")})
+                raise OSError("record publication failed")
+            replace(source, destination)
+
+        with patch("adventure_studio.reference_acceptance.os.replace",
+                   side_effect=reject_linked_publication):
+            with self.assertRaisesRegex(OSError, "record publication failed"):
+                record_linked_game(self.game, self.evidence)
+        self.assertEqual(set(self.evidence.iterdir()), expected_entries)
+        with self.assertRaises(ValueError):
+            verify_reference("lighthouse", self.game, self.evidence)
+        record_linked_game(self.game, self.evidence)
+        self.assertEqual(set(self.evidence.iterdir()), expected_entries | {linked, context})
+        verify_reference("lighthouse", self.game, self.evidence)
+
     def test_lighthouse_cli_reverification_invalidates_previous_success(self):
         from adventure_studio.reference_acceptance import main
 
