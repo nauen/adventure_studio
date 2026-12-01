@@ -101,14 +101,18 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         cls.lighthouse_saved = canonical_studio_project(story, native)
         cls.lighthouse_story, cls.lighthouse_native = parse_studio_project(cls.lighthouse_saved)
 
-    def lighthouse(self):
+    def lighthouse(self, native=None):
+        from adventure_studio.studio_project import canonical_studio_project
+
+        native = self.lighthouse_native if native is None else native
+        saved = canonical_studio_project(self.lighthouse_story, native)
         mask = bytes(int(152 <= x <= 215 and 24 <= y <= 142)
                      for y in range(200) for x in range(320))
-        (self.game / "project.json").write_text(self.lighthouse_native, encoding="utf-8")
+        (self.game / "project.json").write_text(native, encoding="utf-8")
         (self.game / "story.json").write_text(self.lighthouse_story, encoding="utf-8")
         (self.game / "README.txt").write_bytes(b"README.txt")
         for name in ("edited.studio.json", "reopened.studio.json"):
-            (self.evidence / name).write_text(self.lighthouse_saved, encoding="utf-8")
+            (self.evidence / name).write_text(saved, encoding="utf-8")
         archive = self.evidence / "adventure.zip"
         with ZipFile(archive, "w") as bundle:
             for path in self.game.iterdir():
@@ -124,6 +128,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "machine_visual_zplane_created_and_reopened": True,
             "machine_visual_zplane_sha256": hashlib.sha256(mask).hexdigest(),
             "perspective_edited_and_reopened": True,
+            "visual_scal_y2": 150,
+            "visual_scal_exported": True,
             "native_zip_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "linked_sha256": {name: hashlib.sha256((self.game / name).read_bytes()).hexdigest()
                               for name in ("tentacle.000", "tentacle.001")},
@@ -214,6 +220,37 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         target.write_text(json.dumps(report))
         with self.assertRaisesRegex(ValueError, "perspective_edited_and_reopened"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_visual_perspective_matching_export(self):
+        from adventure_studio.studio_sequences import author_room_scale_curve
+
+        self.lighthouse()
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertEqual(result["visual_scal_y2"], 150)
+        target = self.evidence / "browser-report.json"
+        report = json.loads(target.read_text())
+        for field, value in (("visual_scal_y2", None), ("visual_scal_y2", 155),
+                             ("visual_scal_y2", 150.0), ("visual_scal_exported", False)):
+            with self.subTest(field=field, value=value):
+                target.write_text(json.dumps({**report, field: value}))
+                with self.assertRaisesRegex(ValueError, "perspective"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+
+        # The ZIP and both Studio files agree, but the original curve or
+        # a different walkbox binding must not pass as the browser edit.
+        from adventure_studio.scumm_project import canonical_json, parse_document
+
+        old_curve = author_room_scale_curve(self.lighthouse_native, "LanternRoom",
+                                             1, 80, 70, 255, 155, "1")
+        unbound = json.loads(self.lighthouse_native)
+        lantern = next(room for room in unbound["rooms"] if room["name"] == "LanternRoom")
+        del lantern["walkboxes"][0]["scale_slot"]
+        unbound_native = canonical_json(parse_document(json.dumps(unbound)))
+        for native in (old_curve, unbound_native):
+            with self.subTest(case="old curve" if native == old_curve else "unbound walkbox"):
+                self.lighthouse(native)
+                with self.assertRaisesRegex(ValueError, "perspective"):
+                    verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_visual_arrival_matching_export(self):
         self.lighthouse()
