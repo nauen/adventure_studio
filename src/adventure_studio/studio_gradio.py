@@ -2763,7 +2763,9 @@ def make_app():
                 [native_state, native_place_actor, native_place_room, native_place_view, native_place_x, native_place_y],
                 [native_place_preview])
 
-        def native_placement_save(raw, actor_id, room, x, y, direction, loaded):
+        def native_placement_save(raw, actor_id, room, x, y, direction, loaded, view):
+            if view != (actor_id, room):
+                raise gr.Error("Bitte zuerst den Zielraum auswählen")
             document = parse_document(raw) if raw is not None else None
             actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
             if actor is None or loaded != (actor.id, actor.room, actor.x, actor.y, actor.direction):
@@ -2772,7 +2774,7 @@ def make_app():
 
         native_actor_move.click(native_placement_save,
                                 [native_state, native_place_actor, native_place_room, native_place_x,
-                                 native_place_y, native_place_direction, native_place_loaded],
+                                 native_place_y, native_place_direction, native_place_loaded, native_place_view],
                                 [native_state, *native_outputs, native_report])
         native_ego_save.click(lambda raw, costume: native_asset_edit(set_ego_costume, raw, costume),
                               [native_state, native_costume_select],
