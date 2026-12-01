@@ -4003,6 +4003,26 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if any(any(rule.consume_item or rule.authored for rule in r.use_rules)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
         raise ValueError("Story removed room with authored Use rule or consumption")
+    mask_fields = (
+        "object_zplane_pixels", "object_zplane2_pixels",
+        "object_zplane3_pixels", "object_zplane4_pixels",
+        "open_object_zplane_pixels", "open_object_zplane2_pixels",
+        "open_object_zplane3_pixels", "open_object_zplane4_pixels",
+        "third_object_zplane_pixels", "third_object_zplane2_pixels", "third_object_zplane3_pixels",
+        "third_object_zplane4_pixels",
+    )
+
+    def reject_removed_hotspot(room, removed):
+        if removed.authored_exit_position or removed.arrival_position is not None or removed.authored_exit_connection:
+            raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
+        if removed.third_sprite_pixels is not None:
+            raise ValueError(f"Story removed native IM03 target: {room.name}/{removed.id}")
+        if (removed.open_sprite_pixels is not None and removed.exit_destination is None
+                and not any(r.target_id == removed.id for r in room.use_rules)):
+            raise ValueError(f"Story removed native IM02 target: {room.name}/{removed.id}")
+        if any(getattr(removed, field) is not None for field in mask_fields):
+            raise ValueError(f"Story removed native object Z-mask target: {room.name}/{removed.id}")
+
     room_names = {room.name for room in project.rooms}
     for room in native.rooms:
         if room.name not in room_names and (
@@ -4010,6 +4030,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 or room.scale_slots is not None or room.scale_curves
                 or room.camera_cues or (room.ego_start_x, room.ego_start_y) != (60, 100)):
             raise ValueError(f"Story removed room with authored layout: {room.name}")
+        if room.name not in room_names:
+            for removed in room.hotspots:
+                reject_removed_hotspot(room, removed)
     rooms = []
     for room in project.rooms:
         previous = native_by_room.get(room.name)
@@ -4039,14 +4062,6 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         # The Story owns hotspot identity, interactions and sprites. Preserve
         # only compatible native per-image occlusion masks: silently dropping
         # Studio-authored per-image Z-planes would change exported gameplay.
-        mask_fields = (
-            "object_zplane_pixels", "object_zplane2_pixels",
-            "object_zplane3_pixels", "object_zplane4_pixels",
-            "open_object_zplane_pixels", "open_object_zplane2_pixels",
-            "open_object_zplane3_pixels", "open_object_zplane4_pixels",
-            "third_object_zplane_pixels", "third_object_zplane2_pixels", "third_object_zplane3_pixels",
-            "third_object_zplane4_pixels",
-        )
         native_hotspots = {h.id: h for h in previous.hotspots} if previous is not None else {}
         authored_hotspots = []
         for hotspot in room.hotspots:
@@ -4107,15 +4122,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 hotspot = replace(hotspot, third_sprite_pixels=third)
             authored_hotspots.append(hotspot)
         for removed in native_hotspots.values():
-            if removed.authored_exit_position or removed.arrival_position is not None or removed.authored_exit_connection:
-                raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
-            if removed.third_sprite_pixels is not None:
-                raise ValueError(f"Story removed native IM03 target: {room.name}/{removed.id}")
-            if (removed.open_sprite_pixels is not None and removed.exit_destination is None
-                    and not any(r.target_id == removed.id for r in previous.use_rules)):
-                raise ValueError(f"Story removed native IM02 target: {room.name}/{removed.id}")
-            if any(getattr(removed, field) is not None for field in mask_fields):
-                raise ValueError(f"Story removed native object Z-mask target: {room.name}/{removed.id}")
+            reject_removed_hotspot(previous, removed)
         # Story regenerates its inventory rules. Preserve the Studio-native gate
         # only when the same item still opens the same local door. Otherwise
         # reject a stale binding instead of silently losing gameplay.
