@@ -293,6 +293,7 @@ class InteractionSequence:
     condition_second_value: int | None = None
     condition_second_operator: str = "=="
     condition_join: str = "and"
+    requires_inventory: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -419,6 +420,8 @@ def document_dict(document: GameDocument) -> dict:
                                             "condition_second_operator": sequence.condition_second_operator,
                                             "condition_join": sequence.condition_join}
                                            if sequence.condition_second_target is not None else {}),
+                                        **({"requires_inventory": list(sequence.requires_inventory)}
+                                           if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
                                         "steps": [({"type": "animate_actor", **vars(step)}
                                                    if isinstance(step, AnimateActorStep)
@@ -999,6 +1002,16 @@ def _validate_document(document: GameDocument) -> None:
         return (any(h.id == reference for h in room.hotspots)
                 and _supported_object_state(room, reference, state))
 
+    def valid_pickup(room, reference):
+        if not isinstance(reference, str):
+            return False
+        if "::" in reference:
+            name, reference = reference.split("::", 1)
+            if name == room.name or name not in rooms_by_name:
+                return False
+            room = rooms_by_name[name]
+        return any(h.id == reference and h.pickup for h in room.hotspots)
+
     for sequence in document.interaction_sequences:
         if not isinstance(sequence, InteractionSequence):
             raise ValueError("Invalid typed interaction sequence")
@@ -1025,6 +1038,10 @@ def _validate_document(document: GameDocument) -> None:
             if (target.exit_destination is None or target.open_sprite_pixels is not None
                     or sequence.condition_hotspot_id is None and sequence.condition_variable is None):
                 raise ValueError("WalkTo sequence requires a free exit and explicit condition")
+        required = sequence.requires_inventory
+        if (not isinstance(required, tuple) or any(not valid_pickup(room, ref) for ref in required)
+                or len(required) != len(set(required)) or required and sequence.verb != "WalkTo"):
+            raise ValueError("Inventory requirements need distinct pickable objects on a WalkTo sequence")
         identity = (sequence.room, sequence.hotspot_id, sequence.verb)
         if identity in seen_inputs and identity not in sequence_groups:
             raise ValueError("Duplicate animation verb binding")
@@ -1111,8 +1128,7 @@ def _validate_document(document: GameDocument) -> None:
                         or not _supported_object_state(room, step.hotspot_id, step.state)):
                     raise ValueError("Interaction state step requires a valid room object and native state")
             elif isinstance(step, PickupObjectStep):
-                if not isinstance(step.hotspot_id, str) or step.hotspot_id not in {
-                        hotspot.id for hotspot in room.hotspots if hotspot.pickup}:
+                if not valid_pickup(room, step.hotspot_id):
                     raise ValueError("Interaction pickup requires a pickable room object")
             elif isinstance(step, CombineInventoryStep):
                 if not isinstance(step.result_id, str) or step.result_id not in {
@@ -1390,7 +1406,7 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join"},
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory"},
                      {"room", "hotspot_id", "verb", "steps"})
         if not isinstance(item["steps"], list):
             raise ValueError("Interaction steps must be a list")
@@ -1492,6 +1508,9 @@ def parse_document(source: str) -> GameDocument:
                                            step.get("actor_id"), tuple(variants)))
             else:
                 raise ValueError("Unsupported interaction sequence step type")
+        required = item.get("requires_inventory", [])
+        if not isinstance(required, list) or any(not isinstance(ref, str) for ref in required):
+            raise ValueError("Interaction inventory requirements must be a list of IDs")
         interaction_sequences.append(InteractionSequence(item["room"], item["hotspot_id"],
                                                          item["verb"], tuple(steps),
                                                          item.get("condition_hotspot_id"),
@@ -1502,7 +1521,7 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("condition_second_target"),
                                                          item.get("condition_second_value"),
                                                          item.get("condition_second_operator", "=="),
-                                                         item.get("condition_join", "and")))
+                                                         item.get("condition_join", "and"), tuple(required)))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "scale_slots", "scale_curves", "camera_cues",

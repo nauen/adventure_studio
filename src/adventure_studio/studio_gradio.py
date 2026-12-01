@@ -27,6 +27,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                modify_sequence_step,
                                replace_sequence_step, sequence_step_fields,
                                sequence_condition_fields, sequence_condition_operator, sequence_second_condition_fields, set_sequence_condition,
+                                sequence_inventory_requirements, set_sequence_inventory_requirements,
                                duplicate_sequence_variant, sequence_skip_enabled,
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
@@ -403,6 +404,8 @@ def make_app():
                                    *[(item, item) for item in actors]], value=chosen_actor),
                 gr.update(choices=animations, value=animations[0] if animations else None),
                 gr.update(choices=[*[(f"Objekt: {name}", name) for name in objects],
+                                   *[(f"Inventar: {other.name} / {h.id}", f"{other.name}::{h.id}")
+                                     for other in parse_document(raw).rooms if other.name != room for h in other.hotspots if h.pickup],
                                    *[(f"Raum: {name}", name) for name in rooms],
                                    *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)],
                                        *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(parse_document(raw))]],
@@ -1216,6 +1219,9 @@ def make_app():
                 native_second_operator = gr.Dropdown(label="Zweiter Vergleich", choices=["==", "!=", "<", "<=", ">", ">="], value="==")
                 native_condition_join = gr.Dropdown(label="Verknüpfung", choices=[("UND", "and"), ("ODER", "or")], value="and")
             gr.Markdown("Einzelbedingungen können mehrere überschneidungsfreie Varianten haben. Zwei Bedingungen per UND/ODER lassen sich mit einer optionalen unbedingten Fallback-Variante kombinieren.")
+            with gr.Row():
+                native_exit_inventory = gr.Dropdown(label="WalkTo: zusätzlich benötigtes Inventar", multiselect=True, choices=[])
+                native_exit_inventory_save = gr.Button("Inventarbedingung speichern")
             with gr.Row():
                 native_skippable = gr.Checkbox(label="Mit Escape überspringbar", value=False)
                 native_skip_save = gr.Button("Skip-Einstellung speichern")
@@ -2410,6 +2416,8 @@ def make_app():
                             if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
                     gr.update(choices=[*[(f"Objekt: {name}", name) for name in objects],
+                                   *[(f"Inventar: {other.name} / {h.id}", f"{other.name}::{h.id}")
+                                     for other in parse_document(raw).rooms if other.name != room for h in other.hotspots if h.pickup],
                                        *[(f"Raum: {name}", name) for name in rooms],
                                        *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)],
                                        *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(parse_document(raw))]],
@@ -2513,6 +2521,22 @@ def make_app():
         native_sequence.change(native_condition_update, [native_state, native_sequence],
                                [native_condition_object, native_condition_state, native_condition_operator,
                                 native_second_target, native_second_value, native_second_operator, native_condition_join])
+        def native_exit_inventory_update(raw, identity):
+            if not raw or not identity:
+                return gr.update(choices=[], value=[], interactive=False)
+            room = identity.split("|", 1)[0]
+            choices = [(f"{other.name}: {h.id}", h.id if other.name == room else f"{other.name}::{h.id}")
+                       for other in parse_document(raw).rooms for h in other.hotspots if h.pickup]
+            return gr.update(choices=choices, value=list(sequence_inventory_requirements(raw, identity)),
+                             interactive=identity.split("|")[2] == "WalkTo")
+
+        native_sequence.change(native_exit_inventory_update, [native_state, native_sequence],
+                               [native_exit_inventory])
+        native_state.change(native_exit_inventory_update, [native_state, native_sequence],
+                            [native_exit_inventory])
+        native_exit_inventory_save.click(lambda *args: native_edit(set_sequence_inventory_requirements, *args),
+                                         [native_state, native_sequence, native_exit_inventory],
+                                         [native_state, *native_outputs, native_report])
         native_sequence.change(lambda raw, identity: sequence_skip_enabled(raw, identity)
                                if raw is not None else False,
                                [native_state, native_sequence], [native_skippable])
@@ -2539,6 +2563,8 @@ def make_app():
                                                  *[(item, item) for item in actors]], value=fields[1]),
                     gr.update(choices=animations, value=fields[2]),
                     gr.update(choices=[*[(f"Objekt: {name}", name) for name in objects],
+                                   *[(f"Inventar: {other.name} / {h.id}", f"{other.name}::{h.id}")
+                                     for other in parse_document(raw).rooms if other.name != sequence_room for h in other.hotspots if h.pickup],
                                        *[(f"Raum: {name}", name) for name in rooms],
                                        *[(f"Sound: {name}", name) for name in room_sound_ids(raw, sequence_room)],
                                        *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(parse_document(raw))]],

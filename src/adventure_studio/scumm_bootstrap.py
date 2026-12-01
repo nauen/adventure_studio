@@ -592,6 +592,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep))}
     targets.update(step.result_id for sequence in active for step in sequence.steps
                    if isinstance(step, CombineInventoryStep))
+    targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
                    and not item.condition_second_target.startswith("var:"))
@@ -628,8 +629,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def inventory_action(step, indent):
         if isinstance(step, PickupObjectStep):
+            origin = step.hotspot_id.split("::", 1)[0] if "::" in step.hotspot_id else "VAR_ROOM"
             return (f"{indent}if(getObjectOwner({step.hotspot_id}) != VAR_EGO) "
-                    f"pickupObject({step.hotspot_id},VAR_ROOM);\n"
+                    f"pickupObject({step.hotspot_id},{origin});\n"
                     f"{indent}setObjectState({step.hotspot_id},0);\n")
         recipe = recipes.get(step.result_id)
         if recipe is None:
@@ -960,7 +962,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     or target.open_sprite_pixels is not None or len(group) != 1 or condition is None
                     or any(isinstance(step, (ChangeRoomStep, EndGameStep)) for step in sequence.steps)):
                 raise ValueError("WalkTo sequence requires one explicitly guarded free exit")
-            native = f"            if(!({condition})) return;\n" + playable_sequence(sequence)
+            ownership = "".join(f"            if(getObjectOwner({ref}) != VAR_EGO) return;\n"
+                                for ref in sequence.requires_inventory)
+            native = f"            if(!({condition})) return;\n" + ownership + playable_sequence(sequence)
         elif sequence.verb == "Use":
             rule = next((r for r in room_asset.use_rules if r.target_id == sequence.hotspot_id), None) if room_asset else None
             if (not extend_use or rule is None or rule.destination_room is not None
