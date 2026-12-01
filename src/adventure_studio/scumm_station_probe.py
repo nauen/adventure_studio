@@ -106,6 +106,8 @@ def observation(output: Path, label: str) -> dict:
                        "cooling_on": _measure(image, COOLING_REGION, (45, 205, 180))[0]},
             "actors": {name: _measure_actor(image, region, rgb) for name, (rgb, region, _, _) in ACTORS.items()},
             "panels": {name: _measure(image, region, rgb)[0] for name, (rgb, region, _) in PANELS.items()},
+            "panel_covers": {name: _measure(image, region, (60, 220, 90))[0]
+                             for name, (_, region, _) in PANELS.items()},
             # Foreground stripe pixels remain present in both actor lanes.
             "bulkhead": [_measure(image, (456, y, 568, y + 8), (112, 121, 132))[0]
                          for y in (316, 412)],
@@ -114,10 +116,17 @@ def observation(output: Path, label: str) -> dict:
         }
 
 
+def panel_active(frame: dict, panel: str) -> bool:
+    # The 32x32 indicator can be partly occluded by Ego walking to it.
+    # Require at least half the actual active artwork AND disappearance
+    # of the old green cover, rather than confusing occlusion with state.
+    return frame["panels"][panel] >= 512 and frame["panel_covers"][panel] < 10
+
+
 def verify_motion(trace: list[dict], ack_index: int) -> dict:
     """Require observed opposite-direction movement, hidden frames and input
     completion before both independent native walks finish."""
-    if not 0 <= ack_index < len(trace) or trace[ack_index]["panels"]["status"] < 900:
+    if not 0 <= ack_index < len(trace) or not panel_active(trace[ack_index], "status"):
         raise ValueError("Missing actual acknowledgement frame")
     result = {}
     moving_after_ack = []
@@ -246,13 +255,13 @@ def run(game: Path, output: Path) -> dict:
                 item = capture(f"alarm-{index:03d}")
                 item["seconds"] = round(time.monotonic() - started, 3)
                 trace.append(item)
-                if item["panels"]["alarm"] >= 900 and not ack_sent:
+                if panel_active(item, "alarm") and not ack_sent:
                     # No host waits for Actor completion; issue another real
                     # verb input as soon as the alarm is visibly active.
                     _click(392, 524)
                     _click(*PANELS["status"][2])
                     ack_sent = True
-                if item["panels"]["status"] >= 900 and ack_index is None:
+                if panel_active(item, "status") and ack_index is None:
                     if not ack_sent:
                         raise RuntimeError("Acknowledgement changed without player input")
                     ack_index = index
@@ -265,7 +274,7 @@ def run(game: Path, output: Path) -> dict:
                     break
             if ack_index is None or not ack_sent:
                 raise RuntimeError("Alarm or interactive acknowledgement never became visible")
-            if any(f["panels"]["alarm"] < 900 or f["panels"]["status"] < 900
+            if any(not panel_active(f, "alarm") or not panel_active(f, "status")
                    for f in trace[ack_index:]):
                 raise RuntimeError("Alarm or acknowledgement did not persist")
             report.update(verify_motion(trace, ack_index))
