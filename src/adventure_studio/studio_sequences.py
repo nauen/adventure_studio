@@ -22,9 +22,9 @@ from .story_document import parse_story_document
 from .story_to_scumm import compile_story_to_scumm
 from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render_costume_frame,
                             costume_timeline_images, render_costume_preview,
-                            render_costume_frame_sequence_preview, render_scaled_actor_pose)
+                            render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_directions)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_assets import CameraCue, RoomAsset, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
+from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
 
 
 VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo")
@@ -1176,12 +1176,103 @@ def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: in
     return art, mask
 
 
+def _scale_actor_pose_info(raw: str, room_name: str, entry):
+    if not isinstance(entry, (tuple, list)) or len(entry) != 5:
+        raise ValueError("Actor-Probe benötigt Actor, X, Y, Richtung und Z-Ebene")
+    actor_id, x, y, direction, zclip = entry
+    if not isinstance(actor_id, str) or direction not in actor_pose_directions(raw, actor_id):
+        raise ValueError("Keine Standpose für diese Actor-Blickrichtung vorhanden")
+    x, y = ego_start_click_position(raw, room_name, (x, y))
+    index = walkbox_link_click_index(raw, room_name, (x, y))
+    room = next(r for r in parse_document(raw).rooms if r.name == room_name)
+    box = room.walkboxes[index - 1]
+    scale = box.scale
+    if box.scale_slot is not None:
+        curve = next((c for c in room.scale_curves if c.slot == box.scale_slot), None)
+        if curve is None:
+            raise ValueError("Walkbox besitzt keine authorierte SCAL-Kurve")
+        scale = expected_vertical_scale(y, y1=curve.y1, scale1=curve.scale1,
+                                       y2=curve.y2, scale2=curve.scale2)
+    if type(scale) is not int or not 1 <= scale <= 255:
+        raise ValueError("Actor-Probe benötigt eine Skalierung von 1–255")
+    plane = scale_preview_mask_index(raw, room_name, index, zclip)
+    return (actor_id, x, y, direction, zclip), index, scale, plane
+
+
+def _validate_scale_actor_poses(raw: str, room_name: str, poses):
+    if not isinstance(poses, (tuple, list)):
+        raise ValueError("Bitte eine Actor-Kompositionsfolge wählen")
+    entries = []
+    seen = set()
+    for entry in poses:
+        info = _scale_actor_pose_info(raw, room_name, entry)
+        actor_id = info[0][0]
+        if actor_id in seen:
+            raise ValueError("Jeder Actor darf nur einmal in der Vorschau vorkommen")
+        seen.add(actor_id)
+        entries.append(info)
+    return entries
+
+
+def edit_scale_actor_poses(raw: str, room_name: str, poses, action: str,
+                           actor_id: str | None, point, direction, zclip):
+    """Update a temporary world pose; no Actor data is changed."""
+    if action == "clear":
+        return ()
+    if action == "remove":
+        # Permit removing an entry invalidated by an edited SCAL draft.
+        if not isinstance(poses, (tuple, list)) or not any(p[0] == actor_id for p in poses):
+            raise ValueError("Bitte einen Actor aus der Komposition wählen")
+        return tuple(p for p in poses if p[0] != actor_id)
+    if action != "set" or point is None or not isinstance(point, (tuple, list)) or len(point) != 2:
+        raise ValueError("Bitte einen Actor und eine eindeutige Walkbox-Position wählen")
+    entry = _scale_actor_pose_info(raw, room_name, (actor_id, *point, direction, zclip))[0]
+    entries = list(poses)
+    index = next((i for i, p in enumerate(entries) if p[0] == actor_id), None)
+    if index is None:
+        entries.append(entry)
+    else:
+        entries[index] = entry
+    _validate_scale_actor_poses(raw, room_name, entries)
+    return tuple(entries)
+
+
+def render_scale_actor_poses(raw: str, room_name: str, poses, object_layers=(), *, background=None):
+    """Composite still poses by increasing world Y, preserving insertion order for ties.
+
+    This editor ordering is deliberately not a claim about native actor IDs or
+    script layers. Each pose has its own walkbox scale and selected Z-mask.
+    """
+    from PIL import ImageChops
+
+    art, _ = render_scale_object_layers(raw, room_name, object_layers, 0)
+    if background is not None:
+        if background.size != art.size or background.mode != "RGB":
+            raise ValueError("Actor-Vorschau benötigt einen RGB-Raumhintergrund")
+        art = background.copy()
+    samples = []
+    masks = {}
+    for entry, index, scale, plane in sorted(_validate_scale_actor_poses(raw, room_name, poses),
+                                              key=lambda info: info[0][2]):
+        actor_id, x, y, direction, _ = entry
+        pose, offset, frame = render_scaled_actor_pose(raw, actor_id, direction, scale)
+        left, top = x + offset[0], y + offset[1]
+        if plane:
+            if plane not in masks:
+                _, masks[plane] = render_scale_object_layers(raw, room_name, object_layers, plane)
+            occluded = masks[plane].crop((left, top, left + pose.width, top + pose.height))
+            pose.putalpha(ImageChops.multiply(pose.getchannel("A"), ImageChops.invert(occluded)))
+        art.paste(pose, (left, top), pose)
+        samples.append((actor_id, index, x, y, direction, scale, pose.height, plane, frame))
+    return art, tuple(samples)
+
+
 def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                               y1: int, scale2: int, y2: int, box_indices: str,
                               *, point: tuple[int, int] | None = None,
                               actor_id: str | None = None, direction: str = "S", zclip: int = 0,
                               object_id: str | None = None, object_state: int = 1,
-                              object_layers=None):
+                              object_layers=None, actor_poses=()):
     """Render a validated SCAL draft with an optional authored stand pose.
 
     Sample only a uniquely selected walkbox that will use this slot after save.
@@ -1207,6 +1298,9 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
     draw.line((0, y1, width - 1, y1), fill=(80, 225, 255, 255), width=2)
     draw.line((0, y2, width - 1, y2), fill=(255, 190, 60, 255), width=2)
     sample = None
+    if actor_poses:
+        image, _ = render_scale_actor_poses(candidate, room_name, actor_poses, layers, background=image)
+        return image, None
     if point is not None:
         x, y = ego_start_click_position(raw, room_name, point)
         try:
