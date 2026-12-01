@@ -488,6 +488,16 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         counts = gameplay.get(field)
         if not inventory_counts(counts) or max(counts[:4]) >= 10 or counts[4] < 40:
             raise ValueError(f"LH05 consumed objects or workshop power mismatch: {field}")
+    ending_inventory = gameplay.get("native_ending_inventory")
+    expected_ending_frames = {"uninterrupted-ready", "uninterrupted-caption",
+                              "loaded-ready", "loaded-caption"}
+    if not isinstance(ending_inventory, dict) or set(ending_inventory) != expected_ending_frames:
+        raise ValueError("LH04/LH05 ending inventory measurements missing or unexpected")
+    for frame, counts in ending_inventory.items():
+        if (not inventory_counts(counts) or max(counts[:3]) >= 10
+                or counts[3:] != before[3:]):
+            raise ValueError(f"LH04/LH05 ending inventory mismatch: {frame}")
+
     # LH04/LH05: derive the overlap from component measurements and
     # require the same caption size wherever that frame is compared.
     comparisons = gameplay.get("native_caption_comparisons")
