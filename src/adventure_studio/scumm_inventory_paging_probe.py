@@ -88,27 +88,55 @@ def verify_inventory_paging(game: Path, output: Path) -> None:
                 # finishing even after the object has left the room image.
                 time.sleep(2)
             capture("paging-first-page")
-            first_visible = colored_item_pixels(output, "paging-first-page", INVENTORY_COLORS[0],
-                                                inventory=True) >= 40
-            ninth_hidden = colored_item_pixels(output, "paging-first-page", INVENTORY_COLORS[8],
-                                               inventory=True) < 10
+            def visible_counts(frame):
+                return [colored_item_pixels(output, frame, color, inventory=True)
+                        for color in INVENTORY_COLORS]
+
+            first = visible_counts("paging-first-page")
             click(478, 558)  # Stock inventory Down arrow, logical (135,182).
             time.sleep(0.8)
             capture("paging-next-page")
-            ninth_visible = colored_item_pixels(output, "paging-next-page", INVENTORY_COLORS[8],
-                                                inventory=True) >= 40
+            second = visible_counts("paging-next-page")
             click(478, 514)  # Stock inventory Up arrow, logical (135,160).
             time.sleep(0.8)
             capture("paging-return-page")
-            first_restored = colored_item_pixels(output, "paging-return-page", INVENTORY_COLORS[0],
-                                                 inventory=True) >= 40
-            checks = {"picked_up": len(INVENTORY_COLORS), "first_visible": first_visible,
-                      "ninth_hidden_on_first_page": ninth_hidden, "ninth_visible_after_down": ninth_visible,
-                      "first_restored_after_up": first_restored}
-            (output / "scummvm-inventory-paging-report.json").write_text(
-                json.dumps(checks, indent=2) + "\n", encoding="utf-8")
-            if not all((first_visible, ninth_hidden, ninth_visible, first_restored)):
+            returned = visible_counts("paging-return-page")
+            checks = {"picked_up": len(INVENTORY_COLORS),
+                      "first_visible": first[0] >= 40,
+                      "ninth_hidden_on_first_page": first[8] < 10,
+                      "ninth_visible_after_down": second[8] >= 40,
+                      "first_restored_after_up": returned[0] >= 40,
+                      "first_page_pixels": first, "second_page_pixels": second,
+                      "returned_page_pixels": returned,
+                      "all_first_page_items_visible": min(first[:8]) >= 40,
+                      "second_page_has_no_stale_first_page_items": max(second[:8]) < 10,
+                      "complete_first_page_restored": returned == first}
+            report_path = output / "scummvm-inventory-paging-report.json"
+            report_path.write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
+            if not all(value for value in checks.values() if isinstance(value, bool)):
                 raise RuntimeError(f"Inventory arrow paging failed: {checks}")
+            # Only the ninth object can open this local lock. The old mouse
+            # mapping dispatched Item0 when the visible Item8 was clicked.
+            from .scumm_launch import door_center, door_pixels
+
+            click(478, 558)
+            time.sleep(0.8)
+            capture("paging-use-ninth")
+            click(408, 506)
+            click(*colored_item_center(output, "paging-use-ninth", INVENTORY_COLORS[8],
+                                       inventory=True, fuzz_percent=4))
+            click(*door_center(output, "paging-use-ninth"))
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                capture("paging-ninth-used")
+                if (door_pixels(output, "paging-ninth-used", open_state=True) >= 40
+                        and door_pixels(output, "paging-ninth-used") < 10):
+                    break
+                time.sleep(0.35)
+            else:
+                raise RuntimeError("Visible ninth inventory icon did not dispatch the ninth object")
+            checks["ninth_object_used_on_native_lock"] = True
+            report_path.write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
             print("Nine inventory objects collected; both native inventory page arrows worked")
         finally:
             if process.poll() is None:
