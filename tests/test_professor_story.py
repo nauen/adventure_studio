@@ -620,7 +620,7 @@ class ProfessorStoryTests(unittest.TestCase):
                 self.assertEqual((ending["condition_variable"], ending["condition_state"],
                                   ending["condition_second_target"], ending["condition_second_value"],
                                   ending["condition_join"]), ("ProfessorBriefed", 1, "var:AssistantBriefed", 1, "and"))
-            for target, color in (("PublishResearch", (40, 210, 115)), ("ProtectResearch", (210, 85, 145))):
+            for target, color in (("PublishResearch", (35, 180, 235)), ("ProtectResearch", (210, 85, 145))):
                 hotspot = next(h for h in laboratory.hotspots if h.id == target)
                 self.assertFalse(hotspot.pickup)
                 self.assertEqual(laboratory.palette[laboratory.pixels[hotspot.y * laboratory.geometry.room_width + hotspot.x]], color)

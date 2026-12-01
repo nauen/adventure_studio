@@ -511,15 +511,17 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                     for rgb, region in lab_npcs.values()))
 
                 decisions = {
-                    "publish": ((40, 210, 115), (560, 312, 592, 344), (576, 328)),
+                    "publish": ((35, 180, 235), (560, 312, 592, 344), (576, 328)),
                     "protect": ((210, 85, 145), (752, 312, 784, 344), (768, 328)),
                 }
 
                 def terminal_state(frame, selected=None):
                     return (laboratory_ready(frame)
                             and all((_bound_actor_measure(output, frame, rgb, region)[0] >= 900
+                                     and _bound_actor_measure(output, frame, (60, 220, 90), region)[0] < 10
                                      if choice == selected else
-                                     _bound_actor_measure(output, frame, rgb, region)[0] < 10)
+                                     _bound_actor_measure(output, frame, rgb, region)[0] < 10
+                                     and _bound_actor_measure(output, frame, (60, 220, 90), region)[0] >= 40)
                                     for choice, (rgb, region, _) in decisions.items()))
 
                 def choose_terminal(choice):

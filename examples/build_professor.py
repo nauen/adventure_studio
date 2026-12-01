@@ -122,7 +122,7 @@ def author_project(story: str, directory: Path) -> str:
         draw.rectangle((293, 127, 300, 144), fill=(65, 75, 75))
         # Each covered decision terminal reveals its own consequence color
         # only when its native object state changes to zero.
-        draw.rectangle((184, 64, 199, 79), fill=(40, 210, 115))
+        draw.rectangle((184, 64, 199, 79), fill=(35, 180, 235))
         draw.rectangle((280, 64, 295, 79), fill=(210, 85, 145))
         path = directory / "labor.png"
         laboratory.save(path)
