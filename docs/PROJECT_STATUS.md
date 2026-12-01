@@ -1930,6 +1930,28 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   vorhandene native Abnahmebedingungen unverändert.
   Statisches Review; erneutes Core-/Native-GREEN offen.
 
+- LH/R05/O01/O05 / eigene Grundbilder (IM01) für bestehende
+  Raumobjekte und Pickups: produktiver Studio-PNG-Import nutzt
+  denselben Bildimport wie IM02/IM03. Position, Verben, weitere
+  Bilder und Z-Masken bleiben unverändert. Optionales natives
+  JSON-v1-Feld authored_sprite unterscheidet den expliziten
+  Bild-Override von generierten Story-Sprites (alte Projekte
+  unverändert). Story-Sync übernimmt die RGB-Werte in die
+  aktuelle Raumpalette, lehnt gelöschte oder inkompatible
+  Ziele/fehlende Farben ab. Raum- und Inventar-BMP-Export
+  nutzt unverändert die vorhandenen Writer. Grenzen:
+  exakte vorhandene Objektgröße, deckende PNG-Pixel aus
+  der Raumpalette; kein separater Inventar-Icon-Editor oder
+  neues Bildformat. RED-Spezifikation
+  [bd1b5d9](https://github.com/nauen/adventure_studio/commit/bd1b5d92247e726fe2266ef6b65a2dfb69321c46)
+  mit Lighthouse-Schalter und Draht, Save/Reload, Titeländerung,
+  BMP/Inventar-Icon und Löschschutz. Bestehende LH-Chrome-Abnahme
+  importiert eigenes Schalter-PNG, prüft sichtbaren geänderten
+  Pixel in der Raumvorschau sowie Save/Reload und exakten ZIP-Stand.
+  Statisches Vertragsreview; tatsächliche RED/GREEN-, Browser-
+  und Native-Evidenz offen. Keine neue CI pro Feature, tägliche
+  nächtliche Vollregression bleibt unverändert.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

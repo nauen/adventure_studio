@@ -103,6 +103,18 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_room_walkbox(expected_native, "Harbor", 2,
                                           "616,80; 639,80; 639,145; 616,145")
     expected_native = author_room_box_connections(expected_native, "Harbor", "1-2")
+    from PIL import Image, ImageDraw
+    from adventure_studio.studio_sequences import import_object_base_image
+
+    lantern = next(r for r in parse_document(expected_native).rooms if r.name == "LanternRoom")
+    switch = next(h for h in lantern.hotspots if h.id == "LightSwitch")
+    switch_image = Image.frombytes("P", (switch.width, switch.height), switch.sprite_pixels)
+    switch_image.putpalette([c for rgb in lantern.palette for c in rgb])
+    switch_image = switch_image.convert("RGB")
+    ImageDraw.Draw(switch_image).rectangle((8, 8, 11, 11), fill=lantern.palette[1])
+    switch_png = evidence / "authored-light-switch.png"
+    switch_image.save(switch_png)
+    expected_native = import_object_base_image(expected_native, "LanternRoom", "LightSwitch", str(switch_png))
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     from playwright.sync_api import expect, sync_playwright
@@ -304,6 +316,13 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 expect(page.locator("#native-scal-boxes textarea, #native-scal-boxes input")).to_have_value("1", timeout=30000)
 
             select_lantern()
+            page.locator("#native-hotspot input").click()
+            page.get_by_role("option", name="LightSwitch", exact=True).click()
+            with page.expect_file_chooser() as switch_chooser:
+                page.locator("#native-object-base-file").click()
+            switch_chooser.value.set_files(str(switch_png))
+            page.locator("#native-object-base-add").click()
+            expect(status).to_have_value(re.compile(r"IM01 für LightSwitch gespeichert"), timeout=30000)
             expect(page.locator("#native-scal-y2 input")).to_have_value("155", timeout=30000)
             page.locator("#native-scal-pick-mode input").click()
             page.get_by_role("option", name="Y unten", exact=True).click()
@@ -393,6 +412,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             switch_rgb = list(lantern.palette[switch.sprite_pixels[2 * switch.width + 4]])
             assert 24 < switch_x < 296 and 80 < switch_y < 145
             wait_composed_pixel(switch_rgb, switch_x, switch_y)
+            wait_composed_pixel(list(lantern.palette[1]), switch.x // 8 * 8 + 9, switch.y + 9)
             report["visual_scal_clean_palette"] = True
             page.locator("#native-scal-object-stack-earlier").click()
             expect(stack).to_have_value("LightSwitch:1; LampCover:0", timeout=30000)

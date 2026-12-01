@@ -50,6 +50,7 @@ class RoomHotspot:
     arrival_position: tuple[int, int] | None = None
     authored_exit_connection: bool = False
     talk_rewards: tuple[str, ...] = ()  # hidden pickups granted once by TalkTo
+    authored_sprite: bool = False  # explicit IM01 override of Story-generated artwork
 
 
 @dataclass(frozen=True)
@@ -307,6 +308,9 @@ def _validate(room: RoomAsset) -> None:
         if (hotspot.x < 0 or hotspot.y < 0 or hotspot.width <= 0 or hotspot.height <= 0
                 or hotspot.x + hotspot.width > width or hotspot.y + hotspot.height > height):
             raise ValueError("Hotspot outside room bounds")
+        if (type(hotspot.authored_sprite) is not bool
+                or hotspot.authored_sprite and hotspot.sprite_pixels is None):
+            raise ValueError("Authored IM01 requires an existing sprite")
         if hotspot.sprite_pixels is not None:
             if hotspot.width % 8 or hotspot.height % 8:
                 raise ValueError("SCUMM sprite dimensions must be multiples of eight")

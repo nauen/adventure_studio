@@ -550,6 +550,7 @@ def document_dict(document: GameDocument) -> dict:
                           "x": h.x, "y": h.y, "width": h.width, "height": h.height,
                           "pickup": h.pickup, "sprite_pixels": _encode_pixels(h.sprite_pixels),
                           "open_sprite_pixels": _encode_pixels(h.open_sprite_pixels),
+                          **({"authored_sprite": True} if h.authored_sprite else {}),
                           **({"third_sprite_pixels": _encode_pixels(h.third_sprite_pixels)}
                              if h.third_sprite_pixels is not None else {}),
                           **({"third_object_zplane_pixels": _encode_pixels(h.third_object_zplane_pixels)}
@@ -1716,7 +1717,7 @@ def parse_document(source: str) -> GameDocument:
                              "open_object_zplane3_pixels", "object_zplane4_pixels",
                              "open_object_zplane4_pixels", "third_sprite_pixels",
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
-                             "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection"},
+                             "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
@@ -1761,6 +1762,7 @@ def parse_document(source: str) -> GameDocument:
                 tuple(h["arrival_position"]) if "arrival_position" in h else None,
                 h.get("authored_exit_connection", False),
                 tuple(talk_rewards),
+                h.get("authored_sprite", False),
             ))
         rules = []
         for item in room["use_rules"]:
