@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 from pathlib import Path
+from unittest.mock import patch
 
 from adventure_studio.reference_acceptance import record_linked_game, verify_reference
 
@@ -129,6 +130,20 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_loaded_continued_to_end=True)
         with self.assertRaises(ValueError):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_run_context_cannot_be_reused_for_another_revision_or_attempt(self):
+        self.professor()
+        context = {"GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "42",
+                   "GITHUB_RUN_ATTEMPT": "1", "GITHUB_JOB": "reference-native",
+                   "ADVENTURE_STUDIO_SCUMMC_REVISION": "b" * 40}
+        with patch.dict("os.environ", context, clear=True):
+            record_linked_game(self.game, self.evidence)
+            result = verify_reference("professor", self.game, self.evidence)
+            self.assertEqual(result["run_context"], context)
+        for key in context:
+            with self.subTest(key=key), patch.dict("os.environ", {**context, key: "different"}, clear=True):
+                with self.assertRaises(ValueError):
+                    verify_reference("professor", self.game, self.evidence)
 
     def test_missing_initial_resource_rejected(self):
         (self.game / "tentacle.000").unlink()
