@@ -488,6 +488,17 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         counts = gameplay.get(field)
         if not inventory_counts(counts) or max(counts[:4]) >= 10 or counts[4] < 40:
             raise ValueError(f"LH05 consumed objects or workshop power mismatch: {field}")
+    prelight_inventory = gameplay.get("native_prelight_inventory")
+    expected_prelight_frames = {"original-caption", "original-dismissed", "loaded-caption"}
+    if not isinstance(prelight_inventory, dict) or set(prelight_inventory) != expected_prelight_frames:
+        raise ValueError("LH04/LH05 prelight inventory measurements missing or unexpected")
+    for frame, counts in prelight_inventory.items():
+        if (not inventory_counts(counts) or max(counts[:2]) >= 10
+                or counts[3:] != before[3:]
+                or (counts[2] != replays[1]["inventory"][2] if frame.startswith("original-")
+                    else counts[2] >= 10)):
+            raise ValueError(f"LH04/LH05 prelight inventory mismatch: {frame}")
+
     ending_inventory = gameplay.get("native_ending_inventory")
     expected_ending_frames = {"uninterrupted-ready", "uninterrupted-caption",
                               "loaded-ready", "loaded-caption"}
