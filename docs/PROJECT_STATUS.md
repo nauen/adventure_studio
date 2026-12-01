@@ -1646,6 +1646,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   sichtbare Inventarmarker an diskreten Messzeitpunkten.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / zeitkritische Inventarmessungen: der native
+  Probe hat bislang pro Inventarvektor bis zu fünf separate
+  ImageMagick-Prozesse gestartet. Der neue gemeinsame
+  RGB-Histogrammhelfer liest den Screenshot einmal und
+  misst alle angeforderten Marker im unveränderten
+  Inventarausschnitt mit der bisherigen Kanaltoleranz ±15.
+  Unvollständige Screenshots werden abgewiesen, statt
+  fehlende Inventarpixel vorzutäuschen. Die Tür- und
+  Rezeptinventarvektoren nutzen den Helfer; einzelne
+  Messungen und Slot-Geometrie bleiben unverändert.
+  RED-Spezifikation
+  [67fa96a](https://github.com/nauen/adventure_studio/commit/67fa96a9f2ffaa894d380c481577f1196ed616e8)
+  für RGB-/Paletten-PNG, Toleranz, Randpixel und verkürzte
+  Viewports. Statisches Vertragsreview; RED/GREEN,
+  native Gleichwertigkeit und Laufzeitgewinn nicht gemessen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI;
+  Pillow ist bereits native/Core-Abhängigkeit.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
