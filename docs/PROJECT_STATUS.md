@@ -1383,6 +1383,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   und Browser-/Native-Evidenz offen. Kein zusätzlicher Workflow.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01 / native Schlüsselübergabe: die bisherige Abwesenheitsprüfung
+  vor TalkTo verwendete ausschließlich das Startbild, obwohl der
+  alte Hotspot und die verschlossene Tür bereits angeklickt wurden.
+  Der Probe misst nun die Schlüssel-Farbpixel in Szene und Inventar
+  sowohl am Start als auch im aktuellen Locked-Frame vor dem
+  echten NPC-Klick. Nach Übergabe und Wiederholung muss der
+  Schlüssel weiterhin in der Szene unsichtbar sein; der positive
+  Inventarwert und dessen unveränderte Wiederholung bleiben Pflicht.
+  Abschlussverifier verlangt alle sechs Abwesenheitsmessungen als
+  Integer 0–9, auch bei passed=true. RED-Spezifikation
+  [839ebf5](https://github.com/nauen/adventure_studio/commit/839ebf5763bae67fbe57bf43d40da75a70e5bfac).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI. Die Messung
+  belegt die erfassten Frames, keine lückenlose Zwischenbildüberwachung.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
