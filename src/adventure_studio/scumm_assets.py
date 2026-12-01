@@ -614,6 +614,32 @@ def _indexed_bmp(width: int, height: int, pixels: bytes, palette: tuple[tuple[in
     return header + info + palette_data + pixel_data
 
 
+def _binary_mask_bmp(width: int, height: int, pixels: bytes) -> bytes:
+    """Encode binary Z-masks as packed 1-bit indexed Windows BMPs.
+
+    ScummC's BMP reader supports 1 bpp and unpacks each byte MSB-first.
+    A two-entry palette in an 8-bpp BMP is misdecoded by newer Pillow
+    versions as packed monochrome; use an actual monochrome BMP instead.
+    """
+    if width <= 0 or height <= 0 or len(pixels) != width * height or any(
+            pixel not in (0, 1) for pixel in pixels):
+        raise ValueError("Invalid binary mask dimensions or pixels")
+    stride = ((width + 31) // 32) * 4
+    pixel_data = bytearray(stride * height)
+    for y in range(height):
+        row = pixels[y * width:(y + 1) * width]
+        start = (height - 1 - y) * stride
+        for x, pixel in enumerate(row):
+            if pixel:
+                pixel_data[start + x // 8] |= 1 << (7 - x % 8)
+    palette_data = bytes((0, 0, 0, 0, 255, 255, 255, 0))
+    offset = 14 + 40 + len(palette_data)
+    header = struct.pack("<2sIHHI", b"BM", offset + len(pixel_data), 0, 0, offset)
+    info = struct.pack("<IiiHHIIiiII", 40, width, height, 1, 1, 0, len(pixel_data),
+                       2835, 2835, 2, 0)
+    return header + info + palette_data + bytes(pixel_data)
+
+
 def _validate_stock_v6_zplanes(room: RoomAsset) -> None:
     """Refuse room masks that stock ScummVM's SCUMM-v6 Gdi cannot decode.
 
@@ -1250,8 +1276,8 @@ def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bo
     scc.write_text(source, encoding="utf-8")
     for plane in room.zplanes:
         (directory / f"{room.name}Z{plane.index:02}.bmp").write_bytes(
-            _indexed_bmp(room.geometry.room_width, room.geometry.room_height,
-                         plane.pixels, ((0, 0, 0), (255, 255, 255)))
+            _binary_mask_bmp(room.geometry.room_width, room.geometry.room_height,
+                         plane.pixels)
         )
     if room.walkboxes:
         (directory / f"{room.name}.box").write_bytes(_native_box_file(room))
@@ -1259,59 +1285,47 @@ def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bo
         if hotspot.sprite_pixels is not None:
             if hotspot.object_zplane_pixels is not None:
                 (directory / f"{hotspot.id}Z01.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.object_zplane_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.object_zplane_pixels))
             if hotspot.object_zplane2_pixels is not None:
                 (directory / f"{hotspot.id}Z02.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.object_zplane2_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.object_zplane2_pixels))
             if hotspot.object_zplane3_pixels is not None:
                 (directory / f"{hotspot.id}Z03.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.object_zplane3_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.object_zplane3_pixels))
             if hotspot.object_zplane4_pixels is not None:
                 (directory / f"{hotspot.id}Z04.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.object_zplane4_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.object_zplane4_pixels))
             (directory / f"{hotspot.id}.bmp").write_bytes(
                 _indexed_bmp(hotspot.width, hotspot.height, hotspot.sprite_pixels, room.palette)
             )
             if hotspot.open_object_zplane_pixels is not None:
                 (directory / f"{hotspot.id}OpenZ01.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane_pixels))
             if hotspot.open_object_zplane2_pixels is not None:
                 (directory / f"{hotspot.id}OpenZ02.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane2_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane2_pixels))
             if hotspot.open_object_zplane3_pixels is not None:
                 (directory / f"{hotspot.id}OpenZ03.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane3_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane3_pixels))
             if hotspot.open_object_zplane4_pixels is not None:
                 (directory / f"{hotspot.id}OpenZ04.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane4_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane4_pixels))
             if hotspot.open_sprite_pixels is not None:
                 (directory / f"{hotspot.id}Open.bmp").write_bytes(
                     _indexed_bmp(hotspot.width, hotspot.height, hotspot.open_sprite_pixels, room.palette)
                 )
             if hotspot.third_object_zplane_pixels is not None:
                 (directory / f"{hotspot.id}ThirdZ01.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane_pixels))
             if hotspot.third_object_zplane2_pixels is not None:
                 (directory / f"{hotspot.id}ThirdZ02.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane2_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane2_pixels))
             if hotspot.third_object_zplane3_pixels is not None:
                 (directory / f"{hotspot.id}ThirdZ03.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane3_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane3_pixels))
             if hotspot.third_object_zplane4_pixels is not None:
                 (directory / f"{hotspot.id}ThirdZ04.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane4_pixels,
-                                 ((0, 0, 0), (255, 255, 255))))
+                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane4_pixels))
             if hotspot.third_sprite_pixels is not None:
                 (directory / f"{hotspot.id}Third.bmp").write_bytes(
                     _indexed_bmp(hotspot.width, hotspot.height, hotspot.third_sprite_pixels, room.palette)

@@ -418,6 +418,27 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                 self.assertEqual(mask.getpixel((0, 0)), 255)
                 self.assertEqual(mask.getpixel((500, 80)), 0)
 
+    @unittest.skipUnless(find_spec("PIL"), "Binary mask verification requires Pillow")
+    def test_binary_mask_bmp_is_packed_msb_first_and_bottom_up(self):
+        from PIL import Image
+        from io import BytesIO
+        from adventure_studio.scumm_assets import _binary_mask_bmp
+
+        # Cross a byte and DWORD boundary, with independent rows and padding.
+        width, height = 40, 2
+        pixels = bytes(int((x, y) in {(0, 0), (7, 0), (8, 0), (39, 0), (16, 1)})
+                       for y in range(height) for x in range(width))
+        bmp = _binary_mask_bmp(width, height, pixels)
+        self.assertEqual(struct.unpack_from("<H", bmp, 28)[0], 1)
+        self.assertEqual(struct.unpack_from("<I", bmp, 46)[0], 2)
+        offset = struct.unpack_from("<I", bmp, 10)[0]
+        self.assertEqual(bmp[54:offset], bytes((0, 0, 0, 0, 255, 255, 255, 0)))
+        self.assertEqual(bmp[offset:], bytes((0, 0, 128, 0, 0, 0, 0, 0,
+                                             129, 128, 0, 0, 1, 0, 0, 0)))
+        with Image.open(BytesIO(bmp)) as mask:
+            self.assertEqual(mask.size, (width, height))
+            self.assertEqual(mask.convert("L").tobytes(), bytes(p * 255 for p in pixels))
+
     @unittest.skipUnless(find_spec("PIL"), "Z-plane preview requires optional studio Pillow")
     def test_create_new_room_zplane_without_png_preserves_existing_data(self):
         from adventure_studio.studio_sequences import (
