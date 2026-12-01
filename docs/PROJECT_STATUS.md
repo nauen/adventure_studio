@@ -1984,6 +1984,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - [Station-Recheck 46660800760](https://github.com/nauen/adventure_studio/actions/runs/46660800760/artifacts/15494523368): Quittierung während beider Actor-Wege erneut positiv, später `reactor` bleibt im Service-Raum (Marker RGB 82/105/123). Bereits im vorherigen Stand war dieser Weg erfolgreich; noch keine gesicherte Produktursache. Für Station alle realen WalkTo-Passagen einschließlich negativer Zugangsgates mit dem vorhandenen Pointer-Settling-Helfer synchronisieren, keine Änderung an zeitkritischen Alarm-/Quittierungsklicks. Native GREEN offen.
 
+- [Core-RED 46664193178 / 142701533886](https://github.com/nauen/adventure_studio/actions/runs/46664193178/job/142701533886): 730 Tests, eine fehlerhafte alte Quelltext-Erwartung im Cutscene-Override für Badge (State=1). Der bewusst korrigierte native Vertrag hält erzeugte Gegenstände auch bei Escape verborgen (State=0), Owner/Pickup bleiben nativ; Test verlangt jetzt auch die Reihenfolge Pickup vor Verbergen und verbietet State=1 im normalen und Override-Pfad. Neue Core-Abnahme offen. PF-Vorläufer 46662043233 erreicht mit zeitlich getrennter Eingabe beide Räume und im witness-first-Pfad das Labor, scheitert noch an der negativen Terminalprüfung; aktueller Native-Lauf mit Inventar-Fix läuft, keine voreilige Produktursachenzuschreibung.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
