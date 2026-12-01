@@ -305,6 +305,25 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             scale_preview.screenshot(path=str(evidence / "lantern-scal-visual.png"))
             report["visual_scal_y2"] = int(page.locator("#native-scal-y2 input").input_value())
             report["visual_scal_sample"] = scale_note.input_value()
+            page.locator("#native-scal-actor input").click()
+            page.get_by_role("option", name="SpeakerHarborMaster", exact=True).click()
+            page.locator("#native-scal-direction input").click()
+            page.get_by_role("option", name="W", exact=True).click()
+            expect(scale_note).to_have_value(re.compile(r"167/255.*31 Pixel.*SpeakerHarborMaster.*W.*Pose0"), timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-scal-preview img');
+                if (!img || !img.complete || img.naturalWidth !== 320) return false;
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+                const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+                const pixels = ctx.getImageData(149, 80, 22, 32).data;
+                for (let i = 0; i < pixels.length; i += 4) {
+                    if (pixels[i] === 195 && pixels[i+1] === 40 && pixels[i+2] === 45) return true;
+                }
+                return false;
+            }""", timeout=30000)
+            scale_preview.screenshot(path=str(evidence / "lantern-scal-costume.png"))
+            report["visual_scal_costume_sample"] = scale_note.input_value()
             page.locator("#native-scal-add").click()
             expect(status).to_have_value(re.compile(r"SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
             corners = page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")

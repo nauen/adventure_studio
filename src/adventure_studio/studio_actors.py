@@ -291,6 +291,47 @@ def costume_timeline_images(raw: str, costume_name: str | None,
     return results
 
 
+def actor_pose_directions(raw: str, actor_id: str | None) -> tuple[str, ...]:
+    """Directions with a real frame in the Actor's authored stand animation."""
+    document = parse_document(raw)
+    actor = next((a for a in document.actors if a.id == actor_id), None)
+    costume = next((c for c in document.costumes if actor and c.name == actor.costume), None)
+    stand = next((a for a in costume.animations if a.name == "stand"), None) if costume else None
+    ids = {frame.id for frame in costume.frames} if costume else set()
+    return tuple(d for d in ("N", "E", "S", "W") if stand and any(
+        item.direction == d and any(command in ids for command in item.commands)
+        for item in stand.directions))
+
+
+def render_scaled_actor_pose(raw: str, actor_id: str, direction: str, scale: int):
+    """Return a still authored stand frame, scaled offset and frame ID.
+
+    Preserve the local COST palette and transparent index zero. Nearest-neighbor
+    scaling is an editor approximation, not ScummVM's costume rasterizer.
+    """
+    from PIL import Image
+
+    if type(scale) is not int or not 1 <= scale <= 255:
+        raise ValueError("Actor-Vorschau benötigt eine Skalierung von 1–255")
+    document = parse_document(raw)
+    actor = next((a for a in document.actors if a.id == actor_id), None)
+    costume = next((c for c in document.costumes if actor and c.name == actor.costume), None)
+    stand = next((a for a in costume.animations if a.name == "stand"), None) if costume else None
+    selected = next((d for d in stand.directions if d.direction == direction), None) if stand else None
+    frames = {f.id: f for f in costume.frames} if costume else {}
+    frame = next((frames[cmd] for cmd in selected.commands if cmd in frames), None) if selected else None
+    if frame is None:
+        raise ValueError("Keine Standpose für diese Actor-Blickrichtung vorhanden")
+    rgba = bytes(channel for value in frame.pixels for channel in
+                 ((*costume.palette[costume.palette_first + value], 255)
+                  if value else (0, 0, 0, 0)))
+    image = Image.frombytes("RGBA", (frame.width, frame.height), rgba)
+    image = image.resize((max(1, round(frame.width * scale / 255)),
+                          max(1, round(frame.height * scale / 255))), Image.Resampling.NEAREST)
+    offset = (round(frame.offset_x * scale / 255), round(frame.offset_y * scale / 255))
+    return image, offset, frame.id
+
+
 def render_costume_frame(raw: str, costume_name: str, frame_id: str):
     """Display an authored native COST bitmap, with its indexed palette.
 

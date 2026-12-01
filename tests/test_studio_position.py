@@ -155,6 +155,44 @@ class StudioPositionTests(unittest.TestCase):
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_scal_costume_preview_uses_direction_palette_transparency_and_origin(self):
+        from dataclasses import replace
+        from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+        from adventure_studio.scumm_costume import CostumeAsset, CostumeAnimation, CostumeDirection, CostumeFrame
+        from adventure_studio.studio_actors import add_actor, render_scaled_actor_pose
+        from adventure_studio.studio_sequences import author_room_walkbox, render_room_scale_preview
+
+        palette = tuple([(0, 0, 0)] * 16 + [(0, 0, 0), (230, 20, 40), (20, 230, 40)] + [(0, 0, 0)] * 29)
+        west = CostumeFrame("West", 8, 8, bytes([1, 0, 0, 0, 0, 0, 0, 1] * 8), -4, -7)
+        east = CostumeFrame("East", 8, 8, bytes([2, 0, 0, 0, 0, 0, 0, 2] * 8), -4, -7)
+        costume = CostumeAsset("PreviewCoat", palette, (west, east),
+                               (CostumeAnimation("stand", (CostumeDirection("W", ("West",)),
+                                                          CostumeDirection("E", ("East",))), 12),))
+        raw = canonical_json(GameDocument("scal_costume", (scrolling_fixture(), destination_fixture()),
+                                          costumes=(costume,)))
+        raw = add_actor(raw, "PreviewActor", "PreviewCoat", "Harbor", 160, 110, "W", "")
+        raw = author_room_walkbox(raw, "Harbor", 1, "24,80; 616,80; 616,145; 24,145")
+        pose, offset, frame = render_scaled_actor_pose(raw, "PreviewActor", "W", 255)
+        self.assertEqual((pose.size, offset, frame), ((8, 8), (-4, -7), "West"))
+        self.assertEqual(pose.getpixel((0, 0)), (230, 20, 40, 255))
+        self.assertEqual(pose.getpixel((1, 0)), (0, 0, 0, 0))
+        pose, offset, frame = render_scaled_actor_pose(raw, "PreviewActor", "E", 127)
+        self.assertEqual((pose.size, offset, frame), ((4, 4), (-2, -3), "East"))
+        for direction in ("N", "invalid"):
+            with self.assertRaises(ValueError):
+                render_scaled_actor_pose(raw, "PreviewActor", direction, 255)
+        fields = (1, 255, 70, 255, 150, "1")
+        background, _ = render_room_scale_preview(raw, "Harbor", *fields)
+        image, sample = render_room_scale_preview(raw, "Harbor", *fields, point=(160, 110),
+                                                   actor_id="PreviewActor", direction="E")
+        self.assertEqual(sample, (1, 160, 110, 255, 8))
+        self.assertEqual(image.getpixel((156, 103)), (20, 230, 40))
+        self.assertEqual(image.getpixel((157, 103)), background.getpixel((157, 103)))
+        self.assertEqual(parse_document(raw).actors[0].direction, "W")
+        self.assertEqual(parse_document(raw).rooms[0].scale_curves, ())
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_scale_curve_uses_native_interpolation_and_assigned_boxes(self):
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
         from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document

@@ -22,7 +22,7 @@ from .story_document import parse_story_document
 from .story_to_scumm import compile_story_to_scumm
 from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render_costume_frame,
                             costume_timeline_images, render_costume_preview,
-                            render_costume_frame_sequence_preview)
+                            render_costume_frame_sequence_preview, render_scaled_actor_pose)
 from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_assets import CameraCue, RoomAsset, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
 
@@ -1047,11 +1047,12 @@ def scale_curve_click(raw: str, room_name: str, point: tuple[int, int],
 
 def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                               y1: int, scale2: int, y2: int, box_indices: str,
-                              *, point: tuple[int, int] | None = None):
-    """Render a validated SCAL draft and a schematic 48-pixel reference figure.
+                              *, point: tuple[int, int] | None = None,
+                              actor_id: str | None = None, direction: str = "S"):
+    """Render a validated SCAL draft with an optional authored stand pose.
 
     Sample only a uniquely selected walkbox that will use this slot after save.
-    The reference figure is illustrative, not the native costume renderer.
+    The still preview uses approximate scaling, not native costume rendering.
     """
     from PIL import ImageDraw
 
@@ -1075,15 +1076,20 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
             index = None
         if index is not None and room.walkboxes[index - 1].scale_slot == slot:
             scale = expected_vertical_scale(y, y1=y1, scale1=scale1, y2=y2, scale2=scale2)
-            height = max(1, round(48 * scale / 255))
-            head = max(1, height // 6)
-            half = max(1, height // 5)
-            top = y - height + 1
-            color = (255, 255, 255, 255)
-            draw.ellipse((x - head, top, x + head, top + 2 * head), fill=color)
-            draw.line((x, top + 2 * head, x, y - height // 3), fill=color, width=max(1, height // 10))
-            draw.line((x - half, y - height // 2, x + half, y - height // 2), fill=color, width=2)
-            draw.line((x - half, y, x, y - height // 3, x + half, y), fill=color, width=2)
+            if actor_id is not None:
+                pose, offset, _ = render_scaled_actor_pose(raw, actor_id, direction, scale)
+                image.paste(pose, (x + offset[0], y + offset[1]), pose)
+                height = pose.height
+            else:
+                height = max(1, round(48 * scale / 255))
+                head = max(1, height // 6)
+                half = max(1, height // 5)
+                top = y - height + 1
+                color = (255, 255, 255, 255)
+                draw.ellipse((x - head, top, x + head, top + 2 * head), fill=color)
+                draw.line((x, top + 2 * head, x, y - height // 3), fill=color, width=max(1, height // 10))
+                draw.line((x - half, y - height // 2, x + half, y - height // 2), fill=color, width=2)
+                draw.line((x - half, y, x, y - height // 3, x + half, y), fill=color, width=2)
             sample = (index, x, y, scale, height)
     return image, sample
 

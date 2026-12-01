@@ -874,6 +874,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [643266b](https://github.com/nauen/adventure_studio/commit/643266b40d2df8cbc9cb78d0e6e31f3398cf8a70);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R10: SCAL-Perspektivprobe mit vorhandenen Actors
+  und auswählbaren Richtungen der authorierten Standpose.
+  Lokale COST-Palette und Transparenzindex 0, erster tatsächlicher
+  Frame der gewählten Standrichtung, skalierter nativer Frame-Ursprung
+  und Nearest-Neighbor-Editorvorschau. Referenzfigur bleibt verfügbar;
+  auch Actors aus anderen Räumen können als reine Vorschau dienen.
+  Keine Änderung der Actor-Position, Blickrichtung oder Animation,
+  keine Simulation nativer Rasterisierung oder Z-Verdeckung.
+  Chrome-LH-Abnahme wählt im LanternRoom zusätzlich die Hafenmeisterin
+  in W-Richtung und prüft Pose0, 167/255, 31 Pixel und rote Costume-Pixel
+  im Raumhintergrund. Core-Spezifikation für unterschiedliche
+  Richtungsframes, Palette, Transparenz, Ursprung und Projektinvarianz.
+  RED-Spezifikationen [a73e4e9](https://github.com/nauen/adventure_studio/commit/a73e4e91e46c28de7b324e675c5da55ca6553026),
+  [9781266](https://github.com/nauen/adventure_studio/commit/978126698641be83b3f2106634a370248362f5ad);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
