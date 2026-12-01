@@ -1001,16 +1001,17 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             f"        setObjectOwner({rule.first_id}, 0);\n",
             f"        setObjectOwner({rule.second_id}, 0);\n",
             f"        pickupObject({rule.result_id}, VAR_ROOM);\n",
-            f"        setObjectState({rule.result_id}, 1);\n",
+            f"        setObjectState({rule.result_id}, 0);\n",
             "    }\n",
         ])
     def reward_source(hotspot: RoomHotspot) -> str:
-        # State zero denotes the unissued hidden pickup. As for crafted
-        # objects, state one persists after granting, even if later consumed.
+        # The initial DOBJ owner is the room (0xF). Pickup transfers it
+        # to Ego, and consumption sets owner 0. Keep the image hidden in
+        # all granted states, just like ordinary room pickups.
         return "".join(
-            f"            if(getObjectState({item}) == 0) {{\n"
+            f"            if(getObjectOwner({item}) == 0xF && getObjectState({item}) == 0) {{\n"
             f"                pickupObject({item},VAR_ROOM);\n"
-            f"                setObjectState({item},1);\n"
+            f"                setObjectState({item},0);\n"
             "            }\n"
             for item in hotspot.talk_rewards)
 

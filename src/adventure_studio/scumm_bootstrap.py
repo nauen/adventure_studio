@@ -681,7 +681,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    setObjectOwner({recipe.second_id},0);\n"
                 f"{indent}    if(getObjectOwner({recipe.result_id}) != VAR_EGO) "
                 f"pickupObject({recipe.result_id},VAR_ROOM);\n"
-                f"{indent}    setObjectState({recipe.result_id},1);\n"
+                f"{indent}    setObjectState({recipe.result_id},0);\n"
                 f"{indent}}}\n")
 
     def instructions_for(sequence):

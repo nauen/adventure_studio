@@ -61,6 +61,13 @@ def visible_preview(page, element_id):
     return image
 
 
+def await_walkbox_selection(page, room, index):
+    """Wait for the actual loaded geometry, not an already-empty old field."""
+    from playwright.sync_api import expect
+    expect(page.locator("#native-walkbox-selection textarea, #native-walkbox-selection input")).to_have_value(
+        f"{room}: Walkbox {index}", timeout=30000)
+
+
 def click_image_pixel(page, image, x, y):
     """Use a real browser mouse click with the rendered image's current geometry."""
     image.scroll_into_view_if_needed()
@@ -655,6 +662,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(page.locator("#native-action-steps textarea")).to_have_value(
                 re.compile("Kamera zu X=460"), timeout=30000)
             page.locator("#native-walkbox-index input").fill("2")
+            await_walkbox_selection(page, "Harbor", 2)
             expect(corners).to_have_value("", timeout=30000)
             corners.fill("616,80; 639,80; 639,145; 616,145")
             page.locator("#native-walkbox-add").click()

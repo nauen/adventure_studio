@@ -56,9 +56,10 @@ class LighthouseStoryTests(unittest.TestCase):
         npc = source.split("object HarborMaster {", 1)[1].split("object WorkshopKey {", 1)[0]
         key = source.split("object WorkshopKey {", 1)[1].split("object HarborNote {", 1)[0]
         self.assertIn("case TalkTo:", npc)
-        self.assertIn("if(getObjectState(WorkshopKey) == 0)", npc)
+        self.assertIn("if(getObjectOwner(WorkshopKey) == 0xF && getObjectState(WorkshopKey) == 0)", npc)
         self.assertIn("pickupObject(WorkshopKey,VAR_ROOM);", npc)
-        self.assertIn("setObjectState(WorkshopKey,1);", npc)
+        self.assertIn("setObjectState(WorkshopKey,0);", npc)
+        self.assertNotIn("setObjectState(WorkshopKey,1);", npc)
         self.assertIn("state = 0;", key)
         self.assertNotIn("case PickUp:", key)
         reset = change_item_giver(authored, "WorkshopKey", None).story_json
@@ -215,6 +216,8 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertIn("setObjectOwner(Wire, 0)", source)
             self.assertIn("setObjectOwner(BrokenFuse, 0)", source)
             self.assertIn("pickupObject(RepairedFuse, VAR_ROOM)", source)
+            self.assertIn("setObjectState(RepairedFuse, 0);", source)
+            self.assertNotIn("setObjectState(RepairedFuse, 1);", source)
             self.assertIn("if(objB == Wire", source)
             self.assertIn("if(objB == BrokenFuse", source)
             result = source.split("object RepairedFuse {", 1)[1]
@@ -462,7 +465,7 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertLess(success, fallback)
             self.assertLess(fallback, reward)
             self.assertIn("return;", npc[success:fallback])
-            self.assertIn("if(getObjectState(WorkshopKey) == 0)", npc)
+            self.assertIn("if(getObjectOwner(WorkshopKey) == 0xF && getObjectState(WorkshopKey) == 0)", npc)
             self.assertNotIn("startSound(None)", npc)
             self.assertNotIn("stopSound(None)", npc)
             self.assertIn("waitForMessage();", npc[success:fallback])

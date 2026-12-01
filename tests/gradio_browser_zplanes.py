@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image
-from gradio_browser_lighthouse import click_image_pixel, visible_preview
+from gradio_browser_lighthouse import click_image_pixel, visible_preview, await_walkbox_selection
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
@@ -59,6 +59,7 @@ def main() -> None:
                     (5, "500,70; 639,70; 639,150; 500,150"),
                 ):
                     page.locator("#native-walkbox-index input").fill(str(index))
+                    await_walkbox_selection(page, "Harbor", index)
                     expect(corners).to_have_value("", timeout=30000)
                     corners.fill(shape)
                     page.locator("#native-walkbox-add").click()

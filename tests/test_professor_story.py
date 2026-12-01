@@ -354,9 +354,10 @@ class ProfessorStoryTests(unittest.TestCase):
             archivist = next(h for h in archive.hotspots if h.id == "Archivist")
             self.assertEqual(archivist.talk_rewards, ("ArchiveCard",))
             source = scummc_room_source(archive)
-            self.assertIn("if(getObjectState(ArchiveCard) == 0)", source)
+            self.assertIn("if(getObjectOwner(ArchiveCard) == 0xF && getObjectState(ArchiveCard) == 0)", source)
             self.assertIn("pickupObject(ArchiveCard,VAR_ROOM);", source)
-            self.assertIn("setObjectState(ArchiveCard,1);", source)
+            self.assertIn("setObjectState(ArchiveCard,0);", source)
+            self.assertNotIn("setObjectState(ArchiveCard,1);", source)
             self.assertIn("getObjectOwner(ArchiveCard) == VAR_EGO", source)
             card = source.split("object ArchiveCard {", 1)[1].split("    object ", 1)[0]
             self.assertIn("state = 0;", card)
