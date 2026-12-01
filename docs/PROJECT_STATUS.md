@@ -996,6 +996,20 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   bei der Statusabfrage nicht sichtbar. RED/GREEN und Native-
   Evidenz bleiben offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R06 Konsolidierung: Raumtransfer-Z-Auswahl
+  an den nativen Modellvertrag angeglichen. Der bisherige
+  Selektor bot auch ZP05–ZP09 an, die der vorhandene
+  TransferActorZClipStep-Validator ablehnt. Jetzt nur vorhandene
+  ZP01–ZP04, Automatik und gegebenenfalls das konfigurierte
+  Raumprofil; ungültiger Ausgangsraum liefert keine Auswahl.
+  Raum-Z-Daten bis Ebene 9 bleiben im Autorenmodell erhalten;
+  die vorhandene Exportgrenze wird nicht erweitert.
+  Core-RED-Spezifikation [8bbd7ad](https://github.com/nauen/adventure_studio/commit/8bbd7ad022e6f9b6fedb5ae643a0ee4cb0e1c8d3)
+  prüft neun gespeicherte Ebenen, gültige Auswahl/Transfer ZP04
+  und Ablehnung von ZP05 sowie unbekannten Ausgangsraum.
+  Statischer Vertragsbefund, RED/GREEN noch nicht ausgeführt.
+  Bei der Statusabfrage kein neuer täglicher CI-Lauf sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
