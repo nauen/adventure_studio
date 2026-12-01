@@ -115,6 +115,53 @@ class StudioServiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             change_puzzle(SAMPLE, original_puzzle.id, "Falsche Forderung", ("Missing",))
 
+    def test_existing_lighthouse_recipe_edit_preserves_result_and_native_assets(self):
+        from tempfile import TemporaryDirectory
+        from examples.build_lighthouse import EXAMPLE, author_project
+        from adventure_studio.studio_service import change_inventory_recipe
+        from adventure_studio.studio_project import parse_studio_project
+        from adventure_studio.studio_sequences import compose_story_project
+        from adventure_studio.scumm_project import parse_document
+
+        with TemporaryDirectory() as temporary:
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
+        raw, native = parse_studio_project(saved)
+        before = parse_story_document(raw)
+        edit = change_inventory_recipe(raw, "RepairFuse", "Sicherung erfolgreich repariert.",
+                                       "BrokenFuse", "Wire")
+        proposal = prepare_proposal(raw, edit)
+        updated = accept_proposal(raw, proposal)
+        after = parse_story_document(updated)
+        self.assertEqual(after.items, before.items)
+        self.assertEqual(after.puzzles, before.puzzles)
+        self.assertEqual(after.recipes[0].id, "RepairFuse")
+        self.assertEqual(after.recipes[0].result_item_id, "RepairedFuse")
+        self.assertEqual(after.recipes[0].ingredients, ("BrokenFuse", "Wire"))
+        self.assertIn("geändert: recipe RepairFuse", report_text(edit.report))
+        old = parse_document(compose_story_project(raw, native))
+        new = parse_document(compose_story_project(updated, native))
+        workshop = next(r for r in new.rooms if r.name == "Workshop")
+        old_workshop = next(r for r in old.rooms if r.name == "Workshop")
+        rule, = workshop.combine_rules
+        self.assertEqual((rule.first_id, rule.second_id, rule.result_id, rule.response),
+                         ("BrokenFuse", "Wire", "RepairedFuse", "Sicherung erfolgreich repariert."))
+        self.assertEqual(workshop.walkboxes, old_workshop.walkboxes)
+        self.assertEqual(workshop.use_rules, old_workshop.use_rules)
+        self.assertEqual(workshop.pixels, old_workshop.pixels)
+        self.assertEqual(new.actors, old.actors)
+        self.assertEqual(new.costumes, old.costumes)
+        self.assertEqual(change_inventory_recipe(updated, "RepairFuse", "Sicherung erfolgreich repariert.",
+                                                "BrokenFuse", "Wire").report.changes, ())
+        for recipe_id, title, first, second in (
+                ("Missing", "Test", "Wire", "BrokenFuse"),
+                ("RepairFuse", "", "Wire", "BrokenFuse"),
+                ("RepairFuse", "Test", "Wire", "Wire"),
+                ("RepairFuse", "Test", "Wire", "RepairedFuse"),
+                ("RepairFuse", "Test", "Wire", "HarborNote"),
+                ("RepairFuse", "Test", "Wire", "LightSwitch")):
+            with self.subTest(recipe=recipe_id, first=first, second=second), self.assertRaises(ValueError):
+                change_inventory_recipe(raw, recipe_id, title, first, second)
+
     def test_preview_must_be_confirmed_against_unchanged_base(self):
         edit = change_scene(SAMPLE, "Harbor", "Neuer Hafen", "Ein stilles Haus")
         proposal = prepare_proposal(SAMPLE, edit)
