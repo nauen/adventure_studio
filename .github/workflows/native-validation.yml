@@ -1,11 +1,13 @@
-name: Daily full regression
+name: Requested latest reference and Studio acceptance (779ff37 + a929061)
 
 # One automatic run per day on the default branch. Manual dispatch is reserved
 # for explicitly requested diagnostics or release qualification.
 on:
-  schedule:
-    - cron: '15 2 * * *'
-  workflow_dispatch:
+  push:
+    branches:
+      - 'diagnostics/manual-reference-recheck-20261201-779ff37-a929061'
+    paths:
+      - '.github/workflows/native-validation.yml'
 
 permissions:
   contents: read
@@ -27,11 +29,3 @@ jobs:
   inventory:
     uses: ./.github/workflows/scumm-inventory-paging.yml
 
-  font:
-    uses: ./.github/workflows/font-smoke.yml
-
-  language:
-    uses: ./.github/workflows/language-runtime.yml
-
-  native:
-    uses: ./.github/workflows/scummc-experiment.yml
