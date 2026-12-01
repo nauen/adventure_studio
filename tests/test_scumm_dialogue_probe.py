@@ -11,6 +11,38 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_native_walk_click_moves_pointer_before_sending_actual_click(self):
+        from unittest.mock import patch, call
+        from adventure_studio.scumm_dialogue_probe import _walk_click
+        with patch("adventure_studio.scumm_dialogue_probe._run") as command:
+            _walk_click(768, 400)
+        self.assertEqual(command.call_args_list, [
+            call(["xdotool", "key", "w"]),
+            call(["xdotool", "mousemove", "768", "400", "sleep", "0.15", "click", "1"], timeout=5),
+        ])
+
+    def test_lighthouse_npc_caption_uses_authored_palette_index_15(self):
+        from PIL import Image, ImageDraw
+        from types import SimpleNamespace
+        from adventure_studio.scumm_dialogue_probe import lighthouse_caption_ink
+
+        # Actual Harbor palette from the browser-exported native project
+        # in 46656619598 (not the legacy fixture's black text).
+        room = SimpleNamespace(name="Harbor", palette=((0, 0, 0),) * 15 + ((211, 210, 198),))
+        with tempfile.TemporaryDirectory() as directory:
+            baseline = Path(directory) / "baseline.png"
+            caption = Path(directory) / "caption.png"
+            image = Image.new("RGB", (1024, 768), (65, 129, 189))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((262, 270, 293, 320), fill=(211, 210, 198))
+            image.save(baseline)
+            draw.rectangle((460, 290, 479, 299), fill=(213, 211, 197))
+            draw.rectangle((500, 400, 519, 409), fill=(211, 210, 198))
+            image.save(caption)
+            actual = lighthouse_caption_ink(caption, room) - lighthouse_caption_ink(baseline, room)
+            self.assertEqual(actual, {(x, y) for x in range(460, 480) for y in range(290, 300)})
+            self.assertFalse(_speech_ink(caption) - _speech_ink(baseline))
+
     def test_professor_palette_matches_authored_background_pixel_not_shared_index_zero(self):
         from types import SimpleNamespace
         from adventure_studio.scumm_dialogue_probe import professor_caption_color
