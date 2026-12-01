@@ -308,6 +308,12 @@ class LighthouseStoryTests(unittest.TestCase):
                     right = room.geometry.room_width - 24
                     self.assertEqual(box.corners, ((24, 80), (right, 80),
                                                     (right, 145), (24, 145)))
+                    data = (directory / "resources" / f"{room.name}.box").read_bytes()
+                    import struct
+                    self.assertEqual(data[:4], b"BOXD")
+                    self.assertEqual(struct.unpack_from("<8h", data, 9),
+                                     (24, 80, right, 80, right, 145, 24, 145))
+                    self.assertIn(b"BOXM", data)
                     self.assertIn("setActorFollowBoxes();", scummc_room_source(room))
                     self.assertNotIn("setActorIgnoreBoxes();", scummc_room_source(room))
                     self.assertTrue(24 <= room.ego_start_x <= right)
