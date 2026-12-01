@@ -1069,6 +1069,10 @@ def scale_object_state_choices(raw: str, room_name: str, object_id: str | None):
     """Offer only image states actually present in the selected room object."""
     room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
     obj = next((h for h in room.hotspots if h.id == object_id), None) if room else None
+    return _scale_object_states(obj)
+
+
+def _scale_object_states(obj: RoomHotspot | None) -> tuple[int, ...]:
     if obj is None or obj.sprite_pixels is None:
         return ()
     return ((0, 1) + ((2,) if obj.open_sprite_pixels is not None else ())
@@ -1079,6 +1083,7 @@ def _validate_scale_object_layers(raw: str, room_name: str, layers):
     room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
     if room is None or not isinstance(layers, (tuple, list)):
         raise ValueError("Bitte einen vorhandenen Raum und eine Objektfolge wählen")
+    objects = {obj.id: obj for obj in room.hotspots}
     result = []
     seen = set()
     for entry in layers:
@@ -1086,7 +1091,7 @@ def _validate_scale_object_layers(raw: str, room_name: str, layers):
             raise ValueError("Objektfolge benötigt Objekt-ID und Bildzustand")
         object_id, state = entry
         if (not isinstance(object_id, str) or object_id in seen or type(state) is not int
-                or state not in scale_object_state_choices(raw, room_name, object_id)):
+                or state not in _scale_object_states(objects.get(object_id))):
             raise ValueError("Objektfolge enthält ein doppeltes Objekt oder einen ungültigen Bildzustand")
         seen.add(object_id)
         result.append((object_id, state))
@@ -1152,10 +1157,11 @@ def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: in
         raise ValueError("Gewählte Z-Ebene fehlt im Raum")
     mask = (Image.frombytes("L", size, plane.pixels).point([0, 255] + [0] * 254)
             if plane else Image.new("L", size))
+    objects = {obj.id: obj for obj in room.hotspots}
     for object_id, state in layers:
         if state == 0:
             continue
-        obj = next(h for h in room.hotspots if h.id == object_id)
+        obj = objects[object_id]
         prefix = ("", "open_", "third_")[state - 1]
         position = (obj.x // 8 * 8, obj.y)
         sprite = Image.frombytes("P", (obj.width, obj.height), getattr(obj, prefix + "sprite_pixels"))
@@ -1182,7 +1188,7 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
     The still preview uses approximate scaling and explicit editor object
     order, not native costume rasterization or runtime redraw order.
     """
-    from PIL import Image, ImageChops, ImageDraw
+    from PIL import ImageChops, ImageDraw
 
     candidate = author_room_scale_curve(raw, room_name, slot, scale1, y1, scale2, y2, box_indices)
     room = next(r for r in parse_document(candidate).rooms if r.name == room_name)
