@@ -1037,6 +1037,55 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify_reference("professor", self.game, self.evidence)
 
+    def test_new_record_invalidates_previous_reference_report_even_on_failure(self):
+        target = self.evidence / "reference-report.json"
+        target.write_text(json.dumps({"reference": "lighthouse", "verified_replays": ["gameplay"]}))
+        record_linked_game(self.game, self.evidence)
+        self.assertFalse(target.exists())
+        target.write_text(json.dumps({"reference": "lighthouse", "verified_replays": ["gameplay"]}))
+        (self.game / "tentacle.000").unlink()
+        with self.assertRaises(ValueError):
+            record_linked_game(self.game, self.evidence)
+        self.assertFalse(target.exists())
+
+    def test_lighthouse_cli_reverification_invalidates_previous_success(self):
+        from adventure_studio.reference_acceptance import main
+
+        self.lighthouse()
+        target = self.evidence / "reference-report.json"
+        argv = ["reference_acceptance", "verify", "lighthouse", str(self.game), str(self.evidence)]
+        with patch("sys.argv", argv):
+            self.assertEqual(main(), 0)
+            self.assertEqual(json.loads(target.read_text())["verified_replays"], ["gameplay"])
+            (self.evidence / "gameplay" / "dialogue-report.json").unlink()
+            with self.assertRaises(ValueError):
+                main()
+            self.assertFalse(target.exists())
+
+    def test_lighthouse_cli_failed_publication_leaves_no_success_or_temporary_report(self):
+        from adventure_studio.reference_acceptance import main
+
+        self.lighthouse()
+        target = self.evidence / "reference-report.json"
+        argv = ["reference_acceptance", "verify", "lighthouse", str(self.game), str(self.evidence)]
+        with patch("sys.argv", argv):
+            self.assertEqual(main(), 0)
+            expected_entries = set(self.evidence.iterdir()) - {target}
+
+            def reject_publication(source, destination):
+                self.assertEqual(Path(destination), target)
+                self.assertFalse(target.exists())
+                self.assertEqual(json.loads(Path(source).read_text())["verified_replays"], ["gameplay"])
+                raise OSError("publication failed")
+
+            with patch("adventure_studio.reference_acceptance.os.replace", side_effect=reject_publication):
+                with self.assertRaisesRegex(OSError, "publication failed"):
+                    main()
+            self.assertFalse(target.exists())
+            self.assertEqual(set(self.evidence.iterdir()), expected_entries)
+            self.assertEqual(main(), 0)
+            self.assertEqual(set(self.evidence.iterdir()), expected_entries | {target})
+
     def test_missing_initial_resource_rejected(self):
         (self.game / "tentacle.000").unlink()
         with self.assertRaises(ValueError):
