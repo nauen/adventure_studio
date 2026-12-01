@@ -11,6 +11,24 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_professor_palette_matches_authored_background_pixel_not_shared_index_zero(self):
+        from types import SimpleNamespace
+        from adventure_studio.scumm_dialogue_probe import professor_caption_color
+
+        geometry = SimpleNamespace(room_width=320, room_height=200)
+        rooms = (
+            SimpleNamespace(name="Office", geometry=geometry,
+                            pixels=bytes(320 * 200),
+                            palette=((70, 130, 190),) + ((0, 0, 0),) * 14 + ((100, 72, 54),)),
+            SimpleNamespace(name="Archive", geometry=geometry,
+                            pixels=bytes([1]) * (320 * 200),
+                            palette=((70, 130, 190), (120, 70, 180))),
+        )
+        self.assertEqual(professor_caption_color(rooms, (65, 129, 189)), (100, 72, 54))
+        self.assertEqual(professor_caption_color(rooms, (120, 70, 180)), (0, 0, 0))
+        with self.assertRaisesRegex(ValueError, "room marker"):
+            professor_caption_color(rooms, (255, 255, 255))
+
     def test_professor_cli_passes_explicit_exported_project_source(self):
         from unittest.mock import patch
         from adventure_studio.scumm_dialogue_probe import main
