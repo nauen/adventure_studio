@@ -83,7 +83,29 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(placement_x).to_have_value("160", timeout=30000)
             expect(placement_y).to_have_value("130", timeout=30000)
             expect(placement_direction).to_have_value("W", timeout=30000)
-            placement_x.fill("168")
+            actor_preview = page.locator("#native-placement-preview img").first
+            expect(actor_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-placement-preview img');
+                return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
+            }""", timeout=30000)
+            actor_preview.scroll_into_view_if_needed()
+            rect = actor_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 168.5 * rect["scale"],
+                             rect["y"] + 130.5 * rect["scale"])
+            expect(placement_x).to_have_value("168", timeout=30000)
+            expect(placement_y).to_have_value("130", timeout=30000)
+            actor_preview.screenshot(path=str(evidence / "harbor-actor-visual.png"))
+            # A visual position is only a draft until the explicit save.
+            unsaved = evidence / "actor-draft.studio.json"
+            save(unsaved)
+            assert parse_studio_project(unsaved.read_text(encoding="utf-8")) == (original_story, original_native)
+            report["actor_visual_placement"] = [int(placement_x.input_value()), int(placement_y.input_value())]
             page.locator("#native-placement-save").click()
             expect(status).to_have_value("Actor-/Costume-Daten geändert und validiert", timeout=30000)
             expect(placement_x).to_have_value("168", timeout=30000)
@@ -213,6 +235,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(placement_x).to_have_value("168", timeout=30000)
             expect(placement_y).to_have_value("130", timeout=30000)
             expect(placement_direction).to_have_value("W", timeout=30000)
+            expect(actor_preview).to_be_visible(timeout=30000)
             report["actor_placement_edited_and_reopened"] = True
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
