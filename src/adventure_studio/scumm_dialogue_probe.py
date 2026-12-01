@@ -139,8 +139,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
     pcm_path = output / "dialogue-voice.raw"
     args = ["scummvm", f"--path={game_directory.resolve()}"]
     saves = None
-    if reward_rgb is not None:
-        saves = Path(tempfile.mkdtemp(prefix="lighthouse-saves-", dir=output))
+    if reward_rgb is not None or professor:
+        saves = Path(tempfile.mkdtemp(prefix="professor-saves-" if professor else "lighthouse-saves-", dir=output))
         args += [f"--config={saves.resolve() / 'scummvm.ini'}",
                  f"--savepath={saves.resolve()}"]
     with (output / "scummvm.log").open("w", encoding="utf-8") as log:
@@ -262,8 +262,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 notebook_region = (416, 384, 448, 416)
                 answer_regions = ((672, 424, 704, 456), (720, 424, 752, 456))
 
-                def wait_for(label, predicate):
-                    deadline = time.monotonic() + 30
+                def wait_for(label, predicate, timeout=30):
+                    deadline = time.monotonic() + timeout
                     while time.monotonic() < deadline:
                         if process.poll() is not None:
                             raise RuntimeError(f"Professor exited during {label}")
@@ -510,6 +510,38 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and all(_bound_actor_measure(output, frame, rgb, region)[0] >= 1000
                                     for rgb, region in lab_npcs.values()))
 
+                decisions = {
+                    "publish": ((35, 180, 235), (560, 312, 592, 344), (576, 328)),
+                    "protect": ((210, 85, 145), (752, 312, 784, 344), (768, 328)),
+                }
+
+                def terminal_state(frame, selected=None):
+                    return (laboratory_ready(frame)
+                            and all((_bound_actor_measure(output, frame, rgb, region)[0] >= 900
+                                     and _bound_actor_measure(output, frame, (60, 220, 90), region)[0] < 10
+                                     if choice == selected else
+                                     _bound_actor_measure(output, frame, rgb, region)[0] < 10
+                                     and _bound_actor_measure(output, frame, (60, 220, 90), region)[0] >= 40)
+                                    for choice, (rgb, region, _) in decisions.items()))
+
+                def choose_terminal(choice):
+                    _click(392, 524)  # Native Push verb
+                    _click(*decisions[choice][2])
+
+                def assert_decisions_blocked(prefix):
+                    for choice in decisions:
+                        choose_terminal(choice)
+                        deadline = time.monotonic() + 4
+                        while time.monotonic() < deadline:
+                            if process.poll() is not None:
+                                raise RuntimeError("Decision ended the game before both briefings")
+                            frame = f"{prefix}-{choice}-blocked"
+                            _capture(output, frame)
+                            if not terminal_state(frame):
+                                raise RuntimeError("Decision changed a terminal before both briefings")
+                            time.sleep(0.35)
+                    report[prefix + "_both_decisions_blocked"] = True
+
                 def laboratory_conversations(prefix):
                     _capture(output, prefix + "-lab-ready")
                     if not laboratory_ready(prefix + "-lab-ready"):
@@ -563,6 +595,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         report["laboratory_both_dialogues_persisted"] = True
                         return
 
+                    assert_decisions_blocked(prefix + "-no-briefings")
                     for npc in lab_npcs:
                         lab_greetings[npc] = talk(npc, "greeting")
                     if same(lab_greetings["professor"], lab_greetings["assistant"]):
@@ -599,6 +632,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         expected = lab_learned.get(other, lab_greetings[other])
                         if not same(expected, talk(other, "independence")):
                             raise RuntimeError(f"Showing notebook to {npc} changed {other} knowledge")
+                        if npc == first:
+                            assert_decisions_blocked(prefix + "-one-briefing")
                     if same(lab_learned[first], lab_learned[second]):
                         raise RuntimeError("Laboratory learned dialogues are not distinct")
                     report["laboratory_npc_order"] = [first, second]
@@ -633,8 +668,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for(prefix + "-cafe-return", lambda f: witness_ready(f) and inventory_preserved(f))
                     report[prefix + "_laboratory_roundtrip"] = True
 
+                witness_learned = set()
+
                 def learn_witness(archive_known):
-                    nonlocal pass_owned
+                    nonlocal pass_owned, witness_learned
                     wait_for("cafe-arrival", witness_ready)
                     time.sleep(3)
                     lab_roundtrip("archive-only" if archive_known else "no-hints", archive_known)
@@ -701,6 +738,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     if not archive_known:
                         lab_roundtrip("witness-hint-without-pass", False)
                     learned = witness_talk("cafe-learned")
+                    witness_learned = learned
                     wait_for("cafe-pass-owned", lambda f: witness_ready(f)
                              and colored_item_pixels(output, f, pass_rgb, inventory=True) >= 40)
                     gained = colored_item_pixels(output, "cafe-pass-owned", pass_rgb, inventory=True)
@@ -795,6 +833,130 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     learn_witness(True)
                 if not report.get("laboratory_both_dialogues_persisted"):
                     raise RuntimeError("Laboratory knowledge was not verified after room return")
+
+                # PF05: both ends originate at the same native saved checkpoint.
+                manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
+                if (manifest.get("condition") != "end_game" or
+                        {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
+                        != {("Labor", "PublishResearch", "Push"), ("Labor", "ProtectResearch", "Push")}):
+                    raise RuntimeError("Professor must declare both authored terminal endings")
+                _run(["xdotool", "key", "w"])
+                _click(768, 400)
+                wait_for("decision-laboratory", terminal_state)
+                time.sleep(4)
+                laboratory_conversations("decision")
+                wait_for("decision-save-ready", terminal_state)
+                from .scumm_save_load_probe import (
+                    open_native_global_menu, verify_global_menu_ready,
+                    verify_no_original_menu_behind_gmm, verify_save_menu_open,
+                )
+                open_native_global_menu()
+                time.sleep(2)
+                _capture(output, "decision-save-menu")
+                report["native_save_menu"] = verify_global_menu_ready(output / "scummvm-decision-save-menu.png")
+                verify_no_original_menu_behind_gmm(output / "scummvm-decision-save-menu.png")
+                verify_save_menu_open(output / "scummvm-decision-save-ready.png",
+                                      output / "scummvm-decision-save-menu.png")
+                _click(512, 367)
+                time.sleep(2)
+                _capture(output, "decision-save-picker")
+                verify_save_menu_open(output / "scummvm-decision-save-menu.png",
+                                      output / "scummvm-decision-save-picker.png")
+                _click(298, 285)
+                time.sleep(2)
+                _run(["xdotool", "type", "--clearmodifiers", "--delay", "60",
+                      "Professor Entscheidung"], timeout=15)
+                _click(618, 414)
+                slot = saves / "tentacle.s01"
+                wait_for("decision-saved", lambda f: slot.is_file() and slot.stat().st_size > 0
+                         and terminal_state(f))
+                digest = hashlib.sha256(slot.read_bytes()).hexdigest()
+                report["native_save_created"] = True
+                report["native_save_slot"] = str(slot.relative_to(output))
+
+                def finish_decision(choice, prefix):
+                    ready = prefix + "-decision-ready"
+                    wait_for(ready, terminal_state)
+                    baseline = _speech_ink(output / f"scummvm-{ready}.png")
+                    choose_terminal(choice)
+                    caption = prefix + "-" + choice + "-consequence"
+                    wait_for(caption, lambda f: terminal_state(f, choice) and
+                             len(_speech_ink(output / f"scummvm-{f}.png") - baseline) >= 40)
+                    points = _speech_ink(output / f"scummvm-{caption}.png") - baseline
+                    left, top = min(x for x, _ in points), min(y for _, y in points)
+                    try:
+                        exit_code = process.wait(timeout=30)
+                    except subprocess.TimeoutExpired as error:
+                        raise RuntimeError(f"{choice}: native game did not end") from error
+                    if exit_code != 0:
+                        raise RuntimeError(f"{choice}: native game exited with {exit_code}")
+                    report[prefix + "_ending"] = choice
+                    report[prefix + "_ending_exit_code"] = exit_code
+                    return {(x - left, y - top) for x, y in points}
+
+                first, second = (("protect", "publish") if professor_cafe_first
+                                 else ("publish", "protect"))
+                first_caption = finish_decision(first, "uninterrupted")
+                if hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
+                    raise RuntimeError("Decision changed the saved checkpoint")
+                process = subprocess.Popen([*args, "--save-slot=1", "tentacle"],
+                                           stdout=log, stderr=subprocess.STDOUT, env=environment)
+                wait_for("loaded-decision", terminal_state, timeout=75)
+                time.sleep(4)
+                laboratory_conversations("loaded")
+                report["loaded_both_lab_knowledge_and_inventory_restored"] = True
+
+                # Verify the original archive clue after load and prove the
+                # saved pass still authorizes the ordinary return route.
+                _run(["xdotool", "key", "w"])
+                _click(448, 400)
+                wait_for("loaded-cafe", lambda f: witness_ready(f) and inventory_preserved(f))
+                time.sleep(3)
+                _capture(output, "loaded-witness-ready")
+                _, center = _bound_actor_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
+                if center is None:
+                    raise RuntimeError("Witness missing after loading")
+                witness_baseline = _speech_ink(output / "scummvm-loaded-witness-ready.png")
+                def loaded_witness_ink(frame):
+                    return _speech_ink(output / f"scummvm-{frame}.png") - witness_baseline
+                _click(330, 560)
+                _click(*center)
+                wait_for("loaded-witness-hint", lambda f: witness_ready(f) and inventory_preserved(f)
+                         and len(loaded_witness_ink(f)) >= 40)
+                points = loaded_witness_ink("loaded-witness-hint")
+                left, top = min(x for x, _ in points), min(y for _, y in points)
+                loaded_witness_hint = {(x - left, y - top) for x, y in points}
+                if len(witness_learned & loaded_witness_hint) / len(witness_learned | loaded_witness_hint) < 0.85:
+                    raise RuntimeError("Witness knowledge lost in native save")
+                wait_for("loaded-witness-done", lambda f: witness_ready(f) and inventory_preserved(f)
+                         and len(loaded_witness_ink(f)) < 10)
+                report["loaded_witness_knowledge_restored"] = True
+                _run(["xdotool", "key", "w"])
+                _click(448, 400)
+                wait_for("loaded-archive", lambda f: comparison_state(f, solved=True)
+                         and inventory_preserved(f))
+                time.sleep(3)
+                loaded_archive_hint = talk_to_archivist("loaded-archive-hint")
+                if len(archive_hint & loaded_archive_hint) / len(archive_hint | loaded_archive_hint) < 0.85:
+                    raise RuntimeError("Archive knowledge lost in native save")
+                report["loaded_archive_knowledge_restored"] = True
+                enter_cafe()
+                wait_for("loaded-cafe-reentry", lambda f: witness_ready(f) and inventory_preserved(f))
+                time.sleep(3)
+                _run(["xdotool", "key", "w"])
+                _click(768, 400)
+                wait_for("loaded-lab-return", terminal_state)
+                time.sleep(4)
+                laboratory_conversations("loaded-return")
+                second_caption = finish_decision(second, "loaded")
+                overlap = len(first_caption & second_caption) / len(first_caption | second_caption)
+                if overlap >= 0.85:
+                    raise RuntimeError("Both native endings displayed the same consequence caption")
+                if hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
+                    raise RuntimeError("Saved checkpoint changed during alternate ending replay")
+                report["native_save_sha256"] = digest
+                report["native_ending_caption_overlap"] = overlap
+                report["native_both_endings_from_same_checkpoint"] = True
                 report["passed"] = True
                 return report
             if reward_rgb is not None:

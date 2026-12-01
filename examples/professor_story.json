@@ -104,6 +104,20 @@
         "scene_id": "Archive",
         "role": "pickup",
         "keep_unreferenced": true
+      },
+      {
+        "id": "PublishResearch",
+        "name": "Forschung veroeffentlichen",
+        "description": "Das Sendeterminal macht die Ergebnisse oeffentlich. Erst beide Experten befragen.",
+        "scene_id": "Labor",
+        "role": "decoration"
+      },
+      {
+        "id": "ProtectResearch",
+        "name": "Forschung schuetzen",
+        "description": "Das Sicherungsterminal verschliesst die Forschung. Erst beide Experten befragen.",
+        "scene_id": "Labor",
+        "role": "decoration"
       }
     ],
     "puzzles": [
@@ -168,6 +182,16 @@
         "item_id": "LabPass",
         "x": 144,
         "y": 100
+      },
+      {
+        "item_id": "PublishResearch",
+        "x": 184,
+        "y": 64
+      },
+      {
+        "item_id": "ProtectResearch",
+        "x": 280,
+        "y": 64
       }
     ],
     "dialogues": [

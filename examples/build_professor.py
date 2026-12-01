@@ -1,4 +1,4 @@
-"""Author PF01–PF04 with the regular combined Studio project and PNG imports."""
+"""Author PF01–PF05 with the regular combined Studio project and PNG imports."""
 from pathlib import Path
 import sys
 
@@ -120,6 +120,10 @@ def author_project(story: str, directory: Path) -> str:
         draw.rectangle((195, 106, 305, 126), fill=(105, 117, 110))
         draw.rectangle((200, 127, 207, 144), fill=(65, 75, 75))
         draw.rectangle((293, 127, 300, 144), fill=(65, 75, 75))
+        # Each covered decision terminal reveals its own consequence color
+        # only when its native object state changes to zero.
+        draw.rectangle((184, 64, 199, 79), fill=(35, 180, 235))
+        draw.rectangle((280, 64, 295, 79), fill=(210, 85, 145))
         path = directory / "labor.png"
         laboratory.save(path)
         raw = import_room_background(raw, "Labor", str(path))
@@ -174,6 +178,24 @@ def author_project(story: str, directory: Path) -> str:
                                        "Gesprochene Zeile", actor_id, None, None, None,
                                        subtitle=learned, condition_target="var:" + knowledge,
                                        condition_state=1)
+        lab_targets = {h.id for r in parse_document(raw).rooms if r.name == "Labor" for h in r.hotspots}
+        for target, choice, speaker, message in (
+                ("PublishResearch", 1, "SpeakerProfessor", "Die Forschung ist jetzt oeffentlich."),
+                ("ProtectResearch", 2, "SpeakerLabAssistant", "Die Forschung bleibt unter Verschluss.")):
+            if target not in lab_targets:
+                continue
+            raw = append_sequence_step(raw, "Labor", target, "Push",
+                                       "Spielvariable setzen", None, None, "var:PublicationDecision", choice,
+                                       condition_target="var:ProfessorBriefed", condition_state=1)
+            raw = set_sequence_condition(raw, f"Labor|{target}|Push|var:ProfessorBriefed|1",
+                                         "var:ProfessorBriefed", 1, second_target="var:AssistantBriefed",
+                                         second_value=1, join="and")
+            identity = f"Labor|{target}|Push|var:ProfessorBriefed|1|==|and|var:AssistantBriefed|==|1"
+            raw = append_selected_sequence_step(raw, identity, "Objektzustand setzen",
+                                                None, None, target, 0)
+            raw = append_selected_sequence_step(raw, identity, "Gesprochene Zeile",
+                                                speaker, None, None, None, subtitle=message)
+            raw = append_selected_sequence_step(raw, identity, "Spiel beenden", None, None, None, None)
     return canonical_studio_project(story, raw)
 
 
