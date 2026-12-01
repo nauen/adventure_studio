@@ -185,9 +185,8 @@ def author_project(story: str, directory: Path) -> str:
             if target not in lab_targets:
                 continue
             raw = append_sequence_step(raw, "Labor", target, "Push",
-                                       "Spielvariable setzen", None, None, "var:PublicationDecision", choice,
-                                       condition_target="var:ProfessorBriefed", condition_state=1)
-            raw = set_sequence_condition(raw, f"Labor|{target}|Push|var:ProfessorBriefed|1",
+                                       "Spielvariable setzen", None, None, "var:PublicationDecision", choice)
+            raw = set_sequence_condition(raw, f"Labor|{target}|Push",
                                          "var:ProfessorBriefed", 1, second_target="var:AssistantBriefed",
                                          second_value=1, join="and")
             identity = f"Labor|{target}|Push|var:ProfessorBriefed|1|==|and|var:AssistantBriefed|==|1"

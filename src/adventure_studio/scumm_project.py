@@ -1031,8 +1031,6 @@ def _validate_document(document: GameDocument) -> None:
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
             if rule is None or rule.destination_room is not None or target.pickup:
                 raise ValueError("Use sequence requires an existing non-transition Use rule on a room object")
-            if sequence.condition_hotspot_id is not None or sequence.condition_variable is not None:
-                raise ValueError("Use sequence inherits its inventory guard from the existing Use rule")
         if sequence.verb == "WalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
             if (target.exit_destination is None or target.open_sprite_pixels is not None

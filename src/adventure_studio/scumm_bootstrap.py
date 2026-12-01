@@ -968,7 +968,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         elif sequence.verb == "Use":
             rule = next((r for r in room_asset.use_rules if r.target_id == sequence.hotspot_id), None) if room_asset else None
             if (not extend_use or rule is None or rule.destination_room is not None
-                    or len(group) != 1 or condition_expression(sequence) is not None):
+                    or len(group) != 1):
                 raise ValueError("Use sequence requires one existing guarded Use branch")
             native = ("                waitForMessage();\n"
                       + "".join("    " + line for line in playable_sequence(sequence).splitlines(True)))
@@ -1023,6 +1023,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             case_start = segment.index(case_marker) + len(case_marker)
             if not segment.startswith(guard, case_start):
                 raise ValueError("Unexpected native Use guard")
+            condition = full_condition(sequence)
+            if condition is not None:
+                # The additional state guard must run before any original
+                # Use response, consumption, object mutation or success step.
+                prefix = f"            if(!({condition})) return;\n"
+                segment = segment[:case_start] + prefix + segment[case_start:]
+                case_start += len(prefix)
             insertion = segment.find(success_return, case_start + len(guard))
             if insertion < 0:
                 raise ValueError("Missing native Use success return")
