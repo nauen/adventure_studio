@@ -715,6 +715,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   statisch geprüft, RED/GREEN und vollständige Browser-/Native-Abnahme offen.
   Keine zusätzliche CI-Ausführung, kein neuer Produktpfad.
 
+- LH01 / Studio-A02: vorhandene Actors erhalten ein eigenes
+  Positionsformular mit Actor-Auswahl, Zielraum, gespeicherten X/Y-Werten
+  und Blickrichtung. Neuanlage und Raum der Interaktionsbearbeitung sind
+  davon unabhängig; ein veralteter Positionsentwurf wird abgewiesen.
+  Die bestehende native Actor-/Talk-Bindungsvalidierung bleibt erhalten.
+  Chrome-LH-Abnahme wechselt zunächst in die Werkstatt und verschiebt
+  dann die Hafenmeisterin im Hafen von X160 auf X168, ohne Y130 oder
+  Blickrichtung W zu ändern. Speichern/Reload und exakter nativer
+  ZIP-Projektvergleich prüfen den vollständigen Stand.
+  RED-Spezifikation [43e41d3](https://github.com/nauen/adventure_studio/commit/43e41d3cd4ea34e4b0476c3c0c30e952f63e417e);
+  keine zusätzliche CI-Ausführung; RED/GREEN und Native-Evidenz offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
