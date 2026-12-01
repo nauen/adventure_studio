@@ -220,6 +220,45 @@ class StudioPositionTests(unittest.TestCase):
         self.assertEqual(parse_document(masked).rooms[0].walkboxes[0].mask, 1)
         self.assertEqual(parse_document(masked).actors, parse_document(raw).actors)
 
+        # Opaque object states replace their own plane rectangle, not OR
+        # with the background. A missing plane and a hidden image leave it alone.
+        from adventure_studio.scumm_assets import RoomHotspot
+        from adventure_studio.studio_sequences import render_scale_object_layer
+        project = parse_document(masked)
+        room = project.rooms[0]
+        curtain = RoomHotspot("Curtain", "curtain", "A curtain.", 152, 96, 16, 16,
+            sprite_pixels=bytes([1]) * 256, open_sprite_pixels=bytes([2]) * 256,
+            third_sprite_pixels=bytes([3]) * 256,
+            object_zplane_pixels=bytes([1]) * 256, open_object_zplane_pixels=bytes(256))
+        with_object = canonical_json(replace(project, rooms=(
+            replace(room, hotspots=(*room.hotspots, curtain)), *project.rooms[1:])))
+        for state, sprite, bit in ((0, room.palette[room.pixels[106 * 640 + 156]], 255),
+                                   (1, room.palette[1], 255),
+                                   (2, room.palette[2], 0),
+                                   (3, room.palette[3], 255)):
+            art, mask = render_scale_object_layer(with_object, "Harbor", "Curtain", state, 1)
+            self.assertEqual(art.getpixel((156, 106)), sprite)
+            self.assertEqual(mask.getpixel((156, 106)), bit)
+            self.assertEqual(mask.getpixel((163, 106)), 255 if state == 1 else 0)
+            image, sample = render_room_scale_preview(with_object, "Harbor", *fields,
+                point=(160, 110), actor_id="PreviewActor", direction="E",
+                object_id="Curtain", object_state=state)
+            self.assertEqual(sample, (1, 160, 110, 255, 8))
+            if state == 2:
+                self.assertEqual(image.getpixel((156, 106)), (20, 230, 40))
+            else:
+                background, _ = render_room_scale_preview(with_object, "Harbor", *fields,
+                    object_id="Curtain", object_state=state)
+                self.assertEqual(image.getpixel((156, 106)), background.getpixel((156, 106)))
+        # A mask in a different plane is unaffected.
+        _, mask = render_scale_object_layer(with_object, "Harbor", "Curtain", 1, 2)
+        self.assertEqual(mask.getpixel((156, 106)), 0)
+        self.assertEqual(mask.getpixel((163, 106)), 255)
+        for obj, state in (("Curtain", 4), ("Door", 3), ("Missing", 1), ("Curtain", True)):
+            with self.assertRaises(ValueError):
+                render_scale_object_layer(with_object, "Harbor", obj, state, 1)
+        self.assertEqual(parse_document(with_object).rooms[0].hotspots[-1], curtain)
+
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_scale_curve_uses_native_interpolation_and_assigned_boxes(self):
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
