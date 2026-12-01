@@ -96,6 +96,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "passed": True, "edited_and_saved": True,
             "reopened_and_synced": True, "real_browser_native_export": True,
             "workshop_arrival_x": 104, "workshop_boundary_x": 24,
+            "perspective_edited_and_reopened": True,
             "native_zip_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "linked_sha256": {name: hashlib.sha256((self.game / name).read_bytes()).hexdigest()
                               for name in ("tentacle.000", "tentacle.001")},
@@ -155,6 +156,15 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         self.lighthouse()
         (self.evidence / "reopened.studio.json").write_bytes(b"different project")
         with self.assertRaises(ValueError):
+            verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_browser_perspective_edit_and_reopen(self):
+        self.lighthouse()
+        target = self.evidence / "browser-report.json"
+        report = json.loads(target.read_text())
+        del report["perspective_edited_and_reopened"]
+        target.write_text(json.dumps(report))
+        with self.assertRaisesRegex(ValueError, "perspective_edited_and_reopened"):
             verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_native_arrival_at_the_browser_edited_position(self):
