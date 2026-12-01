@@ -104,6 +104,20 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or any(type(count) is not int or count < 0 for count in foreground)
             or foreground[0] < 100 or foreground[1] > 10 or foreground[2] < 100):
         raise ValueError("Lighthouse native foreground visibility transition missing or invalid")
+    perspective = gameplay.get("native_lantern_perspective_pixels")
+    if (not isinstance(perspective, list) or len(perspective) != 4
+            or any(type(count) is not int or count < 300 for count in perspective)):
+        raise ValueError("Lighthouse native perspective measurements missing or invalid")
+    from .scumm_authored_scal_probe import verify_authored_scal_growth
+
+    try:
+        verify_authored_scal_growth(tuple(perspective[:3]))
+    except RuntimeError as error:
+        raise ValueError("Lighthouse native perspective growth missing") from error
+    if (perspective[3] * 4 < perspective[0] * 3
+            or perspective[3] * 4 > perspective[0] * 5
+            or perspective[3] >= perspective[2]):
+        raise ValueError("Lighthouse native perspective did not return to the smaller silhouette")
     overlap = gameplay.get("native_ending_caption_overlap")
     exit_code = gameplay.get("native_ending_exit_code")
     if type(overlap) not in (int, float) or not 0.85 <= overlap <= 1 or type(exit_code) is not int or exit_code != 0:
@@ -112,6 +126,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
             "workshop_boundary_x": boundary_x, "native_workshop_boundary_x": observed_boundary,
             "native_machine_foreground_pixels": foreground,
+            "native_lantern_perspective_pixels": perspective,
             "same_browser_export_played_to_both_ending_replays": True}
 
 

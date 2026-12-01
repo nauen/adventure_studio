@@ -106,7 +106,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_saved_room_power_inventory_restored=True,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
                     native_workshop_arrival_x=103.5, native_workshop_boundary_x=24.0,
-                    native_machine_foreground_pixels=[220, 0, 210])
+                    native_machine_foreground_pixels=[220, 0, 210],
+                    native_lantern_perspective_pixels=[724, 1020, 1068, 730])
 
     def test_lighthouse_requires_exact_downloaded_zip_and_complete_browser_report(self):
         self.lighthouse()
@@ -163,6 +164,19 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             with self.subTest(counts=counts):
                 target.write_text(json.dumps({**report, "native_machine_foreground_pixels": counts}))
                 with self.assertRaisesRegex(ValueError, "foreground"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_native_perspective_growth_and_return(self):
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        for counts in (None, [724, 1020, 1068], [724, 724, 724, 724],
+                       [724, 1020, 1068, 1068], [724, 1020, 1068, 0],
+                       [724, 1020, 1068, True], [0, 1020, 1068, 724]):
+            with self.subTest(counts=counts):
+                target.write_text(json.dumps({**report, "native_lantern_perspective_pixels": counts}))
+                with self.assertRaisesRegex(ValueError, "perspective"):
                     verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_actual_native_save_and_ending(self):

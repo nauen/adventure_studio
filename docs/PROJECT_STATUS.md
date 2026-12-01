@@ -460,6 +460,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Kein neuer Produktpfad, Testjob oder eigener Interpreter. Perspektive
   im LH-Projekt offen; RED/GREEN und Native-Evidenz nicht ausgeführt.
 
+- LH/R10: Laternenraum nutzt die in #197 nativ geprüfte SCAL-Kurve
+  Slot 1 (80 bei Y70, 255 bei Y155) über reguläres Studio-Authoring
+  und Zuordnung zur vorhandenen Walkbox. Andere Räume und die
+  Verdeckung in #442 bleiben unverändert. Roundtrip und tatsächliches
+  SCAL-/Box-Feld im Export spezifiziert. Im gleichen LH-Browser-
+  zu-ScummVM-Replay vor dem ersten Lichtschalterversuch läuft Ego
+  bei X80 zu Y90,115,140 und zurück zu Y90 (alle Klicks innerhalb
+  des 144-Zeilen-Spielbereichs). Position, sichtbare
+  Kostümfläche und Raumfarbe werden nach dem Stillstand gemessen;
+  der Verifier verwendet den bestehenden R10-Wachstumsvertrag und
+  verlangt die Rückkehr zur kleineren Silhouette. RED-Spezifikation
+  [5e38ea3](https://github.com/nauen/adventure_studio/commit/5e38ea3561e35a139f9d85b1295c847d799e2ecb).
+  Fehlenden export_document-Import aus #441/#442 korrigiert.
+  Alle in der LH-Prämisse geforderten Raumgestaltungselemente sind
+  damit authoriert; vollständige LH01–LH05-Abnahme bleibt offen.
+  Keine zusätzliche CI und keine ausgeführten RED/GREEN-Tests.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

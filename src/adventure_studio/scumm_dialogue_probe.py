@@ -112,6 +112,25 @@ def _fixed_room_ego_x(frame: Path) -> float | None:
     return (median(xs) - 192) / 2 if len(xs) >= 80 else None
 
 
+def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
+    """Dark costume area, horizontal center and lowest pixel in room coordinates.
+
+    The left side of the lantern room has no hotspots or dark scenery.
+    Include the full visible walking height, but never the verb UI.
+    """
+    from PIL import Image
+    from statistics import median
+
+    with Image.open(frame) as source:
+        image = source.convert("RGB")
+        points = [(x, y) for y in range(184, 472) for x in range(280, 424)
+                  if max(image.getpixel((x, y))) <= 12]
+    if not points:
+        return 0, None, None
+    return (len(points), (median(x for x, _ in points) - 192) / 2,
+            (max(y for _, y in points) - 184) / 2)
+
+
 def _speech_ink(frame: Path) -> set[tuple[int, int]]:
     """Black glyphs above the actors, including wrapped speech at authored Y100.
 
@@ -1145,6 +1164,30 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                                      "machine-foreground-hidden-settled",
                                                      "machine-foreground-after")]
 
+                def verify_lantern_perspective():
+                    counts = []
+                    # Keep every requested point inside the 144-line playable
+                    # viewport; Y145 would fall into the native GUI boundary.
+                    for index, y in enumerate((90, 115, 140, 90)):
+                        label = f"lantern-perspective-{index}-{y}"
+                        _click(192 + 80 * 2, 184 + y * 2)
+                        _run(["xdotool", "mousemove", "10", "10"])
+
+                        def actor_at(frame):
+                            count, x, bottom = _lantern_ego_measure(
+                                output / f"scummvm-{frame}.png")
+                            return (close_rgb(scene_pixel(output, frame), (40, 45, 75))
+                                    and count >= 300 and x is not None
+                                    and abs(x - 80) <= 8 and abs(bottom - y) <= 8)
+
+                        await_frame(label, actor_at)
+                        time.sleep(2)
+                        _capture(output, label)
+                        if not actor_at(label):
+                            raise RuntimeError(f"Ego did not settle at perspective sample Y={y}")
+                        counts.append(_lantern_ego_measure(output / f"scummvm-{label}.png")[0])
+                    report["native_lantern_perspective_pixels"] = counts
+
                 def visit_lantern(prefix, verify_foreground=False):
                     _click(768, 400)
                     await_frame(prefix + "-machine", lambda f: passage_ready(f, (80, 95, 115), 768))
@@ -1165,6 +1208,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _click(656, 400)  # LightSwitch at world (224,100)
 
                 visit_lantern("without-power", verify_foreground=True)
+                verify_lantern_perspective()
                 await_frame("lamp-before", lamp_state)
                 push_switch()
                 time.sleep(3)
