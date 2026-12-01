@@ -96,7 +96,50 @@ def run(width, evidence):
             downloading.value.save_as(str(reopened))
             assert parse_studio_project(reopened.read_text(encoding="utf-8"))[1] == raw
             page.screenshot(path=str(evidence / "reopened.png"), full_page=True)
-            (evidence / "result.json").write_text(json.dumps({"real_chrome_background_roundtrip": True, "room_width": width, "visual_hotspot_exit_placement": True}), encoding="utf-8")
+            # Exercise the Story-owned placement path without changing the
+            # original background/exit fixture used by native tests.
+            selection = page.locator("#native-hotspot input")
+            if selection.input_value() != "Key":
+                selection.click()
+                page.get_by_role("option", name="Key", exact=True).click()
+            expect(selection).to_have_value("Key", timeout=30000)
+            key = next(h for h in room.hotspots if h.id == "Key")
+            expect(page.locator("#native-exit-x input")).to_have_value(str(key.x), timeout=30000)
+            expect(page.locator("#native-exit-y input")).to_have_value(str(key.y), timeout=30000)
+            expect(hotspot_preview).to_be_visible(timeout=30000)
+            hotspot_preview.scroll_into_view_if_needed()
+            rect = hotspot_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 270.5 * rect["scale"],
+                             rect["y"] + 130.5 * rect["scale"])
+            expect(page.locator("#native-exit-x input")).to_have_value("270", timeout=30000)
+            expect(page.locator("#native-exit-y input")).to_have_value("130", timeout=30000)
+            page.locator("#native-hotspot-save").click()
+            expect(report).to_have_value("Story-Position prüfen, Änderung bestätigen und Story-Räume erneut übernehmen",
+                                        timeout=30000)
+            page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click()
+            # Confirmation is asynchronous; use the existing global report.
+            expect(page.locator("#story-change-report textarea, #story-change-report input")).to_have_value(re.compile(r"ÜBERNOMMEN:"), timeout=30000)
+            page.locator("#native-sync").click()
+            expect(report).to_have_value(re.compile(r"Story-Räume übernommen"), timeout=30000)
+            previous_href = link.first.get_attribute("href")
+            page.locator("#studio-project-save").click()
+            expect(link.first).not_to_have_attribute("href", previous_href, timeout=30000)
+            with page.expect_download() as downloading:
+                link.first.click()
+            moved = evidence / "story-hotspot-position.studio.json"
+            downloading.value.save_as(str(moved))
+            from adventure_studio.studio_service import change_position
+            old_story, _ = parse_studio_project(saved.read_text(encoding="utf-8"))
+            moved_story, moved_native = parse_studio_project(moved.read_text(encoding="utf-8"))
+            assert moved_story == change_position(old_story, "Key", 270, 130).story_json
+            assert moved_native == compose_story_project(moved_story, raw)
+            (evidence / "result.json").write_text(json.dumps({"real_chrome_background_roundtrip": True, "room_width": width,
+                "visual_hotspot_exit_placement": True, "visual_story_hotspot_placement": True}), encoding="utf-8")
         except Exception:
             page.screenshot(path=str(evidence / "failure.png"), full_page=True)
             raise

@@ -682,8 +682,9 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   verknüpfte normale Story-Objekte über bestehende Vorschlagsprüfung
   und anschließenden Story-Sync, keine konkurrierende native
   Positionsquelle. Keine Größenänderung von Bildressourcen.
-  Bestehende Chrome-Hintergrund-Abnahme setzt Ausgang grafisch
-  und prüft Save/Reload/Sync; Core-Spezifikation prüft Ressourcen-
+  Bestehende Chrome-Hintergrund-Abnahme setzt Ausgang und
+  Story-Gegenstand grafisch und prüft Save/Reload/Sync sowie
+  Story-Bestätigung; Core-Spezifikation prüft Ressourcen-
   und Story-Erhalt. RED-Spezifikation
   [bb2053c](https://github.com/nauen/adventure_studio/commit/bb2053c83a990b8fa2755e4ba5f93eec75cfda28).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
