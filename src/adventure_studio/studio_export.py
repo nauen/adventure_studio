@@ -21,7 +21,7 @@ from .story_document import build_story_document, canonical_story_json, parse_st
 
 def _publish_game_zip(game: Path, document_name: str, content: str,
                       heading: str, destination: Path, staging: Path,
-                      story_json: str | None = None) -> None:
+                      story_json: str | None = None, *, include_goal_manifest: bool = False) -> None:
     files = {"tentacle.000": (game / "tentacle.000").read_bytes(),
              "tentacle.001": (game / "tentacle.001").read_bytes(),
              document_name: content.encode("utf-8"),
@@ -29,6 +29,9 @@ def _publish_game_zip(game: Path, document_name: str, content: str,
                             "This uses a temporary DOTT compatibility identity.\n").encode("utf-8")}
     if story_json is not None:
         files["story.json"] = story_json.encode("utf-8")
+    if include_goal_manifest:
+        # Diagnostic metadata from the actual linked game, not a second export.
+        files["game-goal.json"] = (game / "game-goal.json").read_bytes()
     temporary_zip = staging / "adventure.zip"
     with ZipFile(temporary_zip, "w", compression=ZIP_DEFLATED) as archive:
         for filename, payload in sorted(files.items()):
@@ -104,5 +107,5 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
                            localize_story=language_catalog_raw is not None)
         _publish_game_zip(game, "project.json", canonical,
                           "Adventure Studio native SCUMM v6 project", zip_path, staging,
-                          story_json=story_raw)
+                          story_json=story_raw, include_goal_manifest=True)
     return zip_path

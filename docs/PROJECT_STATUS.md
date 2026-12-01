@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – Abnahme der drei Referenzadventures
+## Jetzt – LH01–LH05: Abnahme des Leuchtturms
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -335,18 +335,32 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Daily-Artefakt für ST01–ST05. Alle 15 Referenzanforderungen authoriert,
   keine vollständige Abnahme: RED/GREEN und Native-/Browser-Evidenz offen.
 
+- LH01–LH05 [#434](https://github.com/nauen/adventure_studio/pull/434):
+  gemeinsame Browser-/Gameplay-Abnahmekette statt getrennter Fixture.
+  Chrome öffnet das vollständige Leuchtturm-Studio-Projekt, synchronisiert,
+  bearbeitet die Werkstatt-Ankunft (X=60 → 64), speichert, lädt neu und
+  exportiert über den regulären nativen ZIP-Button. Das ZIP enthält nun
+  zusätzlich das unveränderte game-goal.json des Compilers, alter Story-ZIP
+  bleibt unverändert. RED-Spezifikation
+  [abe5b1f](https://github.com/nauen/adventure_studio/commit/abe5b1f6eac3bd62e6cd30f19164ef065f76a73c).
+  Bestehender nativer LH01–LH05-Replay verwendet ausschließlich beide
+  heruntergeladenen Ressourcen, einschließlich Save/Load und Ende.
+  Nachprüfung per SHA256, unabhängiger Lighthouse-Job im bestehenden
+  Daily-Dialogue-Aufruf statt vorherigem direktem CLI-Replay.
+  Browser-/Gameplay-Evidenz und RED/GREEN noch nicht ausgeführt.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01–PF05 und ST01–ST05 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur, Zeitfenster und Evakuierungssequenz bleibt bis zur tatsächlichen Prüfung offen. Implementierungsstand 15/15 ist kein Abnahmegrad.
+für LH01–LH05, PF01–PF05 und ST01–ST05 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur, Zeitfenster und Evakuierungssequenz bleibt bis zur tatsächlichen Prüfung offen. Implementierungsstand 15/15 ist kein Abnahmegrad. Konkrete beim statischen Review entdeckte Stationslücke: das gemeinsame Studio-v1-Format speichert music_assets/sound_assets und room.music_id bislang nicht (studio_project.py). ST01/ST04 sind dadurch im gemeinsamen Projektpfad blockiert; getrennt beheben, nicht als abgenommen werten.
 
 ### Danach
 
-Abnahme in verbindlicher Referenzreihenfolge LH → PF → ST. Ergebnisse
-und Artefakte des täglichen Volltests auf genauem Head prüfen; konkrete
-rote oder fehlende Gates einzeln beheben, GREEN erst bei tatsächlicher
-Ausführung dokumentieren. Browser/Studio-Workflow (speichern, neu laden,
+Zuerst den neuen LH-Browser-zu-ScummVM-Job und Core-Ergebnisse auf
+exaktem Head auswerten. Abnahme in verbindlicher Referenzreihenfolge
+LH → PF → ST; konkrete rote oder fehlende Gates einzeln beheben, GREEN
+nur bei tatsächlicher Ausführung dokumentieren. Browser/Studio-Workflow (speichern, neu laden,
 weiterbearbeiten, exportieren) und vollständige native Spiele bis zu allen
 Enden nachweisen; keine isolierte Opcode-Forschung oder neue Produktphase
 vor Abnahme des ersten Meilensteins. Keine zusätzlichen manuellen

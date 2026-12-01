@@ -402,3 +402,13 @@ animierte SCUMM-Figur und keine NPC-Sprechblase. Externe Asset-Referenzen
 werden weiterhin ausdrücklich zurückgewiesen. Gradio kann diese Daten
 trotzdem validieren, vergleichen und als Story-JSON exportieren; der
 Änderungsbericht zeigt die Einschränkung.
+
+## Native Studio-ZIP-Datei
+
+Der reguläre native ZIP-Export enthält `tentacle.000`, `tentacle.001`,
+`project.json`, bei Story-Verknüpfung `story.json`, `README.txt` und
+`game-goal.json` aus demselben Compilerlauf. Das Zielmanifest dient der
+Diagnose und Abnahme; ScummVM benötigt es nicht als Runtime-Ressource.
+Der ältere reine Story-ZIP-Export bleibt unverändert. Der Leuchtturm-Replay
+prüft beide tatsächlich im Browser heruntergeladenen Ressourcendateien
+bis zum Spielende mit Save/Load; die native Ausführung steht aus.

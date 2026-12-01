@@ -38,6 +38,41 @@ class StudioExportTests(unittest.TestCase):
                 self.assertEqual(parse_story_document(archive.read("story.json").decode("utf-8")),
                                  parse_story_document(SAMPLE))
 
+    def test_native_zip_keeps_compiler_goal_manifest_with_exported_project(self):
+        import json
+        from adventure_studio.studio_export import export_native_project
+        from adventure_studio.studio_sequences import compose_story_project
+        from adventure_studio.scumm_project import parse_document
+        raw = compose_story_project(SAMPLE)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            fake_upstream(root / "scummc")
+
+            def fake_runner(args, **kwargs):
+                target = Path(args[args.index("-o") + 1])
+                if args[0].endswith("/sld"):
+                    target.with_suffix(".000").write_bytes(b"index")
+                    target.with_suffix(".001").write_bytes(b"data")
+                else:
+                    target.write_bytes(b"compiled")
+
+            first = export_native_project(raw, root / "scummc", root / "first.zip",
+                                          fake_runner, story_raw=SAMPLE)
+            second = export_native_project(raw, root / "scummc", root / "second.zip",
+                                           fake_runner, story_raw=SAMPLE)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+            with ZipFile(first) as archive:
+                self.assertEqual(sorted(archive.namelist()),
+                                 ["README.txt", "game-goal.json", "project.json", "story.json",
+                                  "tentacle.000", "tentacle.001"])
+                self.assertEqual(parse_document(archive.read("project.json").decode("utf-8")),
+                                 parse_document(raw))
+                manifest = json.loads(archive.read("game-goal.json"))
+                self.assertEqual(manifest["condition"], "enter_room")
+                self.assertEqual(manifest["room_id"], parse_document(raw).rooms[-1].name)
+                self.assertEqual(archive.read("tentacle.000"), b"index")
+                self.assertEqual(archive.read("tentacle.001"), b"data")
+
     def test_invalid_input_and_existing_output_do_not_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
