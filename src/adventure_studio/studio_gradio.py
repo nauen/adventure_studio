@@ -1264,7 +1264,7 @@ def make_app():
             with gr.Row():
                 native_object_third_file = gr.File(label="Drittes Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
                 native_object_third_add = gr.Button("IM03 übernehmen", elem_id="native-object-third-add")
-            gr.Markdown("**Native Laufbereiche (BOXD):** Drei (Dreieck) oder vier (Viereck) Eckpunkte im Uhrzeigersinn eingeben, z. B. `0,70; 120,70; 120,150; 0,150`. Vorhandene Walkboxen bleiben inklusive ihrer Wege/Skalierung erhalten; neue Boxen benötigen später eine gesonderte BOXM-Verbindung, wenn bereits Routen existieren.")
+            gr.Markdown("**Native Laufbereiche (BOXD):** Drei (Dreieck) oder vier (Viereck) Eckpunkte im Uhrzeigersinn eingeben, z. B. `0,70; 120,70; 120,150; 0,150`. Vorhandene Walkboxen bleiben inklusive ihrer Wege/Skalierung erhalten. Verliert eine bestehende BOXM-Verbindung ihre gemeinsame Kante, muss diese Verbindung vor der Geometrieänderung ausdrücklich entfernt werden. Neue Boxen benötigen später eine gesonderte BOXM-Verbindung, wenn bereits Routen existieren.")
             with gr.Row():
                 native_walkbox_index = gr.Number(label="Walkbox-Nummer (1–254)", value=1, precision=0, elem_id="native-walkbox-index")
                 native_walkbox_corners = gr.Textbox(label="3 oder 4 Eckpunkte im Uhrzeigersinn", value="", elem_id="native-walkbox-corners")
