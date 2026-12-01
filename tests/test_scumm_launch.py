@@ -122,6 +122,29 @@ class ScummLaunchTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "outside fixed strip"):
                 colored_item_center(Path("/tmp"), "outside", (225, 80, 180), inventory=True)
 
+    def test_inventory_marker_counts_distinguish_all_eight_slots(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_launch import inventory_slot_marker_pixels
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            frame = folder / "scummvm-icons.png"
+            rgb = (225, 80, 180)
+            image = Image.new("RGB", (1024, 768), (0, 0, 0))
+            draw = ImageDraw.Draw(image)
+            # Same marker in verbs and scene must not count.
+            draw.rectangle((330, 510, 350, 530), fill=rgb)
+            draw.rectangle((536, 350, 568, 380), fill=rgb)
+            image.save(frame)
+            self.assertEqual(inventory_slot_marker_pixels(folder, "icons", rgb), [0] * 8)
+            for index in range(8):
+                x = 536 + (index % 4) * 80
+                y = 504 + (index // 4) * 40
+                draw.rectangle((x, y, x + 7, y + 7), fill=(240, 65, 195))
+                image.save(frame)
+                self.assertEqual(inventory_slot_marker_pixels(folder, "icons", rgb),
+                                 [64] * (index + 1) + [0] * (7 - index))
+
     def test_key_click_geometry(self):
         self.assertEqual(parse_key_bounds("28x8+338+204"), (544, 392))
         for invalid in ("", "1x1-1+2", "20x20+630+0", "0x1+1+1"):
