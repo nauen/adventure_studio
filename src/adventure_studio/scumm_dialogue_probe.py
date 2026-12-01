@@ -19,7 +19,7 @@ from pathlib import Path
 from .scumm_launch import (close_rgb, count_color_pixels, parse_key_bounds, scene_pixel,
                            colored_item_pixels, authored_item_center, door_center,
                            door_pixels, open_door_center, inventory_slot_marker_pixels,
-                           inventory_marker_pixels, scene_marker_pixels)
+                           inventory_marker_pixels, scene_marker_pixels, door_state_pixels)
 
 
 ACTOR_RGB = (120, 70, 180)
@@ -369,8 +369,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 def door_transition_pixels(frame):
                     # Closed door, open door, key, optional note.
-                    return [door_pixels(output, frame),
-                            door_pixels(output, frame, open_state=True),
+                    return [*door_state_pixels(output, frame),
                             *inventory_marker_pixels(output, frame, (reward_rgb, note_rgb))]
 
                 if door_pixels(output, click_frame) < 40:
@@ -1521,11 +1520,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["recipe_combined"] = True
                 result_pixels = reverse["inventory"][2]
                 def harbor_with_inventory(frame, *, repaired_fuse_present):
+                    if not close_rgb(scene_pixel(output, frame), (70, 130, 190)):
+                        return False
+                    closed, opened = door_state_pixels(output, frame)
+                    if closed >= 10 or opened < 40:
+                        return False
                     counts = recipe_inventory(frame)
-                    return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
-                            and door_pixels(output, frame, open_state=True) >= 40
-                            and door_pixels(output, frame) < 10
-                            and max(counts[:2]) < 10
+                    return (max(counts[:2]) < 10
                             and (counts[2] == result_pixels if repaired_fuse_present
                                  else counts[2] < 10)
                             and counts[3:] == [pixels, note_pixels])
@@ -1622,12 +1623,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["power_restored_workshop_pixels"] = power_checkpoint_pixels("power-restored")
                 report["fuse_consumed_power_restored"] = True
                 _walk_click(*return_click)
-                await_frame("harbor-powered-return", lambda f:
-                            close_rgb(scene_pixel(output, f), (70, 130, 190))
-                            and door_pixels(output, f, open_state=True) >= 40
-                            and colored_item_pixels(output, f, result_rgb, inventory=True) < 10
-                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
+                await_frame("harbor-powered-return", restored_harbor)
                 _walk_click(*open_door_center(output, "harbor-powered-return"))
                 await_frame("power-persisted", power_restored)
                 report["power_persisted_inventory"] = recipe_inventory("power-persisted")
