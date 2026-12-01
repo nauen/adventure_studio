@@ -123,6 +123,14 @@ class StoryV4Tests(unittest.TestCase):
         game = compile_story_to_scumm(story)
         rule = game.rooms[0].talk_rules[0]
         self.assertEqual(rule.speaker_id, "Keeper")
+        answers = [h for h in game.rooms[0].hotspots
+                   if h.id in {c.object_id for c in rule.choices}]
+        self.assertEqual(len(answers), 2)
+        for answer in answers:
+            # Stock Road/DOTT draws only the top 144 logical pixels.
+            # The old y=130, h=16 triggers Gdi::drawBitmap below-window abort.
+            self.assertLessEqual(answer.y + answer.height, 144)
+            self.assertEqual(answer.y, 120)
         self.assertEqual(tuple(choice.caption for choice in rule.choices),
                          ("Ich suche den Schlussel.", "Auf Wiedersehen."))
         self.assertEqual(rule.choices[0].reply_lines, ("Na dann.",))

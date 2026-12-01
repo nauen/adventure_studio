@@ -140,11 +140,29 @@ def _color_count(directory: Path, label: str, rgb: tuple[int, int, int]) -> int:
     return count_color_pixels(histogram, rgb)
 
 
-def _answer_row_count(directory: Path, label: str, y: int) -> int:
-    frame = directory / f"scummvm-{label}.png"
-    histogram = _run(["convert", str(frame), "-crop", f"640x34+192+{184 + y * 2}",
-                      "+repage", "-format", "%c", "histogram:info:"])
-    return count_color_pixels(histogram, ANSWER_RGB)
+def _answer_row_counts(directory: Path, label: str, y: int) -> tuple[tuple[int, int], ...]:
+    """Measure the two authored answer slots, not the matching speech color.
+
+    The fixture's 16x16 sprites have a magenta border and yellow center.
+    The second row overlaps the NPC's Y range, so crop by X as well.
+    """
+    from PIL import Image
+
+    top = 184 + y * 2
+    bottom = min(top + 32, 472)
+    with Image.open(directory / f"scummvm-{label}.png") as source:
+        if source.width < 832 or source.height < 472:
+            raise ValueError("Screenshot does not contain the native dialogue viewport")
+        counts = []
+        for x in (672, 720):
+            pixels = list(source.crop((x, top, x + 32, bottom)).convert("RGB").getdata())
+            counts.append((sum(close_rgb(pixel, ANSWER_RGB, 15) for pixel in pixels),
+                           sum(close_rgb(pixel, (255, 220, 75), 15) for pixel in pixels)))
+        return tuple(counts)
+
+
+def _answer_row_visible(counts: tuple[tuple[int, int], ...]) -> bool:
+    return all(border >= 50 and center >= 50 for border, center in counts)
 
 
 def _color_center(directory: Path, label: str, rgb: tuple[int, int, int]) -> tuple[int, int]:
@@ -1924,23 +1942,25 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 # The native cursor/actor walk to the NPC must complete first.
                 time.sleep(3.6)
                 _capture(output, "spoken")
-            displayed = 0
+            root_y = 120  # same safe entry row in flat and nested menus
             for _ in range(35):
                 if process.poll() is not None:
                     raise RuntimeError("ScummVM quit during dialogue")
                 _capture(output, "options")
-                displayed = _color_count(output, "options", ANSWER_RGB)
-                if displayed >= 50:
+                menu_counts = _answer_row_counts(output, "options", root_y)
+                if _answer_row_visible(menu_counts):
                     break
                 time.sleep(0.35)
+            displayed = sum(border for border, _ in menu_counts)
             report["answer_pixels_visible"] = displayed
-            if displayed < 50:
-                raise RuntimeError(f"Talk to did not reveal answers: {report}")
+            report["answer_slot_pixels"] = menu_counts
+            if not _answer_row_visible(menu_counts):
+                raise RuntimeError(f"Talk to did not reveal both answer objects: {report}")
             # The two identical-colored answer sprites must not be treated as
             # one ImageMagick bounding box: its center can lie in the gap.
-            # Keep the flat fixture's native input position unchanged.
+            # Click the actual safe root answer row, not the speech caption.
             answer_x = 192 + 240 * 2 + 16
-            answer_y = 184 + (120 if nested or multispeaker else 130) * 2 + 16
+            answer_y = 184 + root_y * 2 + 16
             _click(330, 560)  # Re-select Talk to; SCUMM may reset the verb.
             _click(answer_x, answer_y)
             if multispeaker:
@@ -1965,8 +1985,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 nested_visible = False
                 for _ in range(35):
                     _capture(output, "nested")
-                    if (_answer_row_count(output, "nested", 120) < 10
-                            and _answer_row_count(output, "nested", 100) >= 50):
+                    if (sum(border for border, _ in _answer_row_counts(output, "nested", 120)) < 10
+                            and _answer_row_visible(_answer_row_counts(output, "nested", 100))):
                         nested_visible = True
                         break
                     time.sleep(0.35)
@@ -1978,8 +1998,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 returned = False
                 for _ in range(35):
                     _capture(output, "returned")
-                    if (_answer_row_count(output, "returned", 120) >= 50
-                            and _answer_row_count(output, "returned", 100) < 10):
+                    if (_answer_row_visible(_answer_row_counts(output, "returned", 120))
+                            and sum(border for border, _ in _answer_row_counts(output, "returned", 100)) < 10):
                         returned = True
                         break
                     time.sleep(0.35)

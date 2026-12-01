@@ -45,6 +45,36 @@ class DialogueProbeTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "multiple"):
                 _new_manual_save(saves, before)
 
+    def test_answer_menu_requires_both_sprite_markers_not_speech_or_npc(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_dialogue_probe import _answer_row_counts, _answer_row_visible
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            image = Image.new("RGB", (1024, 768), (65, 129, 189))
+            draw = ImageDraw.Draw(image)
+            # Actual nested failure showed magenta speech, not menu sprites.
+            draw.rectangle((444, 285, 667, 302), fill=(230, 80, 180))
+            # NPC sprite also overlaps the Y=100 band, but is not an option.
+            draw.rectangle((560, 404, 591, 435), fill=(230, 80, 180))
+            draw.rectangle((562, 406, 589, 433), fill=(255, 222, 74))
+            frame = output / "scummvm-frame.png"
+            image.save(frame)
+            self.assertEqual(_answer_row_counts(output, "frame", 120), ((0, 0), (0, 0)))
+            self.assertFalse(_answer_row_visible(_answer_row_counts(output, "frame", 100)))
+            for index, x in enumerate((672, 720)):
+                draw.rectangle((x, 424, x + 31, 455), fill=(230, 80, 180))
+                draw.rectangle((x + 2, 426, x + 29, 453), fill=(255, 222, 74))
+                image.save(frame)
+                self.assertEqual(_answer_row_visible(_answer_row_counts(output, "frame", 120)),
+                                 index == 1)
+            self.assertEqual(_answer_row_counts(output, "frame", 100), ((0, 0), (0, 0)))
+            # Magenta-only pixels inside the other row are not a second menu.
+            draw.rectangle((672, 384, 703, 415), fill=(230, 80, 180))
+            draw.rectangle((720, 384, 751, 415), fill=(230, 80, 180))
+            image.save(frame)
+            self.assertFalse(_answer_row_visible(_answer_row_counts(output, "frame", 100)))
+
     def test_speech_ink_includes_positioned_wrapped_caption_not_ego_or_verbs(self):
         from PIL import Image, ImageDraw
 
