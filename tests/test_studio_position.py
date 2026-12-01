@@ -154,6 +154,38 @@ class StudioPositionTests(unittest.TestCase):
         self.assertEqual(preview.getpixel((200, 125)), (255, 255, 255))
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_actor_placement_preview_uses_destination_world_pixels(self):
+        from adventure_studio.studio_sequences import (
+            compose_story_project, actor_placement_click_position, render_actor_placement_preview)
+        from adventure_studio.studio_actors import move_actor
+        from adventure_studio.scumm_project import parse_document
+
+        story = (Path(__file__).resolve().parents[1] / "examples/lighthouse_story.json").read_text(encoding="utf-8")
+        raw = compose_story_project(story)
+        actor_id = "SpeakerHarborMaster"
+        raw = move_actor(raw, actor_id, "Harbor", 160, 130, "W")
+        original = parse_document(raw)
+        room = original.rooms[0]
+        self.assertEqual(room.name, "Harbor")
+        preview = render_actor_placement_preview(raw, actor_id, "Harbor", (168, 130))
+        self.assertEqual(preview.size, (room.geometry.room_width, room.geometry.room_height))
+        self.assertEqual(preview.getpixel((160, 130)), (255, 190, 60))
+        self.assertEqual(preview.getpixel((168, 130)), (255, 255, 255))
+        self.assertEqual(actor_placement_click_position(raw, actor_id, "Harbor", (0, 0)), (0, 0))
+        self.assertEqual(actor_placement_click_position(raw, actor_id, "Harbor",
+                         (room.geometry.room_width - 1, room.geometry.room_height - 1)),
+                         (room.geometry.room_width - 1, room.geometry.room_height - 1))
+        for point in ((-1, 0), (0, room.geometry.room_height), (room.geometry.room_width, 0),
+                      (True, 20), (20.5, 50), (20,)):
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                actor_placement_click_position(raw, actor_id, "Harbor", point)
+        with self.assertRaises(ValueError):
+            actor_placement_click_position(raw, "Missing", "Harbor", (100, 100))
+        with self.assertRaises(ValueError):
+            actor_placement_click_position(raw, actor_id, "Missing", (100, 100))
+        self.assertEqual(parse_document(raw), original)
+
     def test_consolidation_removes_placement_with_unused_pickup(self):
         from dataclasses import replace
         from adventure_studio.story import Item
