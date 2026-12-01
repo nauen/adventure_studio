@@ -51,6 +51,7 @@ class RoomHotspot:
     authored_exit_connection: bool = False
     talk_rewards: tuple[str, ...] = ()  # hidden pickups granted once by TalkTo
     authored_sprite: bool = False  # explicit IM01 override of Story-generated artwork
+    authored_position: bool = False  # explicit Studio world-position override
 
 
 @dataclass(frozen=True)
@@ -407,6 +408,8 @@ def _validate(room: RoomAsset) -> None:
                 raise ValueError("IM03 ZP04 requires existing IM03 ZP01 through ZP03 and exact dimensions")
             if any(pixel not in (0, 1) for pixel in hotspot.third_object_zplane4_pixels):
                 raise ValueError("IM03 ZP04 mask pixels must be binary")
+        if type(hotspot.authored_position) is not bool:
+            raise ValueError("Authored hotspot position marker must be Boolean")
         if (type(hotspot.authored_exit_position) is not bool
                 or hotspot.authored_exit_position and hotspot.exit_destination is None):
             raise ValueError("Authored exit position requires a room exit")

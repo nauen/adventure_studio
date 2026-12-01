@@ -298,6 +298,17 @@ def _speech_ink(frame: Path, rgb=(0, 0, 0)) -> set[tuple[int, int]]:
                 if close_rgb(pixel, rgb, 10)}
 
 
+def professor_caption_color(rooms, marker):
+    """Match the actual room background at screen (208,224), world (8,20)."""
+    candidates = [room for room in rooms
+                  if close_rgb(marker, room.palette[room.pixels[20 * room.geometry.room_width + 8]], 10)]
+    if len(candidates) != 1:
+        raise ValueError(f"Unknown Professor caption room marker: {marker}")
+    palette = candidates[0].palette
+    # Export pads unused palette entries with black.
+    return palette[15] if len(palette) > 15 else (0, 0, 0)
+
+
 def _professor_speech_ink(frame: Path, npc_rgb=None) -> set[tuple[int, int]]:
     """Ego uses magenta; the NPC initActor default is room palette index 15."""
     ink = _speech_ink(frame, (230, 80, 180))
@@ -499,14 +510,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def professor_ink(frame, *, npc_only=False):
                     with Image.open(frame) as source:
                         marker = source.convert("RGB").getpixel((208, 224))
-                    candidates = [room for room in professor_project.rooms
-                                  if close_rgb(marker, room.palette[0], 10)]
-                    if len(candidates) != 1:
-                        raise ValueError(f"Unknown Professor caption room marker: {marker}")
-                    palette = candidates[0].palette
-                    # Export pads unused palette entries with black. ScummVM
-                    # Actor::initActor sets _talkColor=15; Ego is separately set.
-                    color = palette[15] if len(palette) > 15 else (0, 0, 0)
+                    # ScummVM Actor::initActor sets _talkColor=15; Ego is separate.
+                    color = professor_caption_color(professor_project.rooms, marker)
                     return (_speech_ink(frame, color) if npc_only else
                             _professor_speech_ink(frame, color))
 
