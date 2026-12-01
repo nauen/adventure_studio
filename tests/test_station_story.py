@@ -321,5 +321,61 @@ class StationStoryTests(unittest.TestCase):
                              (directory / "evacuation-theme.mid").read_bytes())
 
 
+    def test_station_ending_requires_evacuation_and_exports_real_shutdown(self):
+        import json
+        from adventure_studio.scumm_project import EndGameStep, VoiceLineStep
+        from adventure_studio.studio_sequences import append_selected_sequence_step, sequence_choices
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            composed = compose_story_project(story, native)
+            self.assertEqual(canonical_studio_project(story, composed), saved)
+            document = parse_document(composed)
+            endings = [s for s in document.interaction_sequences if isinstance(s.steps[-1], EndGameStep)]
+            self.assertEqual(len(endings), 1)
+            ending = endings[0]
+            self.assertEqual((ending.room, ending.hotspot_id, ending.verb), ("Airlock", "LaunchPanel", "Push"))
+            self.assertEqual((ending.condition_variable, ending.condition_state,
+                              ending.condition_second_target, ending.condition_second_value, ending.condition_join),
+                             ("EvacuationReady", 1, "var:AirlockOpened", 1, "and"))
+            self.assertEqual(ending.steps, (SetGameVariableStep("Evacuated", 1),
+                                            ObjectStateStep("LaunchPanel", 0),
+                                            VoiceLineStep(None, "Station 7 wurde erfolgreich evakuiert.", "SpeakerPilot"),
+                                            EndGameStep()))
+            airlock = next(r for r in document.rooms if r.name == "Airlock")
+            target = next(h for h in airlock.hotspots if h.id == "LaunchPanel")
+            self.assertFalse(target.pickup)
+            self.assertEqual((target.x, target.y), (280, 48))
+            self.assertEqual(airlock.palette[airlock.pixels[target.y * airlock.geometry.room_width + target.x]],
+                             (205, 55, 210))
+            for room in document.rooms:
+                source = inject_interaction_sequences(scummc_room_source(room), room.name,
+                         document.interaction_sequences, document.actors, document.costumes, room,
+                         document.sound_assets)
+                if room.name != "Airlock":
+                    self.assertNotIn("shutdown();", source)
+                    continue
+                self.assertEqual(source.count("shutdown();"), 1)
+                code = source.split("object LaunchPanel {", 1)[1].split("    object ", 1)[0]
+                actions = ("if(!((ASGameVar_EvacuationReady == 1) && (ASGameVar_AirlockOpened == 1))) return;",
+                           "ASGameVar_Evacuated = 1;", "setObjectState(LaunchPanel,0);",
+                           'actorSay(SpeakerPilot,"Station 7 wurde erfolgreich evakuiert.")',
+                           "waitForMessage();", "shutdown();")
+                positions = [code.index(action) for action in actions]
+                self.assertEqual(positions, sorted(positions))
+                self.assertNotIn("setObjectOwner(", code)
+            export_document(document, directory / "resources")
+            manifest = json.loads((directory / "resources" / "manifest.json").read_text())
+            self.assertEqual(len(manifest["endings"]), 1)
+            self.assertEqual(manifest["endings"][0]["hotspot_id"], "LaunchPanel")
+            self.assertEqual(manifest["endings"][0]["condition_variable"], "EvacuationReady")
+            self.assertNotIn("fixture_probe_rgb", manifest)
+            identity = next(value for _, value in sequence_choices(composed)
+                            if value.startswith("Airlock|LaunchPanel|Push|"))
+            with self.assertRaises(ValueError):
+                append_selected_sequence_step(composed, identity, "Warten", None, None, None, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
