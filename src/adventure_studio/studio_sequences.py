@@ -162,12 +162,15 @@ def _walkbox_draft_points(room: RoomAsset, text: str) -> list[tuple[int, int]]:
 
 
 def edit_room_walkbox_draft(raw: str, room_name: str, text: str,
-                            point: tuple[int, int] | None) -> str:
-    """Append a world-pixel click or undo the last draft point, without authoring."""
+                            point: tuple[int, int] | None, *, corner: int | None = None) -> str:
+    """Append, replace one indexed point or undo, without authoring."""
     room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
     if room is None:
         raise ValueError("Bitte einen vorhandenen Raum wählen")
     points = _walkbox_draft_points(room, text)
+    if corner is not None and (type(corner) is not int or not 1 <= corner <= len(points)
+                               or point is None):
+        raise ValueError("Bitte einen vorhandenen Eckpunkt zum Verschieben wählen")
     if point is None:
         if points:
             points.pop()
@@ -175,7 +178,10 @@ def edit_room_walkbox_draft(raw: str, room_name: str, text: str,
         if (not isinstance(point, (tuple, list)) or len(point) != 2
                 or any(type(value) is not int for value in point)):
             raise ValueError("Keine gültige Weltpixelkoordinate")
-        points.append(tuple(point))
+        if corner is None:
+            points.append(tuple(point))
+        else:
+            points[corner - 1] = tuple(point)
         points = _walkbox_draft_points(room, "; ".join(f"{x},{y}" for x, y in points))
     return "; ".join(f"{x},{y}" for x, y in points)
 
@@ -468,8 +474,11 @@ def render_room_walkbox_preview(raw: str, room_name: str, selected_index: int | 
         if len(points) > 1:
             path = points + [points[0]] if len(points) >= 3 else points
             draw.line(path, fill=(255, 255, 255, 255), width=2)
-        for x, y in points:
+        for index, (x, y) in enumerate(points, 1):
             draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(255, 255, 255, 255))
+            draw.text((max(0, min(size[0] - 8, x + 5)), max(0, min(size[1] - 12, y - 12))),
+                      str(index), fill=(255, 255, 255, 255), stroke_width=1,
+                      stroke_fill=(0, 0, 0, 255))
     return image
 
 

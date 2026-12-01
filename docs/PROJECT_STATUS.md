@@ -579,6 +579,17 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Kein neuer Job; tatsächliche Browser-Pixelabbildung, RED/GREEN
   und vollständige native Referenzabnahme offen.
 
+- Studio-R08: vorhandene Eckpunkte einzeln per Auswahl 1–4 und
+  Bildklick verschieben. Entwurf bleibt von Projekt und Export
+  getrennt; die Punktreihenfolge bleibt erhalten. Doppelte und
+  außerhalb liegende Punkte werden abgewiesen, native konvexe
+  Geometrie weiterhin erst beim Übernehmen geprüft. Nummerierte
+  Entwurfspunkte und automatischer Rückwechsel in Hinzufügen beim
+  Raum-/Boxwechsel und Leeren. Bestehende Chrome-Abnahme prüft
+  gezieltes Verschieben und exportierte Geometrie. RED-Spezifikation
+  [9ef26d7](https://github.com/nauen/adventure_studio/commit/9ef26d72f4b9ca7521229b2fc55e9b6540fdb765).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

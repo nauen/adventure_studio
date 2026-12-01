@@ -325,6 +325,33 @@ def main() -> None:
                 cellar = next(r for r in drawn.rooms if r.name == "Cellar")
                 assert cellar.walkboxes[0].corners == (*clicked[:3], clicked[2])
                 assert next(r for r in drawn.rooms if r.name == "Harbor") == restored
+                expect(corners).to_have_value(draft, timeout=30000)
+                page.locator("#native-walkbox-corner input").click()
+                page.get_by_role("option", name="Eckpunkt 2 verschieben", exact=True).click()
+                preview.scroll_into_view_if_needed()
+                rect = preview.evaluate("""img => {
+                    const r = img.getBoundingClientRect();
+                    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                    return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                            y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+                }""")
+                page.mouse.click(rect["x"] + 200.5 * rect["scale"],
+                                 rect["y"] + 80.5 * rect["scale"])
+                expect(corners).not_to_have_value(draft, timeout=30000)
+                moved = [tuple(map(int, point.split(","))) for point in corners.input_value().split("; ")]
+                assert len(moved) == 3 and moved[0] == clicked[0] and moved[2] == clicked[2]
+                assert abs(moved[1][0] - 200) <= 2 and abs(moved[1][1] - 80) <= 2
+                page.locator("#native-walkbox-add").click()
+                expect(page.locator("#native-walkbox-corner input")).to_have_value("Eckpunkt hinzufügen", timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as moved_download:
+                    page.locator("#native-project-export-file a[download]").first.click()
+                moved_file = evidence / "click-moved-corner-project.json"
+                moved_download.value.save_as(str(moved_file))
+                moved_doc = parse_document(moved_file.read_text())
+                moved_cellar = next(r for r in moved_doc.rooms if r.name == "Cellar")
+                assert moved_cellar.walkboxes[0].corners == (*moved, moved[2])
+                assert next(r for r in moved_doc.rooms if r.name == "Harbor") == restored
                 page.screenshot(path=str(evidence / "authored-concave.png"),
                                 full_page=True)
                 page.screenshot(path=str(evidence / "authored-triangle.png"),
@@ -342,6 +369,7 @@ def main() -> None:
                                 "gate_removed_without_changing_original_project": True,
                                 "walkbox_preview_world_size_and_room_switch": True,
                                 "walkbox_click_authoring_and_undo": True,
+                                "walkbox_single_corner_move": True,
                                 "routes": [list(row) for row in room.box_routes]},
                                sort_keys=True, indent=2) + "\n", encoding="utf-8")
                 print("Native BOXM Studio click-path and JSON roundtrip passed")
