@@ -402,6 +402,19 @@ class StudioPositionTests(unittest.TestCase):
         self.assertEqual(image.getpixel((0, 70)), (80, 225, 255))
         self.assertEqual(image.getpixel((0, 150)), (255, 190, 60))
         self.assertEqual(sample, (1, 160, 110, 167, 31))
+        clean, clean_sample = render_room_scale_preview(raw, "Harbor", *fields, point=(160, 110),
+                                                        show_geometry=False)
+        self.assertEqual(clean_sample, sample)
+        room = parse_document(raw).rooms[0]
+        for x, y in ((0, 70), (0, 150), (80, 100)):
+            self.assertEqual(clean.getpixel((x, y)), room.palette[room.pixels[y * 640 + x]])
+        self.assertNotEqual(clean.getpixel((80, 100)), image.getpixel((80, 100)))
+        # The same clean mode must preserve opaque object palette values.
+        clean_object, _ = render_room_scale_preview(raw, "Harbor", *fields,
+            object_layers=(("Door", 1),), show_geometry=False)
+        door = next(h for h in room.hotspots if h.id == "Door")
+        self.assertEqual(clean_object.getpixel((door.x // 8 * 8 + 4, door.y + 2)),
+                         room.palette[door.sprite_pixels[2 * door.width + 4]])
         _, sample = render_room_scale_preview(raw, "Harbor", *fields, point=(160, 140))
         self.assertEqual(sample, (1, 160, 140, 233, 44))
         for point in ((400, 110), (160, 60), (320, 110)):
