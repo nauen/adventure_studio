@@ -60,14 +60,25 @@ def _measure_actor(image, region, color):
 
 def evacuation_camera(image: Image.Image) -> int | None:
     """Infer camera center from the actual 640-wide wall-color boundary."""
-    left = right = 0
-    for x in range(192, 832, 2):
+    left, right = [], []
+    for column, x in enumerate(range(192, 832, 2)):
         rgb = image.getpixel((x, 224))
         if close_rgb(rgb, (90, 90, 105), 8):
-            left += 1
+            left.append(column)
         elif close_rgb(rgb, (55, 95, 135), 8):
-            right += 1
-    return 480 - left if left + right >= 300 else None
+            right.append(column)
+    if len(left) + len(right) < 300:
+        return None
+    # Foreground pixels can interrupt either wall. Use the actual boundary
+    # position, not a count that incorrectly compresses the visible viewport.
+    # An occluded boundary is ambiguous and must not yield a guessed position.
+    if not right:
+        return 160 if left[-1] == 319 else None
+    if not left:
+        return 480 if right[0] == 0 else None
+    if left[-1] + 1 != right[0]:
+        return None
+    return 480 - right[0]
 
 
 def evacuation_observation(image: Image.Image) -> dict:

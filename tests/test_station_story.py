@@ -307,6 +307,30 @@ class StationStoryTests(unittest.TestCase):
             self.assertEqual(evacuation_camera(image), center)
         self.assertIsNone(evacuation_camera(Image.new("RGB", (1024, 768), (80, 105, 125))))
 
+        # The real checkpoint-ready frame from 46664193178 has 316 left
+        # wall samples and four foreground stripe samples at world X194.
+        # Those pixels do not move the camera by four world pixels.
+        for center in (160, 240, 320, 400, 480):
+            image = Image.new("RGB", (1024, 768), (0, 0, 0))
+            draw = ImageDraw.Draw(image)
+            boundary = 192 + 2 * (480 - center)
+            if boundary > 192:
+                draw.rectangle((192, 224, boundary - 1, 224), fill=(90, 88, 106))
+            if boundary < 832:
+                draw.rectangle((boundary, 224, 831, 224), fill=(55, 95, 135))
+            draw.rectangle((580, 224, 587, 224), fill=(65, 72, 74))
+            self.assertEqual(evacuation_camera(image), center)
+        # A foreground object at the actual boundary cannot establish an
+        # exact position. No guessed camera coordinate may pass a gate.
+        ambiguous = Image.new("RGB", (1024, 768), (0, 0, 0))
+        draw = ImageDraw.Draw(ambiguous)
+        draw.rectangle((192, 224, 511, 224), fill=(90, 90, 105))
+        draw.rectangle((512, 224, 831, 224), fill=(55, 95, 135))
+        draw.rectangle((508, 224, 515, 224), fill=(65, 72, 74))
+        self.assertIsNone(evacuation_camera(ambiguous))
+        draw.rectangle((192, 224, 193, 224), fill=(55, 95, 135))
+        self.assertIsNone(evacuation_camera(ambiguous))
+
     def test_evacuation_has_real_camera_animation_audio_and_identical_skip_commit(self):
         from adventure_studio.scumm_project import (
             AnimateActorStep, DelayStep, FollowActorCameraStep, MusicCueStep,
