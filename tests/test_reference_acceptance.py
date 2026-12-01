@@ -215,8 +215,10 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     recipe_checkpoint_inventory=[64, 64, 0, 100, 80],
                     recipe_loaded_inventory=[64, 64, 0, 100, 80],
                     recipe_replays=[
-                        {"order": ["BrokenFuse", "Wire"], "inventory": [0, 0, 64, 100, 80]},
-                        {"order": ["Wire", "BrokenFuse"], "inventory": [0, 0, 64, 100, 80]}],
+                        {"order": ["BrokenFuse", "Wire"], "inventory": [0, 0, 64, 100, 80],
+                         "result_slot_pixels": [0, 0, 64, 0, 0, 0, 0, 0]},
+                        {"order": ["Wire", "BrokenFuse"], "inventory": [0, 0, 64, 100, 80],
+                         "result_slot_pixels": [0, 0, 64, 0, 0, 0, 0, 0]}],
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
                     native_saved_inventory=[0, 0, 0, 100, 80],
@@ -655,6 +657,28 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         slot.write_bytes(b"changed checkpoint")
         with self.assertRaisesRegex(ValueError, "recipe"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_one_result_icon_in_each_recipe_replay(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        for index in range(2):
+            for invalid in (None, [], [0] * 8, [32, 32, 0, 0, 0, 0, 0, 0],
+                            [64, 64, 0, 0, 0, 0, 0, 0],
+                            [54, 10, 0, 0, 0, 0, 0, 0],
+                            [64, False, 0, 0, 0, 0, 0, 0],
+                            [64, -1, 0, 0, 0, 0, 0, 0],
+                            [65, 0, 0, 0, 0, 0, 0, 0]):
+                with self.subTest(replay=index, slots=invalid):
+                    replays = [dict(replay) for replay in report["recipe_replays"]]
+                    if invalid is None:
+                        del replays[index]["result_slot_pixels"]
+                    else:
+                        replays[index]["result_slot_pixels"] = invalid
+                    target.write_text(json.dumps({**report, "recipe_replays": replays}))
+                    with self.assertRaisesRegex(ValueError, "recipe"):
+                        verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_distinct_native_checkpoints_in_same_save_directory(self):
         self.lighthouse()
