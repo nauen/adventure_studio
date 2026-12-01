@@ -11,7 +11,46 @@ from pathlib import Path
 
 from .scumm_inventory_paging_demo import INVENTORY_COLORS
 from .scumm_launch import (close_rgb, colored_item_center, colored_item_pixels,
-                           scene_pixel)
+                           scene_pixel, screenshot_frame)
+
+
+def paging_world_item_center(frame: Path, rgb: tuple[int, int, int]) -> tuple[int, int] | None:
+    """Locate a real paging-fixture sprite, not matching pixels in Ego.
+
+    All nine authored 16x16 objects have the same dark interior and a
+    one-pixel colored perimeter, at logical y=100. Stock ScummVM displays
+    them at 2x in the fixed scene viewport. Camera motion changes only x.
+    """
+    from PIL import Image
+
+    with Image.open(frame) as source:
+        if source.width < 832 or source.height < 472:
+            raise ValueError("Screenshot does not contain the native scene viewport")
+        strip = source.crop((192, 384, 832, 416)).convert("RGB")
+        pixels = list(strip.getdata())
+    border = [[close_rgb(pixel, rgb, 15) for pixel in pixels[y * 640:(y + 1) * 640]]
+              for y in range(32)]
+    center = [[close_rgb(pixel, (95, 60, 35), 15)
+               for pixel in pixels[y * 640:(y + 1) * 640]] for y in range(32)]
+    candidates = []
+    for x in range(0, 609, 2):
+        top = sum(sum(row[x:x + 32]) for row in border[:2])
+        bottom = sum(sum(row[x:x + 32]) for row in border[-2:])
+        if min(top, bottom) < 16:
+            continue
+        left = sum(sum(row[x:x + 2]) for row in border[2:-2])
+        right = sum(sum(row[x + 30:x + 32]) for row in border[2:-2])
+        score = top + bottom + left + right
+        core = sum(sum(row[x + 8:x + 24]) for row in center[8:24])
+        if min(left, right) >= 16 and score >= 120 and core >= 160:
+            candidates.append((score, core, x))
+    if not candidates:
+        return None
+    best = max((score, core) for score, core, _ in candidates)
+    winners = [x for score, core, x in candidates if (score, core) == best]
+    if len(winners) != 1:
+        raise ValueError("Ambiguous native paging item marker")
+    return 192 + winners[0] + 16, 400
 
 
 def verify_inventory_paging(game: Path, output: Path) -> None:
@@ -54,9 +93,10 @@ def verify_inventory_paging(game: Path, output: Path) -> None:
                 time.sleep(0.3)
                 frame = f"paging-before-{index}"
                 capture(frame)
-                if colored_item_pixels(output, frame, rgb) < 40:
+                target = paging_world_item_center(screenshot_frame(output, frame), rgb)
+                if target is None:
                     raise RuntimeError(f"Inventory item {index} not visible in the room")
-                x, y = colored_item_center(output, frame, rgb, fuzz_percent=4)
+                x, y = target
                 click(x, y)
                 acquired = False
                 pickup_started = time.monotonic()
@@ -65,7 +105,12 @@ def verify_inventory_paging(game: Path, output: Path) -> None:
                 while time.monotonic() < deadline:
                     frame = f"paging-picked-{index}"
                     capture(frame)
-                    if colored_item_pixels(output, frame, rgb) < 10:
+                    target = paging_world_item_center(screenshot_frame(output, frame), rgb)
+                    # An item leaving the viewport is not a pickup. For the
+                    # first eight, require its own icon; item 8 must be proven
+                    # on the second page and by the native lock interaction.
+                    if target is None and (index == 8 or
+                            colored_item_pixels(output, frame, rgb, inventory=True) >= 40):
                         acquired = True
                         break
                     if not retried and time.monotonic() - pickup_started >= 7:
@@ -73,14 +118,21 @@ def verify_inventory_paging(game: Path, output: Path) -> None:
                         click(328, 506)
                         time.sleep(0.35)
                         capture(frame)
-                        retry_x, retry_y = colored_item_center(output, frame, rgb, fuzz_percent=4)
-                        click(retry_x, retry_y)
+                        # The pending pickup may complete while reselecting the verb.
+                        target = paging_world_item_center(screenshot_frame(output, frame), rgb)
+                        if target is None and (index == 8 or
+                                colored_item_pixels(output, frame, rgb, inventory=True) >= 40):
+                            acquired = True
+                            break
+                        if target is not None:
+                            click(*target)
                     time.sleep(0.35)
                 if not acquired:
                     (output / "scummvm-pickup-history.json").write_text(
                         json.dumps({"completed": pickup_history, "failed_index": index,
                                     "last_click": [x, y], "retried": retried,
-                                    "remaining_pixels": colored_item_pixels(output, frame, rgb)},
+                                    "remaining_pixels": colored_item_pixels(output, frame, rgb),
+                                    "remaining_sprite_center": target},
                                    indent=2) + "\n", encoding="utf-8")
                     raise RuntimeError(f"Inventory item {index} was not picked up")
                 pickup_history.append({"item": index, "click": [x, y], "retried": retried})

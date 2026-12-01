@@ -74,7 +74,7 @@ def authoring_scene_preview(story: Story, scene_id: str
                                    if any(n.id == c.node_id and any(
                                        d.id == n.dialogue_id and d.scene_id == scene_id
                                        for d in story.dialogues) for n in story.dialogue_nodes)):
-        marker(choice.text, 240 + index * 24, 130)
+        marker(choice.text, 240 + index * 24, 120)
 
     # Exits are editor annotations, not a compiled/simulated game state.
     for puzzle in story.puzzles:
