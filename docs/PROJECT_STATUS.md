@@ -941,6 +941,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [5ecc940](https://github.com/nauen/adventure_studio/commit/5ecc940ce6684ad09febdc6d3c59f8745df4d0a5);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R06/R10: mehrere Actor-Standposen gemeinsam
+  mit der temporären Objektkomposition prüfen. Actor, Welt-X/Y,
+  verfügbare Standrichtung und Z-Ebene einzeln übernehmen,
+  aktualisieren und entfernen. Eindeutige Walkbox ermittelt
+  feste Skalierung oder ihre authorierte SCAL-Kurve; pro Ebene
+  wird die zusammengesetzte Maske wiederverwendet. Sortierung
+  nach Y, bei Gleichstand Eingabereihenfolge (Editorentscheidung,
+  keine native Actor-ID-/Layer-Sortierung). Readout je Actor mit
+  Box, Position, Scale, Höhe, Z-Ebene und Frame. Projekt-/Raumguard,
+  Reset bei Projektänderung oder Raumwechsel. Keine Projektmutation
+  oder Runtime-Simulation. Core-Spezifikation für zwei Actors,
+  unterschiedliche Scale-Werte, Überlappung, Verdeckung und Tie-Break.
+  LH-Chrome-Spezifikation prüft Übernahme und Repositionierung
+  der vorhandenen Hafenmeisterin (Lighthouse enthält nur einen
+  authorierten NPC-Actor); keine Mehr-Actor-Browser-/Native-Abnahme.
+  RED-Spezifikationen [64d9954](https://github.com/nauen/adventure_studio/commit/64d9954becc76c0fc35294b793d0d69f1b7f2eea),
+  [7457785](https://github.com/nauen/adventure_studio/commit/745778539a2177aba38d501a368cfef5e4b9c35a);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
