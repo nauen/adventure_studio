@@ -1399,6 +1399,27 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   belegt die erfassten Frames, keine lückenlose Zwischenbildüberwachung.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH02 / genau ein sichtbares Rezeptresultat: die bisherige
+  RGB-Gesamtsumme konnte gleiche Resultatmarker in mehreren
+  Inventarslots nicht unterscheiden. Der Probe misst nun die
+  acht Slots beider Reihen separat, mit dem bestehenden
+  Viewport und derselben RGB-Toleranz. Geometrie entsprechend
+  [Road common.scc](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc)
+  (4 Spalten, 2 Reihen, 40/20 logische Pixel Abstand).
+  In beiden Rezept-Klickreihenfolgen genau ein Slot mit mindestens
+  40 Resultatpixeln, alle übrigen unter 10; Summe muss der
+  bisherigen Inventarmessung entsprechen. Abschlussverifier
+  weist fehlende, typfalsche oder widersprüchliche Slotwerte ab.
+  RED-Spezifikationen
+  [8318d2f](https://github.com/nauen/adventure_studio/commit/8318d2feb802d357ecccdb0e047f0a790caf259d)
+  und [392ba9b](https://github.com/nauen/adventure_studio/commit/392ba9bfb898f9ebd0054641bf4ab1695f10e8c0).
+  Statisches Review; RED/GREEN und Native-Evidenz offen.
+  Nachweis für sichtbare Icons im Lighthouse-Spiel mit höchstens
+  vier regulär gehaltenen Gegenständen, kein direkter Nachweis
+  interner Owner-Tabellen oder unsichtbarer Inventarseiten.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
