@@ -398,6 +398,23 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     if replays[0]["inventory"] != replays[1]["inventory"]:
         raise ValueError("Lighthouse recipe orders produced different inventory")
 
+    # LH03: establish the transition at the actual use interaction and
+    # after leaving/reentering Workshop, independently of the later save.
+    for phase in ("before", "restored", "persisted"):
+        field = f"power_{phase}_inventory"
+        counts = gameplay.get(field)
+        if (not inventory_counts(counts) or max(counts[:2]) >= 10
+                or counts[3:] != before[3:]
+                or (counts[2] != replays[1]["inventory"][2] if phase == "before"
+                    else counts[2] >= 10)):
+            raise ValueError(f"LH03 selective fuse consumption mismatch: {field}")
+        field = f"power_{phase}_workshop_pixels"
+        counts = gameplay.get(field)
+        if (not inventory_counts(counts) or max(counts[:3]) >= 10
+                or (counts[3] < 40 or counts[4] >= 10 if phase == "before"
+                    else counts[3] >= 10 or counts[4] < 40)):
+            raise ValueError(f"LH03 workshop power transition mismatch: {field}")
+
     # LH05: measure the actual saved/reloaded state, not just completion.
     # Inventory counts use the same order as the LH02 recipe checkpoint.
     saved_inventory = gameplay.get("native_saved_inventory")
