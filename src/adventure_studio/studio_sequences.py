@@ -2955,7 +2955,8 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
                      f" [wenn {item.condition_hotspot_id}={item.condition_state}]"
                      if item.condition_hotspot_id is not None else " [sonst/immer]")
                   + (f" {item.condition_join.upper()} {item.condition_second_target} {item.condition_second_operator} {item.condition_second_value}"
-                     if item.condition_second_target is not None else ""),
+                     if item.condition_second_target is not None else "")
+                  + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else ""),
                   _identity(item))
                  for item in document.interaction_sequences)
 
@@ -2980,6 +2981,26 @@ def sequence_skip_enabled(raw: str, identity: str | None) -> bool:
     sequence = next((item for item in parse_document(raw).interaction_sequences
                      if _identity(item) == identity), None)
     return sequence.skippable if sequence else False
+
+
+def sequence_inventory_requirements(raw: str, identity: str | None) -> tuple[str, ...]:
+    sequence = next((item for item in parse_document(raw).interaction_sequences
+                     if _identity(item) == identity), None)
+    return sequence.requires_inventory if sequence else ()
+
+
+def set_sequence_inventory_requirements(raw: str, identity: str, required: list[str]) -> str:
+    """Require native inventory ownership in addition to the WalkTo state guard."""
+    document = parse_document(raw)
+    if not isinstance(required, (list, tuple)) or any(not isinstance(ref, str) for ref in required):
+        raise ValueError("Inventarbedingungen benötigen Gegenstands-IDs")
+    index = next((i for i, item in enumerate(document.interaction_sequences)
+                  if _identity(item) == identity), None)
+    if index is None or document.interaction_sequences[index].verb != "WalkTo":
+        raise ValueError("Bitte einen bewachten WalkTo-Ausgang wählen")
+    sequences = list(document.interaction_sequences)
+    sequences[index] = replace(sequences[index], requires_inventory=tuple(required))
+    return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
 def set_sequence_skippable(raw: str, identity: str, enabled: bool) -> str:

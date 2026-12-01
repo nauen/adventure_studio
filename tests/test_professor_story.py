@@ -20,6 +20,8 @@ def three_room_story():
     """Preserve the earlier focused PF01/PF02 scenarios as the reference grows."""
     story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
     return replace(story, scenes=tuple(s for s in story.scenes if s.id != "Labor"),
+                   items=tuple(i for i in story.items if i.id != "LabPass"),
+                   placements=tuple(p for p in story.placements if p.item_id != "LabPass"),
                    puzzles=tuple(p for p in story.puzzles if p.id != "EnterLabor"),
                    final_puzzle_id="EnterCafe")
 
@@ -478,6 +480,51 @@ class ProfessorStoryTests(unittest.TestCase):
             append_sequence_step(composed, "Cafe", "Back3", "WalkTo",
                                  "Warten", None, None, None, 1)
 
+
+
+
+    def test_pass_is_one_object_available_from_archive_or_witness_and_required_at_exit(self):
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.studio_sequences import set_sequence_inventory_requirements
+        from adventure_studio.scumm_project import PickupObjectStep
+
+        raw = EXAMPLE.read_text(encoding="utf-8")
+        with TemporaryDirectory() as temporary:
+            saved = author_project(raw, Path(temporary))
+        story, native = parse_studio_project(saved)
+        composed = compose_story_project(story, native)
+        self.assertEqual(canonical_studio_project(story, composed), saved)
+        document = parse_document(composed)
+        archive = next(r for r in document.rooms if r.name == "Archive")
+        cafe = next(r for r in document.rooms if r.name == "Cafe")
+        self.assertEqual([(r.name, h.id) for r in document.rooms for h in r.hotspots
+                          if h.id == "LabPass" and h.pickup], [("Archive", "LabPass")])
+        self.assertIn("case PickUp:", scummc_room_source(archive).split("object LabPass {", 1)[1]
+                      .split("    object ", 1)[0])
+        self.assertEqual(next(h for h in archive.hotspots if h.id == "LabPass").x, 144)
+        witness = next(s for s in document.interaction_sequences
+                       if s.room == "Cafe" and s.hotspot_id == "Witness" and s.verb == "TalkTo")
+        self.assertIn(PickupObjectStep("Archive::LabPass"), witness.steps)
+        gate = next(s for s in document.interaction_sequences if s.verb == "WalkTo")
+        self.assertEqual(gate.requires_inventory, ("Archive::LabPass",))
+        source = inject_interaction_sequences(scummc_room_source(cafe), cafe.name,
+                    document.interaction_sequences, document.actors, document.costumes, cafe)
+        self.assertIn("object Archive::LabPass;", source)
+        self.assertIn("if(getObjectOwner(Archive::LabPass) != VAR_EGO) pickupObject(Archive::LabPass,Archive);", source)
+        door = source.split("object Door3 {", 1)[1].split("    object ", 1)[0]
+        self.assertLess(door.index("if(getObjectOwner(Archive::LabPass) != VAR_EGO) return;"),
+                        door.index("startRoom(Labor);"))
+        self.assertIn("if(!((ASGameVar_ArchiveHint == 1) || (ASGameVar_WitnessHint == 1))) return;", door)
+        from adventure_studio.studio_sequences import sequence_choices
+        identity = next(value for _, value in sequence_choices(composed) if "|WalkTo|" in value)
+        for required in ([], ["Archive::LabPass", "Office::Photo"]):
+            edited = set_sequence_inventory_requirements(composed, identity, required)
+            restored = next(s for s in parse_document(edited).interaction_sequences if s.verb == "WalkTo")
+            self.assertEqual(restored.requires_inventory, tuple(required))
+            self.assertEqual(restored.condition_second_target, "var:WitnessHint")
+        for invalid in (["Archive::Missing"], ["Archive::LabPass", "Archive::LabPass"], ["LabPass"], ["Cafe::Witness"]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                set_sequence_inventory_requirements(composed, identity, invalid)
 
 
 

@@ -1,4 +1,4 @@
-"""Author PF01/PF02 with the regular combined Studio project and PNG imports."""
+"""Author PF01–PF03 with the regular combined Studio project and PNG imports."""
 from pathlib import Path
 import sys
 
@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import create_costume, move_actor, set_actor_costume, set_actor_talk_target
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan, author_use_rule, append_sequence_step, append_selected_sequence_step, author_exit_position, set_sequence_condition
+from adventure_studio.studio_sequences import compose_story_project, import_room_background, author_room_camera_plan, author_use_rule, append_sequence_step, append_selected_sequence_step, author_exit_position, set_sequence_condition, set_sequence_inventory_requirements
 
 EXAMPLE = Path(__file__).with_name("professor_story.json")
 
@@ -15,6 +15,8 @@ EXAMPLE = Path(__file__).with_name("professor_story.json")
 def author_project(story: str, directory: Path) -> str:
     directory.mkdir(parents=True, exist_ok=True)
     raw = compose_story_project(story)
+    has_pass = any(h.id == "LabPass" and h.pickup for room in parse_document(raw).rooms
+                   if room.name == "Archive" for h in room.hotspots)
     office = Image.new("RGB", (320, 200), (70, 130, 190))
     draw = ImageDraw.Draw(office)
     draw.rectangle((0, 144, 319, 199), fill=(91, 77, 65))
@@ -103,8 +105,12 @@ def author_project(story: str, directory: Path) -> str:
                                    subtitle="Das ist der Professor. Er ist im Labor.")
         raw = append_sequence_step(raw, "Cafe", "Witness", "TalkTo",
                                    "Gesprochene Zeile", "SpeakerWitness", None, None, None,
-                                   subtitle="Das Labor ist sein Versteck.",
+                                   subtitle=("Das Labor ist sein Versteck. Mit dem Passierschein kommst du hinein."
+                                             if has_pass else "Das Labor ist sein Versteck."),
                                    condition_target="var:WitnessHint", condition_state=1)
+    if has_pass:
+        raw = append_selected_sequence_step(raw, "Cafe|Witness|TalkTo|var:WitnessHint|1",
+                                   "Gegenstand aufnehmen", None, None, "Archive::LabPass", None)
     if any(room.name == "Labor" for room in parse_document(raw).rooms):
         laboratory = Image.new("RGB", (320, 200), (110, 145, 100))
         draw = ImageDraw.Draw(laboratory)
@@ -126,6 +132,9 @@ def author_project(story: str, directory: Path) -> str:
         raw = set_sequence_condition(raw, "Cafe|Door3|WalkTo|var:ArchiveHint|1",
                                      "var:ArchiveHint", 1, second_target="var:WitnessHint",
                                      second_value=1, join="or")
+        if has_pass:
+            raw = set_sequence_inventory_requirements(raw,
+                "Cafe|Door3|WalkTo|var:ArchiveHint|1|==|or|var:WitnessHint|==|1", ["Archive::LabPass"])
     return canonical_studio_project(story, raw)
 
 

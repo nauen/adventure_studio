@@ -90,6 +90,26 @@ Die vorhandene Actor-Projekt-Fixture enthält eine solche Folge; der native
 Kompilierungs-/Spielstart-Gate verifiziert noch **nicht** das Anklicken und
 den zeitlichen Verlauf der Folge in ScummVM.
 
+### Bewachte freie Ausgänge und raumübergreifende Inventaraufnahme
+
+Eine bestehende freie Raumverbindung kann genau eine `WalkTo`-Interaktionsfolge
+mit expliziter Zustandsbedingung erhalten. Zusätzlich kann die Folge in
+Native-v1 optional `requires_inventory` als Liste eindeutiger Inventar-IDs
+enthalten. Diese Besitzbedingungen müssen **alle** erfüllt sein, zusätzlich
+zur vorhandenen UND/ODER-Zustandsbedingung. Fehlende Bedingungen stoppen vor
+allen Schritten und dem regulären Raumwechsel. Bei leerer Liste bleibt der
+frühere Export unverändert. Dieses Feld gilt nur für bewachte `WalkTo`-Folgen;
+Use verwendet seine bereits vorhandene Inventarprüfung.
+
+`pickup_object.hotspot_id` darf ein lokales Inventarobjekt oder ein fremdes
+Objekt als `Room::Object` referenzieren. Der native Pickup erhält den
+Ursprungsraum; Besitzprüfung verhindert eine doppelte Aufnahme, derselbe
+Objektzustand verbirgt das ursprüngliche Sprite. Unbekannte oder nicht
+aufnehmbare Ziele werden abgewiesen. Im Studio lassen sich fremde
+Inventarobjekte im Zielfeld und Besitzbedingungen am ausgewählten WalkTo
+bearbeiten. JSON-v1 bleibt rückwärtskompatibel; der Story-Solver prüft nicht
+alle nativen Bedingungen. Native Abnahme PF03 steht noch aus.
+
 ## Wiederholbare Actor-Animationen durch Spielaktionen (P0.5)
 
 `GameDocument` v1 erlaubt optional `animation_triggers`. Jeder Eintrag
