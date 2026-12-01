@@ -234,6 +234,23 @@ class StationStoryTests(unittest.TestCase):
                     if s == timer else s for s in document.interaction_sequences)))
 
 
+    def test_evacuation_camera_evaluator_requires_measured_wall_colors(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import evacuation_camera
+
+        # Synthetic pixels exercise only the evaluator, never substitute for
+        # an actual native frame. The camera moves from 160 through 320 to 480.
+        for center in (160, 240, 320, 400, 480):
+            image = Image.new("RGB", (1024, 768), (0, 0, 0))
+            draw = ImageDraw.Draw(image)
+            boundary = 192 + 2 * (480 - center)
+            if boundary > 192:
+                draw.rectangle((192, 224, boundary - 1, 224), fill=(90, 90, 105))
+            if boundary < 832:
+                draw.rectangle((boundary, 224, 831, 224), fill=(55, 95, 135))
+            self.assertEqual(evacuation_camera(image), center)
+        self.assertIsNone(evacuation_camera(Image.new("RGB", (1024, 768), (80, 105, 125))))
+
     def test_evacuation_has_real_camera_animation_audio_and_identical_skip_commit(self):
         from adventure_studio.scumm_project import (
             AnimateActorStep, DelayStep, FollowActorCameraStep, MusicCueStep,

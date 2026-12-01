@@ -609,7 +609,9 @@ def run(game: Path, output: Path) -> dict:
                         "completion_seconds": finished["seconds"],
                         "completion_after_gesture_seconds": round(finished["seconds"] - gesture_start["seconds"], 3),
                         "camera_max": max(camera_samples), "moving_camera_frames": len(moving_samples),
-                        "gesture_observed": True, "signal_peak": signal_peak,
+                        "gesture_observed": True,
+                        "measured_final_pilot_x": persisted["evacuation"]["pilot_x"],
+                        "signal_peak": signal_peak,
                         "music_peak": music_peak, "baseline_peak": baseline_peak, "final_peak": after_peak,
                         "state": final_signature(persisted)}
 
