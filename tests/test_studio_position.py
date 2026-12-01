@@ -427,6 +427,12 @@ class StudioPositionTests(unittest.TestCase):
         self.assertEqual(after.rooms[0].box_routes, before.rooms[0].box_routes)
         self.assertEqual(after.rooms[0].walkboxes[1], before.rooms[0].walkboxes[1])
         self.assertEqual(after.rooms[1:], before.rooms[1:])
+        both = author_room_scale_curve(raw, "Harbor", 1, 80, 70, 255, 150, "1,2")
+        _, selected = render_room_scale_preview(both, "Harbor", *fields, point=(160, 110))
+        _, removed = render_room_scale_preview(both, "Harbor", *fields, point=(400, 110))
+        self.assertEqual(selected, (1, 160, 110, 167, 31))
+        self.assertIsNone(removed)
+        self.assertEqual(parse_document(both).rooms[0].walkboxes[1].scale_slot, 1)
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_box_links_select_unique_polygons_and_preserve_native_routes(self):
