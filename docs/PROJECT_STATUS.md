@@ -960,6 +960,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [7457785](https://github.com/nauen/adventure_studio/commit/745778539a2177aba38d501a368cfef5e4b9c35a);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R06/R10: Actor-Komposition mit auswählbaren
+  Costume-Animationen, vorhandenen Blickrichtungen und tatsächlichen
+  Bildframes. Frame-IDs in Befehlsreihenfolge (Duplikate entfernt);
+  reine Steuerbefehle und Richtungen ohne Bildframe sind nicht
+  auswählbar. Standard bleibt der erste Bildframe von stand,
+  alternative Animation/Frame wird je Vorschaupose gespeichert.
+  Einzelprobe und Mehr-Actor-Komposition nutzen dieselbe COST-Palette,
+  Transparenz, Frame-Ursprung, Skalierung und Z-Verdeckung.
+  Keine Ausführung von COST-Steuerbefehlen, Animationstiming oder
+  Änderungen an Actor-/Costume-Daten. Core-Spezifikation für
+  unterschiedliche Bildfarben, Frame-Ursprünge und ungültige Auswahl;
+  LH-Chrome-Spezifikation wählt gesture/Pose0 der Hafenmeisterin
+  und prüft temporäre Übernahme; die Fixture besitzt nur ein
+  Bild für diese Animation. RED-Spezifikationen
+  [68c379a](https://github.com/nauen/adventure_studio/commit/68c379a5cc5f0259fd216a4644f49d1a6724a240),
+  [cb6c054](https://github.com/nauen/adventure_studio/commit/cb6c05424a9bab2844c0907f442bc0b5e9f8da29);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
