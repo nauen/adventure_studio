@@ -359,14 +359,24 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "key", "1"])  # sorted languages: de, en
                 time.sleep(0.6)
             if reward_rgb is not None:
+                note_rgb = (225, 80, 180)
+
+                def door_transition_pixels(frame):
+                    # Closed door, open door, key, optional note.
+                    return [door_pixels(output, frame),
+                            door_pixels(output, frame, open_state=True),
+                            colored_item_pixels(output, frame, reward_rgb, inventory=True),
+                            colored_item_pixels(output, frame, note_rgb, inventory=True)]
+
                 if door_pixels(output, click_frame) < 40:
                     raise RuntimeError("Initial workshop door is not visible")
                 _walk_click(*door_center(output, click_frame))
                 time.sleep(3)
                 _capture(output, "locked")
+                locked = door_transition_pixels("locked")
+                report["native_door_state_pixels"] = {"locked": locked}
                 report["locked_before_reward"] = (
-                    door_pixels(output, "locked") >= 40
-                    and door_pixels(output, "locked", open_state=True) < 10
+                    locked[0] >= 40 and max(locked[1:]) < 10
                     and close_rgb(scene_pixel(output, "locked"), (70, 130, 190)))
                 if not report["locked_before_reward"]:
                     raise RuntimeError(f"Door allowed entry without the key: {report}")
@@ -1141,14 +1151,20 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 # A deliberately optional pickup is neither a door requirement
                 # nor a decoration. Try it on the locked door in this same game.
-                note_rgb = (225, 80, 180)
                 note = authored_item_center(output, "reward-repeated", note_rgb)
                 _click(328, 506)
                 _click(*note)
-                await_frame("note-picked", lambda f:
-                            colored_item_pixels(output, f, note_rgb, inventory=True) >= 40
-                            and colored_item_pixels(output, f, note_rgb) < 10)
-                note_pixels = colored_item_pixels(output, "note-picked", note_rgb, inventory=True)
+                def note_picked(frame):
+                    closed, opened, key_count, note_count = door_transition_pixels(frame)
+                    return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
+                            and closed >= 40 and opened < 10 and key_count == pixels
+                            and note_count >= 40
+                            and colored_item_pixels(output, frame, note_rgb) < 10)
+
+                await_frame("note-picked", note_picked)
+                picked = door_transition_pixels("note-picked")
+                report["native_door_state_pixels"]["note-picked"] = picked
+                note_pixels = picked[3]
                 for point in ((408, 506),
                               authored_item_center(output, "note-picked", note_rgb, inventory=True),
                               door_center(output, "note-picked")):
@@ -1156,12 +1172,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     time.sleep(0.3)
                 time.sleep(3)
                 _capture(output, "wrong-item")
+                wrong_item = door_transition_pixels("wrong-item")
+                report["native_door_state_pixels"]["wrong-item"] = wrong_item
                 report["wrong_item_preserved"] = (
-                    door_pixels(output, "wrong-item") >= 40
-                    and door_pixels(output, "wrong-item", open_state=True) < 10
+                    wrong_item[0] >= 40 and wrong_item[1] < 10
                     and close_rgb(scene_pixel(output, "wrong-item"), (70, 130, 190))
-                    and colored_item_pixels(output, "wrong-item", note_rgb, inventory=True) == note_pixels
-                    and colored_item_pixels(output, "wrong-item", reward_rgb, inventory=True) == pixels)
+                    and wrong_item[2:] == [pixels, note_pixels])
                 if not report["wrong_item_preserved"]:
                     raise RuntimeError(f"Optional item incorrectly changed door or inventory: {report}")
 
@@ -1172,8 +1188,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 for point in ((408, 506), key, target):
                     _click(*point)
                     time.sleep(0.3)
-                await_frame("opened", lambda f: door_pixels(output, f, open_state=True) >= 40
-                            and door_pixels(output, f) < 10)
+                def door_opened(frame):
+                    closed, opened, key_count, note_count = door_transition_pixels(frame)
+                    return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
+                            and closed < 10 and opened >= 40
+                            and [key_count, note_count] == [pixels, note_pixels])
+
+                await_frame("opened", door_opened)
+                report["native_door_state_pixels"]["opened"] = door_transition_pixels("opened")
                 report["door_opened"] = True
                 _walk_click(*open_door_center(output, "opened"))
                 await_frame("workshop", lambda f: close_rgb(scene_pixel(output, f), (120, 70, 180))
