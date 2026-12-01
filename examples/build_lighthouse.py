@@ -15,6 +15,7 @@ from adventure_studio.studio_project import canonical_studio_project, parse_stud
 from adventure_studio.studio_sequences import (
     author_exit_connection, author_exit_position, author_room_camera_plan, author_room_walkbox,
     author_use_consumption, author_room_walkbox_zplane, import_room_zplane,
+    author_room_scale_curve,
     append_sequence_step, append_selected_sequence_step, compose_story_project, import_room_background,
     set_sequence_condition,
 )
@@ -166,6 +167,8 @@ def author_project(story: str, directory: Path) -> str:
                                   f"24,80; {right},80; {right},145; 24,145")
         if room.name == "MachineRoom" and room.zplanes:
             raw = author_room_walkbox_zplane(raw, room.name, 1, 1)
+        if room.name == "LanternRoom":
+            raw = author_room_scale_curve(raw, room.name, 1, 80, 70, 255, 155, "1")
     return canonical_studio_project(story, raw)
 
 
