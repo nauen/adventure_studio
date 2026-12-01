@@ -1628,6 +1628,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   keine internen Owner-Tabellen oder Prüfung nach Prozessende.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH04/LH05 / Inventar beim nichtterminalen NPC-Gespräch:
+  die ursprüngliche Prelight-Meldung wurde nur anhand ihrer
+  Schriftpixel erkannt. Jetzt müssen dabei und nach ihrem
+  Verschwinden auch Hafen, offene Tür und das vollständige
+  phasengerechte Inventar vorliegen. Eine gemeinsame
+  Harbor-Prüfung unterscheidet den Zustand vor Stromreparatur
+  (reparierte Sicherung vorhanden) vom Zustand nach Laden
+  (Sicherung verbraucht). Der Verifier fordert drei zusätzliche
+  Inventarmessungen während und nach dem ursprünglichen
+  Gespräch sowie während des geladenen Gesprächs; der bereits
+  vorhandene Messwert nach dem geladenen Gespräch bleibt
+  erforderlich. RED-Spezifikation
+  [7f3d2ce](https://github.com/nauen/adventure_studio/commit/7f3d2ce91cc00562c43cbd5718bc79eb4ef062e0).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI;
+  sichtbare Inventarmarker an diskreten Messzeitpunkten.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
