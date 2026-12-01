@@ -164,7 +164,7 @@ def main() -> None:
                     "Natives Projekt geladen und validiert", timeout=30000)
                 note = page.locator("#native-box-routes-note textarea, #native-box-routes-note input")
                 expect(route_input).to_have_value("1-2; 2-3", timeout=30000)
-                expect(note).to_have_value(re.compile("verlustfrei darstellbar"), timeout=30000)
+                expect(note).to_have_value("Gespeicherte BOXM-Matrix ist verlustfrei darstellbar.", timeout=30000)
                 for room_name, expected_links in (("Cellar", ""), ("Harbor", "1-2; 2-3")):
                     page.locator("#native-room input").click()
                     page.get_by_role("option", name=room_name, exact=True).click()
@@ -191,6 +191,7 @@ def main() -> None:
                                     if r.name == "Harbor")
                 assert disconnected.box_routes[1][3] is None
                 assert disconnected.walkboxes == concave_room.walkboxes
+                expect(route_input).to_have_value("", timeout=30000)
                 route_input.fill("1-2; 2-3")
                 page.locator("#native-box-routes-add").click()
                 expect(report).to_have_value(re.compile(r"BOXM-Wege.*gespeichert"), timeout=30000)

@@ -533,11 +533,12 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         authored = author_room_box_connections(raw, "Harbor", "1-2; 2-3")
         links, note = room_box_connections_form_values(authored, "Harbor")
         self.assertEqual(links, "1-2; 2-3")
-        self.assertIn("verlustfrei", note)
+        self.assertEqual(note, "Gespeicherte BOXM-Matrix ist verlustfrei darstellbar.")
         self.assertEqual(author_room_box_connections(authored, "Harbor", links), authored)
         blocked = author_room_box_connections(authored, "Harbor", "")
         self.assertEqual(room_box_connections_form_values(blocked, "Harbor")[0], "")
-        self.assertIn("verlustfrei", room_box_connections_form_values(blocked, "Harbor")[1])
+        self.assertEqual(room_box_connections_form_values(blocked, "Harbor")[1],
+                         "Gespeicherte BOXM-Matrix ist verlustfrei darstellbar.")
         self.assertEqual(room_box_connections_form_values(authored, "Cellar")[0], "")
 
         # Imported directed/noncanonical matrices remain intact until the
