@@ -36,6 +36,91 @@ from test_scumm_toolchain import fake_upstream
 
 
 class NativeSequenceEditorTests(unittest.TestCase):
+    def test_walkbox_geometry_refresh_preserves_draft_on_unrelated_changes(self):
+        from adventure_studio.studio_sequences import (
+            refresh_walkbox_geometry_selection, author_room_walkbox,
+            new_room_zplane_draft, commit_room_zplane_draft,
+        )
+
+        raw = canonical_json(GameDocument("geometry_draft", (scrolling_fixture(), destination_fixture())))
+        context, corners = refresh_walkbox_geometry_selection(raw, "Cellar", 1, None)
+        self.assertEqual(corners, "")
+        self.assertIsNone(refresh_walkbox_geometry_selection(raw, "Cellar", 1, context))
+        updated = commit_room_zplane_draft(raw, new_room_zplane_draft(raw, "Harbor", 1))
+        self.assertIsNone(refresh_walkbox_geometry_selection(updated, "Cellar", 1, context))
+        saved = author_room_walkbox(updated, "Cellar", 1, "40,80; 180,80; 180,140")
+        next_context, corners = refresh_walkbox_geometry_selection(saved, "Cellar", 1, context)
+        self.assertEqual(corners, "40,80; 180,80; 180,140")
+        self.assertIsNone(refresh_walkbox_geometry_selection(saved, "Cellar", 1, next_context))
+        self.assertEqual(refresh_walkbox_geometry_selection(saved, "Harbor", 1, next_context)[1], "")
+
+    def test_walkbox_mask_refresh_only_for_changed_assignment_or_selection(self):
+        from adventure_studio.studio_sequences import (
+            refresh_walkbox_mask_selection, author_room_walkbox,
+            new_room_zplane_draft, commit_room_zplane_draft, author_room_walkbox_zplane,
+        )
+
+        raw = canonical_json(GameDocument("mask_assignment", (scrolling_fixture(), destination_fixture())))
+        raw = author_room_walkbox(raw, "Harbor", 1, "0,70; 110,70; 110,150; 0,150")
+        context, mask = refresh_walkbox_mask_selection(raw, "Harbor", 1, None)
+        self.assertEqual(mask, 0)
+        # Committing a new room mask does not change the stored walkbox
+        # assignment and must not overwrite a newly typed layer value.
+        saved = commit_room_zplane_draft(raw, new_room_zplane_draft(raw, "Harbor", 1))
+        self.assertIsNone(refresh_walkbox_mask_selection(saved, "Harbor", 1, context))
+        assigned = author_room_walkbox_zplane(saved, "Harbor", 1, 1)
+        updated, mask = refresh_walkbox_mask_selection(assigned, "Harbor", 1, context)
+        self.assertEqual(mask, 1)
+        self.assertIsNone(refresh_walkbox_mask_selection(assigned, "Harbor", 1, updated))
+        self.assertEqual(refresh_walkbox_mask_selection(assigned, "Harbor", 2, updated)[1], None)
+        self.assertEqual(refresh_walkbox_mask_selection(assigned, "Cellar", 1, updated)[1], None)
+
+    def test_box_route_refresh_ignores_duplicate_snapshot_but_reloads_changes(self):
+        from adventure_studio.studio_sequences import (
+            refresh_room_box_connections, author_room_walkbox,
+            author_room_box_connections,
+        )
+
+        raw = canonical_json(GameDocument("box_refresh", (scrolling_fixture(), destination_fixture())))
+        raw = author_room_walkbox(raw, "Harbor", 1, "0,70; 110,70; 110,150; 0,150")
+        raw = author_room_walkbox(raw, "Harbor", 2, "110,70; 240,70; 240,150; 110,150")
+        context, text, note, choices = refresh_room_box_connections(raw, "Harbor", None)
+        self.assertEqual((text, choices), ("", [1, 2]))
+        # Another event from the same load may not clear a typed 1-2 draft.
+        self.assertIsNone(refresh_room_box_connections(raw, "Harbor", context))
+        saved = author_room_box_connections(raw, "Harbor", "1-2")
+        updated, text, note, choices = refresh_room_box_connections(saved, "Harbor", context)
+        self.assertEqual(text, "1-2")
+        self.assertIsNone(refresh_room_box_connections(saved, "Harbor", updated))
+        extended = author_room_walkbox(saved, "Harbor", 3, "240,70; 639,70; 639,150; 240,150")
+        self.assertEqual(refresh_room_box_connections(extended, "Harbor", updated)[1], "1-2")
+        self.assertEqual(refresh_room_box_connections(extended, "Cellar", updated)[1], "")
+
+    def test_room_mask_refresh_ignores_duplicate_selection_but_reloads_changes(self):
+        from adventure_studio.studio_sequences import (
+            refresh_room_zplane_selection, new_room_zplane_draft,
+            paint_room_zplane_draft, commit_room_zplane_draft,
+        )
+
+        raw = canonical_json(GameDocument("mask_refresh", (scrolling_fixture(), destination_fixture())))
+        context, initial = refresh_room_zplane_selection(raw, "Harbor", 1, None)
+        self.assertIsNone(initial)
+        draft = new_room_zplane_draft(raw, "Harbor", 1)
+        draft = paint_room_zplane_draft(raw, draft, (20, 20), 0, True)
+        # A duplicate asynchronous room/state notification must not replace
+        # the new or painted draft with the still-empty stored mask.
+        self.assertIsNone(refresh_room_zplane_selection(raw, "Harbor", 1, context))
+        other, _ = refresh_room_zplane_selection(raw, "Cellar", 1, context)
+        self.assertNotEqual(other, context)
+        self.assertIsNotNone(refresh_room_zplane_selection(raw, "Harbor", 2, context))
+        saved = commit_room_zplane_draft(raw, draft)
+        updated, loaded = refresh_room_zplane_selection(saved, "Harbor", 1, context)
+        self.assertNotEqual(updated, context)
+        self.assertEqual(loaded, ("Harbor", 1, draft[3], draft[3]))
+        self.assertIsNone(refresh_room_zplane_selection(saved, "Harbor", 1, updated))
+        # Explicit reset can bypass the previous context.
+        self.assertEqual(refresh_room_zplane_selection(saved, "Harbor", 1, None)[1], loaded)
+
     def test_free_exit_connections_roundtrip_and_validation(self):
         from dataclasses import replace
         import json

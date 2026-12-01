@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
+from gradio_browser_lighthouse import click_image_pixel
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
 from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
@@ -509,6 +510,7 @@ def main() -> None:
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=30000)
+                page.locator("#native-object-zplane-preview").scroll_into_view_if_needed()
                 expect(preview).to_be_visible(timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-object-zplane-preview img');
@@ -521,14 +523,7 @@ def main() -> None:
                 def paint_at(x, y):
                     preview.scroll_into_view_if_needed()
                     before_src = preview.get_attribute("src")
-                    rect = preview.evaluate("""img => {
-                        const r = img.getBoundingClientRect();
-                        const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                        return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                                y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-                    }""")
-                    page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
-                                     rect["y"] + (y + .5) * rect["scale"])
+                    click_image_pixel(page, preview, x, y)
                     expect(preview).not_to_have_attribute("src", before_src, timeout=30000)
                     page.wait_for_function("""() => {
                         const image = document.querySelector('#native-object-zplane-preview img');
@@ -601,6 +596,7 @@ def main() -> None:
                 expect(selection).to_have_value("Key", timeout=30000)
                 expect(preview).not_to_be_visible(timeout=30000)
                 page.locator("#native-object-zplane-draft-new").click()
+                page.locator("#native-object-zplane-preview").scroll_into_view_if_needed()
                 expect(preview).to_be_visible(timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-object-zplane-preview img');

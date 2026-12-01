@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from hashlib import sha1
+from hashlib import sha1, sha256
 from math import isfinite
 from pathlib import Path
 import re
@@ -562,6 +562,26 @@ def room_walkbox_form_values(raw: str, room_name: str, index: int) -> tuple[str,
     return "; ".join(f"{x},{y}" for x, y in points), box.mask
 
 
+def refresh_walkbox_geometry_selection(raw: str, room_name: str, index: int, previous):
+    """Do not clear typed or clicked corners for an unchanged stored box."""
+    document = parse_document(raw)
+    corners, _layer = room_walkbox_form_values(raw, room_name, index)
+    context = (document.id, room_name, index, corners)
+    if context == previous:
+        return None
+    return context, corners
+
+
+def refresh_walkbox_mask_selection(raw: str, room_name: str, index: int, previous):
+    """Refresh a walkbox layer only if its authoritative assignment changed."""
+    document = parse_document(raw)
+    _corners, layer = room_walkbox_form_values(raw, room_name, index)
+    context = (document.id, room_name, index, layer)
+    if context == previous:
+        return None
+    return context, layer
+
+
 def _walkbox_draft_points(room: RoomAsset, text: str) -> list[tuple[int, int]]:
     if not text.strip():
         return []
@@ -973,6 +993,21 @@ def render_room_box_links_preview(raw: str, room_name: str, connections: str,
             return tuple(round(sum(p[axis] for p in points) / len(points)) for axis in (0, 1))
         draw.line((center(first), center(second)), fill=(255, 255, 255), width=2)
     return image
+
+
+def room_box_connections_context(raw: str, room_name: str):
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    return room.name, room.walkboxes, room.box_routes, sha256(raw.encode("utf-8")).hexdigest()
+
+
+def refresh_room_box_connections(raw: str, room_name: str, previous):
+    context = room_box_connections_context(raw, room_name)
+    if context == previous:
+        return None
+    return (context, *room_box_connections_form_values(raw, room_name),
+            list(range(1, len(context[1]) + 1)))
 
 
 def room_box_connections_form_values(raw: str, room_name: str) -> tuple[str, str]:
@@ -1479,6 +1514,19 @@ def load_room_zplane_draft(raw: str, room_name: str, index: int) -> ZPlaneDraft 
         return None
     pixels = room.zplanes[index - 1].pixels
     return room_name, index, pixels, pixels
+
+
+def room_zplane_selection_key(raw: str, room_name: str, index: int) -> tuple[str, str, int]:
+    return sha256(raw.encode("utf-8")).hexdigest(), room_name, index
+
+
+def refresh_room_zplane_selection(raw: str, room_name: str, index: int,
+                                 previous: tuple[str, str, int] | None):
+    """Ignore duplicate refreshes, but reload on real project or selection changes."""
+    context = room_zplane_selection_key(raw, room_name, index)
+    if context == previous:
+        return None
+    return context, load_room_zplane_draft(raw, room_name, index)
 
 
 def new_room_zplane_draft(raw: str, room_name: str, index: int) -> ZPlaneDraft:

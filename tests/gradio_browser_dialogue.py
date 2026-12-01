@@ -234,6 +234,8 @@ def main() -> None:
             select_option(page, "native-dialogue-pose", "Speak")
             await_preview_color(page, (220, 80, 80))
             page.locator("#native-dialogue-pose-apply").click()
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile(r"Sprechpose Speak.*gesture.*gespeichert"), timeout=30000)
             await_selection(page, "native-dialogue-pose", "Speak")
             await_selection(page, "native-dialogue-animation", "gesture")
             await_preview_color(page, (220, 80, 80))
@@ -1236,7 +1238,9 @@ def main() -> None:
             page.locator("#native-dialogue-png-batch-resolve-ids").click()
             expect(readiness).to_contain_text("Importbereit: 9 PNG-Frame(s)", timeout=20000)
             batch_import.click()
-            expect(ending_gallery.locator("img")).to_have_count(17, timeout=20000)
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile(r"PNG-Stapel gespeichert: 17 Abschlussframes · N"), timeout=30000)
+            expect(ending_gallery.locator("img")).to_have_count(17, timeout=30000)
             page.locator("#native-project-export-button").click()
             expect(sequence_link.first).to_be_visible(timeout=20000)
             with page.expect_download() as sprite_info:
