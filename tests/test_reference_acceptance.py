@@ -163,6 +163,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             for path in self.game.iterdir():
                 bundle.write(path, path.name)
         browser = {
+            "browser_run_context": json.loads((self.evidence / "run-context.json").read_text()),
             "passed": True, "edited_and_saved": True,
             "reopened_and_synced": True, "real_browser_native_export": True,
             "workshop_arrival_x": 104, "workshop_boundary_x": 40,
@@ -292,6 +293,40 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     loaded_light_switch_usable=True,
                     free_passages_and_return=True,
                     prelight_dialogue_finished=True)
+
+    def test_lighthouse_browser_report_must_match_current_ci_attempt(self):
+        context = {"GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "42",
+                   "GITHUB_RUN_ATTEMPT": "1", "GITHUB_JOB": "lighthouse",
+                   "ADVENTURE_STUDIO_SCUMMC_REVISION": "b" * 40}
+        with patch.dict("os.environ", context, clear=True):
+            record_linked_game(self.game, self.evidence)
+            self.lighthouse()
+            verify_reference("lighthouse", self.game, self.evidence)
+            target = self.evidence / "browser-report.json"
+            report = json.loads(target.read_text())
+            for value in (None, {}, [], {**context, "extra": "value"},
+                          *({**context, key: "different"} for key in context)):
+                with self.subTest(context=value):
+                    broken = dict(report)
+                    if value is None:
+                        del broken["browser_run_context"]
+                    else:
+                        broken["browser_run_context"] = value
+                    target.write_text(json.dumps(broken))
+                    with self.assertRaisesRegex(ValueError, "browser_run_context"):
+                        verify_reference("lighthouse", self.game, self.evidence)
+            target.write_text(json.dumps(report))
+            verify_reference("lighthouse", self.game, self.evidence)
+            # Even fresh native measurements cannot validate an older
+            # browser report when the export bytes are unchanged.
+            with patch.dict("os.environ", {"GITHUB_RUN_ATTEMPT": "2"}):
+                record_linked_game(self.game, self.evidence)
+                gameplay = self.evidence / "gameplay" / "dialogue-report.json"
+                native_report = json.loads(gameplay.read_text())
+                native_report["native_run_context"] = {**context, "GITHUB_RUN_ATTEMPT": "2"}
+                gameplay.write_text(json.dumps(native_report))
+                with self.assertRaisesRegex(ValueError, "browser_run_context"):
+                    verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_gameplay_report_must_match_linked_build_and_ci_attempt(self):
         context = {"GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "42",
