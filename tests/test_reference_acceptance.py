@@ -93,6 +93,13 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
         story, native = parse_studio_project(saved)
+        from adventure_studio.studio_service import change_inventory_recipe
+        from adventure_studio.studio_sequences import compose_story_project
+
+        cls.original_recipe_story = story
+        story = change_inventory_recipe(story, "RepairFuse", "Sicherung erfolgreich repariert.",
+                                        "BrokenFuse", "Wire").story_json
+        native = compose_story_project(story, native)
         native = author_exit_position(native, "Harbor", "Door", 240, 100,
                                       arrival_position=(104, 120))
         native = author_room_walkbox(native, "Workshop", 1,
@@ -101,16 +108,17 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         cls.lighthouse_saved = canonical_studio_project(story, native)
         cls.lighthouse_story, cls.lighthouse_native = parse_studio_project(cls.lighthouse_saved)
 
-    def lighthouse(self, native=None):
+    def lighthouse(self, native=None, story=None):
         from adventure_studio.studio_project import canonical_studio_project
 
         from adventure_studio.studio_sequences import author_use_consumption
 
         native = self.lighthouse_native if native is None else native
-        saved = canonical_studio_project(self.lighthouse_story, native)
+        story = self.lighthouse_story if story is None else story
+        saved = canonical_studio_project(story, native)
         kept = author_use_consumption(native, "Workshop", "DoorLocalRestorePower", False)
         (self.evidence / "fuse-kept.studio.json").write_text(
-            canonical_studio_project(self.lighthouse_story, kept), encoding="utf-8")
+            canonical_studio_project(story, kept), encoding="utf-8")
         from adventure_studio.studio_sequences import set_sequence_condition, sequence_choices
         # Construct the intermediate state independently of the final guard.
         intermediate = native
@@ -122,11 +130,11 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                             if value.startswith(prefix))
             intermediate = set_sequence_condition(intermediate, identity, reference, 1)
         (self.evidence / "light-guards-edited.studio.json").write_text(
-            canonical_studio_project(self.lighthouse_story, intermediate), encoding="utf-8")
+            canonical_studio_project(story, intermediate), encoding="utf-8")
         mask = bytes(int(152 <= x <= 215 and 24 <= y <= 142)
                      for y in range(200) for x in range(320))
         (self.game / "project.json").write_text(native, encoding="utf-8")
-        (self.game / "story.json").write_text(self.lighthouse_story, encoding="utf-8")
+        (self.game / "story.json").write_text(story, encoding="utf-8")
         (self.game / "README.txt").write_bytes(b"README.txt")
         for name in ("edited.studio.json", "reopened.studio.json"):
             (self.evidence / name).write_text(saved, encoding="utf-8")
@@ -144,6 +152,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "workshop_visual_corner_edits": [[1, 40, 80], [4, 40, 145]],
             "machine_visual_zplane_created_and_reopened": True,
             "machine_visual_zplane_sha256": hashlib.sha256(mask).hexdigest(),
+            "recipe_edited_and_synced": True,
+            "recipe_edited_and_reopened": True,
             "power_consumption_edited_and_reopened": True,
             "light_guards_edited_and_reopened": True,
             "perspective_edited_and_reopened": True,
@@ -165,8 +175,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     recipe_checkpoint_inventory=[64, 64, 0, 100, 80],
                     recipe_loaded_inventory=[64, 64, 0, 100, 80],
                     recipe_replays=[
-                        {"order": ["Wire", "BrokenFuse"], "inventory": [0, 0, 64, 100, 80]},
-                        {"order": ["BrokenFuse", "Wire"], "inventory": [0, 0, 64, 100, 80]}],
+                        {"order": ["BrokenFuse", "Wire"], "inventory": [0, 0, 64, 100, 80]},
+                        {"order": ["Wire", "BrokenFuse"], "inventory": [0, 0, 64, 100, 80]}],
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
                     native_saved_inventory=[0, 0, 0, 100, 80],
@@ -491,13 +501,44 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "consumption"):
             verify_reference("lighthouse", self.game, self.evidence)
 
+    def test_lighthouse_requires_browser_edited_recipe_in_both_exported_documents(self):
+        from adventure_studio.scumm_project import canonical_json, parse_document
+        from adventure_studio.scumm_assets import CombineRule
+        from dataclasses import replace
+
+        self.lighthouse()
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertTrue(result["recipe_edit_verified"])
+        browser_path = self.evidence / "browser-report.json"
+        report = json.loads(browser_path.read_text())
+        for field in ("recipe_edited_and_synced", "recipe_edited_and_reopened"):
+            with self.subTest(field=field):
+                browser_path.write_text(json.dumps({**report, field: False}))
+                with self.assertRaisesRegex(ValueError, field):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        self.lighthouse(story=self.original_recipe_story)
+        with self.assertRaisesRegex(ValueError, "recipe"):
+            verify_reference("lighthouse", self.game, self.evidence)
+
+        project = parse_document(self.lighthouse_native)
+        workshop = next(room for room in project.rooms if room.name == "Workshop")
+        for rule in (CombineRule("Wire", "BrokenFuse", "RepairedFuse", "Sicherung erfolgreich repariert."),
+                     CombineRule("BrokenFuse", "Wire", "RepairedFuse", "Die Sicherung ist repariert.")):
+            with self.subTest(rule=rule):
+                changed = replace(project, rooms=tuple(
+                    replace(room, combine_rules=(rule,)) if room == workshop else room
+                    for room in project.rooms))
+                self.lighthouse(canonical_json(changed))
+                with self.assertRaisesRegex(ValueError, "recipe"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+
     def test_lighthouse_requires_both_recipe_orders_from_restored_checkpoint(self):
         self.lighthouse()
         target = self.evidence / "gameplay" / "dialogue-report.json"
         report = json.loads(target.read_text())
         result = verify_reference("lighthouse", self.game, self.evidence)
         self.assertEqual(result["native_recipe_orders"],
-                         [["Wire", "BrokenFuse"], ["BrokenFuse", "Wire"]])
+                         [["BrokenFuse", "Wire"], ["Wire", "BrokenFuse"]])
         first, second = report["recipe_replays"]
         for field, value in (
                 ("recipe_replays", [first]),
