@@ -13,6 +13,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Callable
 
@@ -138,12 +139,14 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         soun_compiler = _tool(upstream, "soun")
         for asset in document.music_assets:
             target = resources / f"{asset.id}.soun"
+            target.unlink(missing_ok=True)
             runner([str(soun_compiler), "-gmd", str(resources / f"{asset.id}.mid"),
                     "-o", str(target)], check=True)
             if not target.is_file() or target.stat().st_size == 0:
                 raise RuntimeError(f"ScummC did not produce native sound: {asset.id}")
         for asset in document.sound_assets:
             target = resources / f"{asset.id}.soun"
+            target.unlink(missing_ok=True)
             runner([str(soun_compiler), "-voc", str(resources / f"{asset.id}.voc"),
                     "-o", str(target)], check=True)
             if not target.is_file() or target.stat().st_size == 0:
@@ -188,6 +191,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             target = resources / f"{costume_name}.cost"
             if not source.is_file():
                 raise ValueError(f"Missing native costume source: {source.name}")
+            target.unlink(missing_ok=True)
             runner([str(cost_compiler), "-o", str(target), "-I", str(resources),
                     str(source)], check=True)
             if not target.is_file() or not target.read_bytes().startswith(b"COST"):
@@ -317,6 +321,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 document.default_voice_language)
         room_source.write_text(rendered, encoding="utf-8")
         target = resources / f"{room.name}.roobj"
+        target.unlink(missing_ok=True)
         runner([str(compiler), "-V", "6", *include_args, "-R", str(resources),
                 "-o", str(target), str(resources / f"{room.name}.scc")], check=True)
         if not target.is_file() or target.stat().st_size == 0:
@@ -324,20 +329,30 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         objects.append(target)
 
     bootstrap_object = resources / "bootstrap.roobj"
+    bootstrap_object.unlink(missing_ok=True)
     runner([str(compiler), "-V", "6", *include_args, "-R", str(road),
             "-o", str(bootstrap_object), str(resources / "bootstrap.scc")], check=True)
     if not bootstrap_object.is_file() or bootstrap_object.stat().st_size == 0:
         raise RuntimeError("ScummC did not compile the bootstrap")
 
-    output.mkdir(parents=True, exist_ok=True)
-    target = output / "tentacle"
-    runner([str(linker), "-o", str(target), "-key", "0x69",
-            str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
-    for suffix in (".000", ".001"):
-        binary = target.with_suffix(suffix)
-        if not binary.is_file() or binary.stat().st_size == 0:
-            raise RuntimeError(f"Linker did not produce {binary.name}")
-    shutil.copyfile(resources / "game-goal.json", output / "game-goal.json")
+    # A previous successful build is not evidence that this linker call
+    # produced both resources. Link into an empty sibling staging directory
+    # and publish only after both new files and the goal manifest exist.
+    # Preserve the previous game when compilation/linking is incomplete.
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".scumm-link-", dir=output.parent) as tmp:
+        staged = Path(tmp).resolve()
+        target = staged / "tentacle"
+        runner([str(linker), "-o", str(target), "-key", "0x69",
+                str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
+        for suffix in (".000", ".001"):
+            binary = target.with_suffix(suffix)
+            if not binary.is_file() or binary.stat().st_size == 0:
+                raise RuntimeError(f"Linker did not produce {binary.name}")
+        shutil.copyfile(resources / "game-goal.json", staged / "game-goal.json")
+        output.mkdir(parents=True, exist_ok=True)
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json"):
+            (staged / name).replace(output / name)
     return output
 
 
