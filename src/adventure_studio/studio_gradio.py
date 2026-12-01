@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1337,7 +1337,7 @@ def make_app():
             native_movement_draft = gr.State(None)
             native_transfer_plane = gr.Dropdown(label="Z-Verdeckung im Zielraum", choices=[], visible=False,
                                                 elem_id="native-action-transfer-plane")
-            native_movement_preview = gr.Image(label="Actor-Ziel (Walkboxes grün, Ziel weiß, gewählte Z-Maske magenta)", height=300,
+            native_movement_preview = gr.Image(label="Bewegungsziel (Walkboxes grün, Ziel weiß, Z-Maske magenta, Objektursprung gelb)", height=300,
                                                interactive=False, format="png", visible=False, elem_id="native-action-movement-preview")
             native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
                                          placeholder="Text, den die Spielfigur spricht")
@@ -1345,7 +1345,7 @@ def make_app():
             gr.Markdown("**Actor-Raumtransfer mit Z-Clipping:** Actor, Zielraum, X/Y und Ziel-Z-Ebene wählen. Transfer am Ende der Sequenz, optional gefolgt von einem Raumwechsel.")
             gr.Markdown("**Actor Z-Clipping:** 1–4 erzwingt eine vorhandene Raum-Z-Maske; 0 stellt die automatische Walkbox-Verdeckung wieder her. -1 stellt das authorierte Z-Clipping-Profil des aktuellen Raums wieder her. Die Aktion wirkt nur auf einen im aktuellen Raum anwesenden Actor, auch nach authoriertem Raumtransfer.")
             gr.Markdown("**Actor Sprechfarbe / Sprechtext-Position:** Nativen Palettenindex (0–255) beziehungsweise X/Y-Offset relativ zur Figur einstellen. Die Werte wirken auf folgende Actor-Sprechtexte und bleiben bis zur nächsten Änderung erhalten.")
-            gr.Markdown("**Objekt versetzen:** Ein Raumobjekt mit Bild auswählen und X/Y in Raumpixeln (Vielfache von 8) angeben. Die native Aktion verschiebt Bild und Hotspot und setzt Bildzustand 1. Danach kann ein weiterer Objektzustand gesetzt werden. Inventargegenstände sind ausgeschlossen.")
+            gr.Markdown("**Objekt versetzen:** Ein Raumobjekt mit Bild auswählen und X/Y in Raumpixeln (Vielfache von 8) angeben. Ein Klick rastet auf die linke obere Ecke der 8-Pixel-Zelle ein. Die Vorschau zeigt IM01 mit vollständiger Bildgröße. Die native Aktion verschiebt Bild und Hotspot und setzt Bildzustand 1. Danach kann ein weiterer Objektzustand gesetzt werden. Inventargegenstände sind ausgeschlossen.")
             gr.Markdown("**Objekt anklickbar / unanklickbar:** Ändert die native Untouchable-Klasse (32), ohne den Bildzustand zu ändern. **Objektklasse setzen / entfernen:** Andere native oder spielinterne Klassen 1–32 einzeln ändern; bestehende Klassen bleiben erhalten.")
             gr.Markdown("**Use-Folgesequenz:** Vorhandenes Use-Ziel wählen und Verb Use verwenden. "
                         "Die Schritte laufen ausschließlich nach erfolgreicher Inventarprüfung und der ursprünglichen Antwort. "
@@ -4644,12 +4644,21 @@ def make_app():
             if not raw or not destination:
                 return gr.update(value=None, visible=False), None
             draft = None
-            if ((picked is None or picked == (destination, x, y))
+            expected = (destination, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (destination, x, y)
+            if ((picked is None or picked == expected)
                     and all(type(v) in (int, float) and isfinite(v) and v == int(v) for v in (x, y))):
                 try:
-                    draft = action_movement_click_position(raw, destination, kind, (int(x), int(y)))
+                    point = (int(x), int(y))
+                    if kind == OBJECT_MOVEMENT_KIND:
+                        snapped = object_movement_click_position(raw, destination, target, point)
+                        draft = point if snapped == point else None
+                    else:
+                        draft = action_movement_click_position(raw, destination, kind, point)
                 except ValueError:
                     pass
+            if kind == OBJECT_MOVEMENT_KIND:
+                image = render_object_movement_preview(raw, destination, target, draft)
+                return gr.update(value=image, visible=image is not None), (destination, kind, target) if image is not None else None
             plane = None
             if kind == ACTOR_TRANSFER_KIND and type(amount) in (int, float) and isfinite(amount) and amount == int(amount):
                 plane = transfer_preview_plane(raw, destination, actor, int(amount))
@@ -4687,9 +4696,13 @@ def make_app():
 
         def movement_pick(raw, room, kind, target, view, evt: gr.SelectData):
             destination = action_movement_room(room, kind, target)
-            if not raw or not destination or view != (destination, kind):
-                raise gr.Error("Bitte zuerst Raum und Bewegungsaktion auswählen")
+            expected = (destination, kind, target) if kind == OBJECT_MOVEMENT_KIND else (destination, kind)
+            if not raw or not destination or view != expected:
+                raise gr.Error("Bitte zuerst Raum, Bewegungsaktion und gegebenenfalls Zielobjekt auswählen")
             try:
+                if kind == OBJECT_MOVEMENT_KIND:
+                    x, y = object_movement_click_position(raw, destination, target, evt.index)
+                    return x, y, (destination, x, y, target)
                 x, y = action_movement_click_position(raw, destination, kind, evt.index)
                 return x, y, (destination, x, y)
             except ValueError as error:
@@ -4710,7 +4723,7 @@ def make_app():
             else:
                 room, kind, target, x, y = (args[0] or "").split("|", 1)[0], args[2], args[5], args[7], args[8]
             try:
-                validate_action_movement_draft(action_movement_room(room, kind, target), kind, x, y, draft)
+                validate_action_movement_draft(action_movement_room(room, kind, target), kind, x, y, draft, target=target)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
             return native_edit(action, raw, *args)
