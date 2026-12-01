@@ -736,6 +736,48 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(status).to_have_value("RepairedFuse bei erfolgreichem Use mit DoorLocalRestorePower: verbrauchen", timeout=30000)
             expect(target).to_have_value("DoorLocalRestorePower", timeout=30000)
             expect(handovers).to_have_value(re.compile(r"Workshop: RepairedFuse → DoorLocalRestorePower \(verbrauchen\)"), timeout=30000)
+            # LH04: edit both existing cross-room conditions in Chrome.
+            # The intermediate project is never linked or played.
+            from adventure_studio.studio_sequences import set_sequence_condition
+
+            sequence_field = page.locator("#native-condition-sequence input")
+            condition_value = page.locator("#native-condition-state input")
+            condition_target = page.locator("#native-condition-object input")
+
+            def guard_label(room, hotspot, verb, reference, value):
+                return f"{room} / {hotspot} / {verb} [wenn {reference}={value}]"
+
+            switch_guard = ("LanternRoom", "LightSwitch", "Push", "Workshop::DoorLocalRestorePower")
+            ending_guard = ("Harbor", "HarborMaster", "TalkTo", "LanternRoom::LampCover")
+
+            def select_guard(guard, value, target_label):
+                sequence_field.click()
+                page.get_by_role("option", name=guard_label(*guard, value), exact=True).click()
+                expect(condition_target).to_have_value(target_label, timeout=30000)
+                expect(condition_value).to_have_value(str(value), timeout=30000)
+
+            def edit_guard(guard, old, new, target_label):
+                select_guard(guard, old, target_label)
+                condition_value.fill(str(new))
+                page.locator("#native-condition-save").click()
+                expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
+                expect(sequence_field).to_have_value(guard_label(*guard, new), timeout=30000)
+                expect(condition_target).to_have_value(target_label, timeout=30000)
+                expect(condition_value).to_have_value(str(new), timeout=30000)
+
+            edit_guard(switch_guard, 2, 1, "Workshop: DoorLocalRestorePower")
+            edit_guard(ending_guard, 0, 1, "LanternRoom: LampCover")
+            intermediate = evidence / "light-guards-edited.studio.json"
+            save(intermediate)
+            intermediate_native = set_sequence_condition(expected_native,
+                "LanternRoom|LightSwitch|Push|Workshop::DoorLocalRestorePower|2",
+                "Workshop::DoorLocalRestorePower", 1)
+            intermediate_native = set_sequence_condition(intermediate_native,
+                "Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0", "LanternRoom::LampCover", 1)
+            assert parse_studio_project(intermediate.read_text(encoding="utf-8")) == (expected_story, intermediate_native)
+            load(intermediate)
+            edit_guard(switch_guard, 1, 2, "Workshop: DoorLocalRestorePower")
+            edit_guard(ending_guard, 1, 0, "LanternRoom: LampCover")
             edited = evidence / "edited.studio.json"
             save(edited)
             story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
@@ -782,6 +824,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(layer).to_have_value("0", timeout=30000)
             select_room("MachineRoom")
             expect(layer).to_have_value("1", timeout=30000)
+            select_guard(switch_guard, 2, "Workshop: DoorLocalRestorePower")
+            select_guard(ending_guard, 0, "LanternRoom: LampCover")
+            report["light_guards_edited_and_reopened"] = True
             reopened = evidence / "reopened.studio.json"
             save(reopened)
             assert parse_studio_project(reopened.read_text(encoding="utf-8")) == (story, native)

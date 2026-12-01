@@ -1126,6 +1126,26 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statischer Review; RED/GREEN und Browser-/Native-Evidenz
   offen; Daily bei Statusabfrage nicht sichtbar.
 
+- LH04 / Zustandsbedingungen: eine geänderte Bedingung ändert
+  die Varianten-ID; der Studio-Editor behält jetzt die tatsächlich
+  bearbeitete Variante anhand ihrer unveränderten Listenposition,
+  statt auf die erste Interaktion zurückzuspringen.
+  Chrome bearbeitet beide bestehenden raumübergreifenden Guards
+  (LightSwitch: Workshop::DoorLocalRestorePower 2 → 1,
+  HarborMaster: LanternRoom::LampCover 0 → 1), speichert das
+  Zwischenprojekt, lädt neu und stellt 2 bzw. 0 wieder her.
+  Abnahme verlangt das Zwischenprojekt mit exakt diesen zwei
+  Änderungen und den finalen Export mit Strombedingung,
+  Lampenzustand 0 sowie bedingter Erfolgssprechzeile und
+  abschließendem EndGameStep. Keine unbedingte Zusatzvariante
+  für diese Auslöser. Native LH04/05-Positiv-/Negativprüfung
+  unverändert. RED-Spezifikationen
+  [2fe0111](https://github.com/nauen/adventure_studio/commit/2fe011175da2e22b00a07a1a521a6a6691ec7cd8)
+  und [f05a800](https://github.com/nauen/adventure_studio/commit/f05a80082f300515fc46c952d3b537329790cfc7).
+  Keine Schema-/Compileränderung oder zusätzliche CI.
+  Statischer Review; RED/GREEN und Browser-/Native-Evidenz
+  offen; Daily bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

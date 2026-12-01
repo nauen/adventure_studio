@@ -111,6 +111,18 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         kept = author_use_consumption(native, "Workshop", "DoorLocalRestorePower", False)
         (self.evidence / "fuse-kept.studio.json").write_text(
             canonical_studio_project(self.lighthouse_story, kept), encoding="utf-8")
+        from adventure_studio.studio_sequences import set_sequence_condition, sequence_choices
+        # Construct the intermediate state independently of the final guard.
+        intermediate = native
+        for room, target, verb, reference in (
+                ("LanternRoom", "LightSwitch", "Push", "Workshop::DoorLocalRestorePower"),
+                ("Harbor", "HarborMaster", "TalkTo", "LanternRoom::LampCover")):
+            prefix = f"{room}|{target}|{verb}|"
+            identity = next(value for _, value in sequence_choices(intermediate)
+                            if value.startswith(prefix))
+            intermediate = set_sequence_condition(intermediate, identity, reference, 1)
+        (self.evidence / "light-guards-edited.studio.json").write_text(
+            canonical_studio_project(self.lighthouse_story, intermediate), encoding="utf-8")
         mask = bytes(int(152 <= x <= 215 and 24 <= y <= 142)
                      for y in range(200) for x in range(320))
         (self.game / "project.json").write_text(native, encoding="utf-8")
@@ -133,6 +145,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "machine_visual_zplane_created_and_reopened": True,
             "machine_visual_zplane_sha256": hashlib.sha256(mask).hexdigest(),
             "power_consumption_edited_and_reopened": True,
+            "light_guards_edited_and_reopened": True,
             "perspective_edited_and_reopened": True,
             "visual_scal_y2": 150,
             "visual_scal_exported": True,
@@ -424,6 +437,31 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 del incomplete[field]
                 target.write_text(json.dumps(incomplete))
                 with self.assertRaisesRegex(ValueError, field):
+                    verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_both_browser_edited_light_guards(self):
+        from adventure_studio.studio_sequences import set_sequence_condition
+
+        self.lighthouse()
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertTrue(result["light_guards_verified"])
+        browser_path = self.evidence / "browser-report.json"
+        report = json.loads(browser_path.read_text())
+        browser_path.write_text(json.dumps({**report, "light_guards_edited_and_reopened": False}))
+        with self.assertRaisesRegex(ValueError, "light_guards"):
+            verify_reference("lighthouse", self.game, self.evidence)
+        self.lighthouse()
+        (self.evidence / "light-guards-edited.studio.json").write_bytes(
+            (self.evidence / "edited.studio.json").read_bytes())
+        with self.assertRaisesRegex(ValueError, "light guard"):
+            verify_reference("lighthouse", self.game, self.evidence)
+        for identity, reference in (
+                ("LanternRoom|LightSwitch|Push|Workshop::DoorLocalRestorePower|2",
+                 "Workshop::DoorLocalRestorePower"),
+                ("Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0", "LanternRoom::LampCover")):
+            with self.subTest(identity=identity):
+                self.lighthouse(set_sequence_condition(self.lighthouse_native, identity, reference, 1))
+                with self.assertRaisesRegex(ValueError, "light guard"):
                     verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_browser_consumption_edit_and_exported_rule(self):
