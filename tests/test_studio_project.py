@@ -104,6 +104,40 @@ class StudioProjectPersistenceTests(unittest.TestCase):
                 with self.subTest(field=field), self.assertRaises(ValueError):
                     parse_studio_project(json.dumps(broken))
 
+    def test_story_cannot_silently_remove_authored_room_layout(self):
+        from adventure_studio.studio_sequences import (
+            author_room_camera_plan, author_room_walkbox, import_room_zplane,
+        )
+
+        story = (EXAMPLES / "mini_story_chain.json").read_text(encoding="utf-8")
+        smaller = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
+        raw = compose_story_project(story)
+        # Ordinary generated rooms can still be removed by editing Story.
+        self.assertEqual(compose_story_project(smaller, raw),
+                         compose_story_project(smaller))
+        with TemporaryDirectory() as temporary:
+            archive = next(r for r in parse_document(raw).rooms if r.name == "Archive")
+            mask = Path(temporary) / "mask.png"
+            Image.new("L", (archive.geometry.room_width, archive.geometry.room_height),
+                      255).save(mask)
+            authored = {
+                "walkbox": author_room_walkbox(raw, "Archive", 1,
+                                               "24,80; 296,80; 296,145; 24,145"),
+                "zplane": import_room_zplane(raw, "Archive", 1, str(mask)),
+                "camera": author_room_camera_plan(raw, "Archive", 60, 100,
+                                                  "set:160;follow_ego"),
+                "ego start": author_room_camera_plan(raw, "Archive", 80, 110, ""),
+            }
+            for feature, project in authored.items():
+                with self.subTest(feature=feature):
+                    _, restored = parse_studio_project(canonical_studio_project(story, project))
+                    self.assertEqual(parse_document(restored), parse_document(project))
+                    self.assertEqual(compose_story_project(story, restored), project)
+                    with self.assertRaisesRegex(ValueError, "Story removed room with authored layout: Archive"):
+                        compose_story_project(smaller, restored)
+                    with self.assertRaisesRegex(ValueError, "Story removed room with authored layout: Archive"):
+                        canonical_studio_project(smaller, restored)
+
     def test_story_cannot_silently_remove_room_music_binding(self):
         story = (EXAMPLES / "mini_story_chain.json").read_text(encoding="utf-8")
         smaller = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
