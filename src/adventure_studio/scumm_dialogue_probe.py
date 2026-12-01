@@ -1226,12 +1226,20 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and _bound_actor_measure(output, frame, closed_rgb, region)[0] >= 40)
 
                 lamp_region = (512, 312, 544, 344)
+
+                def lamp_pixels(frame):
+                    # Fixed order in every report: unlit, lit.
+                    return [_bound_actor_measure(output, frame, rgb, lamp_region)[0]
+                            for rgb in (closed_rgb, (255, 220, 75))]
+
                 def lamp_state(frame, lit=False):
-                    expected, absent = (((255, 220, 75), closed_rgb) if lit
-                                        else (closed_rgb, (255, 220, 75)))
-                    return (close_rgb(scene_pixel(output, frame), (40, 45, 75))
-                            and _bound_actor_measure(output, frame, expected, lamp_region)[0] >= 40
-                            and _bound_actor_measure(output, frame, absent, lamp_region)[0] < 10)
+                    if not close_rgb(scene_pixel(output, frame), (40, 45, 75)):
+                        return False
+                    counts = lamp_pixels(frame)
+                    return counts[int(lit)] >= 40 and counts[int(not lit)] < 10
+
+                def record_lamp(frame):
+                    report.setdefault("native_lamp_state_pixels", {})[frame] = lamp_pixels(frame)
 
                 def verify_machine_foreground():
                     from .scumm_room_visual_probe import black_costume_pixels
@@ -1312,11 +1320,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 visit_lantern("without-power", verify_foreground=True)
                 verify_lantern_perspective()
                 await_frame("lamp-before", lamp_state)
+                record_lamp("lamp-before")
                 push_switch()
                 time.sleep(3)
                 _capture(output, "lamp-blocked")
                 if not lamp_state("lamp-blocked"):
                     raise RuntimeError("Lamp changed without power")
+                record_lamp("lamp-blocked")
                 report["light_blocked_without_power"] = True
                 return_to_workshop("without-power", lambda f:
                                    close_rgb(scene_pixel(output, f), (120, 70, 180)) and box_state(f))
@@ -1616,12 +1626,15 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 visit_lantern("with-power")
                 await_frame("lamp-before-switch", lamp_state)
+                record_lamp("lamp-before-switch")
                 push_switch()
                 await_frame("lamp-lit", lambda f: lamp_state(f, lit=True))
+                record_lamp("lamp-lit")
                 report["light_enabled_with_power"] = True
                 return_to_workshop("with-power", power_restored)
                 visit_lantern("light-revisit")
                 await_frame("lamp-persisted", lambda f: lamp_state(f, lit=True))
+                record_lamp("lamp-persisted")
                 report["light_state_persisted"] = True
 
                 # Complete the uninterrupted path first, then load the older
@@ -1666,9 +1679,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("loaded-workshop-revisit", power_restored)
                 visit_lantern("loaded")
                 await_frame("loaded-lamp-unlit", lamp_state)
+                record_lamp("loaded-lamp-unlit")
                 report["loaded_light_rolled_back"] = True
                 push_switch()
                 await_frame("loaded-lamp-lit", lambda f: lamp_state(f, lit=True))
+                record_lamp("loaded-lamp-lit")
                 report["loaded_light_switch_usable"] = True
                 return_to_workshop("loaded", power_restored)
                 loaded_caption = finish_game("loaded")

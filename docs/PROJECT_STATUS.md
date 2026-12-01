@@ -1440,6 +1440,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   über sichtbare RGB-Marker, nicht interne Owner-/State-Tabellen.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH04/LH05 / native Lichtzustände: bisher prüfte der Gameplay-Probe
+  die beiden Lampenfarben, der Abschlussverifier verlangte dafür
+  jedoch nur Erfolgsflags. Jetzt werden sieben definierte Frames
+  mit jeweils zwei RGB-Messwerten protokolliert: vor/nach
+  Schalterbetätigung ohne Strom, vor/nach Betätigung mit Strom,
+  nach Raumrückkehr sowie nach Laden und erneuter Betätigung.
+  Der Abschlussverifier fordert exakt diese sieben Messpaare
+  (erwartete Farbe mindestens 40 Pixel, andere unter 10,
+  nichtnegative Integer). Fehlende, typfalsche, gemischte und
+  widersprüchliche Zustände werden trotz passed=true abgewiesen.
+  RED-Spezifikation
+  [04ebd48](https://github.com/nauen/adventure_studio/commit/04ebd48fb1918dc6ae24a269fa0156987354ab35).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI; Messung
+  definierter Frames, keine lückenlose Zwischenbildüberwachung.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
