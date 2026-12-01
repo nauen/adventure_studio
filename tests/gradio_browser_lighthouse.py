@@ -14,6 +14,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
+from adventure_studio.reference_acceptance import run_context
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (author_exit_position, author_room_scale_curve, author_room_walkbox,
     author_room_walkbox_zplane, compose_story_project, new_room_zplane_draft,
@@ -64,7 +65,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_room_box_connections(expected_native, "Harbor", "1-2")
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
-    report = {"passed": False}
+    report = {"passed": False, "browser_run_context": run_context()}
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
