@@ -310,7 +310,7 @@ class LighthouseStoryTests(unittest.TestCase):
                                                     (right, 145), (24, 145)))
                     data = (directory / "resources" / f"{room.name}.box").read_bytes()
                     import struct
-                    self.assertEqual(data[:4], b"BOXD")
+                    self.assertEqual(data[:4], b"boxd")
                     self.assertEqual(struct.unpack_from("<8h", data, 9),
                                      (24, 80, right, 80, right, 145, 24, 145))
                     self.assertIn(b"BOXM", data)

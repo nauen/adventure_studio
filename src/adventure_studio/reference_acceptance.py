@@ -99,6 +99,11 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     if (type(boundary_x) is not int or type(observed_boundary) not in (int, float)
             or not abs(observed_boundary - boundary_x) <= 8):
         raise ValueError(f"Lighthouse native workshop boundary mismatch: expected {boundary_x}, observed {observed_boundary}")
+    foreground = gameplay.get("native_machine_foreground_pixels")
+    if (not isinstance(foreground, list) or len(foreground) != 3
+            or any(type(count) is not int or count < 0 for count in foreground)
+            or foreground[0] < 100 or foreground[1] > 10 or foreground[2] < 100):
+        raise ValueError("Lighthouse native foreground visibility transition missing or invalid")
     overlap = gameplay.get("native_ending_caption_overlap")
     exit_code = gameplay.get("native_ending_exit_code")
     if type(overlap) not in (int, float) or not 0.85 <= overlap <= 1 or type(exit_code) is not int or exit_code != 0:
@@ -106,6 +111,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     return {"native_zip_sha256": archive_digest,
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
             "workshop_boundary_x": boundary_x, "native_workshop_boundary_x": observed_boundary,
+            "native_machine_foreground_pixels": foreground,
             "same_browser_export_played_to_both_ending_replays": True}
 
 

@@ -445,6 +445,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   und Perspektive im LH-Referenzprojekt bleiben offen. RED/GREEN
   und Native-Evidenz nicht ausgeführt.
 
+- LH/R06: im Maschinenraum eigene gemalte Vordergrundmaschine mit
+  deckungsgleicher ZP01-PNG (X152–215, Y24–142), über vorhandene
+  Studio-Import- und Walkbox-Zuordnung authoriert. Save/Reload/Sync,
+  Maskenpixel, native BMP-/boxd-Ausgabe und Maskenindex spezifiziert.
+  Der bestehende LH-Replay prüft im Maschinenraum vor dem ersten
+  Laternenbesuch die sichtbare Ego-Figur bei X60, deren Verdeckung
+  bei X184 und Wiederauftauchen bei X240; Raumfarbe, Pixelzahlen
+  und Screenshots bleiben in derselben Evidenzkette. Verifier
+  verwirft fehlende oder unplausible Sichtbar–Verdeckt–Sichtbar-Messwerte.
+  RED-Spezifikation [7ca36be](https://github.com/nauen/adventure_studio/commit/7ca36beea19586b2177ea009166735b98c5cb087).
+  Außerdem #441-Exportassertion auf das tatsächlich ausgegebene
+  ScummC-Quellformat `boxd` (kleingeschrieben) korrigiert.
+  Kein neuer Produktpfad, Testjob oder eigener Interpreter. Perspektive
+  im LH-Projekt offen; RED/GREEN und Native-Evidenz nicht ausgeführt.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

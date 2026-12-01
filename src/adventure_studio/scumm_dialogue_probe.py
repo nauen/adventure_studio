@@ -98,13 +98,13 @@ def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
     return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
 
 
-def _workshop_arrival_x(frame: Path) -> float | None:
-    """Locate the default Ego silhouette in the fixed Lighthouse workshop viewport."""
+def _fixed_room_ego_x(frame: Path) -> float | None:
+    """Locate the default Ego silhouette in a fixed Lighthouse room viewport."""
     from PIL import Image
     from statistics import median
 
     # As in the native exit-position probe, the default Ego has near-black
-    # pixels. The authored workshop background and object sprites do not.
+    # pixels. The authored workshop/machine backgrounds and object sprites do not.
     with Image.open(frame) as source:
         image = source.convert("RGB")
         xs = [x for y in range(288, 470) for x in range(192, 832)
@@ -1055,7 +1055,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "mousemove", "10", "10"])
                 time.sleep(3)
                 _capture(output, "workshop-arrival")
-                arrival_x = _workshop_arrival_x(output / "scummvm-workshop-arrival.png")
+                arrival_x = _fixed_room_ego_x(output / "scummvm-workshop-arrival.png")
                 if arrival_x is None:
                     raise RuntimeError("Native Ego not visible at workshop arrival")
                 report["native_workshop_arrival_x"] = arrival_x
@@ -1065,7 +1065,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "mousemove", "10", "10"])
                 time.sleep(3)
                 def workshop_boundary(frame):
-                    x = _workshop_arrival_x(output / f"scummvm-{frame}.png")
+                    x = _fixed_room_ego_x(output / f"scummvm-{frame}.png")
                     return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
                             and x is not None and abs(x - 24) <= 8)
 
@@ -1074,7 +1074,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _capture(output, "workshop-boundary-settled")
                 if not workshop_boundary("workshop-boundary-settled"):
                     raise RuntimeError("Ego did not stop at the authored workshop walking edge")
-                report["native_workshop_boundary_x"] = _workshop_arrival_x(
+                report["native_workshop_boundary_x"] = _fixed_room_ego_x(
                     output / "scummvm-workshop-boundary-settled.png")
                 # Continue the same reference game with its authored local recipe.
                 manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
@@ -1112,9 +1112,44 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and _bound_actor_measure(output, frame, expected, lamp_region)[0] >= 40
                             and _bound_actor_measure(output, frame, absent, lamp_region)[0] < 10)
 
-                def visit_lantern(prefix):
+                def verify_machine_foreground():
+                    from .scumm_room_visual_probe import black_costume_pixels
+
+                    def costume_pixels(frame):
+                        return black_costume_pixels(output / f"scummvm-{frame}.png",
+                                                    crop="640x182+192+288")
+
+                    def machine_actor_at(frame, expected):
+                        x = _fixed_room_ego_x(output / f"scummvm-{frame}.png")
+                        return (close_rgb(scene_pixel(output, frame), (80, 95, 115))
+                                and x is not None and abs(x - expected) <= 10
+                                and costume_pixels(frame) >= 100)
+
+                    _run(["xdotool", "mousemove", "10", "10"])
+                    await_frame("machine-foreground-before", lambda f: machine_actor_at(f, 60))
+                    _click(192 + 184 * 2, 384)
+                    _run(["xdotool", "mousemove", "10", "10"])
+                    await_frame("machine-foreground-hidden", lambda f:
+                                close_rgb(scene_pixel(output, f), (80, 95, 115))
+                                and costume_pixels(f) <= 10)
+                    time.sleep(2)
+                    _capture(output, "machine-foreground-hidden-settled")
+                    if (not close_rgb(scene_pixel(output, "machine-foreground-hidden-settled"), (80, 95, 115))
+                            or costume_pixels("machine-foreground-hidden-settled") > 10):
+                        raise RuntimeError("Ego did not stay hidden behind the foreground machinery")
+                    _click(192 + 240 * 2, 384)
+                    _run(["xdotool", "mousemove", "10", "10"])
+                    await_frame("machine-foreground-after", lambda f: machine_actor_at(f, 240))
+                    report["native_machine_foreground_pixels"] = [
+                        costume_pixels(f) for f in ("machine-foreground-before",
+                                                     "machine-foreground-hidden-settled",
+                                                     "machine-foreground-after")]
+
+                def visit_lantern(prefix, verify_foreground=False):
                     _click(768, 400)
                     await_frame(prefix + "-machine", lambda f: passage_ready(f, (80, 95, 115), 768))
+                    if verify_foreground:
+                        verify_machine_foreground()
                     _click(768, 400)
                     await_frame(prefix + "-lantern", lambda f: passage_ready(f, (40, 45, 75), 448))
                     time.sleep(3)
@@ -1129,7 +1164,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _click(392, 524)  # Native Push verb
                     _click(656, 400)  # LightSwitch at world (224,100)
 
-                visit_lantern("without-power")
+                visit_lantern("without-power", verify_foreground=True)
                 await_frame("lamp-before", lamp_state)
                 push_switch()
                 time.sleep(3)
