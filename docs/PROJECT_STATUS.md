@@ -978,6 +978,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [cb6c054](https://github.com/nauen/adventure_studio/commit/cb6c05424a9bab2844c0907f442bc0b5e9f8da29);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R07/R10 Konsolidierung: SCAL-Komposition mit
+  abschaltbaren Walkbox-/Anker-/Wegenetz-Markierungen. Reine
+  Raum-/Objektfarben bleiben ohne Overlay unverändert; Actor-Proben,
+  Z-Masken und SCAL-Werte verwenden weiterhin dieselben Daten.
+  Geometrie standardmäßig eingeblendet, Umschaltung nur im Editor.
+  Der bisherige LampCover-Farbpunkt liegt außerhalb der Walkbox;
+  ein zusätzlicher LightSwitch-Pixel innerhalb der markierten
+  Fläche prüft jetzt gezielt die unverfälschte Palette.
+  Core-Spezifikation für gleiche Probeparameter und unverfälschte
+  Hintergrund-/Objektpixel; Chrome-Spezifikation schaltet Geometrie
+  für die Farbprüfung aus und anschließend wieder ein.
+  RED-Spezifikationen [743a15d](https://github.com/nauen/adventure_studio/commit/743a15dce6273ed97efb36fdfb98dac9885723c0),
+  [4438df8](https://github.com/nauen/adventure_studio/commit/4438df8c3db5d296d0ca51108dd6b8d8aa421861).
+  Keine Änderung der nativen Exportsemantik. Täglicher CI-Workflow
+  ist auf main weiterhin für 02:15 UTC definiert; neuer Lauf war
+  bei der Statusabfrage nicht sichtbar. RED/GREEN und Native-
+  Evidenz bleiben offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
