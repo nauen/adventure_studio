@@ -15,11 +15,14 @@ from .studio_sequences import compose_story_project, validate_background_width
 
 NATIVE_FIELDS = frozenset(("costumes", "actors", "animation_rules",
                            "animation_input_rules", "animation_triggers",
-                           "interaction_sequences", "dialogue_animation_cues", "ego_costume"))
+                           "interaction_sequences", "music_assets", "sound_assets",
+                           "default_voice_language", "dialogue_voice_cues",
+                           "dialogue_animation_cues", "speaking_sequence_templates",
+                           "ego_costume"))
 ROOM_OVERRIDE_FIELDS = frozenset(("geometry", "pixels", "palette", "authored_background", "palette_cycles",
                                   "hotspots", "use_rules", "zplanes", "walkboxes", "box_routes",
                                   "scale_slots", "scale_curves", "camera_cues", "demo_walk_to_x",
-                                  "demo_walk_to_y", "ego_start_x", "ego_start_y"))
+                                  "demo_walk_to_y", "ego_start_x", "ego_start_y", "music_id"))
 
 
 def canonical_studio_project(story_raw: str, native_raw: str | None = None) -> str:
