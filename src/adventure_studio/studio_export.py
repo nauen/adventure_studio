@@ -20,7 +20,7 @@ from .story_document import build_story_document, canonical_story_json, parse_st
 
 
 def _publish_game_zip(game: Path, document_name: str, content: str,
-                      heading: str, destination: Path, staging: Path,
+                      heading: str, destination: Path,
                       story_json: str | None = None, *, include_goal_manifest: bool = False) -> None:
     files = {"tentacle.000": (game / "tentacle.000").read_bytes(),
              "tentacle.001": (game / "tentacle.001").read_bytes(),
@@ -32,14 +32,20 @@ def _publish_game_zip(game: Path, document_name: str, content: str,
     if include_goal_manifest:
         # Diagnostic metadata from the actual linked game, not a second export.
         files["game-goal.json"] = (game / "game-goal.json").read_bytes()
-    temporary_zip = staging / "adventure.zip"
-    with ZipFile(temporary_zip, "w", compression=ZIP_DEFLATED) as archive:
-        for filename, payload in sorted(files.items()):
-            entry = ZipInfo(filename, date_time=(1980, 1, 1, 0, 0, 0))
-            entry.compress_type = ZIP_DEFLATED
-            entry.external_attr = 0o644 << 16
-            archive.writestr(entry, payload)
-    shutil.copyfile(temporary_zip, destination)
+    # Publish a complete archive on the destination filesystem, without
+    # replacing a file another writer created during compilation.
+    with tempfile.TemporaryDirectory(prefix=".adventure-studio-zip-", dir=destination.parent) as tmp:
+        temporary_zip = Path(tmp) / "adventure.zip"
+        with ZipFile(temporary_zip, "w", compression=ZIP_DEFLATED) as archive:
+            for filename, payload in sorted(files.items()):
+                entry = ZipInfo(filename, date_time=(1980, 1, 1, 0, 0, 0))
+                entry.compress_type = ZIP_DEFLATED
+                entry.external_attr = 0o644 << 16
+                archive.writestr(entry, payload)
+        try:
+            os.link(temporary_zip, destination)
+        except FileExistsError as error:
+            raise ValueError("Output ZIP already exists; choose a new name") from error
 
 
 def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
@@ -64,7 +70,7 @@ def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
         build_story_document(canonical, build)
         compile_story_game(build, cloned, game, runner=runner)
         _publish_game_zip(game, "story.json", canonical,
-                          "Adventure Studio SCUMM v6 research preview", zip_path, staging)
+                          "Adventure Studio SCUMM v6 research preview", zip_path)
     return zip_path
 
 
@@ -106,6 +112,6 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
         compile_story_game(build, cloned, game, runner=runner,
                            localize_story=language_catalog_raw is not None)
         _publish_game_zip(game, "project.json", canonical,
-                          "Adventure Studio native SCUMM v6 project", zip_path, staging,
+                          "Adventure Studio native SCUMM v6 project", zip_path,
                           story_json=story_raw, include_goal_manifest=True)
     return zip_path
