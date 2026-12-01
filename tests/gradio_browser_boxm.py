@@ -55,10 +55,26 @@ def main() -> None:
                     "#native-box-routes-connections textarea, #native-box-routes-connections input")
                 expect(route_input).to_have_value("", timeout=30000)
                 route_input.fill("1-2")
+                # The actual saved response and intermediate download must
+                # prove the edge before appending another box.
                 page.locator("#native-box-routes-add").click()
                 expect(report).to_have_value(
-                    re.compile(r"BOXM-Wege.*gespeichert"),
+                    re.compile(r"BOXM-Wege für Harbor gespeichert: 1-2(?:;|\\.)"),
                     timeout=30000)
+                expect(route_input).to_have_value("1-2", timeout=30000)
+                page.locator("#native-project-export-button").click()
+                edge_link = page.locator("#native-project-export-file a[download]").first
+                expect(edge_link).to_be_visible(timeout=30000)
+                previous_href = edge_link.get_attribute("href")
+                with page.expect_download() as edge_download:
+                    edge_link.click()
+                edge_file = evidence / "connected-two-boxes.json"
+                edge_download.value.save_as(str(edge_file))
+                connected = next(r for r in parse_document(edge_file.read_text()).rooms
+                                 if r.name == "Harbor")
+                assert len(connected.walkboxes) == 2
+                assert connected.box_routes[1][2] == 2
+                assert connected.box_routes[2][1] == 1
                 # Extend a network that already has BOXM paths. The new box is
                 # deliberately disconnected until its edge is explicitly added.
                 page.locator("#native-walkbox-index input").fill("3")
@@ -70,6 +86,7 @@ def main() -> None:
                 page.locator("#native-project-export-button").click()
                 interim_link = page.locator("#native-project-export-file a[download]")
                 expect(interim_link.first).to_be_visible(timeout=30000)
+                expect(interim_link.first).not_to_have_attribute("href", previous_href, timeout=30000)
                 with page.expect_download() as interim_download:
                     interim_link.first.click()
                 isolated_file = evidence / "isolated-third-box.json"
