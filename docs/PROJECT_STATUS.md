@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – ST04: Notfall auf Station 7
+## Jetzt – ST05: Notfall auf Station 7
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -299,20 +299,40 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   aktiven Fensters. ST03 authoriert, RED/GREEN und Native-/Browser-Evidenz
   nicht ausgeführt.
 
+- ST04/A04/S04/S06/S07 [#432](https://github.com/nauen/adventure_studio/pull/432):
+  Luftschleuse per PNG-Import auf 640 Pixel erweitert, Bedienfelder links
+  unverändert. Szene-lokale Pilotin mit drei eigenen COST-Frames, animiertem
+  Gang und Signalgeste. Bewachte Push-Folge erst nach Schleusenöffnung:
+  VOC-Signal, Kamera folgt Pilotin, Walk/Wait, Pan zur Rettungskapsel,
+  Geste und MIDI, Rückweg/Stand, Pan zurück, Audio aus und Freigabe.
+  Explizit letzter Stand eines Actors wird im Skip-Commit nach finaler
+  Position/Richtung ebenfalls gesetzt; spätere Bewegung/Animation hebt
+  ihn auf, andere transiente Cues werden nicht replayt. RED-Spezifikation
+  [edbb3b3](https://github.com/nauen/adventure_studio/commit/edbb3b3d1c9af281338fe021d5e9ab3882d1b227).
+  Regulärer Replay ergänzt: echte gemessene Kamera-/Actor-Positionen,
+  Signalgeste, getrennte PCM-Phasen per FluidSynth/SoundFont, normaler
+  Ablauf und messbar wirksames Escape während Geste aus demselben
+  nativen Speicherstand **nach** ST03, gleiche notwendige Endzustände
+  und Reparatur/Alarm/Inventar/Schleuse nach Rückkehr. Keine Behauptung
+  eines byteidentischen Gesamtspeichers. Daily-Dialogue um SoundFont
+  und Artefakte erweitert. ST04 authoriert; RED/GREEN und Native-
+  Evidenz nicht ausgeführt. Tatsächlicher Spielabschluss und Save/Load
+  vor dem Zeitfenster sind ST05.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01–PF05 und ST01–ST03 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur und Zeitfenster bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01–PF05 und ST01–ST04 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur, Zeitfenster und Evakuierungssequenz bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-ST04: konkrete Evakuierungssequenz nach erfolgreicher Schleusenöffnung;
-vorhandene Actor-/Kamera-/Audio-/Sequenzpfade und native Skip-/Override-
-Zustandsabsicherung prüfen, fehlenden Pfad RED spezifizieren und regulären
-Station-Replay um erfolgreichen Abschluss (normal und übersprungen)
-erweitern. ST05 erst danach. LH01–LH05, PF01–PF05 und
-ST01–ST03-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
+ST05: vor dem Zeitfenster im reparierten Spiel speichern und nativ
+laden, quittierten Alarm/Inventar/Versorgung und erneuten Versuch prüfen;
+Evakuierungsfreigabe in tatsächlichen bewachten nativen Abschluss überführen.
+Vorhandene EndGame-/Save-/Replay-Pfade verwenden, fehlenden Pfad RED
+spezifizieren. LH01–LH05, PF01–PF05 und ST01–ST04-Evidenz beim täglichen
+Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.
