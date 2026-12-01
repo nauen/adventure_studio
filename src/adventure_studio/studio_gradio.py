@@ -5198,13 +5198,29 @@ def make_app():
                            native_dialogue_png_batch_paths, native_dialogue_png_batch_order,
                            native_dialogue_png_batch_frame_ids],
                           [native_dialogue_png_batch_plan])
+        def save_dialogue_png_batch(raw, line, direction, paths, target, ticks, reset,
+                                    order, frame_ids, selected_ending_frame):
+            outcome = native_edit(import_dialogue_png_batch, raw, line, direction, paths,
+                                  target, ticks, reset, order, frame_ids)
+            if target != "Abschlussfolge":
+                return (*outcome, gr.skip(), gr.skip(), gr.skip())
+            updated = outcome[0]
+            gallery, step, frames = dialogue_ending_timeline_view(
+                updated, line, direction, selected_ending_frame)
+            return (*outcome[:-1],
+                    f"PNG-Stapel gespeichert: {len(gallery)} Abschlussframes · {direction}",
+                    gallery, step, frames)
+
         native_dialogue_png_batch_import.click(
-            lambda *args: native_edit(import_dialogue_png_batch, *args),
+            save_dialogue_png_batch,
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
              native_dialogue_png_batch_paths, native_dialogue_png_target,
              native_dialogue_ending_ticks, native_dialogue_reset,
-             native_dialogue_png_batch_order, native_dialogue_png_batch_frame_ids],
-            [native_state, *native_outputs, native_report])
+             native_dialogue_png_batch_order, native_dialogue_png_batch_frame_ids,
+             native_dialogue_ending_frame],
+            [native_state, *native_outputs, native_report, native_dialogue_ending_gallery,
+             native_dialogue_ending_step, native_dialogue_ending_frame],
+            concurrency_id="dialogue-ending-editor", concurrency_limit=1)
         for source in (native_state, native_dialogue_animation_line):
             source.change(dialogue_costume_isolation_preview,
                           [native_state, native_dialogue_animation_line],
@@ -5219,12 +5235,14 @@ def make_app():
                     gr.update(choices=frames, value=(selected_frame if selected_frame in frames
                                                      else frames[0] if frames else None)))
 
-        for source in (native_state, native_dialogue_animation_line, native_dialogue_direction):
-            source.change(dialogue_ending_timeline_view,
-                          [native_state, native_dialogue_animation_line, native_dialogue_direction,
-                           native_dialogue_ending_frame],
-                          [native_dialogue_ending_gallery, native_dialogue_ending_step,
-                           native_dialogue_ending_frame])
+        gr.on([native_state.change, native_dialogue_animation_line.change, native_dialogue_direction.change],
+              dialogue_ending_timeline_view,
+              [native_state, native_dialogue_animation_line, native_dialogue_direction,
+               native_dialogue_ending_frame],
+              [native_dialogue_ending_gallery, native_dialogue_ending_step,
+               native_dialogue_ending_frame],
+              concurrency_id="dialogue-ending-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
         native_dialogue_ending_gallery.select(select_timeline_step,
                                               outputs=[native_dialogue_ending_step])
         for button, operation in (

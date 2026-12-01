@@ -1974,6 +1974,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - [Studio-Geometry-Recheck 46654362506](https://github.com/nauen/adventure_studio/actions/runs/46654362506): BOXM weiterhin RED beim ersten visuellen Cellar-Eckpunkt, Objekt-Shard erreicht erstmals visuellen IM03/ZP04-Save, danach Pixel-Gate RED (erwartet 9 Pixel, [Export](https://github.com/nauen/adventure_studio/actions/runs/46654362506/artifacts/15491209534) enthält exakt vier Pixel (14,14),(15,14),(14,15),(15,15) statt Mitte (8,8)). Beide Browser-Skripte verwendeten noch eine unbeschränkte Upscaling-Formel. Wiederverwendung des bestehenden, getesteten Gradio-Scale-down-Helfers aus LH (#529); echte Mausklicks und alle Pixel-/Speicher-Gates bleiben. LH 46654362506 erreicht Kameraschwenk, dort Wert noch 208 statt 460; gemeinsamer COST/Studio-Run 46656619598 läuft. Neue Browser-Bestätigung offen.
 
+- [Dialog-Recheck 46654362506](https://github.com/nauen/adventure_studio/actions/runs/46654362506/job/142666710153): frühere Dateiwechselliste passiert, weitere PNG-, Isolations-, Stapel-/Sprite-Sheet-Gates bis Zeile 1241; Abschlussgalerie bleibt 8 statt 17 nach Import. Keine Exception im Gradio-Log. Stapel-Save liefert tatsächliche persistierte Abschlussframe-Anzahl, Galerie und Auswahl gemeinsam; Refresh coalesced und serialisiert. Browser-Spezifikation 657e29a verlangt expliziten Save-Bericht mit 17 Frames, behält Galerie- und Export-Gates. Native Bestätigung offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
