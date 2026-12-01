@@ -390,6 +390,17 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or loaded != before or min(before[:2]) < 40 or before[2] >= 10
             or before[3] != reward or before[4] < 40):
         raise ValueError("Lighthouse recipe checkpoint inventory not restored")
+    for action in ("wrong_fuse", "wrong_recipe"):
+        initial = gameplay.get(f"{action}_before_inventory")
+        final = gameplay.get(f"{action}_after_inventory")
+        if not inventory_counts(initial) or not inventory_counts(final) or initial != final:
+            raise ValueError(f"Lighthouse {action} inventory changed or missing")
+        if action == "wrong_fuse":
+            if max(initial[:3]) >= 10 or initial[3:] != before[3:]:
+                raise ValueError("Lighthouse wrong_fuse inventory differs from pre-recipe state")
+        elif initial != before:
+            raise ValueError("Lighthouse wrong_recipe inventory differs from saved checkpoint")
+
     orders = [[edited_recipe.first_id, edited_recipe.second_id],
               [edited_recipe.second_id, edited_recipe.first_id]]
     replays = gameplay.get("recipe_replays")
