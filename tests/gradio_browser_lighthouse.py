@@ -15,7 +15,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import author_exit_position, compose_story_project
+from adventure_studio.studio_sequences import author_exit_position, author_room_scale_curve, compose_story_project
 from adventure_studio.scumm_project import parse_document
 
 
@@ -25,6 +25,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     original_native = compose_story_project(original_story, original_native)
     expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
                                            arrival_position=(104, 100))
+    expected_native = author_room_scale_curve(expected_native, "LanternRoom", 1, 80, 70, 255, 150, "1")
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     report = {"passed": False}
@@ -59,6 +60,16 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-arrival-x input").fill("104")
             page.locator("#native-exit-save").click()
             expect(status).to_have_value("Raumausgang Door für Harbor gespeichert", timeout=30000)
+            def select_lantern():
+                page.locator("#native-room input").click()
+                page.get_by_role("option", name="LanternRoom", exact=True).click()
+                expect(page.locator("#native-scal-boxes textarea, #native-scal-boxes input")).to_have_value("1", timeout=30000)
+
+            select_lantern()
+            expect(page.locator("#native-scal-y2 input")).to_have_value("155", timeout=30000)
+            page.locator("#native-scal-y2 input").fill("150")
+            page.locator("#native-scal-add").click()
+            expect(status).to_have_value(re.compile(r"SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
             edited = evidence / "edited.studio.json"
             save(edited)
             story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
@@ -69,10 +80,13 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
+            select_lantern()
+            expect(page.locator("#native-scal-y2 input")).to_have_value("150", timeout=30000)
             reopened = evidence / "reopened.studio.json"
             save(reopened)
             assert parse_studio_project(reopened.read_text(encoding="utf-8")) == (story, native)
             report["reopened_and_synced"] = True
+            report["perspective_edited_and_reopened"] = True
 
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(scummc))

@@ -490,6 +490,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine zusätzlichen CI-Jobs oder Produktänderung; statisch
   geprüft, RED/GREEN und vollständige native Abnahme offen.
 
+- LH Studio-Bedienungsreview: die verwendeten Authoring-Operationen
+  für Story, PNG, Actors, Ausgänge, Walkboxes, Z-Masken, SCAL,
+  Use-Verbrauch und Abläufe sind über reguläre Studio-Controls
+  erreichbar. Konkrete Lücke: SCAL-Formular zeigte beim Raum-/Slotwechsel
+  lediglich Start-/Altwerte statt gespeicherter Kurven und Boxzuordnung.
+  Jetzt liest es den tatsächlichen Slot aus dem nativen Projekt;
+  unbenutzte Slots zeigen Standardwerte und vorhandene Boxnummern.
+  Der vorhandene LH-Chrome-Replay ändert neben der Ankunft den
+  SCAL-Endpunkt des Laternenraums von Y155 auf Y150, verlangt die
+  geladenen Werte nach Save/Reload/Sync und exakt denselben
+  exportierten Spielstand im nativen Replay. Verifier verlangt
+  zusätzlich die Browser-Perspektivprüfung.
+  RED-Spezifikation [4ef5daf](https://github.com/nauen/adventure_studio/commit/4ef5daf9fcda165568d5820b900a4df5e3876f21).
+  Keine zusätzlichen CI-Jobs; RED/GREEN und Native-Evidenz offen.
+  Nicht sämtliche Authoring-Operationen im LH-Browser neu angelegt;
+  vorhandene separate Browser-Teilprüfungen bleiben unverändert.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
