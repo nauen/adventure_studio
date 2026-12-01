@@ -446,9 +446,45 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         counts = gameplay.get(field)
         if not inventory_counts(counts) or max(counts[:4]) >= 10 or counts[4] < 40:
             raise ValueError(f"LH05 consumed objects or workshop power mismatch: {field}")
-    prelight_overlap = gameplay.get("native_loaded_prelight_caption_overlap")
-    if type(prelight_overlap) not in (int, float) or not 0.85 <= prelight_overlap <= 1:
-        raise ValueError("LH05 restored pre-light dialogue mismatch")
+    # LH04/LH05: derive the overlap from component measurements and
+    # require the same caption size wherever that frame is compared.
+    comparisons = gameplay.get("native_caption_comparisons")
+    phases = ("prelight_reload", "uninterrupted_ending", "loaded_ending", "ending_reload")
+    if not isinstance(comparisons, dict) or set(comparisons) != set(phases):
+        raise ValueError("Lighthouse native caption comparisons missing or unexpected")
+    for phase in phases:
+        counts = comparisons[phase]
+        if (not isinstance(counts, list) or len(counts) != 3
+                or any(type(count) is not int or count < 0 for count in counts)
+                or min(counts[:2]) < 40 or counts[2] > min(counts[:2])):
+            raise ValueError(f"Lighthouse native caption measurements invalid: {phase}")
+
+    original, _, _ = comparisons["prelight_reload"]
+    first_size = comparisons["uninterrupted_ending"][1]
+    loaded_size = comparisons["loaded_ending"][1]
+    if (comparisons["uninterrupted_ending"][0] != original
+            or comparisons["loaded_ending"][0] != original
+            or comparisons["ending_reload"][:2] != [first_size, loaded_size]
+            or type(gameplay.get("npc_caption_ink_before")) is not int
+            or gameplay["npc_caption_ink_before"] != original
+            or type(gameplay.get("npc_caption_ink_after")) is not int
+            or gameplay["npc_caption_ink_after"] != loaded_size):
+        raise ValueError("Lighthouse native caption measurements contradict each other")
+    for phase in ("uninterrupted_ending", "loaded_ending"):
+        first, second, common = comparisons[phase]
+        if second >= first * 0.85 or first + second - 2 * common < 40:
+            raise ValueError(f"LH04 native success caption did not differ: {phase}")
+
+    def caption_overlap(phase, field):
+        first, second, common = comparisons[phase]
+        measured = common / (first + second - common)
+        reported = gameplay.get(field)
+        if type(reported) not in (int, float) or measured < 0.85 or reported != measured:
+            raise ValueError(f"LH05 native caption overlap mismatch: {field}")
+        return measured
+
+    prelight_overlap = caption_overlap("prelight_reload", "native_loaded_prelight_caption_overlap")
+    ending_overlap = caption_overlap("ending_reload", "native_ending_caption_overlap")
 
     expected_x = browser.get("workshop_arrival_x")
     observed_x = gameplay.get("native_workshop_arrival_x")
@@ -483,9 +519,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or perspective[3] * 4 > perspective[0] * 5
             or perspective[3] >= perspective[2]):
         raise ValueError("Lighthouse native perspective did not return to the smaller silhouette")
-    overlap = gameplay.get("native_ending_caption_overlap")
     exit_code = gameplay.get("native_ending_exit_code")
-    if type(overlap) not in (int, float) or not 0.85 <= overlap <= 1 or type(exit_code) is not int or exit_code != 0:
+    if type(exit_code) is not int or exit_code != 0:
         raise ValueError("Lighthouse native ending mismatch")
     return {"native_zip_sha256": archive_digest,
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
@@ -502,6 +537,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "native_save_sha256": save_digest,
             "native_loaded_inventory": restored_inventory,
             "native_loaded_prelight_caption_overlap": prelight_overlap,
+            "native_ending_caption_overlap": ending_overlap,
             "power_consumes_repaired_fuse": True,
             "light_guards_verified": True,
             "recipe_edit_verified": True,

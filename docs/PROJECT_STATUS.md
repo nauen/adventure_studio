@@ -1457,6 +1457,28 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   definierter Frames, keine lückenlose Zwischenbildüberwachung.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH04/LH05 / native NPC-Abschlussdialoge: der bisherige
+  Abschlussverifier akzeptierte die gemeldeten Overlap-Quotienten
+  und das Unterschiedsflag ohne die zugrunde liegenden Messwerte.
+  Der Probe protokolliert jetzt für vier Vergleiche die Größen
+  beider translationsnormalisierten Schriftpixelmasken und ihrer
+  Schnittmenge: Vorlichtdialog nach Laden, Vorlichtdialog gegen
+  beide Erfolgsmeldungen und Erfolgsmeldung beider Endreplays.
+  Der Verifier fordert konsistente Maskengrößen (mindestens
+  40 Pixel), plausible Schnittmengen, je Erfolgsmeldung weniger
+  als 85% der ursprünglichen Pixelzahl und mindestens 40 Pixel
+  symmetrische Differenz. Beide Reload-Overlaps werden aus den
+  Messwerten neu berechnet und müssen >=0,85 sowie identisch
+  zum jeweiligen Reportquotienten sein. Bestehende native
+  Exitcode-Gates bleiben unverändert.
+  RED-Spezifikation
+  [80beef8](https://github.com/nauen/adventure_studio/commit/80beef8fe2079160f48bdb66eb85a88400a3fa04).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI. Vergleich
+  sichtbarer Schriftbilder, keine semantische OCR-Textprüfung
+  oder unabhängige Neuauswertung der Screenshots im Verifier.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

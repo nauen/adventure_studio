@@ -1703,6 +1703,16 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["different_npc_caption_after_light"] = True
                 report["npc_caption_ink_before"] = len(original_caption)
                 report["npc_caption_ink_after"] = len(loaded_caption)
+                # Retain the component counts, not only the derived overlap.
+                def caption_comparison(first, second):
+                    return [len(first), len(second), len(first & second)]
+
+                report["native_caption_comparisons"] = {
+                    "prelight_reload": caption_comparison(original_caption, loaded_prelight),
+                    "uninterrupted_ending": caption_comparison(original_caption, uninterrupted_caption),
+                    "loaded_ending": caption_comparison(original_caption, loaded_caption),
+                    "ending_reload": caption_comparison(uninterrupted_caption, loaded_caption),
+                }
                 report["native_ending_exit_code"] = report["loaded_native_ending_exit_code"]
                 report["native_game_ended"] = True
                 report["native_loaded_continued_to_end"] = True

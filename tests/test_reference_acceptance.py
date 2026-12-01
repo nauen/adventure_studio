@@ -241,6 +241,13 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                         "loaded-lamp-unlit": [100, 0],
                         "loaded-lamp-lit": [0, 100],
                     },
+                    npc_caption_ink_before=200, npc_caption_ink_after=100,
+                    native_caption_comparisons={
+                        "prelight_reload": [200, 200, 200],
+                        "uninterrupted_ending": [200, 100, 50],
+                        "loaded_ending": [200, 100, 50],
+                        "ending_reload": [100, 100, 100],
+                    },
                     native_loaded_prelight_caption_overlap=1.0,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
                     native_workshop_arrival_x=103.5, native_workshop_arrival_y=119.5,
@@ -780,6 +787,47 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             with self.subTest(states=value):
                 target.write_text(json.dumps({**report, "native_lamp_state_pixels": value}))
                 with self.assertRaisesRegex(ValueError, "lamp"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_consistent_native_caption_comparisons(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        comparisons = report["native_caption_comparisons"]
+        for phase in comparisons:
+            for value in (None, [], [True, 100, 50], [200, 100.0, 50],
+                          [200, 100, -1], [200, 100, 101], [0, 0, 0]):
+                with self.subTest(phase=phase, value=value):
+                    broken = dict(comparisons)
+                    if value is None:
+                        del broken[phase]
+                    else:
+                        broken[phase] = value
+                    target.write_text(json.dumps({**report, "native_caption_comparisons": broken}))
+                    with self.assertRaisesRegex(ValueError, "caption"):
+                        verify_reference("lighthouse", self.game, self.evidence)
+        for phase, value in (
+                ("prelight_reload", [200, 200, 180]),
+                ("uninterrupted_ending", [200, 170, 100]),
+                ("loaded_ending", [200, 200, 200]),
+                ("loaded_ending", [200, 30, 20]),
+                ("loaded_ending", [199, 100, 50]),
+                ("ending_reload", [100, 99, 99]),
+                ("ending_reload", [100, 100, 95])):
+            with self.subTest(phase=phase, value=value):
+                broken = {**comparisons, phase: value}
+                target.write_text(json.dumps({**report, "native_caption_comparisons": broken}))
+                with self.assertRaisesRegex(ValueError, "caption"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        for field, value in (("npc_caption_ink_before", 201), ("npc_caption_ink_after", True),
+                             ("native_ending_caption_overlap", 0.9),
+                             ("native_loaded_prelight_caption_overlap", 0.9)):
+            with self.subTest(field=field):
+                target.write_text(json.dumps({**report, field: value}))
+                with self.assertRaisesRegex(ValueError, "caption"):
                     verify_reference("lighthouse", self.game, self.evidence)
         target.write_text(json.dumps(report))
         verify_reference("lighthouse", self.game, self.evidence)
