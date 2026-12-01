@@ -118,6 +118,13 @@
         "description": "Erst nach geoeffneter Schleuse die Rettungskapsel vorbereiten.",
         "scene_id": "Airlock",
         "role": "decoration"
+      },
+      {
+        "id": "LaunchPanel",
+        "name": "Rettungskapsel starten",
+        "description": "Startet die Rettungskapsel erst nach abgeschlossener Evakuierungsvorbereitung.",
+        "scene_id": "Airlock",
+        "role": "decoration"
       }
     ],
     "puzzles": [
@@ -199,6 +206,11 @@
       {
         "item_id": "EvacuationPanel",
         "x": 184,
+        "y": 48
+      },
+      {
+        "item_id": "LaunchPanel",
+        "x": 280,
         "y": 48
       }
     ],

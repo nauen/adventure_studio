@@ -1,4 +1,4 @@
-"""Native ST01–ST04 gameplay: one actual combined station project, not a fixture."""
+"""Native ST01–ST05 gameplay: one actual combined station project, not a fixture."""
 from __future__ import annotations
 
 import hashlib
@@ -38,6 +38,8 @@ HATCH_CLICK = (704, 296)
 WINDOW_SECONDS = 12
 EVACUATION_REGION = (560, 280, 592, 312)
 EVACUATION_CLICK = (576, 296)
+LAUNCH_REGION = (752, 280, 784, 312)
+LAUNCH_CLICK = (768, 296)
 PILOT_REGION = (192, 380, 832, 450)
 PILOT_RGB = (180, 110, 240)
 SIGNAL_RGB = (250, 185, 45)
@@ -81,6 +83,8 @@ def observation(output: Path, label: str) -> dict:
         return {
             "frame": label,
             "evacuation": evacuation_observation(image),
+            "launch": {"closed": _measure(image, LAUNCH_REGION, (60, 220, 90))[0],
+                       "launched": _measure(image, LAUNCH_REGION, (205, 55, 210))[0]},
             "room_pixel": image.getpixel((208, 224)),
             "inventory": {name: _measure(image, (528, 500, 832, 540), rgb)[0]
                           for name, (rgb, _, _) in ITEMS.items()},
@@ -154,6 +158,11 @@ def run(game: Path, output: Path) -> dict:
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
         raise ValueError("Missing linked Station 7 resources")
+    manifest = json.loads((game / "game-goal.json").read_text(encoding="utf-8"))
+    if (manifest.get("condition") != "end_game" or
+            {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
+            != {("Airlock", "LaunchPanel", "Push")}):
+        raise RuntimeError("Station must declare its authored native terminal ending")
     output.mkdir(parents=True, exist_ok=True)
     pcm_path = output / "station-alarm.raw"
     soundfonts = sorted(Path("/usr/share/sounds").rglob("*.sf2"))
@@ -404,7 +413,50 @@ def run(game: Path, output: Path) -> dict:
                         raise RuntimeError(f"{label}: unexpected window, hatch or inventory state")
                     time.sleep(0.25)
 
-            wait_for("window-idle", lambda f: window_state(f, "idle"))
+            def launch_closed(frame):
+                return frame["launch"]["closed"] >= 40 and frame["launch"]["launched"] < 10
+
+            def checkpoint_ready(frame):
+                return (window_state(frame, "idle") and launch_closed(frame)
+                        and frame["evacuation"]["camera"] == 160
+                        and frame["evacuation"]["panel_closed"] >= 40
+                        and frame["evacuation"]["panel_ready"] < 10)
+
+            # A real ScummVM slot before starting any timer, not a crafted
+            # checkpoint or an already completed evacuation.
+            wait_for("checkpoint-ready", checkpoint_ready)
+            from .scumm_save_load_probe import (
+                open_native_global_menu, verify_global_menu_ready,
+                verify_no_original_menu_behind_gmm, verify_save_menu_open,
+            )
+            open_native_global_menu()
+            time.sleep(2)
+            capture("checkpoint-save-menu")
+            verify_global_menu_ready(output / "scummvm-checkpoint-save-menu.png")
+            verify_no_original_menu_behind_gmm(output / "scummvm-checkpoint-save-menu.png")
+            verify_save_menu_open(output / "scummvm-checkpoint-ready.png",
+                                  output / "scummvm-checkpoint-save-menu.png")
+            _click(512, 367)
+            time.sleep(2)
+            capture("checkpoint-save-picker")
+            verify_save_menu_open(output / "scummvm-checkpoint-save-menu.png",
+                                  output / "scummvm-checkpoint-save-picker.png")
+            _click(298, 285)
+            time.sleep(2)
+            _run(["xdotool", "type", "--clearmodifiers", "--delay", "60",
+                  "Station vor Zeitfenster"], timeout=15)
+            _click(618, 414)
+            slot = saves / "tentacle.s01"
+            wait_for("checkpoint-saved", lambda f: slot.is_file() and slot.stat().st_size > 0
+                     and checkpoint_ready(f))
+            digest = hashlib.sha256(slot.read_bytes()).hexdigest()
+            report["native_pre_window_checkpoint"] = str(slot.relative_to(output))
+            report["native_pre_window_checkpoint_sha256"] = digest
+            push(LAUNCH_CLICK)
+            stable_window("launch-before-window-denied", "idle")
+            if not checkpoint_ready(capture("launch-before-window-unchanged")):
+                raise RuntimeError("Launch changed before opening the hatch")
+            report["native_launch_blocked_before_window"] = True
             push(EVACUATION_CLICK)
             stable_window("evacuation-before-hatch-denied", "idle")
             before = capture("evacuation-before-hatch")
@@ -465,45 +517,16 @@ def run(game: Path, output: Path) -> dict:
             wait_for("opened-hatch-persisted", lambda f: window_state(f, "idle", opened=True))
             report["native_open_hatch_persisted"] = True
 
-            # ST04: replay the same authorized cutscene twice from the same
-            # actual native checkpoint, without patching any game resources.
+            # ST04/ST05: both evacuation paths follow from the same
+            # actual native pre-window checkpoint, without resource patches.
             def evacuation_ready(frame, complete=False):
                 item = frame["evacuation"]
-                return (window_state(frame, "idle", opened=True)
+                return (window_state(frame, "idle", opened=True) and launch_closed(frame)
                         and item["camera"] == 160 and item["pilot_pixels"] >= 600
                         and item["signal_pixels"] < 10 and item["pilot_x"] is not None
                         and abs(item["pilot_x"] - (216 if complete else 104)) <= 6
                         and (item["panel_ready"] >= 900 and item["panel_closed"] < 10
                              if complete else item["panel_closed"] >= 40 and item["panel_ready"] < 10))
-
-            time.sleep(8)
-            wait_for("evacuation-save-ready", evacuation_ready)
-            from .scumm_save_load_probe import (
-                open_native_global_menu, verify_global_menu_ready,
-                verify_no_original_menu_behind_gmm, verify_save_menu_open,
-            )
-            open_native_global_menu()
-            time.sleep(2)
-            capture("evacuation-save-menu")
-            verify_global_menu_ready(output / "scummvm-evacuation-save-menu.png")
-            verify_no_original_menu_behind_gmm(output / "scummvm-evacuation-save-menu.png")
-            verify_save_menu_open(output / "scummvm-evacuation-save-ready.png",
-                                  output / "scummvm-evacuation-save-menu.png")
-            _click(512, 367)
-            time.sleep(2)
-            capture("evacuation-save-picker")
-            verify_save_menu_open(output / "scummvm-evacuation-save-menu.png",
-                                  output / "scummvm-evacuation-save-picker.png")
-            _click(298, 285)
-            time.sleep(2)
-            _run(["xdotool", "type", "--clearmodifiers", "--delay", "60",
-                  "Station Evakuierung"], timeout=15)
-            _click(618, 414)
-            slot = saves / "tentacle.s01"
-            wait_for("evacuation-saved", lambda f: slot.is_file() and slot.stat().st_size > 0
-                     and evacuation_ready(f))
-            digest = hashlib.sha256(slot.read_bytes()).hexdigest()
-            report["native_evacuation_checkpoint"] = str(slot.relative_to(output))
 
             def peak_activity(start_offset, end_offset):
                 pcm = pcm_path.read_bytes()[start_offset:end_offset]
@@ -520,6 +543,11 @@ def run(game: Path, output: Path) -> dict:
 
             def replay_evacuation(prefix, skip):
                 wait_for(prefix + "-ready", evacuation_ready)
+                push(LAUNCH_CLICK)
+                time.sleep(3)
+                if not evacuation_ready(capture(prefix + "-launch-denied")):
+                    raise RuntimeError("Launch bypassed the evacuation preparation")
+                report[prefix + "_native_launch_requires_preparation"] = True
                 # The room's entry theme is finite. Wait for it to finish to
                 # obtain a silent baseline before the authored audio phases.
                 time.sleep(9)
@@ -615,20 +643,92 @@ def run(game: Path, output: Path) -> dict:
                         "music_peak": music_peak, "baseline_peak": baseline_peak, "final_peak": after_peak,
                         "state": final_signature(persisted)}
 
+            def finish_game(prefix):
+                from .scumm_dialogue_probe import _speech_ink
+                time.sleep(8)
+                ready = prefix + "-launch-ready"
+                wait_for(ready, lambda f: evacuation_ready(f, complete=True))
+                baseline = _speech_ink(output / f"scummvm-{ready}.png")
+                push(LAUNCH_CLICK)
+                caption = prefix + "-launch-consequence"
+                wait_for(caption, lambda f: window_state(f, "idle", opened=True)
+                         and f["evacuation"]["panel_ready"] >= 900
+                         and f["launch"]["closed"] < 10 and f["launch"]["launched"] >= 900
+                         and len(_speech_ink(output / f"scummvm-{caption}.png") - baseline) >= 40)
+                points = _speech_ink(output / f"scummvm-{caption}.png") - baseline
+                left, top = min(x for x, _ in points), min(y for _, y in points)
+                try:
+                    code = process.wait(timeout=30)
+                except subprocess.TimeoutExpired as error:
+                    raise RuntimeError("Station did not reach its authored native ending") from error
+                if code != 0:
+                    raise RuntimeError(f"Native ending exited with {code}")
+                report[prefix + "_native_ending_exit_code"] = code
+                report[prefix + "_native_ending_caption_pixels"] = len(points)
+                return {(x - left, y - top) for x, y in points}
+
             normal = replay_evacuation("evacuation-normal", False)
             report["evacuation_normal"] = normal
+            first_caption = finish_game("normal")
             if hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
-                raise RuntimeError("Normal replay changed the saved checkpoint")
-            stop(process)
+                raise RuntimeError("Normal ending changed the saved checkpoint")
             pcm_path = output / "station-evacuation-skipped.raw"
             process = start(log, pcm_path, load=True)
+            wait_for("loaded-pre-window", checkpoint_ready)
+            time.sleep(8)
+            push(LAUNCH_CLICK)
+            stable_window("loaded-launch-before-window-denied", "idle")
+            if not checkpoint_ready(capture("loaded-checkpoint-unchanged")):
+                raise RuntimeError("Loaded checkpoint wrongly authorized launch")
+            # Verify actual saved inventory and both repaired machines and
+            # acknowledged alarm at their original room locations.
+            passage((448, 400), "reactor", "loaded-reactor")
+            loaded_reactor = capture("loaded-repair-intact")
+            if (not repair_state(loaded_reactor, powered=True, cooled=True)
+                    or not inventory_matches(loaded_reactor) or loaded_reactor["pickups"]["coolant"] >= 10):
+                raise RuntimeError("Load lost repaired power/cooling or coolant ownership")
+            passage((448, 400), "service", "loaded-service")
+            loaded_service = capture("loaded-alarm-intact")
+            if (any(p < 900 for p in loaded_service["panels"].values())
+                    or loaded_service["pickups"]["relay"] >= 10 or not inventory_matches(loaded_service)):
+                raise RuntimeError("Load lost alarm acknowledgement or duplicated relay")
+            passage((240, 400), "control", "loaded-control")
+            loaded_control = capture("loaded-tool-origin")
+            if not inventory_matches(loaded_control) or loaded_control["pickups"]["tool"] >= 10:
+                raise RuntimeError("Load lost the tool or duplicated it in Control")
+            passage((768, 400), "service", "loaded-service-return")
+            passage((800, 400), "reactor", "loaded-reactor-return")
+            passage((768, 400), "airlock", "loaded-airlock-return")
+            wait_for("loaded-window-still-idle", checkpoint_ready)
+            time.sleep(8)
+            report["native_loaded_alarm_inventory_power_cooling"] = True
+
+            # Timeout and successful retry must both work after loading the
+            # untouched pre-window slot, not only in an uninterrupted session.
+            push(WINDOW_CLICK)
+            wait_for("loaded-window-active", lambda f: window_state(f, "active"))
+            wait_for("loaded-window-expired", lambda f: window_state(f, "expired"))
+            push(HATCH_CLICK)
+            stable_window("loaded-late-hatch-denied", "expired")
+            push(WINDOW_CLICK)
+            wait_for("loaded-window-active-retry", lambda f: window_state(f, "active"))
+            push(HATCH_CLICK)
+            wait_for("loaded-hatch-open", lambda f: window_state(f, "idle", opened=True))
+            stable_window("loaded-hatch-persists", "idle", WINDOW_SECONDS + 2, opened=True)
+            report["native_loaded_timeout_and_retry_succeeded"] = True
             skipped = replay_evacuation("evacuation-skipped", True)
             report["evacuation_skipped"] = skipped
+            second_caption = finish_game("loaded")
+            if len(first_caption & second_caption) / len(first_caption | second_caption) < 0.85:
+                raise RuntimeError("Normal and loaded endings displayed different consequence captions")
+            report["native_both_endings_same_visible_consequence"] = True
+            report["native_checkpoint_unchanged"] = hashlib.sha256(slot.read_bytes()).hexdigest() == digest
             if normal["state"] != skipped["state"] or hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
                 raise RuntimeError("Escape produced a different necessary state or changed the checkpoint")
             if normal["completion_after_gesture_seconds"] - skipped["completion_after_gesture_seconds"] < 2:
                 raise RuntimeError("Escape was sent but did not measurably shorten the cutscene")
             report["native_evacuation_normal_and_escape_same_state"] = True
+            report["native_both_paths_reached_ending_from_pre_window_checkpoint"] = True
             report["passed"] = True
             return report
         finally:
