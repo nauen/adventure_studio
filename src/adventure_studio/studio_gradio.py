@@ -31,7 +31,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                duplicate_sequence_variant, sequence_skip_enabled,
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
-                               compose_story_project, author_exit_position, author_exit_connection, import_room_music,
+                               compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
@@ -180,6 +180,23 @@ def room_items(raw: str, scene_id: str) -> tuple[tuple[str, str], ...]:
     story = parse_story_document(raw)
     return tuple((item.name, item.id) for item in story.items
                  if item.scene_id == scene_id and item.role != "crafted")
+
+
+def prepare_native_story_position(story_raw: str, native_raw: str, room: str,
+                                  hotspot: str, x: int, y: int):
+    """Keep normal linked item placement in Story; validate the composed native result."""
+    if hotspot not in {id_ for _, id_ in room_items(story_raw, room)}:
+        raise ValueError("Nur Story-Gegenstände dieser Szene können so positioniert werden")
+    selected = next((h for r in parse_document(native_raw).rooms if r.name == room
+                     for h in r.hotspots if h.id == hotspot), None)
+    if selected is None or selected.exit_destination is not None:
+        raise ValueError("Raumausgänge über den nativen Ausgangseditor positionieren")
+    x, y = native_hotspot_click_position(native_raw, room, hotspot, (x, y))
+    edit = change_position(story_raw, hotspot, x, y)
+    composed = compose_story_project(edit.story_json, native_raw)
+    if native_hotspot_geometry(composed, room, hotspot) != (x, y, selected.width, selected.height):
+        raise ValueError("Story-Position passt nicht zur nativen Objektgeometrie")
+    return prepare_proposal(story_raw, edit)
 
 
 def position_fields(raw: str, item_id: str) -> tuple[int, int]:
@@ -590,7 +607,7 @@ def make_app():
     def native_exit_fields(raw, room, hotspot):
         if raw is not None:
             selected = next((h for r in parse_document(raw).rooms if r.name == room
-                             for h in r.hotspots if h.id == hotspot and h.exit_destination), None)
+                             for h in r.hotspots if h.id == hotspot), None)
             if selected is not None:
                 return selected.x, selected.y, *(selected.arrival_position or (None, None))
         return None, None, None, None
@@ -1093,10 +1110,20 @@ def make_app():
                 native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
                 native_connection_save = gr.Button("Raumverbindung speichern", elem_id="native-connection-save")
                 native_connection_remove = gr.Button("Raumverbindung entfernen", elem_id="native-connection-remove")
-            gr.Markdown("**Raumausgang platzieren:** Im Raum das Ausgangsobjekt wählen (z. B. Door oder Back2). X/Y sind die linke obere Ecke in Weltpixeln. Zielraum, Türzustände und Inventarregeln bleiben unverändert.")
+            gr.Markdown("**Hotspots positionieren:** Objekt oben auswählen. Blau: gespeicherte Hotspots "
+                        "(auch unsichtbare), orange: Auswahl, weiß: Klick-Entwurf. X/Y bezeichnen die "
+                        "linke obere Ecke in Weltpixeln. Die Bildgröße bleibt unverändert. "
+                        "Normale verknüpfte Story-Objekte werden über eine Story-Prüfung verschoben; "
+                        "danach die Änderung bestätigen und Story-Räume erneut übernehmen. "
+                        "Raumausgänge und eigenständige native Projekte lassen sich direkt speichern.")
+            native_hotspot_preview = gr.Image(label="Hotspots über Raumhintergrund", height=300,
+                interactive=False, format="png", elem_id="native-hotspot-preview")
+            native_hotspot_size = gr.Textbox(label="Ausgewählte Objektgröße", interactive=False,
+                elem_id="native-hotspot-size")
             with gr.Row():
-                native_exit_x = gr.Number(label="Ausgang X", precision=0, elem_id="native-exit-x")
-                native_exit_y = gr.Number(label="Ausgang Y", precision=0, elem_id="native-exit-y")
+                native_exit_x = gr.Number(label="Objekt X", precision=0, elem_id="native-exit-x")
+                native_exit_y = gr.Number(label="Objekt Y", precision=0, elem_id="native-exit-y")
+                native_hotspot_save = gr.Button("Objektposition übernehmen / prüfen", elem_id="native-hotspot-save")
                 native_exit_save = gr.Button("Raumausgang platzieren", elem_id="native-exit-save")
             gr.Markdown("Optional: Ego-Ankunft in Weltpixeln des Zielraums. Beide Felder leer lassen für die normale Raumstartposition.")
             with gr.Row():
@@ -2241,6 +2268,50 @@ def make_app():
         for trigger in (native_state, native_room, native_hotspot):
             trigger.change(native_exit_fields, [native_state, native_room, native_hotspot],
                            [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y])
+        def native_hotspot_view(raw, room, hotspot):
+            if not raw or not room:
+                return None, ""
+            geometry = native_hotspot_geometry(raw, room, hotspot)
+            size = f"{geometry[2]} × {geometry[3]} Pixel" if geometry else ""
+            return render_native_hotspot_preview(raw, room, hotspot), size
+
+        def native_hotspot_pick(raw, room, hotspot, evt: gr.SelectData):
+            if not raw:
+                raise gr.Error("Bitte zuerst ein natives Projekt laden")
+            try:
+                x, y = native_hotspot_click_position(raw, room, hotspot, evt.index)
+                return x, y, render_native_hotspot_preview(raw, room, hotspot, (x, y))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        def native_hotspot_position_save(raw, linked, story_raw, room, hotspot, x, y):
+            if not raw:
+                raise gr.Error("Bitte zuerst ein natives Projekt laden")
+            try:
+                if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (x, y)):
+                    raise ValueError("Objektposition erfordert zwei ganzzahlige Koordinaten")
+                selected = next((h for r in parse_document(raw).rooms if r.name == room
+                                 for h in r.hotspots if h.id == hotspot), None)
+                if selected is None:
+                    raise ValueError("Bitte einen vorhandenen Hotspot auswählen")
+                if linked and selected.exit_destination is None:
+                    proposal = prepare_native_story_position(story_raw, raw, room, hotspot, int(x), int(y))
+                    return (gr.skip(), proposal, "VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report),
+                            "Story-Position prüfen, Änderung bestätigen und Story-Räume erneut übernehmen")
+                updated = author_hotspot_position(raw, room, hotspot, int(x), int(y))
+                return updated, gr.skip(), gr.skip(), f"Hotspot {hotspot} für {room} gespeichert"
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        for trigger in (native_state, native_room, native_hotspot):
+            trigger.change(native_hotspot_view, [native_state, native_room, native_hotspot],
+                           [native_hotspot_preview, native_hotspot_size])
+        native_hotspot_pick.__annotations__["evt"] = gr.SelectData
+        native_hotspot_preview.select(native_hotspot_pick, [native_state, native_room, native_hotspot],
+                                      [native_exit_x, native_exit_y, native_hotspot_preview])
+        native_hotspot_save.click(native_hotspot_position_save,
+            [native_state, native_linked, state, native_room, native_hotspot, native_exit_x, native_exit_y],
+            [native_state, pending, report, native_report])
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],
                                     [native_state, *native_outputs, native_report])

@@ -37,8 +37,25 @@ def run(width, evidence):
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-exit-x input")).to_have_value("450", timeout=30000)
-            page.locator("#native-exit-x input").fill("480")
-            page.locator("#native-exit-y input").fill("80")
+            expect(page.locator("#native-hotspot-size textarea, #native-hotspot-size input")).to_have_value(
+                "16 × 16 Pixel", timeout=30000)
+            hotspot_preview = page.locator("#native-hotspot-preview img").first
+            expect(hotspot_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""width => {
+                const image = document.querySelector('#native-hotspot-preview img');
+                return image && image.complete && image.naturalWidth === width && image.naturalHeight === 200;
+            }""", arg=width, timeout=30000)
+            hotspot_preview.scroll_into_view_if_needed()
+            rect = hotspot_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 480.5 * rect["scale"],
+                             rect["y"] + 80.5 * rect["scale"])
+            expect(page.locator("#native-exit-x input")).to_have_value("480", timeout=30000)
+            expect(page.locator("#native-exit-y input")).to_have_value("80", timeout=30000)
             page.locator("#native-arrival-x input").fill("180")
             page.locator("#native-arrival-y input").fill("112")
             page.locator("#native-exit-save").click()
@@ -79,7 +96,7 @@ def run(width, evidence):
             downloading.value.save_as(str(reopened))
             assert parse_studio_project(reopened.read_text(encoding="utf-8"))[1] == raw
             page.screenshot(path=str(evidence / "reopened.png"), full_page=True)
-            (evidence / "result.json").write_text(json.dumps({"real_chrome_background_roundtrip": True, "room_width": width}), encoding="utf-8")
+            (evidence / "result.json").write_text(json.dumps({"real_chrome_background_roundtrip": True, "room_width": width, "visual_hotspot_exit_placement": True}), encoding="utf-8")
         except Exception:
             page.screenshot(path=str(evidence / "failure.png"), full_page=True)
             raise
