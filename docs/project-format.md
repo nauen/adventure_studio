@@ -220,7 +220,10 @@ Die externe Compiler-/Linker-Anbindung ist in `scumm_toolchain.py` gekapselt.
 Sie liest Raumliste und Inventar-IDs aus dem validierten Projekt, statt
 Raumnamen oder Spielgegenstände im GitHub-Workflow fest einzutragen.
 Das bleibt ein experimenteller DOTT-Kompatibilitäts-Build, kein eigenständiger
-ScummVM-Spielidentifikator. Auch ein, zwei und drei Inventarvoraussetzungen
+ScummVM-Spielidentifikator. Die automatische Story-Fixturepalette unterstützt
+bis zu neun Inventarobjekte einschließlich NPC-Belohnungen und Kombinationsergebnissen,
+unabhängig von der Existenz von Rezepten. Das ist eine Adaptergrenze, kein
+allgemeines SCUMM-v6-Inventarlimit. Auch ein, zwei und drei Inventarvoraussetzungen
 sowie die lineare Drei-Raum-Kette inklusive Rückweg wurden inzwischen in der
 echten ScummVM gespielt und visuell geprüft (zuletzt CI #42029750897).
 

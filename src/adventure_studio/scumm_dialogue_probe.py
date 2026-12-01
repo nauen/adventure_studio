@@ -382,19 +382,77 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                          and colored_item_pixels(output, f, fragment_rgb, inventory=True) >= 40
                          and _bound_actor_measure(output, f, fragment_rgb, fragment_region)[0] < 10)
                 fragment_owned = colored_item_pixels(output, "archive-fragment-owned", fragment_rgb, inventory=True)
-                use_item("archive-fragment-owned", notebook_rgb)
+                card_rgb = (245, 100, 60)
+                card_region = (432, 312, 464, 344)
+                archivist_rgb = (105, 155, 215)
+                archivist_region = (550, 340, 635, 460)
+                if (colored_item_pixels(output, "archive-fragment-owned", card_rgb, inventory=True) >= 10
+                        or _bound_actor_measure(output, "archive-fragment-owned", card_rgb, card_region)[0] >= 10):
+                    raise RuntimeError("Archive card is visible before the Archivist grants it")
+                _click(328, 506)
+                _click(448, 328)
+                time.sleep(3)
+                _capture(output, "archive-hidden-card-click")
+                if colored_item_pixels(output, "archive-hidden-card-click", card_rgb, inventory=True) >= 10:
+                    raise RuntimeError("Hidden archive card can be picked up")
+                use_item("archive-hidden-card-click", notebook_rgb)
+                time.sleep(4)
+                _capture(output, "archive-missing-card")
+                if (not comparison_state("archive-missing-card")
+                        or colored_item_pixels(output, "archive-missing-card", notebook_rgb, inventory=True) != owned
+                        or colored_item_pixels(output, "archive-missing-card", fragment_rgb, inventory=True) != fragment_owned):
+                    raise RuntimeError("Archive comparison succeeded without its card or consumed inventory")
+                report["archive_missing_card_blocks_use"] = True
+
+                def archivist_ready(frame):
+                    return _bound_actor_measure(output, frame, archivist_rgb, archivist_region)[0] >= 1000
+
+                def talk_to_archivist(prefix):
+                    _capture(output, prefix + "-ready")
+                    count, center = _bound_actor_measure(output, prefix + "-ready", archivist_rgb, archivist_region)
+                    if count < 1000 or center is None:
+                        raise RuntimeError("Visible Archivist missing")
+                    baseline = _speech_ink(output / f"scummvm-{prefix}-ready.png")
+                    def ink(frame):
+                        return _speech_ink(output / f"scummvm-{frame}.png") - baseline
+                    _click(330, 560)
+                    _click(*center)
+                    wait_for(prefix + "-caption", lambda f: archivist_ready(f) and len(ink(f)) >= 40)
+                    caption = ink(prefix + "-caption")
+                    left = min(x for x, _ in caption)
+                    top = min(y for _, y in caption)
+                    wait_for(prefix + "-done", lambda f: archivist_ready(f) and len(ink(f)) < 10
+                             and colored_item_pixels(output, f, card_rgb, inventory=True) >= 40)
+                    return {(x - left, y - top) for x, y in caption}
+
+                greeting_card = talk_to_archivist("archive-card-granted")
+                card_owned = colored_item_pixels(output, "archive-card-granted-done", card_rgb, inventory=True)
+                if _bound_actor_measure(output, "archive-card-granted-done", card_rgb, card_region)[0] >= 10:
+                    raise RuntimeError("Granted card appears as a room pickup")
+                talk_to_archivist("archive-repeat-reward")
+                if colored_item_pixels(output, "archive-repeat-reward-done", card_rgb, inventory=True) != card_owned:
+                    raise RuntimeError("Repeated Archivist talk changed the card inventory")
+                report["native_archivist_card_granted_once"] = True
+                use_item("archive-repeat-reward-done", notebook_rgb)
                 wait_for("archive-compared", lambda f: comparison_state(f, solved=True)
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
-                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
+                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
+                         and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
                 report["cross_room_use_preserves_both_items"] = True
-                time.sleep(4)
+                report["cross_room_use_preserves_archive_card"] = True
+                time.sleep(5)
+                archive_hint = talk_to_archivist("archive-hint")
+                if len(greeting_card & archive_hint) / len(greeting_card | archive_hint) >= 0.85:
+                    raise RuntimeError("Archive comparison did not unlock the Archivist's knowledge dialogue")
+                report["native_archive_knowledge_learned"] = True
                 _run(["xdotool", "key", "w"])
                 _click(448, 400)
                 wait_for("archive-office-return", lambda f:
                          close_rgb(scene_pixel(output, f), (70, 130, 190))
                          and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
-                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
+                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
+                         and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
                 photo_region = (336, 384, 368, 416)
                 count, center = _bound_actor_measure(output, "archive-office-return", photo_rgb, photo_region)
                 if count < 40 or center is None:
@@ -411,6 +469,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
                          and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
                 report["archive_comparison_persisted"] = True
+                time.sleep(3)
+                restored_hint = talk_to_archivist("archive-revisit-hint")
+                if (len(archive_hint & restored_hint) / len(archive_hint | restored_hint) < 0.85
+                        or colored_item_pixels(output, "archive-revisit-hint-done", card_rgb, inventory=True) != card_owned):
+                    raise RuntimeError("Archive knowledge or card lost on room return")
+                report["native_archive_knowledge_persisted"] = True
 
                 _run(["xdotool", "key", "w"])
                 _click(768, 400)
@@ -481,7 +545,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 wait_for("cafe-photo-finished", lambda f: witness_ready(f) and len(speech(f)) < 10
                          and colored_item_pixels(output, f, photo_rgb, inventory=True) == photo_owned
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
-                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
+                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
+                         and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
                 learned = witness_talk("cafe-learned")
                 if same_caption(greeting, learned):
                     raise RuntimeError("Successful photo Use did not unlock the knowledge dialogue")
