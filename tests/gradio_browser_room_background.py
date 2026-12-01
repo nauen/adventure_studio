@@ -56,8 +56,25 @@ def run(width, evidence):
                              rect["y"] + 80.5 * rect["scale"])
             expect(page.locator("#native-exit-x input")).to_have_value("480", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("80", timeout=30000)
-            page.locator("#native-arrival-x input").fill("180")
-            page.locator("#native-arrival-y input").fill("112")
+            arrival_preview = page.locator("#native-arrival-preview img").first
+            expect(page.locator("#native-arrival-target textarea, #native-arrival-target input")).to_have_value(
+                re.compile(r"Cellar: Raumstart"), timeout=30000)
+            expect(arrival_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-arrival-preview img');
+                return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
+            }""", timeout=30000)
+            arrival_preview.scroll_into_view_if_needed()
+            rect = arrival_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 180.5 * rect["scale"],
+                             rect["y"] + 112.5 * rect["scale"])
+            expect(page.locator("#native-arrival-x input")).to_have_value("180", timeout=30000)
+            expect(page.locator("#native-arrival-y input")).to_have_value("112", timeout=30000)
             page.locator("#native-exit-save").click()
             expect(report).to_have_value(re.compile(r"Raumausgang Door für Harbor gespeichert"), timeout=30000)
             page.locator("#studio-project-save").click()

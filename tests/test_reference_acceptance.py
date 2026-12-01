@@ -85,7 +85,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             verify_reference("professor", self.game, self.evidence)
 
     def lighthouse(self):
-        from adventure_studio.scumm_assets import destination_fixture, Walkbox, ZPlane
+        from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture, Walkbox, ZPlane
         from adventure_studio.scumm_project import GameDocument, canonical_json
 
         workshop = replace(destination_fixture(), name="Workshop", hotspots=(),
@@ -95,8 +95,12 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         machine = replace(workshop, name="MachineRoom", goal_text=None,
                           zplanes=(ZPlane(1, mask),),
                           walkboxes=(replace(workshop.walkboxes[0], mask=1),))
+        harbor = scrolling_fixture()
+        harbor = replace(harbor, hotspots=tuple(
+            replace(h, exit_destination="Workshop", arrival_position=(104, 100),
+                    authored_exit_position=True) if h.id == "Door" else h for h in harbor.hotspots))
         (self.game / "project.json").write_text(
-            canonical_json(GameDocument("lighthouse_evidence", (workshop, machine))), encoding="utf-8")
+            canonical_json(GameDocument("lighthouse_evidence", (harbor, workshop, machine))), encoding="utf-8")
         for name in ("story.json", "README.txt"):
             (self.game / name).write_bytes(name.encode("ascii"))
         for name in ("edited.studio.json", "reopened.studio.json"):
@@ -109,6 +113,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "passed": True, "edited_and_saved": True,
             "reopened_and_synced": True, "real_browser_native_export": True,
             "workshop_arrival_x": 104, "workshop_boundary_x": 40,
+            "visual_arrival_edited_and_reopened": True,
+            "workshop_visual_arrival": [104, 100],
             "walkbox_edited_and_reopened": True,
             "workshop_visual_corner_edits": [[1, 40, 80], [4, 40, 145]],
             "machine_visual_zplane_created_and_reopened": True,
@@ -183,6 +189,22 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         target.write_text(json.dumps(report))
         with self.assertRaisesRegex(ValueError, "perspective_edited_and_reopened"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_visual_arrival_matching_export(self):
+        self.lighthouse()
+        target = self.evidence / "browser-report.json"
+        report = json.loads(target.read_text())
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertEqual(result["workshop_visual_arrival"], [104, 100])
+        for field, value in (("visual_arrival_edited_and_reopened", False),
+                             ("workshop_visual_arrival", None),
+                             ("workshop_visual_arrival", [104, 101]),
+                             ("workshop_visual_arrival", [104.0, 100]),
+                             ("workshop_arrival_x", 103)):
+            with self.subTest(field=field, value=value):
+                target.write_text(json.dumps({**report, field: value}))
+                with self.assertRaises(ValueError):
+                    verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_native_arrival_at_the_browser_edited_position(self):
         self.lighthouse()

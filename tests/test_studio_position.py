@@ -1,5 +1,6 @@
 import json
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 
 from adventure_studio.studio_service import change_position, item_position, report_text
@@ -107,6 +108,51 @@ class StudioPositionTests(unittest.TestCase):
             prepare_native_story_position(SAMPLE, native, "Harbor", "Door", 270, 130)
         with self.assertRaises(ValueError):
             prepare_native_story_position(SAMPLE, native, "Cellar", "Key", 270, 130)
+
+    def test_arrival_click_uses_destination_geometry_and_preserves_source_exit(self):
+        from dataclasses import replace
+        from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+        from adventure_studio.studio_sequences import (
+            exit_arrival_info, exit_arrival_click_position, author_exit_position)
+
+        harbor, cellar = scrolling_fixture(), destination_fixture()
+        raw = canonical_json(GameDocument("arrival_visual", (harbor, cellar)))
+        self.assertEqual(exit_arrival_info(raw, "Harbor", "Door"),
+                         ("Cellar", None, (cellar.ego_start_x, cellar.ego_start_y)))
+        self.assertIsNone(exit_arrival_info(raw, "Harbor", "Key"))
+        self.assertEqual(exit_arrival_click_position(raw, "Harbor", "Door", (319, 199)), (319, 199))
+        self.assertEqual(exit_arrival_click_position(raw, "Cellar", "Stairs", (600, 100)), (600, 100))
+        for point in ((320, 100), (100, 200), (-1, 0), (True, 20), (20.5, 50)):
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                exit_arrival_click_position(raw, "Harbor", "Door", point)
+        with self.assertRaises(ValueError):
+            exit_arrival_click_position(raw, "Harbor", "Key", (100, 100))
+        point = exit_arrival_click_position(raw, "Harbor", "Door", (104, 100))
+        changed = author_exit_position(raw, "Harbor", "Door", 450, 100, arrival_position=point)
+        before = parse_document(raw)
+        self.assertEqual(parse_document(changed), replace(before, rooms=(
+            replace(harbor, hotspots=tuple(
+                replace(h, authored_exit_position=True, arrival_position=point) if h.id == "Door" else h
+                for h in harbor.hotspots)), cellar)))
+        self.assertEqual(exit_arrival_info(changed, "Harbor", "Door"),
+                         ("Cellar", (104, 100), (cellar.ego_start_x, cellar.ego_start_y)))
+        reset = author_exit_position(changed, "Harbor", "Door", 450, 100, arrival_position=None)
+        self.assertIsNone(exit_arrival_info(reset, "Harbor", "Door")[1])
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_arrival_preview_distinguishes_saved_default_and_draft(self):
+        from adventure_studio.studio_sequences import (
+            compose_story_project, author_exit_position, render_exit_arrival_preview)
+
+        raw = compose_story_project(SAMPLE)
+        baseline = render_exit_arrival_preview(raw, "Harbor", "Door")
+        self.assertEqual(baseline.size, (640, 200))
+        saved = author_exit_position(raw, "Harbor", "Door", 450, 100, arrival_position=(180, 112))
+        preview = render_exit_arrival_preview(saved, "Harbor", "Door", (200, 125))
+        self.assertEqual(preview.getpixel((180, 112)), (255, 190, 60))
+        self.assertEqual(preview.getpixel((200, 125)), (255, 255, 255))
+        self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     def test_consolidation_removes_placement_with_unused_pickup(self):
         from dataclasses import replace

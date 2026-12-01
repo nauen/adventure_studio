@@ -31,7 +31,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                duplicate_sequence_variant, sequence_skip_enabled,
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
-                               compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, import_room_music,
+                               compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
@@ -1125,10 +1125,19 @@ def make_app():
                 native_exit_y = gr.Number(label="Objekt Y", precision=0, elem_id="native-exit-y")
                 native_hotspot_save = gr.Button("Objektposition übernehmen / prüfen", elem_id="native-hotspot-save")
                 native_exit_save = gr.Button("Raumausgang platzieren", elem_id="native-exit-save")
-            gr.Markdown("Optional: Ego-Ankunft in Weltpixeln des Zielraums. Beide Felder leer lassen für die normale Raumstartposition.")
+            gr.Markdown("**Ego-Ankunft im Zielraum:** Bildklick setzt den Ankunftsentwurf in Weltpixeln. "
+                        "Hellblau: normaler Raumstart; orange: gespeicherte Ankunft; weiß: Entwurf. "
+                        "Laufbereiche dienen der Orientierung; ScummVM kann Positionen außerhalb "
+                        "begehbarer Flächen anpassen. Beide Felder leer lassen für den normalen "
+                        "Raumstart. Erst Raumausgang platzieren speichert die Ankunft.")
+            native_arrival_target = gr.Textbox(label="Zielraum und gespeicherte Ankunft", interactive=False,
+                elem_id="native-arrival-target")
+            native_arrival_preview = gr.Image(label="Ankunft im Zielraum", height=300,
+                interactive=False, format="png", elem_id="native-arrival-preview")
             with gr.Row():
                 native_arrival_x = gr.Number(label="Ankunft X", precision=0, elem_id="native-arrival-x")
                 native_arrival_y = gr.Number(label="Ankunft Y", precision=0, elem_id="native-arrival-y")
+                native_arrival_reset = gr.Button("Normalen Raumstart verwenden (Entwurf)", elem_id="native-arrival-reset")
             gr.Markdown("**Native Raumverdeckung (ZPxx):** Eine PNG-Maske in exakter Raumgröße importieren. Weiß verdeckt Actors, Schwarz lässt sie sichtbar; transparente Pixel sind frei. Ebene 1 zuerst anlegen, bestehende Ebenen können ersetzt werden. Die Änderung wird erst durch den Projekt-JSON-Export dauerhaft gesichert.")
             gr.Markdown("**R01 Raumhintergrund:** Statisches, deckendes PNG in exakter Raumgröße (maximal 8 Bit pro Kanal). Optional nach rechts erweitern: gleiche Höhe, Breite in 8-Pixel-Schritten bis 3280 Pixel. Bestehende Objekte und Walkboxes bleiben an ihrem Ort; neue Spalten vorhandener Z-Masken sind transparent. Vorhandene Paletteneinträge bleiben erhalten; zusammen höchstens 256 Farben. Im gemeinsamen Studio-Projekt speichern.")
             with gr.Row():
@@ -2268,6 +2277,39 @@ def make_app():
         for trigger in (native_state, native_room, native_hotspot):
             trigger.change(native_exit_fields, [native_state, native_room, native_hotspot],
                            [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y])
+        def native_arrival_view(raw, room, hotspot):
+            info = exit_arrival_info(raw, room, hotspot) if raw else None
+            if info is None:
+                return None, ""
+            destination, saved, default = info
+            description = (f"{destination}: Ankunft {saved[0]},{saved[1]}" if saved is not None
+                           else f"{destination}: Raumstart {default[0]},{default[1]}")
+            return render_exit_arrival_preview(raw, room, hotspot), description
+
+        def native_arrival_pick(raw, room, hotspot, evt: gr.SelectData):
+            if not raw:
+                raise gr.Error("Bitte zuerst ein natives Projekt laden")
+            try:
+                x, y = exit_arrival_click_position(raw, room, hotspot, evt.index)
+                return x, y, render_exit_arrival_preview(raw, room, hotspot, (x, y))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        def native_arrival_clear(raw, room, hotspot):
+            info = exit_arrival_info(raw, room, hotspot) if raw else None
+            if info is None:
+                raise gr.Error("Bitte einen vorhandenen Raumausgang wählen")
+            return None, None, render_exit_arrival_preview(raw, room, hotspot, info[2])
+
+        for trigger in (native_state, native_room, native_hotspot):
+            trigger.change(native_arrival_view, [native_state, native_room, native_hotspot],
+                           [native_arrival_preview, native_arrival_target])
+        native_arrival_pick.__annotations__["evt"] = gr.SelectData
+        native_arrival_preview.select(native_arrival_pick, [native_state, native_room, native_hotspot],
+                                      [native_arrival_x, native_arrival_y, native_arrival_preview])
+        native_arrival_reset.click(native_arrival_clear, [native_state, native_room, native_hotspot],
+                                   [native_arrival_x, native_arrival_y, native_arrival_preview])
+
         def native_hotspot_view(raw, room, hotspot):
             if not raw or not room:
                 return None, ""
