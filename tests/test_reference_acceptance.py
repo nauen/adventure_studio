@@ -95,7 +95,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         browser = {
             "passed": True, "edited_and_saved": True,
             "reopened_and_synced": True, "real_browser_native_export": True,
-            "workshop_arrival_x": 104,
+            "workshop_arrival_x": 104, "workshop_boundary_x": 24,
             "native_zip_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "linked_sha256": {name: hashlib.sha256((self.game / name).read_bytes()).hexdigest()
                               for name in ("tentacle.000", "tentacle.001")},

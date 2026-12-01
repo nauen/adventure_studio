@@ -107,7 +107,7 @@ def _workshop_arrival_x(frame: Path) -> float | None:
     # pixels. The authored workshop background and object sprites do not.
     with Image.open(frame) as source:
         image = source.convert("RGB")
-        xs = [x for y in range(288, 470) for x in range(245, 805)
+        xs = [x for y in range(288, 470) for x in range(192, 832)
               if max(image.getpixel((x, y))) < 32]
     return (median(xs) - 192) / 2 if len(xs) >= 80 else None
 
@@ -1059,6 +1059,23 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if arrival_x is None:
                     raise RuntimeError("Native Ego not visible at workshop arrival")
                 report["native_workshop_arrival_x"] = arrival_x
+                # A blank-scene click outside the authored left walking edge
+                # must stop Ego at the boundary, not at the requested X=4.
+                _click(200, 424)
+                _run(["xdotool", "mousemove", "10", "10"])
+                time.sleep(3)
+                def workshop_boundary(frame):
+                    x = _workshop_arrival_x(output / f"scummvm-{frame}.png")
+                    return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
+                            and x is not None and abs(x - 24) <= 8)
+
+                await_frame("workshop-boundary", workshop_boundary)
+                time.sleep(2)
+                _capture(output, "workshop-boundary-settled")
+                if not workshop_boundary("workshop-boundary-settled"):
+                    raise RuntimeError("Ego did not stop at the authored workshop walking edge")
+                report["native_workshop_boundary_x"] = _workshop_arrival_x(
+                    output / "scummvm-workshop-boundary-settled.png")
                 # Continue the same reference game with its authored local recipe.
                 manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
                 if manifest.get("condition") != "end_game" or (

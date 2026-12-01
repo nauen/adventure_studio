@@ -106,6 +106,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             assert document == parse_document(expected_native)
             door = next(h for r in document.rooms if r.name == "Harbor" for h in r.hotspots if h.id == "Door")
             report["workshop_arrival_x"] = door.arrival_position[0]
+            workshop = next(r for r in document.rooms if r.name == "Workshop")
+            box, = workshop.walkboxes
+            report["workshop_boundary_x"] = min(x for x, _ in box.corners)
             report["native_zip_sha256"] = hashlib.sha256(archive_path.read_bytes()).hexdigest()
             report["real_browser_native_export"] = True
             page.screenshot(path=str(evidence / "exported.png"), full_page=True)
