@@ -151,6 +151,11 @@ def _click(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", str(x), str(y), "click", "1"], timeout=5)
 
 
+def _walk_click(x: int, y: int) -> None:
+    _run(["xdotool", "key", "w"])
+    _click(x, y)
+
+
 def run(game_directory: Path, output: Path, voice: bool = False,
         nested: bool = False, multispeaker: bool = False,
         linear_multispeaker: bool = False, gesture: bool = False,
@@ -261,7 +266,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             if reward_rgb is not None:
                 if door_pixels(output, click_frame) < 40:
                     raise RuntimeError("Initial workshop door is not visible")
-                _click(*door_center(output, click_frame))
+                _walk_click(*door_center(output, click_frame))
                 time.sleep(3)
                 _capture(output, "locked")
                 report["locked_before_reward"] = (
@@ -1066,7 +1071,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("opened", lambda f: door_pixels(output, f, open_state=True) >= 40
                             and door_pixels(output, f) < 10)
                 report["door_opened"] = True
-                _click(*open_door_center(output, "opened"))
+                _walk_click(*open_door_center(output, "opened"))
                 await_frame("workshop", lambda f: close_rgb(scene_pixel(output, f), (120, 70, 180))
                             and door_pixels(output, f) >= 40)
                 report["workshop_arrived"] = True
@@ -1080,7 +1085,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_workshop_arrival_x"] = arrival_x
                 # A blank-scene click outside the authored left walking edge
                 # must stop Ego at the boundary, not at the requested X=4.
-                _click(200, 424)
+                _walk_click(200, 424)
                 _run(["xdotool", "mousemove", "10", "10"])
                 time.sleep(3)
                 def workshop_boundary(frame):
@@ -1146,7 +1151,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                     _run(["xdotool", "mousemove", "10", "10"])
                     await_frame("machine-foreground-before", lambda f: machine_actor_at(f, 60))
-                    _click(192 + 184 * 2, 384)
+                    _walk_click(192 + 184 * 2, 384)
                     _run(["xdotool", "mousemove", "10", "10"])
                     await_frame("machine-foreground-hidden", lambda f:
                                 close_rgb(scene_pixel(output, f), (80, 95, 115))
@@ -1156,7 +1161,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     if (not close_rgb(scene_pixel(output, "machine-foreground-hidden-settled"), (80, 95, 115))
                             or costume_pixels("machine-foreground-hidden-settled") > 10):
                         raise RuntimeError("Ego did not stay hidden behind the foreground machinery")
-                    _click(192 + 240 * 2, 384)
+                    _walk_click(192 + 240 * 2, 384)
                     _run(["xdotool", "mousemove", "10", "10"])
                     await_frame("machine-foreground-after", lambda f: machine_actor_at(f, 240))
                     report["native_machine_foreground_pixels"] = [
@@ -1170,7 +1175,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     # viewport; Y145 would fall into the native GUI boundary.
                     for index, y in enumerate((90, 115, 140, 90)):
                         label = f"lantern-perspective-{index}-{y}"
-                        _click(192 + 80 * 2, 184 + y * 2)
+                        _walk_click(192 + 80 * 2, 184 + y * 2)
                         _run(["xdotool", "mousemove", "10", "10"])
 
                         def actor_at(frame):
@@ -1189,18 +1194,18 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     report["native_lantern_perspective_pixels"] = counts
 
                 def visit_lantern(prefix, verify_foreground=False):
-                    _click(768, 400)
+                    _walk_click(768, 400)
                     await_frame(prefix + "-machine", lambda f: passage_ready(f, (80, 95, 115), 768))
                     if verify_foreground:
                         verify_machine_foreground()
-                    _click(768, 400)
+                    _walk_click(768, 400)
                     await_frame(prefix + "-lantern", lambda f: passage_ready(f, (40, 45, 75), 448))
                     time.sleep(3)
 
                 def return_to_workshop(prefix, predicate):
-                    _click(448, 400)
+                    _walk_click(448, 400)
                     await_frame(prefix + "-machine-return", lambda f: passage_ready(f, (80, 95, 115), 448))
-                    _click(448, 400)
+                    _walk_click(448, 400)
                     await_frame(prefix + "-workshop", predicate)
 
                 def push_switch():
@@ -1272,7 +1277,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and colored_item_pixels(output, f, note_rgb, inventory=True) >= 40)
                 report["recipe_combined"] = True
                 result_pixels = colored_item_pixels(output, "repaired-fuse", result_rgb, inventory=True)
-                _click(*return_click)
+                _walk_click(*return_click)
                 await_frame("harbor-return", lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
                             and door_pixels(output, f, open_state=True) >= 40
                             and door_pixels(output, f) < 10
@@ -1319,8 +1324,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("harbor-before-light-dismissed", lambda f:
                             len(caption_shape(f, baseline)) < 10
                             and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, f, result_rgb, inventory=True) == result_pixels)
-                _click(*open_door_center(output, "harbor-before-light-dismissed"))
+                            and colored_item_pixels(output, f, result_rgb, inventory=True) == result_pixels
+                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
+                report["prelight_dialogue_finished"] = True
+                _walk_click(*open_door_center(output, "harbor-before-light-dismissed"))
                 await_frame("workshop-revisit", lambda f:
                             close_rgb(scene_pixel(output, f), (120, 70, 180))
                             and box_state(f)
@@ -1343,14 +1350,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 await_frame("power-restored", power_restored)
                 report["fuse_consumed_power_restored"] = True
-                _click(*return_click)
+                _walk_click(*return_click)
                 await_frame("harbor-powered-return", lambda f:
                             close_rgb(scene_pixel(output, f), (70, 130, 190))
                             and door_pixels(output, f, open_state=True) >= 40
                             and colored_item_pixels(output, f, result_rgb, inventory=True) < 10
                             and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
                             and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
-                _click(*open_door_center(output, "harbor-powered-return"))
+                _walk_click(*open_door_center(output, "harbor-powered-return"))
                 await_frame("power-persisted", power_restored)
                 report["power_state_persisted"] = True
 
@@ -1388,7 +1395,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 saved_digest = hashlib.sha256(slot.read_bytes()).hexdigest()
 
                 def finish_game(prefix):
-                    _click(*return_click)
+                    _walk_click(*return_click)
                     ready = prefix + "-harbor-success-ready"
                     await_frame(ready, lambda f:
                                 close_rgb(scene_pixel(output, f), (70, 130, 190))
@@ -1442,7 +1449,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                            stdout=log, stderr=subprocess.STDOUT, env=environment)
                 await_frame("loaded-workshop", power_restored, timeout=75)
                 report["native_saved_room_power_inventory_restored"] = True
-                _click(*return_click)
+                _walk_click(*return_click)
                 await_frame("loaded-harbor", lambda f:
                             close_rgb(scene_pixel(output, f), (70, 130, 190))
                             and door_pixels(output, f, open_state=True) >= 40
@@ -1451,7 +1458,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
                             and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
                 report["loaded_open_door_restored"] = True
-                _click(*open_door_center(output, "loaded-harbor"))
+                _walk_click(*open_door_center(output, "loaded-harbor"))
                 await_frame("loaded-workshop-revisit", power_restored)
                 visit_lantern("loaded")
                 await_frame("loaded-lamp-unlit", lamp_state)
