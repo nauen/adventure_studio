@@ -1024,6 +1024,26 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   CI-Änderung. RED/GREEN und Native-Evidenz nicht ausgeführt.
   Bei der einmaligen Statusabfrage kein neuer Daily-Lauf sichtbar.
 
+- R06 / LH01 Abnahmekonsolidierung: Der letzte sichtbare
+  native Lauf [46513400483](https://github.com/nauen/adventure_studio/actions/runs/46513400483/job/142182560843)
+  (Head e77ecb0, 30.11.2026) scheiterte in geometry-masks bei
+  der Vier-Z-Ebenen-Kameraprobe mit `Missing camera sample for outgoing at X=460`.
+  Der bisherige kontinuierliche Schwenk konnte kurze Messpositionen
+  zwischen asynchronen Screenshots überspringen. Die stationäre
+  Probe authoriert jetzt je Z-Ebene die bereits geforderten Hin- und
+  Rückwegpositionen als native pan/wait/hold-Schritte (180 Ticks)
+  und erfasst 35 statt 20 Sekunden. Endpunkte 160→480→160,
+  echte Screenshots, ±40-Koordinatenfenster, >110 Pixel Parallaxe,
+  Verdeckung und beide Negativkontrollen unverändert.
+  Der Vergleichsreport enthält die tatsächlichen Kamera-Pläne pro
+  Z-Ebene; bewegte Actor-Probe bleibt unverändert.
+  RED-Spezifikation [75a7313](https://github.com/nauen/adventure_studio/commit/75a7313d24ce3c8dc2ef62b1dad60ac2dfbd3358)
+  prüft authorierte Cue-Folge für alle vier Ebenen.
+  Statischer Fix des Aufnahmevertrags; keine Aussage zu einem
+  nativen Produktfehler oder grüner Wiederholung. Keine neue CI,
+  kein manueller Testlauf; Daily-Ergebnis weiterhin nicht sichtbar.
+
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

@@ -74,6 +74,28 @@ class FourMaskCameraProbeTests(unittest.TestCase):
         for plane in result["pixel_comparisons"].values():
             self.assertEqual(set(plane["pixel_comparisons"]), {"outgoing", "returning"})
 
+    @unittest.skipIf(Image is None, "Pillow is an optional Studio dependency")
+    def test_authoring_holds_each_measured_camera_phase(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from adventure_studio.scumm_assets import CameraCue
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.scumm_four_mask_camera_probe import _author_project
+
+        with TemporaryDirectory() as temporary:
+            for plane, _, world_x, outgoing_x, returning_x in _TARGETS:
+                with self.subTest(plane=plane):
+                    project, _, _ = _author_project(Path(temporary), plane, "masked", world_x)
+                    room = next(r for r in parse_document(project).rooms if r.name == "Harbor")
+                    self.assertEqual(room.camera_cues, (
+                        CameraCue("set", 160), CameraCue("hold", ticks=360),
+                        CameraCue("pan", outgoing_x), CameraCue("wait"), CameraCue("hold", ticks=180),
+                        CameraCue("pan", 480), CameraCue("wait"), CameraCue("hold", ticks=120),
+                        CameraCue("pan", returning_x), CameraCue("wait"), CameraCue("hold", ticks=180),
+                        CameraCue("pan", 160), CameraCue("wait"),
+                    ))
+                    self.assertIsNone(room.demo_walk_to_x)
+
     def test_each_actor_target_stays_inside_viewport_on_return(self):
         for plane, box, world_x, outgoing_x, returning_x in _TARGETS:
             phases = select_actor_phases(

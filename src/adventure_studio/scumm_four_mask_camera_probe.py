@@ -31,15 +31,18 @@ _TARGETS = (
     (3, 4, 479, 420, 352),
     (4, 5, 505, 460, 380),
 )
-_CAMERA_CUES = "set:160;hold:360;pan:480;wait;hold:120;pan:160;wait"
+# Stop at each plane's existing comparison positions so asynchronous
+# screenshots cannot skip a short native camera step (notably ZP04/X460).
+_CAMERA_CUES = ("set:160;hold:360;pan:{outgoing};wait;hold:180;"
+                "pan:480;wait;hold:120;pan:{returning};wait;hold:180;pan:160;wait")
 # Native moving-Actor variant: follow the Actor while crossing all Z-planes,
 # then explicitly pan out and back to verify camera independence.
 _MOVING_CAMERA_CUES = "set:160;follow_ego;hold:600;pan:480;wait;hold:120;pan:160;wait"
-_EXPECTED_CUES = (
-    ("set", 160, None), ("hold", None, 360), ("pan", 480, None),
-    ("wait", None, None), ("hold", None, 120), ("pan", 160, None),
-    ("wait", None, None),
-)
+def _stationary_camera_plan(plane: int) -> str:
+    _, _, _, outgoing, returning = _TARGETS[plane - 1]
+    return _CAMERA_CUES.format(outgoing=outgoing, returning=returning)
+
+
 _MOVING_EXPECTED_CUES = (
     ("set", 160, None), ("follow_ego", None, None),
     ("hold", None, 600), ("pan", 480, None),
@@ -347,7 +350,8 @@ def verify_four_mask_camera(groups: dict[int, dict]) -> dict:
         }
     return {
         "native_four_masks_world_anchored_camera_pan_and_return_passed": True,
-        "camera_cues": _CAMERA_CUES,
+        "camera_cues": {f"ZP{plane:02d}": _stationary_camera_plan(plane)
+                        for plane, *_ in _TARGETS},
         "four_independent_planes_tested": True,
         "pixel_comparisons": comparisons,
     }
@@ -392,9 +396,9 @@ def _author_project(output: Path, plane: int, variant: str,
     width, height = base.geometry.room_width, base.geometry.room_height
     project = canonical_json(GameDocument(
         "R06FourMaskCamera", (base, destination_fixture())))
+    camera_plan = _MOVING_CAMERA_CUES if moving_actor else _stationary_camera_plan(plane)
     project = author_room_camera_plan(
-        project, "Harbor", world_x, 100,
-        _MOVING_CAMERA_CUES if moving_actor else _CAMERA_CUES,
+        project, "Harbor", world_x, 100, camera_plan,
         stationary_actor=not moving_actor)
     for index, corners in (
         (1, "0,70; 160,70; 160,150; 0,150"),
@@ -452,7 +456,18 @@ def _author_project(output: Path, plane: int, variant: str,
         raise RuntimeError("Four-mask camera project changed during JSON-v1 roundtrip")
     room = next(item for item in parsed.rooms if item.name == "Harbor")
     actual_cues = tuple((cue.operation, cue.x, cue.ticks) for cue in room.camera_cues)
-    if actual_cues != (_MOVING_EXPECTED_CUES if moving_actor else _EXPECTED_CUES):
+    if moving_actor:
+        expected_cues = _MOVING_EXPECTED_CUES
+    else:
+        _, _, _, outgoing, returning = _TARGETS[plane - 1]
+        expected_cues = (
+            ("set", 160, None), ("hold", None, 360),
+            ("pan", outgoing, None), ("wait", None, None), ("hold", None, 180),
+            ("pan", 480, None), ("wait", None, None), ("hold", None, 120),
+            ("pan", returning, None), ("wait", None, None), ("hold", None, 180),
+            ("pan", 160, None), ("wait", None, None),
+        )
+    if actual_cues != expected_cues:
         raise RuntimeError("Story composition changed the native camera cue sequence")
     if len(room.zplanes) != 4 or len(room.walkboxes) != 5:
         raise RuntimeError("Story composition lost four Z-planes or five walkboxes")
@@ -668,7 +683,8 @@ def run(upstream: Path, generated: Path, output: Path) -> dict:
             try:
                 render = render_native_room(
                     room, upstream, generated, output, label,
-                    allow_static_scene=True, camera_pan_capture=True)
+                    allow_static_scene=True, camera_pan_capture=True,
+                    camera_capture_seconds=35.0)
                 frames = read_frames(output / f"{label}-screenshots", world_x)
                 phases = select_actor_phases(frames, world_x, outgoing_x, returning_x)
                 crops = _save_phase_crops(output / f"{label}-screenshots", frames, phases)
