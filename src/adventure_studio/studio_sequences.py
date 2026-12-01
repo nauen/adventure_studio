@@ -759,6 +759,25 @@ def commit_room_zplane_draft(raw: str, draft: ZPlaneDraft) -> str:
         for item in document.rooms)))
 
 
+def remove_room_zplane(raw: str, draft: ZPlaneDraft) -> str:
+    """Remove only the highest saved, unreferenced room mask."""
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == draft[0]), None)
+    _check_room_zplane_draft(room, draft)
+    if draft[2] is None or draft[2] != draft[3]:
+        raise ValueError("Bitte zuerst den gespeicherten Z-Masken-Entwurf laden")
+    index = draft[1]
+    if index != len(room.zplanes):
+        raise ValueError("Nur die höchste vorhandene Raum-Z-Ebene kann gelöscht werden")
+    assigned = [str(i) for i, box in enumerate(room.walkboxes, 1) if box.mask == index]
+    if assigned:
+        raise ValueError("Z-Ebene wird noch von Walkbox(en) " + ", ".join(assigned) + " verwendet")
+    # Full native validation also rejects actor Z-clip references to this plane.
+    return _checked(replace(document, rooms=tuple(
+        replace(item, zplanes=item.zplanes[:-1]) if item.name == room.name else item
+        for item in document.rooms)))
+
+
 def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_path: str, state: int) -> str:
     """Author a non-pickup decoration IM02 or an existing object's IM03."""
     from PIL import Image
@@ -968,6 +987,23 @@ def commit_object_zplane_draft(raw: str, draft: ObjectZPlaneDraft) -> str:
     document = parse_document(raw)
     room, hotspot, field, _, _ = _check_object_zplane_draft(document, draft)
     updated = replace(hotspot, **{field: draft[7]})
+    return _checked(replace(document, rooms=tuple(
+        replace(item, hotspots=tuple(updated if h.id == hotspot.id else h for h in item.hotspots))
+        if item.name == room.name else item for item in document.rooms)))
+
+
+def remove_object_zplane(raw: str, draft: ObjectZPlaneDraft) -> str:
+    """Remove only the highest saved mask of the selected object image state."""
+    document = parse_document(raw)
+    room, hotspot, field, _, _ = _check_object_zplane_draft(document, draft)
+    if draft[6] is None or draft[6] != draft[7]:
+        raise ValueError("Bitte zuerst den gespeicherten Objekt-Z-Masken-Entwurf laden")
+    state, layer = draft[2:4]
+    if layer < 4:
+        higher = _object_zplane_target(document, room.name, hotspot.id, state, layer + 1)
+        if higher is not None and higher[4] is not None:
+            raise ValueError("Nur die höchste vorhandene Objekt-Z-Ebene dieses Bildzustands kann gelöscht werden")
+    updated = replace(hotspot, **{field: None})
     return _checked(replace(document, rooms=tuple(
         replace(item, hotspots=tuple(updated if h.id == hotspot.id else h for h in item.hotspots))
         if item.name == room.name else item for item in document.rooms)))

@@ -634,6 +634,16 @@ def main() -> None:
                     replace(r, hotspots=tuple(replace(h, object_zplane_pixels=key.object_zplane_pixels)
                                                if h.id == "Key" else h for h in r.hotspots))
                     if r.name == "Harbor" else r for r in erased_doc.rooms))
+                page.locator("#native-object-zplane-remove").click()
+                expect(report).to_have_value("Objekt-Z-Maske für Key, IM01 ZP01 gelöscht",
+                                             timeout=30000)
+                expect(preview).not_to_be_visible(timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as removed_download:
+                    link.first.click()
+                removed_file = evidence / "object-zplane-removed.json"
+                removed_download.value.save_as(str(removed_file))
+                assert parse_document(removed_file.read_text()) == erased_doc
                 (evidence / "result.json").write_text(json.dumps(
                     {"real_chrome_object_zmask": True,
                      "real_chrome_im01_zp02": True,
@@ -647,7 +657,8 @@ def main() -> None:
                      "real_chrome_im03_zp04": True,
                      "im02_mask_preserved": True, "object": "Door",
                      "visual_object_zmask_state_layer_isolation": True,
-                     "visual_new_object_zmask_without_png": True},
+                     "visual_new_object_zmask_without_png": True,
+                     "visual_object_zmask_removed_without_other_changes": True},
                     indent=2) + "\n", encoding="utf-8")
             except Exception:
                 if not page.is_closed():
