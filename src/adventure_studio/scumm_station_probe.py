@@ -567,7 +567,11 @@ def run(game: Path, output: Path) -> dict:
                                   and f["evacuation"]["pilot_pixels"] >= 500]
                 if len(moving_samples) < 2 or max(camera_samples) < 470:
                     raise RuntimeError(f"{prefix}: no measured camera follow and right-hand bay")
-                signal_peak = peak_activity(baseline_end, gesture_start["pcm_offset"])
+                signal_end = next((f for f in reversed(samples)
+                                   if f["seconds"] <= gesture_start["seconds"] - 2), None)
+                if signal_end is None:
+                    raise RuntimeError(f"{prefix}: no separate pre-MIDI signal interval")
+                signal_peak = peak_activity(baseline_end, signal_end["pcm_offset"])
                 # After the gesture begins, the VOC has been stopped and the
                 # separate MIDI phase is active. Take only that observed span.
                 music_end = next((f for f in samples
@@ -602,6 +606,8 @@ def run(game: Path, output: Path) -> dict:
                 persisted = wait_for(prefix + "-evacuation-persisted",
                                      lambda f: evacuation_ready(f, complete=True))
                 return {"escape_sent": skip, "escape_seconds": escape_at,
+                        "completion_seconds": finished["seconds"],
+                        "completion_after_gesture_seconds": round(finished["seconds"] - gesture_start["seconds"], 3),
                         "camera_max": max(camera_samples), "moving_camera_frames": len(moving_samples),
                         "gesture_observed": True, "signal_peak": signal_peak,
                         "music_peak": music_peak, "baseline_peak": baseline_peak, "final_peak": after_peak,
@@ -618,6 +624,8 @@ def run(game: Path, output: Path) -> dict:
             report["evacuation_skipped"] = skipped
             if normal["state"] != skipped["state"] or hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
                 raise RuntimeError("Escape produced a different necessary state or changed the checkpoint")
+            if normal["completion_after_gesture_seconds"] - skipped["completion_after_gesture_seconds"] < 2:
+                raise RuntimeError("Escape was sent but did not measurably shorten the cutscene")
             report["native_evacuation_normal_and_escape_same_state"] = True
             report["passed"] = True
             return report
