@@ -131,6 +131,10 @@ def colored_item_pixels(output_directory: Path, frame: str,
     return count_color_pixels(result.stdout, rgb)
 
 
+class _NoItemPixels(ValueError):
+    """ImageMagick returned its empty-trim sentinel, not invalid geometry."""
+
+
 def colored_item_center(output_directory: Path, frame: str,
                         rgb: tuple[int, int, int], inventory: bool = False,
                         fuzz_percent: int = 8) -> tuple[int, int]:
@@ -147,6 +151,8 @@ def colored_item_center(output_directory: Path, frame: str,
     )
     if result.returncode:
         raise RuntimeError(f"Could not locate colored inventory item: {result.stderr}")
+    if result.stdout.strip() == "1x1-1-1":
+        raise _NoItemPixels("No matching item pixels")
     if inventory:
         match = re.fullmatch(r"(\d+)x(\d+)\+(\d+)\+(\d+)", result.stdout.strip())
         if not match:
@@ -171,9 +177,7 @@ def authored_item_center(output_directory: Path, frame: str,
     try:
         return colored_item_center(output_directory, frame, rgb, inventory=inventory,
                                    fuzz_percent=4)
-    except ValueError as error:
-        if "Unexpected sprite bounds" not in str(error):
-            raise
+    except _NoItemPixels:
         return colored_item_center(output_directory, frame, rgb, inventory=inventory,
                                    fuzz_percent=8)
 
@@ -1080,9 +1084,7 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                         capture_frame(frame)
                         try:
                             item_x, item_y = authored_item_center(output_directory, frame, rgb)
-                        except ValueError as missing:
-                            if "Unexpected sprite bounds" not in str(missing):
-                                raise
+                        except _NoItemPixels as missing:
                             # The actor can occlude a nearby ground sprite after
                             # the preceding pickup. Walk away, then re-scan the
                             # rendered scene rather than guessing a world offset.
@@ -1099,9 +1101,8 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                                 try:
                                     item_x, item_y = authored_item_center(output_directory, frame, rgb)
                                     break
-                                except ValueError as retry_missing:
-                                    if "Unexpected sprite bounds" not in str(retry_missing):
-                                        raise
+                                except _NoItemPixels:
+                                    continue
                             else:
                                 raise RuntimeError(
                                     f"Could not locate ground ingredient {item['item_id']} "
