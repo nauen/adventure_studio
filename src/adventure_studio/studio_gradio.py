@@ -1278,8 +1278,6 @@ def make_app():
                 native_camera_stationary = gr.Checkbox(
                     label="Ego während der Kamerafahrt stehen lassen (Demo-Lauf entfernen)",
                     value=True, elem_id="native-camera-stationary")
-                native_camera_add = gr.Button("Native Kamerafolge übernehmen",
-                                               elem_id="native-camera-add")
             gr.Markdown("**Kamerafolge bearbeiten:** set = Position setzen, pan = schwenken, wait = auf Kamera warten, hold = native Ticks warten, follow_ego = Ego verfolgen. Die Schaltflächen ändern nur den Kameracue-Entwurf. Erst Übernehmen speichert die Folge.")
             native_camera_cue_view = gr.State(None)
             with gr.Row():
@@ -1299,6 +1297,8 @@ def make_app():
                 native_camera_cue_up = gr.Button("Nach oben", elem_id="native-camera-cue-up")
                 native_camera_cue_down = gr.Button("Nach unten", elem_id="native-camera-cue-down")
                 native_camera_cue_remove = gr.Button("Entfernen", elem_id="native-camera-cue-remove")
+            native_camera_add = gr.Button("Native Kamerafolge übernehmen", variant="primary",
+                                           elem_id="native-camera-add")
             gr.Markdown("**Türgesteuerte Walkbox:** Eine vorhandene Tür mit einer Inventar-Use-Regel "
                         "und einem Open-State kann eine anfangs gesperrte Walkbox freischalten. "
                         "Die unveränderte SCUMM-v6-Runtime berechnet Wege beim Öffnen neu. "
@@ -2974,15 +2974,20 @@ def make_app():
             except ValueError as error:
                 return gr.update(choices=[], value=None), str(error)
 
-        for trigger in (native_camera_cues, native_camera_loaded):
-            trigger.change(camera_cue_choices,
-                [native_state, native_room, native_camera_loaded, native_camera_cues, native_camera_cue_index],
+        # Manual text edits invalidate the selected index. Structured edits return
+        # their own choices and selection atomically, without a second refresh.
+        for trigger, event in ((native_camera_cues, "input"), (native_camera_loaded, "change")):
+            getattr(trigger, event)(
+                lambda raw, room, loaded, cues: camera_cue_choices(raw, room, loaded, cues, None),
+                [native_state, native_room, native_camera_loaded, native_camera_cues],
                 [native_camera_cue_index, native_camera_cue_note])
 
         def camera_cue_select(raw, room, loaded, cues, index):
             try:
                 camera_cue_check(raw, room, loaded)
                 steps = room_camera_cue_steps(raw, room, cues)
+                if index is None:
+                    return "follow_ego", None
                 if type(index) is not int or not 0 <= index < len(steps):
                     raise ValueError("Bitte einen vorhandenen Kameraschritt auswählen")
                 cue = steps[index]
