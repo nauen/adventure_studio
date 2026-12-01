@@ -1,8 +1,11 @@
-name: SCUMM inventory page gameplay smoke
+name: Requested inventory sprite recheck
 
 on:
-  workflow_call:
-  workflow_dispatch:
+  push:
+    branches:
+      - 'diagnostics/inventory-sprite-recheck-20261201-1bc1bc3'
+    paths:
+      - '.github/workflows/scumm-inventory-paging.yml'
 
 jobs:
   inventory-pages:
