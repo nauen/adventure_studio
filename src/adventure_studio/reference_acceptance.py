@@ -65,7 +65,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
                        "real_browser_native_export", "perspective_edited_and_reopened",
                        "walkbox_edited_and_reopened", "machine_visual_zplane_created_and_reopened",
                        "visual_arrival_edited_and_reopened", "power_consumption_edited_and_reopened",
-                       "light_guards_edited_and_reopened"),
+                       "light_guards_edited_and_reopened",
+                       "recipe_edited_and_synced", "recipe_edited_and_reopened"),
              "Lighthouse browser")
     expected = {name: after[name] for name in ("tentacle.000", "tentacle.001")}
     if browser.get("linked_sha256") != expected:
@@ -119,6 +120,22 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or type(browser.get("workshop_boundary_x")) is not int
             or browser["workshop_boundary_x"] != min(x for x, _ in box.corners)):
         raise ValueError("Lighthouse visual walkbox edits differ from exported geometry")
+
+    # LH02: the edited Story and the native recipe must both contain
+    # the exact Browser change, not simply agree with an old fixture.
+    from .story_document import parse_story_document
+    from .scumm_assets import CombineRule
+
+    recipe_story = parse_story_document(saved_story)
+    authored = next((recipe for recipe in recipe_story.recipes if recipe.id == "RepairFuse"), None)
+    if (authored is None or authored.title != "Sicherung erfolgreich repariert."
+            or authored.ingredients != ("BrokenFuse", "Wire")
+            or authored.result_item_id != "RepairedFuse"):
+        raise ValueError("Lighthouse recipe differs from the browser-edited Story")
+    edited_recipe = CombineRule("BrokenFuse", "Wire", "RepairedFuse", authored.title)
+    recipe_rules = [rule for rule in workshop.combine_rules if rule.result_id == authored.result_item_id]
+    if recipe_rules != [edited_recipe]:
+        raise ValueError("Lighthouse recipe differs from the browser-edited native rule")
 
     # LH03: the same Studio project must support both explicit consumption
     # states. Only the consuming version is linked and played.
@@ -279,11 +296,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or loaded != before or min(before[:2]) < 40 or before[2] >= 10
             or before[3] != reward or before[4] < 40):
         raise ValueError("Lighthouse recipe checkpoint inventory not restored")
-    recipe_rules = [rule for rule in workshop.combine_rules if rule.result_id == "RepairedFuse"]
-    if len(recipe_rules) != 1:
-        raise ValueError("Lighthouse recipe missing from exported Workshop")
-    rule = recipe_rules[0]
-    orders = [[rule.first_id, rule.second_id], [rule.second_id, rule.first_id]]
+    orders = [[edited_recipe.first_id, edited_recipe.second_id],
+              [edited_recipe.second_id, edited_recipe.first_id]]
     replays = gameplay.get("recipe_replays")
     if not isinstance(replays, list) or len(replays) != 2:
         raise ValueError("Lighthouse recipe requires both click orders")
@@ -366,6 +380,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "native_loaded_prelight_caption_overlap": prelight_overlap,
             "power_consumes_repaired_fuse": True,
             "light_guards_verified": True,
+            "recipe_edit_verified": True,
             "native_recipe_orders": orders,
             "native_recipe_checkpoint_sha256": recipe_digest,
             "verified_lighthouse_requirements": ["LH01", "LH02", "LH03", "LH04", "LH05"],
