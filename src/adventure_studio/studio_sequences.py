@@ -1588,7 +1588,7 @@ def remove_room_zplane(raw: str, draft: ZPlaneDraft) -> str:
 
 
 def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_path: str, state: int) -> str:
-    """Author a non-pickup decoration IM02 or an existing object's IM03."""
+    """Author an existing IM01, decoration IM02 or existing object's IM03."""
     from PIL import Image
 
     document = parse_document(raw)
@@ -1619,11 +1619,17 @@ def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_pa
                 pixels.append(palette[rgb])
     except (OSError, Image.DecompressionBombError) as error:
         raise ValueError(f"PNG-Objektbild nicht lesbar: {error}") from error
-    updated = replace(hotspot, **{('open_sprite_pixels' if state == 2 else 'third_sprite_pixels'): bytes(pixels)})
+    updated = (replace(hotspot, sprite_pixels=bytes(pixels), authored_sprite=True)
+               if state == 1 else replace(hotspot, **{
+                   ('open_sprite_pixels' if state == 2 else 'third_sprite_pixels'): bytes(pixels)}))
     rooms = tuple(replace(r, hotspots=tuple(updated if h.id == hotspot_id else h
                                             for h in r.hotspots)) if r.name == room_name else r
                   for r in document.rooms)
     return _checked(replace(document, rooms=rooms))
+
+
+def import_object_base_image(raw: str, room_name: str, hotspot_id: str, png_path: str) -> str:
+    return _import_object_state_image(raw, room_name, hotspot_id, png_path, 1)
 
 
 def import_object_open_image(raw: str, room_name: str, hotspot_id: str, png_path: str) -> str:
@@ -4015,6 +4021,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     def reject_removed_hotspot(room, removed):
         if removed.authored_exit_position or removed.arrival_position is not None or removed.authored_exit_connection:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
+        if removed.authored_sprite:
+            raise ValueError(f"Story removed native IM01 target: {room.name}/{removed.id}")
         if removed.third_sprite_pixels is not None:
             raise ValueError(f"Story removed native IM03 target: {room.name}/{removed.id}")
         if (removed.open_sprite_pixels is not None and removed.exit_destination is None
@@ -4069,6 +4077,18 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if old_hotspot is None:
                 authored_hotspots.append(hotspot)
                 continue
+            if old_hotspot.authored_sprite:
+                if ((hotspot.width, hotspot.height, hotspot.pickup) !=
+                        (old_hotspot.width, old_hotspot.height, old_hotspot.pickup)
+                        or hotspot.sprite_pixels is None):
+                    raise ValueError(f"Story changed native IM01 target: {room.name}/{hotspot.id}")
+                palette = {rgb: index for index, rgb in reversed(tuple(enumerate(room.palette)))}
+                try:
+                    sprite = bytes(palette[previous.palette[index]]
+                                   for index in old_hotspot.sprite_pixels)
+                except KeyError as error:
+                    raise ValueError(f"Story removed native IM01 palette color: {room.name}/{hotspot.id}") from error
+                hotspot = replace(hotspot, sprite_pixels=sprite, authored_sprite=True)
             if old_hotspot.authored_exit_connection:
                 if hotspot.exit_destination is not None:
                     raise ValueError(f"Story replaced free exit object: {room.name}/{hotspot.id}")
