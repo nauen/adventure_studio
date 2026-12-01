@@ -1436,6 +1436,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _click(*point)
                     time.sleep(0.3)
 
+                def power_checkpoint_pixels(frame):
+                    # Scene-only counts: the consumed ingredients/result must
+                    # not reappear in the Workshop, even outside inventory.
+                    return [colored_item_pixels(output, frame, rgb)
+                            for rgb in (*ingredient_rgbs, result_rgb)] + [
+                        _bound_actor_measure(output, frame, rgb, box_region)[0]
+                        for rgb in (closed_rgb, powered_rgb)]
+
                 def power_restored(frame):
                     return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
                             and box_state(frame, powered=True)
@@ -1444,7 +1452,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             and colored_item_pixels(output, frame, reward_rgb, inventory=True) == pixels
                             and colored_item_pixels(output, frame, note_rgb, inventory=True) == note_pixels
                             and all(colored_item_pixels(output, frame, rgb, inventory=True) < 10
-                                    for rgb in ingredient_rgbs))
+                                    for rgb in ingredient_rgbs)
+                            and max(power_checkpoint_pixels(frame)[:3]) < 10)
 
                 await_frame("power-restored", power_restored)
                 report["fuse_consumed_power_restored"] = True
@@ -1464,6 +1473,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_save_created"] = True
                 report["native_save_slot"] = str(slot.relative_to(output))
                 saved_digest = hashlib.sha256(slot.read_bytes()).hexdigest()
+                report["native_saved_inventory"] = recipe_inventory("saved-checkpoint")
+                report["native_saved_workshop_pixels"] = power_checkpoint_pixels("saved-checkpoint")
 
                 def finish_game(prefix):
                     _walk_click(*return_click)
@@ -1519,17 +1530,35 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 process = subprocess.Popen([*args, "--save-slot=1", "tentacle"],
                                            stdout=log, stderr=subprocess.STDOUT, env=environment)
                 await_frame("loaded-workshop", power_restored, timeout=75)
+                report["native_loaded_inventory"] = recipe_inventory("loaded-workshop")
+                report["native_loaded_workshop_pixels"] = power_checkpoint_pixels("loaded-workshop")
                 report["native_saved_room_power_inventory_restored"] = True
                 _walk_click(*return_click)
-                await_frame("loaded-harbor", lambda f:
-                            close_rgb(scene_pixel(output, f), (70, 130, 190))
-                            and door_pixels(output, f, open_state=True) >= 40
-                            and door_pixels(output, f) < 10
-                            and colored_item_pixels(output, f, result_rgb, inventory=True) < 10
-                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
+
+                def restored_harbor(frame):
+                    counts = recipe_inventory(frame)
+                    return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
+                            and door_pixels(output, frame, open_state=True) >= 40
+                            and door_pixels(output, frame) < 10
+                            and max(counts[:3]) < 10 and counts[3:] == [pixels, note_pixels])
+
+                await_frame("loaded-harbor", restored_harbor)
                 report["loaded_open_door_restored"] = True
-                _walk_click(*open_door_center(output, "loaded-harbor"))
+                # A loaded pre-light checkpoint must still give the original
+                # nonterminal dialogue, without reissuing the one-time key.
+                baseline = start_return_dialogue("loaded-harbor")
+                await_frame("loaded-prelight-caption", lambda f:
+                            len(caption_shape(f, baseline)) >= 40 and restored_harbor(f))
+                loaded_prelight = caption_shape("loaded-prelight-caption", baseline)
+                prelight_overlap = len(original_caption & loaded_prelight) / len(
+                    original_caption | loaded_prelight)
+                if prelight_overlap < 0.85:
+                    raise RuntimeError("Reloaded pre-light dialogue differs from original")
+                report["native_loaded_prelight_caption_overlap"] = prelight_overlap
+                await_frame("loaded-prelight-dismissed", lambda f:
+                            len(caption_shape(f, baseline)) < 10 and restored_harbor(f))
+                report["native_loaded_dialogue_inventory"] = recipe_inventory("loaded-prelight-dismissed")
+                _walk_click(*open_door_center(output, "loaded-prelight-dismissed"))
                 await_frame("loaded-workshop-revisit", power_restored)
                 visit_lantern("loaded")
                 await_frame("loaded-lamp-unlit", lamp_state)
