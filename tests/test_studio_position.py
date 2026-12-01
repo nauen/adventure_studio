@@ -192,6 +192,34 @@ class StudioPositionTests(unittest.TestCase):
         self.assertEqual(parse_document(raw).actors[0].direction, "W")
         self.assertEqual(parse_document(raw).rooms[0].scale_curves, ())
 
+        from adventure_studio.studio_sequences import (
+            new_room_zplane_draft, paint_room_zplane_draft, commit_room_zplane_draft,
+            author_room_walkbox_zplane, scale_preview_mask_index)
+        draft = new_room_zplane_draft(raw, "Harbor", 1)
+        draft = paint_room_zplane_draft(raw, draft, (156, 106), 1, True)
+        masked = commit_room_zplane_draft(raw, draft)
+        draft = new_room_zplane_draft(masked, "Harbor", 2)
+        draft = paint_room_zplane_draft(masked, draft, (163, 106), 1, True)
+        masked = commit_room_zplane_draft(masked, draft)
+        masked = author_room_walkbox_zplane(masked, "Harbor", 1, 1)
+        self.assertEqual(scale_preview_mask_index(masked, "Harbor", 1, 0), 1)
+        self.assertEqual(scale_preview_mask_index(masked, "Harbor", 1, 2), 2)
+        self.assertEqual(scale_preview_mask_index(masked, "Harbor", 1, -1), 0)
+        for plane in (3, True, 1.5, -2):
+            with self.assertRaises(ValueError):
+                scale_preview_mask_index(masked, "Harbor", 1, plane)
+        base, _ = render_room_scale_preview(masked, "Harbor", *fields)
+        for plane, left, right in ((0, base.getpixel((156, 106)), (20, 230, 40)),
+                                    (2, (20, 230, 40), base.getpixel((163, 106))),
+                                    (-1, (20, 230, 40), (20, 230, 40))):
+            clipped, sample = render_room_scale_preview(masked, "Harbor", *fields,
+                point=(160, 110), actor_id="PreviewActor", direction="E", zclip=plane)
+            self.assertEqual(sample, (1, 160, 110, 255, 8))
+            self.assertEqual(clipped.getpixel((156, 106)), left)
+            self.assertEqual(clipped.getpixel((163, 106)), right)
+        self.assertEqual(parse_document(masked).rooms[0].walkboxes[0].mask, 1)
+        self.assertEqual(parse_document(masked).actors, parse_document(raw).actors)
+
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_scale_curve_uses_native_interpolation_and_assigned_boxes(self):
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
