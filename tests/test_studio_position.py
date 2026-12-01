@@ -155,6 +155,33 @@ class StudioPositionTests(unittest.TestCase):
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_ego_start_preview_and_click_preserve_camera_plan(self):
+        from adventure_studio.studio_sequences import (
+            compose_story_project, author_room_camera_plan, room_camera_form_values,
+            ego_start_click_position, render_ego_start_preview)
+        from adventure_studio.scumm_project import parse_document
+
+        raw = compose_story_project(SAMPLE)
+        raw = author_room_camera_plan(raw, "Harbor", 60, 100, "follow_ego", True)
+        room = next(r for r in parse_document(raw).rooms if r.name == "Harbor")
+        preview = render_ego_start_preview(raw, "Harbor", (84, 100))
+        self.assertEqual(preview.size, (room.geometry.room_width, room.geometry.room_height))
+        self.assertEqual(preview.getpixel((60, 100)), (255, 190, 60))
+        self.assertEqual(preview.getpixel((84, 100)), (255, 255, 255))
+        self.assertEqual(ego_start_click_position(raw, "Harbor", (0, 0)), (0, 0))
+        for point in ((-1, 0), (0, room.geometry.room_height), (room.geometry.room_width, 0),
+                      (True, 20), (20.5, 50), (20,)):
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                ego_start_click_position(raw, "Harbor", point)
+        with self.assertRaises(ValueError):
+            ego_start_click_position(raw, "Missing", (100, 100))
+        self.assertEqual(room_camera_form_values(raw, "Harbor"), (60, 100, "follow_ego", True))
+        x, y = ego_start_click_position(raw, "Harbor", (84, 100))
+        edited = author_room_camera_plan(raw, "Harbor", x, y, "follow_ego", True)
+        self.assertEqual(room_camera_form_values(compose_story_project(SAMPLE, edited), "Harbor"),
+                         (84, 100, "follow_ego", True))
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_actor_placement_preview_uses_destination_world_pixels(self):
         from adventure_studio.studio_sequences import (
             compose_story_project, actor_placement_click_position, render_actor_placement_preview)
