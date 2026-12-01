@@ -389,6 +389,12 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         if (not inventory_counts(inventory) or max(inventory[:2]) >= 10
                 or inventory[2] < 40 or inventory[3:] != before[3:]):
             raise ValueError("Lighthouse recipe result or unrelated inventory mismatch")
+        slots = replay.get("result_slot_pixels")
+        if (not isinstance(slots, list) or len(slots) != 8
+                or any(type(count) is not int or count < 0 for count in slots)
+                or sum(slots) != inventory[2] or max(slots) < 40
+                or sum(count >= 10 for count in slots) != 1):
+            raise ValueError("Lighthouse recipe must have exactly one visible result icon")
     if replays[0]["inventory"] != replays[1]["inventory"]:
         raise ValueError("Lighthouse recipe orders produced different inventory")
 

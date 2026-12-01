@@ -131,6 +131,31 @@ def colored_item_pixels(output_directory: Path, frame: str,
     return count_color_pixels(result.stdout, rgb)
 
 
+def inventory_slot_marker_pixels(output_directory: Path, frame: str,
+                                 rgb: tuple[int, int, int]) -> list[int]:
+    """Count a marker separately in each of Road's eight visible slots.
+
+    Use the same crop and +/-15 channel tolerance as colored_item_pixels.
+    The fixed native GUI has four columns with 80px pitch and two rows
+    with 40px pitch. Clip the last column to the established viewport.
+    """
+    from PIL import Image
+
+    left, top, right, bottom = INVENTORY_REGION
+    with Image.open(screenshot_frame(output_directory, frame)) as source:
+        image = source.convert("RGB")
+        if image.width < right or image.height < bottom:
+            raise ValueError("Screenshot does not contain the native inventory viewport")
+        return [
+            sum(close_rgb(pixel, rgb, tolerance=15) for pixel in image.crop((
+                left + column * 80, top + row * 40,
+                min(left + (column + 1) * 80, right),
+                min(top + (row + 1) * 40, bottom),
+            )).getdata())
+            for row in range(2) for column in range(4)
+        ]
+
+
 class _NoItemPixels(ValueError):
     """ImageMagick returned its empty-trim sentinel, not invalid geometry."""
 

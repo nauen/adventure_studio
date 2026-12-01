@@ -18,7 +18,7 @@ from pathlib import Path
 
 from .scumm_launch import (close_rgb, count_color_pixels, parse_key_bounds, scene_pixel,
                            colored_item_pixels, authored_item_center, door_center,
-                           door_pixels, open_door_center)
+                           door_pixels, open_door_center, inventory_slot_marker_pixels)
 
 
 ACTOR_RGB = (120, 70, 180)
@@ -1431,8 +1431,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                         for rgb in (*ingredient_rgbs, result_rgb)))
 
                     await_frame(label, combined)
+                    inventory = recipe_inventory(label)
+                    slots = inventory_slot_marker_pixels(output, label, result_rgb)
+                    if (sum(slots) != inventory[2] or max(slots) < 40
+                            or sum(count >= 10 for count in slots) != 1):
+                        raise RuntimeError(f"Recipe did not produce exactly one visible result icon: {slots}")
                     return {"order": [ingredient_ids[index] for index in indices],
-                            "inventory": recipe_inventory(label)}
+                            "inventory": inventory, "result_slot_pixels": slots}
 
                 forward = combine_recipe("recipe-saved-checkpoint", (0, 1), "recipe-forward")
                 if hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
