@@ -339,6 +339,40 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                          ((20, 80), (140, 80), (140, 140), (140, 140)))
         self.assertEqual(edit_room_walkbox_draft(raw, "Harbor", "", None), "")
 
+    @unittest.skipUnless(find_spec("PIL"), "Room preview requires optional studio Pillow")
+    def test_move_one_walkbox_corner_preserves_geometry_metadata_and_other_boxes(self):
+        from adventure_studio.studio_sequences import (
+            edit_room_walkbox_draft, room_walkbox_form_values, render_room_walkbox_preview)
+
+        raw = canonical_json(GameDocument("move_corner",
+                                          (native_room(), destination_fixture())))
+        draft, _ = room_walkbox_form_values(raw, "Harbor", 2)
+        moved = edit_room_walkbox_draft(raw, "Harbor", draft, (620, 80), corner=2)
+        self.assertEqual(moved, "120,70; 620,80; 639,150; 120,150")
+        preview = render_room_walkbox_preview(raw, "Harbor", 2, moved)
+        self.assertEqual(preview.getpixel((620, 80)), (255, 255, 255))
+        self.assertEqual(room_walkbox_form_values(raw, "Harbor", 2)[0], draft)
+        updated = author_room_walkbox(raw, "Harbor", 2, moved)
+        before, after = parse_document(raw), parse_document(updated)
+        room = before.rooms[0]
+        self.assertEqual(after, replace(before, rooms=(
+            replace(room, walkboxes=(room.walkboxes[0], replace(
+                room.walkboxes[1], corners=((120, 70), (620, 80), (639, 150), (120, 150))))),
+            *before.rooms[1:])))
+        for corner, point in ((0, (620, 80)), (5, (620, 80)),
+                              (True, (620, 80)), (2, (120, 70)),
+                              (2, (640, 80)), (2, None)):
+            with self.subTest(corner=corner, point=point), self.assertRaises(ValueError):
+                edit_room_walkbox_draft(raw, "Harbor", draft, point, corner=corner)
+        triangle = "120,70; 639,100; 120,150"
+        self.assertEqual(edit_room_walkbox_draft(raw, "Harbor", triangle, (620, 100), corner=2),
+                         "120,70; 620,100; 120,150")
+        with self.assertRaises(ValueError):
+            edit_room_walkbox_draft(raw, "Harbor", triangle, (620, 100), corner=4)
+        invalid = edit_room_walkbox_draft(raw, "Harbor", draft, (100, 160), corner=2)
+        with self.assertRaises(ValueError):
+            author_room_walkbox(raw, "Harbor", 2, invalid)
+
     def test_walkbox_edit_fields_restore_existing_geometry_and_mask(self):
         from adventure_studio.studio_sequences import room_walkbox_form_values
 
