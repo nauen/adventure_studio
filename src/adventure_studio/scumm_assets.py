@@ -693,6 +693,11 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        authored_arrival: bool = False, use_source_ids=()) -> str:
     _validate(room)
     _validate_stock_v6_zplanes(room)
+    # A door controls the native invisible bit, not the remaining BOXD
+    # flags (e.g. authored facing constraints). Validation already excludes
+    # initially inaccessible/locked boxes from use as gate targets.
+    gate_flags = {rule.unlock_walkbox: room.walkboxes[rule.unlock_walkbox - 1].flags
+                  for rule in room.use_rules if rule.unlock_walkbox is not None}
     if graphical_language_buttons and catalog is None:
         raise ValueError("Graphical language buttons require a language catalog")
     if graphical_language_buttons:
@@ -1042,10 +1047,10 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                     parts.extend([
                         "                if(getObjectState(objA) == 2) {\n",
                         "                    setObjectState(objA,1);\n",
-                        f"                    setBoxFlags([{rule.unlock_walkbox}],128);\n",
+                        f"                    setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox] | 0x80});\n",
                         "                } else {\n",
                         "                    setObjectState(objA,2);\n",
-                        f"                    setBoxFlags([{rule.unlock_walkbox}],0);\n",
+                        f"                    setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox]});\n",
                         "                }\n",
                         "                createBoxMatrix();\n",
                     ])
@@ -1053,7 +1058,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                     if rule.open_target:
                         parts.append("                setObjectState(objA,2);\n")
                     if rule.unlock_walkbox is not None:
-                        parts.append(f"                setBoxFlags([{rule.unlock_walkbox}],0);\n")
+                        parts.append(f"                setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox]});\n")
                         parts.append("                createBoxMatrix();\n")
                 if rule.destination_room:
                     parts.append(f"                startRoom({rule.destination_room});\n")
@@ -1105,8 +1110,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
            "        }\n"] if authored_arrival else
           [f"        putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n"]),
         "        setActorStanding();\n",
-        *[f"        if(getObjectState({rule.target_id}) == 2) setBoxFlags([{rule.unlock_walkbox}],0);\n"
-          f"        else setBoxFlags([{rule.unlock_walkbox}],128);\n" for rule in room.use_rules
+        *[f"        if(getObjectState({rule.target_id}) == 2) setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox]});\n"
+          f"        else setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox] | 0x80});\n" for rule in room.use_rules
           if rule.unlock_walkbox is not None],
         *(["        createBoxMatrix();\n"] if any(rule.unlock_walkbox is not None
                                                   for rule in room.use_rules) else []),
