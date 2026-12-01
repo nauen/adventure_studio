@@ -1816,6 +1816,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   und Native-Evidenz offen. Keine zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH-Authoring / Schutz nativer Objektbilder beim Entfernen
+  ganzer Räume: die vorhandene Schutzprüfung für entfernte
+  Hotspots wurde beim Entfernen des gesamten Raums übersprungen.
+  Derselbe Guard schützt jetzt IM02, IM03 und alle zwölf
+  Objekt-Z-Maskenfelder auch in entfernten Räumen. Automatisch
+  generierte Türbilder ohne native Zusatzdaten bleiben
+  entfernbar; Fehlermeldung nennt Raum und Objekt.
+  RED-Spezifikation
+  [f8c19ab](https://github.com/nauen/adventure_studio/commit/f8c19ab5d683b19b299eedad4fb6677a8b2665f7)
+  für eigenes IM02, IM03 und Objekt-Z-Maske nach Studio-
+  Save/Reload, jeweils bei Sync und erneutem Speichern.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine neue Schemaeigenschaft, zusätzliche CI oder
+  spielabhängige Sonderlogik. Daily-Lauf am 01.12. bei
+  Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
