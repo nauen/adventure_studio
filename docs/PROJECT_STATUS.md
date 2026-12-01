@@ -694,11 +694,14 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   und Klick-Entwurf. Validierung gegen Zielraumgeometrie statt
   Quellraum; Rücksetzen als Entwurf, bestehende Ausgangsspeicherung.
   Chrome-LH-Abnahme setzt X104/Y100 grafisch und prüft Reload,
-  derselbe Export bleibt Eingabe der nativen Positionsmessung.
+  Verifier verlangt beide grafisch gesetzten Koordinaten und
+  exakt diese Ankunft im exportierten Harbor/Door; derselbe
+  Export bleibt Eingabe der nativen X-Positionsmessung.
   Bestehende Hintergrund-Abnahme setzt ebenfalls Ankunft grafisch.
   Keine zusätzliche Beschränkung auf Walkboxes; Runtime kann
   Positionen außerhalb begehbarer Flächen korrigieren.
-  RED-Spezifikation [d5f4692](https://github.com/nauen/adventure_studio/commit/d5f4692d6cd0ad32b840c75d6e24d37aca17e96c).
+  RED-Spezifikationen [d5f4692](https://github.com/nauen/adventure_studio/commit/d5f4692d6cd0ad32b840c75d6e24d37aca17e96c),
+  [72f5021](https://github.com/nauen/adventure_studio/commit/72f50216e70eba7c95ef16920a9f272b76ceb0c9).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
 
 ### Blocker

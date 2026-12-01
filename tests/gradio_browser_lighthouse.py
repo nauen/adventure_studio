@@ -91,6 +91,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                              rect["y"] + 100.5 * rect["scale"])
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
             expect(page.locator("#native-arrival-y input")).to_have_value("100", timeout=30000)
+            report["workshop_visual_arrival"] = [int(page.locator("#native-arrival-x input").input_value()),
+                                                  int(page.locator("#native-arrival-y input").input_value())]
             arrival_preview.screenshot(path=str(evidence / "workshop-arrival-visual.png"))
             page.locator("#native-exit-save").click()
             expect(status).to_have_value("Raumausgang Door für Harbor gespeichert", timeout=30000)

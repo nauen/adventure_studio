@@ -63,7 +63,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     browser = _read_report(evidence / "browser-report.json")
     _require(browser, ("passed", "edited_and_saved", "reopened_and_synced",
                        "real_browser_native_export", "perspective_edited_and_reopened",
-                       "walkbox_edited_and_reopened", "machine_visual_zplane_created_and_reopened"),
+                       "walkbox_edited_and_reopened", "machine_visual_zplane_created_and_reopened",
+                       "visual_arrival_edited_and_reopened"),
              "Lighthouse browser")
     expected = {name: after[name] for name in ("tentacle.000", "tentacle.001")}
     if browser.get("linked_sha256") != expected:
@@ -108,6 +109,18 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or type(browser.get("workshop_boundary_x")) is not int
             or browser["workshop_boundary_x"] != min(x for x, _ in box.corners)):
         raise ValueError("Lighthouse visual walkbox edits differ from exported geometry")
+
+    visual_arrival = browser.get("workshop_visual_arrival")
+    harbor_door = next((h for r in project.rooms if r.name == "Harbor"
+                        for h in r.hotspots if h.id == "Door"), None)
+    if (not isinstance(visual_arrival, list) or len(visual_arrival) != 2
+            or any(type(v) is not int for v in visual_arrival)
+            or visual_arrival != [104, 100]
+            or type(browser.get("workshop_arrival_x")) is not int
+            or browser["workshop_arrival_x"] != visual_arrival[0]
+            or harbor_door is None or harbor_door.exit_destination != "Workshop"
+            or harbor_door.arrival_position != tuple(visual_arrival)):
+        raise ValueError("Lighthouse visual arrival differs from exported exit")
 
     # Require the actual new ZP01 pixels and BOXD assignment in the same
     # browser-exported project used for the native visibility replay.
@@ -209,6 +222,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         raise ValueError("Lighthouse native ending mismatch")
     return {"native_zip_sha256": archive_digest,
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
+            "workshop_visual_arrival": visual_arrival,
             "workshop_boundary_x": boundary_x, "native_workshop_boundary_x": observed_boundary,
             "workshop_visual_corner_edits": visual_edits,
             "machine_visual_zplane_sha256": mask_digest,
