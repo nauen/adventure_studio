@@ -1891,6 +1891,27 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statisches Review; erneuter Chrome-/Native-Lauf offen.
   Keine Änderung der Studio-Produktlogik.
 
+- LH/R08 und Core: tatsächliches RED im
+  [Core-Job 142607784517](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784517),
+  fünf Maskenexport-Assertions lasen 0 statt 255 aus BMP.
+  Lokal isoliert mit Pillow 12.3.0 reproduziert: 8-bpp
+  BMP mit genau zwei Schwarz-Weiß-Paletteneinträgen wird
+  als gepacktes 1-bpp-Bild interpretiert. Native ScummC-
+  Eingabe unterstützt laut
+  [scc_img.c](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_img.c)
+  echte 1-bpp-Daten MSB-first und DWORD-Zeilenpadding;
+  die Packung erhält die 0/1-Maskenwerte und zwei
+  Paletteneinträge. Raum-Z-Masken und alle zwölf
+  Objektmasken werden daher als echtes monochromes BMP
+  geschrieben; gewöhnliche Raum-/Objekt-/Inventarbilder
+  bleiben unverändert. Spezifikation
+  [751bf5e](https://github.com/nauen/adventure_studio/commit/751bf5ee23d756e229c78c260bc5be53905c22aa)
+  prüft Header, exakte Bytes, unabhängige Zeilen und
+  Pillow-Decode. Isolierter lokaler Byte-/Pillow-Test
+  tatsächlich grün (Pillow 12.3.0, kein vollständiger
+  Repository-Test). Native ScummC-/ScummVM-Regression
+  und vollständiges Core-GREEN noch offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
