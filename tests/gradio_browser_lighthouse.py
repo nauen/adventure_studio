@@ -12,8 +12,6 @@ import re
 from pathlib import Path
 from zipfile import ZipFile
 
-from playwright.sync_api import expect, sync_playwright
-
 from adventure_studio.reference_acceptance import run_context
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (author_exit_position, author_room_scale_curve, author_room_walkbox,
@@ -26,6 +24,10 @@ from adventure_studio.studio_service import change_inventory_recipe
 
 def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     evidence.mkdir(parents=True, exist_ok=True)
+    # This stage precedes the outer linked-resource record. Invalidate both
+    # canonical success reports even if fixture loading or Chrome startup fails.
+    for name in ("browser-report.json", "reference-report.json"):
+        (evidence / name).unlink(missing_ok=True)
     original_story, original_native = parse_studio_project(fixture.read_text(encoding="utf-8"))
     original_native = compose_story_project(original_story, original_native)
     expected_story = change_inventory_recipe(original_story, "RepairFuse",
@@ -65,6 +67,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_room_box_connections(expected_native, "Harbor", "1-2")
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
+    from playwright.sync_api import expect, sync_playwright
+
     report = {"passed": False, "browser_run_context": run_context()}
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
