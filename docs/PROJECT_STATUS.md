@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – ST03: Notfall auf Station 7
+## Jetzt – ST04: Notfall auf Station 7
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -280,19 +280,39 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Identität auswählen. ST02 authoriert; RED/GREEN und Native-Evidenz
   nicht ausgeführt.
 
+- ST03/S02/O02 [#431](https://github.com/nauen/adventure_studio/pull/431):
+  typisierter TimedObjectStateStep (1–600 s) im nativen Modell,
+  JSON-v1, Studio-Aktionseditor und ScummC-Exporter. Ein einziger
+  nicht überspringbarer Verb-Schritt startet ein lokales Script mit
+  delaySeconds; Ablauf ändert nur noch aktiven Objektzustand. Wiederholter
+  Start während Aktivität ohne Änderung; Raumrückkehr setzt aufgegebenes
+  Fenster auf abgelaufen. Separater IM02-PNG-Import für Dekorationsobjekte
+  mit Story-Sync-Erhalt. ST03: Zutritt zur Luftschleuse nur nach Hauptstrom
+  und Kühlung, 12-s-Fenster orange/roter Ablaufalarm, rechtzeitiger Push
+  öffnet unabhängige Schleusenanzeige dauerhaft. Nach Erfolg kein Neustart.
+  RED-Spezifikation [2e9c306](https://github.com/nauen/adventure_studio/commit/2e9c306d67300e963c69ef935bcc6e6508c83c1c)
+  vor Implementierung. Regulärer Replay ergänzt: fehlende Reparatur,
+  zu früh/zu spät, kein Verlängern, Raumabbruch, erneuter Versuch,
+  Erfolg bleibt über Deadline und Raumwechsel erhalten. Native
+  ScummC-/ScummVM-Quellcode-Verträge geprüft. Kein numerischer HUD,
+  kein raumübergreifender Timer, keine Aussage zum Laden während eines
+  aktiven Fensters. ST03 authoriert, RED/GREEN und Native-/Browser-Evidenz
+  nicht ausgeführt.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01–PF05 und ST01–ST02 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen und geordneter Reparatur bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01–PF05 und ST01–ST03 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur und Zeitfenster bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-ST03: Zeitfenster und Evakuierungssequenz auslösen. Native Wartezeiten,
-Bedingungen, parallele Interaktion und Abschlussfolgen zuerst auf konkrete
-Produktanforderung prüfen; fehlenden Pfad RED spezifizieren, regulären
-Station-Replay erweitern. ST04 erst danach. LH01–LH05, PF01–PF05 und
-ST01–ST02-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
+ST04: konkrete Evakuierungssequenz nach erfolgreicher Schleusenöffnung;
+vorhandene Actor-/Kamera-/Audio-/Sequenzpfade und native Skip-/Override-
+Zustandsabsicherung prüfen, fehlenden Pfad RED spezifizieren und regulären
+Station-Replay um erfolgreichen Abschluss (normal und übersprungen)
+erweitern. ST05 erst danach. LH01–LH05, PF01–PF05 und
+ST01–ST03-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.
