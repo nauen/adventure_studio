@@ -288,6 +288,10 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     for field in ("native_linked_before_sha256", "native_linked_after_sha256"):
         if gameplay.get(field) != after:
             raise ValueError(f"Lighthouse gameplay resource identity mismatch: {field}")
+    project_digest = hashlib.sha256(saved_native.encode("utf-8")).hexdigest()
+    for field in ("native_project_before_sha256", "native_project_after_sha256"):
+        if gameplay.get(field) != project_digest:
+            raise ValueError(f"Lighthouse gameplay measurement project identity mismatch: {field}")
     if gameplay.get("native_run_context") != run_context():
         raise ValueError("Lighthouse gameplay CI identity mismatch: native_run_context")
 

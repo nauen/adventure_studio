@@ -216,6 +216,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_linked_before_sha256=linked,
                     native_linked_after_sha256=linked,
                     native_run_context=context,
+                    native_project_before_sha256=hashlib.sha256((self.game / "project.json").read_bytes()).hexdigest(),
+                    native_project_after_sha256=hashlib.sha256((self.game / "project.json").read_bytes()).hexdigest(),
                     recipe_checkpoint_slot=str(recipe_slot.relative_to(self.evidence / "gameplay")),
                     recipe_checkpoint_sha256=hashlib.sha256(recipe_slot.read_bytes()).hexdigest(),
                     wrong_fuse_before_inventory=[0, 0, 0, 100, 80],
@@ -348,6 +350,29 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 gameplay.write_text(json.dumps(native_report))
                 with self.assertRaisesRegex(ValueError, "browser_run_context"):
                     verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_gameplay_report_must_match_native_project_used_for_measurements(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        for field in ("native_project_before_sha256", "native_project_after_sha256"):
+            for value in (None, "", [], "0" * 64):
+                with self.subTest(field=field, value=value):
+                    broken = dict(report)
+                    if value is None:
+                        del broken[field]
+                    else:
+                        broken[field] = value
+                    target.write_text(json.dumps(broken))
+                    with self.assertRaisesRegex(ValueError, field):
+                        verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps({**report, "native_project_before_sha256": "0" * 64,
+                                      "native_project_after_sha256": "0" * 64}))
+        with self.assertRaisesRegex(ValueError, "native_project_before_sha256"):
+            verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_gameplay_report_must_match_linked_build_and_ci_attempt(self):
         context = {"GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "42",
