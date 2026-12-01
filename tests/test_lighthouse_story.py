@@ -293,6 +293,33 @@ class LighthouseStoryTests(unittest.TestCase):
             self.assertTrue(document.rooms[1].use_rules[0].consume_item)
             self.assertTrue(all(r.authored_background for r in document.rooms))
 
+    def test_lighthouse_walkable_rooms_survive_save_reload_and_native_export(self):
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            composed = compose_story_project(story, native)
+            self.assertEqual(canonical_studio_project(story, composed), saved)
+            document = parse_document(composed)
+            export_document(document, directory / "resources")
+            for room in document.rooms:
+                with self.subTest(room=room.name):
+                    box, = room.walkboxes
+                    right = room.geometry.room_width - 24
+                    self.assertEqual(box.corners, ((24, 80), (right, 80),
+                                                    (right, 145), (24, 145)))
+                    self.assertIn("setActorFollowBoxes();", scummc_room_source(room))
+                    self.assertNotIn("setActorIgnoreBoxes();", scummc_room_source(room))
+                    self.assertTrue(24 <= room.ego_start_x <= right)
+                    self.assertTrue(80 <= room.ego_start_y <= 145)
+                    for hotspot in room.hotspots:
+                        if hotspot.exit_destination:
+                            destination = next(r for r in document.rooms
+                                               if r.name == hotspot.exit_destination)
+                            x, y = hotspot.arrival_position
+                            self.assertTrue(24 <= x <= destination.geometry.room_width - 24)
+                            self.assertTrue(80 <= y <= 145)
+
     def test_lantern_switch_uses_existing_power_state_across_rooms(self):
         from adventure_studio.scumm_bootstrap import inject_interaction_sequences
         from adventure_studio.studio_sequences import set_sequence_condition

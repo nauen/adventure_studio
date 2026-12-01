@@ -105,7 +105,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
-                    native_workshop_arrival_x=103.5)
+                    native_workshop_arrival_x=103.5, native_workshop_boundary_x=24.0)
 
     def test_lighthouse_requires_exact_downloaded_zip_and_complete_browser_report(self):
         self.lighthouse()
@@ -140,6 +140,17 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         target.write_text(json.dumps(report))
         with self.assertRaisesRegex(ValueError, "arrival"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_native_walkbox_boundary(self):
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        for observed in (None, 2, 60, True):
+            with self.subTest(observed=observed):
+                target.write_text(json.dumps({**report, "native_workshop_boundary_x": observed}))
+                with self.assertRaisesRegex(ValueError, "boundary"):
+                    verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_actual_native_save_and_ending(self):
         self.lighthouse()
