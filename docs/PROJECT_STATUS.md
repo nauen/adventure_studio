@@ -1178,6 +1178,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Änderung an Produktcode/Schema/Compiler, kein zusätzlicher
   Workflow. Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- LH-Abnahmekette / visuelle Autorenänderungen: der abschließende
+  Verifier verlangt jetzt zusätzlich die bereits im Chrome-Test
+  erfassten Actor-/Ego-Positionen, Kamerafolge und BOXM-Verbindung
+  samt Reload-Checks sowie die exportierten Lauf-/Warte-, Transfer-,
+  Objektversetzungs- und Kameraschwenk-Schritte. Exakte Werte in
+  Browser-Bericht und exportiertem Projekt; keine neuen Testspiele.
+  Die Unit-Fixture bildet dieselben Änderungen ab, Gegenbeispiele
+  prüfen fehlende Flags, falsche Werte und veraltete Platzierungen.
+  Das ist ein Autoren-/Exportvertrag, kein zusätzlicher nativer
+  Bewegungsnachweis für optionale Aktionen außerhalb LH01–LH05.
+  RED-Spezifikation [8b5cdd1](https://github.com/nauen/adventure_studio/commit/8b5cdd10957ed51d5830edcfc1b5998ded73a084).
+  Statischer Review; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schema-/Compileränderung oder zusätzliche CI.
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
