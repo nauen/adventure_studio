@@ -189,7 +189,7 @@ class StationStoryTests(unittest.TestCase):
             window = next(h for h in airlock.hotspots if h.id == "WindowPanel")
             self.assertIsNotNone(window.open_sprite_pixels)
             self.assertEqual(airlock.palette[window.open_sprite_pixels[0]], (240, 160, 35))
-            self.assertEqual(airlock.palette[airlock.pixels[window.y * 320 + window.x]], (235, 30, 55))
+            self.assertEqual(airlock.palette[airlock.pixels[window.y * airlock.geometry.room_width + window.x]], (235, 30, 55))
             export_document(document, directory / "resources")
             self.assertTrue((directory / "resources" / "WindowPanelOpen.bmp").is_file())
             timer = next(s for s in document.interaction_sequences if s.hotspot_id == "WindowPanel")
