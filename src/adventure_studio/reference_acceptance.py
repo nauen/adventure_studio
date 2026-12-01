@@ -87,6 +87,28 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             raise ValueError("Lighthouse reopened Studio project differs from saved edit")
     except (OSError, BadZipFile) as error:
         raise ValueError("Missing or invalid Lighthouse browser export evidence") from error
+    # Both visual edits must identify the exact exported corners. The fixed
+    # fixture change is intentional: an unchanged left edge must fail.
+    from .scumm_project import parse_document
+
+    visual_edits = browser.get("workshop_visual_corner_edits")
+    intended = [[1, 40, 80], [4, 40, 145]]
+    if (not isinstance(visual_edits, list) or len(visual_edits) != 2
+            or any(not isinstance(edit, list) or len(edit) != 3
+                   or any(type(value) is not int for value in edit) for edit in visual_edits)
+            or visual_edits != intended):
+        raise ValueError("Lighthouse visual walkbox corner edits missing or invalid")
+    try:
+        project = parse_document((game / "project.json").read_text(encoding="utf-8"))
+        workshop = next(room for room in project.rooms if room.name == "Workshop")
+        box, = workshop.walkboxes
+    except (ValueError, StopIteration, OSError) as error:
+        raise ValueError("Lighthouse visual walkbox export missing or invalid") from error
+    if (box.corners != ((40, 80), (296, 80), (296, 145), (40, 145))
+            or type(browser.get("workshop_boundary_x")) is not int
+            or browser["workshop_boundary_x"] != min(x for x, _ in box.corners)):
+        raise ValueError("Lighthouse visual walkbox edits differ from exported geometry")
+
     gameplay = _read_report(evidence / "gameplay" / "dialogue-report.json")
     _require(gameplay, ("passed", "native_game_ended", "native_loaded_continued_to_end",
                         "native_save_created", "native_saved_room_power_inventory_restored"),
@@ -173,6 +195,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     return {"native_zip_sha256": archive_digest,
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
             "workshop_boundary_x": boundary_x, "native_workshop_boundary_x": observed_boundary,
+            "workshop_visual_corner_edits": visual_edits,
             "native_machine_foreground_pixels": foreground,
             "native_lantern_perspective_pixels": perspective,
             "native_save_sha256": save_digest,

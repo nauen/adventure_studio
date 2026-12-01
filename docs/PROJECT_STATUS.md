@@ -590,6 +590,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [9ef26d7](https://github.com/nauen/adventure_studio/commit/9ef26d72f4b9ca7521229b2fc55e9b6540fdb765).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
 
+- LH-Studio-Abnahme nutzt den grafischen Eckpunkteditor: in der
+  Werkstatt werden Punkte 1 und 4 per Bildklick von X24 auf X40
+  verschoben; der andere Eckpunktbestand bleibt unverändert.
+  Chrome prüft die exakten Zwischenwerte, dokumentiert beide
+  Klick-Ergebnisse und speichert eine Vorschauaufnahme. Verifier
+  vergleicht Klick-Ergebnisse und vollständige BOXD-Geometrie mit
+  dem echten ZIP-Projekt; native Grenzmessung bleibt unverändert
+  an den exportierten Wert gebunden. RED-Spezifikation
+  [44971ab](https://github.com/nauen/adventure_studio/commit/44971ab8db91e6c4c4afe99756bddc1f8baeb6aa).
+  Kein neuer Job; echte Browser-Koordinatenabbildung, RED/GREEN
+  und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
