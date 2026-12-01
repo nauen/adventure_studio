@@ -1517,15 +1517,24 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["recipe_replays"] = [forward, reverse]
                 report["recipe_combined"] = True
                 result_pixels = reverse["inventory"][2]
+                def harbor_with_inventory(frame, *, repaired_fuse_present):
+                    counts = recipe_inventory(frame)
+                    return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
+                            and door_pixels(output, frame, open_state=True) >= 40
+                            and door_pixels(output, frame) < 10
+                            and max(counts[:2]) < 10
+                            and (counts[2] == result_pixels if repaired_fuse_present
+                                 else counts[2] < 10)
+                            and counts[3:] == [pixels, note_pixels])
+
+                def prepower_harbor(frame):
+                    return harbor_with_inventory(frame, repaired_fuse_present=True)
+
+                def restored_harbor(frame):
+                    return harbor_with_inventory(frame, repaired_fuse_present=False)
+
                 _walk_click(*return_click)
-                await_frame("harbor-return", lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
-                            and door_pixels(output, f, open_state=True) >= 40
-                            and door_pixels(output, f) < 10
-                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels
-                            and colored_item_pixels(output, f, result_rgb, inventory=True) == result_pixels
-                            and all(colored_item_pixels(output, f, rgb, inventory=True) < 10
-                                    for rgb in ingredient_rgbs))
+                await_frame("harbor-return", prepower_harbor)
                 report["returned_with_repaired_fuse"] = True
                 report["returned_with_open_door_and_key"] = True
                 report["optional_note_preserved"] = True
@@ -1560,13 +1569,15 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 baseline = start_return_dialogue("harbor-return")
                 await_frame("harbor-before-light-caption", lambda f:
-                            len(caption_shape(f, baseline)) >= 40)
+                            len(caption_shape(f, baseline)) >= 40 and prepower_harbor(f))
                 original_caption = caption_shape("harbor-before-light-caption", baseline)
+                report["native_prelight_inventory"] = {
+                    "original-caption": recipe_inventory("harbor-before-light-caption"),
+                }
                 await_frame("harbor-before-light-dismissed", lambda f:
-                            len(caption_shape(f, baseline)) < 10
-                            and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, f, result_rgb, inventory=True) == result_pixels
-                            and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels)
+                            len(caption_shape(f, baseline)) < 10 and prepower_harbor(f))
+                report["native_prelight_inventory"]["original-dismissed"] = recipe_inventory(
+                    "harbor-before-light-dismissed")
                 report["prelight_dialogue_finished"] = True
                 _walk_click(*open_door_center(output, "harbor-before-light-dismissed"))
                 def power_checkpoint_pixels(frame):
@@ -1632,13 +1643,6 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_saved_inventory"] = recipe_inventory("saved-checkpoint")
                 report["native_saved_workshop_pixels"] = power_checkpoint_pixels("saved-checkpoint")
 
-                def restored_harbor(frame):
-                    counts = recipe_inventory(frame)
-                    return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
-                            and door_pixels(output, frame, open_state=True) >= 40
-                            and door_pixels(output, frame) < 10
-                            and max(counts[:3]) < 10 and counts[3:] == [pixels, note_pixels])
-
                 def finish_game(prefix):
                     _walk_click(*return_click)
                     ready = prefix + "-harbor-success-ready"
@@ -1703,6 +1707,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("loaded-prelight-caption", lambda f:
                             len(caption_shape(f, baseline)) >= 40 and restored_harbor(f))
                 loaded_prelight = caption_shape("loaded-prelight-caption", baseline)
+                report["native_prelight_inventory"]["loaded-caption"] = recipe_inventory("loaded-prelight-caption")
                 prelight_overlap = len(original_caption & loaded_prelight) / len(
                     original_caption | loaded_prelight)
                 if prelight_overlap < 0.85:
