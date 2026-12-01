@@ -78,6 +78,23 @@ EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "mini_story.json"
 
 
 class DialogueAnimationTests(unittest.TestCase):
+    def test_project_refresh_does_not_overwrite_new_speaking_draft(self):
+        from adventure_studio.studio_gradio import speaking_refresh_needed
+        target = ("project", "line1", "S")
+        session = {"target": target, "drafts": {}}
+        # Following the atomic template save, the baseline already matches
+        # the project. A later refresh must not replace newly typed frames.
+        self.assertFalse(speaking_refresh_needed(target, "Speak, SpeakAlt",
+                                                 "Speak, SpeakAlt", session))
+        self.assertTrue(speaking_refresh_needed(target, "SpeakAlt, Speak",
+                                                "Speak, SpeakAlt", session))
+        self.assertTrue(speaking_refresh_needed(("project", "line2", "S"),
+                                                "Speak, SpeakAlt", "Speak, SpeakAlt", session))
+        self.assertTrue(speaking_refresh_needed(("project", "line1", "N"),
+                                                "Speak, SpeakAlt", "Speak, SpeakAlt", session))
+        self.assertTrue(speaking_refresh_needed(("new_project", "line1", "S"),
+                                                "Speak, SpeakAlt", "Speak, SpeakAlt", session))
+
     @unittest.skipUnless(importlib.util.find_spec("PIL"), "PNG-Test benötigt Pillow")
     def test_named_speaking_templates_reuse_validated_native_frames(self):
         from PIL import Image

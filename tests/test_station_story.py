@@ -290,6 +290,24 @@ class StationStoryTests(unittest.TestCase):
                     if s == timer else s for s in document.interaction_sequences)))
 
 
+    def test_window_indicator_requires_new_state_and_absent_old_state_with_occlusion(self):
+        from adventure_studio.scumm_station_probe import window_indicators_visible
+        # Actual final screenshot from run 46667396418: the timer expired,
+        # but the cursor/Ego occluded 300 of the 1024 red pixels.
+        counts = {"idle": 0, "active": 0, "expired": 724,
+                  "hatch_closed": 784, "hatch_open": 0}
+        self.assertTrue(window_indicators_visible(counts, "expired"))
+        self.assertFalse(window_indicators_visible(counts, "active"))
+        self.assertFalse(window_indicators_visible({**counts, "expired": 511}, "expired"))
+        self.assertFalse(window_indicators_visible({**counts, "active": 40}, "expired"))
+        active = {**counts, "expired": 0, "active": 724}
+        self.assertTrue(window_indicators_visible(active, "active"))
+        opened = {**counts, "expired": 0, "idle": 784,
+                  "hatch_closed": 0, "hatch_open": 696}
+        self.assertTrue(window_indicators_visible(opened, "idle", opened=True))
+        self.assertFalse(window_indicators_visible({**opened, "hatch_closed": 40},
+                                                   "idle", opened=True))
+
     def test_evacuation_camera_evaluator_requires_measured_wall_colors(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import evacuation_camera
