@@ -6,16 +6,9 @@ import json
 import sys
 from pathlib import Path
 
+from .scumm_assets import expected_vertical_scale
 from .scumm_room_fixture import perspective_room
 from .scumm_room_visual_probe import render_native_room
-
-
-def expected_vertical_scale(y: int, *, y1: int = 70, scale1: int = 80,
-                            y2: int = 155, scale2: int = 255) -> int:
-    """ScummVM boxes.cpp getScaleFromSlot integer interpolation for x1 == x2."""
-    if type(y) is not int or not y1 < y2:
-        raise ValueError("Invalid perspective sample")
-    return max(1, min(255, int((scale2 - scale1) * (y - y1) / (y2 - y1)) + scale1))
 
 
 def verify_perspective_progression(counts: tuple[int, int, int]) -> dict:
