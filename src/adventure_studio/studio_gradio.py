@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
                                ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
@@ -579,6 +579,16 @@ def make_app():
             return (updated, *native_selectors(updated, selected_room=room),
                     f"Z-Ebene {int(index)} für {room} gespeichert; ZPxx wird beim nativen Export erzeugt. "
                     "Für dauerhafte Sicherung natives Projekt-JSON exportieren.")
+        except (ValueError, OSError, TypeError) as error:
+            raise gr.Error(str(error)) from error
+
+    def native_object_base_import(raw, room, hotspot, file_path):
+        if not raw or not room or not hotspot or not file_path:
+            raise gr.Error("Bitte natives Projekt, Objekt und PNG-Bild wählen")
+        try:
+            updated = import_object_base_image(raw, room, hotspot, file_path)
+            return (updated, *native_selectors(updated, selected_room=room),
+                    f"IM01 für {hotspot} gespeichert. Projekt-JSON exportieren.")
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
@@ -1257,6 +1267,10 @@ def make_app():
                     elem_id="native-object-zplane-draft-apply")
                 native_object_zplane_remove = gr.Button("Gespeicherte Objekt-Z-Maske löschen",
                     elem_id="native-object-zplane-remove", variant="stop")
+            gr.Markdown("**Eigenes Grundbild (IM01):** PNG in exakter Objektgröße, deckend und aus der vorhandenen Raumpalette. Ersetzt nur das Bild des gewählten Objekts; Position, Verben und Masken bleiben erhalten.")
+            with gr.Row():
+                native_object_base_file = gr.File(label="Grundbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-base-file")
+                native_object_base_add = gr.Button("IM01 übernehmen", elem_id="native-object-base-add")
             gr.Markdown("**Drittes Objektbild (IM03):** PNG in exakter Objektgröße, deckend und mit Farben der vorhandenen Raumpalette. Grundbild und offenes Bild müssen vorhanden sein. Zustand 3 zeigt IM03; unabhängige IM03-ZP01–ZP04-Masken sind verfügbar; höhere Z-Ebenen werden nicht unterstützt.")
             with gr.Row():
                 native_object_open_file = gr.File(label="Zweites Bild für Dekorationsobjekt (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-open-file")
@@ -2652,6 +2666,9 @@ def make_app():
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])
+        native_object_base_add.click(native_object_base_import,
+                                     [native_state, native_room, native_hotspot, native_object_base_file],
+                                     [native_state, *native_outputs, native_report])
         native_object_open_add.click(native_object_open_import,
                                      [native_state, native_room, native_hotspot, native_object_open_file],
                                      [native_state, *native_outputs, native_report])
