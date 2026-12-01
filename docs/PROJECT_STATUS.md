@@ -1561,6 +1561,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   parallele Writer-Koordination oder Crash-Durabilitätsgarantie.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / Browser-Retry-Preflight: der Chrome-Probe läuft
+  vor dem äußeren Record; scheiterte die Fixture-Prüfung oder
+  Chrome-Initialisierung, konnten der alte Browserreport und
+  der alte Abschlussbericht stehen bleiben. Beide kanonischen
+  Berichte werden jetzt vor der Fixture-Prüfung entfernt.
+  Playwright wird erst danach importiert, damit dieser
+  Preflight ohne Browserabhängigkeit im Core-Test prüfbar ist.
+  RED-Spezifikation
+  [5f99d61](https://github.com/nauen/adventure_studio/commit/5f99d61968c3eb2697c05d4b8ea3e44627abc005)
+  für fehlende Fixture und beide vorherigen Erfolgsberichte.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI; keine
+  parallele Writer-Koordination oder Crash-Durabilitätsgarantie.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

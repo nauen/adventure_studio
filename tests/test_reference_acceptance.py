@@ -1041,6 +1041,20 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify_reference("professor", self.game, self.evidence)
 
+    def test_lighthouse_browser_preflight_invalidates_previous_success_reports(self):
+        # Core CI has no Playwright dependency. Preflight must be testable
+        # before importing the optional browser driver.
+        from gradio_browser_lighthouse import run
+
+        browser_report = self.evidence / "browser-report.json"
+        final_report = self.evidence / "reference-report.json"
+        for report in (browser_report, final_report):
+            report.write_text('{"passed": true}', encoding="utf-8")
+        with self.assertRaises(FileNotFoundError):
+            run(self.root / "missing.studio.json", self.evidence, self.root / "scummc")
+        self.assertFalse(browser_report.exists())
+        self.assertFalse(final_report.exists())
+
     def test_new_record_invalidates_previous_reference_report_even_on_failure(self):
         target = self.evidence / "reference-report.json"
         target.write_text(json.dumps({"reference": "lighthouse", "verified_replays": ["gameplay"]}))
