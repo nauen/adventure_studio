@@ -234,6 +234,8 @@ def main() -> None:
             select_option(page, "native-dialogue-pose", "Speak")
             await_preview_color(page, (220, 80, 80))
             page.locator("#native-dialogue-pose-apply").click()
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile(r"Sprechpose Speak.*gesture.*gespeichert"), timeout=30000)
             await_selection(page, "native-dialogue-pose", "Speak")
             await_selection(page, "native-dialogue-animation", "gesture")
             await_preview_color(page, (220, 80, 80))
