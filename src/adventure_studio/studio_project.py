@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-from .scumm_project import canonical_json, parse_document
+from .scumm_project import GameDocument, canonical_json, parse_document
 from .story_document import canonical_story_json, parse_story_document
 from .studio_sequences import compose_story_project, validate_background_width
 
@@ -25,10 +25,20 @@ ROOM_OVERRIDE_FIELDS = frozenset(("geometry", "pixels", "palette", "authored_bac
                                   "demo_walk_to_y", "ego_start_x", "ego_start_y", "music_id"))
 
 
+def _require_embedded_music(document: GameDocument) -> None:
+    """Combined Studio saves must be self-contained, unlike native fixtures."""
+    music_ids = {asset.id for asset in document.music_assets}
+    for room in document.rooms:
+        if room.music_id is not None and room.music_id not in music_ids:
+            raise ValueError(f"Missing Studio music asset: {room.name}/{room.music_id}")
+
+
 def canonical_studio_project(story_raw: str, native_raw: str | None = None) -> str:
     """Store the current validated Story plus native authoring data in one file."""
     story = canonical_story_json(parse_story_document(story_raw))
-    project = json.loads(compose_story_project(story, native_raw))
+    native = compose_story_project(story, native_raw)
+    _require_embedded_music(parse_document(native))
+    project = json.loads(native)
     layer = {name: project[name] for name in sorted(NATIVE_FIELDS) if name in project}
     generated = {r["name"]: r for r in json.loads(compose_story_project(story))["rooms"]}
     overrides = {}
@@ -78,5 +88,6 @@ def parse_studio_project(raw: str) -> tuple[str, str]:
             else:
                 room[key] = value
     generated.update({key: value for key, value in layer.items() if key in NATIVE_FIELDS})
-    native = canonical_json(parse_document(json.dumps(generated)))
-    return story, native
+    document = parse_document(json.dumps(generated))
+    _require_embedded_music(document)
+    return story, canonical_json(document)
