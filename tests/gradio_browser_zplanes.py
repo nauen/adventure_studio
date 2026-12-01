@@ -166,12 +166,78 @@ def main() -> None:
                 assert revised.box_routes == exported.box_routes
                 page.screenshot(path=str(evidence / "authored-four-zplanes-camera.png"),
                                 full_page=True)
+                # Keep the existing native camera fixture unchanged. The
+                # correction roundtrip is independent evidence from Chrome.
+                page.locator("#native-zplane-index input").fill("4")
+                preview = page.locator("#native-zplane-preview img").first
+                expect(preview).to_be_visible(timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-zplane-preview img');
+                    return image && image.naturalWidth === 640 && image.naturalHeight === 200;
+                }""", timeout=30000)
+                page.locator("#native-zplane-brush-radius input").fill("4")
+
+                def paint_at(x, y):
+                    preview.scroll_into_view_if_needed()
+                    before_src = preview.get_attribute("src")
+                    rect = preview.evaluate("""img => {
+                        const r = img.getBoundingClientRect();
+                        const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                        return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                                y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+                    }""")
+                    page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
+                                     rect["y"] + (y + .5) * rect["scale"])
+                    expect(preview).not_to_have_attribute("src", before_src, timeout=30000)
+                    page.wait_for_function("""() => {
+                        const image = document.querySelector('#native-zplane-preview img');
+                        return image && image.complete && image.naturalWidth === 640;
+                    }""", timeout=30000)
+
+                page.get_by_role("radio", name="Verdecken", exact=True).check()
+                paint_at(520, 130)
+                page.get_by_role("radio", name="Freigeben", exact=True).check()
+                paint_at(520, 80)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as draft_download:
+                    link.first.click()
+                draft_file = evidence / "zplane-before-apply.json"
+                draft_download.value.save_as(str(draft_file))
+                assert parse_document(draft_file.read_text()) == parse_document(edited.read_text())
+                page.locator("#native-zplane-draft-apply").click()
+                expect(report).to_have_value("Z-Masken-Entwurf für Harbor, Ebene 4 gespeichert",
+                                             timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as mask_download:
+                    link.first.click()
+                corrected_file = evidence / "zplane-corrected.json"
+                mask_download.value.save_as(str(corrected_file))
+                corrected_doc = parse_document(corrected_file.read_text())
+                corrected = next(r for r in corrected_doc.rooms if r.name == "Harbor")
+                assert corrected.zplanes[:3] == revised.zplanes[:3]
+                assert corrected.walkboxes == revised.walkboxes
+                assert corrected.box_routes == revised.box_routes
+                before_mask = revised.zplanes[3].pixels
+                after_mask = corrected.zplanes[3].pixels
+                added = [(i % 640, i // 640) for i, (a, b) in enumerate(zip(before_mask, after_mask)) if a == 0 and b == 1]
+                removed = [(i % 640, i // 640) for i, (a, b) in enumerate(zip(before_mask, after_mask)) if a == 1 and b == 0]
+                for pixels, x, y in ((added, 520, 130), (removed, 520, 80)):
+                    assert len(pixels) == 81
+                    assert max(p[0] for p in pixels) - min(p[0] for p in pixels) == 8
+                    assert max(p[1] for p in pixels) - min(p[1] for p in pixels) == 8
+                    assert all(abs(px - x) <= 6 and abs(py - y) <= 6 for px, py in pixels)
+                from dataclasses import replace
+                assert corrected_doc == replace(parse_document(edited.read_text()), rooms=tuple(
+                    replace(r, zplanes=corrected.zplanes) if r.name == "Harbor" else r
+                    for r in parse_document(edited.read_text()).rooms))
+                page.screenshot(path=str(evidence / "zplane-corrected.png"), full_page=True)
                 (evidence / "result.json").write_text(json.dumps({
                     "studio_four_room_zplanes": True,
                     "walkbox_mask_assignments": [1, 2, 3, 4],
                     "box_routes_preserved": True,
                     "studio_camera_roundtrip": True,
                     "studio_camera_reload_and_edit": True,
+                    "visual_zplane_paint_erase_and_explicit_apply": True,
                 }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
                 print("Four Z-plane PNGs, BOXD/BOXM and camera cues authored in real Chrome")
             except Exception:
