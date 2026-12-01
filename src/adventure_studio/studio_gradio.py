@@ -34,7 +34,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -738,7 +738,7 @@ def make_app():
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
             current = next((r for r in parse_document(raw).rooms if r.name == room), None)
-            if current is None or loaded != (room, current.walkboxes, current.box_routes):
+            if current is None or loaded != room_box_connections_context(raw, room):
                 raise ValueError("Bitte Raum erneut auswählen und Verbindungsentwurf prüfen")
             updated = author_room_box_connections(raw, room, connections)
             return (updated, *native_selectors(updated, selected_room=room),
@@ -2599,9 +2599,10 @@ def make_app():
             [*mask_selection, native_zplane_draft],
             [native_state, native_zplane_draft, native_zplane_preview, native_report],
             concurrency_id="room-zplane-editor", concurrency_limit=1)
-        for control in mask_selection:
-            control.change(native_zplane_editor_load, [*mask_selection, native_zplane_context],
-                           mask_outputs, concurrency_id="room-zplane-editor", concurrency_limit=1)
+        gr.on([control.change for control in mask_selection], native_zplane_editor_load,
+              [*mask_selection, native_zplane_context], mask_outputs,
+              concurrency_id="room-zplane-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
         native_zplane_draft_new.click(native_zplane_editor_new,
             mask_selection, mask_outputs, concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_draft_reset.click(native_zplane_editor_load,
@@ -2694,7 +2695,8 @@ def make_app():
                                     [native_state, *native_outputs, native_report])
         native_box_routes_add.click(native_box_routes_author,
                                     [native_state, native_room, native_box_routes_connections, native_box_routes_loaded],
-                                    [native_state, *native_outputs, native_report])
+                                    [native_state, *native_outputs, native_report],
+                                    concurrency_id="box-routes-editor", concurrency_limit=1)
         native_camera_add.click(native_camera_author,
                                 [native_state, native_room, native_camera_ego_x,
                                  native_camera_ego_y, native_camera_cues,
@@ -3037,16 +3039,19 @@ def make_app():
             return gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(a, a) for a in actors]],
                              value=selected if selected in actors else (actors[0] if actors else None))
 
-        native_kind.change(native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor], [native_actor])
+        # A queued choice refresh may contain the old actor value after the
+        # room's choices have changed. This read-only callback validates the
+        # selection against the authoritative document instead of the stale UI.
+        gr.on([native_kind.change, native_state.change], native_transfer_actor_choices,
+              [native_state, native_room, native_kind, native_actor], [native_actor],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         # native_selectors already refreshes these fields on programmatic room changes.
         # A queued duplicate refresh can overwrite the next user hotspot selection.
         native_room.input(native_room_update, [native_state, native_room],
                            [native_hotspot, native_target, native_actor, native_animation,
                             native_actor_initial]).then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
-            [native_actor])
-        native_state.change(native_transfer_actor_choices,
-                            [native_state, native_room, native_kind, native_actor], [native_actor])
+            [native_actor], preprocess=False, show_progress="hidden")
         def native_camera_fields(raw, room):
             if raw is None:
                 return None, None, "", False, None, None, gr.update(choices=[], value=None), "follow_ego", None
@@ -3256,24 +3261,28 @@ def make_app():
             control.change(native_walkbox_mask, [native_state, native_room, native_zplane_box_index],
                            [native_zplane_box_layer])
 
-        def native_box_routes_fields(raw, room):
+        def native_box_routes_fields(raw, room, previous):
             if raw is None:
                 return "", "", None, gr.update(choices=[], value=None), gr.update(choices=[], value=None)
             rooms = parse_document(raw).rooms
             selected = next((r for r in rooms if r.name == room), rooms[0])
-            choices = list(range(1, len(selected.walkboxes) + 1))
-            return (*room_box_connections_form_values(raw, selected.name),
-                    (selected.name, selected.walkboxes, selected.box_routes),
+            refreshed = refresh_room_box_connections(raw, selected.name, previous)
+            if refreshed is None:
+                return (gr.skip(),) * 5
+            context, text, note, choices = refreshed
+            return (text, note, context,
                     gr.update(choices=choices, value=None), gr.update(choices=choices, value=None))
 
-        for control in (native_room, native_state):
-            control.change(native_box_routes_fields, [native_state, native_room],
-                           [native_box_routes_connections, native_box_routes_note, native_box_routes_loaded,
-                            native_box_routes_first, native_box_routes_second])
+        gr.on([native_room.change, native_state.change], native_box_routes_fields,
+              [native_state, native_room, native_box_routes_loaded],
+              [native_box_routes_connections, native_box_routes_note, native_box_routes_loaded,
+               native_box_routes_first, native_box_routes_second],
+              concurrency_id="box-routes-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
 
         def box_routes_check(raw, room, loaded):
             selected = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
-            if selected is None or loaded != (room, selected.walkboxes, selected.box_routes):
+            if selected is None or loaded != room_box_connections_context(raw, room):
                 raise ValueError("Bitte zuerst Raum erneut auswählen")
             return selected
 

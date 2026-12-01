@@ -1964,6 +1964,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - LH/R06: [Recheck 46642624818](https://github.com/nauen/adventure_studio/actions/runs/46642624818) überwindet die Kameravorschau und erreicht den Raum-Z-Masken-Editor. Dort verschwindet ein neu angelegter Entwurf vor dem ersten Pinsel-Klick. Mehrere unabhängige Change-Handler können identische Auswahlstände neu laden. Produktfix serialisiert Maskeneditor-Ereignisse und ignoriert doppelte Refreshs für denselben Projektinhalt, Raum und Ebene; echte Wechsel und expliziter Reset laden weiterhin die gespeicherte Maske. Deterministische RED-Spezifikation 8c9a3dc, native Bestätigung offen.
 
+- [Routing RED 142642381506](https://github.com/nauen/adventure_studio/actions/runs/46647455474/job/142642381506), [Exportartefakt](https://github.com/nauen/adventure_studio/actions/runs/46647455474/artifacts/15487889938): alle drei Walkboxen korrekt, aber gespeicherte BOXM-Matrix isoliert alle Boxen statt Kante 1-2 zu erhalten. Konkrete Refresh-Hypothese: zwei unabhängige Handler überschreiben den noch nicht gespeicherten Verbindungstext. BOXM-Refresh dedupliziert vollständigen Projekt-/Raumkontext, coalesced Gradio-Events, serialisiert mit Save; echte Änderungen laden neu. Raum-Z-Masken-Refresh ebenfalls coalesced. Actor-Auswahl-Refresh validiert gelieferte Werte gegen das Projekt statt gegen veraltete Dropdown-Choices; keine Änderung an mutierenden Handlern. Browser-Sync behält Status-Gate, erhält 60s Klickbudget. Deterministische Spezifikation 6763eca; Browser-/Native-Bestätigung ausstehend.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

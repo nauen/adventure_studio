@@ -975,6 +975,21 @@ def render_room_box_links_preview(raw: str, room_name: str, connections: str,
     return image
 
 
+def room_box_connections_context(raw: str, room_name: str):
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    return room.name, room.walkboxes, room.box_routes, sha256(raw.encode("utf-8")).hexdigest()
+
+
+def refresh_room_box_connections(raw: str, room_name: str, previous):
+    context = room_box_connections_context(raw, room_name)
+    if context == previous:
+        return None
+    return (context, *room_box_connections_form_values(raw, room_name),
+            list(range(1, len(context[1]) + 1)))
+
+
 def room_box_connections_form_values(raw: str, room_name: str) -> tuple[str, str]:
     """Recover direct reciprocal links, never confuse indirect next hops with edges."""
     room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
