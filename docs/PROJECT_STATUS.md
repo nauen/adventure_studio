@@ -1010,6 +1010,20 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statischer Vertragsbefund, RED/GREEN noch nicht ausgeführt.
   Bei der Statusabfrage kein neuer täglicher CI-Lauf sichtbar.
 
+
+- LH01 / R10 Abnahmekonsolidierung: Der Lighthouse-Verifier
+  bindet die visuelle SCAL-Änderung Y155→150 nun an das
+  unveränderte heruntergeladene Projekt: echter Browser-Report
+  mit Y2=150 und Exportflag, Slot 1 mit 80@Y70–255@Y150 sowie
+  Walkbox-Bindung an Slot 1. Der bisherige native Größenvergleich
+  bleibt erforderlich, genügt allein aber nicht zum Nachweis
+  der tatsächlich authorierten Kurve. RED-Spezifikation
+  [5c14043](https://github.com/nauen/adventure_studio/commit/5c14043a045f51dca54eb1e27e832a2b76e57af5)
+  für fehlende/alte Berichtswerte, unveränderte Kurve und falsche
+  Boxbindung trotz konsistentem ZIP/Save. Keine Produktcode- oder
+  CI-Änderung. RED/GREEN und Native-Evidenz nicht ausgeführt.
+  Bei der einmaligen Statusabfrage kein neuer Daily-Lauf sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
