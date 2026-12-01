@@ -1665,6 +1665,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Pillow ist bereits native/Core-Abhängigkeit.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH03/LH05 / gebündelte Stromzustandsmessung: die
+  Workshop-Prädikate verwendeten noch einzelne externe
+  Inventar- und Szenenmessungen und prüften Sicherung
+  und Kasten teilweise doppelt. Der gemeinsame RGB-
+  Histogrammhelfer misst jetzt auch die drei Weltmarker
+  im bestehenden Szenenausschnitt. Vor und nach
+  Stromreparatur verwenden die Prädikate dieselben
+  Inventar- und Weltvektoren wie der Abnahmebericht;
+  Raumprüfung erfolgt vor den aufwendigeren Messungen.
+  Grenzwerte und Kastenmessregion bleiben unverändert.
+  RED-Spezifikation
+  [f0ca26b](https://github.com/nauen/adventure_studio/commit/f0ca26bb136dab4c1a7ffa6db3f04fffbf451fab)
+  für RGB-/Paletten-PNG, Szenenränder, Toleranz und
+  verkürzte Viewports. Statisches Vertragsreview;
+  RED/GREEN, native Gleichwertigkeit und Laufzeitgewinn
+  nicht gemessen. Keine Produkt-/Schemaänderung,
+  neue Abhängigkeit oder zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
