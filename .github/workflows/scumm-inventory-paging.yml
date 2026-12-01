@@ -1,8 +1,11 @@
-name: SCUMM inventory page gameplay smoke
+name: Requested native inventory recheck
 
 on:
-  workflow_call:
-  workflow_dispatch:
+  push:
+    branches:
+      - 'diagnostics/inventory-retry-recheck-20261201-234add9'
+    paths:
+      - '.github/workflows/scumm-inventory-paging.yml'
 
 jobs:
   inventory-pages:
