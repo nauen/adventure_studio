@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -533,6 +533,16 @@ def make_app():
             return (updated, *native_selectors(updated, selected_room=room),
                     f"Z-Ebene {int(index)} für {room} gespeichert; ZPxx wird beim nativen Export erzeugt. "
                     "Für dauerhafte Sicherung natives Projekt-JSON exportieren.")
+        except (ValueError, OSError, TypeError) as error:
+            raise gr.Error(str(error)) from error
+
+    def native_object_open_import(raw, room, hotspot, file_path):
+        if not raw or not room or not hotspot or not file_path:
+            raise gr.Error("Bitte natives Projekt, Dekorationsobjekt und PNG-Bild wählen")
+        try:
+            updated = import_object_open_image(raw, room, hotspot, file_path)
+            return (updated, *native_selectors(updated, selected_room=room),
+                    f"IM02 für {hotspot} gespeichert. Projekt-JSON exportieren.")
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
@@ -1099,6 +1109,9 @@ def make_app():
                 native_object_zplane_file = gr.File(label="Objekt-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-zplane-file")
                 native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", elem_id="native-object-zplane-add")
             gr.Markdown("**Drittes Objektbild (IM03):** PNG in exakter Objektgröße, deckend und mit Farben der vorhandenen Raumpalette. Grundbild und offenes Bild müssen vorhanden sein. Zustand 3 zeigt IM03; unabhängige IM03-ZP01–ZP04-Masken sind verfügbar; höhere Z-Ebenen werden nicht unterstützt.")
+            with gr.Row():
+                native_object_open_file = gr.File(label="Zweites Bild für Dekorationsobjekt (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-open-file")
+                native_object_open_add = gr.Button("IM02 übernehmen", elem_id="native-object-open-add")
             with gr.Row():
                 native_object_third_file = gr.File(label="Drittes Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
                 native_object_third_add = gr.Button("IM03 übernehmen", elem_id="native-object-third-add")
@@ -2165,6 +2178,9 @@ def make_app():
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])
+        native_object_open_add.click(native_object_open_import,
+                                     [native_state, native_room, native_hotspot, native_object_open_file],
+                                     [native_state, *native_outputs, native_report])
         native_object_third_add.click(native_object_third_import,
                                       [native_state, native_room, native_hotspot, native_object_third_file],
                                       [native_state, *native_outputs, native_report])

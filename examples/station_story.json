@@ -86,6 +86,20 @@
         "keep_unreferenced": true
       },
       {
+        "id": "WindowPanel",
+        "name": "Zeitfenster starten",
+        "description": "Orange: Zeitfenster aktiv. Rot: abgelaufen. Erneut druecken fuer einen neuen Versuch.",
+        "scene_id": "Airlock",
+        "role": "decoration"
+      },
+      {
+        "id": "HatchPanel",
+        "name": "Luftschleuse oeffnen",
+        "description": "Nur waehrend des orangefarbenen Zeitfensters oeffnen.",
+        "scene_id": "Airlock",
+        "role": "decoration"
+      },
+      {
         "id": "CoolingPanel",
         "name": "Kuehlkreislauf",
         "description": "Erst nach Wiederherstellung des Hauptstroms befuellen.",
@@ -153,6 +167,16 @@
         "item_id": "Coolant",
         "x": 208,
         "y": 100
+      },
+      {
+        "item_id": "WindowPanel",
+        "x": 40,
+        "y": 48
+      },
+      {
+        "item_id": "HatchPanel",
+        "x": 248,
+        "y": 48
       },
       {
         "item_id": "CoolingPanel",
