@@ -228,6 +228,10 @@ class StationStoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 canonical_json(replace(document, interaction_sequences=tuple(
                     replace(s, skippable=True) if s == timer else s for s in document.interaction_sequences)))
+            with self.assertRaises(ValueError):
+                canonical_json(replace(document, interaction_sequences=tuple(
+                    replace(s, steps=(SetGameVariableStep("AirlockOpened", 0), *s.steps))
+                    if s == timer else s for s in document.interaction_sequences)))
 
 
 if __name__ == "__main__":

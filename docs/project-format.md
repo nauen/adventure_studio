@@ -126,6 +126,33 @@ Studio speichert die Bedingung über den vorhandenen Sequenzeditor.
 ST02 verwendet dies zur Kühlmittelverwendung erst nach Hauptstromreparatur.
 Der native Nachweis steht noch aus.
 
+### Nicht blockierendes Objekt-Zeitfenster (ST03)
+
+Der optionale native Interaktionsschritt `timed_object_state` besitzt
+`hotspot_id`, `seconds` (1–600), `active_state` und `expired_state`.
+Er ist der einzige Schritt einer nicht überspringbaren Push/Pull/Open/Close-
+Folge; pro Raumobjekt genau ein Timer. Das Ziel ist ein vorhandenes lokales
+Dekorationsobjekt mit gültigen, unterschiedlichen Bildzuständen. Aktiv
+darf nicht der anfängliche Zustand 1 sein; für 2/3 muss das jeweilige Bild
+existieren. Die bestehenden Sequenzbedingungen gelten vor dem Start.
+
+Der Schritt setzt den aktiven Objektzustand und startet ein natives
+raumlokales Script. Ein erneuter Start im aktiven Zustand ändert nichts.
+Nach `delaySeconds` setzt das Script den abgelaufenen Zustand ausschließlich,
+wenn der aktive Zustand noch gilt. Ein anderer Verbablauf kann das Fenster
+durch Wechsel des Objektzustands vorzeitig erfolgreich abschließen.
+Verlassen und Wiederbetreten des Raums beendet ein noch aktives Fenster
+als abgelaufen. Kein globaler Countdown, kein numerischer HUD und keine
+Aussage über Save/Load während eines laufenden Timers.
+
+Für Dekorationsobjekte ohne Use-Regel, Ausgang oder Dialog kann IM02 über
+ein deckendes PNG aus der vorhandenen Raumpalette authoriert werden.
+Das native v1-Feld `open_sprite_pixels` bleibt beim Story-Sync erhalten;
+inkompatible Änderungen werden abgewiesen. ST03 verwendet IM02 orange
+(aktiv), Zustand 0 mit rotem Raumhintergrund (abgelaufen), IM01 (bereit
+bzw. abgeschlossen), dazu ein getrenntes Schleusenobjekt. Native Abnahme
+und Browserprüfung stehen aus.
+
 ## Wiederholbare Actor-Animationen durch Spielaktionen (P0.5)
 
 `GameDocument` v1 erlaubt optional `animation_triggers`. Jeder Eintrag

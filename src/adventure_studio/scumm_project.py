@@ -1208,9 +1208,9 @@ def _validate_document(document: GameDocument) -> None:
                                or state == 3 and target.third_sprite_pixels is None
                                for state in (step.active_state, step.expired_state))
                         or sequence.verb not in ("Push", "Pull", "Open", "Close")
-                        or sequence.skippable or step_index != len(sequence.steps) - 1
+                        or sequence.skippable or len(sequence.steps) != 1
                         or key in timed_targets):
-                    raise ValueError("Timed state requires a unique room decoration, existing distinct image states, 1–600 seconds and a non-skippable terminal verb step")
+                    raise ValueError("Timed state requires a unique room decoration, existing distinct image states, 1–600 seconds and a single non-skippable verb step")
                 timed_targets.add(key)
             elif isinstance(step, TransferActorZClipStep):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
