@@ -1464,8 +1464,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def recipe_ready(frame):
                     return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
                             and box_state(frame) and recipe_inventory(frame) == before_recipe
-                            and all(colored_item_pixels(output, frame, rgb) < 10
-                                    for rgb in (*ingredient_rgbs, result_rgb)))
+                            and max(scene_marker_pixels(output, frame, (*ingredient_rgbs, result_rgb))) < 10)
 
                 recipe_slot = save_checkpoint("recipe-", "Lighthouse ingredients", recipe_ready)
                 recipe_digest = hashlib.sha256(recipe_slot.read_bytes()).hexdigest()
@@ -1484,8 +1483,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         return (close_rgb(scene_pixel(output, f), (120, 70, 180))
                                 and box_state(f) and all(count < 10 for count in counts[:2])
                                 and counts[2] >= 40 and counts[3:] == [pixels, note_pixels]
-                                and all(colored_item_pixels(output, f, rgb) < 10
-                                        for rgb in (*ingredient_rgbs, result_rgb)))
+                                and max(scene_marker_pixels(output, f, (*ingredient_rgbs, result_rgb))) < 10)
 
                     await_frame(label, combined)
                     inventory = recipe_inventory(label)
