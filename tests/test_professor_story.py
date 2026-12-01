@@ -20,6 +20,10 @@ def three_room_story():
     """Preserve the earlier focused PF01/PF02 scenarios as the reference grows."""
     story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
     return replace(story, scenes=tuple(s for s in story.scenes if s.id != "Labor"),
+                   characters=tuple(c for c in story.characters if c.scene_id != "Labor"),
+                   dialogues=tuple(d for d in story.dialogues if d.scene_id != "Labor"),
+                   dialogue_nodes=tuple(n for n in story.dialogue_nodes
+                                        if n.dialogue_id not in {"ProfessorTalk", "LabAssistantTalk"}),
                    items=tuple(i for i in story.items if i.id != "LabPass"),
                    placements=tuple(p for p in story.placements if p.item_id != "LabPass"),
                    puzzles=tuple(p for p in story.puzzles if p.id != "EnterLabor"),
