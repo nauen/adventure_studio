@@ -1466,7 +1466,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if bound_actor_rgb is not None:
                     count, _ = _bound_actor_measure(output, "harbor-return", bound_actor_rgb, bound_actor_region)
                     report["bound_actor_pixels_after_return"] = count
-                    if count < 1200 or _color_count(output, "harbor-return", ACTOR_RGB) >= 10:
+                    report["legacy_npc_pixels_after_return"] = _color_count(output, "harbor-return", ACTOR_RGB)
+                    if count < 1200 or report["legacy_npc_pixels_after_return"] >= 10:
                         raise RuntimeError("Native NPC binding was not preserved on return")
 
                 # Compare the same NPC from the same arrival position before

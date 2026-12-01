@@ -1330,6 +1330,20 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statisches Review; RED/GREEN und Native-Evidenz offen.
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- LH01 / native NPC-Abnahme: der abschließende Lighthouse-Verifier
+  verlangt jetzt die bereits im Gameplay-Probe erfasste Actor-Sichtbarkeit
+  beim Start, beim TalkTo-Klick und nach der Rückkehr (je mindestens
+  1200 Pixel). Die alte Talk-Ersatzgrafik vor und nach Rückkehr sowie
+  der maximale Schlüssel-Nachweis beim Klick auf den alten Hotspot
+  müssen jeweils unter 10 Pixel bleiben. Der Probe protokolliert auch
+  die bisher nur inline geprüfte Ersatzgrafik nach Rückkehr.
+  Fehlende, typfalsche und außerhalb der Grenzen liegende Messwerte
+  werden trotz passed=true abgewiesen. RED-Spezifikation
+  [8740425](https://github.com/nauen/adventure_studio/commit/8740425978c3a1713a86d81add1589338f0e4a5b).
+  Statischer Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI.
+  Geplanter Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

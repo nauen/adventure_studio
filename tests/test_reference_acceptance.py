@@ -232,6 +232,10 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_lantern_perspective_pixels=[724, 1020, 1068, 730],
                     native_save_slot=str(slot.relative_to(self.evidence / "gameplay")),
                     native_save_sha256=hashlib.sha256(slot.read_bytes()).hexdigest(),
+                    actor_pixels=1500, bound_actor_pixels_at_click=1500,
+                    bound_actor_pixels_after_return=1400,
+                    legacy_npc_pixels_before=0, legacy_click_reward_peak=0,
+                    legacy_npc_pixels_after_return=0,
                     reward_inventory_pixels=100, repeated_inventory_pixels=100,
                     uninterrupted_native_ending_exit_code=0, loaded_native_ending_exit_code=0,
                     locked_before_reward=True,
@@ -715,6 +719,29 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         slot.unlink()
         with self.assertRaisesRegex(ValueError, "save"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_native_bound_npc_measurements(self):
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        for field, invalid in (
+                ("actor_pixels", 1199),
+                ("bound_actor_pixels_at_click", 1199),
+                ("bound_actor_pixels_after_return", 1199),
+                ("legacy_npc_pixels_before", 10),
+                ("legacy_click_reward_peak", 10),
+                ("legacy_npc_pixels_after_return", 10)):
+            for value in (None, invalid, -1, True, 1200.0):
+                with self.subTest(field=field, value=value):
+                    broken = dict(report)
+                    if value is None:
+                        del broken[field]
+                    else:
+                        broken[field] = value
+                    target.write_text(json.dumps(broken))
+                    with self.assertRaisesRegex(ValueError, field):
+                        verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_single_reward_and_both_clean_exits(self):
         self.lighthouse()
