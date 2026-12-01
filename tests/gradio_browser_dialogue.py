@@ -451,9 +451,13 @@ def main() -> None:
             expect(sequence_input).to_have_value("Speak", timeout=20000)
             page.locator("#native-dialogue-template-apply").click()
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             sequence_input.fill("SpeakAlt, Speak, SpeakAlt")
             page.locator("#native-dialogue-sequence-apply").click()
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             select_option(page, "native-dialogue-line", first[0])
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
             page.screenshot(path=str(evidence / "line-sequences-authored.png"), full_page=True)
@@ -1435,7 +1439,10 @@ def main() -> None:
             print("Real Chromium Gradio dialogue-pose editor roundtrip passed")
         except Exception:
             if not page.is_closed():
-                page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+                try:
+                    page.screenshot(path=str(evidence / "failure.png"), timeout=5000)
+                except Exception as capture_error:
+                    print(f"Failure screenshot unavailable: {capture_error}", flush=True)
             for elem_id in ("native-project-file", "native-dialogue-line",
                             "native-dialogue-pose", "native-dialogue-animation",
                             "native-project-export-file"):
