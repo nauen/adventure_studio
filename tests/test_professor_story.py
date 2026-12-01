@@ -517,7 +517,12 @@ class ProfessorStoryTests(unittest.TestCase):
         self.assertIn("if(!((ASGameVar_ArchiveHint == 1) || (ASGameVar_WitnessHint == 1))) return;", door)
         from adventure_studio.studio_sequences import sequence_choices
         identity = next(value for _, value in sequence_choices(composed) if "|WalkTo|" in value)
-        for invalid in (["Archive::Missing"], ["Archive::LabPass", "Archive::LabPass"], ["LabPass"]):
+        for required in ([], ["Archive::LabPass", "Office::Photo"]):
+            edited = set_sequence_inventory_requirements(composed, identity, required)
+            restored = next(s for s in parse_document(edited).interaction_sequences if s.verb == "WalkTo")
+            self.assertEqual(restored.requires_inventory, tuple(required))
+            self.assertEqual(restored.condition_second_target, "var:WitnessHint")
+        for invalid in (["Archive::Missing"], ["Archive::LabPass", "Archive::LabPass"], ["LabPass"], ["Cafe::Witness"]):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 set_sequence_inventory_requirements(composed, identity, invalid)
 

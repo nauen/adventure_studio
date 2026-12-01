@@ -63,6 +63,16 @@ eine neue VM-Semantik ableiten.
 | Inventory, Use, Combine (`O05`,`O06`,`O07`,`O09`) | Native Pickup-/Owner-/Use-/Scriptfunktionen | `verbs.cpp`, `script_v6.cpp`, `object.cpp` | Inventar-Owner/Objektzustand bleibt VM-verwaltet; 2er-Use ist eine Operatorregel, nicht eine Rätselbegrenzung. |
 | Eingabemodell (`O01`,`O10`) | Spielabhängige Verb-/Input-Scripts | `verbs.cpp` (`checkExecVerbs`), `script_v6.cpp` | *Sam & Max*-Modus nicht pauschal für jedes v6-Adventure gleichsetzen. |
 
+PF03 ergänzt den vorhandenen Pickup-/Owner-Vertrag für fremde Räume:
+[`popRoomAndObj` und `o6_pickupObject`](https://github.com/scummvm/scummvm/blob/37b09d6391b5ba0e6f2fed59f3c23d54b5565744/engines/scumm/script_v6.cpp)
+lesen in v6 Objekt und Raum als getrennte Operanden; der Handler prüft die
+Inventarliste, übernimmt das Objekt und setzt seinen Owner. Die Ressource
+kommt laut [`addObjectToInventory`](https://github.com/scummvm/scummvm/blob/37b09d6391b5ba0e6f2fed59f3c23d54b5565744/engines/scumm/object.cpp)
+aus dem angegebenen Ursprungsraum. Adventure Studio nutzt dieselbe vorhandene
+Pickup-Aktion mit `Room::Object` und explizitem Raum statt `VAR_ROOM` und
+prüft Besitz nativ, ohne eigene Inventarhaltung. Quellcodebefund, keine
+bestätigte ScummVM-Abnahme des PF03-Exports.
+
 ## 5. Dialog, Sound und Persistenz
 
 | IDs | Nachweise / primäre Pfade | Vertrag / offenes Gate |

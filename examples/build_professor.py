@@ -105,7 +105,7 @@ def author_project(story: str, directory: Path) -> str:
                                    subtitle="Das ist der Professor. Er ist im Labor.")
         raw = append_sequence_step(raw, "Cafe", "Witness", "TalkTo",
                                    "Gesprochene Zeile", "SpeakerWitness", None, None, None,
-                                   subtitle=("Das Labor ist sein Versteck. Hier ist der Passierschein."
+                                   subtitle=("Das Labor ist sein Versteck. Mit dem Passierschein kommst du hinein."
                                              if has_pass else "Das Labor ist sein Versteck."),
                                    condition_target="var:WitnessHint", condition_state=1)
     if has_pass:
