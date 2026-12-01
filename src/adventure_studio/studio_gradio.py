@@ -1135,10 +1135,15 @@ def make_app():
                         "orange ausgewählte Box, hellblaue direkte BOXM-Verbindungen, "
                         "magenta die Z-Maske der ausgewählten Box. Nummer / Z-Ebene pro Box. "
                         "Weiß: ungesicherte Eckpunkte. Für neue Geometrie zuerst Eckpunkte leeren, "
-                        "dann im Uhrzeigersinn in das Bild klicken. Erst Übernehmen ändert das Projekt.")
+                        "dann im Uhrzeigersinn in das Bild klicken. Zum Verschieben einen vorhandenen "
+                        "Eckpunkt (1–4, Reihenfolge im Textfeld) auswählen und seine neue Position anklicken. "
+                        "Erst Übernehmen ändert das Projekt.")
             native_walkbox_preview = gr.Image(label="Walkboxes über Raumhintergrund", height=300,
                                               interactive=False, format="png", elem_id="native-walkbox-preview")
             with gr.Row():
+                native_walkbox_corner = gr.Dropdown(label="Bildklick", choices=[("Eckpunkt hinzufügen", 0),
+                    *[(f"Eckpunkt {i} verschieben", i) for i in range(1, 5)]], value=0,
+                    elem_id="native-walkbox-corner")
                 native_walkbox_clear = gr.Button("Eckpunkte leeren (Entwurf)", elem_id="native-walkbox-clear")
                 native_walkbox_undo = gr.Button("Letzten Eckpunkt entfernen", elem_id="native-walkbox-undo")
             gr.Markdown("**Z-Ebene pro Walkbox:** Nach dem PNG-Import eine vorhandene Z-Ebene "
@@ -2542,44 +2547,45 @@ def make_app():
             control.change(native_walkbox_preview_image, [native_state, native_room, native_walkbox_index],
                            [native_walkbox_preview])
 
-        def native_walkbox_draft(raw, room, index, text, point):
+        def native_walkbox_draft(raw, room, index, text, point, corner=None):
             if raw is None or room is None:
                 raise gr.Error("Bitte zuerst ein natives Projekt und einen Raum wählen")
             try:
-                draft = edit_room_walkbox_draft(raw, room, text, point)
+                draft = edit_room_walkbox_draft(raw, room, text, point, corner=corner)
                 selected = int(index) if (type(index) in (int, float) and isfinite(index)
                                           and index == int(index)) else None
                 return draft, render_room_walkbox_preview(raw, room, selected, draft)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        def native_walkbox_click(raw, room, index, text, evt: gr.SelectData):
+        def native_walkbox_click(raw, room, index, text, corner, evt: gr.SelectData):
             if not isinstance(evt.index, (tuple, list)) or len(evt.index) != 2:
                 raise gr.Error("Keine Pixelkoordinate ermittelt")
-            return native_walkbox_draft(raw, room, index, text, evt.index)
+            return native_walkbox_draft(raw, room, index, text, evt.index, corner or None)
 
         native_walkbox_click.__annotations__["evt"] = gr.SelectData
         native_walkbox_preview.select(native_walkbox_click,
-                                      [native_state, native_room, native_walkbox_index, native_walkbox_corners],
+                                      [native_state, native_room, native_walkbox_index, native_walkbox_corners,
+                                       native_walkbox_corner],
                                       [native_walkbox_corners, native_walkbox_preview])
         native_walkbox_clear.click(
-            lambda raw, room, index: native_walkbox_draft(raw, room, index, "", None),
+            lambda raw, room, index: (*native_walkbox_draft(raw, room, index, "", None), 0),
             [native_state, native_room, native_walkbox_index],
-            [native_walkbox_corners, native_walkbox_preview])
+            [native_walkbox_corners, native_walkbox_preview, native_walkbox_corner])
         native_walkbox_undo.click(
             lambda raw, room, index, text: native_walkbox_draft(raw, room, index, text, None),
             [native_state, native_room, native_walkbox_index, native_walkbox_corners],
             [native_walkbox_corners, native_walkbox_preview])
 
         def native_walkbox_geometry(raw, room, index):
-            return native_walkbox_fields(raw, room, index, 0)
+            return native_walkbox_fields(raw, room, index, 0), 0
 
         def native_walkbox_mask(raw, room, index):
             return native_walkbox_fields(raw, room, index, 1)
 
         for control in (native_room, native_state, native_walkbox_index):
             control.change(native_walkbox_geometry, [native_state, native_room, native_walkbox_index],
-                           [native_walkbox_corners])
+                           [native_walkbox_corners, native_walkbox_corner])
         for control in (native_room, native_state, native_zplane_box_index):
             control.change(native_walkbox_mask, [native_state, native_room, native_zplane_box_index],
                            [native_zplane_box_layer])
