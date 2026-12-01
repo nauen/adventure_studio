@@ -27,7 +27,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     original_story, original_native = parse_studio_project(fixture.read_text(encoding="utf-8"))
     original_native = compose_story_project(original_story, original_native)
     expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
-                                           arrival_position=(104, 100))
+                                           arrival_position=(104, 120))
     expected_native = move_actor(expected_native, "SpeakerHarborMaster", "Harbor", 168, 130, "W")
     expected_native = author_room_camera_plan(expected_native, "Harbor", 68, 100, "set:160;follow_ego", True)
     expected_native = append_sequence_step(expected_native, "Harbor", "HarborNote", "Push",
@@ -152,9 +152,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                         y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
             }""")
             page.mouse.click(rect["x"] + 104.5 * rect["scale"],
-                             rect["y"] + 100.5 * rect["scale"])
+                             rect["y"] + 120.5 * rect["scale"])
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
-            expect(page.locator("#native-arrival-y input")).to_have_value("100", timeout=30000)
+            expect(page.locator("#native-arrival-y input")).to_have_value("120", timeout=30000)
             report["workshop_visual_arrival"] = [int(page.locator("#native-arrival-x input").input_value()),
                                                   int(page.locator("#native-arrival-y input").input_value())]
             arrival_preview.screenshot(path=str(evidence / "workshop-arrival-visual.png"))
@@ -709,8 +709,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
-            expect(page.locator("#native-arrival-y input")).to_have_value("100", timeout=30000)
-            expect(arrival_target).to_have_value("Workshop: Ankunft 104,100", timeout=30000)
+            expect(page.locator("#native-arrival-y input")).to_have_value("120", timeout=30000)
+            expect(arrival_target).to_have_value("Workshop: Ankunft 104,120", timeout=30000)
             report["visual_arrival_edited_and_reopened"] = True
             select_lantern()
             expect(page.locator("#native-scal-y2 input")).to_have_value("150", timeout=30000)
