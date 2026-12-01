@@ -518,6 +518,44 @@ class RoomNativePrimitiveTests(unittest.TestCase):
             author_room_box_connections(updated, "Harbor", "2-2")
         self.assertEqual(parse_document(updated).rooms[0].walkboxes, room.walkboxes)
 
+    def test_boxm_editor_restores_direct_links_without_inventing_edges(self):
+        from adventure_studio.studio_sequences import room_box_connections_form_values
+
+        raw = canonical_json(GameDocument("boxm_form",
+                                          (scrolling_fixture(), destination_fixture())))
+        for index, corners in ((1, "0,70; 110,70; 110,150; 0,150"),
+                               (2, "110,70; 240,70; 240,150; 110,150"),
+                               (3, "240,70; 639,70; 639,150; 240,150")):
+            raw = author_room_walkbox(raw, "Harbor", index, corners)
+        links, note = room_box_connections_form_values(raw, "Harbor")
+        self.assertEqual(links, "")
+        self.assertIn("Keine explizite", note)
+        authored = author_room_box_connections(raw, "Harbor", "1-2; 2-3")
+        links, note = room_box_connections_form_values(authored, "Harbor")
+        self.assertEqual(links, "1-2; 2-3")
+        self.assertEqual(note, "Gespeicherte BOXM-Matrix ist verlustfrei darstellbar.")
+        self.assertEqual(author_room_box_connections(authored, "Harbor", links), authored)
+        blocked = author_room_box_connections(authored, "Harbor", "")
+        self.assertEqual(room_box_connections_form_values(blocked, "Harbor")[0], "")
+        self.assertEqual(room_box_connections_form_values(blocked, "Harbor")[1],
+                         "Gespeicherte BOXM-Matrix ist verlustfrei darstellbar.")
+        self.assertEqual(room_box_connections_form_values(authored, "Cellar")[0], "")
+
+        # Imported directed/noncanonical matrices remain intact until the
+        # user explicitly rebuilds them. The editable links are not a claim
+        # that the raw matrix can be reproduced.
+        document = parse_document(authored)
+        room = document.rooms[0]
+        matrix = [list(row) for row in room.box_routes]
+        matrix[2][1] = None
+        imported = canonical_json(replace(document, rooms=(
+            replace(room, box_routes=tuple(tuple(row) for row in matrix)),
+            *document.rooms[1:])))
+        links, note = room_box_connections_form_values(imported, "Harbor")
+        self.assertEqual(links, "2-3")
+        self.assertIn("nicht verlustfrei", note)
+        self.assertEqual(parse_document(imported).rooms[0].box_routes[2][1], None)
+
     def test_branching_four_box_alternative_paths_survive_native_export(self):
         from adventure_studio.scumm_boxm_routing_probe import verify_branching_boxm
 

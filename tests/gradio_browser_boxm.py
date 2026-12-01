@@ -53,6 +53,7 @@ def main() -> None:
                                              timeout=30000)
                 route_input = page.locator(
                     "#native-box-routes-connections textarea, #native-box-routes-connections input")
+                expect(route_input).to_have_value("", timeout=30000)
                 route_input.fill("1-2")
                 page.locator("#native-box-routes-add").click()
                 expect(report).to_have_value(
@@ -79,6 +80,7 @@ def main() -> None:
                 assert isolated.box_routes[2][1] == 1
                 assert isolated.box_routes[1][3] is None
                 assert isolated.box_routes[3] == (None, None, None, 3)
+                expect(route_input).to_have_value("1-2", timeout=30000)
                 route_input.fill("1-2; 2-3")
                 page.locator("#native-box-routes-add").click()
                 expect(report).to_have_value(re.compile(r"BOXM-Wege.*gespeichert"),
@@ -160,6 +162,13 @@ def main() -> None:
                 chooser.value.set_files(str(concave_file))
                 expect(report).to_have_value(
                     "Natives Projekt geladen und validiert", timeout=30000)
+                note = page.locator("#native-box-routes-note textarea, #native-box-routes-note input")
+                expect(route_input).to_have_value("1-2; 2-3", timeout=30000)
+                expect(note).to_have_value("Gespeicherte BOXM-Matrix ist verlustfrei darstellbar.", timeout=30000)
+                for room_name, expected_links in (("Cellar", ""), ("Harbor", "1-2; 2-3")):
+                    page.locator("#native-room input").click()
+                    page.get_by_role("option", name=room_name, exact=True).click()
+                    expect(route_input).to_have_value(expected_links, timeout=30000)
                 page.locator("#native-project-export-button").click()
                 with page.expect_download() as reloaded_download:
                     page.locator("#native-project-export-file a[download]").first.click()
@@ -168,6 +177,33 @@ def main() -> None:
                 assert next(item for item in
                             parse_document(reloaded_file.read_text()).rooms
                             if item.name == "Harbor").box_routes == concave_room.box_routes
+                # Explicitly disconnect the reloaded network, then restore it
+                # using the same editable direct-link form.
+                route_input.fill("")
+                page.locator("#native-box-routes-add").click()
+                expect(report).to_have_value(re.compile(r"BOXM-Wege.*gespeichert"), timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as disconnected_download:
+                    page.locator("#native-project-export-file a[download]").first.click()
+                disconnected_file = evidence / "concave-disconnected-project.json"
+                disconnected_download.value.save_as(str(disconnected_file))
+                disconnected = next(r for r in parse_document(disconnected_file.read_text()).rooms
+                                    if r.name == "Harbor")
+                assert disconnected.box_routes[1][3] is None
+                assert disconnected.walkboxes == concave_room.walkboxes
+                expect(route_input).to_have_value("", timeout=30000)
+                route_input.fill("1-2; 2-3")
+                page.locator("#native-box-routes-add").click()
+                expect(report).to_have_value(re.compile(r"BOXM-Wege.*gespeichert"), timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as restored_download:
+                    page.locator("#native-project-export-file a[download]").first.click()
+                restored_file = evidence / "concave-restored-project.json"
+                restored_download.value.save_as(str(restored_file))
+                restored = next(r for r in parse_document(restored_file.read_text()).rooms
+                                if r.name == "Harbor")
+                assert restored.box_routes == concave_room.box_routes
+                assert restored.walkboxes == concave_room.walkboxes
                 page.screenshot(path=str(evidence / "authored-concave.png"),
                                 full_page=True)
                 page.screenshot(path=str(evidence / "authored-triangle.png"),
@@ -180,6 +216,7 @@ def main() -> None:
                                 "triangle_studio_json_roundtrip": True,
                                 "triangle_preserves_connected_boxm": True,
                                 "r08_concave_chromium_roundtrip": True,
+                                "boxm_form_reopened_and_edited": True,
                                 "routes": [list(row) for row in room.box_routes]},
                                sort_keys=True, indent=2) + "\n", encoding="utf-8")
                 print("Native BOXM Studio click-path and JSON roundtrip passed")
