@@ -1703,6 +1703,27 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   zwischen den Messzeitpunkten oder kryptografische Signatur.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / Build-Record bei fehlgeschlagener Neuerfassung:
+  bisher entfernte record_linked_game den Abschlussbericht,
+  ließ bei fehlenden Ressourcen aber alte Hash-/Kontextdateien
+  stehen. Jetzt werden diese vor Ressourcenprüfung invalidiert,
+  beide neuen JSON-Dateien vollständig vorbereitet und der
+  notwendige Ressourcenrecord zuletzt veröffentlicht. Bei
+  OSError werden beide kanonischen Identitätsdateien entfernt.
+  RED-Spezifikation
+  [0f57798](https://github.com/nauen/adventure_studio/commit/0f577981d9e493b2ecd2f83a6c8fbe60d69917e6)
+  für fehlende Ressource mit Wiederherstellung sowie simulierten
+  Fehler beim zweiten Veröffentlichungsschritt und anschließende
+  erfolgreiche Neuerfassung. Gemeinsamer Record-Einstiegspunkt,
+  keine Änderung der PF/ST-Abnahmekriterien.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI;
+  kein atomarer Zwei-Dateien-Commit, keine parallele
+  Writer-Koordination oder Crash-Durabilitätsgarantie.
+  Erfolgreiches erneutes Record identischer Ressourcen im
+  selben Kontext erzwingt weiterhin keinen neuen Replay.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
