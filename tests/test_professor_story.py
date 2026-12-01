@@ -616,6 +616,15 @@ class ProfessorStoryTests(unittest.TestCase):
             self.assertNotIn("fixture_probe_rgb", manifest)
             self.assertEqual({e["hotspot_id"] for e in manifest["endings"]},
                              {"PublishResearch", "ProtectResearch"})
+            for ending in manifest["endings"]:
+                self.assertEqual((ending["condition_variable"], ending["condition_state"],
+                                  ending["condition_second_target"], ending["condition_second_value"],
+                                  ending["condition_join"]), ("ProfessorBriefed", 1, "var:AssistantBriefed", 1, "and"))
+            for target, color in (("PublishResearch", (40, 210, 115)), ("ProtectResearch", (210, 85, 145))):
+                hotspot = next(h for h in laboratory.hotspots if h.id == target)
+                self.assertFalse(hotspot.pickup)
+                self.assertEqual(laboratory.palette[laboratory.pixels[hotspot.y * laboratory.geometry.room_width + hotspot.x]], color)
+                self.assertNotIn(color, {laboratory.palette[p] for p in hotspot.sprite_pixels})
             for room in document.rooms:
                 source = inject_interaction_sequences(scummc_room_source(room), room.name,
                               document.interaction_sequences, document.actors, document.costumes, room)

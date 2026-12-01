@@ -666,8 +666,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for(prefix + "-cafe-return", lambda f: witness_ready(f) and inventory_preserved(f))
                     report[prefix + "_laboratory_roundtrip"] = True
 
+                witness_learned = set()
+
                 def learn_witness(archive_known):
-                    nonlocal pass_owned
+                    nonlocal pass_owned, witness_learned
                     wait_for("cafe-arrival", witness_ready)
                     time.sleep(3)
                     lab_roundtrip("archive-only" if archive_known else "no-hints", archive_known)
@@ -734,6 +736,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     if not archive_known:
                         lab_roundtrip("witness-hint-without-pass", False)
                     learned = witness_talk("cafe-learned")
+                    witness_learned = learned
                     wait_for("cafe-pass-owned", lambda f: witness_ready(f)
                              and colored_item_pixels(output, f, pass_rgb, inventory=True) >= 40)
                     gained = colored_item_pixels(output, "cafe-pass-owned", pass_rgb, inventory=True)
@@ -906,6 +909,26 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "key", "w"])
                 _click(448, 400)
                 wait_for("loaded-cafe", lambda f: witness_ready(f) and inventory_preserved(f))
+                time.sleep(3)
+                _capture(output, "loaded-witness-ready")
+                _, center = _bound_actor_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
+                if center is None:
+                    raise RuntimeError("Witness missing after loading")
+                witness_baseline = _speech_ink(output / "scummvm-loaded-witness-ready.png")
+                def loaded_witness_ink(frame):
+                    return _speech_ink(output / f"scummvm-{frame}.png") - witness_baseline
+                _click(330, 560)
+                _click(*center)
+                wait_for("loaded-witness-hint", lambda f: witness_ready(f) and inventory_preserved(f)
+                         and len(loaded_witness_ink(f)) >= 40)
+                points = loaded_witness_ink("loaded-witness-hint")
+                left, top = min(x for x, _ in points), min(y for _, y in points)
+                loaded_witness_hint = {(x - left, y - top) for x, y in points}
+                if len(witness_learned & loaded_witness_hint) / len(witness_learned | loaded_witness_hint) < 0.85:
+                    raise RuntimeError("Witness knowledge lost in native save")
+                wait_for("loaded-witness-done", lambda f: witness_ready(f) and inventory_preserved(f)
+                         and len(loaded_witness_ink(f)) < 10)
+                report["loaded_witness_knowledge_restored"] = True
                 _run(["xdotool", "key", "w"])
                 _click(448, 400)
                 wait_for("loaded-archive", lambda f: comparison_state(f, solved=True)
