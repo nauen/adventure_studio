@@ -89,11 +89,17 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     _require(gameplay, ("passed", "native_game_ended", "native_loaded_continued_to_end",
                         "native_save_created", "native_saved_room_power_inventory_restored"),
              "Lighthouse native gameplay")
+    expected_x = browser.get("workshop_arrival_x")
+    observed_x = gameplay.get("native_workshop_arrival_x")
+    if (type(expected_x) is not int or type(observed_x) not in (int, float)
+            or not abs(observed_x - expected_x) <= 10):
+        raise ValueError(f"Lighthouse native workshop arrival mismatch: expected {expected_x}, observed {observed_x}")
     overlap = gameplay.get("native_ending_caption_overlap")
     exit_code = gameplay.get("native_ending_exit_code")
     if type(overlap) not in (int, float) or not 0.85 <= overlap <= 1 or type(exit_code) is not int or exit_code != 0:
         raise ValueError("Lighthouse native ending mismatch")
     return {"native_zip_sha256": archive_digest,
+            "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
             "same_browser_export_played_to_both_ending_replays": True}
 
 

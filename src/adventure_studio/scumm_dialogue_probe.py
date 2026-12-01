@@ -98,6 +98,20 @@ def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
     return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
 
 
+def _workshop_arrival_x(frame: Path) -> float | None:
+    """Locate the default Ego silhouette in the fixed Lighthouse workshop viewport."""
+    from PIL import Image
+    from statistics import median
+
+    # As in the native exit-position probe, the default Ego has near-black
+    # pixels. The authored workshop background and object sprites do not.
+    with Image.open(frame) as source:
+        image = source.convert("RGB")
+        xs = [x for y in range(288, 470) for x in range(245, 805)
+              if max(image.getpixel((x, y))) < 32]
+    return (median(xs) - 192) / 2 if len(xs) >= 80 else None
+
+
 def _speech_ink(frame: Path) -> set[tuple[int, int]]:
     """Black glyphs above the actors, including wrapped speech at authored Y100.
 
@@ -1037,9 +1051,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("workshop", lambda f: close_rgb(scene_pixel(output, f), (120, 70, 180))
                             and door_pixels(output, f) >= 40)
                 report["workshop_arrived"] = True
-                # Goal text belongs to this intermediate reference slice;
-                # leave time for it to clear before the next room click.
+                # Measure the settled arrival before any further gameplay input.
+                _run(["xdotool", "mousemove", "10", "10"])
                 time.sleep(3)
+                _capture(output, "workshop-arrival")
+                arrival_x = _workshop_arrival_x(output / "scummvm-workshop-arrival.png")
+                if arrival_x is None:
+                    raise RuntimeError("Native Ego not visible at workshop arrival")
+                report["native_workshop_arrival_x"] = arrival_x
                 # Continue the same reference game with its authored local recipe.
                 manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
                 if manifest.get("condition") != "end_game" or (
