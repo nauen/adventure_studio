@@ -131,6 +131,10 @@ def colored_item_pixels(output_directory: Path, frame: str,
     return count_color_pixels(result.stdout, rgb)
 
 
+class _NoItemPixels(ValueError):
+    """ImageMagick returned its empty-trim sentinel, not invalid geometry."""
+
+
 def colored_item_center(output_directory: Path, frame: str,
                         rgb: tuple[int, int, int], inventory: bool = False,
                         fuzz_percent: int = 8) -> tuple[int, int]:
@@ -147,6 +151,8 @@ def colored_item_center(output_directory: Path, frame: str,
     )
     if result.returncode:
         raise RuntimeError(f"Could not locate colored inventory item: {result.stderr}")
+    if result.stdout.strip() == "1x1-1-1":
+        raise _NoItemPixels("No matching item pixels")
     if inventory:
         match = re.fullmatch(r"(\d+)x(\d+)\+(\d+)\+(\d+)", result.stdout.strip())
         if not match:
@@ -171,9 +177,7 @@ def authored_item_center(output_directory: Path, frame: str,
     try:
         return colored_item_center(output_directory, frame, rgb, inventory=inventory,
                                    fuzz_percent=4)
-    except ValueError as error:
-        if "Unexpected sprite bounds" not in str(error):
-            raise
+    except _NoItemPixels:
         return colored_item_center(output_directory, frame, rgb, inventory=inventory,
                                    fuzz_percent=8)
 
