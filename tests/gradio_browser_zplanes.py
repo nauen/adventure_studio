@@ -194,9 +194,9 @@ def main() -> None:
                         return image && image.complete && image.naturalWidth === width;
                     }""", arg=width, timeout=30000)
 
-                page.get_by_role("radio", name="Verdecken", exact=True).check()
+                page.locator("#native-zplane-brush-mode").get_by_role("radio", name="Verdecken", exact=True).check()
                 paint_at(520, 130)
-                page.get_by_role("radio", name="Freigeben", exact=True).check()
+                page.locator("#native-zplane-brush-mode").get_by_role("radio", name="Freigeben", exact=True).check()
                 paint_at(520, 80)
                 page.locator("#native-project-export-button").click()
                 with page.expect_download() as draft_download:
@@ -241,7 +241,7 @@ def main() -> None:
                     const image = document.querySelector('#native-zplane-preview img');
                     return image && image.complete && image.naturalWidth === 320 && image.naturalHeight === 200;
                 }""", timeout=30000)
-                page.get_by_role("radio", name="Verdecken", exact=True).check()
+                page.locator("#native-zplane-brush-mode").get_by_role("radio", name="Verdecken", exact=True).check()
                 page.locator("#native-zplane-brush-radius input").fill("4")
                 paint_at(150, 100, width=320)
                 page.locator("#native-project-export-button").click()

@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1137,6 +1137,23 @@ def make_app():
                 native_object_zplane_layer = gr.Dropdown(label="Objekt-Z-Ebene", choices=[("ZP01 (1)", 1), ("ZP02 (2)", 2), ("ZP03 (3)", 3), ("ZP04 (4)", 4)], value=1, elem_id="native-object-zplane-layer")
                 native_object_zplane_file = gr.File(label="Objekt-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-zplane-file")
                 native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", elem_id="native-object-zplane-add")
+            gr.Markdown("**Visuelle Objekt-Z-Masken-Korrektur:** Vorhandene Maske für gewähltes Objekt, "
+                        "Bildzustand und Z-Ebene bearbeiten. Magenta verdeckt. Klickpinsel in "
+                        "Objektpixeln; erst Entwurf übernehmen ändert die Maske. Wechsel der Auswahl "
+                        "verwirft den ungesicherten Entwurf.")
+            native_object_zplane_draft = gr.State(None)
+            with gr.Row():
+                native_object_zplane_mode = gr.Radio(choices=["Verdecken", "Freigeben"], value="Verdecken",
+                    label="Objekt-Pinselmodus", elem_id="native-object-zplane-brush-mode")
+                native_object_zplane_radius = gr.Number(label="Objekt-Pinselradius (0–32)", value=1,
+                    precision=0, minimum=0, maximum=32, elem_id="native-object-zplane-brush-radius")
+            native_object_zplane_preview = gr.Image(label="Objekt-Z-Masken-Entwurf", height=240,
+                interactive=False, format="png", elem_id="native-object-zplane-preview")
+            with gr.Row():
+                native_object_zplane_reset = gr.Button("Objekt-Masken-Entwurf verwerfen",
+                    elem_id="native-object-zplane-draft-reset")
+                native_object_zplane_apply = gr.Button("Objekt-Masken-Entwurf übernehmen",
+                    elem_id="native-object-zplane-draft-apply")
             gr.Markdown("**Drittes Objektbild (IM03):** PNG in exakter Objektgröße, deckend und mit Farben der vorhandenen Raumpalette. Grundbild und offenes Bild müssen vorhanden sein. Zustand 3 zeigt IM03; unabhängige IM03-ZP01–ZP04-Masken sind verfügbar; höhere Z-Ebenen werden nicht unterstützt.")
             with gr.Row():
                 native_object_open_file = gr.File(label="Zweites Bild für Dekorationsobjekt (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-open-file")
@@ -2278,6 +2295,42 @@ def make_app():
         native_zplane_draft_apply.click(native_zplane_editor_apply,
             [native_state, native_room, native_zplane_index, native_zplane_draft],
             [native_state, *native_outputs, native_report])
+        def native_object_mask_load(raw, room, hotspot, state, layer):
+            draft = load_object_zplane_draft(raw, room, hotspot, state, layer) if raw else None
+            return draft, render_object_zplane_draft(raw, draft) if draft is not None else None
+
+        def native_object_mask_click(raw, room, hotspot, state, layer, draft, radius, mode, evt: gr.SelectData):
+            if (not raw or draft is None or draft[:4] != (room, hotspot, state, layer)
+                    or type(radius) not in (int, float) or not isfinite(radius)
+                    or radius != int(radius) or mode not in ("Verdecken", "Freigeben")):
+                raise gr.Error("Bitte vorhandene Objekt-Z-Maske und gültigen Pinsel wählen")
+            try:
+                changed = paint_object_zplane_draft(raw, draft, evt.index, int(radius), mode == "Verdecken")
+                return changed, render_object_zplane_draft(raw, changed)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        def native_object_mask_apply(raw, room, hotspot, state, layer, draft):
+            if not raw or draft is None or draft[:4] != (room, hotspot, state, layer):
+                raise gr.Error("Bitte einen Objekt-Z-Masken-Entwurf bearbeiten")
+            try:
+                updated = commit_object_zplane_draft(raw, draft)
+                return updated, f"Objekt-Z-Masken-Entwurf für {hotspot}, IM{state:02} ZP{layer:02} gespeichert"
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        object_mask_inputs = [native_state, native_room, native_hotspot,
+                              native_object_zplane_state, native_object_zplane_layer]
+        object_mask_outputs = [native_object_zplane_draft, native_object_zplane_preview]
+        for control in object_mask_inputs:
+            control.change(native_object_mask_load, object_mask_inputs, object_mask_outputs)
+        native_object_zplane_reset.click(native_object_mask_load, object_mask_inputs, object_mask_outputs)
+        native_object_mask_click.__annotations__["evt"] = gr.SelectData
+        native_object_zplane_preview.select(native_object_mask_click,
+            [*object_mask_inputs, native_object_zplane_draft, native_object_zplane_radius, native_object_zplane_mode],
+            object_mask_outputs)
+        native_object_zplane_apply.click(native_object_mask_apply,
+            [*object_mask_inputs, native_object_zplane_draft], [native_state, native_report])
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])

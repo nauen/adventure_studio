@@ -457,6 +457,60 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                 self.assertEqual(mask.convert("L").getpixel((500, 80)), 255)
                 self.assertEqual(mask.convert("L").getpixel((0, 0)), 0)
 
+    @unittest.skipUnless(find_spec("PIL"), "Object mask preview requires optional studio Pillow")
+    def test_visual_object_zplane_edits_are_isolated_by_state_and_layer(self):
+        from adventure_studio.studio_sequences import (
+            load_object_zplane_draft, paint_object_zplane_draft,
+            render_object_zplane_draft, commit_object_zplane_draft)
+
+        room = scrolling_fixture()
+        original = next(h for h in room.hotspots if h.id == "Door")
+        fields = tuple(prefix + "object_zplane" + suffix + "_pixels"
+                       for prefix in ("", "open_", "third_")
+                       for suffix in ("", "2", "3", "4"))
+        door = replace(original, third_sprite_pixels=original.sprite_pixels,
+                       **{field: bytes(256) for field in fields})
+        room = replace(room, hotspots=tuple(door if h.id == "Door" else h for h in room.hotspots))
+        raw = canonical_json(GameDocument("object_mask_drafts", (room, destination_fixture())))
+        self.assertIsNone(load_object_zplane_draft(raw, "Harbor", "Key", 3, 1))
+        self.assertIsNone(load_object_zplane_draft(raw, "Harbor", "Door", True, 1))
+        self.assertIsNone(load_object_zplane_draft(raw, "Harbor", "Door", 1, 5))
+        for state in (1, 2, 3):
+            for layer in (1, 2, 3, 4):
+                with self.subTest(state=state, layer=layer):
+                    draft = load_object_zplane_draft(raw, "Harbor", "Door", state, layer)
+                    before = render_object_zplane_draft(raw, draft)
+                    painted = paint_object_zplane_draft(raw, draft, (0, 0), 2, True)
+                    erased = paint_object_zplane_draft(raw, painted, (1, 1), 0, False)
+                    preview = render_object_zplane_draft(raw, erased)
+                    self.assertEqual(preview.size, (16, 16))
+                    self.assertNotEqual(preview.getpixel((0, 0)), before.getpixel((0, 0)))
+                    self.assertEqual(preview.getpixel((1, 1)), before.getpixel((1, 1)))
+                    expected = bytes(int(x <= 2 and y <= 2 and (x, y) != (1, 1))
+                                     for y in range(16) for x in range(16))
+                    field = fields[(state - 1) * 4 + layer - 1]
+                    updated = commit_object_zplane_draft(raw, erased)
+                    expected_room = replace(room, hotspots=tuple(
+                        replace(door, **{field: expected}) if h.id == "Door" else h
+                        for h in room.hotspots))
+                    self.assertEqual(parse_document(updated), replace(
+                        parse_document(raw), rooms=(expected_room, destination_fixture())))
+                    self.assertEqual(parse_document(raw).rooms[0], room)
+                    with self.assertRaisesRegex(ValueError, "Entwurf"):
+                        commit_object_zplane_draft(updated, erased)
+        draft = load_object_zplane_draft(raw, "Harbor", "Door", 3, 4)
+        for point, radius, value in (((16, 0), 0, True), ((0, 0), 33, True),
+                                     ((0, 0), 0, 1)):
+            with self.assertRaises(ValueError):
+                paint_object_zplane_draft(raw, draft, point, radius, value)
+        updated = commit_object_zplane_draft(raw, paint_object_zplane_draft(raw, draft, (8, 8), 0, True))
+        with tempfile.TemporaryDirectory() as directory:
+            write_room_sources(parse_document(updated).rooms[0], Path(directory))
+            from PIL import Image
+            with Image.open(Path(directory) / "DoorThirdZ04.bmp") as mask:
+                self.assertEqual(mask.convert("L").getpixel((8, 8)), 255)
+                self.assertEqual(mask.convert("L").getpixel((7, 8)), 0)
+
     def test_walkbox_edit_fields_restore_existing_geometry_and_mask(self):
         from adventure_studio.studio_sequences import room_walkbox_form_values
 

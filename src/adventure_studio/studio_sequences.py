@@ -701,7 +701,13 @@ def paint_room_zplane_draft(raw: str, draft: ZPlaneDraft, point: tuple[int, int]
     """Paint a clipped square brush in world pixels; the project is not mutated."""
     room = next((item for item in parse_document(raw).rooms if item.name == draft[0]), None)
     _check_room_zplane_draft(room, draft)
-    width, height = room.geometry.room_width, room.geometry.room_height
+    pixels = _paint_binary_mask(draft[3], room.geometry.room_width, room.geometry.room_height,
+                                point, radius, occlude)
+    return draft[0], draft[1], draft[2], pixels
+
+
+def _paint_binary_mask(original: bytes, width: int, height: int,
+                       point: tuple[int, int], radius: int, occlude: bool) -> bytes:
     if (not isinstance(point, (tuple, list)) or len(point) != 2
             or any(type(value) is not int for value in point)
             or not 0 <= point[0] < width or not 0 <= point[1] < height
@@ -710,24 +716,29 @@ def paint_room_zplane_draft(raw: str, draft: ZPlaneDraft, point: tuple[int, int]
         raise ValueError("Gültige Weltpixelposition, Radius 0–32 und Pinselmodus erforderlich")
     x, y = point
     left, right = max(0, x - radius), min(width, x + radius + 1)
-    pixels = bytearray(draft[3])
+    pixels = bytearray(original)
     fill = bytes([int(occlude)]) * (right - left)
     for row in range(max(0, y - radius), min(height, y + radius + 1)):
         pixels[row * width + left:row * width + right] = fill
-    return draft[0], draft[1], draft[2], bytes(pixels)
+    return bytes(pixels)
 
 
 def render_room_zplane_draft(raw: str, draft: ZPlaneDraft):
     """Show the exact binary draft as a magenta overlay on native room art."""
-    from PIL import Image
 
     room = next((item for item in parse_document(raw).rooms if item.name == draft[0]), None)
     _check_room_zplane_draft(room, draft)
     size = room.geometry.room_width, room.geometry.room_height
-    image = Image.frombytes("P", size, room.pixels)
-    image.putpalette([c for rgb in room.palette for c in rgb])
+    return _render_binary_mask(size, room.pixels, room.palette, draft[3])
+
+
+def _render_binary_mask(size, image_pixels, palette, mask_pixels):
+    from PIL import Image
+
+    image = Image.frombytes("P", size, image_pixels)
+    image.putpalette([c for rgb in palette for c in rgb])
     image = image.convert("RGB")
-    opacity = Image.frombytes("L", size, draft[3]).point([0, 125] + [0] * 254)
+    opacity = Image.frombytes("L", size, mask_pixels).point([0, 125] + [0] * 254)
     image.paste((225, 75, 210), (0, 0, *size), opacity)
     return image
 
@@ -885,6 +896,68 @@ def import_object_zplane(raw: str, room_name: str, hotspot_id: str, png_path: st
         if item.name == room_name else item for item in document.rooms
     )
     return _checked(replace(document, rooms=rooms))
+
+
+# Draft identity includes the selected object image and its original mask.
+ObjectZPlaneDraft = tuple[str, str, int, int, tuple[int, int], bytes, bytes, bytes]
+
+
+def _object_zplane_target(document: GameDocument, room_name: str, hotspot_id: str,
+                          state: int, layer: int):
+    if type(state) is not int or state not in (1, 2, 3) or type(layer) is not int or not 1 <= layer <= 4:
+        return None
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
+    if hotspot is None:
+        return None
+    prefix = ("", "open_", "third_")[state - 1]
+    field = prefix + "object_zplane" + (str(layer) if layer > 1 else "") + "_pixels"
+    sprite = getattr(hotspot, prefix + "sprite_pixels")
+    mask = getattr(hotspot, field)
+    if sprite is None or mask is None:
+        return None
+    return room, hotspot, field, sprite, mask
+
+
+def load_object_zplane_draft(raw: str, room_name: str, hotspot_id: str,
+                             state: int, layer: int) -> ObjectZPlaneDraft | None:
+    target = _object_zplane_target(parse_document(raw), room_name, hotspot_id, state, layer)
+    if target is None:
+        return None
+    room, hotspot, field, sprite, mask = target
+    return room_name, hotspot_id, state, layer, (hotspot.width, hotspot.height), sprite, mask, mask
+
+
+def _check_object_zplane_draft(document: GameDocument, draft: ObjectZPlaneDraft):
+    target = _object_zplane_target(document, *draft[:4])
+    if target is not None:
+        room, hotspot, field, sprite, mask = target
+        if ((hotspot.width, hotspot.height) == draft[4] and sprite == draft[5]
+                and mask == draft[6] and len(draft[7]) == hotspot.width * hotspot.height
+                and all(pixel in (0, 1) for pixel in draft[7])):
+            return target
+    raise ValueError("Objekt-Z-Masken-Entwurf ist nicht mehr aktuell; bitte neu laden")
+
+
+def paint_object_zplane_draft(raw: str, draft: ObjectZPlaneDraft,
+                              point: tuple[int, int], radius: int, occlude: bool) -> ObjectZPlaneDraft:
+    _check_object_zplane_draft(parse_document(raw), draft)
+    pixels = _paint_binary_mask(draft[7], *draft[4], point, radius, occlude)
+    return (*draft[:7], pixels)
+
+
+def render_object_zplane_draft(raw: str, draft: ObjectZPlaneDraft):
+    room, _, _, _, _ = _check_object_zplane_draft(parse_document(raw), draft)
+    return _render_binary_mask(draft[4], draft[5], room.palette, draft[7])
+
+
+def commit_object_zplane_draft(raw: str, draft: ObjectZPlaneDraft) -> str:
+    document = parse_document(raw)
+    room, hotspot, field, _, _ = _check_object_zplane_draft(document, draft)
+    updated = replace(hotspot, **{field: draft[7]})
+    return _checked(replace(document, rooms=tuple(
+        replace(item, hotspots=tuple(updated if h.id == hotspot.id else h for h in item.hotspots))
+        if item.name == room.name else item for item in document.rooms)))
 
 
 def import_room_music(raw: str, room_name: str, music_id: str, midi_path: str) -> str:

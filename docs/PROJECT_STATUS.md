@@ -637,6 +637,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Kein neuer Job; echte Browser-Pixelabbildung, RED/GREEN und
   vollständige native Abnahme offen.
 
+- Studio-R07: vorhandene Objekt-Z-Masken für IM01/IM02/IM03,
+  jeweils ZP01–04, visuell korrigieren. Auswahl bindet Entwurf an
+  Raum, Objekt, Bildzustand, Ebene, Originalbild und Originalmaske.
+  Gemeinsamer binärer Pinsel/Radierer mit Raum-Z-Masken; explizite
+  Übernahme ändert nur das gewählte Maskenfeld. Verwerfen lädt
+  gespeicherte Pixel. RED-Spezifikation
+  [020b8c8](https://github.com/nauen/adventure_studio/commit/020b8c84386f7325b8ad6f24ceec20f1fbecc6c3)
+  prüft alle zwölf Kombinationen und native BMP-Ausgabe.
+  Bestehende Chrome-Abnahme prüft IM03 ZP04 malen, IM01 ZP01
+  radieren, unveränderten Export vor Übernahme und Zustandstrennung.
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+  Neuanlage von Objektmasken bleibt im PNG-Import.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
