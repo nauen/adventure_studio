@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – ST01: Notfall auf Station 7
+## Jetzt – ST02: Notfall auf Station 7
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -240,21 +240,40 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Story-Solver bleibt Puzzle-Subset; kein Release und keine vollständige
   Spiel-/Engine-Kompatibilität behauptet.
 
+- ST01/A03/A05/A07/A08/S02 [#429](https://github.com/nauen/adventure_studio/pull/429):
+  drittes reguläres Referenzprojekt [Station 7](../examples/station_story.json)
+  mit [Projektgenerator](../examples/build_station.py), vier eigenen Raum-PNGs,
+  zwei Story-NPCs mit getrennten PNG-/COST-Ressourcen, ZP01-PNG/BOXD und
+  eigenem 5-s-VOC-Ton. Spieler löst den Alarm per Push am Bedienfeld aus;
+  bewachte Aktion setzt Alarm, enthüllt die rote Anzeige, startet Sound
+  und erteilt beide gegenläufigen native WalkActorTo-Befehle ohne Wait/Delay.
+  Zweites Bedienfeld quittiert den Alarm nur nach Auslösung. Technikerin und
+  Roboter gehen hinter gemaltem Vordergrund durch die native gemeinsame
+  Verdeckungsmaske. Kein automatischer Eintrittstrigger oder allgemeiner
+  Multi-Script-Scheduler implementiert. Regulärer Studio-/Story-/Exportpfad
+  unverändert. RED-Spezifikation [b3d1e4f](https://github.com/nauen/adventure_studio/commit/b3d1e4f6b25459bb74a7b45b6a3b649a30bfcdef).
+  Neuer ScummVM-Replay verlangt aus echten Frames überlappende Wege,
+  Verdeckung/Wiederauftauchen ohne Actor-ink in der Maske, Quittierung
+  während mindestens eines laufenden Wegs, Audio-PCM über Baseline und
+  benutzbaren Reaktordurchgang; Negativkontrollen des Auswerters.
+  Täglicher Dialogue-Workflow um Station erweitert, läuft auch nach
+  früherem Gameplay-Fehler, sofern Toolchain vorbereitet ist.
+  ST01 authoriert, RED/GREEN und Native-Evidenz nicht ausgeführt.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05 und PF01–PF05 einschließlich beider Hinweis-/Pass-Erhaltswege, unabhängiger Labor-NPCs, Save/Load und beider Enden bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01–PF05 und ST01 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden und überlappenden Actor-Wegen/Alarm bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-ST01: reguläres Station-7-Referenzprojekt mit eigenen Räumen und Assets,
-Alarmsequenz sichtbar/hörbar, Technikerin und Wartungsroboter bewegen sich
-unabhängig im Gang hinter Vordergrundobjekten; Spieler bleibt im vorgesehenen
-interaktiven Abschnitt handlungsfähig. Bestehende Z-Masken, Actor-, Audio-
-und Sequenzpfade zuerst prüfen, konkrete Lücke mit RED spezifizieren.
-ST02 erst danach. LH01–LH05 und PF01–PF05-Evidenz beim täglichen Lauf
-nachtragen; fehlende oder rote
+ST02: Werkzeug und Ersatzrelais finden, Relais einsetzen und Kühlung
+aktivieren. Reihenfolge fachlich relevant: falsche Aktion ohne unzulässigen
+Zustandswechsel. Inventar und Objektzustände im selben allgemeinen Modell
+wie R1/R2; konkreten fehlenden Pfad zuerst RED spezifizieren, regulären
+Station-Replay erweitern. ST03 erst danach. LH01–LH05, PF01–PF05 und
+ST01-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.
