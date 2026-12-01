@@ -497,6 +497,113 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _run(["xdotool", "key", "w"])
                     _click(768, 400)
 
+                lab_greetings = {}
+                lab_learned = {}
+                lab_npcs = {
+                    "professor": ((210, 180, 65), (485, 340, 575, 460)),
+                    "assistant": ((195, 40, 45), (645, 340, 735, 460)),
+                }
+
+                def laboratory_ready(frame):
+                    return (close_rgb(scene_pixel(output, frame), (110, 145, 100))
+                            and inventory_preserved(frame)
+                            and all(_bound_actor_measure(output, frame, rgb, region)[0] >= 1000
+                                    for rgb, region in lab_npcs.values()))
+
+                def laboratory_conversations(prefix):
+                    _capture(output, prefix + "-lab-ready")
+                    if not laboratory_ready(prefix + "-lab-ready"):
+                        raise RuntimeError("Two visible laboratory Actors or preserved inventory missing")
+                    centers = {}
+                    for npc, (rgb, region) in lab_npcs.items():
+                        _, center = _bound_actor_measure(output, prefix + "-lab-ready", rgb, region)
+                        if center is None:
+                            raise RuntimeError(f"Laboratory Actor missing: {npc}")
+                        centers[npc] = center
+                    baseline = _speech_ink(output / f"scummvm-{prefix}-lab-ready.png")
+
+                    def ink(frame):
+                        return _speech_ink(output / f"scummvm-{frame}.png") - baseline
+
+                    def shape(frame):
+                        points = ink(frame)
+                        if not points:
+                            return set()
+                        x = min(p[0] for p in points)
+                        y = min(p[1] for p in points)
+                        return {(px - x, py - y) for px, py in points}
+
+                    def same(first, second):
+                        return bool(first | second) and len(first & second) / len(first | second) >= 0.85
+
+                    def talk(npc, stage):
+                        label = f"{prefix}-lab-{npc}-{stage}"
+                        _click(330, 560)
+                        _click(*centers[npc])
+                        wait_for(label + "-speech", lambda f: laboratory_ready(f) and len(ink(f)) >= 40)
+                        caption = shape(label + "-speech")
+                        wait_for(label + "-done", lambda f: laboratory_ready(f) and len(ink(f)) < 10)
+                        return caption
+
+                    def show(npc, stage, rgb):
+                        frame = f"{prefix}-lab-{npc}-{stage}-before"
+                        _capture(output, frame)
+                        if not laboratory_ready(frame):
+                            raise RuntimeError("Inventory or Actors changed before laboratory Use")
+                        _click(408, 506)
+                        time.sleep(0.3)
+                        _click(*authored_item_center(output, frame, rgb, inventory=True))
+                        time.sleep(0.3)
+                        _click(*centers[npc])
+
+                    if lab_learned:
+                        for npc in lab_npcs:
+                            if not same(lab_learned[npc], talk(npc, "revisit")):
+                                raise RuntimeError(f"Laboratory knowledge lost on return: {npc}")
+                        report["laboratory_both_dialogues_persisted"] = True
+                        return
+
+                    for npc in lab_npcs:
+                        lab_greetings[npc] = talk(npc, "greeting")
+                    if same(lab_greetings["professor"], lab_greetings["assistant"]):
+                        raise RuntimeError("Laboratory Actors did not have distinct greetings")
+                    first, second = (("assistant", "professor") if professor_cafe_first
+                                     else ("professor", "assistant"))
+                    show(first, "wrong-item", pass_rgb)
+                    deadline = time.monotonic() + 6
+                    while time.monotonic() < deadline:
+                        frame = prefix + "-lab-wrong-item"
+                        _capture(output, frame)
+                        if not laboratory_ready(frame) or len(ink(frame)) >= 40:
+                            raise RuntimeError("Wrong laboratory item changed dialogue or inventory")
+                        time.sleep(0.35)
+                    if not same(lab_greetings[first], talk(first, "wrong-item-followup")):
+                        raise RuntimeError("Wrong laboratory item changed knowledge")
+
+                    for npc in (first, second):
+                        show(npc, "notebook", notebook_rgb)
+                        label = f"{prefix}-lab-{npc}-notebook"
+                        wait_for(label + "-shown", lambda f: laboratory_ready(f) and len(ink(f)) >= 40)
+                        shown = shape(label + "-shown")
+                        wait_for(label + "-reply", lambda f: laboratory_ready(f) and len(ink(f)) >= 40
+                                 and not same(shown, shape(f)))
+                        wait_for(label + "-done", lambda f: laboratory_ready(f) and len(ink(f)) < 10)
+                        learned = talk(npc, "learned")
+                        if same(lab_greetings[npc], learned):
+                            raise RuntimeError(f"Showing notebook did not unlock {npc} knowledge")
+                        lab_learned[npc] = learned
+                        other = second if npc == first else first
+                        expected = lab_learned.get(other, lab_greetings[other])
+                        if not same(expected, talk(other, "independence")):
+                            raise RuntimeError(f"Showing notebook to {npc} changed {other} knowledge")
+                    if same(lab_learned[first], lab_learned[second]):
+                        raise RuntimeError("Laboratory learned dialogues are not distinct")
+                    report["laboratory_npc_order"] = [first, second]
+                    report["laboratory_both_visible_and_independently_addressable"] = True
+                    report["laboratory_wrong_item_preserved_knowledge"] = True
+                    report["laboratory_notebook_preserved_after_both_use_actions"] = True
+                    report["laboratory_independent_knowledge"] = True
+
                 def lab_roundtrip(prefix, allowed):
                     # Exercise the actual existing exit; inventory ownership by
                     # itself must not authorize it.
@@ -514,9 +621,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             time.sleep(0.35)
                         report[prefix + "_laboratory_blocked"] = True
                         return
-                    wait_for(prefix + "-laboratory", lambda f:
-                             close_rgb(scene_pixel(output, f), (110, 145, 100)) and inventory_preserved(f))
+                    wait_for(prefix + "-laboratory", laboratory_ready)
                     time.sleep(4)
+                    laboratory_conversations(prefix)
                     _run(["xdotool", "key", "w"])
                     _click(448, 400)
                     wait_for(prefix + "-cafe-return", lambda f: witness_ready(f) and inventory_preserved(f))
@@ -682,6 +789,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     lab_roundtrip("both-hints", True)
                 else:
                     learn_witness(True)
+                if not report.get("laboratory_both_dialogues_persisted"):
+                    raise RuntimeError("Laboratory knowledge was not verified after room return")
                 report["passed"] = True
                 return report
             if reward_rgb is not None:
