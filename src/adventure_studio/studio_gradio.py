@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1131,6 +1131,12 @@ def make_app():
                 native_walkbox_index = gr.Number(label="Walkbox-Nummer (1–254)", value=1, precision=0, elem_id="native-walkbox-index")
                 native_walkbox_corners = gr.Textbox(label="3 oder 4 Eckpunkte im Uhrzeigersinn", value="", elem_id="native-walkbox-corners")
                 native_walkbox_add = gr.Button("Walkbox ins native Projekt übernehmen", elem_id="native-walkbox-add")
+            gr.Markdown("**Laufbereichsvorschau:** Gespeicherte Weltkoordinaten, grüne Boxen, "
+                        "orange ausgewählte Box, hellblaue direkte BOXM-Verbindungen, "
+                        "magenta die Z-Maske der ausgewählten Box. Nummer / Z-Ebene pro Box. "
+                        "Nur gespeicherte Werte; die Vorschau verändert keine Ressourcen.")
+            native_walkbox_preview = gr.Image(label="Walkboxes über Raumhintergrund", height=300,
+                                              interactive=False, format="png", elem_id="native-walkbox-preview")
             gr.Markdown("**Z-Ebene pro Walkbox:** Nach dem PNG-Import eine vorhandene Z-Ebene "
                         "1–9 einer Walkbox zuweisen. Wert 0 deaktiviert die Verdeckung für "
                         "diese Box. Mehrere Masken werden als native ZP01/ZP02/... ausgegeben.")
@@ -2518,6 +2524,19 @@ def make_app():
             rooms = parse_document(raw).rooms
             selected = room if any(item.name == room for item in rooms) else rooms[0].name
             return room_walkbox_form_values(raw, selected, int(index))[field]
+
+        def native_walkbox_preview_image(raw, room, index):
+            if raw is None or room is None:
+                return None
+            if not any(item.name == room for item in parse_document(raw).rooms):
+                return None
+            selected = int(index) if (type(index) in (int, float) and isfinite(index)
+                                      and index == int(index)) else None
+            return render_room_walkbox_preview(raw, room, selected)
+
+        for control in (native_room, native_state, native_walkbox_index):
+            control.change(native_walkbox_preview_image, [native_state, native_room, native_walkbox_index],
+                           [native_walkbox_preview])
 
         def native_walkbox_geometry(raw, room, index):
             return native_walkbox_fields(raw, room, index, 0)

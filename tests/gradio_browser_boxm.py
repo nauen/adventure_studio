@@ -204,6 +204,12 @@ def main() -> None:
                                 if r.name == "Harbor")
                 assert restored.box_routes == concave_room.box_routes
                 assert restored.walkboxes == concave_room.walkboxes
+                preview = page.locator("#native-walkbox-preview img").first
+                expect(preview).to_be_visible(timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-walkbox-preview img');
+                    return image && image.naturalWidth === 640 && image.naturalHeight === 200;
+                }""", timeout=30000)
                 gate_door = page.locator("#native-gate-door-id input")
                 gate_box = page.locator("#native-gate-box-index input")
                 reversible = page.locator("#native-gate-reversible input")
@@ -235,6 +241,10 @@ def main() -> None:
                 page.get_by_role("option", name="Cellar", exact=True).click()
                 expect(gate_box).to_have_value("", timeout=30000)
                 expect(reversible).not_to_be_checked(timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-walkbox-preview img');
+                    return image && image.naturalWidth === 320 && image.naturalHeight === 200;
+                }""", timeout=30000)
                 page.locator("#native-room input").click()
                 page.get_by_role("option", name="Harbor", exact=True).click()
                 expect(gate_box).to_have_value("2", timeout=30000)
@@ -289,6 +299,7 @@ def main() -> None:
                                 "boxm_form_reopened_and_edited": True,
                                 "gate_form_reopened_and_edited": True,
                                 "gate_removed_without_changing_original_project": True,
+                                "walkbox_preview_world_size_and_room_switch": True,
                                 "routes": [list(row) for row in room.box_routes]},
                                sort_keys=True, indent=2) + "\n", encoding="utf-8")
                 print("Native BOXM Studio click-path and JSON roundtrip passed")
