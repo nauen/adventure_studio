@@ -606,6 +606,28 @@ def edit_room_walkbox_draft(raw: str, room_name: str, text: str,
     return "; ".join(f"{x},{y}" for x, y in points)
 
 
+def _shared_walkbox_border(first: Walkbox, second: Walkbox) -> bool:
+    """Require a positive-length shared edge, not merely one common corner."""
+    for polygon_a, polygon_b in ((first.corners, second.corners),):
+        for i in range(4):
+            ax, ay = polygon_a[i]
+            bx, by = polygon_a[(i + 1) % 4]
+            vx, vy = bx - ax, by - ay
+            for j in range(4):
+                cx, cy = polygon_b[j]
+                dx, dy = polygon_b[(j + 1) % 4]
+                if vx * (cy - ay) - vy * (cx - ax):
+                    continue
+                if vx * (dy - ay) - vy * (dx - ax):
+                    continue
+                if (vx and min(max(ax, bx), max(cx, dx)) >
+                        max(min(ax, bx), min(cx, dx))) or (
+                        not vx and min(max(ay, by), max(cy, dy)) >
+                        max(min(ay, by), min(cy, dy))):
+                    return True
+    return False
+
+
 def author_room_walkbox(raw: str, room_name: str, index: int, corners_text: str) -> str:
     """Create or replace one convex native walkbox without inventing box routes."""
     document = parse_document(raw)
@@ -643,6 +665,15 @@ def author_room_walkbox(raw: str, room_name: str, index: int, corners_text: str)
     boxes = list(room.walkboxes)
     if index <= len(boxes):
         boxes[index - 1] = replace(boxes[index - 1], corners=tuple(points))
+        # Preserve already-valid authored edges. Imported/legacy matrices may
+        # describe other geometries; do not make unrelated edits impossible.
+        for first, second in _direct_box_links(room):
+            if index not in (first, second):
+                continue
+            if (_shared_walkbox_border(room.walkboxes[first - 1], room.walkboxes[second - 1])
+                    and not _shared_walkbox_border(boxes[first - 1], boxes[second - 1])):
+                raise ValueError(f"BOXM-Verbindung {first}-{second} verliert ihre gemeinsame Kante. "
+                                 "Bitte zuerst diese Verbindung entfernen.")
     else:
         boxes.append(Walkbox(tuple(points)))
     routes = room.box_routes
@@ -781,27 +812,6 @@ def author_room_box_connections(raw: str, room_name: str, connections: str) -> s
     if count < 2:
         raise ValueError("BOXM-Verbindungen benötigen mindestens zwei Walkboxen")
 
-    def shared_border(first: Walkbox, second: Walkbox) -> bool:
-        """Require a positive-length shared edge, not merely one common corner."""
-        for polygon_a, polygon_b in ((first.corners, second.corners),):
-            for i in range(4):
-                ax, ay = polygon_a[i]
-                bx, by = polygon_a[(i + 1) % 4]
-                vx, vy = bx - ax, by - ay
-                for j in range(4):
-                    cx, cy = polygon_b[j]
-                    dx, dy = polygon_b[(j + 1) % 4]
-                    if vx * (cy - ay) - vy * (cx - ax):
-                        continue
-                    if vx * (dy - ay) - vy * (dx - ax):
-                        continue
-                    if (vx and min(max(ax, bx), max(cx, dx)) >
-                            max(min(ax, bx), min(cx, dx))) or (
-                            not vx and min(max(ay, by), max(cy, dy)) >
-                            max(min(ay, by), min(cy, dy))):
-                        return True
-        return False
-
     graph = {index: set() for index in range(1, count + 1)}
     tokens = [part.strip() for part in connections.split(";") if part.strip()]
     for token in tokens:
@@ -811,7 +821,7 @@ def author_room_box_connections(raw: str, room_name: str, connections: str) -> s
         first, second = map(int, match.groups())
         if not 1 <= first <= count or not 1 <= second <= count or first == second:
             raise ValueError(f"Ungültige BOXM-Verbindung {token}: Boxen 1 bis {count}, ohne Selbstverbindung")
-        if not shared_border(room.walkboxes[first - 1], room.walkboxes[second - 1]):
+        if not _shared_walkbox_border(room.walkboxes[first - 1], room.walkboxes[second - 1]):
             raise ValueError(f"Walkboxen {first} und {second} haben keine gemeinsame Kante")
         graph[first].add(second)
         graph[second].add(first)
