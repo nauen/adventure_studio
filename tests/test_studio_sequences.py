@@ -36,6 +36,24 @@ from test_scumm_toolchain import fake_upstream
 
 
 class NativeSequenceEditorTests(unittest.TestCase):
+    def test_walkbox_geometry_refresh_preserves_draft_on_unrelated_changes(self):
+        from adventure_studio.studio_sequences import (
+            refresh_walkbox_geometry_selection, author_room_walkbox,
+            new_room_zplane_draft, commit_room_zplane_draft,
+        )
+
+        raw = canonical_json(GameDocument("geometry_draft", (scrolling_fixture(), destination_fixture())))
+        context, corners = refresh_walkbox_geometry_selection(raw, "Cellar", 1, None)
+        self.assertEqual(corners, "")
+        self.assertIsNone(refresh_walkbox_geometry_selection(raw, "Cellar", 1, context))
+        updated = commit_room_zplane_draft(raw, new_room_zplane_draft(raw, "Harbor", 1))
+        self.assertIsNone(refresh_walkbox_geometry_selection(updated, "Cellar", 1, context))
+        saved = author_room_walkbox(updated, "Cellar", 1, "40,80; 180,80; 180,140")
+        next_context, corners = refresh_walkbox_geometry_selection(saved, "Cellar", 1, context)
+        self.assertEqual(corners, "40,80; 180,80; 180,140")
+        self.assertIsNone(refresh_walkbox_geometry_selection(saved, "Cellar", 1, next_context))
+        self.assertEqual(refresh_walkbox_geometry_selection(saved, "Harbor", 1, next_context)[1], "")
+
     def test_walkbox_mask_refresh_only_for_changed_assignment_or_selection(self):
         from adventure_studio.studio_sequences import (
             refresh_walkbox_mask_selection, author_room_walkbox,

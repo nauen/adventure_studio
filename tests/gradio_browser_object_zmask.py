@@ -509,6 +509,7 @@ def main() -> None:
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=30000)
+                page.locator("#native-object-zplane-preview").scroll_into_view_if_needed()
                 expect(preview).to_be_visible(timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-object-zplane-preview img');
@@ -601,6 +602,7 @@ def main() -> None:
                 expect(selection).to_have_value("Key", timeout=30000)
                 expect(preview).not_to_be_visible(timeout=30000)
                 page.locator("#native-object-zplane-draft-new").click()
+                page.locator("#native-object-zplane-preview").scroll_into_view_if_needed()
                 expect(preview).to_be_visible(timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-object-zplane-preview img');
