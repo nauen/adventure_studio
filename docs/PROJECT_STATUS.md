@@ -1755,6 +1755,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01 / tatsächlich wiederholtes NPC-Gespräch: ein zweiter
+  TalkTo-Klick mit anschließender fixer Wartezeit und gleichem
+  Schlüsselbestand konnte auch bei ignoriertem Klick bestehen.
+  Der Probe wartet jetzt auf sichtbare zusätzliche Schriftpixel
+  und deren anschließendes Verschwinden im Hafen. Erst danach
+  werden unveränderter Schlüsselbestand und weiterhin fehlender
+  Schlüssel im Raum geprüft. Der Verifier fordert beide
+  Schriftmessungen. RED-Spezifikation
+  [cbac35c](https://github.com/nauen/adventure_studio/commit/cbac35cf08781d2e0f7c6ee6cfc2c535c9e18b86)
+  für fehlende/falsche Werte und Grenzfälle.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Schriftpixelmessung ist keine OCR oder semantische Textprüfung.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
