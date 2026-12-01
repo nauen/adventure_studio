@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1158,9 +1158,9 @@ def make_app():
                         "und einem Open-State kann eine anfangs gesperrte Walkbox freischalten. "
                         "Die unveränderte SCUMM-v6-Runtime berechnet Wege beim Öffnen neu.")
             with gr.Row():
-                native_gate_door = gr.Textbox(label="Tür-Objekt-ID (Use-Ziel)", value="Door",
-                                              elem_id="native-gate-door-id")
-                native_gate_box = gr.Number(label="Freizugebende Walkbox", value=2,
+                native_gate_door = gr.Dropdown(label="Tür-Objekt-ID (Use-Ziel)", choices=[],
+                                               elem_id="native-gate-door-id")
+                native_gate_box = gr.Number(label="Freizugebende Walkbox", value=None,
                                             precision=0, elem_id="native-gate-box-index")
                 native_gate_reversible = gr.Checkbox(
                     label="Tür durch erneutes Verwenden wieder schließen/öffnen", value=False,
@@ -2527,6 +2527,23 @@ def make_app():
         for control in (native_room, native_state):
             control.change(native_box_routes_fields, [native_state, native_room],
                            [native_box_routes_connections, native_box_routes_note])
+
+        def native_gate_fields(raw, room, door):
+            if raw is None:
+                return gr.update(choices=[], value=None), None, False
+            rooms = parse_document(raw).rooms
+            selected = room if any(item.name == room for item in rooms) else rooms[0].name
+            choices, door, box, reversible = room_walkbox_gate_form_values(raw, selected, door)
+            return gr.update(choices=choices, value=door), box, reversible
+
+        def native_gate_selection(raw, room, door):
+            return native_gate_fields(raw, room, door)[1:]
+
+        for control in (native_room, native_state):
+            control.change(native_gate_fields, [native_state, native_room, native_gate_door],
+                           [native_gate_door, native_gate_box, native_gate_reversible])
+        native_gate_door.input(native_gate_selection, [native_state, native_room, native_gate_door],
+                               [native_gate_box, native_gate_reversible])
 
         def native_scal_fields(raw, room, slot):
             if (raw is None or type(slot) not in (int, float)
