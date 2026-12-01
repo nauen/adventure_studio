@@ -199,6 +199,11 @@ def room_items(raw: str, scene_id: str) -> tuple[tuple[str, str], ...]:
                  if item.scene_id == scene_id and item.role != "crafted")
 
 
+def speaking_refresh_needed(target, saved, displayed_saved, session):
+    """An unrelated project refresh must not overwrite live textbox input."""
+    return target != (session or {}).get("target") or saved != displayed_saved
+
+
 def prepare_native_story_position(story_raw: str, native_raw: str, room: str,
                                   hotspot: str, x: int, y: int):
     """Keep normal linked item placement in Story; validate the composed native result."""
@@ -3825,7 +3830,7 @@ def make_app():
             view = dialogue_animation_update(raw, line, direction)
             restored, updated = switch_with_session(
                 raw, line, direction, sequence, session, file)
-            return (*view[:-2], restored, view[-1], updated)
+            return (*view[:-2], restored, view[-1], updated, view[-2])
 
         def dialogue_animation_refresh(raw, line, direction, session):
             lines = dialogue_animation_lines(raw) if raw else ()
@@ -3839,32 +3844,31 @@ def make_app():
             return (gr.update(choices=lines, value=current),
                     *view[:-2], restored, view[-1])
 
-        # Retain the selected authored line across a save, and refresh both
-        # its animation and PNG pose from the persisted project. Old/stale
-        # lines are cleared instead of silently selecting another speaker.
+        def refresh_dialogue_after_state(raw, line, direction, session, displayed_saved):
+            lines = dialogue_animation_lines(raw) if raw else ()
+            current = line if line in {identity for _label, identity in lines} else None
+            target = (parse_document(raw).id, current, direction) if raw and current else None
+            saved = dialogue_speaking_sequence_selection(raw, current, direction) if target else ""
+            fields = dialogue_animation_refresh(raw, current, direction, session)
+            if not speaking_refresh_needed(target, saved, displayed_saved, session):
+                # The actual saved sequence has not changed. The user may
+                # already be typing a new draft after an atomic save response.
+                return (*fields[:-2], gr.skip(), fields[-1], gr.skip())
+            return (*fields, saved)
+
+        # Refresh the saved baseline and selected line together, but never
+        # rewrite the live textbox merely because another project field changed.
         native_state.change(
-            dialogue_animation_refresh,
+            refresh_dialogue_after_state,
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
-             native_dialogue_draft_session],
+             native_dialogue_draft_session, native_dialogue_saved_sequence],
             [native_dialogue_animation_line, native_dialogue_animation,
              native_dialogue_reset, native_dialogue_speaking_frame,
              native_dialogue_speaking_preview, native_dialogue_direction_preview,
              native_dialogue_speaking_sequence,
-             native_dialogue_direction_status],
+             native_dialogue_direction_status, native_dialogue_saved_sequence],
             concurrency_id="dialogue-animation-editor", concurrency_limit=1,
-            show_progress="hidden")
-
-        def saved_speaking_sequence(raw, line, direction):
-            return (dialogue_speaking_sequence_selection(raw, line, direction)
-                    if raw and line else "")
-
-        for source in (native_state, native_dialogue_animation_line,
-                       native_dialogue_direction):
-            source.change(
-                saved_speaking_sequence,
-                [native_state, native_dialogue_animation_line,
-                 native_dialogue_direction], [native_dialogue_saved_sequence],
-                show_progress="hidden")
+            trigger_mode="always_last", show_progress="hidden")
 
         def cached_speaking_drafts(raw, session):
             return ("1" if unsaved_dialogue_speaking_draft_entries(
@@ -3885,7 +3889,9 @@ def make_app():
             [native_dialogue_animation, native_dialogue_reset, native_dialogue_speaking_frame,
              native_dialogue_speaking_preview, native_dialogue_direction_preview,
              native_dialogue_speaking_sequence,
-             native_dialogue_direction_status, native_dialogue_draft_session])
+             native_dialogue_direction_status, native_dialogue_draft_session,
+             native_dialogue_saved_sequence],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_animation.input(
             dialogue_direction_animation_preview,
             [native_state, native_dialogue_animation_line,
@@ -3898,7 +3904,8 @@ def make_app():
                 raw, line, animation, direction)
             restored, updated = switch_with_session(
                 raw, line, direction, sequence, session, file)
-            return image, status, restored, updated
+            saved = dialogue_speaking_sequence_selection(raw, line, direction) if raw and line else ""
+            return image, status, restored, updated, saved
 
         native_dialogue_direction.input(
             direction_with_session,
@@ -3906,7 +3913,9 @@ def make_app():
              native_dialogue_direction,
              native_dialogue_speaking_sequence, native_dialogue_draft_session, native_file],
             [native_dialogue_direction_preview, native_dialogue_direction_status,
-             native_dialogue_speaking_sequence, native_dialogue_draft_session])
+             native_dialogue_speaking_sequence, native_dialogue_draft_session,
+             native_dialogue_saved_sequence],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_speaking_frame.input(
             dialogue_speaking_frame_preview,
             [native_state, native_dialogue_animation_line, native_dialogue_speaking_frame],
@@ -3917,7 +3926,8 @@ def make_app():
             _choices, animation, _reset = dialogue_animation_choices(updated, line)
             return (*outcome[:-1],
                     f"Sprechpose {frame} · {animation} gespeichert",
-                    *dialogue_animation_refresh(updated, line, direction, session))
+                    *dialogue_animation_refresh(updated, line, direction, session),
+                    dialogue_speaking_sequence_selection(updated, line, direction))
 
         native_dialogue_speaking_apply.click(
             save_dialogue_pose,
@@ -3927,7 +3937,8 @@ def make_app():
              native_dialogue_animation_line, native_dialogue_animation,
              native_dialogue_reset, native_dialogue_speaking_frame,
              native_dialogue_speaking_preview, native_dialogue_direction_preview,
-             native_dialogue_speaking_sequence, native_dialogue_direction_status],
+             native_dialogue_speaking_sequence, native_dialogue_direction_status,
+             native_dialogue_saved_sequence],
             concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         def save_uniform_dialogue_sequence(action, raw, line, value, reset, direction, session):
             outcome = native_edit(action, raw, line, value, reset)
