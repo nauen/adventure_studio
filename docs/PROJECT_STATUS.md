@@ -1952,6 +1952,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   und Native-Evidenz offen. Keine neue CI pro Feature, tägliche
   nächtliche Vollregression bleibt unverändert.
 
+- Inventar-Paginierung: [wiederholtes reales RED auf 082a2a1](https://github.com/nauen/adventure_studio/actions/runs/46642198927/job/142623962227), [Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46642198927/artifacts/15484839508). Item0 vor dem Pickup 240 passende RGB-Pixel in der Szene; bei Retry-Aufnahme null, rotes Inventar-Icon sichtbar. Der Retry lokalisierte das bereits aufgenommene Objekt ohne erneute Abwesenheitsprüfung. Jetzt wird dieselbe bestehende <10-Bedingung auch nach dem erneuten Screenshot ausgewertet, bevor eine Position gesucht wird. Alle neun Pickups, beide Seitentasten, vollständige Rückkehr und echte Use-Wirkung von Item8 bleiben Pflicht. Kein neuer Produktcode; native Wiederholung offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

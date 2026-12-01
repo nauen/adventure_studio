@@ -73,6 +73,10 @@ def verify_inventory_paging(game: Path, output: Path) -> None:
                         click(328, 506)
                         time.sleep(0.35)
                         capture(frame)
+                        # The pending pickup may complete while reselecting the verb.
+                        if colored_item_pixels(output, frame, rgb) < 10:
+                            acquired = True
+                            break
                         retry_x, retry_y = colored_item_center(output, frame, rgb, fuzz_percent=4)
                         click(retry_x, retry_y)
                     time.sleep(0.35)
