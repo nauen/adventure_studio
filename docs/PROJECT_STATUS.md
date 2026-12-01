@@ -608,6 +608,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Verwerfen lädt die gespeicherte Ebene, Übernehmen ersetzt nur
   die ausgewählte Z-Maske; veraltete Entwürfe werden abgewiesen.
   RED-Spezifikation [c85c3ae](https://github.com/nauen/adventure_studio/commit/c85c3aed41c0bcbd151d95486062533364659549).
+  Bestehender Chrome-Z-Ebenen-Test prüft Malen, Radieren,
+  ungesicherten Export und exakte Änderung nur einer Maske.
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
   Bestehende Masken müssen zuvor importiert worden sein; keine
   Objektmasken-Bearbeitung oder freihändiger Ziehmodus in diesem Paket.
