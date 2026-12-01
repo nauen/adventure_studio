@@ -154,6 +154,43 @@ class StudioPositionTests(unittest.TestCase):
         self.assertEqual(preview.getpixel((200, 125)), (255, 255, 255))
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_visual_box_links_select_unique_polygons_and_preserve_native_routes(self):
+        from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+        from adventure_studio.studio_sequences import (
+            author_room_walkbox, author_room_box_connections, room_box_connections_form_values,
+            walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview)
+
+        raw = canonical_json(GameDocument("visual_box_links", (scrolling_fixture(), destination_fixture())))
+        for index, corners in enumerate(("24,80; 200,80; 200,145; 24,145",
+                                         "200,80; 400,80; 400,145; 200,145",
+                                         "400,80; 616,80; 616,145; 400,145"), 1):
+            raw = author_room_walkbox(raw, "Harbor", index, corners)
+        self.assertEqual(walkbox_link_click_index(raw, "Harbor", (100, 100)), 1)
+        self.assertEqual(walkbox_link_click_index(raw, "Harbor", (300, 100)), 2)
+        for point in ((200, 100), (10, 10), (640, 100), (True, 100), (100.5, 100)):
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                walkbox_link_click_index(raw, "Harbor", point)
+        draft = edit_room_box_links(raw, "Harbor", "", 2, 1, True)
+        draft = edit_room_box_links(raw, "Harbor", draft, 2, 3, True)
+        self.assertEqual(draft, "1-2; 2-3")
+        self.assertEqual(edit_room_box_links(raw, "Harbor", draft, 1, 2, True), draft)
+        self.assertEqual(edit_room_box_links(raw, "Harbor", draft, 2, 1, False), "2-3")
+        with self.assertRaises(ValueError):
+            edit_room_box_links(raw, "Harbor", draft, 1, 3, True)
+        with self.assertRaises(ValueError):
+            edit_room_box_links(raw, "Harbor", draft, 1, 1, True)
+        preview = render_room_box_links_preview(raw, "Harbor", draft, 1, 2)
+        self.assertEqual(preview.size, (640, 200))
+        self.assertEqual(preview.getpixel((200, 112)), (255, 255, 255))
+        self.assertEqual(room_box_connections_form_values(raw, "Harbor")[0], "")
+        updated = author_room_box_connections(raw, "Harbor", draft)
+        matrix = parse_document(updated).rooms[0].box_routes
+        self.assertEqual(matrix, ((0, None, None, None), (None, 1, 2, 2),
+                                  (None, 1, 2, 3), (None, 2, 2, 3)))
+        self.assertEqual(parse_document(updated).rooms[1:], parse_document(raw).rooms[1:])
+
     def test_structured_camera_cue_edits_are_ordered_and_leave_project_unchanged(self):
         from adventure_studio.studio_sequences import (
             compose_story_project, room_camera_cue_steps, edit_room_camera_cues,

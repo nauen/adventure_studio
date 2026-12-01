@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -695,10 +695,13 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_box_routes_author(raw, room, connections):
+    def native_box_routes_author(raw, room, connections, loaded):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
+            current = next((r for r in parse_document(raw).rooms if r.name == room), None)
+            if current is None or loaded != (room, current.walkboxes, current.box_routes):
+                raise ValueError("Bitte Raum erneut auswählen und Verbindungsentwurf prüfen")
             updated = author_room_box_connections(raw, room, connections)
             return (updated, *native_selectors(updated, selected_room=room),
                     f"BOXM-Wege für {room} gespeichert; native Next-Hop-Matrix wird beim Export erzeugt. "
@@ -1256,7 +1259,18 @@ def make_app():
             gr.Markdown("**Native Walkbox-Wege (BOXM):** Nach dem Anlegen von mindestens zwei benachbarten Walkboxen Verbindungen als `1-2; 2-3` eingeben. Nur gemeinsame Kanten können verbunden werden. Aus den Verbindungen entstehen native kürzeste Next-Hop-Wege. Leere Eingabe entfernt alle Verbindungen; getrennte Boxen bleiben unerreichbar.")
             with gr.Row():
                 native_box_routes_connections = gr.Textbox(label="Walkbox-Verbindungen", value="", elem_id="native-box-routes-connections")
-                native_box_routes_add = gr.Button("BOXM-Verbindungen übernehmen", elem_id="native-box-routes-add")
+            native_box_routes_loaded = gr.State(None)
+            native_box_routes_view = gr.State(None)
+            gr.Markdown("Zwei Walkboxen nacheinander anklicken oder per Auswahlfeld bestimmen. Gelb = erste Box, Weiß = zweite Box und ausgewählte Verbindung, Cyan = weitere Entwurfsverbindungen. Gemeinsame Grenzen sind beim Klick mehrdeutig. Erst Übernehmen speichert das Wegenetz.")
+            native_box_routes_preview = gr.Image(label="Walkbox-Verbindungsentwurf", height=300,
+                interactive=False, format="png", visible=False, elem_id="native-box-routes-preview")
+            with gr.Row():
+                native_box_routes_first = gr.Dropdown(label="Erste Walkbox", choices=[], elem_id="native-box-routes-first")
+                native_box_routes_second = gr.Dropdown(label="Zweite Walkbox", choices=[], elem_id="native-box-routes-second")
+                native_box_routes_link = gr.Button("Verbinden (Entwurf)", elem_id="native-box-routes-link")
+                native_box_routes_unlink = gr.Button("Trennen (Entwurf)", elem_id="native-box-routes-unlink")
+            native_box_routes_draft_note = gr.Textbox(label="Verbindungsentwurf", interactive=False)
+            native_box_routes_add = gr.Button("BOXM-Verbindungen übernehmen", elem_id="native-box-routes-add")
             native_box_routes_note = gr.Textbox(label="Gespeichertes Wegenetz", interactive=False,
                                                elem_id="native-box-routes-note")
             gr.Markdown("**R06 Weltfeste Z-Maske bei Kamerafahrt:** Ego-Weltposition und native "
@@ -2552,7 +2566,7 @@ def make_app():
                                      native_zplane_box_layer],
                                     [native_state, *native_outputs, native_report])
         native_box_routes_add.click(native_box_routes_author,
-                                    [native_state, native_room, native_box_routes_connections],
+                                    [native_state, native_room, native_box_routes_connections, native_box_routes_loaded],
                                     [native_state, *native_outputs, native_report])
         native_camera_add.click(native_camera_author,
                                 [native_state, native_room, native_camera_ego_x,
@@ -3121,14 +3135,73 @@ def make_app():
 
         def native_box_routes_fields(raw, room):
             if raw is None:
-                return gr.skip(), gr.skip()
+                return "", "", None, gr.update(choices=[], value=None), gr.update(choices=[], value=None)
             rooms = parse_document(raw).rooms
-            selected = room if any(item.name == room for item in rooms) else rooms[0].name
-            return room_box_connections_form_values(raw, selected)
+            selected = next((r for r in rooms if r.name == room), rooms[0])
+            choices = list(range(1, len(selected.walkboxes) + 1))
+            return (*room_box_connections_form_values(raw, selected.name),
+                    (selected.name, selected.walkboxes, selected.box_routes),
+                    gr.update(choices=choices, value=None), gr.update(choices=choices, value=None))
 
         for control in (native_room, native_state):
             control.change(native_box_routes_fields, [native_state, native_room],
-                           [native_box_routes_connections, native_box_routes_note])
+                           [native_box_routes_connections, native_box_routes_note, native_box_routes_loaded,
+                            native_box_routes_first, native_box_routes_second])
+
+        def box_routes_check(raw, room, loaded):
+            selected = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
+            if selected is None or loaded != (room, selected.walkboxes, selected.box_routes):
+                raise ValueError("Bitte zuerst Raum erneut auswählen")
+            return selected
+
+        def box_routes_preview(raw, room, loaded, text, first, second):
+            try:
+                selected = box_routes_check(raw, room, loaded)
+                if len(selected.walkboxes) < 2:
+                    return gr.update(value=None, visible=False), None, "Mindestens zwei Walkboxen anlegen"
+                image = render_room_box_links_preview(raw, room, text, first, second)
+                return gr.update(value=image, visible=True), loaded, "Gültiger Entwurf; noch nicht übernommen"
+            except ValueError as error:
+                return gr.update(value=None, visible=False), None, str(error)
+
+        for control in (native_box_routes_loaded, native_box_routes_connections,
+                        native_box_routes_first, native_box_routes_second):
+            control.change(box_routes_preview,
+                [native_state, native_room, native_box_routes_loaded, native_box_routes_connections,
+                 native_box_routes_first, native_box_routes_second],
+                [native_box_routes_preview, native_box_routes_view, native_box_routes_draft_note])
+
+        def box_routes_pick(raw, room, loaded, view, first, second, evt: gr.SelectData):
+            try:
+                box_routes_check(raw, room, loaded)
+                if view != loaded:
+                    raise ValueError("Bitte zuerst gültigen Verbindungsentwurf anzeigen")
+                index = walkbox_link_click_index(raw, room, evt.index)
+                if first is None or second is not None:
+                    return index, None
+                if first == index:
+                    raise ValueError("Bitte eine andere Walkbox auswählen")
+                return first, index
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        box_routes_pick.__annotations__["evt"] = gr.SelectData
+        native_box_routes_preview.select(box_routes_pick,
+            [native_state, native_room, native_box_routes_loaded, native_box_routes_view,
+             native_box_routes_first, native_box_routes_second],
+            [native_box_routes_first, native_box_routes_second])
+
+        def box_routes_edit(raw, room, loaded, text, first, second, connect):
+            try:
+                box_routes_check(raw, room, loaded)
+                return edit_room_box_links(raw, room, text, first, second, connect)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        for button, connect in ((native_box_routes_link, True), (native_box_routes_unlink, False)):
+            button.click(lambda *args, op=connect: box_routes_edit(*args, op),
+                [native_state, native_room, native_box_routes_loaded, native_box_routes_connections,
+                 native_box_routes_first, native_box_routes_second], [native_box_routes_connections])
 
         def native_gate_fields(raw, room, door):
             if raw is None:

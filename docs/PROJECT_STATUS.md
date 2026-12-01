@@ -840,6 +840,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [cff2bc4](https://github.com/nauen/adventure_studio/commit/cff2bc417848aa3ad117c51b157510eb0b890b46);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R: native BOXM-Verbindungen grafisch im Raum
+  auswählen und bearbeiten. Zwei Walkboxen per Bildklick oder
+  Auswahlfeld bestimmen; gemeinsame Grenzen und Mehrdeutigkeit
+  werden abgewiesen. Entwurfsverbindungen cyan, ausgewählte Kante
+  weiß, erste Box gelb. Verbinden/Trennen verändert nur den
+  Textentwurf; ausdrückliches Übernehmen erzeugt die bestehende
+  native Next-Hop-Matrix. Raum-, Geometrie- und Matrixguard gegen
+  veraltete Entwürfe. Chrome-LH-Abnahme ergänzt am rechten
+  Harbor-Rand Box 2 (616..639), wählt Box 1 und 2 grafisch,
+  verbindet beide und prüft Save/Reload und exakten nativen
+  ZIP-Projektstand. Core-Spezifikation für eindeutige Polygonwahl,
+  gemeinsame Kanten, Entwurfsoperationen und 3-Box-Next-Hop-Matrix.
+  Keine separate native Wegmessung über die neue Kante.
+  RED-Spezifikationen [5da98a5](https://github.com/nauen/adventure_studio/commit/5da98a51241ee4c992692fbb5fd529bf01a717af),
+  [b75d97b](https://github.com/nauen/adventure_studio/commit/b75d97b437abfd9f089ffa3b39a62b6228352aef);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
