@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -50,6 +51,20 @@ def _run(command: list[str], timeout: int = 10) -> str:
     if result.returncode:
         raise RuntimeError(f"Command failed: {command[0]}: {result.stderr[:300]}")
     return result.stdout
+
+
+def _manual_save_paths(directory: Path) -> set[Path]:
+    """Native SCUMM manual slots (exclude autosave 00 and temporary saves)."""
+    return {path for path in directory.iterdir()
+            if path.is_file() and re.fullmatch(r"tentacle\.s(?:0[1-9]|[1-9][0-9])", path.name)}
+
+
+def _new_manual_save(directory: Path, before: set[Path]) -> Path | None:
+    created = [path for path in _manual_save_paths(directory) - before
+               if path.stat().st_size > 0]
+    if len(created) > 1:
+        raise RuntimeError("Native save created multiple manual slots")
+    return created[0] if created else None
 
 
 def _capture(directory: Path, label: str) -> None:
@@ -1295,6 +1310,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 )
 
                 def save_checkpoint(prefix, name, predicate):
+                    before = _manual_save_paths(saves)
                     time.sleep(3)
                     await_frame(prefix + "save-ready", predicate)
                     open_native_global_menu()
@@ -1312,9 +1328,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     time.sleep(2)
                     _run(["xdotool", "type", "--clearmodifiers", "--delay", "60", name], timeout=15)
                     _click(618, 414)
-                    saved = saves / "tentacle.s01"
                     await_frame(prefix + "saved-checkpoint", lambda f:
-                                saved.is_file() and saved.stat().st_size > 0 and predicate(f))
+                                _new_manual_save(saves, before) is not None and predicate(f))
+                    saved = _new_manual_save(saves, before)
+                    if saved is None:
+                        raise RuntimeError("New native manual save disappeared")
                     return saved
 
                 def recipe_ready(frame):
@@ -1357,7 +1375,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait(timeout=5)
-                process = subprocess.Popen([*args, "--save-slot=1", "tentacle"],
+                process = subprocess.Popen([*args, f"--save-slot={int(recipe_slot.suffix[2:])}", "tentacle"],
                                            stdout=log, stderr=subprocess.STDOUT, env=environment)
                 await_frame("recipe-loaded", recipe_ready, timeout=75)
                 report["recipe_loaded_inventory"] = recipe_inventory("recipe-loaded")
@@ -1366,11 +1384,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Recipe click orders produced different inventory")
                 if hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
                     raise RuntimeError("Recipe reload changed its saved checkpoint")
-                # Retain the exact pre-recipe save outside the active save directory.
-                # This frees the original slot for the existing LH05 checkpoint.
-                retained_recipe = output / "recipe-checkpoint" / "tentacle.s01"
-                retained_recipe.parent.mkdir(exist_ok=True)
-                recipe_slot.replace(retained_recipe)
+                # Keep the original checkpoint in its native slot, and save
+                # the repaired state into a new slot later in the same game.
+                report["recipe_checkpoint_slot"] = str(recipe_slot.relative_to(output))
                 report["recipe_checkpoint_sha256"] = recipe_digest
                 report["recipe_replays"] = [forward, reverse]
                 report["recipe_combined"] = True
@@ -1470,6 +1486,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 # LH05: save the repaired, still-unlit state with the same native menu.
                 slot = save_checkpoint("", "Lighthouse repaired", power_restored)
+                if slot == recipe_slot or hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
+                    raise RuntimeError("Repair checkpoint overwrote the recipe checkpoint")
                 report["native_save_created"] = True
                 report["native_save_slot"] = str(slot.relative_to(output))
                 saved_digest = hashlib.sha256(slot.read_bytes()).hexdigest()
@@ -1527,7 +1545,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["uninterrupted_native_game_ended"] = True
                 if hashlib.sha256(slot.read_bytes()).hexdigest() != saved_digest:
                     raise RuntimeError("Native save slot changed after saving the checkpoint")
-                process = subprocess.Popen([*args, "--save-slot=1", "tentacle"],
+                process = subprocess.Popen([*args, f"--save-slot={int(slot.suffix[2:])}", "tentacle"],
                                            stdout=log, stderr=subprocess.STDOUT, env=environment)
                 await_frame("loaded-workshop", power_restored, timeout=75)
                 report["native_loaded_inventory"] = recipe_inventory("loaded-workshop")
@@ -1578,6 +1596,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Reloaded game did not produce the same success caption")
                 if hashlib.sha256(slot.read_bytes()).hexdigest() != saved_digest:
                     raise RuntimeError("Native save slot changed during reload/replay")
+                if hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
+                    raise RuntimeError("Recipe checkpoint changed during the complete game replay")
                 report["native_save_sha256"] = saved_digest
                 report["different_npc_caption_after_light"] = True
                 report["npc_caption_ink_before"] = len(original_caption)

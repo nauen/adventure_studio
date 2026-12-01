@@ -203,13 +203,14 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                               for name in ("tentacle.000", "tentacle.001")},
         }
         (self.evidence / "browser-report.json").write_text(json.dumps(browser))
-        slot = self.evidence / "gameplay" / "lighthouse-saves-test" / "tentacle.s01"
+        slot = self.evidence / "gameplay" / "lighthouse-saves-test" / "tentacle.s02"
         slot.parent.mkdir(parents=True, exist_ok=True)
         slot.write_bytes(b"synthetic checkpoint for verifier unit test")
-        recipe_slot = self.evidence / "gameplay" / "recipe-checkpoint" / "tentacle.s01"
+        recipe_slot = slot.with_name("tentacle.s01")
         recipe_slot.parent.mkdir(parents=True, exist_ok=True)
         recipe_slot.write_bytes(b"synthetic pre-recipe checkpoint")
         self.report("gameplay", passed=True, native_game_ended=True,
+                    recipe_checkpoint_slot=str(recipe_slot.relative_to(self.evidence / "gameplay")),
                     recipe_checkpoint_sha256=hashlib.sha256(recipe_slot.read_bytes()).hexdigest(),
                     recipe_checkpoint_inventory=[64, 64, 0, 100, 80],
                     recipe_loaded_inventory=[64, 64, 0, 100, 80],
@@ -643,10 +644,33 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "recipe"):
                     verify_reference("lighthouse", self.game, self.evidence)
         target.write_text(json.dumps(report))
-        slot = target.parent / "recipe-checkpoint" / "tentacle.s01"
+        slot = target.parent / report["recipe_checkpoint_slot"]
         slot.write_bytes(b"changed checkpoint")
         with self.assertRaisesRegex(ValueError, "recipe"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_distinct_native_checkpoints_in_same_save_directory(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertEqual(result["native_recipe_checkpoint_slot"], report["recipe_checkpoint_slot"])
+        self.assertEqual(result["native_save_slot"], report["native_save_slot"])
+        for invalid in (None, report["native_save_slot"], "../tentacle.s01",
+                        "lighthouse-saves-other/tentacle.s01",
+                        "lighthouse-saves-test/tentacle.s00"):
+            with self.subTest(slot=invalid):
+                target.write_text(json.dumps({**report, "recipe_checkpoint_slot": invalid}))
+                with self.assertRaisesRegex(ValueError, "recipe|save"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        # Native slot allocation is not part of the authored puzzle contract.
+        old = target.parent / report["native_save_slot"]
+        alternate = old.with_name("tentacle.s07")
+        old.rename(alternate)
+        report["native_save_slot"] = str(alternate.relative_to(target.parent))
+        target.write_text(json.dumps(report))
+        self.assertEqual(verify_reference("lighthouse", self.game, self.evidence)["native_save_slot"],
+                         report["native_save_slot"])
 
     def test_lighthouse_requires_measured_restored_state_and_prelight_dialogue(self):
         self.lighthouse()
@@ -678,7 +702,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         report = json.loads(target.read_text())
         slot = target.parent / report["native_save_slot"]
         verify_reference("lighthouse", self.game, self.evidence)
-        for name in (None, "../tentacle.s01", "lighthouse-saves-test/other.s01"):
+        for name in (None, "../tentacle.s01", "lighthouse-saves-test/other.s01",
+                     "lighthouse-saves-test/tentacle.s00", report["recipe_checkpoint_slot"]):
             with self.subTest(slot=name):
                 target.write_text(json.dumps({**report, "native_save_slot": name}))
                 with self.assertRaisesRegex(ValueError, "save"):

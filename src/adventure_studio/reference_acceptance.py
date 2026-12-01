@@ -306,20 +306,28 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         if type(code) is not int or code != 0:
             raise ValueError(f"Lighthouse native ending failed: {field}")
 
-    # The exact slot must still be present after both replays. Only accept
-    # the path form written by the Lighthouse probe, inside its evidence.
-    save_name = gameplay.get("native_save_slot")
-    if not isinstance(save_name, str):
-        raise ValueError("Missing Lighthouse native save path")
-    relative = Path(save_name)
-    if (relative.is_absolute() or len(relative.parts) != 2
-            or not relative.parts[0].startswith("lighthouse-saves-")
-            or relative.name != "tentacle.s01"):
-        raise ValueError("Invalid Lighthouse native save path")
+    # Both original manual slots must still be present in the same native
+    # save directory after the complete game. Neither may be the autosave.
+    import re
+
+    def checkpoint_path(name, label):
+        if not isinstance(name, str):
+            raise ValueError(f"Missing Lighthouse {label} save path")
+        relative = Path(name)
+        if (relative.is_absolute() or len(relative.parts) != 2
+                or not relative.parts[0].startswith("lighthouse-saves-")
+                or not re.fullmatch(r"tentacle\.s(?:0[1-9]|[1-9][0-9])", relative.name)):
+            raise ValueError(f"Invalid Lighthouse {label} save path")
+        path = gameplay_dir / relative
+        if not path.resolve().is_relative_to(gameplay_dir):
+            raise ValueError(f"Lighthouse {label} save path escapes evidence")
+        return path
+
     gameplay_dir = (evidence / "gameplay").resolve()
-    slot = gameplay_dir / relative
-    if not slot.resolve().is_relative_to(gameplay_dir):
-        raise ValueError("Lighthouse native save path escapes evidence")
+    slot = checkpoint_path(gameplay.get("native_save_slot"), "repair")
+    recipe_slot = checkpoint_path(gameplay.get("recipe_checkpoint_slot"), "recipe")
+    if slot.parent != recipe_slot.parent or slot.resolve() == recipe_slot.resolve():
+        raise ValueError("Lighthouse recipe and repair save must use distinct slots in one directory")
     try:
         save_bytes = slot.read_bytes()
     except OSError as error:
@@ -329,15 +337,15 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         raise ValueError("Lighthouse retained native save differs from replay checkpoint")
     # LH02 must replay both authored click orders from the exact same
     # native checkpoint, not merely assert a successful combination.
-    recipe_slot = gameplay_dir / "recipe-checkpoint" / "tentacle.s01"
-    if not recipe_slot.resolve().is_relative_to(gameplay_dir):
-        raise ValueError("Lighthouse recipe checkpoint escapes evidence")
+    if recipe_slot.exists() and slot.samefile(recipe_slot):
+        raise ValueError("Lighthouse recipe and repair save refer to the same file")
     try:
         recipe_bytes = recipe_slot.read_bytes()
     except OSError as error:
         raise ValueError("Missing Lighthouse recipe checkpoint") from error
     recipe_digest = hashlib.sha256(recipe_bytes).hexdigest()
-    if not recipe_bytes or gameplay.get("recipe_checkpoint_sha256") != recipe_digest:
+    if (not recipe_bytes or recipe_digest == save_digest
+            or gameplay.get("recipe_checkpoint_sha256") != recipe_digest):
         raise ValueError("Lighthouse recipe checkpoint digest mismatch")
 
     def inventory_counts(values):
@@ -429,6 +437,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "native_machine_foreground_pixels": foreground,
             "visual_scal_y2": visual_scal_y2,
             "native_lantern_perspective_pixels": perspective,
+            "native_save_slot": str(slot.relative_to(gameplay_dir)),
+            "native_recipe_checkpoint_slot": str(recipe_slot.relative_to(gameplay_dir)),
             "native_save_sha256": save_digest,
             "native_loaded_inventory": restored_inventory,
             "native_loaded_prelight_caption_overlap": prelight_overlap,
