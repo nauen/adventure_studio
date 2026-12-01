@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, ego_start_click_position, render_ego_start_preview, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -661,10 +661,12 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_camera_author(raw, room, x, y, cues, stationary_actor):
+    def native_camera_author(raw, room, x, y, cues, stationary_actor, loaded):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
+            if loaded != (room, *room_camera_form_values(raw, room)):
+                raise ValueError("Bitte den Raum erneut auswählen und den Ego-/Kameraentwurf bearbeiten")
             values = (x, y)
             if any(type(v) not in (int, float) or not isfinite(v) or v != int(v)
                    for v in values):
@@ -1260,6 +1262,10 @@ def make_app():
                         "Kameracues für den ausgewählten Raum speichern. "
                         "Beispiel: `set:160;hold:120;pan:480;wait;pan:160;wait`. "
                         "Die Eingabe wird im Projekt-JSON und ScummC-v6-Export erhalten.")
+            native_camera_loaded = gr.State(None)
+            gr.Markdown("Normalen Ego-Raumstart per Bildklick festlegen: Gelb = gespeichert, Weiß = Entwurf, Grün = Walkboxes. Ausgangsspezifische Ankünfte bleiben unverändert. Erst Übernehmen speichert den Entwurf.")
+            native_camera_preview = gr.Image(label="Ego-Raumstart", height=300,
+                                             interactive=False, format="png", elem_id="native-camera-ego-preview")
             with gr.Row():
                 native_camera_ego_x = gr.Number(label="Ego-Start Welt-X", value=390,
                                                 precision=0, elem_id="native-camera-ego-x")
@@ -2523,7 +2529,7 @@ def make_app():
         native_camera_add.click(native_camera_author,
                                 [native_state, native_room, native_camera_ego_x,
                                  native_camera_ego_y, native_camera_cues,
-                                 native_camera_stationary],
+                                 native_camera_stationary, native_camera_loaded],
                                 [native_state, *native_outputs, native_report])
         native_gate_add.click(native_walkbox_gate_author,
                               [native_state, native_room, native_gate_door, native_gate_box, native_gate_reversible],
@@ -2878,20 +2884,50 @@ def make_app():
                             [native_state, native_room, native_kind, native_actor], [native_actor])
         def native_camera_fields(raw, room):
             if raw is None:
-                return gr.skip(), gr.skip(), gr.skip(), gr.skip()
+                return None, None, "", False, None, None
             try:
                 rooms = parse_document(raw).rooms
                 selected = room if any(item.name == room for item in rooms) else rooms[0].name
-                return room_camera_form_values(raw, selected)
+                values = room_camera_form_values(raw, selected)
+                return (*values, render_ego_start_preview(raw, selected), (selected, *values))
             except (ValueError, IndexError) as error:
                 raise gr.Error(str(error)) from error
 
-        native_room.change(native_camera_fields, [native_state, native_room],
-                           [native_camera_ego_x, native_camera_ego_y,
-                            native_camera_cues, native_camera_stationary])
-        native_state.change(native_camera_fields, [native_state, native_room],
-                            [native_camera_ego_x, native_camera_ego_y,
-                             native_camera_cues, native_camera_stationary])
+        camera_fields = [native_camera_ego_x, native_camera_ego_y,
+                         native_camera_cues, native_camera_stationary,
+                         native_camera_preview, native_camera_loaded]
+        for trigger in (native_room, native_state):
+            trigger.change(native_camera_fields, [native_state, native_room], camera_fields)
+
+        def native_camera_pick(raw, room, loaded, evt: gr.SelectData):
+            if not raw or loaded != (room, *room_camera_form_values(raw, room)):
+                raise gr.Error("Bitte zuerst den Raum auswählen")
+            try:
+                x, y = ego_start_click_position(raw, room, evt.index)
+                return x, y, render_ego_start_preview(raw, room, (x, y))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_camera_pick.__annotations__["evt"] = gr.SelectData
+        native_camera_preview.select(native_camera_pick,
+            [native_state, native_room, native_camera_loaded],
+            [native_camera_ego_x, native_camera_ego_y, native_camera_preview])
+
+        def native_camera_numeric_preview(raw, room, loaded, x, y):
+            if not raw or loaded != (room, *room_camera_form_values(raw, room)):
+                return gr.skip()
+            draft = None
+            if all(type(v) in (int, float) and isfinite(v) and v == int(v) for v in (x, y)):
+                try:
+                    draft = ego_start_click_position(raw, room, (int(x), int(y)))
+                except ValueError:
+                    pass  # Keep the stored position visible for incomplete numeric drafts.
+            return render_ego_start_preview(raw, room, draft)
+
+        for control in (native_camera_ego_x, native_camera_ego_y):
+            control.input(native_camera_numeric_preview,
+                [native_state, native_room, native_camera_loaded, native_camera_ego_x, native_camera_ego_y],
+                [native_camera_preview])
         def native_walkbox_fields(raw, room, index, field):
             if (raw is None or type(index) not in (int, float)
                     or not isfinite(index) or index != int(index) or not 1 <= index <= 254):

@@ -742,6 +742,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [54c5ad8](https://github.com/nauen/adventure_studio/commit/54c5ad8259992fa5b32a9939f915dbc89cc3c0ab);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R04: normalen Ego-Raumstart grafisch im tatsächlichen
+  Raumhintergrund mit gespeicherten Walkboxes positionieren. Gelber
+  gespeicherter Fußpunkt und weißer Klick-/Zahlenentwurf; Übernahme
+  weiterhin über den bestehenden nativen Kameraeditor. Veraltete
+  Raum-/Kameraentwürfe werden abgewiesen. Ausgangsspezifische Ankünfte
+  bleiben unverändert. Kein Kostüm- oder Runtime-Rendering.
+  Bestehende Chrome-LH-Abnahme setzt Harbor X68/Y100 statt X60/Y100
+  per Bildklick, erhält follow_ego und deaktivierten Demo-Lauf und prüft
+  Save/Reload und exakten nativen ZIP-Projektstand. Core-Spezifikation
+  prüft Marker, Weltpixelgrenzen und Story-Sync. Eine unabhängige
+  native Messung des neuen initialen Ego-Fußpunkts ist nicht enthalten.
+  RED-Spezifikationen [d2e2a33](https://github.com/nauen/adventure_studio/commit/d2e2a33e4921e446d5cd497bbfd0705191148e10),
+  [1df2013](https://github.com/nauen/adventure_studio/commit/1df20130b642ec897400074e47542d75efe7cb49);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
