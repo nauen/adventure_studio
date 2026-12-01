@@ -520,6 +520,25 @@ jobs:
       - name: Play the exact downloaded native game through both ending replays
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --reward /tmp/lighthouse-evidence/game /tmp/lighthouse-evidence/gameplay
+      - name: Verify native replay used the original downloaded resources
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          evidence = Path("/tmp/lighthouse-evidence")
+          browser = json.loads((evidence / "browser-report.json").read_text())
+          gameplay = json.loads((evidence / "gameplay" / "dialogue-report.json").read_text())
+          assert browser["passed"] and gameplay["passed"]
+          assert gameplay["native_game_ended"] and gameplay["native_loaded_continued_to_end"]
+          assert all(hashlib.sha256((evidence / "game" / name).read_bytes()).hexdigest() == digest
+                     for name, digest in browser["linked_sha256"].items())
+          (evidence / "end-to-end-report.json").write_text(json.dumps({
+              "same_browser_export_played_to_both_ending_replays": True,
+              "native_zip_sha256": browser["native_zip_sha256"],
+              "linked_sha256": browser["linked_sha256"],
+          }, indent=2) + "\n")
+          PY
       - name: Retain Lighthouse browser and gameplay evidence
         if: always()
         uses: actions/upload-artifact@v4

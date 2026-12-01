@@ -74,6 +74,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             assert parse_studio_project(reopened.read_text(encoding="utf-8")) == (story, native)
             report["reopened_and_synced"] = True
 
+            page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(scummc))
             page.locator("#native-game-export-button").click()
             game_link = page.locator("#native-game-export-file a[download]").first
@@ -104,8 +105,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             assert parse_document((game / "project.json").read_text(encoding="utf-8")) == parse_document(expected_native)
             report["native_zip_sha256"] = hashlib.sha256(archive_path.read_bytes()).hexdigest()
             report["real_browser_native_export"] = True
-            report["passed"] = True
             page.screenshot(path=str(evidence / "exported.png"), full_page=True)
+            report["passed"] = True
         except Exception:
             page.screenshot(path=str(evidence / "failure.png"), full_page=True)
             raise
