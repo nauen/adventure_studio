@@ -138,6 +138,39 @@ class StudioProjectPersistenceTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "Story removed room with authored layout: Archive"):
                         canonical_studio_project(smaller, restored)
 
+    def test_story_cannot_silently_remove_room_with_authored_object_art(self):
+        from adventure_studio.studio_sequences import (
+            import_object_open_image, import_object_third_image, import_object_zplane,
+        )
+
+        story = json.loads((EXAMPLES / "mini_story_chain.json").read_text(encoding="utf-8"))
+        story["story"]["items"].append({
+            "id": "ArchiveStatue", "name": "Statue", "description": "Eine Statue.",
+            "scene_id": "Archive", "role": "decoration",
+        })
+        story_raw = json.dumps(story)
+        smaller = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
+        raw = compose_story_project(story_raw)
+        self.assertEqual(compose_story_project(smaller, raw), compose_story_project(smaller))
+        room = next(r for r in parse_document(raw).rooms if r.name == "Archive")
+        hotspot = next(h for h in room.hotspots if h.id == "ArchiveStatue")
+        with TemporaryDirectory() as temporary:
+            image = Path(temporary) / "state.png"
+            mask = Path(temporary) / "mask.png"
+            size = (hotspot.width, hotspot.height)
+            Image.new("RGB", size, room.palette[1]).save(image)
+            Image.new("L", size, 255).save(mask)
+            second = import_object_open_image(raw, room.name, hotspot.id, str(image))
+            third = import_object_third_image(second, room.name, hotspot.id, str(image))
+            masked = import_object_zplane(raw, room.name, hotspot.id, str(mask))
+            for feature, project in (("IM02", second), ("IM03", third), ("Z-mask", masked)):
+                with self.subTest(feature=feature):
+                    _, restored = parse_studio_project(canonical_studio_project(story_raw, project))
+                    self.assertEqual(parse_document(restored), parse_document(project))
+                    for operation in (compose_story_project, canonical_studio_project):
+                        with self.assertRaisesRegex(ValueError, "Story removed native .*Archive/ArchiveStatue"):
+                            operation(smaller, restored)
+
     def test_story_cannot_silently_remove_room_music_binding(self):
         story = (EXAMPLES / "mini_story_chain.json").read_text(encoding="utf-8")
         smaller = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
