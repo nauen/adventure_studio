@@ -828,7 +828,8 @@ def make_app():
         with gr.Accordion("Spielbares SCUMM-ZIP erzeugen (experimentell)", open=False):
             gr.Markdown("In Codespaces wird ScummC einmalig beim Einrichten installiert. Lokal kann alternativ ein vorhandener ScummC-Pfad angegeben werden. Der eigentliche Build benötigt keine Downloads und arbeitet auf einer temporären Kopie.")
             scummc_path = gr.Textbox(label="ScummC-Installationsordner (in Codespaces automatisch)",
-                                     value=os.environ.get("ADVENTURE_STUDIO_SCUMMC", ""), placeholder="/opt/scummc")
+                                     value=os.environ.get("ADVENTURE_STUDIO_SCUMMC", ""), placeholder="/opt/scummc",
+                                     elem_id="studio-scummc-path")
             game_export_button = gr.Button("SCUMM-ZIP bauen")
             game_download = gr.File(label="Spielbares Adventure herunterladen")
         overview = gr.Markdown()
@@ -1792,8 +1793,8 @@ def make_app():
                 label="Optional: vollständiger Story-Sprachkatalog (language-catalog.json)",
                 file_types=[".json"], type="filepath")
             gr.Markdown("Wird ein Sprachkatalog geladen, übersetzt der native Export Story-Texte und VOC-Untertitel gemeinsam. Die Quellsprache muss der VOC-Standardsprache entsprechen; jede VOC-Sprache muss im Katalog stehen.")
-            native_game_button = gr.Button("Natives SCUMM-ZIP bauen")
-            native_game_download = gr.File(label="SCUMM-Spiel")
+            native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
+            native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False)
         confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
 
