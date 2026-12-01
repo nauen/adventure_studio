@@ -3,7 +3,6 @@ import hashlib
 import json
 import tempfile
 import unittest
-from dataclasses import replace
 from zipfile import ZipFile
 from pathlib import Path
 from unittest.mock import patch
@@ -84,27 +83,32 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_reference("professor", self.game, self.evidence)
 
-    def lighthouse(self):
-        from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture, Walkbox, ZPlane
-        from adventure_studio.scumm_project import GameDocument, canonical_json
+    @classmethod
+    def setUpClass(cls):
+        from examples.build_lighthouse import EXAMPLE, author_project
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_sequences import (
+            author_exit_position, author_room_scale_curve, author_room_walkbox)
 
-        workshop = replace(destination_fixture(), name="Workshop", hotspots=(),
-                           walkboxes=(Walkbox(((40, 80), (296, 80), (296, 145), (40, 145))),))
+        with tempfile.TemporaryDirectory() as temporary:
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
+        story, native = parse_studio_project(saved)
+        native = author_exit_position(native, "Harbor", "Door", 240, 100,
+                                      arrival_position=(104, 100))
+        native = author_room_walkbox(native, "Workshop", 1,
+                                     "40,80; 296,80; 296,145; 40,145")
+        native = author_room_scale_curve(native, "LanternRoom", 1, 80, 70, 255, 150, "1")
+        cls.lighthouse_saved = canonical_studio_project(story, native)
+        cls.lighthouse_story, cls.lighthouse_native = parse_studio_project(cls.lighthouse_saved)
+
+    def lighthouse(self):
         mask = bytes(int(152 <= x <= 215 and 24 <= y <= 142)
                      for y in range(200) for x in range(320))
-        machine = replace(workshop, name="MachineRoom", goal_text=None,
-                          zplanes=(ZPlane(1, mask),),
-                          walkboxes=(replace(workshop.walkboxes[0], mask=1),))
-        harbor = scrolling_fixture()
-        harbor = replace(harbor, hotspots=tuple(
-            replace(h, exit_destination="Workshop", arrival_position=(104, 100),
-                    authored_exit_position=True) if h.id == "Door" else h for h in harbor.hotspots))
-        (self.game / "project.json").write_text(
-            canonical_json(GameDocument("lighthouse_evidence", (harbor, workshop, machine))), encoding="utf-8")
-        for name in ("story.json", "README.txt"):
-            (self.game / name).write_bytes(name.encode("ascii"))
+        (self.game / "project.json").write_text(self.lighthouse_native, encoding="utf-8")
+        (self.game / "story.json").write_text(self.lighthouse_story, encoding="utf-8")
+        (self.game / "README.txt").write_bytes(b"README.txt")
         for name in ("edited.studio.json", "reopened.studio.json"):
-            (self.evidence / name).write_bytes(b"same combined project")
+            (self.evidence / name).write_text(self.lighthouse_saved, encoding="utf-8")
         archive = self.evidence / "adventure.zip"
         with ZipFile(archive, "w") as bundle:
             for path in self.game.iterdir():
@@ -180,6 +184,27 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         (self.evidence / "reopened.studio.json").write_bytes(b"different project")
         with self.assertRaises(ValueError):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_saved_project_to_match_both_exported_documents(self):
+        from adventure_studio.studio_project import canonical_studio_project
+        from adventure_studio.studio_sequences import author_exit_position
+
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        other_native = author_exit_position(self.lighthouse_native, "Harbor", "Door", 240, 100,
+                                            arrival_position=(105, 100))
+        other_story = json.loads(self.lighthouse_story)
+        other_story["story"]["chapters"][0]["title"] = "Different saved story"
+        for saved in (
+            "not a Studio document",
+            canonical_studio_project(self.lighthouse_story, other_native),
+            canonical_studio_project(json.dumps(other_story), self.lighthouse_native),
+        ):
+            with self.subTest(case=saved[:50]):
+                for name in ("edited.studio.json", "reopened.studio.json"):
+                    (self.evidence / name).write_text(saved, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Lighthouse saved Studio project"):
+                    verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_browser_perspective_edit_and_reopen(self):
         self.lighthouse()

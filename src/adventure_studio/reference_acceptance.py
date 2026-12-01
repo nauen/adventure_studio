@@ -88,6 +88,15 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             raise ValueError("Lighthouse reopened Studio project differs from saved edit")
     except (OSError, BadZipFile) as error:
         raise ValueError("Missing or invalid Lighthouse browser export evidence") from error
+    from .studio_project import parse_studio_project
+
+    try:
+        saved_story, saved_native = parse_studio_project(edited.decode("utf-8"))
+    except (UnicodeError, ValueError) as error:
+        raise ValueError("Lighthouse saved Studio project is invalid") from error
+    if (saved_story.encode("utf-8") != (game / "story.json").read_bytes()
+            or saved_native.encode("utf-8") != (game / "project.json").read_bytes()):
+        raise ValueError("Lighthouse saved Studio project differs from exported Story or native project")
     # Both visual edits must identify the exact exported corners. The fixed
     # fixture change is intentional: an unchanged left edge must fail.
     from .scumm_project import parse_document

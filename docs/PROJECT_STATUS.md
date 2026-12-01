@@ -704,6 +704,17 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [72f5021](https://github.com/nauen/adventure_studio/commit/72f50216e70eba7c95ef16920a9f272b76ceb0c9).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
 
+- LH01–LH05: Abschluss-Verifier bindet die gespeicherte und erneut
+  geladene Studio-v1-Datei zusätzlich an **beide** kanonischen JSON-Dateien
+  im tatsächlich heruntergeladenen ZIP. Identische, aber ungültige oder
+  in Story bzw. Native-Layer abweichende Speicherstände werden abgewiesen.
+  Der bestehende Verifier-Test verwendet dafür den regulären
+  Leuchtturm-Projektgenerator und die vorgesehenen Authoring-Operationen
+  statt eines beliebigen Dummy-Speicherstands. RED-Spezifikation
+  [72734e3](https://github.com/nauen/adventure_studio/commit/72734e3ef2d0f8fbefc6c83116e4389576da31f6);
+  statisch geprüft, RED/GREEN und vollständige Browser-/Native-Abnahme offen.
+  Keine zusätzliche CI-Ausführung, kein neuer Produktpfad.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
