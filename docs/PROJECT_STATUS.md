@@ -1093,6 +1093,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Beide nativen Klickreihenfolgen sind noch nicht gemeinsam belegt;
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- LH02: beide Zutaten-Klickreihenfolgen im selben regulär
+  exportierten Spiel als Pflichtnachweis spezifiziert. Vor
+  Kombination echter ScummVM-Save mit beiden Zutaten, Schlüssel
+  und Notiz; Reihenfolge gemäß exportierter Rezeptregel, Neustart
+  mit genau diesem Save, Wiederherstellung des Inventars, dann
+  Gegenreihenfolge. Beide Eingänge verschwinden, Ergebnis
+  erscheint und Schlüssel/Notiz bleiben pixelgleich; falsche
+  Paarung muss das gesamte gemessene Inventar unverändert lassen.
+  Ergebnis-/Inventarmessung muss in beiden Replays gleich sein.
+  Unveränderten Pre-Rezept-Save separat mit SHA-256 aufbewahren;
+  bisheriger LH05-Save bleibt Slot 1 und beide Endpfade bleiben
+  erhalten. Kein weiterer Build, kein separates Spiel, kein
+  zusätzlicher Workflow. RED-Spezifikation
+  [bf370ce](https://github.com/nauen/adventure_studio/commit/bf370ce3ce46a08a17b6f65bdef6c3476882244a).
+  Statischer Review; RED/GREEN und native Ausführung offen.
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
