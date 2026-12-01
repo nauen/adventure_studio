@@ -249,8 +249,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         # finally block. Never leave a previous Lighthouse success visible.
         (output / "dialogue-report.json").unlink(missing_ok=True)
         from .scumm_project import parse_document
-        exported = parse_document((game_directory / "project.json").read_text(encoding="utf-8"))
-        manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
+        project_bytes = (game_directory / "project.json").read_bytes()
+        manifest_bytes = (game_directory / "game-goal.json").read_bytes()
+        exported = parse_document(project_bytes.decode("utf-8"))
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
         recipe, = [r for r in manifest["fixture_combinations"]
                    if r["room_id"] == "Workshop" and r["result"]["item_id"] == "RepairedFuse"]
         validate_lighthouse_inventory_colors(exported, recipe, reward_rgb, (225, 80, 180))
@@ -269,6 +271,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         from .reference_acceptance import linked_digests, run_context
 
         report["native_linked_before_sha256"] = linked_digests(game_directory)
+        if report["native_linked_before_sha256"]["game-goal.json"] != hashlib.sha256(manifest_bytes).hexdigest():
+            raise RuntimeError("Lighthouse goal manifest changed during preflight")
+        report["native_project_before_sha256"] = hashlib.sha256(project_bytes).hexdigest()
         report["native_run_context"] = run_context()
     pcm_path = output / "dialogue-voice.raw"
     args = ["scummvm", f"--path={game_directory.resolve()}"]
@@ -1756,6 +1761,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_game_ended"] = True
                 report["native_loaded_continued_to_end"] = True
                 report["free_passages_and_return"] = True
+                report["native_project_after_sha256"] = hashlib.sha256(
+                    (game_directory / "project.json").read_bytes()).hexdigest()
+                if report["native_project_after_sha256"] != report["native_project_before_sha256"]:
+                    raise RuntimeError("Lighthouse measurement project changed during native gameplay")
                 report["native_linked_after_sha256"] = linked_digests(game_directory)
                 if report["native_linked_after_sha256"] != report["native_linked_before_sha256"]:
                     raise RuntimeError("Lighthouse linked resources changed during native gameplay")
