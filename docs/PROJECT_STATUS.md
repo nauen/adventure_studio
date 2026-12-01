@@ -806,6 +806,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [7a8b5df](https://github.com/nauen/adventure_studio/commit/7a8b5dfc230591464f76afe7e2179e879729be8e);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R06: native Interaktionsaktion „Kamera schwenken“
+  grafisch auf dem tatsächlichen Raumhintergrund bearbeiten.
+  Bildklick übernimmt Welt-X ohne Y-Änderung; cyan zeigt den
+  geometrisch begrenzten Viewport, weiß das gewünschte X und gelb
+  bei Randbegrenzung dessen effektive Mitte. Raumgebundener
+  Klickentwurf wird bei allen drei Speicherwegen geprüft.
+  Native PanCameraStep-/ScummC-Logik bleibt unverändert.
+  Chrome-LH-Abnahme authoriert optionales HarborNote/Close mit
+  Kamera-X460 und prüft sichtbaren Ausschnitt X300–619 sowie
+  Save/Reload und exakten nativen ZIP-Projektstand. Core-Spezifikation
+  prüft linke/rechte Randbegrenzung, 320-/640-Pixel-Räume,
+  Weltkoordinaten, Vorschau und Raumguard. Keine Simulation des
+  zeitlichen Kameraverlaufs oder separate native Ausführung des
+  optionalen Schwenks.
+  RED-Spezifikationen [220edb9](https://github.com/nauen/adventure_studio/commit/220edb95cecb0e40777a56296367fe42373b1146),
+  [7bb5f37](https://github.com/nauen/adventure_studio/commit/7bb5f37da1ab197614120f982e4d6e3e702fbc55);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

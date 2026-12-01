@@ -155,6 +155,36 @@ class StudioPositionTests(unittest.TestCase):
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_visual_camera_pan_preserves_world_x_and_clamps_viewport(self):
+        from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document, PanCameraStep
+        from adventure_studio.studio_sequences import (
+            camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview,
+            validate_action_movement_draft, append_sequence_step, action_movement_room)
+
+        raw = canonical_json(GameDocument("camera_pan_visual", (scrolling_fixture(), destination_fixture())))
+        kind = "Kamera schwenken"
+        self.assertEqual(action_movement_room("Harbor", kind, None), "Harbor")
+        for requested, left in ((0, 0), (159, 0), (320, 160), (480, 320), (639, 320)):
+            self.assertEqual(camera_pan_click_x(raw, "Harbor", (requested, 100)), requested)
+            self.assertEqual(camera_pan_viewport(raw, "Harbor", requested), (left, 0, left + 320, 200))
+        self.assertEqual(camera_pan_viewport(raw, "Cellar", 280), (0, 0, 320, 200))
+        for point in ((640, 100), (100, 200), (-1, 0), (True, 20), (20.5, 50), (20,)):
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                camera_pan_click_x(raw, "Harbor", point)
+        image = render_camera_pan_preview(raw, "Harbor", 460)
+        self.assertEqual(image.size, (640, 200))
+        self.assertEqual(image.getpixel((300, 30)), (80, 225, 255))
+        self.assertEqual(image.getpixel((460, 30)), (255, 255, 255))
+        validate_action_movement_draft("Harbor", kind, 460, None, ("Harbor", 460))
+        with self.assertRaises(ValueError):
+            validate_action_movement_draft("Cellar", kind, 460, 100, ("Harbor", 460))
+        updated = append_sequence_step(raw, "Harbor", "Key", "Close", kind,
+                                       None, None, None, None, 460, None)
+        self.assertEqual(parse_document(updated).interaction_sequences[0].steps, (PanCameraStep(460),))
+        self.assertEqual(parse_document(updated).rooms, parse_document(raw).rooms)
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_object_movement_snaps_and_checks_entire_image(self):
         from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
         from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document, MoveObjectStep

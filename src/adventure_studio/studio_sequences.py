@@ -124,12 +124,13 @@ def render_ego_start_preview(raw: str, room_name: str,
 ACTOR_TRANSFER_KIND = "Actor-Raumtransfer mit Z-Clipping"
 ACTOR_MOVEMENT_KINDS = ("Actor laufen lassen", "Actor versetzen", ACTOR_TRANSFER_KIND)
 OBJECT_MOVEMENT_KIND = "Objekt versetzen"
+CAMERA_PAN_KIND = "Kamera schwenken"
 
 
 def action_movement_room(room_name: str, kind: str, target: str | None) -> str | None:
     if kind == ACTOR_TRANSFER_KIND:
         return target if target and target != room_name else None
-    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND) else None
+    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND) else None
 
 
 def transfer_plane_choices(raw: str, source: str, destination: str, actor_id: str | None):
@@ -240,10 +241,54 @@ def render_object_movement_preview(raw: str, room_name: str, target: str,
     return image
 
 
+def camera_pan_click_x(raw: str, room_name: str, point: tuple[int, int]) -> int:
+    """A click supplies the native world X; its Y is not an action parameter."""
+    return ego_start_click_position(raw, room_name, point)[0]
+
+
+def camera_pan_viewport(raw: str, room_name: str, world_x: int) -> tuple[int, int, int, int]:
+    """Ideal horizontal viewport at the requested center, clamped to room bounds.
+
+    The right and bottom coordinates are exclusive; native timing and
+    intermediate scrolling are deliberately not simulated.
+    """
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None or type(world_x) is not int or not 0 <= world_x < room.geometry.room_width:
+        raise ValueError("Kamera-X muss ein ganzzahliges Weltpixel im Raum sein")
+    geometry = room.geometry
+    left = max(0, min(world_x - geometry.viewport_width // 2,
+                      geometry.room_width - geometry.viewport_width))
+    return left, 0, left + geometry.viewport_width, geometry.viewport_height
+
+
+def render_camera_pan_preview(raw: str, room_name: str, world_x: int | None = None):
+    """Render actual room art, ideal viewport and requested native camera X."""
+    from PIL import Image, ImageDraw
+
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None:
+        return None
+    size = room.geometry.room_width, room.geometry.room_height
+    image = Image.frombytes("P", size, room.pixels)
+    image.putpalette([c for rgb in room.palette for c in rgb])
+    image = image.convert("RGB")
+    if world_x is None:
+        return image
+    left, top, right, bottom = camera_pan_viewport(raw, room_name, world_x)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((left, top, right - 1, bottom - 1), outline=(80, 225, 255), width=2)
+    effective_center = left + room.geometry.viewport_width // 2
+    if effective_center != world_x:
+        draw.line((effective_center, top, effective_center, bottom - 1), fill=(255, 190, 60), width=1)
+    draw.line((world_x, top, world_x, bottom - 1), fill=(255, 255, 255), width=1)
+    return image
+
+
 def validate_action_movement_draft(room_name: str, kind: str, x, y, draft, *, target=None) -> None:
     """A picked point cannot be silently applied in another room or to another object."""
-    expected = (room_name, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (room_name, x, y)
-    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND) and draft is not None and draft != expected:
+    expected = (room_name, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (
+        (room_name, x) if kind == CAMERA_PAN_KIND else (room_name, x, y))
+    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND) and draft is not None and draft != expected:
         raise ValueError("Bewegungsziel erneut im vorgesehenen Raum wählen oder X/Y direkt eingeben")
 
 
