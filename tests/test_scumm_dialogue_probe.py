@@ -11,6 +11,28 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_terminal_push_clears_cursor_without_another_game_click(self):
+        from unittest.mock import patch, call
+        from adventure_studio.scumm_dialogue_probe import _push_terminal
+        with patch("adventure_studio.scumm_dialogue_probe._click") as click, \
+                patch("adventure_studio.scumm_dialogue_probe._run") as command, \
+                patch("adventure_studio.scumm_dialogue_probe.time.sleep") as sleep:
+            _push_terminal(768, 328)
+        self.assertEqual(click.call_args_list, [call(392, 524), call(768, 328)])
+        self.assertEqual(command.call_args_list, [call(["xdotool", "mousemove", "10", "10"])])
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_professor_consequence_requires_glyphs_outside_terminal_markers(self):
+        from adventure_studio.scumm_dialogue_probe import terminal_caption_delta
+        terminal_regions = ((560, 312, 592, 344), (752, 312, 784, 344))
+        baseline = {(300, 240)}
+        background_reveal = {(x, y) for x in range(752, 784) for y in range(312, 344)}
+        speech = {(x, 280) for x in range(500, 550)}
+        self.assertEqual(terminal_caption_delta(baseline | background_reveal,
+                                                 baseline, terminal_regions), set())
+        self.assertEqual(terminal_caption_delta(baseline | background_reveal | speech,
+                                                 baseline, terminal_regions), speech)
+
     def test_native_walk_click_moves_pointer_before_sending_actual_click(self):
         from unittest.mock import patch, call
         from adventure_studio.scumm_dialogue_probe import _walk_click
