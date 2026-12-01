@@ -1264,6 +1264,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     frame = f"ingredient-{index}"
                     await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
                                 and colored_item_pixels(output, f, rgb) < 10)
+                _run(["xdotool", "mousemove", "10", "10"])
+                _capture(output, "recipe-before-combination")
+                frame = "recipe-before-combination"
                 # Count in manifest order: ingredient A, ingredient B, result, key, note.
                 def recipe_inventory(frame):
                     return [colored_item_pixels(output, frame, rgb, inventory=True)
@@ -1279,6 +1282,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                               authored_item_center(output, frame, note_rgb, inventory=True)):
                     _click(*point)
                     time.sleep(0.3)
+                _run(["xdotool", "mousemove", "10", "10"])
                 time.sleep(3)
                 _capture(output, "wrong-recipe")
                 if recipe_inventory("wrong-recipe") != before_recipe:
@@ -1329,6 +1333,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             output, frame, ingredient_rgbs[index], inventory=True) for index in indices)):
                         _click(*point)
                         time.sleep(0.3)
+                    _run(["xdotool", "mousemove", "10", "10"])
 
                     def combined(f):
                         counts = recipe_inventory(f)
