@@ -156,7 +156,8 @@
         "requires": [
           "Relay",
           "Tool"
-        ]
+        ],
+        "opens_scene_id": null
       }
     ],
     "starting_scene_id": "Control",
