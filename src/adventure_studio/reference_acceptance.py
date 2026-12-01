@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 from zipfile import ZipFile, BadZipFile
 
@@ -45,6 +46,9 @@ def _read_report(path: Path) -> dict:
 
 
 def record_linked_game(game: Path, evidence: Path) -> None:
+    # Starting a new record invalidates any previous successful acceptance,
+    # even if resource inspection or the subsequent replay fails.
+    (evidence / "reference-report.json").unlink(missing_ok=True)
     digests = linked_digests(game)
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / "linked-before.json").write_text(
@@ -604,9 +608,18 @@ def main() -> int:
     if operation == "record":
         record_linked_game(game, evidence)
     else:
+        target = evidence / "reference-report.json"
+        # A failed retry must not leave the previous successful report
+        # visible under the canonical acceptance filename.
+        target.unlink(missing_ok=True)
         result = verify_reference(reference, game, evidence)
-        (evidence / "reference-report.json").write_text(
-            json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        # Write and close the complete JSON on the same filesystem before
+        # publishing it atomically. Cleanup also covers publication errors.
+        with tempfile.TemporaryDirectory(prefix=".reference-report-", dir=evidence) as temporary:
+            staged = Path(temporary) / target.name
+            staged.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
+                              encoding="utf-8")
+            os.replace(staged, target)
     return 0
 
 
