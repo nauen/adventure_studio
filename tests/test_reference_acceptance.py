@@ -105,7 +105,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
-                    native_workshop_arrival_x=103.5, native_workshop_boundary_x=24.0)
+                    native_workshop_arrival_x=103.5, native_workshop_boundary_x=24.0,
+                    native_machine_foreground_pixels=[220, 0, 210])
 
     def test_lighthouse_requires_exact_downloaded_zip_and_complete_browser_report(self):
         self.lighthouse()
@@ -150,6 +151,18 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             with self.subTest(observed=observed):
                 target.write_text(json.dumps({**report, "native_workshop_boundary_x": observed}))
                 with self.assertRaisesRegex(ValueError, "boundary"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_visible_hidden_visible_foreground(self):
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        for counts in (None, [220, 180, 210], [0, 0, 210], [220, 0, 0],
+                       [220, -1, 210], [220, False, 210], [220, 0]):
+            with self.subTest(counts=counts):
+                target.write_text(json.dumps({**report, "native_machine_foreground_pixels": counts}))
+                with self.assertRaisesRegex(ValueError, "foreground"):
                     verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_actual_native_save_and_ending(self):
