@@ -3,6 +3,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from zipfile import ZipFile
 from pathlib import Path
 from unittest.mock import patch
@@ -84,7 +85,14 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             verify_reference("professor", self.game, self.evidence)
 
     def lighthouse(self):
-        for name in ("project.json", "story.json", "README.txt"):
+        from adventure_studio.scumm_assets import destination_fixture, Walkbox
+        from adventure_studio.scumm_project import GameDocument, canonical_json
+
+        workshop = replace(destination_fixture(), name="Workshop", hotspots=(),
+                           walkboxes=(Walkbox(((40, 80), (296, 80), (296, 145), (40, 145))),))
+        (self.game / "project.json").write_text(
+            canonical_json(GameDocument("lighthouse_evidence", (workshop,))), encoding="utf-8")
+        for name in ("story.json", "README.txt"):
             (self.game / name).write_bytes(name.encode("ascii"))
         for name in ("edited.studio.json", "reopened.studio.json"):
             (self.evidence / name).write_bytes(b"same combined project")
@@ -97,6 +105,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "reopened_and_synced": True, "real_browser_native_export": True,
             "workshop_arrival_x": 104, "workshop_boundary_x": 40,
             "walkbox_edited_and_reopened": True,
+            "workshop_visual_corner_edits": [[1, 40, 80], [4, 40, 145]],
             "perspective_edited_and_reopened": True,
             "native_zip_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "linked_sha256": {name: hashlib.sha256((self.game / name).read_bytes()).hexdigest()
@@ -190,6 +199,23 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         del report["walkbox_edited_and_reopened"]
         target.write_text(json.dumps(report))
         with self.assertRaisesRegex(ValueError, "walkbox_edited_and_reopened"):
+            verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_visual_walkbox_edits_matching_export(self):
+        self.lighthouse()
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertEqual(result["workshop_visual_corner_edits"], [[1, 40, 80], [4, 40, 145]])
+        target = self.evidence / "browser-report.json"
+        report = json.loads(target.read_text())
+        for edits in (None, [], [[1, 40, 80]], [[1, 40, 80], [1, 40, 145]],
+                      [[1, 39, 80], [4, 40, 145]], [[1, 24, 80], [4, 24, 145]],
+                      [[True, 40, 80], [4, 40, 145]]):
+            with self.subTest(edits=edits):
+                target.write_text(json.dumps({**report, "workshop_visual_corner_edits": edits}))
+                with self.assertRaisesRegex(ValueError, "visual walkbox"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps({**report, "workshop_boundary_x": 41}))
+        with self.assertRaisesRegex(ValueError, "visual walkbox"):
             verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_native_walkbox_boundary(self):

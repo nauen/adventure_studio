@@ -82,7 +82,33 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             select_room("Workshop")
             expect(layer).to_have_value("0", timeout=30000)
             expect(corners).to_have_value("24,80; 296,80; 296,145; 24,145", timeout=30000)
-            corners.fill("40,80; 296,80; 296,145; 40,145")
+            preview = page.locator("#native-walkbox-preview img").first
+            expect(preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-walkbox-preview img');
+                return image && image.naturalWidth === 320 && image.naturalHeight === 200;
+            }""", timeout=30000)
+            corner_edits = []
+            for index, x, y, expected in (
+                (1, 40, 80, "40,80; 296,80; 296,145; 24,145"),
+                (4, 40, 145, "40,80; 296,80; 296,145; 40,145"),
+            ):
+                page.locator("#native-walkbox-corner input").click()
+                page.get_by_role("option", name=f"Eckpunkt {index} verschieben", exact=True).click()
+                preview.scroll_into_view_if_needed()
+                rect = preview.evaluate("""img => {
+                    const r = img.getBoundingClientRect();
+                    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                    return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                            y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+                }""")
+                page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
+                                 rect["y"] + (y + .5) * rect["scale"])
+                expect(corners).to_have_value(expected, timeout=30000)
+                actual = list(map(int, corners.input_value().split("; ")[index - 1].split(",")))
+                corner_edits.append([index, *actual])
+            report["workshop_visual_corner_edits"] = corner_edits
+            preview.screenshot(path=str(evidence / "workshop-visual-edit.png"))
             page.locator("#native-walkbox-add").click()
             expect(status).to_have_value(re.compile(r"Walkbox 1 für Workshop gespeichert"), timeout=30000)
             edited = evidence / "edited.studio.json"
