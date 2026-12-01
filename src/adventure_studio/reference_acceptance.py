@@ -89,6 +89,52 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     _require(gameplay, ("passed", "native_game_ended", "native_loaded_continued_to_end",
                         "native_save_created", "native_saved_room_power_inventory_restored"),
              "Lighthouse native gameplay")
+    # Require the actual positive and negative gameplay gates, not just
+    # a successful final exit or the aggregate passed flag.
+    _require(gameplay, ("locked_before_reward", "wrong_item_preserved", "door_opened",
+                        "workshop_arrived", "returned_with_open_door_and_key"),
+             "LH01 key and access")
+    _require(gameplay, ("wrong_recipe_preserved", "recipe_combined",
+                        "returned_with_repaired_fuse", "optional_note_preserved"),
+             "LH02 inventory recipe")
+    _require(gameplay, ("wrong_fuse_preserved", "fuse_consumed_power_restored",
+                        "power_state_persisted"), "LH03 power")
+    _require(gameplay, ("light_blocked_without_power", "prelight_dialogue_finished",
+                        "light_enabled_with_power", "light_state_persisted",
+                        "different_npc_caption_after_light", "uninterrupted_native_game_ended",
+                        "free_passages_and_return"), "LH04 light and ending")
+    _require(gameplay, ("loaded_open_door_restored", "loaded_light_rolled_back",
+                        "loaded_light_switch_usable"), "LH05 restored checkpoint")
+    reward = gameplay.get("reward_inventory_pixels")
+    repeated = gameplay.get("repeated_inventory_pixels")
+    if type(reward) is not int or reward < 40 or type(repeated) is not int or repeated != reward:
+        raise ValueError("LH01 repeated dialogue did not preserve the original reward")
+    for field in ("uninterrupted_native_ending_exit_code", "loaded_native_ending_exit_code"):
+        code = gameplay.get(field)
+        if type(code) is not int or code != 0:
+            raise ValueError(f"Lighthouse native ending failed: {field}")
+
+    # The exact slot must still be present after both replays. Only accept
+    # the path form written by the Lighthouse probe, inside its evidence.
+    save_name = gameplay.get("native_save_slot")
+    if not isinstance(save_name, str):
+        raise ValueError("Missing Lighthouse native save path")
+    relative = Path(save_name)
+    if (relative.is_absolute() or len(relative.parts) != 2
+            or not relative.parts[0].startswith("lighthouse-saves-")
+            or relative.name != "tentacle.s01"):
+        raise ValueError("Invalid Lighthouse native save path")
+    gameplay_dir = (evidence / "gameplay").resolve()
+    slot = gameplay_dir / relative
+    if not slot.resolve().is_relative_to(gameplay_dir):
+        raise ValueError("Lighthouse native save path escapes evidence")
+    try:
+        save_bytes = slot.read_bytes()
+    except OSError as error:
+        raise ValueError("Missing Lighthouse native save artifact") from error
+    save_digest = hashlib.sha256(save_bytes).hexdigest()
+    if not save_bytes or gameplay.get("native_save_sha256") != save_digest:
+        raise ValueError("Lighthouse retained native save differs from replay checkpoint")
     expected_x = browser.get("workshop_arrival_x")
     observed_x = gameplay.get("native_workshop_arrival_x")
     if (type(expected_x) is not int or type(observed_x) not in (int, float)
@@ -127,6 +173,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "workshop_boundary_x": boundary_x, "native_workshop_boundary_x": observed_boundary,
             "native_machine_foreground_pixels": foreground,
             "native_lantern_perspective_pixels": perspective,
+            "native_save_sha256": save_digest,
+            "verified_lighthouse_requirements": ["LH01", "LH02", "LH03", "LH04", "LH05"],
             "same_browser_export_played_to_both_ending_replays": True}
 
 

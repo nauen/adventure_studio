@@ -477,6 +477,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   damit authoriert; vollständige LH01–LH05-Abnahme bleibt offen.
   Keine zusätzliche CI und keine ausgeführten RED/GREEN-Tests.
 
+- LH01–LH05 Abschlussreview: der Verifier verlangte bisher vor
+  allem End-/Save-Booleans und Geometriemessungen, nicht alle
+  bereits vom Replay erzeugten fachlichen Einzelprüfungen. Jetzt
+  explizite LH01–LH05-Gates inklusive falscher Items/Rezepte,
+  einmaliger NPC-Belohnung, Inventarerhalt, Strom/Licht-Persistenz,
+  Dialog vor Licht und Wiederherstellung; beide Exitcodes und der
+  tatsächlich erhaltene native Save-Slot mit erneut geprüftem
+  SHA256 sind Pflicht. Das Replay setzt WalkTo vor Navigation
+  explizit und bestätigt Notizerhalt auch nach Vorlicht-Dialog.
+  RED-Spezifikation [60dc2b6](https://github.com/nauen/adventure_studio/commit/60dc2b66daf7da90eda3fb8233e02ef7a4652ef9).
+  Keine zusätzlichen CI-Jobs oder Produktänderung; statisch
+  geprüft, RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
