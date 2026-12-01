@@ -155,6 +155,39 @@ class StudioPositionTests(unittest.TestCase):
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_visual_object_movement_snaps_and_checks_entire_image(self):
+        from adventure_studio.scumm_assets import scrolling_fixture, destination_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document, MoveObjectStep
+        from adventure_studio.studio_sequences import (
+            object_movement_click_position, render_object_movement_preview,
+            validate_action_movement_draft, append_sequence_step, action_movement_room)
+
+        raw = canonical_json(GameDocument("object_movement_visual", (scrolling_fixture(), destination_fixture())))
+        kind = "Objekt versetzen"
+        self.assertEqual(action_movement_room("Harbor", kind, "Door"), "Harbor")
+        self.assertEqual(object_movement_click_position(raw, "Harbor", "Door", (419, 115)), (416, 112))
+        self.assertEqual(object_movement_click_position(raw, "Harbor", "Door", (631, 191)), (624, 184))
+        for point in ((632, 184), (624, 192), (-1, 0), (True, 20), (20.5, 50), (20,)):
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                object_movement_click_position(raw, "Harbor", "Door", point)
+        for target in ("Key", "Missing"):
+            with self.assertRaises(ValueError):
+                object_movement_click_position(raw, "Harbor", target, (416, 112))
+            self.assertIsNone(render_object_movement_preview(raw, "Harbor", target))
+        image = render_object_movement_preview(raw, "Harbor", "Door", (416, 112))
+        self.assertEqual(image.size, (640, 200))
+        self.assertEqual(image.getpixel((450, 100)), (255, 190, 60))
+        self.assertEqual(image.getpixel((416, 112)), (255, 255, 255))
+        self.assertEqual(image.getpixel((420, 116)), (95, 60, 35))
+        validate_action_movement_draft("Harbor", kind, 416, 112, ("Harbor", 416, 112, "Door"), target="Door")
+        with self.assertRaises(ValueError):
+            validate_action_movement_draft("Harbor", kind, 416, 112, ("Harbor", 416, 112, "Door"), target="Other")
+        updated = append_sequence_step(raw, "Harbor", "Key", "Close", kind,
+                                       None, None, "Door", None, 416, 112)
+        self.assertEqual(parse_document(updated).interaction_sequences[0].steps, (MoveObjectStep("Door", 416, 112),))
+        self.assertEqual(parse_document(updated).rooms, parse_document(raw).rooms)
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_transfer_uses_destination_geometry_and_planes(self):
         from adventure_studio.studio_sequences import (
             compose_story_project, action_movement_room, action_movement_click_position,
