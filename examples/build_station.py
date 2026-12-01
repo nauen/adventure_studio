@@ -70,6 +70,7 @@ def author_project(story: str, directory: Path) -> str:
             draw.ellipse((476, 45, 556, 85), fill=(75, 120, 160))
             draw.rectangle((490, 112, 542, 140), fill=(65, 75, 87))
             draw.rectangle((184, 48, 199, 63), fill=(45, 175, 95))
+            draw.rectangle((280, 48, 295, 63), fill=(205, 55, 210))
         path = directory / (room.lower() + ".png")
         image.save(path)
         raw = import_room_background(raw, room, str(path), expand_width=room == "Airlock")
@@ -241,6 +242,17 @@ def author_project(story: str, directory: Path) -> str:
     raw = set_sequence_skippable(raw, identity, True)
     raw = set_sequence_condition(raw, identity, "var:AirlockOpened", 1,
                                  second_target="var:EvacuationReady", second_value=0, join="and")
+    # Launch is deliberately separate from the skippable preparation:
+    # both the normal and Escape paths must authorize the same real ending.
+    raw = append_sequence_step(raw, "Airlock", "LaunchPanel", "Push",
+                               "Spielvariable setzen", None, None, "var:Evacuated", 1)
+    launch = "Airlock|LaunchPanel|Push"
+    raw = append_selected_sequence_step(raw, launch, "Objektzustand setzen", None, None, "LaunchPanel", 0)
+    raw = append_selected_sequence_step(raw, launch, "Gesprochene Zeile", "SpeakerPilot", None,
+                                        None, None, subtitle="Station 7 wurde erfolgreich evakuiert.")
+    raw = append_selected_sequence_step(raw, launch, "Spiel beenden", None, None, None, None)
+    raw = set_sequence_condition(raw, launch, "var:EvacuationReady", 1,
+                                 second_target="var:AirlockOpened", second_value=1, join="and")
     return canonical_studio_project(story, raw)
 
 
