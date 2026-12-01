@@ -6,7 +6,7 @@ import json
 import re
 import struct
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .palette_animation import PaletteCycle, validate_cycles
@@ -1135,7 +1135,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
 
 
 def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False,
-                       use_source_ids=()) -> tuple[Path, Path]:
+                       use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
     source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids)
@@ -1218,9 +1218,10 @@ def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bo
                 icon_width, icon_height = 40, 16
                 x_offset = (icon_width - hotspot.width) // 2
                 icon_pixels = bytearray(icon_width * icon_height)
+                sprite = (inventory_icon_pixels or {}).get(hotspot.id, hotspot.sprite_pixels)
                 for y in range(hotspot.height):
                     start = y * icon_width + x_offset
-                    icon_pixels[start:start + hotspot.width] = hotspot.sprite_pixels[y * hotspot.width:(y + 1) * hotspot.width]
+                    icon_pixels[start:start + hotspot.width] = sprite[y * hotspot.width:(y + 1) * hotspot.width]
                 (directory / f"Inv_{hotspot.id}.bmp").write_bytes(
                     _indexed_bmp(icon_width, icon_height, bytes(icon_pixels), room.palette)
                 )
@@ -1281,6 +1282,41 @@ def _native_box_file(room: RoomAsset) -> bytes:
     return boxd + _chunk(b"BOXM", bytes(matrix)) + _chunk(b"SCAL", scal)
 
 
+def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]):
+    """Verb icons use the active room palette, not their original room's RGBs.
+
+    Preserve existing indexed room art and cycles. Only remap icon pixels
+    whose colors disagree across rooms, appending shared export-only slots.
+    """
+    next_slot = max(len(room.palette) for room in rooms)
+    additions = {}
+    icons = {}
+    for room in rooms:
+        for hotspot in room.hotspots:
+            if not hotspot.pickup or hotspot.sprite_pixels is None:
+                continue
+            mapping = bytearray(range(256))
+            for index in sorted(set(hotspot.sprite_pixels) - {0}):
+                color = room.palette[index]
+                if all(index < len(other.palette) and other.palette[index] == color for other in rooms):
+                    continue
+                if color not in additions:
+                    if next_slot == 256:
+                        raise ValueError("No shared inventory icon palette slot available in native export")
+                    additions[color] = next_slot
+                    next_slot += 1
+                mapping[index] = additions[color]
+            if any(mapping[index] != index for index in set(hotspot.sprite_pixels)):
+                icons[hotspot.id] = hotspot.sprite_pixels.translate(bytes(mapping))
+    if additions:
+        start = next_slot - len(additions)
+        rooms = tuple(replace(room, palette=(*room.palette,
+                                            *((0, 0, 0),) * (start - len(room.palette)),
+                                            *additions))
+                      for room in rooms)
+    return rooms, icons
+
+
 def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
                        *, endings: tuple[dict, ...] = ()) -> tuple[tuple[Path, Path], ...]:
     """Validate all destinations before writing any linked-room source files."""
@@ -1308,8 +1344,10 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
     arrival_rooms = {h.exit_destination for room in rooms for h in room.hotspots
                      if h.arrival_position is not None}
     sources = inventory_use_sources(rooms)
+    rooms, icons = _align_inventory_icon_palettes(rooms)
     generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms,
-                                        use_source_ids={item for owner, item in sources if owner == room.name})
+                                        use_source_ids={item for owner, item in sources if owner == room.name},
+                                        inventory_icon_pixels=icons)
                       for room in rooms)
     inventory = {(room.name, hotspot.id): (room, hotspot)
                  for room in rooms for hotspot in room.hotspots if hotspot.pickup}

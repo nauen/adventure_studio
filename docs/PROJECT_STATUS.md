@@ -161,8 +161,9 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 - PF02/O05: gemeinsamer vorhandener Inventar-Palettenpfad für bis zu neun
   Story-Inventarobjekte auch ohne Rezepte, alte drei Farben und
   Raum-PNG-/Story-Sync erhalten. Alle Räume reservieren die benötigten
-  gemeinsamen Inventarfarben für native Verb-Icons; Preflight verwendet
-  dasselbe Limit.
+  gemeinsamen Inventarfarben für native Verb-Icons; nachträglich erweiterte
+  PNG-Projekte behalten vorhandene Palettenindizes und erhalten nur im
+  Export gemeinsame zusätzliche Icon-Farben. Preflight verwendet dasselbe Limit.
   Professor-Archivkarte wird einmalig vom sichtbaren Archivar erteilt;
   Aktenabgleich benötigt Notizbuch, Fragment und Karte, erfolgreiche
   Use-Folgeaktion setzt `ArchiveHint`. Replay prüft fehlende Karte,

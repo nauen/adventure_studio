@@ -365,6 +365,39 @@ class ProfessorStoryTests(unittest.TestCase):
                     self.assertEqual(tuple(background.getpalette()[27:30]), colors["ArchiveCard"])
             self.assertEqual(set((output / "inventory-ids.txt").read_text().strip().split(",")), set(colors))
 
+    def test_inventory_color_added_after_png_import_keeps_room_art_and_shared_export_icon(self):
+        from adventure_studio.story import Item, Placement
+        from adventure_studio.scumm_project import export_document
+        from PIL import Image
+
+        story = pre_card_story()
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(canonical_story_json(story), directory)
+            _, native = parse_studio_project(saved)
+            previous = parse_document(native)
+            revised = replace(story, items=(*story.items,
+                              Item("ExtraCard", "Karte", "Weitere Notiz", "Archive",
+                                   keep_unreferenced=True)),
+                              placements=(*story.placements, Placement("ExtraCard", 120, 64)))
+            updated = parse_document(compose_story_project(canonical_story_json(revised), native))
+            for old, new in zip(previous.rooms, updated.rooms):
+                self.assertEqual(new.pixels, old.pixels)
+                self.assertEqual(new.palette[:len(old.palette)], old.palette)
+                self.assertTrue(new.authored_background)
+            output = directory / "resources"
+            export_document(updated, output)
+            with Image.open(output / "Inv_ExtraCard.bmp") as icon:
+                index = icon.getpixel((12, 0))
+                color = tuple(icon.getpalette()[index * 3:index * 3 + 3])
+            self.assertEqual(color, (245, 100, 60))
+            for old in previous.rooms:
+                with Image.open(output / f"{old.name}.bmp") as background:
+                    self.assertEqual(tuple(background.getpalette()[index * 3:index * 3 + 3]), color)
+                    self.assertEqual(background.tobytes(), old.pixels)
+                    self.assertEqual(tuple(background.getpalette()[:len(old.palette) * 3]),
+                                     tuple(value for rgb in old.palette for value in rgb))
+
 
 if __name__ == "__main__":
     unittest.main()

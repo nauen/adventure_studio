@@ -224,7 +224,10 @@ ScummVM-Spielidentifikator. Die automatische Story-Fixturepalette unterstützt
 bis zu neun Inventarobjekte einschließlich NPC-Belohnungen und Kombinationsergebnissen,
 unabhängig von der Existenz von Rezepten. Die zusätzlichen Farben werden
 in allen Räumen vor PNG-Import reserviert, damit Inventar-Icons ihre Farbe
-beim Raumwechsel behalten. Das ist eine Adaptergrenze, kein
+beim Raumwechsel behalten. Bei bereits authorierten PNGs bleiben sämtliche
+vorhandenen Raumindizes erhalten; nur konfliktbehaftete Inventar-Icon-Pixel
+werden beim Export auf gemeinsame neu angehängte Palettenindizes abgebildet.
+Fehlender Palettenplatz führt zu einem expliziten Exportfehler. Das ist eine Adaptergrenze, kein
 allgemeines SCUMM-v6-Inventarlimit. Auch ein, zwei und drei Inventarvoraussetzungen
 sowie die lineare Drei-Raum-Kette inklusive Rückweg wurden inzwischen in der
 echten ScummVM gespielt und visuell geprüft (zuletzt CI #42029750897).
