@@ -1832,6 +1832,28 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   spielabhängige Sonderlogik. Daily-Lauf am 01.12. bei
   Statusabfrage nicht sichtbar.
 
+- LH-Authoring / stationärer Ego ohne Kameraschritte:
+  der Story-Sync übernahm demo_walk_to_x/y nur bei
+  nichtleerer nativer Kamerafolge und konnte dadurch eine
+  ausdrücklich deaktivierte automatische Laufbewegung
+  beim Speichern oder Export wieder einschalten. Bei
+  unveränderter Raumgeometrie bleibt ein zuvor stationärer
+  Raum jetzt auch ohne Kameraschritte stationär.
+  Bestehende Kamerafolgen behalten ihren Bewegungsplan;
+  neue Räume und Geometrieänderungen ohne Kamerafolge
+  verwenden weiterhin den Story-Default. Ohne neues
+  Schemafeld lässt sich ein ehemals automatisch stationärer
+  Raum nicht von einer expliziten Deaktivierung unterscheiden:
+  auch nach Entfernen eines Story-NPC bleibt er bei gleicher
+  Geometrie stationär.
+  RED-Spezifikation
+  [5e66bf1](https://github.com/nauen/adventure_studio/commit/5e66bf1521fce41eb38cee9727b3fe42a4a59529)
+  für leere Kamerafolge, Story-Sync, Studio-Save/Reload,
+  Titeländerung und unveränderten generierten Default.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Schemaänderung oder zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
