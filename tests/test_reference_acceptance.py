@@ -169,6 +169,12 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                         {"order": ["BrokenFuse", "Wire"], "inventory": [0, 0, 64, 100, 80]}],
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
+                    native_saved_inventory=[0, 0, 0, 100, 80],
+                    native_loaded_inventory=[0, 0, 0, 100, 80],
+                    native_loaded_dialogue_inventory=[0, 0, 0, 100, 80],
+                    native_saved_workshop_pixels=[0, 0, 0, 0, 100],
+                    native_loaded_workshop_pixels=[0, 0, 0, 0, 100],
+                    native_loaded_prelight_caption_overlap=1.0,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
                     native_workshop_arrival_x=103.5, native_workshop_arrival_y=119.5,
                     native_workshop_boundary_x=40.0,
@@ -511,6 +517,30 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         slot.write_bytes(b"changed checkpoint")
         with self.assertRaisesRegex(ValueError, "recipe"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_measured_restored_state_and_prelight_dialogue(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertEqual(result["native_loaded_inventory"], [0, 0, 0, 100, 80])
+        self.assertEqual(result["native_loaded_prelight_caption_overlap"], 1.0)
+        for field, value in (
+                ("native_saved_inventory", None),
+                ("native_saved_inventory", [0, 0, 0, 100, 40]),
+                ("native_loaded_inventory", [64, 0, 0, 100, 80]),
+                ("native_loaded_inventory", [False, 0, 0, 100, 80]),
+                ("native_loaded_dialogue_inventory", [0, 0, 0, 200, 80]),
+                ("native_loaded_dialogue_inventory", [0, 0, 0, 100, 0]),
+                ("native_saved_workshop_pixels", [0, 0, 64, 0, 100]),
+                ("native_loaded_workshop_pixels", [64, 0, 0, 0, 100]),
+                ("native_loaded_workshop_pixels", [0, 0, 0, 100, 0]),
+                ("native_loaded_prelight_caption_overlap", 0.84),
+                ("native_loaded_prelight_caption_overlap", True)):
+            with self.subTest(field=field, value=value):
+                target.write_text(json.dumps({**report, field: value}))
+                with self.assertRaisesRegex(ValueError, "LH05"):
+                    verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_unchanged_retained_native_save(self):
         self.lighthouse()
