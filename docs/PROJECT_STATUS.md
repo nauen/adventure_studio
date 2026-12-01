@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – PF03: Der verschwundene Professor
+## Jetzt – PF04: Der verschwundene Professor
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -187,19 +187,38 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   noch offen. Der Story-Solver bleibt Puzzle-Subset; Laboreintritt ist kein
   Spielende. Gesperrte Sprite-Türen behalten ihren bisherigen Use-/WalkTo-Pfad.
 
+- PF03/O05/R04 [#426](https://github.com/nauen/adventure_studio/pull/426):
+  bestehende native PickupObjectStep akzeptiert validierte `Room::Object`-
+  Inventarreferenzen; ScummC erhält den tatsächlichen Ursprungsraum statt
+  `VAR_ROOM`. Vorhandene Owner-Prüfung verhindert doppelte Aufnahme; der
+  ursprüngliche Objektzustand wird ausgeblendet. Freie bewachte WalkTo-Folgen
+  können zusätzlich beliebig viele eindeutige Inventar-IDs verlangen (alle
+  in Besitz UND bestehender Zustands-Guard). Native-v1/Studio/Story-Sync und
+  ScummC verwenden dieselbe Besitzlogik. Professor: ein Pass im Archiv,
+  alternativ durch Gespräch nach dem Foto-Hinweis erhältlich; beide Wege
+  verwenden dieselbe Objekt-ID. Der Laborzugang benötigt einen der beiden
+  Hinweise UND den Pass. RED-Spezifikation [202ad20](https://github.com/nauen/adventure_studio/commit/202ad20783074a0e29f1e5066146a3983fa59599),
+  Roundtrip/Validierung und beide bestehenden nativen Replays erweitert:
+  Pass allein und Hinweis allein sperren, beide Erhaltswege und wiederholtes
+  Gespräch erzeugen kein Duplikat, Rückwege und Inventar erhalten. ScummVM-
+  Quellcodebefund zum Raumoperand dokumentiert, RED/GREEN und Native-Evidenz
+  nicht ausgeführt. PF03 implementiert; UI-/Browserprüfung offen, kein
+  Release. Story-Solver bleibt Puzzle-Subset.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05 und PF01–PF02 einschließlich beider Laborzugangswege bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05 und PF01–PF03 einschließlich beider Hinweis- und Pass-Erhaltswege bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF03: Passierschein aus Archiv oder Gespräch erhalten und den Laborzugang
-mit derselben allgemeinen nativen Zustands-/Bedingungslogik verbinden.
-Vorhandene Inventarbelohnung, Guard und regulären Professor-Replay prüfen;
-beide Erhaltswege und fehlenden Passierschein abnehmen, ohne Hinweise oder
-Inventar zu duplizieren. PF04 erst danach.
+PF04: Im Labor Professor und Assistentin als getrennte sichtbare Actors
+mit unterschiedlichen Wissens-/Dialogzuständen authorieren. Vorhandene
+Actor-, Costume-, Talk- und Use-Bindungen wiederverwenden; beide Figuren
+ansprechen und einen Fund ohne Verbrauch zeigen. Bestehenden Professor-
+Replay erweitern, nur tatsächlich fehlende Funktionen implementieren.
+PF05 erst danach.
 LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
