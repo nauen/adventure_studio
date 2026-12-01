@@ -33,7 +33,7 @@ class DialogueProbeTests(unittest.TestCase):
 
     def test_workshop_arrival_measures_ego_in_world_coordinates(self):
         from PIL import Image, ImageDraw
-        from adventure_studio.scumm_dialogue_probe import _fixed_room_ego_x
+        from adventure_studio.scumm_dialogue_probe import _fixed_room_ego_x, _fixed_room_ego_position
 
         with tempfile.TemporaryDirectory() as directory:
             frame = Path(directory) / "arrival.png"
@@ -43,9 +43,11 @@ class DialogueProbeTests(unittest.TestCase):
             draw.rectangle((300, 500, 400, 560), fill=(0, 0, 0))
             image.save(frame)
             self.assertIsNone(_fixed_room_ego_x(frame))
+            self.assertEqual(_fixed_room_ego_position(frame), (None, None))
             draw.rectangle((389, 346, 409, 410), fill=(0, 0, 0))
             image.save(frame)
             self.assertEqual(_fixed_room_ego_x(frame), 103.5)
+            self.assertEqual(_fixed_room_ego_position(frame), (103.5, 113.0))
 
     def test_lantern_perspective_measures_position_and_unclipped_silhouette(self):
         from PIL import Image, ImageDraw

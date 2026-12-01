@@ -98,8 +98,8 @@ def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
     return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
 
 
-def _fixed_room_ego_x(frame: Path) -> float | None:
-    """Locate the default Ego silhouette in a fixed Lighthouse room viewport."""
+def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
+    """Measure the silhouette's median X and lowest pixel in room coordinates."""
     from PIL import Image
     from statistics import median
 
@@ -107,9 +107,16 @@ def _fixed_room_ego_x(frame: Path) -> float | None:
     # pixels. The authored workshop/machine backgrounds and object sprites do not.
     with Image.open(frame) as source:
         image = source.convert("RGB")
-        xs = [x for y in range(288, 470) for x in range(192, 832)
-              if max(image.getpixel((x, y))) < 32]
-    return (median(xs) - 192) / 2 if len(xs) >= 80 else None
+        points = [(x, y) for y in range(288, 470) for x in range(192, 832)
+                  if max(image.getpixel((x, y))) < 32]
+    if len(points) < 80:
+        return None, None
+    return ((median(x for x, _ in points) - 192) / 2,
+            (max(y for _, y in points) - 184) / 2)
+
+
+def _fixed_room_ego_x(frame: Path) -> float | None:
+    return _fixed_room_ego_position(frame)[0]
 
 
 def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
@@ -1079,10 +1086,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "mousemove", "10", "10"])
                 time.sleep(3)
                 _capture(output, "workshop-arrival")
-                arrival_x = _fixed_room_ego_x(output / "scummvm-workshop-arrival.png")
-                if arrival_x is None:
+                arrival_x, arrival_y = _fixed_room_ego_position(output / "scummvm-workshop-arrival.png")
+                if arrival_x is None or arrival_y is None:
                     raise RuntimeError("Native Ego not visible at workshop arrival")
                 report["native_workshop_arrival_x"] = arrival_x
+                report["native_workshop_arrival_y"] = arrival_y
                 from .scumm_project import parse_document
                 exported = parse_document((game_directory / "project.json").read_text(encoding="utf-8"))
                 workshop_room = next(r for r in exported.rooms if r.name == "Workshop")

@@ -1060,6 +1060,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Schema-/Compileränderung oder zusätzliche CI. RED/GREEN
   und Browser-/Native-Evidenz offen; kein neuer Daily-Lauf sichtbar.
 
+- LH01 / R04: Ankunftsnachweis um vertikale Weltkoordinate
+  vervollständigt. Chrome verschiebt den Workshop-Zieleintritt
+  von (60,100) auf (104,120), statt nur X zu ändern. Gespeichertes,
+  erneut geladenes und exportiertes Projekt muss beide Werte
+  enthalten; native Messung des Ego-Median-X und untersten
+  Kostümpixels Y vor weiteren Eingaben. Toleranz X ±10, Y ±8,
+  analog zum bestehenden Perspektivnachweis. Alte Y100, fehlende
+  oder ungültige Messwerte scheitern auch bei richtigem X.
+  RED-Spezifikationen [8a644ac](https://github.com/nauen/adventure_studio/commit/8a644acfd9f20f9e8a2ce65b1dad60ac2dfbd3358)
+  und [cba949e](https://github.com/nauen/adventure_studio/commit/cba949e359581d22e129ce11e09e0b01ac874487).
+  Keine Änderung der Produkt-/Exportsemantik, keine zusätzliche
+  CI. RED/GREEN und Native-Evidenz offen; Daily nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

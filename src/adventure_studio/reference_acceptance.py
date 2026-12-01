@@ -136,7 +136,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
                         for h in r.hotspots if h.id == "Door"), None)
     if (not isinstance(visual_arrival, list) or len(visual_arrival) != 2
             or any(type(v) is not int for v in visual_arrival)
-            or visual_arrival != [104, 100]
+            or visual_arrival != [104, 120]
             or type(browser.get("workshop_arrival_x")) is not int
             or browser["workshop_arrival_x"] != visual_arrival[0]
             or harbor_door is None or harbor_door.exit_destination != "Workshop"
@@ -213,6 +213,10 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     if (type(expected_x) is not int or type(observed_x) not in (int, float)
             or not abs(observed_x - expected_x) <= 10):
         raise ValueError(f"Lighthouse native workshop arrival mismatch: expected {expected_x}, observed {observed_x}")
+    expected_y = visual_arrival[1]
+    observed_y = gameplay.get("native_workshop_arrival_y")
+    if type(observed_y) not in (int, float) or not abs(observed_y - expected_y) <= 8:
+        raise ValueError(f"Lighthouse native workshop arrival Y mismatch: expected {expected_y}, observed {observed_y}")
     boundary_x = browser.get("workshop_boundary_x")
     observed_boundary = gameplay.get("native_workshop_boundary_x")
     if (type(boundary_x) is not int or type(observed_boundary) not in (int, float)
@@ -243,6 +247,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         raise ValueError("Lighthouse native ending mismatch")
     return {"native_zip_sha256": archive_digest,
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
+            "workshop_arrival_y": expected_y, "native_workshop_arrival_y": observed_y,
             "workshop_visual_arrival": visual_arrival,
             "workshop_boundary_x": boundary_x, "native_workshop_boundary_x": observed_boundary,
             "workshop_visual_corner_edits": visual_edits,
