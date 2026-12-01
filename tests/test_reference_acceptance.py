@@ -1245,6 +1245,22 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify_reference("professor", self.game, self.evidence)
 
+    def test_lighthouse_browser_click_respects_gradio_scale_down_and_rounding(self):
+        from gradio_browser_lighthouse import screen_image_point
+
+        # The image element can be larger than its actual centered image.
+        # Gradio 6.32 rounds the click to an integer native image pixel.
+        self.assertEqual(screen_image_point(
+            (0, 0, 960, 300), (640, 200), (168, 130)), (328, 180))
+        self.assertEqual(screen_image_point(
+            (20.25, 100.5, 960, 300), (640, 200), (168, 130)), (348, 280))
+        self.assertEqual(screen_image_point(
+            (0, 0, 320, 100), (640, 200), (168, 130)), (84, 65))
+        with self.assertRaisesRegex(ValueError, "not reachable"):
+            screen_image_point((0, 0, 320, 100), (640, 200), (169, 130))
+        with self.assertRaisesRegex(ValueError, "outside image"):
+            screen_image_point((0, 0, 960, 300), (640, 200), (640, 130))
+
     def test_lighthouse_browser_preflight_invalidates_previous_success_reports(self):
         # Core CI has no Playwright dependency. Preflight must be testable
         # before importing the optional browser driver.
