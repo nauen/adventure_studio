@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1361,6 +1361,9 @@ def make_app():
                     choices=[("Referenzfigur", "")], value="", elem_id="native-scal-actor")
                 native_scal_direction = gr.Dropdown(label="Blickrichtung der Standpose", choices=["S"],
                     value="S", elem_id="native-scal-direction")
+                native_scal_zclip = gr.Dropdown(label="Z-Verdeckung (nur Actor-Vorschau)",
+                    choices=[("Walkbox (0)", 0), ("Ohne Maske (nur Vorschau)", -1)],
+                    value=0, elem_id="native-scal-zclip")
             native_scal_preview = gr.Image(label="SCAL-Entwurf (Cyan: oberer Anker und Slot-Boxen; Gelb: unterer Anker)",
                 height=300, interactive=False, format="png", visible=False, elem_id="native-scal-preview")
             native_scal_preview_note = gr.Textbox(label="Perspektivprobe (Standpose, keine Runtime-Simulation)",
@@ -3270,7 +3273,17 @@ def make_app():
             control.change(scal_direction_choices, [native_state, native_scal_actor, native_scal_direction],
                            [native_scal_direction])
 
-        def scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point, actor_id, direction):
+        def scal_zclip_choices(raw, room):
+            selected = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
+            choices = [("Walkbox (0)", 0), ("Ohne Maske (nur Vorschau)", -1)]
+            if selected:
+                choices += [(f"ZP{p.index:02d}", p.index) for p in selected.zplanes if 1 <= p.index <= 4]
+            return gr.update(choices=choices, value=0)
+
+        for control in (native_state, native_room):
+            control.change(scal_zclip_choices, [native_state, native_room], [native_scal_zclip])
+
+        def scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point, actor_id, direction, zclip):
             try:
                 current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
                 if current is None or loaded != (room, slot, current.walkboxes, current.scale_curves, current.scale_slots):
@@ -3282,19 +3295,26 @@ def make_app():
                 sample_point = point[2:] if point is not None and point[:2] == (room, slot) else None
                 # Retain geometry while the direction selector refreshes.
                 valid_pose = not actor_id or direction in actor_pose_directions(raw, actor_id)
+                valid_plane = zclip in (-1, 0) or any(p.index == zclip and p.index <= 4 for p in current.zplanes)
                 image, sample = render_room_scale_preview(raw, room, *map(int, values), boxes,
-                    point=sample_point if valid_pose else None, actor_id=actor_id or None, direction=direction)
+                    point=sample_point if valid_pose and valid_plane else None,
+                    actor_id=actor_id or None, direction=direction, zclip=zclip)
                 note = "Gültiger Entwurf; per Bildklick Y-Anker setzen oder Figurengröße prüfen."
                 if sample is not None:
                     index, x, y, scale, height = sample
                     if actor_id:
                         _, _, frame = render_scaled_actor_pose(raw, actor_id, direction, scale)
+                        plane = scale_preview_mask_index(raw, room, index, zclip)
+                        mask_label = f"ZP{plane:02d}" if plane else "ohne Maske"
                         note = (f"Box {index}, X{x}/Y{y}: {scale}/255; Höhe {height} Pixel; "
-                                f"{actor_id}, {direction}, {frame} (Standpose, Editor-Skalierung).")
+                                f"{actor_id}, {direction}, {frame}; {mask_label} "
+                                "(Standpose, Editor-Skalierung, nur Raum-Z-Maske).")
                     else:
                         note = f"Box {index}, X{x}/Y{y}: {scale}/255; Referenzhöhe {height} Pixel (schematisch)."
                 elif not valid_pose:
                     note = "Bitte eine vorhandene Blickrichtung der Standpose auswählen."
+                elif not valid_plane:
+                    note = "Bitte eine vorhandene Z-Ebene auswählen."
                 elif sample_point is not None:
                     note = "Keine eindeutige Walkbox mit diesem SCAL-Slot am gewählten Punkt."
                 return gr.update(value=image, visible=True), loaded, note
@@ -3302,10 +3322,10 @@ def make_app():
                 return gr.update(value=None, visible=False), None, str(error)
 
         for control in (native_scal_loaded, native_scal_s1, native_scal_y1, native_scal_s2,
-                        native_scal_y2, native_scal_boxes, native_scal_sample, native_scal_actor, native_scal_direction):
+                        native_scal_y2, native_scal_boxes, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip):
             control.change(scal_preview_fields,
                 [native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
-                 native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor, native_scal_direction],
+                 native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip],
                 [native_scal_preview, native_scal_view, native_scal_preview_note])
 
         def scal_pick(raw, room, slot, loaded, view, mode, y1, y2, evt: gr.SelectData):
