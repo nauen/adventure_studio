@@ -19,6 +19,7 @@ from adventure_studio.studio_sequences import (author_exit_position, author_room
     author_room_walkbox_zplane, compose_story_project, new_room_zplane_draft,
     paint_room_zplane_draft, commit_room_zplane_draft)
 from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_actors import move_actor
 
 
 def run(fixture: Path, evidence: Path, scummc: Path) -> None:
@@ -27,6 +28,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     original_native = compose_story_project(original_story, original_native)
     expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
                                            arrival_position=(104, 100))
+    expected_native = move_actor(expected_native, "SpeakerHarborMaster", "Harbor", 168, 130, "W")
     expected_native = author_room_scale_curve(expected_native, "LanternRoom", 1, 80, 70, 255, 150, "1")
     expected_native = author_room_walkbox(expected_native, "Workshop", 1,
                                           "40,80; 296,80; 296,145; 40,145")
@@ -67,6 +69,28 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 download.value.save_as(str(path))
 
             load(fixture)
+            # Selecting an unrelated room for interaction editing must not
+            # change the existing NPC's target room or saved coordinates.
+            page.locator("#native-room input").click()
+            page.get_by_role("option", name="Workshop", exact=True).click()
+            placement_actor = page.locator("#native-placement-actor input")
+            placement_room = page.locator("#native-placement-room input")
+            placement_x = page.locator("#native-placement-x input")
+            placement_y = page.locator("#native-placement-y input")
+            placement_direction = page.locator("#native-placement-direction input")
+            expect(placement_actor).to_have_value("SpeakerHarborMaster", timeout=30000)
+            expect(placement_room).to_have_value("Harbor", timeout=30000)
+            expect(placement_x).to_have_value("160", timeout=30000)
+            expect(placement_y).to_have_value("130", timeout=30000)
+            expect(placement_direction).to_have_value("W", timeout=30000)
+            placement_x.fill("168")
+            page.locator("#native-placement-save").click()
+            expect(status).to_have_value("Actor-/Costume-Daten geändert und validiert", timeout=30000)
+            expect(placement_x).to_have_value("168", timeout=30000)
+            expect(placement_room).to_have_value("Harbor", timeout=30000)
+            expect(placement_y).to_have_value("130", timeout=30000)
+            expect(placement_direction).to_have_value("W", timeout=30000)
+            expect(page.locator("#native-room input")).to_have_value("Harbor", timeout=30000)
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-exit-x input")).to_have_value("240", timeout=30000)
@@ -184,6 +208,12 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["edited_and_saved"] = True
 
             load(edited)
+            expect(placement_actor).to_have_value("SpeakerHarborMaster", timeout=30000)
+            expect(placement_room).to_have_value("Harbor", timeout=30000)
+            expect(placement_x).to_have_value("168", timeout=30000)
+            expect(placement_y).to_have_value("130", timeout=30000)
+            expect(placement_direction).to_have_value("W", timeout=30000)
+            report["actor_placement_edited_and_reopened"] = True
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
