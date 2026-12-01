@@ -324,6 +324,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             }""", timeout=30000)
             scale_preview.screenshot(path=str(evidence / "lantern-scal-costume.png"))
             report["visual_scal_costume_sample"] = scale_note.input_value()
+            # Remove geometry overlays before comparing exact palette pixels.
+            geometry = page.locator("#native-scal-show-geometry input[type=checkbox]")
+            expect(geometry).to_be_checked(timeout=30000)
+            geometry.uncheck()
+            expect(scale_note).to_have_value(re.compile(r"Geometrie ausgeblendet"), timeout=30000)
             # Compare the real authored LampCover image against state zero.
             lantern = next(r for r in parse_document(expected_native).rooms if r.name == "LanternRoom")
             cover = next(h for h in lantern.hotspots if h.id == "LampCover")
@@ -352,6 +357,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             wait_composed_pixel(room_rgb)
             scale_preview.screenshot(path=str(evidence / "lantern-scal-object-hidden.png"))
             report["visual_scal_object_states"] = [1, 0]
+            report["visual_scal_clean_palette"] = True
             # Keep independently chosen states in a room-local preview stack.
             stack = page.locator("#native-scal-object-stack textarea, #native-scal-object-stack input")
             page.locator("#native-scal-object-stack-set").click()
@@ -410,6 +416,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(stack).to_have_value("LightSwitch:1", timeout=30000)
             page.locator("#native-scal-object-stack-clear").click()
             expect(stack).to_have_value("", timeout=30000)
+            geometry.check()
+            expect(scale_note).to_have_value(re.compile(r"Geometrie eingeblendet"), timeout=30000)
             page.locator("#native-scal-add").click()
             expect(status).to_have_value(re.compile(r"SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
             corners = page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")
