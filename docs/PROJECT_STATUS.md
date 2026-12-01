@@ -890,6 +890,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [9781266](https://github.com/nauen/adventure_studio/commit/978126698641be83b3f2106634a370248362f5ad);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R06/R10: SCAL-Actor-Vorschau berücksichtigt
+  die binäre Raum-Z-Maske am skalierten COST-Frame-Ursprung.
+  Automatik (BOXD-Maske der eindeutig gewählten Walkbox),
+  vorhandene explizite Actor-Z-Ebenen 1–4 und ein reiner
+  Editor-Vergleich ohne Maske stehen zur Auswahl. Nur eine
+  gewählte Ebene wirkt; transparente Framepixel bleiben transparent.
+  Keine Änderung der Actor-Z-Clips oder des Projekts durch die Probe,
+  keine Simulation dynamischer Objektmasken oder nativer Rasterisierung.
+  Chrome-LH-Abnahme vergleicht im MachineRoom die durch ZP01
+  verdeckte Hafenmeister-Standpose mit der sichtbaren Pose ohne
+  Maske. Core-Spezifikation prüft unterschiedliche Masken,
+  Automatik und unveränderte Actor-Daten.
+  RED-Spezifikationen [af9750e](https://github.com/nauen/adventure_studio/commit/af9750e97d710e7ab0db119d2730c679c8d7a93d),
+  [6783424](https://github.com/nauen/adventure_studio/commit/6783424dbde5ce943320d28cb07b5b40cb8cbfaa);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
