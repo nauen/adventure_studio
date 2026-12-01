@@ -63,7 +63,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     browser = _read_report(evidence / "browser-report.json")
     _require(browser, ("passed", "edited_and_saved", "reopened_and_synced",
                        "real_browser_native_export", "perspective_edited_and_reopened",
-                       "walkbox_edited_and_reopened"),
+                       "walkbox_edited_and_reopened", "machine_visual_zplane_created_and_reopened"),
              "Lighthouse browser")
     expected = {name: after[name] for name in ("tentacle.000", "tentacle.001")}
     if browser.get("linked_sha256") != expected:
@@ -108,6 +108,21 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or type(browser.get("workshop_boundary_x")) is not int
             or browser["workshop_boundary_x"] != min(x for x, _ in box.corners)):
         raise ValueError("Lighthouse visual walkbox edits differ from exported geometry")
+
+    # Require the actual new ZP01 pixels and BOXD assignment in the same
+    # browser-exported project used for the native visibility replay.
+    expected_mask = bytes(int(152 <= x <= 215 and 24 <= y <= 142)
+                          for y in range(200) for x in range(320))
+    try:
+        machine = next(room for room in project.rooms if room.name == "MachineRoom")
+        plane, = machine.zplanes
+        machine_box, = machine.walkboxes
+    except (StopIteration, ValueError) as error:
+        raise ValueError("Lighthouse visual Z-plane export missing or invalid") from error
+    mask_digest = hashlib.sha256(plane.pixels).hexdigest()
+    if (plane.index != 1 or machine_box.mask != 1 or plane.pixels != expected_mask
+            or browser.get("machine_visual_zplane_sha256") != mask_digest):
+        raise ValueError("Lighthouse visual Z-plane differs from exported mask or assignment")
 
     gameplay = _read_report(evidence / "gameplay" / "dialogue-report.json")
     _require(gameplay, ("passed", "native_game_ended", "native_loaded_continued_to_end",
@@ -196,6 +211,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
             "workshop_boundary_x": boundary_x, "native_workshop_boundary_x": observed_boundary,
             "workshop_visual_corner_edits": visual_edits,
+            "machine_visual_zplane_sha256": mask_digest,
             "native_machine_foreground_pixels": foreground,
             "native_lantern_perspective_pixels": perspective,
             "native_save_sha256": save_digest,

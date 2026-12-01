@@ -449,7 +449,7 @@ jobs:
           make
           test -s vera-gui.char
       - name: Create the regular Lighthouse Studio project
-        run: python examples/build_lighthouse.py /tmp/lighthouse-story
+        run: python examples/build_lighthouse.py /tmp/lighthouse-story --browser-mask
       - name: Start real Studio server
         env:
           CODESPACES: 'true'

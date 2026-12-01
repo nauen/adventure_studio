@@ -23,7 +23,7 @@ from adventure_studio.studio_sequences import (
 EXAMPLE = Path(__file__).with_name("lighthouse_story.json")
 
 
-def author_project(story: str, directory: Path) -> str:
+def author_project(story: str, directory: Path, *, include_foreground_mask: bool = True) -> str:
     directory.mkdir(parents=True, exist_ok=True)
     raw = compose_story_project(story)
     # Original small pixel-art backgrounds, with a clear foreground for
@@ -109,7 +109,8 @@ def author_project(story: str, directory: Path) -> str:
             image.save(path)
             raw = import_room_background(raw, name, str(path))
             raw = author_room_camera_plan(raw, name, 60, 100, "follow_ego", True)
-        raw = import_room_zplane(raw, "MachineRoom", 1, str(mask_path))
+        if include_foreground_mask:
+            raw = import_room_zplane(raw, "MachineRoom", 1, str(mask_path))
         for room, target, x, arrival in (
                 ("Workshop", "Door2", 280, (60, 100)),
                 ("MachineRoom", "Back3", 120, (240, 100)),
@@ -173,10 +174,11 @@ def author_project(story: str, directory: Path) -> str:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: PYTHONPATH=src python examples/build_lighthouse.py OUTPUT_DIRECTORY")
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--browser-mask"):
+        raise SystemExit("Usage: PYTHONPATH=src python examples/build_lighthouse.py OUTPUT_DIRECTORY [--browser-mask]")
     directory = Path(sys.argv[1])
-    saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+    saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory,
+                           include_foreground_mask=len(sys.argv) == 2)
     project_path = directory / "lighthouse.studio.json"
     project_path.write_text(saved, encoding="utf-8")
     story, native = parse_studio_project(project_path.read_text(encoding="utf-8"))
