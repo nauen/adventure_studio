@@ -238,10 +238,16 @@ class ReferenceAcceptanceTests(unittest.TestCase):
 
         # The ZIP and both Studio files agree, but the original curve or
         # a different walkbox binding must not pass as the browser edit.
-        for slot, y2 in ((1, 155), (2, 150)):
-            with self.subTest(slot=slot, y2=y2):
-                native = author_room_scale_curve(self.lighthouse_native, "LanternRoom",
-                                                 slot, 80, 70, 255, y2, "1")
+        from adventure_studio.scumm_project import canonical_json, parse_document
+
+        old_curve = author_room_scale_curve(self.lighthouse_native, "LanternRoom",
+                                             1, 80, 70, 255, 155, "1")
+        unbound = json.loads(self.lighthouse_native)
+        lantern = next(room for room in unbound["rooms"] if room["name"] == "LanternRoom")
+        del lantern["walkboxes"][0]["scale_slot"]
+        unbound_native = canonical_json(parse_document(json.dumps(unbound)))
+        for native in (old_curve, unbound_native):
+            with self.subTest(case="old curve" if native == old_curve else "unbound walkbox"):
                 self.lighthouse(native)
                 with self.assertRaisesRegex(ValueError, "perspective"):
                     verify_reference("lighthouse", self.game, self.evidence)
