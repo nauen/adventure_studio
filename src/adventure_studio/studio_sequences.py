@@ -22,7 +22,7 @@ from .story_document import parse_story_document
 from .story_to_scumm import compile_story_to_scumm
 from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render_costume_frame,
                             costume_timeline_images, render_costume_preview,
-                            render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_directions)
+                            render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
 
@@ -1177,11 +1177,15 @@ def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: in
 
 
 def _scale_actor_pose_info(raw: str, room_name: str, entry):
-    if not isinstance(entry, (tuple, list)) or len(entry) != 5:
-        raise ValueError("Actor-Probe benötigt Actor, X, Y, Richtung und Z-Ebene")
-    actor_id, x, y, direction, zclip = entry
-    if not isinstance(actor_id, str) or direction not in actor_pose_directions(raw, actor_id):
-        raise ValueError("Keine Standpose für diese Actor-Blickrichtung vorhanden")
+    if not isinstance(entry, (tuple, list)) or len(entry) not in (5, 7):
+        raise ValueError("Actor-Probe benötigt Actor, X, Y, Richtung, Z-Ebene und optional Animation/Frame")
+    actor_id, x, y, direction, zclip = entry[:5]
+    animation, frame_id = entry[5:] if len(entry) == 7 else ("stand", None)
+    if not isinstance(actor_id, str):
+        raise ValueError("Bitte einen vorhandenen Actor wählen")
+    frames = actor_pose_frame_choices(raw, actor_id, animation, direction)
+    if not frames or (frame_id is not None and frame_id not in frames):
+        raise ValueError("Kein Bildframe für diese Actor-Animation und Blickrichtung vorhanden")
     x, y = ego_start_click_position(raw, room_name, (x, y))
     index = walkbox_link_click_index(raw, room_name, (x, y))
     room = next(r for r in parse_document(raw).rooms if r.name == room_name)
@@ -1196,7 +1200,10 @@ def _scale_actor_pose_info(raw: str, room_name: str, entry):
     if type(scale) is not int or not 1 <= scale <= 255:
         raise ValueError("Actor-Probe benötigt eine Skalierung von 1–255")
     plane = scale_preview_mask_index(raw, room_name, index, zclip)
-    return (actor_id, x, y, direction, zclip), index, scale, plane
+    pose = (actor_id, x, y, direction, zclip)
+    if len(entry) == 7:
+        pose += (animation, frame_id if frame_id is not None else frames[0])
+    return pose, index, scale, plane
 
 
 def _validate_scale_actor_poses(raw: str, room_name: str, poses):
@@ -1215,8 +1222,9 @@ def _validate_scale_actor_poses(raw: str, room_name: str, poses):
 
 
 def edit_scale_actor_poses(raw: str, room_name: str, poses, action: str,
-                           actor_id: str | None, point, direction, zclip):
-    """Update a temporary world pose; no Actor data is changed."""
+                           actor_id: str | None, point, direction, zclip, *,
+                           animation: str = "stand", frame_id: str | None = None):
+    """Update a temporary world pose; no Actor or Costume data is changed."""
     if action == "clear":
         return ()
     if action == "remove":
@@ -1226,7 +1234,10 @@ def edit_scale_actor_poses(raw: str, room_name: str, poses, action: str,
         return tuple(p for p in poses if p[0] != actor_id)
     if action != "set" or point is None or not isinstance(point, (tuple, list)) or len(point) != 2:
         raise ValueError("Bitte einen Actor und eine eindeutige Walkbox-Position wählen")
-    entry = _scale_actor_pose_info(raw, room_name, (actor_id, *point, direction, zclip))[0]
+    entry = (actor_id, *point, direction, zclip)
+    if animation != "stand" or frame_id is not None:
+        entry += (animation, frame_id)
+    entry = _scale_actor_pose_info(raw, room_name, entry)[0]
     entries = list(poses)
     index = next((i for i, p in enumerate(entries) if p[0] == actor_id), None)
     if index is None:
@@ -1254,8 +1265,10 @@ def render_scale_actor_poses(raw: str, room_name: str, poses, object_layers=(), 
     masks = {}
     for entry, index, scale, plane in sorted(_validate_scale_actor_poses(raw, room_name, poses),
                                               key=lambda info: info[0][2]):
-        actor_id, x, y, direction, _ = entry
-        pose, offset, frame = render_scaled_actor_pose(raw, actor_id, direction, scale)
+        actor_id, x, y, direction, _ = entry[:5]
+        animation, frame_id = entry[5:] if len(entry) == 7 else ("stand", None)
+        pose, offset, frame = render_scaled_actor_pose(raw, actor_id, direction, scale,
+                                                      animation=animation, frame_id=frame_id)
         left, top = x + offset[0], y + offset[1]
         if plane:
             if plane not in masks:
@@ -1272,8 +1285,9 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                               *, point: tuple[int, int] | None = None,
                               actor_id: str | None = None, direction: str = "S", zclip: int = 0,
                               object_id: str | None = None, object_state: int = 1,
-                              object_layers=None, actor_poses=()):
-    """Render a validated SCAL draft with an optional authored stand pose.
+                              object_layers=None, actor_poses=(), animation: str = "stand",
+                              frame_id: str | None = None):
+    """Render a validated SCAL draft with optional authored animation poses.
 
     Sample only a uniquely selected walkbox that will use this slot after save.
     The still preview uses approximate scaling and explicit editor object
@@ -1309,7 +1323,8 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
         if index is not None and room.walkboxes[index - 1].scale_slot == slot:
             scale = expected_vertical_scale(y, y1=y1, scale1=scale1, y2=y2, scale2=scale2)
             if actor_id is not None:
-                pose, offset, _ = render_scaled_actor_pose(raw, actor_id, direction, scale)
+                pose, offset, _ = render_scaled_actor_pose(raw, actor_id, direction, scale,
+                                                          animation=animation, frame_id=frame_id)
                 left, top = x + offset[0], y + offset[1]
                 plane_index = scale_preview_mask_index(candidate, room_name, index, zclip)
                 if plane_index:
