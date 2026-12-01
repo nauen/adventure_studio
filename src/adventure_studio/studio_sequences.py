@@ -84,6 +84,69 @@ def author_room_camera_plan(raw: str, room_name: str, start_x: int, start_y: int
     return _checked(replace(document, rooms=rooms))
 
 
+def native_hotspot_geometry(raw: str, room_name: str, hotspot_id: str):
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
+    return (hotspot.x, hotspot.y, hotspot.width, hotspot.height) if hotspot else None
+
+
+def native_hotspot_click_position(raw: str, room_name: str, hotspot_id: str,
+                                  point: tuple[int, int]) -> tuple[int, int]:
+    """Validate a top-left world-pixel position using the actual object's size."""
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
+    if hotspot is None:
+        raise ValueError("Bitte einen vorhandenen Hotspot auswählen")
+    if (not isinstance(point, (tuple, list)) or len(point) != 2
+            or any(type(v) is not int for v in point)):
+        raise ValueError("Hotspot-Position erfordert ganzzahlige Weltpixel")
+    x, y = point
+    if not (0 <= x <= room.geometry.room_width - hotspot.width
+            and 0 <= y <= room.geometry.room_height - hotspot.height):
+        raise ValueError("Der vollständige Hotspot muss innerhalb des Raums liegen")
+    return x, y
+
+
+def author_hotspot_position(raw: str, room_name: str, hotspot_id: str, x: int, y: int) -> str:
+    """Move a native-only hotspot or delegate exit placement to the existing author."""
+    x, y = native_hotspot_click_position(raw, room_name, hotspot_id, (x, y))
+    document = parse_document(raw)
+    room = next(r for r in document.rooms if r.name == room_name)
+    hotspot = next(h for h in room.hotspots if h.id == hotspot_id)
+    if hotspot.exit_destination is not None:
+        return author_exit_position(raw, room_name, hotspot_id, x, y)
+    updated = replace(hotspot, x=x, y=y)
+    return _checked(replace(document, rooms=tuple(
+        replace(r, hotspots=tuple(updated if h.id == hotspot_id else h for h in r.hotspots))
+        if r.name == room_name else r for r in document.rooms)))
+
+
+def render_native_hotspot_preview(raw: str, room_name: str, hotspot_id: str | None,
+                                  position: tuple[int, int] | None = None):
+    """Show saved interaction rectangles on the real room art, plus an optional draft."""
+    from PIL import Image, ImageDraw
+
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None:
+        return None
+    size = room.geometry.room_width, room.geometry.room_height
+    image = Image.frombytes("P", size, room.pixels)
+    image.putpalette([c for rgb in room.palette for c in rgb])
+    image = image.convert("RGB")
+    draw = ImageDraw.Draw(image)
+    for h in sorted(room.hotspots, key=lambda h: h.id == hotspot_id):
+        color = (255, 190, 60) if h.id == hotspot_id else (80, 225, 255)
+        draw.rectangle((h.x, h.y, h.x + h.width - 1, h.y + h.height - 1),
+                       outline=color, width=1)
+        draw.text((h.x, max(0, h.y - 12)), h.id, fill=color, stroke_width=1, stroke_fill=(0, 0, 0))
+    if position is not None:
+        x, y = native_hotspot_click_position(raw, room_name, hotspot_id, position)
+        h = next(h for h in room.hotspots if h.id == hotspot_id)
+        draw.rectangle((x, y, x + h.width - 1, y + h.height - 1),
+                       outline=(255, 255, 255), width=1)
+    return image
+
+
 def author_exit_position(raw: str, room_name: str, hotspot_id: str, x: int, y: int, *,
                          arrival_position=...) -> str:
     """Place an existing exit; an explicit None resets its optional arrival position."""

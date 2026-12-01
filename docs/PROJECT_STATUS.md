@@ -674,6 +674,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   RED-Spezifikation [9a2c9c4](https://github.com/nauen/adventure_studio/commit/9a2c9c4c917ff2d3c0c0f86e4472e5e77d1f6b99).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
 
+- Studio: native Hotspot-Vorschau auf dem tatsächlichen
+  Raumhintergrund in Weltpixeln; alle gespeicherten Rechtecke,
+  ausgewählter Hotspot, tatsächliche Breite/Höhe und weißer
+  Klick-Entwurf. Position prüft die vollständige Objektgröße.
+  Raumausgänge und eigenständige native Objekte direkt verschieben;
+  verknüpfte normale Story-Objekte über bestehende Vorschlagsprüfung
+  und anschließenden Story-Sync, keine konkurrierende native
+  Positionsquelle. Keine Größenänderung von Bildressourcen.
+  Bestehende Chrome-Hintergrund-Abnahme setzt Ausgang und
+  Story-Gegenstand grafisch und prüft Save/Reload/Sync sowie
+  Story-Bestätigung; Core-Spezifikation prüft Ressourcen-
+  und Story-Erhalt. RED-Spezifikation
+  [bb2053c](https://github.com/nauen/adventure_studio/commit/bb2053c83a990b8fa2755e4ba5f93eec75cfda28).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
