@@ -757,6 +757,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [1df2013](https://github.com/nauen/adventure_studio/commit/1df20130b642ec897400074e47542d75efe7cb49);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-A02: Actor-Laufziele und direkte Versetzpositionen
+  grafisch auf dem echten Hintergrund des aktuell ausgewählten
+  Interaktionsraums mit gespeicherten Walkboxes festlegen. Andere
+  X/Y-Aktionen behalten ihre bisherige Bedeutung; ein Bildentwurf
+  für einen fremden Sequenzraum wird bei allen drei Speicherwegen
+  (Anhängen, Varianten-Anhängen, Ersetzen) abgewiesen. Die normale
+  native Actor-/Transfer-/Koordinatenvalidierung bleibt erhalten.
+  Bestehende Chrome-LH-Abnahme authoriert optionales HarborNote/Push
+  mit Laufziel X144/Y130 per Bildklick und anschließendem Actor-Wait;
+  Save/Reload und exakter nativer ZIP-Projektstand prüfen die Folge.
+  Keine Laufwegsimulation und keine separate native Ausführung
+  dieser optionalen Interaktion im bestehenden Gameplay-Probe.
+  RED-Spezifikation [f5561e2](https://github.com/nauen/adventure_studio/commit/f5561e2be2c6f41f95e03f0b52d8ac80ad663bed),
+  ergänzt um Core-Spezifikation für Weltpixel und Raumguard.
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
