@@ -1978,6 +1978,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - [Studio-Scaled-Click-Recheck 46657591121](https://github.com/nauen/adventure_studio/actions/runs/46657591121): BOXM und Objektmasken erreichen weitere unabhängige Browser-Spezifikationen. Tatsächliches RED in Raumhintergrund-Test (Hotspot-Klick X559 statt X480) durch dieselbe veraltete Scale-up-Formel; vorhandener Gradio-Scale-down-Helfer für alle drei Raumhintergrund-Klicks und die folgende Z-Maskenmalerei wiederverwendet. Z-Plane-Shard meldet Walkbox 2 Z-Ebene 0 statt 1: vorherige 0 ist kein Beleg, dass der neue Boxkontext geladen ist. Sichtbarer geladener Raum/Box-Kontext, Stale-Guard und atomarer Save-Refresh; Browser wartet auf tatsächlichen Kontext, bestehende Persistenz-/Export-Gates bleiben. LH ebenfalls auf exakten Kontext synchronisiert. Neuer manueller Volltest ausdrücklich beauftragt. GREEN offen.
 
+- [Dialog-RED 46658098498](https://github.com/nauen/adventure_studio/actions/runs/46658098498/job/142679919898): der 17-Frame-Abschlussimport und die folgenden Dialogschritte werden passiert; nach Indexwechsel wird Walkbox 1 statt 2 gespeichert. Analog zur Maskenzuordnung sichtbarer geladener Raum/Box-Kontext und Stale-Guard auch für Geometrie, atomarer Save-Refresh, alle fünf betroffenen Browser-Skripte warten auf den tatsächlichen Kontext vor der jeweiligen Eingabe. Bestehende BOXD/BOXM-, Pixel- und Persistenzanforderungen bleiben bestehen. Native/Browser-GREEN offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

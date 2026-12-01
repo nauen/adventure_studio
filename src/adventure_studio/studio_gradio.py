@@ -687,12 +687,14 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_walkbox_author(raw, room, index, corners):
+    def native_walkbox_author(raw, room, index, corners, loaded):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
             if type(index) not in (int, float) or not isfinite(index) or index != int(index):
                 raise ValueError("Walkbox-Nummer muss eine ganze Zahl sein")
+            if refresh_walkbox_geometry_selection(raw, room, int(index), loaded) is not None:
+                raise ValueError("Bitte den geladenen Walkbox-Entwurf abwarten und Eckpunkte prüfen")
             updated = author_room_walkbox(raw, room, int(index), corners)
             return (updated, *native_selectors(updated, selected_room=room),
                     f"Walkbox {int(index)} für {room} gespeichert und validiert; BOXD wird beim Export erzeugt. "
@@ -1296,6 +1298,8 @@ def make_app():
                         "Eckpunkt (1–4, Reihenfolge im Textfeld) auswählen und seine neue Position anklicken. "
                         "Erst Übernehmen ändert das Projekt.")
             native_walkbox_geometry_context = gr.State(None)
+            native_walkbox_geometry_selection = gr.Textbox(label="Geladener Walkbox-Entwurf", interactive=False,
+                                                           elem_id="native-walkbox-selection")
             native_walkbox_preview = gr.Image(label="Walkboxes über Raumhintergrund", height=300,
                                               interactive=False, format="png", elem_id="native-walkbox-preview")
             with gr.Row():
@@ -2701,8 +2705,8 @@ def make_app():
                              native_box_routes_loaded, native_box_routes_first,
                              native_box_routes_second]
 
-        def save_walkbox_and_routes(raw, room, index, corners):
-            outcome = native_walkbox_author(raw, room, index, corners)
+        def save_walkbox_and_routes(raw, room, index, corners, loaded):
+            outcome = native_walkbox_author(raw, room, index, corners, loaded)
             return (*outcome, *native_box_routes_fields(outcome[0], room, None),
                     *native_walkbox_geometry(outcome[0], room, index, None))
 
@@ -2711,9 +2715,11 @@ def make_app():
             return (*outcome, *native_box_routes_fields(outcome[0], room, None))
 
         native_walkbox_add.click(save_walkbox_and_routes,
-                                 [native_state, native_room, native_walkbox_index, native_walkbox_corners],
+                                 [native_state, native_room, native_walkbox_index, native_walkbox_corners,
+                                  native_walkbox_geometry_context],
                                  [native_state, *native_outputs, native_report, *box_route_outputs,
-                                  native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context],
+                                  native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context,
+                                  native_walkbox_geometry_selection],
                                  concurrency_id="box-routes-editor", concurrency_limit=1)
         def save_walkbox_mask(raw, room, index, layer, loaded):
             outcome = native_walkbox_zplane_author(raw, room, index, layer, loaded)
@@ -3288,12 +3294,12 @@ def make_app():
             if (not raw or not room or type(index) not in (int, float)
                     or not isfinite(index) or index != int(index) or not 1 <= index <= 254
                     or not any(item.name == room for item in parse_document(raw).rooms)):
-                return gr.skip(), gr.skip(), gr.skip()
+                return "", 0, None, ""
             refreshed = refresh_walkbox_geometry_selection(raw, room, int(index), previous)
             if refreshed is None:
-                return gr.skip(), gr.skip(), gr.skip()
+                return (gr.skip(),) * 4
             context, corners = refreshed
-            return corners, 0, context
+            return corners, 0, context, f"{room}: Walkbox {int(index)}"
 
         def native_walkbox_mask(raw, room, index, previous):
             if (not raw or not room or type(index) not in (int, float)
@@ -3310,7 +3316,8 @@ def make_app():
         gr.on([native_room.change, native_state.change, native_walkbox_index.change],
               native_walkbox_geometry,
               [native_state, native_room, native_walkbox_index, native_walkbox_geometry_context],
-              [native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context],
+              [native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context,
+               native_walkbox_geometry_selection],
               concurrency_id="box-routes-editor", concurrency_limit=1,
               trigger_mode="always_last", show_progress="hidden")
         gr.on([native_room.change, native_state.change, native_zplane_box_index.change],
