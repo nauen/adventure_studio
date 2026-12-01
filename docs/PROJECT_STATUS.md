@@ -824,6 +824,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [7bb5f37](https://github.com/nauen/adventure_studio/commit/7bb5f37da1ab197614120f982e4d6e3e702fbc55);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R06: Raum-Kamerafolgen strukturiert bearbeiten:
+  set/pan mit grafischer Welt-X-/Viewport-Vorschau, wait/hold und
+  follow_ego als native Schritte. Anhängen, Ersetzen, Verschieben
+  und Entfernen verändern nur den Textentwurf; ausdrückliches
+  Übernehmen schreibt den validierten nativen Projektstand.
+  Gemeinsamer Parser für Text und Einzelschritte, Raum-/Ladeguard,
+  keine neue Laufzeitsemantik. Chrome-LH-Abnahme wählt im Harbor
+  set:160 per Bildklick, hängt es an follow_ego an und verschiebt
+  es nach vorn. Save/Reload und exakter nativer ZIP-Projektstand
+  prüfen die Folge set:160;follow_ego. Core-Spezifikation für
+  alle fünf Cue-Arten, Reihenfolge, Grenzwerte und unveränderten
+  Ausgangsstand. Keine separate native Messung des Kameraverlaufs.
+  RED-Spezifikationen [9f1c261](https://github.com/nauen/adventure_studio/commit/9f1c261e7bce554425059263f1df94ce1f817be0),
+  [cff2bc4](https://github.com/nauen/adventure_studio/commit/cff2bc417848aa3ad117c51b157510eb0b890b46);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

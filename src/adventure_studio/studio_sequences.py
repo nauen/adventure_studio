@@ -36,16 +36,78 @@ def room_camera_form_values(raw: str, room_name: str) -> tuple[int, int, str, bo
     room = next((item for item in document.rooms if item.name == room_name), None)
     if room is None:
         raise ValueError("Bitte einen vorhandenen Raum wählen")
-    cues = []
-    for cue in room.camera_cues:
-        if cue.operation in ("set", "pan"):
-            cues.append(f"{cue.operation}:{cue.x}")
-        elif cue.operation == "hold":
-            cues.append(f"hold:{cue.ticks}")
-        else:
-            cues.append(cue.operation)
-    return (room.ego_start_x, room.ego_start_y, ";".join(cues),
+    return (room.ego_start_x, room.ego_start_y, ";".join(map(camera_cue_text, room.camera_cues)),
             room.demo_walk_to_x is None)
+
+
+def camera_cue_text(cue: CameraCue) -> str:
+    if cue.operation in ("set", "pan"):
+        return f"{cue.operation}:{cue.x}"
+    if cue.operation == "hold":
+        return f"hold:{cue.ticks}"
+    return cue.operation
+
+
+def room_camera_cue_steps(raw: str, room_name: str, instructions: str) -> tuple[CameraCue, ...]:
+    """Parse and validate the same native cues used by the text and visual editors."""
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None or not isinstance(instructions, str):
+        raise ValueError("Bitte einen vorhandenen Raum und gültige Kameracues wählen")
+    cues = []
+    for step in (piece.strip() for piece in instructions.split(";")):
+        if not step:
+            if instructions.strip():
+                raise ValueError("Leeren Kamera-Cue entfernen")
+            continue
+        match = re.fullmatch(r"(set|pan|hold)\s*:\s*(\d+)", step)
+        if match:
+            operation, value = match.group(1), int(match.group(2))
+            if operation == "hold":
+                if not 1 <= value <= 600:
+                    raise ValueError("Kamerapause benötigt 1–600 native Ticks")
+                cues.append(CameraCue("hold", ticks=value))
+            else:
+                if not 0 <= value < room.geometry.room_width:
+                    raise ValueError("Kamera-X muss innerhalb des Raums liegen")
+                cues.append(CameraCue(operation, value))
+        elif step in ("wait", "follow_ego"):
+            cues.append(CameraCue(step))
+        else:
+            raise ValueError(f"Ungültiger SCUMM-v6-Kamera-Cue: {step}")
+    return tuple(cues)
+
+
+def edit_room_camera_cues(raw: str, room_name: str, instructions: str,
+                          action: str, index: int | None, kind: str | None = None,
+                          value: int | None = None) -> str:
+    """Edit only the textual draft; the native project changes on explicit save."""
+    cues = list(room_camera_cue_steps(raw, room_name, instructions))
+    if action not in ("append", "replace", "remove", "up", "down"):
+        raise ValueError("Unbekannte Kamerafolgen-Aktion")
+    if action != "append" and (type(index) is not int or not 0 <= index < len(cues)):
+        raise ValueError("Bitte einen vorhandenen Kameraschritt auswählen")
+    if action in ("append", "replace"):
+        if kind in ("set", "pan", "hold"):
+            if type(value) is not int:
+                raise ValueError("Kameraschritt benötigt eine ganze Zahl")
+            text = f"{kind}:{value}"
+        elif kind in ("wait", "follow_ego"):
+            text = kind
+        else:
+            raise ValueError("Bitte einen gültigen Kameraschritt wählen")
+        cue, = room_camera_cue_steps(raw, room_name, text)
+        if action == "append":
+            cues.append(cue)
+        else:
+            cues[index] = cue
+    elif action == "remove":
+        del cues[index]
+    else:
+        adjacent = index + (-1 if action == "up" else 1)
+        if not 0 <= adjacent < len(cues):
+            raise ValueError("Kameraschritt kann nicht weiter verschoben werden")
+        cues[index], cues[adjacent] = cues[adjacent], cues[index]
+    return ";".join(map(camera_cue_text, cues))
 
 
 def author_room_camera_plan(raw: str, room_name: str, start_x: int, start_y: int,
@@ -59,21 +121,7 @@ def author_room_camera_plan(raw: str, room_name: str, start_x: int, start_y: int
         raise ValueError("Ego-Startkoordinaten müssen ganze Zahlen sein")
     if not 0 <= start_x < room.geometry.room_width or not 0 <= start_y < room.geometry.room_height:
         raise ValueError("Ego-Startkoordinaten liegen außerhalb des Raums")
-    cues = []
-    for step in (piece.strip() for piece in instructions.split(";")):
-        if not step:
-            if instructions.strip():
-                raise ValueError("Leeren Kamera-Cue entfernen")
-            continue
-        match = re.fullmatch(r"(set|pan|hold)\s*:\s*(\d+)", step)
-        if match:
-            operation, value = match.group(1), int(match.group(2))
-            cues.append(CameraCue("hold", ticks=value) if operation == "hold"
-                        else CameraCue(operation, value))
-        elif step in ("wait", "follow_ego"):
-            cues.append(CameraCue(step))
-        else:
-            raise ValueError(f"Ungültiger SCUMM-v6-Kamera-Cue: {step}")
+    cues = room_camera_cue_steps(raw, room_name, instructions)
     if type(stationary_actor) is not bool:
         raise ValueError("Stationärer Actor muss ein Wahrheitswert sein")
     updated = replace(room, ego_start_x=start_x, ego_start_y=start_y,

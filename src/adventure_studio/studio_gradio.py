@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, ego_start_click_position, render_ego_start_preview,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
                                ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
@@ -1278,8 +1278,27 @@ def make_app():
                 native_camera_stationary = gr.Checkbox(
                     label="Ego während der Kamerafahrt stehen lassen (Demo-Lauf entfernen)",
                     value=True, elem_id="native-camera-stationary")
-                native_camera_add = gr.Button("Native Kamerafolge übernehmen",
-                                               elem_id="native-camera-add")
+            gr.Markdown("**Kamerafolge bearbeiten:** set = Position setzen, pan = schwenken, wait = auf Kamera warten, hold = native Ticks warten, follow_ego = Ego verfolgen. Die Schaltflächen ändern nur den Kameracue-Entwurf. Erst Übernehmen speichert die Folge.")
+            native_camera_cue_view = gr.State(None)
+            with gr.Row():
+                native_camera_cue_index = gr.Dropdown(label="Kameraschritt auswählen", choices=[],
+                                                      elem_id="native-camera-cue-index")
+                native_camera_cue_operation = gr.Dropdown(label="Kameraoperation",
+                    choices=["set", "pan", "wait", "hold", "follow_ego"], value="follow_ego",
+                    elem_id="native-camera-cue-operation")
+                native_camera_cue_value = gr.Number(label="Welt-X (set/pan) / Ticks (hold)",
+                    value=None, precision=0, elem_id="native-camera-cue-value")
+            native_camera_cue_preview = gr.Image(label="Kameraziel (cyan: Bildausschnitt, weiß: Wunsch-X, gelb: begrenzte Mitte)",
+                height=300, interactive=False, format="png", visible=False, elem_id="native-camera-cue-preview")
+            native_camera_cue_note = gr.Textbox(label="Kameraentwurf", interactive=False)
+            with gr.Row():
+                native_camera_cue_append = gr.Button("Kameraschritt anhängen", elem_id="native-camera-cue-append")
+                native_camera_cue_replace = gr.Button("Kameraschritt ersetzen", elem_id="native-camera-cue-replace")
+                native_camera_cue_up = gr.Button("Nach oben", elem_id="native-camera-cue-up")
+                native_camera_cue_down = gr.Button("Nach unten", elem_id="native-camera-cue-down")
+                native_camera_cue_remove = gr.Button("Entfernen", elem_id="native-camera-cue-remove")
+            native_camera_add = gr.Button("Native Kamerafolge übernehmen", variant="primary",
+                                           elem_id="native-camera-add")
             gr.Markdown("**Türgesteuerte Walkbox:** Eine vorhandene Tür mit einer Inventar-Use-Regel "
                         "und einem Open-State kann eine anfangs gesperrte Walkbox freischalten. "
                         "Die unveränderte SCUMM-v6-Runtime berechnet Wege beim Öffnen neu. "
@@ -2893,18 +2912,22 @@ def make_app():
                             [native_state, native_room, native_kind, native_actor], [native_actor])
         def native_camera_fields(raw, room):
             if raw is None:
-                return None, None, "", False, None, None
+                return None, None, "", False, None, None, gr.update(choices=[], value=None), "follow_ego", None
             try:
                 rooms = parse_document(raw).rooms
                 selected = room if any(item.name == room for item in rooms) else rooms[0].name
                 values = room_camera_form_values(raw, selected)
-                return (*values, render_ego_start_preview(raw, selected), (selected, *values))
+                choices = [(f"{i + 1}. {camera_cue_text(cue)}", i) for i, cue in
+                           enumerate(room_camera_cue_steps(raw, selected, values[2]))]
+                return (*values, render_ego_start_preview(raw, selected), (selected, *values),
+                        gr.update(choices=choices, value=None), "follow_ego", None)
             except (ValueError, IndexError) as error:
                 raise gr.Error(str(error)) from error
 
         camera_fields = [native_camera_ego_x, native_camera_ego_y,
                          native_camera_cues, native_camera_stationary,
-                         native_camera_preview, native_camera_loaded]
+                         native_camera_preview, native_camera_loaded, native_camera_cue_index,
+                         native_camera_cue_operation, native_camera_cue_value]
         for trigger in (native_room, native_state):
             trigger.change(native_camera_fields, [native_state, native_room], camera_fields)
 
@@ -2937,6 +2960,101 @@ def make_app():
             control.input(native_camera_numeric_preview,
                 [native_state, native_room, native_camera_loaded, native_camera_ego_x, native_camera_ego_y],
                 [native_camera_preview])
+        def camera_cue_check(raw, room, loaded):
+            if not raw or loaded != (room, *room_camera_form_values(raw, room)):
+                raise ValueError("Bitte zuerst den Raum erneut auswählen")
+
+        def camera_cue_choices(raw, room, loaded, cues, selected):
+            try:
+                camera_cue_check(raw, room, loaded)
+                steps = room_camera_cue_steps(raw, room, cues)
+                choices = [(f"{i + 1}. {camera_cue_text(cue)}", i) for i, cue in enumerate(steps)]
+                return gr.update(choices=choices, value=selected if selected in range(len(steps)) else None), (
+                    f"{len(steps)} native Kameraschritte im Entwurf; noch nicht übernommen.")
+            except ValueError as error:
+                return gr.update(choices=[], value=None), str(error)
+
+        # Manual text edits invalidate the selected index. Structured edits return
+        # their own choices and selection atomically, without a second refresh.
+        for trigger, event in ((native_camera_cues, "input"), (native_camera_loaded, "change")):
+            getattr(trigger, event)(
+                lambda raw, room, loaded, cues: camera_cue_choices(raw, room, loaded, cues, None),
+                [native_state, native_room, native_camera_loaded, native_camera_cues],
+                [native_camera_cue_index, native_camera_cue_note])
+
+        def camera_cue_select(raw, room, loaded, cues, index):
+            try:
+                camera_cue_check(raw, room, loaded)
+                steps = room_camera_cue_steps(raw, room, cues)
+                if index is None:
+                    return "follow_ego", None
+                if type(index) is not int or not 0 <= index < len(steps):
+                    raise ValueError("Bitte einen vorhandenen Kameraschritt auswählen")
+                cue = steps[index]
+                return cue.operation, cue.ticks if cue.operation == "hold" else cue.x
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_camera_cue_index.input(camera_cue_select,
+            [native_state, native_room, native_camera_loaded, native_camera_cues, native_camera_cue_index],
+            [native_camera_cue_operation, native_camera_cue_value])
+
+        def camera_cue_preview(raw, room, loaded, kind, value):
+            if kind not in ("set", "pan"):
+                return gr.update(value=None, visible=False), None
+            try:
+                camera_cue_check(raw, room, loaded)
+            except ValueError:
+                return gr.update(value=None, visible=False), None
+            world_x = None
+            if type(value) in (int, float) and isfinite(value) and value == int(value):
+                try:
+                    camera_pan_viewport(raw, room, int(value))
+                    world_x = int(value)
+                except ValueError:
+                    pass
+            return gr.update(value=render_camera_pan_preview(raw, room, world_x), visible=True), (loaded, kind)
+
+        for trigger in (native_camera_loaded, native_camera_cue_operation, native_camera_cue_value):
+            trigger.change(camera_cue_preview,
+                [native_state, native_room, native_camera_loaded, native_camera_cue_operation, native_camera_cue_value],
+                [native_camera_cue_preview, native_camera_cue_view])
+
+        def camera_cue_pick(raw, room, loaded, kind, view, evt: gr.SelectData):
+            try:
+                camera_cue_check(raw, room, loaded)
+                if kind not in ("set", "pan") or view != (loaded, kind):
+                    raise ValueError("Bitte zuerst eine Kameraposition im Raum auswählen")
+                return camera_pan_click_x(raw, room, evt.index)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        camera_cue_pick.__annotations__["evt"] = gr.SelectData
+        native_camera_cue_preview.select(camera_cue_pick,
+            [native_state, native_room, native_camera_loaded, native_camera_cue_operation, native_camera_cue_view],
+            [native_camera_cue_value])
+
+        def camera_cue_edit(action, raw, room, loaded, cues, index, kind, value):
+            try:
+                camera_cue_check(raw, room, loaded)
+                if type(value) in (int, float) and isfinite(value) and value == int(value):
+                    value = int(value)
+                updated = edit_room_camera_cues(raw, room, cues, action, index, kind, value)
+                next_index = (index - 1 if action == "up" else index + 1 if action == "down"
+                              else index if action == "replace" else None)
+                choices, note = camera_cue_choices(raw, room, loaded, updated, next_index)
+                return updated, choices, note
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        for control, action in ((native_camera_cue_append, "append"), (native_camera_cue_replace, "replace"),
+                                (native_camera_cue_up, "up"), (native_camera_cue_down, "down"),
+                                (native_camera_cue_remove, "remove")):
+            control.click(lambda *args, op=action: camera_cue_edit(op, *args),
+                [native_state, native_room, native_camera_loaded, native_camera_cues,
+                 native_camera_cue_index, native_camera_cue_operation, native_camera_cue_value],
+                [native_camera_cues, native_camera_cue_index, native_camera_cue_note])
+
         def native_walkbox_fields(raw, room, index, field):
             if (raw is None or type(index) not in (int, float)
                     or not isfinite(index) or index != int(index) or not 1 <= index <= 254):
