@@ -1968,6 +1968,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - [Routing-Recheck 46648974317](https://github.com/nauen/adventure_studio/actions/runs/46648974317/job/142647690089) trotz erfolgreicher deterministischer Refresh-Tests erneut rot: Artefakt 15488878303 enthält isolierte Matrix. Der vorherige Duplikat-Schutz allein genügt nicht. Walkbox- und BOXM-Save liefern nun abhängiges Routing-Formular, geladenen Kontext und Status gemeinsam statt erst durch nachgelagerten Refresh; explizite Verbindung steht im tatsächlichen Speicherbericht. Browser-RED-Spezifikation b8151af prüft zusätzlich den Zwischenexport mit zwei verbundenen Boxen und frischen Download nach der dritten Box; bestehende Matrix-Gates bleiben. Browser-Bestätigung offen.
 
+- [LH-Recheck 46648905745](https://github.com/nauen/adventure_studio/actions/runs/46648905745): vollständige visuelle Z-Maskenmalerei und Speichern erstmals erreicht, danach tatsächlicher Save-Bericht "Walkbox 1 verwendet Z-Ebene 0" statt 1. Walkbox-Maskenform aktualisiert nur bei geänderter Projektidentität, Raum, Box oder gespeicherter Zuordnung; das Anlegen der Raum-Z-Maske allein darf den Entwurf nicht auf 0 setzen. Coalesced Refresh/Save in einer Queue. [Studio-Dialog-Recheck 46648974317](https://github.com/nauen/adventure_studio/actions/runs/46648974317/job/142647690669) erreicht beide PNG-Posen, scheitert nach Speichern der zweiten Pose auf gesture; Pose-Save liefert jetzt tatsächliche Animation im Bericht und aktualisiert zugehörige Auswahl/Vorschau atomar. Spezifikationen d2d6250. Browser-Bestätigung offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

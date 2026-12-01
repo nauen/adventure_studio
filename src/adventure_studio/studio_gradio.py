@@ -34,7 +34,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1311,6 +1311,7 @@ def make_app():
                                                      precision=0, elem_id="native-zplane-box-layer")
                 native_zplane_box_add = gr.Button("Z-Ebene der Walkbox zuweisen",
                                                   elem_id="native-zplane-box-add")
+            native_walkbox_mask_context = gr.State(None)
             gr.Markdown("**Native Walkbox-Wege (BOXM):** Nach dem Anlegen von mindestens zwei benachbarten Walkboxen Verbindungen als `1-2; 2-3` eingeben. Nur gemeinsame Kanten können verbunden werden. Aus den Verbindungen entstehen native kürzeste Next-Hop-Wege. Leere Eingabe entfernt alle Verbindungen; getrennte Boxen bleiben unerreichbar.")
             with gr.Row():
                 native_box_routes_connections = gr.Textbox(label="Walkbox-Verbindungen", value="", elem_id="native-box-routes-connections")
@@ -2710,7 +2711,8 @@ def make_app():
         native_zplane_box_add.click(native_walkbox_zplane_author,
                                     [native_state, native_room, native_zplane_box_index,
                                      native_zplane_box_layer],
-                                    [native_state, *native_outputs, native_report])
+                                    [native_state, *native_outputs, native_report],
+                                    concurrency_id="walkbox-mask-assignment", concurrency_limit=1)
         native_box_routes_add.click(save_routes_and_refresh,
                                     [native_state, native_room, native_box_routes_connections, native_box_routes_loaded],
                                     [native_state, *native_outputs, native_report, *box_route_outputs],
@@ -3269,15 +3271,27 @@ def make_app():
         def native_walkbox_geometry(raw, room, index):
             return native_walkbox_fields(raw, room, index, 0), 0
 
-        def native_walkbox_mask(raw, room, index):
-            return native_walkbox_fields(raw, room, index, 1)
+        def native_walkbox_mask(raw, room, index, previous):
+            if (not raw or not room or type(index) not in (int, float)
+                    or not isfinite(index) or index != int(index) or not 1 <= index <= 254):
+                return gr.skip(), gr.skip()
+            if not any(item.name == room for item in parse_document(raw).rooms):
+                return gr.skip(), gr.skip()
+            refreshed = refresh_walkbox_mask_selection(raw, room, int(index), previous)
+            if refreshed is None:
+                return gr.skip(), gr.skip()
+            context, layer = refreshed
+            return layer, context
 
         for control in (native_room, native_state, native_walkbox_index):
             control.change(native_walkbox_geometry, [native_state, native_room, native_walkbox_index],
                            [native_walkbox_corners, native_walkbox_corner])
-        for control in (native_room, native_state, native_zplane_box_index):
-            control.change(native_walkbox_mask, [native_state, native_room, native_zplane_box_index],
-                           [native_zplane_box_layer])
+        gr.on([native_room.change, native_state.change, native_zplane_box_index.change],
+              native_walkbox_mask,
+              [native_state, native_room, native_zplane_box_index, native_walkbox_mask_context],
+              [native_zplane_box_layer, native_walkbox_mask_context],
+              concurrency_id="walkbox-mask-assignment", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
 
         def native_box_routes_fields(raw, room, previous):
             if raw is None:
@@ -3800,7 +3814,9 @@ def make_app():
              native_dialogue_reset, native_dialogue_speaking_frame,
              native_dialogue_speaking_preview, native_dialogue_direction_preview,
              native_dialogue_speaking_sequence,
-             native_dialogue_direction_status])
+             native_dialogue_direction_status],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1,
+            show_progress="hidden")
 
         def saved_speaking_sequence(raw, line, direction):
             return (dialogue_speaking_sequence_selection(raw, line, direction)
@@ -3859,10 +3875,24 @@ def make_app():
             dialogue_speaking_frame_preview,
             [native_state, native_dialogue_animation_line, native_dialogue_speaking_frame],
             [native_dialogue_speaking_preview])
+        def save_dialogue_pose(raw, line, frame, reset, direction, session):
+            outcome = native_edit(assign_dialogue_speaking_frame, raw, line, frame, reset)
+            updated = outcome[0]
+            _choices, animation, _reset = dialogue_animation_choices(updated, line)
+            return (*outcome[:-1],
+                    f"Sprechpose {frame} · {animation} gespeichert",
+                    *dialogue_animation_refresh(updated, line, direction, session))
+
         native_dialogue_speaking_apply.click(
-            lambda *args: native_edit(assign_dialogue_speaking_frame, *args),
+            save_dialogue_pose,
             [native_state, native_dialogue_animation_line, native_dialogue_speaking_frame,
-             native_dialogue_reset], [native_state, *native_outputs, native_report])
+             native_dialogue_reset, native_dialogue_direction, native_dialogue_draft_session],
+            [native_state, *native_outputs, native_report,
+             native_dialogue_animation_line, native_dialogue_animation,
+             native_dialogue_reset, native_dialogue_speaking_frame,
+             native_dialogue_speaking_preview, native_dialogue_direction_preview,
+             native_dialogue_speaking_sequence, native_dialogue_direction_status],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_sequence_apply.click(
             lambda *args: native_edit(assign_dialogue_speaking_sequence, *args),
             [native_state, native_dialogue_animation_line, native_dialogue_speaking_sequence,
