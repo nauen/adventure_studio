@@ -1282,15 +1282,18 @@ def _native_box_file(room: RoomAsset) -> bytes:
     return boxd + _chunk(b"BOXM", bytes(matrix)) + _chunk(b"SCAL", scal)
 
 
-def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]):
+def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]) -> tuple[tuple[RoomAsset, ...], dict[str, bytes]]:
     """Verb icons use the active room palette, not their original room's RGBs.
 
     Preserve existing indexed room art and cycles. Only remap icon pixels
     whose colors disagree across rooms, appending shared export-only slots.
     """
-    next_slot = max(len(room.palette) for room in rooms)
-    additions = {}
-    icons = {}
+    start = max(len(room.palette) for room in rooms)
+    next_slot = start
+    additions: dict[tuple[int, int, int], int] = {}
+    icons: dict[str, bytes] = {}
+    cycled = {index for room in rooms for cycle in room.palette_cycles
+              for index in range(cycle.first, cycle.last + 1)}
     for room in rooms:
         for hotspot in room.hotspots:
             if not hotspot.pickup or hotspot.sprite_pixels is None:
@@ -1298,7 +1301,8 @@ def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]):
             mapping = bytearray(range(256))
             for index in sorted(set(hotspot.sprite_pixels) - {0}):
                 color = room.palette[index]
-                if all(index < len(other.palette) and other.palette[index] == color for other in rooms):
+                if index not in cycled and all(index < len(other.palette)
+                        and other.palette[index] == color for other in rooms):
                     continue
                 if color not in additions:
                     if next_slot == 256:
@@ -1309,10 +1313,9 @@ def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]):
             if any(mapping[index] != index for index in set(hotspot.sprite_pixels)):
                 icons[hotspot.id] = hotspot.sprite_pixels.translate(bytes(mapping))
     if additions:
-        start = next_slot - len(additions)
-        rooms = tuple(replace(room, palette=(*room.palette,
-                                            *((0, 0, 0),) * (start - len(room.palette)),
-                                            *additions))
+        rooms = tuple(replace(room, palette=room.palette
+                              + ((0, 0, 0),) * (start - len(room.palette))
+                              + tuple(additions))
                       for room in rooms)
     return rooms, icons
 
