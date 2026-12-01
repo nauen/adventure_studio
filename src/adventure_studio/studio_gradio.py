@@ -587,7 +587,7 @@ def make_app():
             raise gr.Error("Bitte natives Projekt, Objekt und PNG-Bild wählen")
         try:
             updated = import_object_base_image(raw, room, hotspot, file_path)
-            return (updated, *native_selectors(updated, selected_room=room),
+            return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=hotspot),
                     f"IM01 für {hotspot} gespeichert. Projekt-JSON exportieren.")
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
