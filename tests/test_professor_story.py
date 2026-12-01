@@ -24,8 +24,9 @@ def three_room_story():
                    dialogues=tuple(d for d in story.dialogues if d.scene_id != "Labor"),
                    dialogue_nodes=tuple(n for n in story.dialogue_nodes
                                         if n.dialogue_id not in {"ProfessorTalk", "LabAssistantTalk"}),
-                   items=tuple(i for i in story.items if i.id != "LabPass"),
-                   placements=tuple(p for p in story.placements if p.item_id != "LabPass"),
+                   items=tuple(i for i in story.items if i.id not in {"LabPass", "PublishResearch", "ProtectResearch"}),
+                   placements=tuple(p for p in story.placements
+                                    if p.item_id not in {"LabPass", "PublishResearch", "ProtectResearch"}),
                    puzzles=tuple(p for p in story.puzzles if p.id != "EnterLabor"),
                    final_puzzle_id="EnterCafe")
 
