@@ -1593,6 +1593,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   sichtbarer Inventarmarker an diskreten Messzeitpunkten.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01 / native Türzustände und Inventarerhalt: die Türöffnung
+  wurde bislang zunächst nur anhand der Türfarbe geprüft.
+  Der Probe fordert jetzt bereits beim Aufnehmen der Notiz
+  die geschlossene Tür, den Hafen und den erhaltenen Schlüssel;
+  beim Öffnen werden Hafen, offene Tür sowie Schlüssel und Notiz
+  gemeinsam geprüft. Die vier Zustände locked, note-picked,
+  wrong-item und opened enthalten jeweils vier Pixelmesswerte
+  (geschlossene/offene Tür, Schlüssel, Notiz). Der Verifier
+  fordert alle vier Zustände mit konsistenten Inventarwerten
+  gegenüber dem Rezeptcheckpoint. RED-Spezifikation
+  [be217b8](https://github.com/nauen/adventure_studio/commit/be217b87bfa471910afbbb06325a78d533be8db3).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI; Messung
+  sichtbarer Marker an diskreten Zeitpunkten.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

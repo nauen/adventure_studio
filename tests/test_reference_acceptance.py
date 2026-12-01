@@ -274,6 +274,12 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     reward_pretalk_scene_pixels=0, reward_pretalk_inventory_pixels=0,
                     reward_scene_pixels=0, repeated_reward_scene_pixels=0,
                     reward_inventory_pixels=100, repeated_inventory_pixels=100,
+                    native_door_state_pixels={
+                        "locked": [100, 0, 0, 0],
+                        "note-picked": [100, 0, 100, 80],
+                        "wrong-item": [100, 0, 100, 80],
+                        "opened": [0, 100, 100, 80],
+                    },
                     uninterrupted_native_ending_exit_code=0, loaded_native_ending_exit_code=0,
                     locked_before_reward=True,
                     wrong_item_preserved=True,
@@ -1029,6 +1035,43 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     target.write_text(json.dumps(broken))
                     with self.assertRaisesRegex(ValueError, field):
                         verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_measured_door_transition_and_retained_items(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        states = report["native_door_state_pixels"]
+        for frame, expected in states.items():
+            present = 1 if frame == "opened" else 0
+            absent = 1 - present
+            too_few = list(expected)
+            too_few[present] = 39
+            mixed = list(expected)
+            mixed[absent] = 10
+            wrong_key = list(expected)
+            wrong_key[2] = 100 if frame == "locked" else 0
+            wrong_note = list(expected)
+            wrong_note[3] = 80 if frame == "locked" else 0
+            for value in (None, [], too_few, mixed, wrong_key, wrong_note,
+                          [True, *expected[1:]], [-1, *expected[1:]],
+                          [float(expected[0]), *expected[1:]]):
+                with self.subTest(frame=frame, value=value):
+                    broken = dict(states)
+                    if value is None:
+                        del broken[frame]
+                    else:
+                        broken[frame] = value
+                    target.write_text(json.dumps({**report, "native_door_state_pixels": broken}))
+                    with self.assertRaisesRegex(ValueError, "door state"):
+                        verify_reference("lighthouse", self.game, self.evidence)
+        for value in (None, [], {}, {**states, "unexpected": [100, 0, 0, 0]}):
+            with self.subTest(states=value):
+                target.write_text(json.dumps({**report, "native_door_state_pixels": value}))
+                with self.assertRaisesRegex(ValueError, "door state"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_hidden_reward_until_real_npc_talk(self):
         self.lighthouse()
