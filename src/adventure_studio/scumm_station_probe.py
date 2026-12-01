@@ -130,15 +130,18 @@ def repair_state(frame, powered=False, cooled=False):
     return (in_room(frame, "reactor")
             and (state["open"] >= 40 and state["closed"] < 10 if powered
                  else state["closed"] >= 40 and state["open"] < 10)
-            and (state["cooling_on"] >= 900 and state["cooling_cover"] < 10 if cooled
+            and (indicator_active(state["cooling_on"], state["cooling_cover"]) if cooled
                  else state["cooling_cover"] >= 40 and state["cooling_on"] < 10))
 
 
+def indicator_active(active_pixels: int, cover_pixels: int) -> bool:
+    # Ego and the cursor can occlude the 32x32 indicator after a click.
+    # Require at least half the active artwork and absence of the old cover.
+    return active_pixels >= 512 and cover_pixels < 10
+
+
 def panel_active(frame: dict, panel: str) -> bool:
-    # The 32x32 indicator can be partly occluded by Ego walking to it.
-    # Require at least half the actual active artwork AND disappearance
-    # of the old green cover, rather than confusing occlusion with state.
-    return frame["panels"][panel] >= 512 and frame["panel_covers"][panel] < 10
+    return indicator_active(frame["panels"][panel], frame["panel_covers"][panel])
 
 
 def verify_motion(trace: list[dict], ack_index: int) -> dict:
