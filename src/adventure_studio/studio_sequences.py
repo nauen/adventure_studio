@@ -4003,6 +4003,13 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if any(any(rule.consume_item or rule.authored for rule in r.use_rules)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
         raise ValueError("Story removed room with authored Use rule or consumption")
+    room_names = {room.name for room in project.rooms}
+    for room in native.rooms:
+        if room.name not in room_names and (
+                room.walkboxes or room.zplanes or room.box_routes
+                or room.scale_slots is not None or room.scale_curves
+                or room.camera_cues or (room.ego_start_x, room.ego_start_y) != (60, 100)):
+            raise ValueError(f"Story removed room with authored layout: {room.name}")
     rooms = []
     for room in project.rooms:
         previous = native_by_room.get(room.name)

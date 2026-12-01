@@ -1799,6 +1799,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   offen. Keine Produkt-/Schemaänderung oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH-Authoring / Schutz nativer Raumdaten bei Story-Sync:
+  die Zusammenführung lehnte das Entfernen eines Raums mit
+  eigenem Hintergrund, Musik oder Exit-Regeln bereits ab,
+  konnte aber eigenständig erstellte Laufbereiche, Raum-Z-Masken,
+  Perspektiv-/Routingdaten und Kamerapläne samt geändertem
+  Ego-Start still verwerfen. Der gemeinsame produktive
+  compose_story_project-Pfad weist solche Raumentfernungen
+  jetzt mit Raumname zurück. Unveränderte generierte Räume
+  bleiben entfernbar. RED-Spezifikation
+  [f7787e9](https://github.com/nauen/adventure_studio/commit/f7787e97cc253fcfdcd1f5c800ce2cd8ca6cb61e)
+  für Walkbox, Z-Maske, Kameraplan und geänderten Ego-Start,
+  jeweils mit Studio-Save/Reload und erneuter Zusammenführung.
+  Keine neue Schemaeigenschaft, keine Sonderbehandlung für
+  ein Referenzspiel. Statisches Vertragsreview; RED/GREEN
+  und Native-Evidenz offen. Keine zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
