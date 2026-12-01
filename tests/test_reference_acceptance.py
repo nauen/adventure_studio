@@ -240,6 +240,11 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_saved_inventory=[0, 0, 0, 100, 80],
                     native_loaded_inventory=[0, 0, 0, 100, 80],
                     native_loaded_dialogue_inventory=[0, 0, 0, 100, 80],
+                    native_prelight_inventory={
+                        "original-caption": [0, 0, 64, 100, 80],
+                        "original-dismissed": [0, 0, 64, 100, 80],
+                        "loaded-caption": [0, 0, 0, 100, 80],
+                    },
                     native_ending_inventory={
                         "uninterrupted-ready": [0, 0, 0, 100, 80],
                         "uninterrupted-caption": [0, 0, 0, 100, 80],
@@ -930,6 +935,36 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             with self.subTest(states=value):
                 target.write_text(json.dumps({**report, "native_lamp_state_pixels": value}))
                 with self.assertRaisesRegex(ValueError, "lamp"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_stage_correct_inventory_during_prelight_dialogues(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        states = report["native_prelight_inventory"]
+        for phase, counts in states.items():
+            incorrect_result = 0 if phase.startswith("original-") else 64
+            for value in (None, [], [True, *counts[1:]], [-1, *counts[1:]],
+                          [0.0, *counts[1:]], [10, *counts[1:]],
+                          [0, 10, *counts[2:]],
+                          [0, 0, incorrect_result, *counts[3:]],
+                          [*counts[:3], 0, counts[4]], [*counts[:4], 0]):
+                with self.subTest(phase=phase, value=value):
+                    broken = dict(states)
+                    if value is None:
+                        del broken[phase]
+                    else:
+                        broken[phase] = value
+                    target.write_text(json.dumps({**report, "native_prelight_inventory": broken}))
+                    with self.assertRaisesRegex(ValueError, "prelight inventory"):
+                        verify_reference("lighthouse", self.game, self.evidence)
+        for value in (None, [], {}, {**states, "unexpected": [0, 0, 0, 100, 80]}):
+            with self.subTest(states=value):
+                target.write_text(json.dumps({**report, "native_prelight_inventory": value}))
+                with self.assertRaisesRegex(ValueError, "prelight inventory"):
                     verify_reference("lighthouse", self.game, self.evidence)
         target.write_text(json.dumps(report))
         verify_reference("lighthouse", self.game, self.evidence)
