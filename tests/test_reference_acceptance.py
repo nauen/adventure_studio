@@ -236,6 +236,9 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     bound_actor_pixels_after_return=1400,
                     legacy_npc_pixels_before=0, legacy_click_reward_peak=0,
                     legacy_npc_pixels_after_return=0,
+                    reward_start_scene_pixels=0, reward_start_inventory_pixels=0,
+                    reward_pretalk_scene_pixels=0, reward_pretalk_inventory_pixels=0,
+                    reward_scene_pixels=0, repeated_reward_scene_pixels=0,
                     reward_inventory_pixels=100, repeated_inventory_pixels=100,
                     uninterrupted_native_ending_exit_code=0, loaded_native_ending_exit_code=0,
                     locked_before_reward=True,
@@ -742,6 +745,27 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     target.write_text(json.dumps(broken))
                     with self.assertRaisesRegex(ValueError, field):
                         verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_hidden_reward_until_real_npc_talk(self):
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        for field in ("reward_start_scene_pixels", "reward_start_inventory_pixels",
+                      "reward_pretalk_scene_pixels", "reward_pretalk_inventory_pixels",
+                      "reward_scene_pixels", "repeated_reward_scene_pixels"):
+            for value in (None, 10, -1, False, 0.0):
+                with self.subTest(field=field, value=value):
+                    broken = dict(report)
+                    if value is None:
+                        del broken[field]
+                    else:
+                        broken[field] = value
+                    target.write_text(json.dumps(broken))
+                    with self.assertRaisesRegex(ValueError, field):
+                        verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps({**report, "reward_pretalk_inventory_pixels": 9}))
+        verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_single_reward_and_both_clean_exits(self):
         self.lighthouse()
