@@ -155,6 +155,39 @@ def add_inventory_recipe(raw: str, recipe_id: str, title: str, first_id: str, se
     return _commit_many(story, (PutEntity("item", result), PutEntity("recipe", recipe)))
 
 
+def change_inventory_recipe(raw: str, recipe_id: str, title: str,
+                            first_id: str, second_id: str) -> StudioEdit:
+    """Edit a recipe without replacing its result item or stable identity."""
+    story = parse_story_document(raw)
+    recipe = next((r for r in story.recipes if r.id == recipe_id), None)
+    if recipe is None:
+        raise ValueError("Unknown recipe ID")
+    items = {item.id: item for item in story.items}
+    if not title.strip():
+        raise ValueError("Recipe title is required")
+    if (first_id == second_id or recipe.result_item_id in (first_id, second_id)
+            or first_id not in items or second_id not in items):
+        raise ValueError("Choose two distinct existing inventory ingredients other than the result")
+    result = items[recipe.result_item_id]
+    if any(items[item_id].role not in ("pickup", "crafted")
+           or items[item_id].scene_id != result.scene_id
+           for item_id in (first_id, second_id)):
+        raise ValueError("Recipe ingredients must be inventory objects in the result room")
+    updated = replace(recipe, title=title.strip(), ingredients=(first_id, second_id))
+    # Replacing an ingredient is not a request to delete its physical item,
+    # placement or artwork. Keep it explicitly optional if its last reference
+    # disappears; the normal story consolidation remains unchanged.
+    referenced = {item for puzzle in story.puzzles for item in puzzle.requires}
+    referenced.update(item for other in story.recipes if other.id != recipe.id
+                      for item in other.ingredients)
+    referenced.update(item for choice in story.dialogue_choices for item in choice.requires_inventory)
+    referenced.update(updated.ingredients)
+    keep = tuple(PutEntity("item", replace(items[item_id], keep_unreferenced=True))
+                 for item_id in recipe.ingredients
+                 if item_id not in referenced and not items[item_id].keep_unreferenced)
+    return _commit_many(story, (PutEntity("recipe", updated), *keep))
+
+
 def change_puzzle(raw: str, puzzle_id: str, title: str,
                   required_item_ids: tuple[str, ...]) -> StudioEdit:
     story = parse_story_document(raw)

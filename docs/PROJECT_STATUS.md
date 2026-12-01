@@ -1073,6 +1073,26 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Änderung der Produkt-/Exportsemantik, keine zusätzliche
   CI. RED/GREEN und Native-Evidenz offen; Daily nicht sichtbar.
 
+- LH02 / Studio-Rezeptbearbeitung: bestehendes Inventarrezept
+  im Rätsel-Tab auswählen, Erfolgstext und zwei Zutaten ändern,
+  Vorschau prüfen und übernehmen. Stabile Rezept- und Ergebnis-ID,
+  Ergebnisobjekt sowie native Synchronisation bleiben erhalten.
+  Gleiches Raum-/Inventarobjektmodell wie bei der Neuanlage,
+  Ergebnis selbst, doppelte, raumfremde oder Dekorationszutaten
+  werden abgelehnt. Ersetzte letzte Zutatenreferenz bewahrt
+  Gegenstand/Platzierung/Assets als explizit optional, statt
+  unbeabsichtigt durch Story-Konsolidierung zu löschen.
+  RED-Spezifikation [86302bc](https://github.com/nauen/adventure_studio/commit/86302bc543fd18a3a56fe61ab2d4f7d763d564f8)
+  für Rezeptänderung mit erhaltener nativer Werkstatt und
+  [3774296](https://github.com/nauen/adventure_studio/commit/37742963bf9a77b9b28339330b3595d97146edcc)
+  für Erhalt ersetzter Zutaten. Bestehender Lighthouse-Chrome-Pfad
+  ändert RepairFuse (Text und Zutatenreihenfolge), synchronisiert,
+  speichert, lädt neu und exportiert das bearbeitete Projekt.
+  Keine zusätzliche CI, kein Schema-/Compilerwechsel.
+  RED/GREEN und Browser-/Native-Evidenz bleiben offen.
+  Beide nativen Klickreihenfolgen sind noch nicht gemeinsam belegt;
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

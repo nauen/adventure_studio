@@ -19,7 +19,7 @@ from .story_ai import preview_ai_response, propose_story_change
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
-                             change_position, change_puzzle, change_scene,
+                             change_position, change_puzzle, change_scene, change_inventory_recipe,
                              describe_story, item_position, prepare_proposal,
                              report_text, scene_preview, translation_draft, validate_translation_draft)
 from .story_document import canonical_story_json, parse_story_document
@@ -145,6 +145,11 @@ def puzzle_fields(raw: str, puzzle_id: str) -> tuple[str, str]:
     story = parse_story_document(raw)
     puzzle = next((p for p in story.puzzles if p.id == puzzle_id), None)
     return (puzzle.title, ", ".join(puzzle.requires)) if puzzle else ("", "")
+
+
+def recipe_fields(raw: str, recipe_id: str) -> tuple[str, str, str, str]:
+    recipe = next((r for r in parse_story_document(raw).recipes if r.id == recipe_id), None)
+    return (recipe.title, *recipe.ingredients, recipe.result_item_id) if recipe else ("", "", "", "")
 
 
 def dialogue_line_fields(raw: str, node_id: str) -> str:
@@ -288,7 +293,10 @@ def make_app():
         scene = view.scenes[0][0]
         item = view.items[0][0] if view.items else None
         puzzle = view.puzzles[0][0] if view.puzzles else None
-        dialogue_nodes = parse_story_document(raw).dialogue_nodes
+        story = parse_story_document(raw)
+        recipes = story.recipes
+        selected_recipe = recipes[0].id if recipes else None
+        dialogue_nodes = story.dialogue_nodes
         node_id = dialogue_nodes[0].id if dialogue_nodes else None
         objects = room_items(raw, scene)
         selected_object = objects[0][1] if objects else None
@@ -306,7 +314,9 @@ def make_app():
                 gr.update(choices=[(f"{n.speaker_id}: {n.text[:48]}", n.id) for n in dialogue_nodes],
                           value=node_id),
                 dialogue_line_fields(raw, node_id or ""),
-                gr.update(**dialogue_speaker_fields(raw, node_id or "")), *catalog_view(raw))
+                gr.update(**dialogue_speaker_fields(raw, node_id or "")), *catalog_view(raw),
+                gr.update(choices=[(r.id, r.id) for r in recipes], value=selected_recipe),
+                *recipe_fields(raw, selected_recipe or ""))
 
     def load_file(file_path):
         if not file_path:
@@ -938,6 +948,13 @@ def make_app():
             recipe_result_name = gr.Textbox(label="Ergebnisname")
             recipe_result_description = gr.Textbox(label="Ergebnisbeschreibung")
             add_recipe = gr.Button("Rezept hinzufügen: Vorschau")
+            gr.Markdown("### Vorhandenes Rezept bearbeiten\nDie Ergebnis-ID und der Ergebnisgegenstand bleiben erhalten.")
+            recipe_select = gr.Dropdown(label="Vorhandenes Rezept", elem_id="story-recipe-select")
+            recipe_edit_title = gr.Textbox(label="Text bei erfolgreicher Kombination", elem_id="story-recipe-title")
+            recipe_edit_first = gr.Textbox(label="Erste Zutaten-ID", elem_id="story-recipe-first")
+            recipe_edit_second = gr.Textbox(label="Zweite Zutaten-ID", elem_id="story-recipe-second")
+            recipe_edit_result = gr.Textbox(label="Ergebnis-ID (unverändert)", interactive=False, elem_id="story-recipe-result")
+            save_recipe = gr.Button("Rezeptänderung prüfen", elem_id="story-recipe-edit")
         with gr.Tab("Dialogzeilen"):
             gr.Markdown("Gesprächszeilen bearbeiten und zusätzliche Antwortstufen anlegen. Antworten können zu einem vorhandenen Knoten (auch zum Gesprächseinstieg) zurückführen oder das Gespräch beenden. Änderungen werden vor der Übernahme auf Erreichbarkeit und einen möglichen Abschluss geprüft.")
             dialogue_node_select = gr.Dropdown(label="Dialogzeile")
@@ -2033,7 +2050,8 @@ def make_app():
                      dialogue_speaker,
                      catalog_summary, chapter_grid, scene_grid,
                      character_grid, item_grid, puzzle_grid, recipe_grid, dialogue_grid,
-                     dialogue_node_grid, dialogue_choice_grid, asset_grid, room_gallery, graph_view]
+                     dialogue_node_grid, dialogue_choice_grid, asset_grid, room_gallery, graph_view,
+                     recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result]
         app.load(selectors, inputs=[state], outputs=refreshed)
         def load_and_clear(file_path):
             raw, *rest = load_file(file_path)
@@ -2057,6 +2075,8 @@ def make_app():
         item_select.change(lambda raw, item: gr.update(**item_giver_fields(raw, item)),
                            inputs=[state, item_select], outputs=[item_giver])
         puzzle_select.change(puzzle_fields, inputs=[state, puzzle_select], outputs=[puzzle_title, puzzle_items])
+        recipe_select.change(recipe_fields, inputs=[state, recipe_select],
+                             outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
         dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
         dialogue_node_select.change(dialogue_facing_fields,
                                     inputs=[state, dialogue_node_select], outputs=[dialogue_facing])
@@ -2081,6 +2101,8 @@ def make_app():
         add_recipe.click(lambda *args: propose(add_inventory_recipe, *args),
                          [state, recipe_id, recipe_title, recipe_first, recipe_second,
                           recipe_result_id, recipe_result_name, recipe_result_description], [pending, report])
+        save_recipe.click(lambda *args: propose(change_inventory_recipe, *args),
+                          [state, recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second], [pending, report])
         save_dialogue.click(lambda *args: propose(change_dialogue_line, *args),
                             [state, dialogue_node_select, dialogue_text, dialogue_speaker], [pending, report])
         save_dialogue_facing.click(lambda *args: propose(change_dialogue_facing, *args),

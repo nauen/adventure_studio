@@ -20,13 +20,17 @@ from adventure_studio.studio_sequences import (author_exit_position, author_room
     paint_room_zplane_draft, commit_room_zplane_draft, author_room_camera_plan, append_sequence_step, append_selected_sequence_step)
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_actors import move_actor
+from adventure_studio.studio_service import change_inventory_recipe
 
 
 def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     evidence.mkdir(parents=True, exist_ok=True)
     original_story, original_native = parse_studio_project(fixture.read_text(encoding="utf-8"))
     original_native = compose_story_project(original_story, original_native)
-    expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
+    expected_story = change_inventory_recipe(original_story, "RepairFuse",
+        "Sicherung erfolgreich repariert.", "BrokenFuse", "Wire").story_json
+    recipe_native = compose_story_project(expected_story, original_native)
+    expected_native = author_exit_position(recipe_native, "Harbor", "Door", 240, 100,
                                            arrival_position=(104, 120))
     expected_native = move_actor(expected_native, "SpeakerHarborMaster", "Harbor", 168, 130, "W")
     expected_native = author_room_camera_plan(expected_native, "Harbor", 68, 100, "set:160;follow_ego", True)
@@ -87,6 +91,28 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 download.value.save_as(str(path))
 
             load(fixture)
+            page.get_by_role("tab", name="Rätsel", exact=True).click()
+            recipe_title = page.locator("#story-recipe-title textarea, #story-recipe-title input")
+            recipe_first = page.locator("#story-recipe-first textarea, #story-recipe-first input")
+            recipe_second = page.locator("#story-recipe-second textarea, #story-recipe-second input")
+            recipe_result = page.locator("#story-recipe-result textarea, #story-recipe-result input")
+            expect(page.locator("#story-recipe-select input")).to_have_value("RepairFuse", timeout=30000)
+            expect(recipe_first).to_have_value("Wire", timeout=30000)
+            expect(recipe_second).to_have_value("BrokenFuse", timeout=30000)
+            expect(recipe_result).to_have_value("RepairedFuse", timeout=30000)
+            recipe_title.fill("Sicherung erfolgreich repariert.")
+            recipe_first.fill("BrokenFuse")
+            recipe_second.fill("Wire")
+            page.locator("#story-recipe-edit").click()
+            story_report = page.locator("#story-change-report textarea, #story-change-report input")
+            expect(story_report).to_have_value(re.compile("VORSCHAU.*", re.S), timeout=30000)
+            page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click()
+            expect(story_report).to_have_value(re.compile("ÜBERNOMMEN:.*recipe RepairFuse", re.S), timeout=30000)
+            expect(recipe_result).to_have_value("RepairedFuse", timeout=30000)
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            page.locator("#native-sync").click()
+            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+            report["recipe_edited_and_synced"] = True
             # Selecting an unrelated room for interaction editing must not
             # change the existing NPC's target room or saved coordinates.
             page.locator("#native-room input").click()
@@ -122,7 +148,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             # A visual position is only a draft until the explicit save.
             unsaved = evidence / "actor-draft.studio.json"
             save(unsaved)
-            assert parse_studio_project(unsaved.read_text(encoding="utf-8")) == (original_story, original_native)
+            assert parse_studio_project(unsaved.read_text(encoding="utf-8")) == (expected_story, recipe_native)
             report["actor_visual_placement"] = [int(placement_x.input_value()), int(placement_y.input_value())]
             page.locator("#native-placement-save").click()
             expect(status).to_have_value("Actor-/Costume-Daten geändert und validiert", timeout=30000)
@@ -686,10 +712,17 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             edited = evidence / "edited.studio.json"
             save(edited)
             story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
-            assert story == original_story and native == expected_native
+            assert story == expected_story and native == expected_native
             report["edited_and_saved"] = True
 
             load(edited)
+            page.get_by_role("tab", name="Rätsel", exact=True).click()
+            expect(recipe_title).to_have_value("Sicherung erfolgreich repariert.", timeout=30000)
+            expect(recipe_first).to_have_value("BrokenFuse", timeout=30000)
+            expect(recipe_second).to_have_value("Wire", timeout=30000)
+            expect(recipe_result).to_have_value("RepairedFuse", timeout=30000)
+            report["recipe_edited_and_reopened"] = True
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
             expect(placement_actor).to_have_value("SpeakerHarborMaster", timeout=30000)
             expect(placement_room).to_have_value("Harbor", timeout=30000)
             expect(placement_x).to_have_value("168", timeout=30000)
