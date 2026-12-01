@@ -85,13 +85,18 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             verify_reference("professor", self.game, self.evidence)
 
     def lighthouse(self):
-        from adventure_studio.scumm_assets import destination_fixture, Walkbox
+        from adventure_studio.scumm_assets import destination_fixture, Walkbox, ZPlane
         from adventure_studio.scumm_project import GameDocument, canonical_json
 
         workshop = replace(destination_fixture(), name="Workshop", hotspots=(),
                            walkboxes=(Walkbox(((40, 80), (296, 80), (296, 145), (40, 145))),))
+        mask = bytes(int(152 <= x <= 215 and 24 <= y <= 142)
+                     for y in range(200) for x in range(320))
+        machine = replace(workshop, name="MachineRoom", goal_text=None,
+                          zplanes=(ZPlane(1, mask),),
+                          walkboxes=(replace(workshop.walkboxes[0], mask=1),))
         (self.game / "project.json").write_text(
-            canonical_json(GameDocument("lighthouse_evidence", (workshop,))), encoding="utf-8")
+            canonical_json(GameDocument("lighthouse_evidence", (workshop, machine))), encoding="utf-8")
         for name in ("story.json", "README.txt"):
             (self.game / name).write_bytes(name.encode("ascii"))
         for name in ("edited.studio.json", "reopened.studio.json"):
@@ -106,6 +111,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "workshop_arrival_x": 104, "workshop_boundary_x": 40,
             "walkbox_edited_and_reopened": True,
             "workshop_visual_corner_edits": [[1, 40, 80], [4, 40, 145]],
+            "machine_visual_zplane_created_and_reopened": True,
+            "machine_visual_zplane_sha256": hashlib.sha256(mask).hexdigest(),
             "perspective_edited_and_reopened": True,
             "native_zip_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "linked_sha256": {name: hashlib.sha256((self.game / name).read_bytes()).hexdigest()
@@ -227,6 +234,21 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             with self.subTest(observed=observed):
                 target.write_text(json.dumps({**report, "native_workshop_boundary_x": observed}))
                 with self.assertRaisesRegex(ValueError, "boundary"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_created_visual_mask_matching_native_export(self):
+        self.lighthouse()
+        target = self.evidence / "browser-report.json"
+        report = json.loads(target.read_text())
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertEqual(result["machine_visual_zplane_sha256"],
+                         report["machine_visual_zplane_sha256"])
+        for field, value in (("machine_visual_zplane_created_and_reopened", False),
+                             ("machine_visual_zplane_sha256", None),
+                             ("machine_visual_zplane_sha256", "0" * 64)):
+            with self.subTest(field=field, value=value):
+                target.write_text(json.dumps({**report, field: value}))
+                with self.assertRaises(ValueError):
                     verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_visible_hidden_visible_foreground(self):
