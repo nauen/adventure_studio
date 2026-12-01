@@ -516,8 +516,17 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 browser_path.write_text(json.dumps({**report, field: False}))
                 with self.assertRaisesRegex(ValueError, field):
                     verify_reference("lighthouse", self.game, self.evidence)
-        self.lighthouse(story=self.original_recipe_story)
-        with self.assertRaisesRegex(ValueError, "recipe"):
+        # The old Story and its recomposed native document agree with one
+        # another, but do not describe the required browser edit.
+        from adventure_studio.studio_sequences import compose_story_project
+
+        old_native = compose_story_project(self.original_recipe_story, self.lighthouse_native)
+        self.lighthouse(old_native, story=self.original_recipe_story)
+        gameplay_path = self.evidence / "gameplay" / "dialogue-report.json"
+        gameplay = json.loads(gameplay_path.read_text())
+        gameplay["recipe_replays"].reverse()
+        gameplay_path.write_text(json.dumps(gameplay))
+        with self.assertRaisesRegex(ValueError, "recipe differs from the browser-edited Story"):
             verify_reference("lighthouse", self.game, self.evidence)
 
         project = parse_document(self.lighthouse_native)
@@ -528,8 +537,11 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 changed = replace(project, rooms=tuple(
                     replace(room, combine_rules=(rule,)) if room == workshop else room
                     for room in project.rooms))
+                # Saving a combined Studio file regenerates its recipe from
+                # Story. An independently changed native export therefore
+                # fails the earlier saved-project/ZIP equality contract.
                 self.lighthouse(canonical_json(changed))
-                with self.assertRaisesRegex(ValueError, "recipe"):
+                with self.assertRaisesRegex(ValueError, "saved Studio project"):
                     verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_both_recipe_orders_from_restored_checkpoint(self):
