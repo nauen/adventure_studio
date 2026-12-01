@@ -546,6 +546,15 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [1581fc5](https://github.com/nauen/adventure_studio/commit/1581fc57ecd2a8ff88af95acc823b603be0fa859).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
 
+- Studio-R09: explizite Entfernung einer Tür-Walkbox-Zuordnung
+  setzt ausschließlich unlock_walkbox und reversible_walkbox zurück.
+  Use-Regel, Türzustandsbilder, Inventarregeln, andere Gates,
+  Geometrie und BOXM bleiben erhalten. Button nur für vorhandene
+  Gates aktiv; bestehender Chrome-BOXM-Test prüft Entfernen,
+  exakte Gleichheit mit dem Ausgangsprojekt und erneutes Laden.
+  RED-Spezifikation [929bc44](https://github.com/nauen/adventure_studio/commit/929bc44ef70e92883e069bd106582fe9506de12d).
+  Kein neuer Job, RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

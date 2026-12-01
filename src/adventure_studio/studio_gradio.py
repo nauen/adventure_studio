@@ -702,6 +702,16 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
+    def native_walkbox_gate_remove(raw, room, door_id):
+        if raw is None:
+            raise gr.Error("Bitte zuerst ein natives Projekt laden")
+        try:
+            updated = author_room_walkbox_gate(raw, room, door_id, None)
+            return (updated, *native_selectors(updated, selected_room=room),
+                    f"Walkbox-Zuordnung für Tür {door_id} entfernt; Use-Regel bleibt erhalten.")
+        except (ValueError, TypeError) as error:
+            raise gr.Error(str(error)) from error
+
     def native_use_rule_author(raw, room, target, item, response):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
@@ -1156,7 +1166,8 @@ def make_app():
                                                elem_id="native-camera-add")
             gr.Markdown("**Türgesteuerte Walkbox:** Eine vorhandene Tür mit einer Inventar-Use-Regel "
                         "und einem Open-State kann eine anfangs gesperrte Walkbox freischalten. "
-                        "Die unveränderte SCUMM-v6-Runtime berechnet Wege beim Öffnen neu.")
+                        "Die unveränderte SCUMM-v6-Runtime berechnet Wege beim Öffnen neu. "
+                        "Entfernen löst nur die Walkbox-Zuordnung; Tür und Use-Regel bleiben erhalten.")
             with gr.Row():
                 native_gate_door = gr.Dropdown(label="Tür-Objekt-ID (Use-Ziel)", choices=[],
                                                elem_id="native-gate-door-id")
@@ -1167,6 +1178,7 @@ def make_app():
                     elem_id="native-gate-reversible")
                 native_gate_add = gr.Button("Tür mit Walkbox verbinden",
                                             elem_id="native-gate-add")
+                native_gate_remove = gr.Button("Walkbox-Zuordnung entfernen", elem_id="native-gate-remove", interactive=False)
             gr.Markdown("**Native Perspektive (SCAL):** Skalierung 1–255 zwischen zwei Y-Werten. "
                         "Slot 1–4 wird vorhandenen Walkboxen zugeordnet; "
                         "andere Boxen, BOXM-Wege und Kurven bleiben erhalten. "
@@ -2206,6 +2218,9 @@ def make_app():
         native_gate_add.click(native_walkbox_gate_author,
                               [native_state, native_room, native_gate_door, native_gate_box, native_gate_reversible],
                               [native_state, *native_outputs, native_report])
+        native_gate_remove.click(native_walkbox_gate_remove,
+                                 [native_state, native_room, native_gate_door],
+                                 [native_state, *native_outputs, native_report])
         def native_use_fields(raw, room, target):
             document = parse_document(raw) if raw else None
             if document is None:
@@ -2530,20 +2545,20 @@ def make_app():
 
         def native_gate_fields(raw, room, door):
             if raw is None:
-                return gr.update(choices=[], value=None), None, False
+                return gr.update(choices=[], value=None), None, False, gr.update(interactive=False)
             rooms = parse_document(raw).rooms
             selected = room if any(item.name == room for item in rooms) else rooms[0].name
             choices, door, box, reversible = room_walkbox_gate_form_values(raw, selected, door)
-            return gr.update(choices=choices, value=door), box, reversible
+            return gr.update(choices=choices, value=door), box, reversible, gr.update(interactive=box is not None)
 
         def native_gate_selection(raw, room, door):
             return native_gate_fields(raw, room, door)[1:]
 
         for control in (native_room, native_state):
             control.change(native_gate_fields, [native_state, native_room, native_gate_door],
-                           [native_gate_door, native_gate_box, native_gate_reversible])
+                           [native_gate_door, native_gate_box, native_gate_reversible, native_gate_remove])
         native_gate_door.input(native_gate_selection, [native_state, native_room, native_gate_door],
-                               [native_gate_box, native_gate_reversible])
+                               [native_gate_box, native_gate_reversible, native_gate_remove])
 
         def native_scal_fields(raw, room, slot):
             if (raw is None or type(slot) not in (int, float)

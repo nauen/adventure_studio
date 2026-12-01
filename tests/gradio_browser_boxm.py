@@ -252,6 +252,28 @@ def main() -> None:
                 assert not changed.use_rules[0].reversible_walkbox
                 assert changed.walkboxes == gate_room.walkboxes
                 assert changed.box_routes == gate_room.box_routes
+                remove_gate = page.locator("#native-gate-remove button, button#native-gate-remove")
+                expect(remove_gate).to_be_enabled(timeout=30000)
+                remove_gate.click()
+                expect(report).to_have_value(re.compile(r"Walkbox-Zuordnung für Tür Door entfernt"), timeout=30000)
+                expect(gate_box).to_have_value("", timeout=30000)
+                expect(reversible).not_to_be_checked(timeout=30000)
+                expect(remove_gate).to_be_disabled(timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as removed_gate:
+                    page.locator("#native-project-export-file a[download]").first.click()
+                removed_file = evidence / "gate-removed-project.json"
+                removed_gate.value.save_as(str(removed_file))
+                assert parse_document(removed_file.read_text()) == parse_document(restored_file.read_text())
+                page.locator("#native-project-file").locator("button").last.click()
+                expect(page.locator("#native-project-file")).to_contain_text("Click to Upload", timeout=30000)
+                with page.expect_file_chooser() as removed_chooser:
+                    page.locator("#native-project-file").click()
+                removed_chooser.value.set_files(str(removed_file))
+                expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
+                expect(gate_door).to_have_value("Door", timeout=30000)
+                expect(gate_box).to_have_value("", timeout=30000)
+                expect(remove_gate).to_be_disabled(timeout=30000)
                 page.screenshot(path=str(evidence / "authored-concave.png"),
                                 full_page=True)
                 page.screenshot(path=str(evidence / "authored-triangle.png"),
@@ -266,6 +288,7 @@ def main() -> None:
                                 "r08_concave_chromium_roundtrip": True,
                                 "boxm_form_reopened_and_edited": True,
                                 "gate_form_reopened_and_edited": True,
+                                "gate_removed_without_changing_original_project": True,
                                 "routes": [list(row) for row in room.box_routes]},
                                sort_keys=True, indent=2) + "\n", encoding="utf-8")
                 print("Native BOXM Studio click-path and JSON roundtrip passed")
