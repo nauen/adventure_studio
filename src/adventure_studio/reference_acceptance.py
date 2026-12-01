@@ -390,6 +390,24 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or loaded != before or min(before[:2]) < 40 or before[2] >= 10
             or before[3] != reward or before[4] < 40):
         raise ValueError("Lighthouse recipe checkpoint inventory not restored")
+    # LH01: require the actual door state and both retained items at
+    # every transition, not just successful action flags.
+    door_states = gameplay.get("native_door_state_pixels")
+    if (not isinstance(door_states, dict)
+            or set(door_states) != {"locked", "note-picked", "wrong-item", "opened"}):
+        raise ValueError("Lighthouse door state measurements missing or unexpected")
+    for frame, counts in door_states.items():
+        if (not isinstance(counts, list) or len(counts) != 4
+                or any(type(count) is not int or count < 0 for count in counts)):
+            raise ValueError(f"Lighthouse door state measurements invalid: {frame}")
+        closed, opened, key_count, note_count = counts
+        if (opened < 40 or closed >= 10 if frame == "opened"
+                else closed < 40 or opened >= 10):
+            raise ValueError(f"Lighthouse door state mismatch: {frame}")
+        if (max(key_count, note_count) >= 10 if frame == "locked"
+                else [key_count, note_count] != before[3:]):
+            raise ValueError(f"Lighthouse door state inventory mismatch: {frame}")
+
     for action in ("wrong_fuse", "wrong_recipe"):
         initial = gameplay.get(f"{action}_before_inventory")
         final = gameplay.get(f"{action}_after_inventory")
