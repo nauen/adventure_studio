@@ -32,7 +32,8 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, ego_start_click_position, render_ego_start_preview, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, ego_start_click_position, render_ego_start_preview,
+                               ACTOR_MOVEMENT_KINDS, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1101,7 +1102,7 @@ def make_app():
             with gr.Row():
                 native_room = gr.Dropdown(label="Raum", elem_id="native-room")
                 native_hotspot = gr.Dropdown(label="Auslösendes Objekt", elem_id="native-hotspot")
-                native_verb = gr.Dropdown(label="Verb", choices=["Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo"], value="Open")
+                native_verb = gr.Dropdown(label="Verb", elem_id="native-action-verb", choices=["Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo"], value="Open")
             gr.Markdown("**NPC-Dialog:** Actor, seinen Raum und das vorhandene Dialogobjekt auswählen. Der sichtbare Actor ersetzt dessen grafischen Platzhalter als natives Talk-Ziel.")
             with gr.Row():
                 native_actor_talk_save = gr.Button("NPC-Dialog binden", elem_id="native-actor-talk-save")
@@ -1322,16 +1323,20 @@ def make_app():
                 native_sound_id = gr.Textbox(label="Sound-ID", value="EffectSound")
                 native_sound_add = gr.Button("VOC dem Raum zuweisen")
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
-                native_actor = gr.Dropdown(label="Actor")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
+                native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True)
                 native_amount = gr.Number(label="Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767)", value=1, precision=0)
             with gr.Row():
-                native_move_x = gr.Number(label="Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv", value=320, precision=0)
-                native_move_y = gr.Number(label="Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen", value=100, precision=0)
+                native_move_x = gr.Number(label="Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv", elem_id="native-action-x", value=320, precision=0)
+                native_move_y = gr.Number(label="Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen", elem_id="native-action-y", value=100, precision=0)
                 native_face_direction = gr.Dropdown(label="Blickrichtung (Actor drehen)",
                                                     choices=["N", "E", "S", "W"], value="S")
+            native_movement_view = gr.State(None)
+            native_movement_draft = gr.State(None)
+            native_movement_preview = gr.Image(label="Actor-Ziel im aktuell ausgewählten Raum (Walkboxes grün, Ziel weiß)", height=300,
+                                               interactive=False, format="png", visible=False, elem_id="native-action-movement-preview")
             native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
                                          placeholder="Text, den die Spielfigur spricht")
             gr.Markdown("**Actor laufen lassen** startet den nativen Weg zum Ziel. Mit **Auf Actor warten** kannst du die nachfolgenden Schritte bis zum Ende seiner Laufbewegung anhalten. Beide Aktionen wirken nur auf anwesende Actors, auch nach authoriertem Raumtransfer.")
@@ -1346,9 +1351,9 @@ def make_app():
             gr.Markdown("**Spielvariable setzen:** Im Zielfeld `var:Quest` eingeben oder auswählen und einen ganzzahligen Wert setzen. Variablen beginnen bei 0, gelten raumübergreifend und sind in den Interaktionsbedingungen auswählbar.")
             gr.Markdown("**Objekt-Zeitfenster starten:** Zielobjekt, Dauer (1–600 Sekunden), X = aktiver Bildzustand (0/2/3), Y = abgelaufener Bildzustand. Einziger Schritt einer nicht überspringbaren Interaktion; wiederholter Start während des aktiven Fensters wird abgewiesen. Ein verlassener Raum setzt ein noch aktives Fenster beim Wiederbetreten auf abgelaufen.")
             gr.Markdown("**Spielvariable ändern:** Positive oder negative Differenz zum aktuellen Wert. Vergleichsoperatoren gelten für Spielvariablen; alternative Bedingungen dürfen sich nicht überschneiden.")
-            native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary")
+            native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion")
-            native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen")
+            native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
             with gr.Row():
                 native_condition_object = gr.Dropdown(
                     label="Interaktion nur bei Objektzustand oder Spielvariable (auch neues TalkTo/WalkTo)", choices=[("Immer ausführen", None)], allow_custom_value=True)
@@ -1374,7 +1379,7 @@ def make_app():
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums.")
             gr.Markdown("*Sound starten/stoppen* verwendet einen zuvor für den Raum importierten VOC-Effekt. Mehrere Effekte bleiben unabhängig; beim Escape wird der jeweils letzte Zustand pro Sound gesetzt.")
             native_step = gr.Dropdown(label="Schritt auswählen")
-            native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False)
+            native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
                 native_default_voice = gr.Textbox(label="Standardsprache (ISO-Code, z. B. en)", value="en")
@@ -3127,12 +3132,12 @@ def make_app():
                                        *[(f"Sound: {name}", name) for name in room_sound_ids(raw, sequence_room)],
                                        *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(parse_document(raw))]],
                               value=fields[3]),
-                    fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "")
+                    fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None)
 
         native_step.change(native_step_update, [native_state, native_sequence, native_step],
                            [native_kind, native_actor, native_animation, native_target,
                             native_amount, native_move_x, native_move_y, native_face_direction,
-                            native_subtitle])
+                            native_subtitle, native_movement_draft])
         native_room.change(
             lambda raw, room: gr.update(choices=room_sound_ids(raw, room) if raw else (),
                                         value=None),
@@ -4632,19 +4637,65 @@ def make_app():
             lambda raw, line: native_edit(edit_dialogue_animation, raw, line, None),
             [native_state, native_dialogue_animation_line],
             [native_state, *native_outputs, native_report])
-        native_add.click(lambda *args: native_edit(append_sequence_step, *args),
-                         [native_state, native_room, native_hotspot, native_verb,
+        def movement_preview_fields(raw, room, kind, x, y):
+            if not raw or kind not in ACTOR_MOVEMENT_KINDS:
+                return gr.update(value=None, visible=False), None
+            draft = None
+            if all(type(v) in (int, float) and isfinite(v) and v == int(v) for v in (x, y)):
+                try:
+                    draft = action_movement_click_position(raw, room, kind, (int(x), int(y)))
+                except ValueError:
+                    pass
+            image = render_action_movement_preview(raw, room, kind, draft)
+            return gr.update(value=image, visible=image is not None), (room, kind) if image is not None else None
+
+        for trigger in (native_state, native_room, native_kind, native_move_x, native_move_y):
+            trigger.change(movement_preview_fields,
+                [native_state, native_room, native_kind, native_move_x, native_move_y],
+                [native_movement_preview, native_movement_view])
+
+        def movement_pick(raw, room, kind, view, evt: gr.SelectData):
+            if not raw or view != (room, kind):
+                raise gr.Error("Bitte zuerst Raum und Bewegungsaktion auswählen")
+            try:
+                x, y = action_movement_click_position(raw, room, kind, evt.index)
+                return x, y, (room, x, y)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        movement_pick.__annotations__["evt"] = gr.SelectData
+        native_movement_preview.select(movement_pick,
+            [native_state, native_room, native_kind, native_movement_view],
+            [native_move_x, native_move_y, native_movement_draft])
+        for control in (native_move_x, native_move_y):
+            control.input(lambda: None, [], [native_movement_draft])
+
+        def movement_guarded_edit(action, draft, raw, *args):
+            if action is append_sequence_step:
+                room, kind, x, y = args[0], args[3], args[8], args[9]
+            elif action is append_selected_sequence_step:
+                room, kind, x, y = (args[0] or "").split("|", 1)[0], args[1], args[6], args[7]
+            else:
+                room, kind, x, y = (args[0] or "").split("|", 1)[0], args[2], args[7], args[8]
+            try:
+                validate_action_movement_draft(room, kind, x, y, draft)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+            return native_edit(action, raw, *args)
+
+        native_add.click(lambda *args: movement_guarded_edit(append_sequence_step, *args),
+                         [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
                           native_move_x, native_move_y, native_face_direction, native_subtitle,
                           native_condition_object, native_condition_state],
                          [native_state, *native_outputs, native_report])
-        native_add_selected.click(lambda *args: native_edit(append_selected_sequence_step, *args),
-                                  [native_state, native_sequence, native_kind, native_actor,
+        native_add_selected.click(lambda *args: movement_guarded_edit(append_selected_sequence_step, *args),
+                                  [native_movement_draft, native_state, native_sequence, native_kind, native_actor,
                                    native_animation, native_target, native_amount, native_move_x,
                                    native_move_y, native_face_direction, native_subtitle],
                                   [native_state, *native_outputs, native_report])
-        native_replace.click(lambda *args: native_edit(replace_sequence_step, *args),
-                             [native_state, native_sequence, native_step,
+        native_replace.click(lambda *args: movement_guarded_edit(replace_sequence_step, *args),
+                             [native_movement_draft, native_state, native_sequence, native_step,
                               native_kind, native_actor, native_animation, native_target,
                               native_amount, native_move_x, native_move_y, native_face_direction,
                               native_subtitle],
