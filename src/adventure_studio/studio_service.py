@@ -155,6 +155,28 @@ def add_inventory_recipe(raw: str, recipe_id: str, title: str, first_id: str, se
     return _commit_many(story, (PutEntity("item", result), PutEntity("recipe", recipe)))
 
 
+def change_inventory_recipe(raw: str, recipe_id: str, title: str,
+                            first_id: str, second_id: str) -> StudioEdit:
+    """Edit a recipe without replacing its result item or stable identity."""
+    story = parse_story_document(raw)
+    recipe = next((r for r in story.recipes if r.id == recipe_id), None)
+    if recipe is None:
+        raise ValueError("Unknown recipe ID")
+    items = {item.id: item for item in story.items}
+    if not title.strip():
+        raise ValueError("Recipe title is required")
+    if (first_id == second_id or recipe.result_item_id in (first_id, second_id)
+            or first_id not in items or second_id not in items):
+        raise ValueError("Choose two distinct existing inventory ingredients other than the result")
+    result = items[recipe.result_item_id]
+    if any(items[item_id].role not in ("pickup", "crafted")
+           or items[item_id].scene_id != result.scene_id
+           for item_id in (first_id, second_id)):
+        raise ValueError("Recipe ingredients must be inventory objects in the result room")
+    return _commit(story, PutEntity("recipe", replace(
+        recipe, title=title.strip(), ingredients=(first_id, second_id))))
+
+
 def change_puzzle(raw: str, puzzle_id: str, title: str,
                   required_item_ids: tuple[str, ...]) -> StudioEdit:
     story = parse_story_document(raw)
