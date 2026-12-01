@@ -481,5 +481,44 @@ class ProfessorStoryTests(unittest.TestCase):
 
 
 
+    def test_pass_is_one_object_available_from_archive_or_witness_and_required_at_exit(self):
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.studio_sequences import set_sequence_inventory_requirements
+        from adventure_studio.scumm_project import PickupObjectStep
+
+        raw = EXAMPLE.read_text(encoding="utf-8")
+        with TemporaryDirectory() as temporary:
+            saved = author_project(raw, Path(temporary))
+        story, native = parse_studio_project(saved)
+        composed = compose_story_project(story, native)
+        self.assertEqual(canonical_studio_project(story, composed), saved)
+        document = parse_document(composed)
+        archive = next(r for r in document.rooms if r.name == "Archive")
+        cafe = next(r for r in document.rooms if r.name == "Cafe")
+        self.assertEqual([(r.name, h.id) for r in document.rooms for h in r.hotspots
+                          if h.id == "LabPass" and h.pickup], [("Archive", "LabPass")])
+        self.assertIn("case PickUp:", scummc_room_source(archive).split("object LabPass {", 1)[1]
+                      .split("    object ", 1)[0])
+        witness = next(s for s in document.interaction_sequences
+                       if s.room == "Cafe" and s.hotspot_id == "Witness" and s.verb == "TalkTo")
+        self.assertIn(PickupObjectStep("Archive::LabPass"), witness.steps)
+        gate = next(s for s in document.interaction_sequences if s.verb == "WalkTo")
+        self.assertEqual(gate.requires_inventory, ("Archive::LabPass",))
+        source = inject_interaction_sequences(scummc_room_source(cafe), cafe.name,
+                    document.interaction_sequences, document.actors, document.costumes, cafe)
+        self.assertIn("object Archive::LabPass;", source)
+        self.assertIn("if(getObjectOwner(Archive::LabPass) != VAR_EGO) pickupObject(Archive::LabPass,Archive);", source)
+        door = source.split("object Door3 {", 1)[1].split("    object ", 1)[0]
+        self.assertLess(door.index("if(getObjectOwner(Archive::LabPass) != VAR_EGO) return;"),
+                        door.index("startRoom(Labor);"))
+        self.assertIn("if(!((ASGameVar_ArchiveHint == 1) || (ASGameVar_WitnessHint == 1))) return;", door)
+        from adventure_studio.studio_sequences import sequence_choices
+        identity = next(value for _, value in sequence_choices(composed) if "|WalkTo|" in value)
+        for invalid in (["Archive::Missing"], ["Archive::LabPass", "Archive::LabPass"], ["LabPass"]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                set_sequence_inventory_requirements(composed, identity, invalid)
+
+
+
 if __name__ == "__main__":
     unittest.main()
