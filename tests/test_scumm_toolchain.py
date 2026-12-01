@@ -355,6 +355,35 @@ class ToolchainTests(unittest.TestCase):
                 self.assertEqual({name: (output / name).read_bytes() for name in previous},
                                  previous)
 
+    def test_stale_sound_resource_does_not_mask_missing_soun_output(self):
+        from adventure_studio.scumm_voc_fixture import original_voc_effect
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_story_document(EXAMPLE.read_text(encoding="utf-8"), root / "build")
+            project = root / "build" / "project.json"
+            resources = root / "build" / "resources"
+            payload = original_voc_effect()
+            document = replace(parse_document(project.read_text(encoding="utf-8")),
+                               sound_assets=(SoundAsset("Bell", "Harbor", payload),))
+            project.write_text(canonical_json(document), encoding="utf-8")
+            (resources / "Bell.voc").write_bytes(payload)
+            (resources / "Bell.soun").write_bytes(b"old sound")
+            fake_upstream(root / "scummc")
+            tool = root / "scummc" / "soun"
+            tool.write_text("fake executable", encoding="utf-8")
+            tool.chmod(0o755)
+            calls = []
+
+            def missing_sound_output(args, **kwargs):
+                calls.append(args)
+
+            with self.assertRaisesRegex(RuntimeError, "did not produce native VOC"):
+                compile_story_game(root / "build", root / "scummc", root / "game",
+                                   runner=missing_sound_output)
+            self.assertEqual(len(calls), 1)
+            self.assertFalse((resources / "Bell.soun").exists())
+            self.assertFalse((root / "game").exists())
+
     def test_successful_rebuild_replaces_all_linked_outputs_and_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
