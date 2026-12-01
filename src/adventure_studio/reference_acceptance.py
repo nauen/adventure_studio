@@ -347,6 +347,12 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         if type(count) is not int or not 0 <= count < 10:
             raise ValueError(f"Lighthouse hidden reward evidence missing or invalid: {field}")
 
+    for field in ("repeated_reward_caption_ink", "repeated_reward_dismissed_ink"):
+        count = gameplay.get(field)
+        if (type(count) is not int or count < 0
+                or (count < 40 if field == "repeated_reward_caption_ink" else count >= 10)):
+            raise ValueError(f"Lighthouse repeat dialogue evidence missing or invalid: {field}")
+
     reward = gameplay.get("reward_inventory_pixels")
     repeated = gameplay.get("repeated_inventory_pixels")
     if type(reward) is not int or reward < 40 or type(repeated) is not int or repeated != reward:

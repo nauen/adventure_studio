@@ -287,6 +287,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     reward_pretalk_scene_pixels=0, reward_pretalk_inventory_pixels=0,
                     reward_scene_pixels=0, repeated_reward_scene_pixels=0,
                     reward_inventory_pixels=100, repeated_inventory_pixels=100,
+                    repeated_reward_caption_ink=120, repeated_reward_dismissed_ink=0,
                     native_door_state_pixels={
                         "locked": [100, 0, 0, 0],
                         "note-picked": [100, 0, 100, 80],
@@ -1166,6 +1167,28 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "door state"):
                     verify_reference("lighthouse", self.game, self.evidence)
         target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_observed_repeat_dialogue_and_dismissal(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        for field, invalid_values in (
+                ("repeated_reward_caption_ink", (None, 0, 39, True, 120.0, -1)),
+                ("repeated_reward_dismissed_ink", (None, 10, True, 0.0, -1))):
+            for value in invalid_values:
+                with self.subTest(field=field, value=value):
+                    broken = dict(report)
+                    if value is None:
+                        del broken[field]
+                    else:
+                        broken[field] = value
+                    target.write_text(json.dumps(broken))
+                    with self.assertRaisesRegex(ValueError, field):
+                        verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps({**report, "repeated_reward_caption_ink": 40,
+                                      "repeated_reward_dismissed_ink": 9}))
         verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_hidden_reward_until_real_npc_talk(self):
