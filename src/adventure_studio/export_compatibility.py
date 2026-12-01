@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .story import Story
-from .story_to_scumm import compile_story_to_scumm
+from .story_to_scumm import FIXTURE_INVENTORY_LIMIT, compile_story_to_scumm
 from .studio_preview import preview_room_width
 from .targets import DEFAULT_TARGET
 
@@ -59,15 +59,10 @@ def assess_export(story: Story) -> ExportCompatibility:
         block("LINEAR_ROUTE_FIXTURE_LIMIT", "story", story.starting_scene_id,
               "Current adapter needs a linear route of two to 64 rooms")
 
-    if not story.recipes:
-        referenced = {item for p in story.puzzles for item in p.requires}
-        choice_items = {item for choice in story.dialogue_choices for item in choice.requires_inventory}
-        pickup_count = sum(i.role == "pickup" and
-                           (i.id in referenced or i.id in choice_items or i.keep_unreferenced)
-                           for i in story.items)
-        if pickup_count > 3:
-            block("FIXTURE_PICKUP_PALETTE_LIMIT", "story", story.starting_scene_id,
-                  f"Current fixture has three pickup colors; route requires {pickup_count}")
+    pickup_count = sum(i.role in ("pickup", "crafted") for i in story.items)
+    if pickup_count > FIXTURE_INVENTORY_LIMIT:
+        block("FIXTURE_PICKUP_PALETTE_LIMIT", "story", story.starting_scene_id,
+              f"Current fixture has {FIXTURE_INVENTORY_LIMIT} inventory colors; route requires {pickup_count}")
 
     for scene in story.scenes:
         decorations = [i for i in story.items if i.scene_id == scene.id and i.role == "decoration"]

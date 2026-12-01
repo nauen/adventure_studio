@@ -40,6 +40,12 @@
         "name": "Zeugin",
         "description": "Sie kennt das Foto.",
         "scene_id": "Cafe"
+      },
+      {
+        "id": "Archivist",
+        "name": "Archivar",
+        "description": "Er verwaltet die Akten.",
+        "scene_id": "Archive"
       }
     ],
     "items": [
@@ -64,6 +70,14 @@
         "scene_id": "Office",
         "role": "pickup",
         "keep_unreferenced": true
+      },
+      {
+        "id": "ArchiveCard",
+        "name": "Archivkarte",
+        "description": "Die Karte erlaubt den Aktenabgleich.",
+        "scene_id": "Archive",
+        "role": "pickup",
+        "given_by": "Archivist"
       }
     ],
     "puzzles": [
@@ -80,7 +94,8 @@
         "scene_id": "Archive",
         "requires": [
           "Notebook",
-          "ArchiveFragment"
+          "ArchiveFragment",
+          "ArchiveCard"
         ],
         "opens_scene_id": null
       },
@@ -110,6 +125,11 @@
         "item_id": "Photo",
         "x": 72,
         "y": 100
+      },
+      {
+        "item_id": "ArchiveCard",
+        "x": 120,
+        "y": 64
       }
     ],
     "dialogues": [
@@ -122,6 +142,11 @@
         "id": "WitnessTalk",
         "scene_id": "Cafe",
         "entry_node_id": "WitnessGreeting"
+      },
+      {
+        "id": "ArchivistTalk",
+        "scene_id": "Archive",
+        "entry_node_id": "ArchivistGreeting"
       }
     ],
     "dialogue_nodes": [
@@ -146,6 +171,14 @@
         "dialogue_id": "WitnessTalk",
         "speaker_id": "Witness",
         "text": "Was moechten Sie wissen?",
+        "next_node_id": null,
+        "face_direction": "W"
+      },
+      {
+        "id": "ArchivistGreeting",
+        "dialogue_id": "ArchivistTalk",
+        "speaker_id": "Archivist",
+        "text": "Hier ist die Archivkarte.",
         "next_node_id": null,
         "face_direction": "W"
       }

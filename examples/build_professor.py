@@ -53,6 +53,24 @@ def author_project(story: str, directory: Path) -> str:
     raw = set_actor_costume(raw, "SpeakerAssistant", "AssistantCoat")
     raw = move_actor(raw, "SpeakerAssistant", "Office", 160, 130, "W")
     raw = set_actor_talk_target(raw, "SpeakerAssistant", "Office", "Assistant")
+    if any(actor.id == "SpeakerArchivist" for actor in parse_document(raw).actors):
+        archivist = assistant.copy()
+        draw = ImageDraw.Draw(archivist)
+        draw.rectangle((4, 19, 27, 38), fill=(105, 155, 215, 255))
+        draw.rectangle((2, 22, 5, 35), fill=(105, 155, 215, 255))
+        draw.rectangle((26, 22, 29, 35), fill=(105, 155, 215, 255))
+        path = directory / "archivist.png"
+        archivist.save(path)
+        raw = create_costume(raw, str(path), "ArchivistCoat")
+        raw = set_actor_costume(raw, "SpeakerArchivist", "ArchivistCoat")
+        raw = move_actor(raw, "SpeakerArchivist", "Archive", 200, 130, "W")
+        raw = set_actor_talk_target(raw, "SpeakerArchivist", "Archive", "Archivist")
+        raw = append_sequence_step(raw, "Archive", "DoorLocalCompareArchive", "Use",
+                                   "Spielvariable setzen", None, None, "var:ArchiveHint", 1)
+        raw = append_sequence_step(raw, "Archive", "Archivist", "TalkTo",
+                                   "Gesprochene Zeile", "SpeakerArchivist", None, None, None,
+                                   subtitle="Die Akten fuehren ins Labor.",
+                                   condition_target="var:ArchiveHint", condition_state=1)
     if any(room.name == "Cafe" for room in parse_document(raw).rooms):
         cafe = Image.new("RGB", (320, 200), (45, 100, 110))
         draw = ImageDraw.Draw(cafe)

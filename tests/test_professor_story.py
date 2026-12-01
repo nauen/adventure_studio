@@ -16,8 +16,19 @@ from adventure_studio.studio_sequences import compose_story_project
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "professor_story.json"
 
 
-def archive_story():
+def pre_card_story():
     story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+    return replace(story, characters=tuple(c for c in story.characters if c.id != "Archivist"),
+                   items=tuple(i for i in story.items if i.id != "ArchiveCard"),
+                   placements=tuple(p for p in story.placements if p.item_id != "ArchiveCard"),
+                   puzzles=tuple(replace(p, requires=tuple(i for i in p.requires if i != "ArchiveCard"))
+                                 for p in story.puzzles),
+                   dialogues=tuple(d for d in story.dialogues if d.id != "ArchivistTalk"),
+                   dialogue_nodes=tuple(n for n in story.dialogue_nodes if n.dialogue_id != "ArchivistTalk"))
+
+
+def archive_story():
+    story = pre_card_story()
     return replace(story, scenes=tuple(s for s in story.scenes if s.id != "Cafe"),
                    characters=tuple(c for c in story.characters if c.scene_id != "Cafe"),
                    items=tuple(i for i in story.items if i.id != "Photo"),
@@ -235,14 +246,14 @@ class ProfessorStoryTests(unittest.TestCase):
             saved = author_project(raw, Path(temporary))
         story_raw, native = parse_studio_project(saved)
         # Exercise the actual reference project, not a second synthetic game.
-        self.assertEqual(len(parse_document(native).interaction_sequences), 2)
+        self.assertEqual(len(parse_document(native).interaction_sequences), 4)
         saved = canonical_studio_project(story_raw, native)
         restored_story, restored = parse_studio_project(saved)
         composed = compose_story_project(restored_story, restored)
         self.assertEqual(canonical_studio_project(restored_story, composed), saved)
         document = parse_document(composed)
         cafe = document.rooms[-1]
-        use_sequence = next(s for s in document.interaction_sequences if s.verb == "Use")
+        use_sequence = next(s for s in document.interaction_sequences if s.verb == "Use" and s.room == "Cafe")
         self.assertEqual(use_sequence.steps[0], SetGameVariableStep("WitnessHint", 1))
         source = inject_interaction_sequences(scummc_room_source(cafe), cafe.name,
                                               document.interaction_sequences,
@@ -285,38 +296,25 @@ class ProfessorStoryTests(unittest.TestCase):
                     skipped.interaction_sequences, skipped.actors, skipped.costumes, cafe)
         self.assertIn("} override {", skipped_source)
         self.assertGreaterEqual(skipped_source.count(f"{variable} = 1;"), 2)
-        archive = append_sequence_step(composed, "Archive", "DoorLocalCompareArchive", "Use",
-                                       "Spielvariable setzen", None, None, "var:ArchiveHint", 1)
         modified = replace(story, puzzles=tuple(replace(p, requires=tuple(reversed(p.requires)))
                                                if p.id == "CompareArchive" else p for p in story.puzzles))
         with self.assertRaises(ValueError):
-            compose_story_project(canonical_story_json(modified), archive)
+            compose_story_project(canonical_story_json(modified), composed)
 
 
     def test_fourth_pickup_archive_card_without_recipe_survives_native_authoring(self):
-        from adventure_studio.story import Character, Item, Placement, Dialogue, DialogueNode
         from adventure_studio.export_compatibility import assess_export
         from adventure_studio.scumm_project import export_document
 
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
-        self.assertFalse(story.recipes)
-        base = parse_document(compose_story_project(canonical_story_json(story)))
+        revised = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        self.assertFalse(revised.recipes)
+        base = parse_document(compose_story_project(canonical_story_json(pre_card_story())))
 
         def pickup_colors(document):
             return {h.id: room.palette[h.sprite_pixels[0]]
                     for room in document.rooms for h in room.hotspots if h.pickup}
 
         original_colors = pickup_colors(base)
-        revised = replace(story,
-            characters=(*story.characters, Character("Archivist", "Archivar", "Er verwaltet die Akten.", "Archive")),
-            items=(*story.items, Item("ArchiveCard", "Archivkarte", "Die Karte erlaubt den Aktenabgleich.",
-                                      "Archive", given_by="Archivist")),
-            placements=(*story.placements, Placement("ArchiveCard", 120, 64)),
-            puzzles=tuple(replace(p, requires=(*p.requires, "ArchiveCard"))
-                          if p.id == "CompareArchive" else p for p in story.puzzles),
-            dialogues=(*story.dialogues, Dialogue("ArchivistTalk", "Archive", "ArchivistGreeting")),
-            dialogue_nodes=(*story.dialogue_nodes, DialogueNode("ArchivistGreeting", "ArchivistTalk",
-                "Archivist", "Hier ist die Archivkarte.", face_direction="W")))
         self.assertTrue(assess_export(revised).exportable)
         raw = canonical_story_json(revised)
         with TemporaryDirectory() as temporary:
@@ -342,6 +340,17 @@ class ProfessorStoryTests(unittest.TestCase):
             card = source.split("object ArchiveCard {", 1)[1].split("    object ", 1)[0]
             self.assertIn("state = 0;", card)
             self.assertNotIn("case PickUp:", card)
+            from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+            source = inject_interaction_sequences(source, archive.name, document.interaction_sequences,
+                                                  document.actors, document.costumes, archive)
+            guard = "if(objB == Office::Notebook && getObjectOwner(Office::Notebook) == VAR_EGO && getObjectOwner(ArchiveFragment) == VAR_EGO && getObjectOwner(ArchiveCard) == VAR_EGO) {"
+            success = source.split(guard, 1)[1].split("            }", 1)[0]
+            self.assertIn("ASGameVar_ArchiveHint = 1;", success)
+            self.assertEqual(source.count("ASGameVar_ArchiveHint = 1;"), 1)
+            self.assertIn("if(ASGameVar_ArchiveHint == 1)", source)
+            self.assertIn("Die Akten fuehren ins Labor.", source)
+            self.assertEqual(next(a for a in document.actors if a.id == "SpeakerArchivist").talk_hotspot,
+                             "Archivist")
             output = directory / "resources"
             export_document(document, output)
             self.assertEqual(set((output / "inventory-ids.txt").read_text().strip().split(",")), set(colors))
