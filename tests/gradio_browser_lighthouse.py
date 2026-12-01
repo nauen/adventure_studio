@@ -216,11 +216,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["harbor_visual_walk_target"] = [int(move_x.input_value()), int(move_y.input_value())]
             page.locator("#native-action-add").click()
             expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
-            expect(page.locator("#native-action-steps textarea")).to_contain_text("144", timeout=30000)
+            expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile("144"), timeout=30000)
             page.locator("#native-action-kind input").click()
             page.get_by_role("option", name="Auf Actor warten", exact=True).click()
             page.locator("#native-action-add-selected").click()
-            expect(page.locator("#native-action-steps textarea")).to_contain_text("warten", ignore_case=True, timeout=30000)
+            expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile("warten", re.I), timeout=30000)
 
             def select_lantern():
                 select_room("LanternRoom")
