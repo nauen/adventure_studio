@@ -11,6 +11,30 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_actor_measure_excludes_disconnected_ego_palette_pixels(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_dialogue_probe import actor_color_component
+        from adventure_studio.scumm_station_probe import _measure_actor
+
+        frame = Image.new("RGB", (1024, 768), (82, 105, 123))
+        draw = ImageDraw.Draw(frame)
+        # Reproduce the Station evidence: tiny same-colored Ego pixels
+        # at x=304/312 and the genuine Robot body at x=748..787.
+        draw.rectangle((304, 414, 305, 415), fill=(82, 194, 222))
+        draw.rectangle((312, 418, 313, 419), fill=(82, 194, 222))
+        draw.rectangle((748, 412, 787, 443), fill=(82, 194, 222))
+        count, x = _measure_actor(frame, (192, 400, 832, 454), (85, 195, 220))
+        self.assertEqual(count, 1280)
+        self.assertAlmostEqual(x, 287.75)
+        # Occlusion removes the entire robot, leaving only tiny noise.
+        draw.rectangle((748, 412, 787, 443), fill=(82, 105, 123))
+        self.assertLess(_measure_actor(frame, (192, 400, 832, 454), (85, 195, 220))[0], 10)
+        # Assistant body must not share a bounding box with Ego's red pixels.
+        draw.rectangle((406, 334, 409, 335), fill=(195, 40, 45))
+        draw.rectangle((484, 388, 539, 427), fill=(195, 40, 45))
+        self.assertEqual(actor_color_component(frame, (192, 184, 832, 472),
+                                              (195, 40, 45), 20), (2240, (511, 407)))
+
     def test_lighthouse_preflight_failure_invalidates_previous_native_success(self):
         from adventure_studio.scumm_dialogue_probe import run
 
