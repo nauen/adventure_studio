@@ -1269,6 +1269,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statisches Review; RED/GREEN und Native-Evidenz offen.
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- LH02/LH05 / statischer Integrationsreview: Rezept-IDs,
+  Manifeststruktur, Kombinationsregel, Guard-Schritte und
+  visuelle Fixture-Daten mit den tatsächlichen Quellen
+  abgeglichen. Der bisherige native Replay verschob den
+  ersten Save während ScummVM lief und erwartete für den
+  zweiten Save erneut Slot 1. Jetzt erkennt der Probe nur
+  einen neu angelegten, nichtleeren manuellen Slot (01–99,
+  kein Autosave), lädt die tatsächliche Slotnummer und
+  behält beide Originaldateien im nativen Save-Verzeichnis.
+  Verifier verlangt unterschiedliche Slots im selben
+  Verzeichnis und unveränderte, verschiedene SHA-256-Digests;
+  prüft Pfade und lehnt identische Dateien ab.
+  RED-Spezifikationen [c00026f](https://github.com/nauen/adventure_studio/commit/c00026f2090e719de2a0edd4af8a38c55ed7ca7e)
+  und [8084f01](https://github.com/nauen/adventure_studio/commit/8084f013f669d690de3da090cc712cbbb90ac332).
+  Keine Änderung an Produktcode/Compiler/Projektformat,
+  keine zusätzliche CI. Statischer Review; RED/GREEN und
+  Native-Evidenz offen. Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
