@@ -595,6 +595,45 @@ def main() -> None:
                     if r.name == "Harbor" else r for r in corrected_doc.rooms))
                 assert replace(erased_obj, object_zplane_pixels=corrected_obj.object_zplane_pixels) == corrected_obj
                 page.screenshot(path=str(evidence / "object-mask-visual.png"), full_page=True)
+                # Create a first mask on the separate Key image without any upload.
+                selection.click()
+                page.get_by_role("option", name="Key", exact=True).click(timeout=12000)
+                expect(selection).to_have_value("Key", timeout=30000)
+                expect(preview).not_to_be_visible(timeout=30000)
+                page.locator("#native-object-zplane-draft-new").click()
+                expect(preview).to_be_visible(timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-object-zplane-preview img');
+                    return image && image.complete && image.naturalWidth === 16 && image.naturalHeight === 16;
+                }""", timeout=30000)
+                mode.get_by_role("radio", name="Verdecken", exact=True).check()
+                paint_at(8, 8)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as new_draft_download:
+                    link.first.click()
+                new_draft_file = evidence / "new-object-mask-before-apply.json"
+                new_draft_download.value.save_as(str(new_draft_file))
+                assert parse_document(new_draft_file.read_text()) == erased_doc
+                page.locator("#native-object-zplane-draft-apply").click()
+                expect(report).to_have_value("Objekt-Z-Masken-Entwurf für Key, IM01 ZP01 gespeichert",
+                                             timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as new_mask_download:
+                    link.first.click()
+                new_mask_file = evidence / "new-object-mask-without-png.json"
+                new_mask_download.value.save_as(str(new_mask_file))
+                new_doc = parse_document(new_mask_file.read_text())
+                key = next(h for r in new_doc.rooms if r.name == "Harbor"
+                           for h in r.hotspots if h.id == "Key")
+                pixels = [(i % 16, i // 16) for i, p in enumerate(key.object_zplane_pixels) if p]
+                assert len(pixels) == 9
+                assert max(x for x, y in pixels) - min(x for x, y in pixels) == 2
+                assert max(y for x, y in pixels) - min(y for x, y in pixels) == 2
+                assert all(abs(x - 8) <= 2 and abs(y - 8) <= 2 for x, y in pixels)
+                assert new_doc == replace(erased_doc, rooms=tuple(
+                    replace(r, hotspots=tuple(replace(h, object_zplane_pixels=key.object_zplane_pixels)
+                                               if h.id == "Key" else h for h in r.hotspots))
+                    if r.name == "Harbor" else r for r in erased_doc.rooms))
                 (evidence / "result.json").write_text(json.dumps(
                     {"real_chrome_object_zmask": True,
                      "real_chrome_im01_zp02": True,
@@ -607,7 +646,8 @@ def main() -> None:
                      "real_chrome_im03_zp03": True,
                      "real_chrome_im03_zp04": True,
                      "im02_mask_preserved": True, "object": "Door",
-                     "visual_object_zmask_state_layer_isolation": True},
+                     "visual_object_zmask_state_layer_isolation": True,
+                     "visual_new_object_zmask_without_png": True},
                     indent=2) + "\n", encoding="utf-8")
             except Exception:
                 if not page.is_closed():

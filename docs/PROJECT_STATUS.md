@@ -650,6 +650,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
   Neuanlage von Objektmasken bleibt im PNG-Import.
 
+- Studio-R07: neue Objekt-Z-Masken direkt ohne PNG-Datei anlegen.
+  Expliziter leerer Entwurf für vorhandenes IM01/IM02/IM03-Bild
+  und nächste freie ZP01–04, ohne Lücken oder Überschreiben.
+  Bestehender Pinsel und Radierer, Verwerfen/Übernehmen;
+  unveränderte übrige Bilder und Masken. Core-Spezifikation
+  prüft Neuanlage aller zwölf Kombinationen, veraltete Entwürfe
+  und native BMP-Ausgabe. Bestehende Chrome-Abnahme erstellt
+  die erste Key-Maske ohne Upload und vergleicht den Export
+  vor/nach Übernahme. RED-Spezifikation
+  [800e76a](https://github.com/nauen/adventure_studio/commit/800e76ae9ced94571efa913fbe3a74b014120d1d).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
