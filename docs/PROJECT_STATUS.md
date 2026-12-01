@@ -1542,6 +1542,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   die reine verify_reference-Funktion bleibt ohne Schreibeffekte.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / Retry-Preflight und isolierte Identitätsregression:
+  im statischen Review wurde ein Testkonflikt zwischen #507 und
+  #508 gefunden. Beim simulierten nächsten CI-Attempt blieb
+  auch der Browserreport alt, weshalb der neue Browser-Gate
+  vor dem erwarteten Gameplay-Gate ablehnt. Der Test hält
+  jetzt Browser und äußeren Record aktuell und lässt gezielt
+  nur den Gameplay-Report alt. Keine Abschwächung der Gates.
+  Zusätzlich entfernt der Lighthouse-Probe einen alten
+  dialogue-report.json vor der Projekt-/Manifestprüfung und
+  Prozessinitialisierung, die vor dem report-schreibenden
+  finally scheitern können. RED-Spezifikation
+  [53a474a](https://github.com/nauen/adventure_studio/commit/53a474a6f8ce3e13d0d1a676a9994146202b0997)
+  für fehlendes exportiertes Projekt mit altem Erfolgsreport;
+  Testkorrektur [159961a](https://github.com/nauen/adventure_studio/commit/159961a21112906815c0229442b200ecd6586643).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI; keine
+  parallele Writer-Koordination oder Crash-Durabilitätsgarantie.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
