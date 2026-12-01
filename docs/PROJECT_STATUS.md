@@ -1308,6 +1308,28 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statischer Review; RED/GREEN und Native-Evidenz offen.
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- Inventar / LH02 und gemeinsamer nativer Eingabepfad:
+  [ScummC Road common.scc](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc)
+  zeigt 4×2 Inventarslots (logisch Y160/180). Die gemeinsame
+  Screenshot-Messung und Klicklokalisierung erfasste nur
+  die erste Reihe. Jetzt gemeinsamer Bereich für beide
+  Reihen, auch Station-Observation verwendet ihn.
+  Lighthouse hat höchstens vier gleichzeitig gehaltene
+  Gegenstände; kein zusätzlicher Seitenwechsel erforderlich.
+  Produktfehler im bisherigen Paging-Patch für mehr als
+  acht Icons: Darstellung nutzte den Offset, Leerplatzprüfung
+  und mouseWatch-Objektauflösung nicht. Beide verwenden
+  jetzt denselben Seitenoffset; 0–8 Icons unverändert.
+  Bestehender Neun-Objekt-Probe prüft alle acht sichtbaren
+  Marker, ausschließlich neuntes Icon auf Seite 2, Rückkehr
+  und tatsächlichen Use des neunten Gegenstands auf ein
+  natives lokales Schloss. Kein neues separates Testspiel,
+  keine eigene Runtime, kein Schemawechsel oder neuer Workflow.
+  RED-Spezifikationen [334257e](https://github.com/nauen/adventure_studio/commit/334257ee20137fc81b786d8873df911f585f480f)
+  und [07f1a43](https://github.com/nauen/adventure_studio/commit/07f1a4396662e0349a4ec300c41c5394b258cb57).
+  Statisches Review; RED/GREEN und Native-Evidenz offen.
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
