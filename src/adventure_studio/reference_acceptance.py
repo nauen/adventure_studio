@@ -64,7 +64,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     _require(browser, ("passed", "edited_and_saved", "reopened_and_synced",
                        "real_browser_native_export", "perspective_edited_and_reopened",
                        "walkbox_edited_and_reopened", "machine_visual_zplane_created_and_reopened",
-                       "visual_arrival_edited_and_reopened"),
+                       "visual_arrival_edited_and_reopened", "power_consumption_edited_and_reopened"),
              "Lighthouse browser")
     expected = {name: after[name] for name in ("tentacle.000", "tentacle.001")}
     if browser.get("linked_sha256") != expected:
@@ -118,6 +118,25 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or type(browser.get("workshop_boundary_x")) is not int
             or browser["workshop_boundary_x"] != min(x for x, _ in box.corners)):
         raise ValueError("Lighthouse visual walkbox edits differ from exported geometry")
+
+    # LH03: the same Studio project must support both explicit consumption
+    # states. Only the consuming version is linked and played.
+    from .studio_sequences import author_use_consumption
+
+    power = next((rule for rule in workshop.use_rules
+                  if rule.target_id == "DoorLocalRestorePower"), None)
+    if (power is None or power.item_id != "RepairedFuse" or not power.consume_item
+            or not power.open_target or power.destination_room is not None):
+        raise ValueError("Lighthouse power consumption rule differs from exported puzzle")
+    try:
+        kept_story, kept_native = parse_studio_project(
+            (evidence / "fuse-kept.studio.json").read_text(encoding="utf-8"))
+        expected_kept = author_use_consumption(
+            saved_native, "Workshop", "DoorLocalRestorePower", False)
+    except (OSError, UnicodeError, ValueError) as error:
+        raise ValueError("Missing or invalid Lighthouse consumption edit evidence") from error
+    if kept_story != saved_story or kept_native != expected_kept:
+        raise ValueError("Lighthouse consumption edit differs beyond the fuse rule")
 
     # Growth in native frames alone does not distinguish the original
     # curve from the lower anchor actually edited in Chrome.
@@ -297,6 +316,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "visual_scal_y2": visual_scal_y2,
             "native_lantern_perspective_pixels": perspective,
             "native_save_sha256": save_digest,
+            "power_consumes_repaired_fuse": True,
             "native_recipe_orders": orders,
             "native_recipe_checkpoint_sha256": recipe_digest,
             "verified_lighthouse_requirements": ["LH01", "LH02", "LH03", "LH04", "LH05"],
