@@ -212,6 +212,16 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             move_y = page.locator("#native-action-y input")
             expect(move_x).to_have_value("144", timeout=30000)
             expect(move_y).to_have_value("130", timeout=30000)
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-action-movement-preview img');
+                if (!image || !image.complete || image.naturalWidth !== 640) return false;
+                const canvas = document.createElement('canvas');
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(image, 0, 0);
+                return [...ctx.getImageData(144, 130, 1, 1).data].every(value => value === 255);
+            }""", timeout=30000)
             movement_preview.screenshot(path=str(evidence / "harbor-action-movement-visual.png"))
             report["harbor_visual_walk_target"] = [int(move_x.input_value()), int(move_y.input_value())]
             page.locator("#native-action-add").click()
