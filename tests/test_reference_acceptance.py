@@ -104,8 +104,13 @@ class ReferenceAcceptanceTests(unittest.TestCase):
     def lighthouse(self, native=None):
         from adventure_studio.studio_project import canonical_studio_project
 
+        from adventure_studio.studio_sequences import author_use_consumption
+
         native = self.lighthouse_native if native is None else native
         saved = canonical_studio_project(self.lighthouse_story, native)
+        kept = author_use_consumption(native, "Workshop", "DoorLocalRestorePower", False)
+        (self.evidence / "fuse-kept.studio.json").write_text(
+            canonical_studio_project(self.lighthouse_story, kept), encoding="utf-8")
         mask = bytes(int(152 <= x <= 215 and 24 <= y <= 142)
                      for y in range(200) for x in range(320))
         (self.game / "project.json").write_text(native, encoding="utf-8")
@@ -127,6 +132,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "workshop_visual_corner_edits": [[1, 40, 80], [4, 40, 145]],
             "machine_visual_zplane_created_and_reopened": True,
             "machine_visual_zplane_sha256": hashlib.sha256(mask).hexdigest(),
+            "power_consumption_edited_and_reopened": True,
             "perspective_edited_and_reopened": True,
             "visual_scal_y2": 150,
             "visual_scal_exported": True,
@@ -419,6 +425,27 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 target.write_text(json.dumps(incomplete))
                 with self.assertRaisesRegex(ValueError, field):
                     verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_browser_consumption_edit_and_exported_rule(self):
+        from adventure_studio.studio_sequences import author_use_consumption
+
+        self.lighthouse()
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertTrue(result["power_consumes_repaired_fuse"])
+        browser_path = self.evidence / "browser-report.json"
+        report = json.loads(browser_path.read_text())
+        browser_path.write_text(json.dumps({**report, "power_consumption_edited_and_reopened": False}))
+        with self.assertRaisesRegex(ValueError, "power_consumption"):
+            verify_reference("lighthouse", self.game, self.evidence)
+        self.lighthouse()
+        kept = self.evidence / "fuse-kept.studio.json"
+        kept.write_bytes((self.evidence / "edited.studio.json").read_bytes())
+        with self.assertRaisesRegex(ValueError, "consumption"):
+            verify_reference("lighthouse", self.game, self.evidence)
+        self.lighthouse(author_use_consumption(
+            self.lighthouse_native, "Workshop", "DoorLocalRestorePower", False))
+        with self.assertRaisesRegex(ValueError, "consumption"):
+            verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_both_recipe_orders_from_restored_checkpoint(self):
         self.lighthouse()

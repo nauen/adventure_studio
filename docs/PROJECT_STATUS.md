@@ -1110,6 +1110,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statischer Review; RED/GREEN und native Ausführung offen.
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- LH03 / Inventarverbrauch: Studio zeigt alle Use-Regeln samt
+  Behalten-/Verbrauchen-Status, auch Story-generierte Regeln
+  ohne Verbrauch. Beim Umschalten bleibt das gewählte Use-Ziel
+  ausgewählt. Bestehende Chrome-Abnahme schaltet die Sicherungs-
+  regel auf Behalten, speichert und lädt dasselbe Projekt,
+  schaltet anschließend auf Verbrauchen, speichert, lädt neu und
+  exportiert. Abnahme verlangt das Zwischenprojekt mit exakt
+  dieser einen Änderung und die finale lokale Open-State-Regel
+  mit RepairedFuse-Verbrauch. Bisherige native LH03-Positiv-/
+  Negativ- und Persistenzprüfung bleibt unverändert.
+  RED-Spezifikationen [a50daf8](https://github.com/nauen/adventure_studio/commit/a50daf8d1fb09a6a4fffe89963e50eca6527878c)
+  und [3c122d9](https://github.com/nauen/adventure_studio/commit/3c122d95121e6094eb8eb019a235519a755faffd).
+  Keine Schema-/Compileränderung, kein zusätzlicher Workflow.
+  Statischer Review; RED/GREEN und Browser-/Native-Evidenz
+  offen; Daily bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

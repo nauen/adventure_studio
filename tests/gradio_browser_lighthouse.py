@@ -709,6 +709,33 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-box-routes-add").click()
             expect(status).to_have_value(re.compile("BOXM-Wege für Harbor gespeichert"), timeout=30000)
             page.locator("#native-walkbox-index input").fill("1")
+            # LH03: exercise both consumption states through the existing
+            # editor, then persist the consuming rule in the actual game.
+            def select_power_box():
+                select_room("Workshop")
+                page.locator("#native-hotspot input").click()
+                page.get_by_role("option", name="DoorLocalRestorePower", exact=True).click()
+
+            handovers = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
+            target = page.locator("#native-hotspot input")
+            select_power_box()
+            expect(handovers).to_have_value(re.compile(r"Workshop: RepairedFuse → DoorLocalRestorePower \(verbrauchen\)"), timeout=30000)
+            page.locator("#native-use-keep").click()
+            expect(status).to_have_value("RepairedFuse bei erfolgreichem Use mit DoorLocalRestorePower: behalten", timeout=30000)
+            expect(target).to_have_value("DoorLocalRestorePower", timeout=30000)
+            expect(handovers).to_have_value(re.compile(r"Workshop: RepairedFuse → DoorLocalRestorePower \(behalten\)"), timeout=30000)
+            kept = evidence / "fuse-kept.studio.json"
+            save(kept)
+            from adventure_studio.studio_sequences import author_use_consumption
+            kept_native = author_use_consumption(expected_native, "Workshop", "DoorLocalRestorePower", False)
+            assert parse_studio_project(kept.read_text(encoding="utf-8")) == (expected_story, kept_native)
+            load(kept)
+            select_power_box()
+            expect(handovers).to_have_value(re.compile(r"Workshop: RepairedFuse → DoorLocalRestorePower \(behalten\)"), timeout=30000)
+            page.locator("#native-use-consume").click()
+            expect(status).to_have_value("RepairedFuse bei erfolgreichem Use mit DoorLocalRestorePower: verbrauchen", timeout=30000)
+            expect(target).to_have_value("DoorLocalRestorePower", timeout=30000)
+            expect(handovers).to_have_value(re.compile(r"Workshop: RepairedFuse → DoorLocalRestorePower \(verbrauchen\)"), timeout=30000)
             edited = evidence / "edited.studio.json"
             save(edited)
             story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
@@ -749,6 +776,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(page.locator("#native-scal-y2 input")).to_have_value("150", timeout=30000)
             report["visual_scal_reopened"] = True
             select_room("Workshop")
+            expect(handovers).to_have_value(re.compile(r"Workshop: RepairedFuse → DoorLocalRestorePower \(verbrauchen\)"), timeout=30000)
+            report["power_consumption_edited_and_reopened"] = True
             expect(corners).to_have_value("40,80; 296,80; 296,145; 40,145", timeout=30000)
             expect(layer).to_have_value("0", timeout=30000)
             select_room("MachineRoom")
