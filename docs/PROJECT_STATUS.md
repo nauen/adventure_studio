@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – ST02: Notfall auf Station 7
+## Jetzt – ST03: Notfall auf Station 7
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -260,20 +260,39 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   früherem Gameplay-Fehler, sofern Toolchain vorbereitet ist.
   ST01 authoriert, RED/GREEN und Native-Evidenz nicht ausgeführt.
 
+- ST02/O05/O06/P01 [#430](https://github.com/nauen/adventure_studio/pull/430):
+  Werkzeug (Control), Ersatzrelais (Service) und Kühlmittel (Reactor)
+  im regulären Station-Story-/Studio-Projekt ergänzt. Story-Lokalpuzzle
+  verlangt Relais und Werkzeug, nur das Relais wird verbraucht;
+  MainPower wird gesetzt. Kühlmittel erst bei MainPower=1 verwendbar,
+  danach Verbrauch und Cooling-Zustand/sichtbare Anzeige. Konkrete
+  allgemeine Lücke geschlossen: genau eine nicht raumwechselnde
+  Use-Folge kann die vorhandene einfache/kombinierte Zustandsbedingung
+  nutzen; der native Guard läuft vor Inventarprüfung, Antwort, Verbrauch
+  und jeder Zustandsmutation. Keine neuen JSON-Felder. Ohne Guard
+  unveränderter Use-Export, Editor und Story-Roundtrip bleiben erhalten.
+  RED-Spezifikation [825e9f0](https://github.com/nauen/adventure_studio/commit/825e9f04b1a7b0bcb081ed51af137dc58d41ef6c)
+  plus kombinierte Bedingung, ungültige Referenz und doppelte Folge.
+  Regulärer Station-Replay prüft Relais ohne Werkzeug, Kühlmittel vor
+  Hauptstrom, falsches Item am Sockel, selektiven Verbrauch und
+  Raumrückkehr ohne Duplikate. Beim Vertragsreview PF05-Aufbaufehler
+  korrigiert: Push-Folge vor Setzen ihrer Bedingung per unbewachter
+  Identität auswählen. ST02 authoriert; RED/GREEN und Native-Evidenz
+  nicht ausgeführt.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01–PF05 und ST01 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden und überlappenden Actor-Wegen/Alarm bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01–PF05 und ST01–ST02 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen und geordneter Reparatur bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-ST02: Werkzeug und Ersatzrelais finden, Relais einsetzen und Kühlung
-aktivieren. Reihenfolge fachlich relevant: falsche Aktion ohne unzulässigen
-Zustandswechsel. Inventar und Objektzustände im selben allgemeinen Modell
-wie R1/R2; konkreten fehlenden Pfad zuerst RED spezifizieren, regulären
-Station-Replay erweitern. ST03 erst danach. LH01–LH05, PF01–PF05 und
-ST01-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
+ST03: Zeitfenster und Evakuierungssequenz auslösen. Native Wartezeiten,
+Bedingungen, parallele Interaktion und Abschlussfolgen zuerst auf konkrete
+Produktanforderung prüfen; fehlenden Pfad RED spezifizieren, regulären
+Station-Replay erweitern. ST04 erst danach. LH01–LH05, PF01–PF05 und
+ST01–ST02-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
 Sonderimplementierungen.

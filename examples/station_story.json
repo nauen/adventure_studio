@@ -62,6 +62,35 @@
         "description": "Quittiert den Alarm am lokalen Kontrollpult.",
         "scene_id": "Service",
         "role": "decoration"
+      },
+      {
+        "id": "Tool",
+        "name": "Werkzeug",
+        "description": "Isoliertes Werkzeug fuer die Relaisfassung.",
+        "scene_id": "Control",
+        "role": "pickup"
+      },
+      {
+        "id": "Relay",
+        "name": "Ersatzrelais",
+        "description": "Ein unbeschaedigtes Leistungsrelais.",
+        "scene_id": "Service",
+        "role": "pickup"
+      },
+      {
+        "id": "Coolant",
+        "name": "Kuehlmittel",
+        "description": "Eine Kartusche fuer den Kuehlkreislauf.",
+        "scene_id": "Reactor",
+        "role": "pickup",
+        "keep_unreferenced": true
+      },
+      {
+        "id": "CoolingPanel",
+        "name": "Kuehlkreislauf",
+        "description": "Erst nach Wiederherstellung des Hauptstroms befuellen.",
+        "scene_id": "Reactor",
+        "role": "decoration"
       }
     ],
     "puzzles": [
@@ -85,6 +114,15 @@
         "scene_id": "Reactor",
         "requires": [],
         "opens_scene_id": "Airlock"
+      },
+      {
+        "id": "RepairPower",
+        "title": "Hauptstrom wiederherstellen",
+        "scene_id": "Reactor",
+        "requires": [
+          "Relay",
+          "Tool"
+        ]
       }
     ],
     "starting_scene_id": "Control",
@@ -100,6 +138,26 @@
         "item_id": "StatusPanel",
         "x": 80,
         "y": 40
+      },
+      {
+        "item_id": "Tool",
+        "x": 48,
+        "y": 100
+      },
+      {
+        "item_id": "Relay",
+        "x": 96,
+        "y": 100
+      },
+      {
+        "item_id": "Coolant",
+        "x": 208,
+        "y": 100
+      },
+      {
+        "item_id": "CoolingPanel",
+        "x": 240,
+        "y": 64
       }
     ],
     "dialogues": [

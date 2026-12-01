@@ -12,7 +12,7 @@ from adventure_studio.studio_sequences import (
     append_sequence_step, append_selected_sequence_step, author_exit_position,
     author_room_camera_plan, author_room_walkbox, author_room_walkbox_zplane,
     compose_story_project, import_room_background, import_room_sound, import_room_zplane,
-    set_sequence_condition,
+    set_sequence_condition, author_use_rule, author_use_consumption,
 )
 
 EXAMPLE = Path(__file__).with_name("station_story.json")
@@ -46,6 +46,9 @@ def author_project(story: str, directory: Path) -> str:
             draw.rectangle((130, 32, 190, 132), fill=(81, 110, 113))
             draw.ellipse((141, 45, 179, 96), fill=(136, 196, 171))
             draw.rectangle((120, 132, 200, 143), fill=(95, 107, 108))
+            # The opaque cooling-panel sprite covers this indicator until
+            # correct coolant Use succeeds after the relay repair.
+            draw.rectangle((240, 64, 255, 79), fill=(45, 205, 180))
         else:
             draw.rectangle((128, 28, 192, 143), fill=(71, 79, 91))
             draw.ellipse((142, 49, 178, 87), fill=(120, 156, 179))
@@ -115,6 +118,18 @@ def author_project(story: str, directory: Path) -> str:
     raw = set_sequence_condition(raw, "Service|StatusPanel|Push", "var:Alarm", 1)
     raw = append_selected_sequence_step(raw, "Service|StatusPanel|Push|var:Alarm|1",
                                         "Objektzustand setzen", None, None, "StatusPanel", 0)
+    # Story generates the local relay socket with a two-item ownership gate.
+    # Only the clicked relay is consumed; the tool remains available.
+    raw = author_use_consumption(raw, "Reactor", "DoorLocalRepairPower", True)
+    raw = append_sequence_step(raw, "Reactor", "DoorLocalRepairPower", "Use",
+                               "Spielvariable setzen", None, None, "var:MainPower", 1)
+    raw = author_use_rule(raw, "Reactor", "CoolingPanel", "Coolant", "Kuehlkreislauf aktiviert.")
+    raw = author_use_consumption(raw, "Reactor", "CoolingPanel", True)
+    raw = append_sequence_step(raw, "Reactor", "CoolingPanel", "Use",
+                               "Spielvariable setzen", None, None, "var:Cooling", 1)
+    raw = set_sequence_condition(raw, "Reactor|CoolingPanel|Use", "var:MainPower", 1)
+    raw = append_selected_sequence_step(raw, "Reactor|CoolingPanel|Use|var:MainPower|1",
+                                        "Objektzustand setzen", None, None, "CoolingPanel", 0)
     return canonical_studio_project(story, raw)
 
 

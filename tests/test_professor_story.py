@@ -294,8 +294,11 @@ class ProfessorStoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             author_use_rule(composed, "Cafe", "Witness", None)
         from adventure_studio.studio_sequences import set_sequence_condition, set_sequence_skippable
-        with self.assertRaises(ValueError):
-            set_sequence_condition(composed, "Cafe|Witness|Use", "var:WitnessHint", 1)
+        guarded = set_sequence_condition(composed, "Cafe|Witness|Use", "var:WitnessHint", 1)
+        guarded_sequence = next(s for s in parse_document(guarded).interaction_sequences
+                                if s.room == "Cafe" and s.hotspot_id == "Witness" and s.verb == "Use")
+        self.assertEqual((guarded_sequence.condition_variable, guarded_sequence.condition_state),
+                         ("WitnessHint", 1))
         with self.assertRaises(ValueError):
             append_sequence_step(composed, "Cafe", "Witness", "Use",
                                  "Spielvariable setzen", None, None, "var:WitnessHint", 2,

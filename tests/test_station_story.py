@@ -111,5 +111,64 @@ class StationStoryTests(unittest.TestCase):
             verify_motion(missing, 2)
 
 
+    def test_repair_requires_relay_and_tool_and_coolant_is_guarded_before_consumption(self):
+        from adventure_studio.studio_sequences import set_sequence_condition
+
+        with TemporaryDirectory() as temporary:
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
+        story, native = parse_studio_project(saved)
+        composed = compose_story_project(story, native)
+        self.assertEqual(canonical_studio_project(story, composed), saved)
+        document = parse_document(composed)
+        rooms = {r.name: r for r in document.rooms}
+        for item, origin in (("Tool", "Control"), ("Relay", "Service"), ("Coolant", "Reactor")):
+            self.assertEqual([r.name for r in document.rooms for h in r.hotspots
+                              if h.id == item and h.pickup], [origin])
+        reactor = rooms["Reactor"]
+        repair = next(r for r in reactor.use_rules if r.target_id == "DoorLocalRepairPower")
+        self.assertEqual((repair.item_id, repair.requires_inventory, repair.consume_item, repair.open_target),
+                         ("Service::Relay", ("Control::Tool",), True, True))
+        cooling = next(r for r in reactor.use_rules if r.target_id == "CoolingPanel")
+        self.assertEqual((cooling.item_id, cooling.consume_item), ("Coolant", True))
+        sequence = next(s for s in document.interaction_sequences if s.hotspot_id == "CoolingPanel")
+        self.assertEqual((sequence.condition_variable, sequence.condition_state), ("MainPower", 1))
+        self.assertEqual(sequence.steps, (SetGameVariableStep("Cooling", 1), ObjectStateStep("CoolingPanel", 0)))
+        source = inject_interaction_sequences(scummc_room_source(reactor), reactor.name,
+                                              document.interaction_sequences, document.actors,
+                                              document.costumes, reactor)
+        repair_code = source.split("object DoorLocalRepairPower {", 1)[1].split("    object ", 1)[0]
+        self.assertIn("if(objB == Service::Relay && getObjectOwner(Service::Relay) == VAR_EGO && getObjectOwner(Control::Tool) == VAR_EGO)", repair_code)
+        self.assertIn("setObjectOwner(Service::Relay, 0);", repair_code)
+        self.assertNotIn("setObjectOwner(Control::Tool", repair_code)
+        self.assertIn("ASGameVar_MainPower = 1;", repair_code)
+        cooling_code = source.split("object CoolingPanel {", 1)[1].split("    object ", 1)[0]
+        guard = cooling_code.index("if(!(ASGameVar_MainPower == 1)) return;")
+        ownership = cooling_code.index("if(objB == Coolant && getObjectOwner(Coolant) == VAR_EGO)")
+        speech = cooling_code.index("egoSay(", ownership)
+        consumption = cooling_code.index("setObjectOwner(Coolant, 0);")
+        power = cooling_code.index("ASGameVar_Cooling = 1;")
+        self.assertTrue(guard < ownership < speech < consumption < power)
+        self.assertEqual(cooling_code.count("case Use:"), 1)
+        # Guard removal and editing are regular persisted Studio operations.
+        identity = "Reactor|CoolingPanel|Use|var:MainPower|1"
+        cleared = set_sequence_condition(composed, identity, None, None)
+        cleared_source = inject_interaction_sequences(scummc_room_source(reactor), reactor.name,
+                        parse_document(cleared).interaction_sequences, document.actors, document.costumes, reactor)
+        self.assertNotIn("if(!(ASGameVar_MainPower == 1)) return;", cleared_source)
+        with self.assertRaises(ValueError):
+            set_sequence_condition(composed, identity, "Missing", 2)
+        combined = set_sequence_condition(composed, identity, "var:MainPower", 1,
+                                          second_target="DoorLocalRepairPower", second_value=2, join="and")
+        combined_document = parse_document(combined)
+        combined_source = inject_interaction_sequences(scummc_room_source(reactor), reactor.name,
+                            combined_document.interaction_sequences, document.actors, document.costumes, reactor)
+        combined_code = combined_source.split("object CoolingPanel {", 1)[1].split("    object ", 1)[0]
+        self.assertIn("if(!((ASGameVar_MainPower == 1) && (getObjectState(DoorLocalRepairPower) == 2))) return;", combined_code)
+        self.assertLess(combined_code.index("if(!("), combined_code.index("setObjectOwner(Coolant, 0);"))
+        from adventure_studio.studio_sequences import duplicate_sequence_variant
+        with self.assertRaises(ValueError):
+            duplicate_sequence_variant(composed, identity, "var:MainPower", 0)
+
+
 if __name__ == "__main__":
     unittest.main()
