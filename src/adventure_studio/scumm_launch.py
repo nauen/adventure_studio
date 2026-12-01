@@ -160,6 +160,11 @@ def scene_marker_pixels(output_directory: Path, frame: str,
     return _region_marker_pixels(output_directory, frame, markers, (192, 184, 832, 472), "scene")
 
 
+def door_state_pixels(output_directory: Path, frame: str) -> list[int]:
+    """Count closed (green) and open (cyan) door markers in one scene."""
+    return scene_marker_pixels(output_directory, frame, ((60, 220, 90), (50, 220, 220)))
+
+
 def inventory_slot_marker_pixels(output_directory: Path, frame: str,
                                  rgb: tuple[int, int, int]) -> list[int]:
     """Count a marker separately in each of Road's eight visible slots.

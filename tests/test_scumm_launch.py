@@ -203,6 +203,27 @@ class ScummLaunchTests(unittest.TestCase):
                 self.assertEqual(expected, [128, 64, 64])
                 self.assertEqual(measure(folder, "parity", markers), expected)
 
+    def test_door_state_pixels_measure_both_states_in_one_scene(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_launch import door_state_pixels
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            frame = folder / "scummvm-door.png"
+            image = Image.new("RGB", (1024, 768))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((240, 384, 247, 391), fill=(75, 205, 105))
+            draw.rectangle((256, 384, 263, 391), fill=(35, 235, 205))
+            draw.rectangle((264, 384, 271, 391), fill=(76, 220, 90))
+            draw.rectangle((536, 504, 567, 535), fill=(60, 220, 90))
+            image.save(frame)
+            with patch("adventure_studio.scumm_launch.subprocess.run",
+                       side_effect=AssertionError("unexpected external process")):
+                self.assertEqual(door_state_pixels(folder, "door"), [64, 64])
+                draw.rectangle((240, 384, 247, 391), fill=(0, 0, 0))
+                image.save(frame)
+                self.assertEqual(door_state_pixels(folder, "door"), [0, 64])
+
     def test_inventory_marker_counts_distinguish_all_eight_slots(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_launch import inventory_slot_marker_pixels

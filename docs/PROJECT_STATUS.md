@@ -1738,6 +1738,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Produkt-/Schemaänderung oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH03/LH05 / konsistente Hafenrückkehr: nach Stromreparatur
+  verwendete die Probe noch eine schwächere Prüfung als bei
+  den übrigen Rückkehrzuständen. Jetzt gilt auch dort die
+  vorhandene vollständige Harbor-Prüfung mit fehlenden
+  Zutaten und Sicherung, erhaltenem Schlüssel und Notiz
+  sowie offener statt gleichzeitig geschlossener Tür.
+  Beide Türmarker werden gemeinsam im bestehenden
+  Szenenausschnitt gemessen; Raumprüfung zuerst.
+  RED-Spezifikation
+  [949853a](https://github.com/nauen/adventure_studio/commit/949853adac29169b6038c864c5b4c28e236e1b2a)
+  für gleichzeitige Türzustandsmessung, Farbgrenzen und
+  Ausschluss des Inventars ohne externen Prozess.
+  Statisches Vertragsreview; RED/GREEN, native Gleichwertigkeit
+  und Laufzeitgewinn bleiben offen. Keine Produkt-/Schemaänderung
+  oder zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
