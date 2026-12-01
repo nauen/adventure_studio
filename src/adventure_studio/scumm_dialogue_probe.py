@@ -366,11 +366,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 card_region = (432, 312, 464, 344)
                 archivist_rgb = (105, 155, 215)
                 archivist_region = (550, 340, 635, 460)
-                fragment_owned = card_owned = photo_owned = 0
+                pass_rgb = (85, 95, 245)
+                pass_region = (480, 384, 512, 416)
+                fragment_owned = card_owned = photo_owned = pass_owned = 0
 
                 def inventory_preserved(frame):
                     for rgb, expected in ((notebook_rgb, owned), (fragment_rgb, fragment_owned),
-                                          (card_rgb, card_owned), (photo_rgb, photo_owned)):
+                                          (card_rgb, card_owned), (photo_rgb, photo_owned),
+                                          (pass_rgb, pass_owned)):
                         count = colored_item_pixels(output, frame, rgb, inventory=True)
                         if (count != expected if expected else count >= 10):
                             return False
@@ -396,6 +399,19 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for(prefix + "-done", lambda f: archivist_ready(f) and len(ink(f)) < 10
                              and colored_item_pixels(output, f, card_rgb, inventory=True) >= 40)
                     return {(x - left, y - top) for x, y in caption}
+
+                def take_archive_pass(frame):
+                    nonlocal pass_owned
+                    count, center = _bound_actor_measure(output, frame, pass_rgb, pass_region)
+                    if count < 40 or center is None:
+                        raise RuntimeError("Archive pass is not available")
+                    _click(328, 506)
+                    _click(*center)
+                    wait_for("archive-pass-owned", lambda f: comparison_state(f)
+                             and colored_item_pixels(output, f, pass_rgb, inventory=True) >= 40
+                             and _bound_actor_measure(output, f, pass_rgb, pass_region)[0] < 10)
+                    pass_owned = colored_item_pixels(output, "archive-pass-owned", pass_rgb, inventory=True)
+                    report["pass_acquired_in_archive"] = True
 
                 def learn_archive():
                     nonlocal fragment_owned, card_owned
@@ -496,7 +512,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                     or not inventory_preserved(prefix + "-blocked")):
                                 raise RuntimeError("Laboratory access without knowledge or inventory changed")
                             time.sleep(0.35)
-                        report["laboratory_blocked_without_hints"] = True
+                        report[prefix + "_laboratory_blocked"] = True
                         return
                     wait_for(prefix + "-laboratory", lambda f:
                              close_rgb(scene_pixel(output, f), (110, 145, 100)) and inventory_preserved(f))
@@ -507,6 +523,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     report[prefix + "_laboratory_roundtrip"] = True
 
                 def learn_witness(archive_known):
+                    nonlocal pass_owned
                     wait_for("cafe-arrival", witness_ready)
                     time.sleep(3)
                     lab_roundtrip("archive-only" if archive_known else "no-hints", archive_known)
@@ -570,7 +587,22 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                              and not same_caption(greeting, caption_shape(f)))
                     wait_for("cafe-photo-finished", lambda f: witness_ready(f) and len(speech(f)) < 10
                              and inventory_preserved(f))
+                    if not archive_known:
+                        lab_roundtrip("witness-hint-without-pass", False)
                     learned = witness_talk("cafe-learned")
+                    wait_for("cafe-pass-owned", lambda f: witness_ready(f)
+                             and colored_item_pixels(output, f, pass_rgb, inventory=True) >= 40)
+                    gained = colored_item_pixels(output, "cafe-pass-owned", pass_rgb, inventory=True)
+                    if pass_owned and gained != pass_owned:
+                        raise RuntimeError("Witness duplicated the archive pass")
+                    if not pass_owned:
+                        report["pass_acquired_from_witness"] = True
+                    pass_owned = gained
+                    if not same_caption(learned, witness_talk("cafe-pass-repeat")):
+                        raise RuntimeError("Repeated Witness talk changed the learned dialogue")
+                    if not inventory_preserved("cafe-pass-repeat-done"):
+                        raise RuntimeError("Repeated Witness talk duplicated or changed inventory")
+                    report["pass_granted_once"] = True
                     if same_caption(greeting, learned):
                         raise RuntimeError("Successful photo Use did not unlock the knowledge dialogue")
                     lab_roundtrip("both-hints" if archive_known else "witness-only", True)
@@ -601,6 +633,21 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _click(448, 400)
                 else:
                     go_to_archive()
+                    wait_for("archive-before-pass", comparison_state)
+                    time.sleep(3)
+                    take_archive_pass("archive-before-pass")
+                    time.sleep(3)
+                    enter_cafe()
+                    wait_for("cafe-pass-without-hint", witness_ready)
+                    time.sleep(3)
+                    lab_roundtrip("pass-without-hint", False)
+                    _run(["xdotool", "key", "w"])
+                    _click(448, 400)
+                wait_for("archive-pass-return", comparison_state)
+                if (_bound_actor_measure(output, "archive-pass-return", pass_rgb, pass_region)[0] >= 10
+                        or not inventory_preserved("archive-pass-return")):
+                    raise RuntimeError("Pass duplicated in its original room or inventory lost")
+                report["pass_original_room_empty"] = True
                 archive_hint = learn_archive()
                 _run(["xdotool", "key", "w"])
                 _click(448, 400)

@@ -15,6 +15,8 @@ EXAMPLE = Path(__file__).with_name("professor_story.json")
 def author_project(story: str, directory: Path) -> str:
     directory.mkdir(parents=True, exist_ok=True)
     raw = compose_story_project(story)
+    has_pass = any(h.id == "LabPass" and h.pickup for room in parse_document(raw).rooms
+                   if room.name == "Archive" for h in room.hotspots)
     office = Image.new("RGB", (320, 200), (70, 130, 190))
     draw = ImageDraw.Draw(office)
     draw.rectangle((0, 144, 319, 199), fill=(91, 77, 65))
@@ -103,14 +105,10 @@ def author_project(story: str, directory: Path) -> str:
                                    subtitle="Das ist der Professor. Er ist im Labor.")
         raw = append_sequence_step(raw, "Cafe", "Witness", "TalkTo",
                                    "Gesprochene Zeile", "SpeakerWitness", None, None, None,
-                                   subtitle="Das Labor ist sein Versteck.",
+                                   subtitle=("Das Labor ist sein Versteck. Hier ist der Passierschein."
+                                             if has_pass else "Das Labor ist sein Versteck."),
                                    condition_target="var:WitnessHint", condition_state=1)
-    has_pass = any(h.id == "LabPass" and h.pickup for room in parse_document(raw).rooms
-                   if room.name == "Archive" for h in room.hotspots)
     if has_pass:
-        raw = append_selected_sequence_step(raw, "Cafe|Witness|TalkTo|var:WitnessHint|1",
-                                   "Gesprochene Zeile", "SpeakerWitness", None, None, None,
-                                   subtitle="Hier ist der Passierschein zum Labor.")
         raw = append_selected_sequence_step(raw, "Cafe|Witness|TalkTo|var:WitnessHint|1",
                                    "Gegenstand aufnehmen", None, None, "Archive::LabPass", None)
     if any(room.name == "Labor" for room in parse_document(raw).rooms):
