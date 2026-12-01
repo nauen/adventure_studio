@@ -562,6 +562,16 @@ def room_walkbox_form_values(raw: str, room_name: str, index: int) -> tuple[str,
     return "; ".join(f"{x},{y}" for x, y in points), box.mask
 
 
+def refresh_walkbox_geometry_selection(raw: str, room_name: str, index: int, previous):
+    """Do not clear typed or clicked corners for an unchanged stored box."""
+    document = parse_document(raw)
+    corners, _layer = room_walkbox_form_values(raw, room_name, index)
+    context = (document.id, room_name, index, corners)
+    if context == previous:
+        return None
+    return context, corners
+
+
 def refresh_walkbox_mask_selection(raw: str, room_name: str, index: int, previous):
     """Refresh a walkbox layer only if its authoritative assignment changed."""
     document = parse_document(raw)

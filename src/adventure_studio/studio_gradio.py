@@ -34,7 +34,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1293,6 +1293,7 @@ def make_app():
                         "dann im Uhrzeigersinn in das Bild klicken. Zum Verschieben einen vorhandenen "
                         "Eckpunkt (1–4, Reihenfolge im Textfeld) auswählen und seine neue Position anklicken. "
                         "Erst Übernehmen ändert das Projekt.")
+            native_walkbox_geometry_context = gr.State(None)
             native_walkbox_preview = gr.Image(label="Walkboxes über Raumhintergrund", height=300,
                                               interactive=False, format="png", elem_id="native-walkbox-preview")
             with gr.Row():
@@ -2698,7 +2699,8 @@ def make_app():
 
         def save_walkbox_and_routes(raw, room, index, corners):
             outcome = native_walkbox_author(raw, room, index, corners)
-            return (*outcome, *native_box_routes_fields(outcome[0], room, None))
+            return (*outcome, *native_box_routes_fields(outcome[0], room, None),
+                    *native_walkbox_geometry(outcome[0], room, index, None))
 
         def save_routes_and_refresh(raw, room, connections, loaded):
             outcome = native_box_routes_author(raw, room, connections, loaded)
@@ -2706,7 +2708,8 @@ def make_app():
 
         native_walkbox_add.click(save_walkbox_and_routes,
                                  [native_state, native_room, native_walkbox_index, native_walkbox_corners],
-                                 [native_state, *native_outputs, native_report, *box_route_outputs],
+                                 [native_state, *native_outputs, native_report, *box_route_outputs,
+                                  native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context],
                                  concurrency_id="box-routes-editor", concurrency_limit=1)
         native_zplane_box_add.click(native_walkbox_zplane_author,
                                     [native_state, native_room, native_zplane_box_index,
@@ -3234,9 +3237,10 @@ def make_app():
                                       and index == int(index)) else None
             return render_room_walkbox_preview(raw, room, selected)
 
-        for control in (native_room, native_state, native_walkbox_index):
-            control.change(native_walkbox_preview_image, [native_state, native_room, native_walkbox_index],
-                           [native_walkbox_preview])
+        gr.on([native_room.change, native_state.change, native_walkbox_index.change],
+              native_walkbox_preview_image, [native_state, native_room, native_walkbox_index],
+              [native_walkbox_preview], concurrency_id="box-routes-editor",
+              concurrency_limit=1, trigger_mode="always_last", show_progress="hidden")
 
         def native_walkbox_draft(raw, room, index, text, point, corner=None):
             if raw is None or room is None:
@@ -3258,18 +3262,29 @@ def make_app():
         native_walkbox_preview.select(native_walkbox_click,
                                       [native_state, native_room, native_walkbox_index, native_walkbox_corners,
                                        native_walkbox_corner],
-                                      [native_walkbox_corners, native_walkbox_preview])
+                                      [native_walkbox_corners, native_walkbox_preview],
+                                      concurrency_id="box-routes-editor", concurrency_limit=1)
         native_walkbox_clear.click(
             lambda raw, room, index: (*native_walkbox_draft(raw, room, index, "", None), 0),
             [native_state, native_room, native_walkbox_index],
-            [native_walkbox_corners, native_walkbox_preview, native_walkbox_corner])
+            [native_walkbox_corners, native_walkbox_preview, native_walkbox_corner],
+            concurrency_id="box-routes-editor", concurrency_limit=1)
         native_walkbox_undo.click(
             lambda raw, room, index, text: native_walkbox_draft(raw, room, index, text, None),
             [native_state, native_room, native_walkbox_index, native_walkbox_corners],
-            [native_walkbox_corners, native_walkbox_preview])
+            [native_walkbox_corners, native_walkbox_preview],
+            concurrency_id="box-routes-editor", concurrency_limit=1)
 
-        def native_walkbox_geometry(raw, room, index):
-            return native_walkbox_fields(raw, room, index, 0), 0
+        def native_walkbox_geometry(raw, room, index, previous):
+            if (not raw or not room or type(index) not in (int, float)
+                    or not isfinite(index) or index != int(index) or not 1 <= index <= 254
+                    or not any(item.name == room for item in parse_document(raw).rooms)):
+                return gr.skip(), gr.skip(), gr.skip()
+            refreshed = refresh_walkbox_geometry_selection(raw, room, int(index), previous)
+            if refreshed is None:
+                return gr.skip(), gr.skip(), gr.skip()
+            context, corners = refreshed
+            return corners, 0, context
 
         def native_walkbox_mask(raw, room, index, previous):
             if (not raw or not room or type(index) not in (int, float)
@@ -3283,9 +3298,12 @@ def make_app():
             context, layer = refreshed
             return layer, context
 
-        for control in (native_room, native_state, native_walkbox_index):
-            control.change(native_walkbox_geometry, [native_state, native_room, native_walkbox_index],
-                           [native_walkbox_corners, native_walkbox_corner])
+        gr.on([native_room.change, native_state.change, native_walkbox_index.change],
+              native_walkbox_geometry,
+              [native_state, native_room, native_walkbox_index, native_walkbox_geometry_context],
+              [native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context],
+              concurrency_id="box-routes-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
         gr.on([native_room.change, native_state.change, native_zplane_box_index.change],
               native_walkbox_mask,
               [native_state, native_room, native_zplane_box_index, native_walkbox_mask_context],
@@ -4188,13 +4206,23 @@ def make_app():
                 refresh_pending_speaking_drafts,
                 pending_draft_refresh_inputs, pending_draft_refresh_outputs)
 
+        def save_direction_and_pending(raw, line, direction, sequence, reset, session, pending, selected):
+            outcome = native_edit(assign_dialogue_direction_speaking_sequence,
+                                  raw, line, direction, sequence, reset)
+            updated = outcome[0]
+            if not pending:
+                session = record_dialogue_speaking_draft(updated, line, direction, sequence, session)
+                return (*outcome, session, *((gr.skip(),) * 6))
+            return (*outcome, *refresh_pending_speaking_drafts(
+                updated, line, direction, sequence, session, pending, selected))
+
         native_dialogue_direction_sequence_apply.click(
-            lambda *args: native_edit(assign_dialogue_direction_speaking_sequence, *args),
+            save_direction_and_pending,
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
-             native_dialogue_speaking_sequence, native_dialogue_reset],
-            [native_state, *native_outputs, native_report]).then(
-                refresh_pending_speaking_drafts,
-                pending_draft_refresh_inputs, pending_draft_refresh_outputs)
+             native_dialogue_speaking_sequence, native_dialogue_reset,
+             native_dialogue_draft_session, native_pending_file, native_file_switch_target],
+            [native_state, *native_outputs, native_report, *pending_draft_refresh_outputs],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         def dialogue_timeline_view(raw, line, direction, selected_frame):
             if not raw or not line:
                 return [], gr.update(choices=[], value=None), gr.update(choices=[], value=None)
