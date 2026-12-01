@@ -724,6 +724,13 @@ def _validate_native_gate_routes(room: RoomAsset) -> None:
     """
     if not any(rule.unlock_walkbox is not None for rule in room.use_rules):
         return
+    # Stock v6 uses a fixed 64 x 64 itinerary/adjacency matrix.
+    # ScummC prepends reserved box zero, even for named boxd input.
+    count = len(room.walkboxes) + 1
+    if count > 64:
+        raise ValueError(f"Native createBoxMatrix in room {room.name} supports at most "
+                         "63 authored walkboxes plus reserved box zero.")
+    graph = {index: set() for index in range(count)}
     for first, a in enumerate(room.walkboxes, 1):
         for second in range(first + 1, len(room.walkboxes) + 1):
             native = _native_gate_neighbors(a, room.walkboxes[second - 1])
@@ -735,6 +742,35 @@ def _validate_native_gate_routes(room: RoomAsset) -> None:
                 raise ValueError(f"Native createBoxMatrix in room {room.name} {reason}: "
                                  f"BOXM {first}-{second}. Align the walkbox geometry and "
                                  "direct connections or remove the walkbox gate.")
+            if native:
+                graph[first].add(second)
+                graph[second].add(first)
+
+    # Native compression uses one separator per row, a final separator,
+    # and at most one three-byte run per reachable destination. Opening
+    # every gate maximizes connectivity; closing gates can only split
+    # components. ScummC's reserved box zero is isolated at (-32000,-32000).
+    # Thus the sum of squared component sizes bounds reachable pairs for
+    # every gate state, without enumerating exponentially many combinations.
+    remaining = set(graph)
+    reachable_pairs = 0
+    while remaining:
+        component = {remaining.pop()}
+        pending = list(component)
+        while pending:
+            neighbors = graph[pending.pop()] & remaining
+            remaining.difference_update(neighbors)
+            component.update(neighbors)
+            pending.extend(neighbors)
+        reachable_pairs += len(component) ** 2
+    upper_bound = count + 1 + 3 * reachable_pairs
+    # Upstream checks the write pointer strictly below the buffer end
+    # after each byte, including the final separator.
+    if upper_bound >= 2000:
+        raise ValueError(f"Native createBoxMatrix in room {room.name}: "
+                         f"compressed BOXM bound {upper_bound} bytes cannot guarantee "
+                         "the 2000-byte runtime buffer. Use smaller connected components "
+                         "or remove the walkbox gate.")
 
 
 def scummc_room_source(room: RoomAsset, catalog=None,

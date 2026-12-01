@@ -1248,6 +1248,27 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statischer Review; RED/GREEN und Native-Evidenz offen.
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- R09 / Kapazität der dynamischen BOXM-Neuberechnung:
+  [ScummVM v2.9.0, boxes.cpp](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/boxes.cpp)
+  verwendet zwei feste 64×64-Matrizen sowie 2000 Byte für
+  die komprimierte Matrix. [ScummC, scc_roobj.c](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c)
+  ergänzt die isolierte reservierte Box 0. Export von Räumen
+  mit Tür-Gates begrenzt daher die eigenen Boxen auf 63.
+  Zusätzlich konservative Pufferobergrenze: Zeilentrenner
+  plus drei Byte je potenziell erreichbarem Boxpaar, berechnet
+  aus den Zusammenhangskomponenten bei geöffneten Gates.
+  Geschlossene Gates können diese Komponenten nur aufteilen.
+  Obergrenze muss strikt unter 2000 Byte liegen. Die Prüfung
+  kann auch tatsächlich ausreichend komprimierbare große
+  Netze abweisen; keine exakte Enumeration aller Gate-Zustände.
+  Statische BOXM und speicherbare Projektzwischenstände
+  erhalten durch diese Änderung keine neue Kapazitätsgrenze.
+  RED-Spezifikation [4ac10bd](https://github.com/nauen/adventure_studio/commit/4ac10bdaf3cc8e7f04c17f57f106c7bdfbf28b08).
+  Regression für 63/64 isolierte und 25/26 vollständig
+  verbundene eigene Boxen; bestehender Workflow unverändert.
+  Statisches Review; RED/GREEN und Native-Evidenz offen.
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
