@@ -11,6 +11,16 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_professor_cli_passes_explicit_exported_project_source(self):
+        from unittest.mock import patch
+        from adventure_studio.scumm_dialogue_probe import main
+        with patch("sys.argv", ["probe", "--professor", "/tmp/reference-game",
+                                "/tmp/reference-evidence", "/tmp/reference-story/project.json"]), \
+                patch("adventure_studio.scumm_dialogue_probe.run", return_value={"passed": True}) as replay:
+            self.assertEqual(main(), 0)
+            self.assertEqual(replay.call_args.kwargs["professor_project_path"],
+                             Path("/tmp/reference-story/project.json"))
+
     def test_actor_measure_excludes_disconnected_ego_palette_pixels(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_dialogue_probe import actor_color_component
