@@ -52,6 +52,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
         "Actor-Raumtransfer mit Z-Clipping", "SpeakerHarborMaster", None, "MachineRoom", 1, 200, 120)
     expected_native = append_sequence_step(expected_native, "LanternRoom", "LightSwitch", "Pull",
         "Objekt versetzen", None, None, "LampCover", None, 208, 112)
+    expected_native = append_sequence_step(expected_native, "Harbor", "HarborNote", "Close",
+        "Kamera schwenken", None, None, None, None, 460, None)
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     report = {"passed": False}
@@ -385,6 +387,43 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-action-add").click()
             expect(page.locator("#native-action-steps textarea")).to_have_value(
                 re.compile(r"Objekt LampCover: zu \(208, 112\) setzen"), timeout=30000)
+            select_room("Harbor")
+            page.locator("#native-hotspot input").click()
+            page.get_by_role("option", name="HarborNote", exact=True).click()
+            page.locator("#native-action-verb input").click()
+            page.get_by_role("option", name="Close", exact=True).click()
+            page.locator("#native-action-kind input").click()
+            page.get_by_role("option", name="Kamera schwenken", exact=True).click()
+            expect(movement_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-action-movement-preview img');
+                return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
+            }""", timeout=30000)
+            movement_preview.scroll_into_view_if_needed()
+            rect = movement_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 460.5 * rect["scale"], rect["y"] + 100.5 * rect["scale"])
+            expect(move_x).to_have_value("460", timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-action-movement-preview img');
+                if (!img || !img.complete || img.naturalWidth !== 640) return false;
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth;
+                canvas.height = img.naturalHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                return [...ctx.getImageData(300, 30, 1, 1).data].join(',') === '80,225,255,255'
+                    && [...ctx.getImageData(460, 30, 1, 1).data].every(value => value === 255);
+            }""", timeout=30000)
+            movement_preview.screenshot(path=str(evidence / "harbor-camera-pan-visual.png"))
+            report["visual_camera_pan"] = int(move_x.input_value())
+            page.locator("#native-action-add").click()
+            expect(page.locator("#native-action-steps textarea")).to_have_value(
+                re.compile("Kamera zu X=460"), timeout=30000)
             edited = evidence / "edited.studio.json"
             save(edited)
             story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
@@ -477,6 +516,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                                if (s.room, s.hotspot_id, s.verb) == ("LanternRoom", "LightSwitch", "Pull"))
             assert object_move.steps == (MoveObjectStep("LampCover", 208, 112),)
             report["visual_object_move_exported"] = True
+            from adventure_studio.scumm_project import PanCameraStep
+            camera_pan = next(s for s in document.interaction_sequences
+                              if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Close"))
+            assert camera_pan.steps == (PanCameraStep(460),)
+            report["visual_camera_pan_exported"] = True
             workshop = next(r for r in document.rooms if r.name == "Workshop")
             box, = workshop.walkboxes
             report["workshop_boundary_x"] = min(x for x, _ in box.corners)
