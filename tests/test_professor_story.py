@@ -20,6 +20,8 @@ def three_room_story():
     """Preserve the earlier focused PF01/PF02 scenarios as the reference grows."""
     story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
     return replace(story, scenes=tuple(s for s in story.scenes if s.id != "Labor"),
+                   items=tuple(i for i in story.items if i.id != "LabPass"),
+                   placements=tuple(p for p in story.placements if p.item_id != "LabPass"),
                    puzzles=tuple(p for p in story.puzzles if p.id != "EnterLabor"),
                    final_puzzle_id="EnterCafe")
 
@@ -499,6 +501,7 @@ class ProfessorStoryTests(unittest.TestCase):
                           if h.id == "LabPass" and h.pickup], [("Archive", "LabPass")])
         self.assertIn("case PickUp:", scummc_room_source(archive).split("object LabPass {", 1)[1]
                       .split("    object ", 1)[0])
+        self.assertEqual(next(h for h in archive.hotspots if h.id == "LabPass").x, 144)
         witness = next(s for s in document.interaction_sequences
                        if s.room == "Cafe" and s.hotspot_id == "Witness" and s.verb == "TalkTo")
         self.assertIn(PickupObjectStep("Archive::LabPass"), witness.steps)
