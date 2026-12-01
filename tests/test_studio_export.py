@@ -73,6 +73,65 @@ class StudioExportTests(unittest.TestCase):
                 self.assertEqual(archive.read("tentacle.000"), b"index")
                 self.assertEqual(archive.read("tentacle.001"), b"data")
 
+    def test_exports_preserve_destination_created_during_compilation(self):
+        from adventure_studio.studio_export import export_native_project
+        from adventure_studio.studio_sequences import compose_story_project
+
+        native = compose_story_project(SAMPLE)
+        for export, raw in ((export_playable, SAMPLE), (export_native_project, native)):
+            with self.subTest(export=export.__name__), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                fake_upstream(root / "scummc")
+                output = root / "game.zip"
+
+                def fake_runner(args, **kwargs):
+                    target = Path(args[args.index("-o") + 1])
+                    if args[0].endswith("/sld"):
+                        target.with_suffix(".000").write_bytes(b"index")
+                        target.with_suffix(".001").write_bytes(b"data")
+                        output.write_bytes(b"concurrent export")
+                    else:
+                        target.write_bytes(b"compiled")
+
+                with self.assertRaisesRegex(ValueError, "already exists"):
+                    export(raw, root / "scummc", output, fake_runner)
+                self.assertEqual(output.read_bytes(), b"concurrent export")
+                self.assertEqual({path.name for path in root.iterdir()}, {"scummc", "game.zip"})
+
+    def test_failed_zip_publication_leaves_no_partial_file(self):
+        from unittest.mock import patch
+        from adventure_studio.studio_export import export_native_project
+        from adventure_studio.studio_sequences import compose_story_project
+
+        native = compose_story_project(SAMPLE)
+        for export, raw in ((export_playable, SAMPLE), (export_native_project, native)):
+            with self.subTest(export=export.__name__), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                fake_upstream(root / "scummc")
+                output = root / "game.zip"
+
+                def fake_runner(args, **kwargs):
+                    target = Path(args[args.index("-o") + 1])
+                    if args[0].endswith("/sld"):
+                        target.with_suffix(".000").write_bytes(b"index")
+                        target.with_suffix(".001").write_bytes(b"data")
+                    else:
+                        target.write_bytes(b"compiled")
+
+                def fail_publish(source, destination):
+                    self.assertEqual(source.parent.parent, output.parent)
+                    self.assertEqual(destination, output)
+                    self.assertFalse(output.exists())
+                    with ZipFile(source) as archive:
+                        self.assertIsNone(archive.testzip())
+                    raise OSError("publication failed")
+
+                with patch("adventure_studio.studio_export.os.link", side_effect=fail_publish):
+                    with self.assertRaisesRegex(OSError, "publication failed"):
+                        export(raw, root / "scummc", output, fake_runner)
+                self.assertFalse(output.exists())
+                self.assertEqual({path.name for path in root.iterdir()}, {"scummc"})
+
     def test_invalid_input_and_existing_output_do_not_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
