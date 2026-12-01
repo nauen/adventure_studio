@@ -185,10 +185,14 @@ def transfer_plane_choices(raw: str, source: str, destination: str, actor_id: st
     document = parse_document(raw)
     room = next((r for r in document.rooms if r.name == destination), None)
     actor = next((a for a in document.actors if a.id == actor_id), None)
-    if room is None or actor is None or source == destination:
+    if (room is None or actor is None or source == destination
+            or not any(r.name == source for r in document.rooms)):
         return ()
     profile = dict(actor.room_zclips)
-    choices = [("Automatik (0)", 0), *[(f"ZP{p.index:02d}", p.index) for p in room.zplanes]]
+    # Room authoring retains planes 5–9, but the native transfer contract
+    # accepts explicit Actor force-clip planes 1–4 only.
+    choices = [("Automatik (0)", 0),
+               *[(f"ZP{p.index:02d}", p.index) for p in room.zplanes if 1 <= p.index <= 4]]
     if destination == actor.room or destination in profile:
         choices.append(("Raumprofil (-1)", -1))
     if actor.restore_profile_on_entry and destination in profile:
