@@ -64,7 +64,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     _require(browser, ("passed", "edited_and_saved", "reopened_and_synced",
                        "real_browser_native_export", "perspective_edited_and_reopened",
                        "walkbox_edited_and_reopened", "machine_visual_zplane_created_and_reopened",
-                       "visual_arrival_edited_and_reopened", "power_consumption_edited_and_reopened"),
+                       "visual_arrival_edited_and_reopened", "power_consumption_edited_and_reopened",
+                       "light_guards_edited_and_reopened"),
              "Lighthouse browser")
     expected = {name: after[name] for name in ("tentacle.000", "tentacle.001")}
     if browser.get("linked_sha256") != expected:
@@ -137,6 +138,34 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         raise ValueError("Missing or invalid Lighthouse consumption edit evidence") from error
     if kept_story != saved_story or kept_native != expected_kept:
         raise ValueError("Lighthouse consumption edit differs beyond the fuse rule")
+
+    # LH04: both cross-room guards must be edited in Chrome, persisted,
+    # and restored before linking the actual game. Do not accept a wrong
+    # state or an additional unconditional variant even if a replay ends.
+    from .scumm_project import EndGameStep, ObjectStateStep, VoiceLineStep
+    from .studio_sequences import set_sequence_condition
+
+    intermediate = saved_native
+    for room, target, verb, reference, state, steps in (
+            ("LanternRoom", "LightSwitch", "Push", "Workshop::DoorLocalRestorePower", 2,
+             (ObjectStateStep("LampCover", 0),)),
+            ("Harbor", "HarborMaster", "TalkTo", "LanternRoom::LampCover", 0,
+             (VoiceLineStep(None, "Das Leuchtfeuer brennt wieder!", "SpeakerHarborMaster"), EndGameStep()))):
+        variants = [sequence for sequence in project.interaction_sequences
+                    if (sequence.room, sequence.hotspot_id, sequence.verb) == (room, target, verb)]
+        if (len(variants) != 1 or variants[0].condition_hotspot_id != reference
+                or variants[0].condition_state != state or variants[0].condition_second_target is not None
+                or variants[0].steps != steps):
+            raise ValueError(f"Lighthouse light guard differs from exported interaction: {room}/{target}")
+        identity = f"{room}|{target}|{verb}|{reference}|{state}"
+        intermediate = set_sequence_condition(intermediate, identity, reference, 1)
+    try:
+        guard_story, guard_native = parse_studio_project(
+            (evidence / "light-guards-edited.studio.json").read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError) as error:
+        raise ValueError("Missing or invalid Lighthouse light guard evidence") from error
+    if guard_story != saved_story or guard_native != intermediate:
+        raise ValueError("Lighthouse light guard edit differs beyond the two intended states")
 
     # Growth in native frames alone does not distinguish the original
     # curve from the lower anchor actually edited in Chrome.
@@ -317,6 +346,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "native_lantern_perspective_pixels": perspective,
             "native_save_sha256": save_digest,
             "power_consumes_repaired_fuse": True,
+            "light_guards_verified": True,
             "native_recipe_orders": orders,
             "native_recipe_checkpoint_sha256": recipe_digest,
             "verified_lighthouse_requirements": ["LH01", "LH02", "LH03", "LH04", "LH05"],
