@@ -155,6 +155,34 @@ class StudioPositionTests(unittest.TestCase):
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_visual_movement_target_stays_in_sequence_room(self):
+        from adventure_studio.studio_sequences import (
+            compose_story_project, action_movement_click_position,
+            render_action_movement_preview, validate_action_movement_draft)
+        from adventure_studio.scumm_project import parse_document
+
+        raw = compose_story_project(SAMPLE)
+        room = next(r for r in parse_document(raw).rooms if r.name == "Harbor")
+        for kind in ("Actor laufen lassen", "Actor versetzen"):
+            point = action_movement_click_position(raw, "Harbor", kind, (144, 130))
+            self.assertEqual(point, (144, 130))
+            image = render_action_movement_preview(raw, "Harbor", kind, point)
+            self.assertEqual(image.size, (room.geometry.room_width, room.geometry.room_height))
+            self.assertEqual(image.getpixel(point), (255, 255, 255))
+            validate_action_movement_draft("Harbor", kind, *point, ("Harbor", *point))
+            validate_action_movement_draft("Cellar", kind, *point, None)
+            for stale in (("Cellar", *point), ("Harbor", 145, 130)):
+                with self.assertRaises(ValueError):
+                    validate_action_movement_draft("Harbor", kind, *point, stale)
+            for invalid in ((-1, 0), (0, room.geometry.room_height), (room.geometry.room_width, 0),
+                            (True, 20), (20.5, 50), (20,)):
+                with self.subTest(kind=kind, point=invalid), self.assertRaises(ValueError):
+                    action_movement_click_position(raw, "Harbor", kind, invalid)
+        self.assertIsNone(render_action_movement_preview(raw, "Harbor", "Actor Sprechtext-Position"))
+        with self.assertRaises(ValueError):
+            action_movement_click_position(raw, "Harbor", "Actor Sprechtext-Position", (20, 20))
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_ego_start_preview_and_click_preserve_camera_plan(self):
         from adventure_studio.studio_sequences import (
             compose_story_project, author_room_camera_plan, room_camera_form_values,

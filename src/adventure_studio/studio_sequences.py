@@ -121,6 +121,42 @@ def render_ego_start_preview(raw: str, room_name: str,
     return image
 
 
+ACTOR_MOVEMENT_KINDS = ("Actor laufen lassen", "Actor versetzen")
+
+
+def action_movement_click_position(raw: str, room_name: str, kind: str,
+                                   point: tuple[int, int]) -> tuple[int, int]:
+    """Only native in-room Actor movement interprets these fields as a footpoint."""
+    if kind not in ACTOR_MOVEMENT_KINDS:
+        raise ValueError("Bildauswahl nur für Actor-Laufziel oder Versetzen")
+    return ego_start_click_position(raw, room_name, point)
+
+
+def render_action_movement_preview(raw: str, room_name: str, kind: str,
+                                   draft: tuple[int, int] | None = None):
+    """Show the sequence room and navigation, not a simulated movement path."""
+    from PIL import ImageDraw
+
+    if kind not in ACTOR_MOVEMENT_KINDS:
+        return None
+    if not any(r.name == room_name for r in parse_document(raw).rooms):
+        return None
+    image = render_room_walkbox_preview(raw, room_name, None)
+    if draft is not None:
+        x, y = action_movement_click_position(raw, room_name, kind, draft)
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((x - 5, y - 5, x + 5, y + 5), outline=(255, 255, 255), width=2)
+        draw.line((x - 7, y, x + 7, y), fill=(255, 255, 255))
+        draw.line((x, y - 7, x, y + 7), fill=(255, 255, 255))
+    return image
+
+
+def validate_action_movement_draft(room_name: str, kind: str, x, y, draft) -> None:
+    """A picked point cannot be silently applied in another sequence room."""
+    if kind in ACTOR_MOVEMENT_KINDS and draft is not None and draft != (room_name, x, y):
+        raise ValueError("Laufziel erneut im Raum der Interaktion wählen oder X/Y direkt eingeben")
+
+
 def native_hotspot_geometry(raw: str, room_name: str, hotspot_id: str):
     room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
     hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
