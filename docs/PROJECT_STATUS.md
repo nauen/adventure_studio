@@ -1960,6 +1960,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - D02 / einfacher Dialog: [erneuter Lauf 46643478508](https://github.com/nauen/adventure_studio/actions/runs/46643478508), [Engine-Log im Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46643478508/artifacts/15487685052) belegt echten Produktfehler: Gdi::drawBitmap zeichnet bis Y146 unter den nativen Spielbereich Y144; drawStripToScreen-Assertion beendet ScummVM. Flat-Root-Antworten lagen bei Y130 mit Höhe16. Alle Root-Optionen liegen nun bei Y120, zweite Ebene bleibt Y100; Editorannotation und native Klick-/Messposition entsprechend angepasst. RED-Spezifikation 33bb63f, [GREEN 46646348785](https://github.com/nauen/adventure_studio/actions/runs/46646348785): Flat-Dialog, VOC, Multi-Actor, Posen und Rezept-Gates vollständig erfolgreich.
 
+- PF/ST: [Professor RED](https://github.com/nauen/adventure_studio/actions/runs/46646732042/job/142639873728) zeigt fehlenden Assistant trotz korrekter Actor-Position im exportierten Projekt; [Station RED](https://github.com/nauen/adventure_studio/actions/runs/46646732042/job/142639874137) erreicht service-ready mit beiden Actors nicht. Gemeinsame statische Hypothese: importierte COSTs belegen explizite Stand-/Talk-/Walk-Indizes, NPC-Bootstrap bindet im Gegensatz zu Ego keine Frame-Rollen. Bestehende native NPC-Probe setzte stand als explizite Startanimation. Jetzt bindet der Bootstrap vor setActorCostume vorhandene explizite Rollen; statischer NPC ohne init verwendet stand, implizite Alt-COSTs behalten Standardrollen. Regressionstest 21bb301; native Bestätigung offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
