@@ -493,6 +493,12 @@ def make_app():
             else:
                 identity = args[0]
                 room = identity.split("|", 1)[0]
+                if action is set_sequence_condition:
+                    # Updating a guard changes its identity, not its position.
+                    # Retain the edited variant instead of selecting the first sequence.
+                    index = next(i for i, (_, value) in enumerate(sequence_choices(raw))
+                                 if value == identity)
+                    identity = sequence_choices(updated)[index][1]
             return (updated, *native_selectors(updated, room, identity),
                     "Interaktionsablauf geändert und validiert")
         except (ValueError, OSError) as error:
@@ -1473,16 +1479,16 @@ def make_app():
             gr.Markdown("**Objekt-Zeitfenster starten:** Zielobjekt, Dauer (1–600 Sekunden), X = aktiver Bildzustand (0/2/3), Y = abgelaufener Bildzustand. Einziger Schritt einer nicht überspringbaren Interaktion; wiederholter Start während des aktiven Fensters wird abgewiesen. Ein verlassener Raum setzt ein noch aktives Fenster beim Wiederbetreten auf abgelaufen.")
             gr.Markdown("**Spielvariable ändern:** Positive oder negative Differenz zum aktuellen Wert. Vergleichsoperatoren gelten für Spielvariablen; alternative Bedingungen dürfen sich nicht überschneiden.")
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
-            native_sequence = gr.Dropdown(label="Vorhandene Interaktion")
+            native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
             with gr.Row():
                 native_condition_object = gr.Dropdown(
-                    label="Interaktion nur bei Objektzustand oder Spielvariable (auch neues TalkTo/WalkTo)", choices=[("Immer ausführen", None)], allow_custom_value=True)
+                    label="Interaktion nur bei Objektzustand oder Spielvariable (auch neues TalkTo/WalkTo)", choices=[("Immer ausführen", None)], allow_custom_value=True, elem_id="native-condition-object")
                 native_condition_operator = gr.Dropdown(label="Vergleich (Spielvariable)",
                     choices=["==", "!=", "<", "<=", ">", ">="], value="==")
                 native_condition_state = gr.Number(label="Erforderlicher Zustand (0–3, 3 mit IM03) / Variablenwert",
-                                                   value=0, precision=0)
-                native_condition_save = gr.Button("Bedingung speichern")
+                                                   value=0, precision=0, elem_id="native-condition-state")
+                native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
                 native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren")
             with gr.Row():
                 native_second_target = gr.Dropdown(label="Zweite Bedingung (optional)", choices=[("Keine", None)])
