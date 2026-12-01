@@ -353,6 +353,33 @@ def author_room_box_connections(raw: str, room_name: str, connections: str) -> s
     return _checked(replace(document, rooms=rooms))
 
 
+def room_box_connections_form_values(raw: str, room_name: str) -> tuple[str, str]:
+    """Recover direct reciprocal links, never confuse indirect next hops with edges."""
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    if not room.box_routes:
+        return "", "Keine explizite BOXM-Matrix; Walkboxen sind beim Export getrennt."
+    matrix = room.box_routes
+    links = "; ".join(f"{first}-{second}"
+                      for first in range(1, len(matrix))
+                      for second in range(first + 1, len(matrix))
+                      if matrix[first][second] == second and matrix[second][first] == first)
+    if len(room.walkboxes) == 1 and matrix == ((0, None), (None, 1)):
+        return links, "Gespeicherte BOXM-Matrix ist verlustfrei darstellbar."
+    try:
+        rebuilt = parse_document(author_room_box_connections(raw, room_name, links))
+        candidate = next(item for item in rebuilt.rooms if item.name == room_name)
+        if candidate.box_routes == matrix:
+            return links, "Gespeicherte BOXM-Matrix ist verlustfrei darstellbar."
+    except ValueError:
+        pass
+    return links, ("Achtung: Gespeicherte BOXM-Matrix ist nicht verlustfrei als "
+                   "beidseitige Kanten darstellbar. Angezeigt werden nur direkte "
+                   "beidseitige Verbindungen. Erst explizites Übernehmen berechnet "
+                   "die Matrix aus gültigen Kanten neu.")
+
+
 def room_scale_form_values(raw: str, room_name: str, slot: int) -> tuple[int, int, int, int, str]:
     """Read the selected persisted SCAL slot and its actual box assignments."""
     document = parse_document(raw)

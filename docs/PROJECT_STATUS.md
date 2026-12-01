@@ -521,6 +521,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Bestehende Browser-Teilprüfungen warten auf geladenen Feldinhalt.
   Keine neuen Jobs; RED/GREEN und vollständige native Abnahme offen.
 
+- Studio-BOXM-Weiterbearbeitung: vorhandene direkte beidseitige
+  Kanten werden aus der Next-Hop-Matrix geladen, indirekte Wege
+  nicht als Kanten interpretiert. Unveränderte Studio-Matrizen
+  bleiben verlustfrei; importierte oder nach Geometrieänderung
+  nicht reproduzierbare Matrizen erhalten einen expliziten Hinweis.
+  Kein Matrix-Umbau beim Anzeigen, nur bei bewusstem Übernehmen.
+  Der bestehende Chrome-BOXM-Test prüft Reload, Raumwechsel,
+  Trennen und Wiederverbinden desselben Netzes mit unveränderter
+  Walkbox-Geometrie. RED-Spezifikation
+  [038d745](https://github.com/nauen/adventure_studio/commit/038d745ffbd2853a0c0308fd3eeb537f0e0934f6).
+  Keine zusätzliche CI und keine ausgeführten RED/GREEN-Tests.
+  LH01–LH05 bleiben erster Abnahme-Meilenstein.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1133,8 +1133,10 @@ def make_app():
                                                   elem_id="native-zplane-box-add")
             gr.Markdown("**Native Walkbox-Wege (BOXM):** Nach dem Anlegen von mindestens zwei benachbarten Walkboxen Verbindungen als `1-2; 2-3` eingeben. Nur gemeinsame Kanten können verbunden werden. Aus den Verbindungen entstehen native kürzeste Next-Hop-Wege. Leere Eingabe entfernt alle Verbindungen; getrennte Boxen bleiben unerreichbar.")
             with gr.Row():
-                native_box_routes_connections = gr.Textbox(label="Walkbox-Verbindungen", value="1-2", elem_id="native-box-routes-connections")
+                native_box_routes_connections = gr.Textbox(label="Walkbox-Verbindungen", value="", elem_id="native-box-routes-connections")
                 native_box_routes_add = gr.Button("BOXM-Verbindungen übernehmen", elem_id="native-box-routes-add")
+            native_box_routes_note = gr.Textbox(label="Gespeichertes Wegenetz", interactive=False,
+                                               elem_id="native-box-routes-note")
             gr.Markdown("**R06 Weltfeste Z-Maske bei Kamerafahrt:** Ego-Weltposition und native "
                         "Kameracues für den ausgewählten Raum speichern. "
                         "Beispiel: `set:160;hold:120;pan:480;wait;pan:160;wait`. "
@@ -2514,6 +2516,17 @@ def make_app():
         for control in (native_room, native_state, native_zplane_box_index):
             control.change(native_walkbox_mask, [native_state, native_room, native_zplane_box_index],
                            [native_zplane_box_layer])
+
+        def native_box_routes_fields(raw, room):
+            if raw is None:
+                return gr.skip(), gr.skip()
+            rooms = parse_document(raw).rooms
+            selected = room if any(item.name == room for item in rooms) else rooms[0].name
+            return room_box_connections_form_values(raw, selected)
+
+        for control in (native_room, native_state):
+            control.change(native_box_routes_fields, [native_state, native_room],
+                           [native_box_routes_connections, native_box_routes_note])
 
         def native_scal_fields(raw, room, slot):
             if (raw is None or type(slot) not in (int, float)
