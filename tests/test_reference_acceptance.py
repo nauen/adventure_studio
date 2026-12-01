@@ -240,6 +240,12 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_saved_inventory=[0, 0, 0, 100, 80],
                     native_loaded_inventory=[0, 0, 0, 100, 80],
                     native_loaded_dialogue_inventory=[0, 0, 0, 100, 80],
+                    native_ending_inventory={
+                        "uninterrupted-ready": [0, 0, 0, 100, 80],
+                        "uninterrupted-caption": [0, 0, 0, 100, 80],
+                        "loaded-ready": [0, 0, 0, 100, 80],
+                        "loaded-caption": [0, 0, 0, 100, 80],
+                    },
                     native_saved_workshop_pixels=[0, 0, 0, 0, 100],
                     native_loaded_workshop_pixels=[0, 0, 0, 0, 100],
                     native_lamp_state_pixels={
@@ -924,6 +930,35 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             with self.subTest(states=value):
                 target.write_text(json.dumps({**report, "native_lamp_state_pixels": value}))
                 with self.assertRaisesRegex(ValueError, "lamp"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_complete_inventory_during_both_success_dialogues(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        states = report["native_ending_inventory"]
+        for phase in states:
+            for value in (None, [], [True, 0, 0, 100, 80],
+                          [-1, 0, 0, 100, 80], [0.0, 0, 0, 100, 80],
+                          [10, 0, 0, 100, 80], [0, 10, 0, 100, 80],
+                          [0, 0, 10, 100, 80], [0, 0, 0, 101, 80],
+                          [0, 0, 0, 100, 0]):
+                with self.subTest(phase=phase, value=value):
+                    broken = dict(states)
+                    if value is None:
+                        del broken[phase]
+                    else:
+                        broken[phase] = value
+                    target.write_text(json.dumps({**report, "native_ending_inventory": broken}))
+                    with self.assertRaisesRegex(ValueError, "ending inventory"):
+                        verify_reference("lighthouse", self.game, self.evidence)
+        for value in (None, [], {}, {**states, "unexpected": [0, 0, 0, 100, 80]}):
+            with self.subTest(states=value):
+                target.write_text(json.dumps({**report, "native_ending_inventory": value}))
+                with self.assertRaisesRegex(ValueError, "ending inventory"):
                     verify_reference("lighthouse", self.game, self.evidence)
         target.write_text(json.dumps(report))
         verify_reference("lighthouse", self.game, self.evidence)
