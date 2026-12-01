@@ -84,6 +84,43 @@ def author_room_camera_plan(raw: str, room_name: str, start_x: int, start_y: int
     return _checked(replace(document, rooms=rooms))
 
 
+def ego_start_click_position(raw: str, room_name: str,
+                             point: tuple[int, int]) -> tuple[int, int]:
+    """Resolve a clicked world pixel without changing camera or project data."""
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    if (not isinstance(point, (tuple, list)) or len(point) != 2
+            or any(type(v) is not int for v in point)
+            or not 0 <= point[0] < room.geometry.room_width
+            or not 0 <= point[1] < room.geometry.room_height):
+        raise ValueError("Ego-Start erfordert ganzzahlige Weltpixel innerhalb des Raums")
+    return point[0], point[1]
+
+
+def render_ego_start_preview(raw: str, room_name: str,
+                             draft: tuple[int, int] | None = None):
+    """Show the normal room entry anchor, distinct from exit-specific arrivals."""
+    from PIL import ImageDraw
+
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None:
+        return None
+    image = render_room_walkbox_preview(raw, room_name, None)
+    draw = ImageDraw.Draw(image)
+
+    def marker(point, color):
+        x, y = point
+        draw.ellipse((x - 5, y - 5, x + 5, y + 5), outline=color, width=2)
+        draw.line((x - 7, y, x + 7, y), fill=color)
+        draw.line((x, y - 7, x, y + 7), fill=color)
+
+    marker((room.ego_start_x, room.ego_start_y), (255, 190, 60))
+    if draft is not None:
+        marker(ego_start_click_position(raw, room_name, draft), (255, 255, 255))
+    return image
+
+
 def native_hotspot_geometry(raw: str, room_name: str, hotspot_id: str):
     room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
     hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
