@@ -78,6 +78,18 @@ class StationStoryTests(unittest.TestCase):
             self.assertEqual((directory / "resources" / "StationSiren.voc").read_bytes(),
                              (directory / "station-siren.voc").read_bytes())
 
+    def test_fast_color_measure_preserves_exact_pixel_count_and_center(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import _measure
+        image = Image.new("RGB", (1024, 768), (82, 105, 123))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((748, 412, 787, 443), fill=(82, 194, 222))
+        draw.point((304, 414), fill=(82, 194, 222))
+        self.assertEqual(_measure(image, (192, 400, 832, 454), (85, 195, 220)),
+                         (1281, 176.75))
+        self.assertEqual(_measure(image, (192, 184, 832, 230), (85, 195, 220)),
+                         (0, None))
+
     def test_alarm_panel_state_requires_exposed_indicator_and_removed_cover(self):
         from adventure_studio.scumm_station_probe import panel_active
         # Real screenshot had 644 red pixels and no green cover; Ego

@@ -113,6 +113,11 @@ class DialogueProbeTests(unittest.TestCase):
             draw.rectangle((480, 250, 499, 259), fill=(230, 80, 180))
             image.save(frame)
             self.assertEqual(len(_professor_speech_ink(frame)), 200)
+            # NPC initActor defaults to palette index 15, not the Ego color.
+            draw.rectangle((380, 250, 399, 259), fill=(98, 72, 57))
+            image.save(frame)
+            self.assertEqual(len(_professor_speech_ink(frame, (100, 72, 54))), 400)
+            self.assertEqual(len(_professor_speech_ink(frame)), 200)
 
     def test_speech_ink_includes_positioned_wrapped_caption_not_ego_or_verbs(self):
         from PIL import Image, ImageDraw
