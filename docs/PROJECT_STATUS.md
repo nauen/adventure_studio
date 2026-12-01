@@ -1146,6 +1146,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statischer Review; RED/GREEN und Browser-/Native-Evidenz
   offen; Daily bei Statusabfrage nicht sichtbar.
 
+- LH05 / native Save-Load-Abnahme: zusätzlich zu den bisherigen
+  booleschen Gates konkrete Inventar-Pixelwerte am gespeicherten
+  und geladenen Reparaturzustand sowie nach erneutem Gespräch
+  mit der Hafenmeisterin vor Lichtaktivierung. Zutaten und
+  Ergebnis dürfen weder im Inventar noch in der Werkstatt
+  wiederauftauchen; Stromkasten bleibt im geöffneten Zustand,
+  Schlüssel und optionale Notiz behalten ihre gemessene Größe.
+  Das geladene Vorlicht-Gespräch muss dem ursprünglichen
+  nichtterminalen Text entsprechen (normalisierte Glyphenmaske,
+  mindestens 85 % Überlappung wie beim bestehenden Endvergleich).
+  Weiterhin beide Endpfade und unveränderter nativer Save.
+  RED-Spezifikation [8cb1cd3](https://github.com/nauen/adventure_studio/commit/8cb1cd300cf619349f4419a78076bbf22dc2fa54).
+  Kein neuer Workflow, kein Produkt-/Schema-/Compilerwechsel.
+  Statischer Review; RED/GREEN und Native-Evidenz offen.
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
