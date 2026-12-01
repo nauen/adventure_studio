@@ -290,6 +290,25 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                 write_room_sources(replace(document.rooms[0], hotspots=(
                     document.rooms[0].hotspots[0], bad)), root / "invalid")
 
+    def test_walkbox_edit_fields_restore_existing_geometry_and_mask(self):
+        from adventure_studio.studio_sequences import room_walkbox_form_values
+
+        raw = canonical_json(GameDocument("walkbox_form", (
+            native_room(), destination_fixture())))
+        self.assertEqual(room_walkbox_form_values(raw, "Harbor", 1),
+                         ("0,70; 120,70; 120,150; 0,150", 0))
+        second = room_walkbox_form_values(raw, "Harbor", 2)
+        self.assertEqual(second[1], 1)
+        self.assertEqual(author_room_walkbox(raw, "Harbor", 2, second[0]), raw)
+        triangle = author_room_walkbox(raw, "Harbor", 2, "120,70; 639,100; 120,150")
+        self.assertEqual(room_walkbox_form_values(triangle, "Harbor", 2),
+                         ("120,70; 639,100; 120,150", 1))
+        self.assertEqual(room_walkbox_form_values(raw, "Harbor", 3), ("", None))
+        other = parse_document(raw).rooms[1]
+        self.assertEqual(room_walkbox_form_values(raw, other.name, 1), ("", None))
+        with self.assertRaises(ValueError):
+            room_walkbox_form_values(raw, "Harbor", 0)
+
     def test_triangle_walkbox_roundtrip_story_and_native_boxd(self):
         room = scrolling_fixture()
         raw = canonical_json(GameDocument("triangle_walkbox", (room, destination_fixture())))
