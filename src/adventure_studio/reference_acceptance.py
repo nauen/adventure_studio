@@ -46,15 +46,29 @@ def _read_report(path: Path) -> dict:
 
 
 def record_linked_game(game: Path, evidence: Path) -> None:
-    # Starting a new record invalidates any previous successful acceptance,
-    # even if resource inspection or the subsequent replay fails.
+    # A failed new record must not leave the previous build identity usable.
+    linked = evidence / "linked-before.json"
+    context = evidence / "run-context.json"
     (evidence / "reference-report.json").unlink(missing_ok=True)
+    linked.unlink(missing_ok=True)
+    context.unlink(missing_ok=True)
     digests = linked_digests(game)
     evidence.mkdir(parents=True, exist_ok=True)
-    (evidence / "linked-before.json").write_text(
-        json.dumps(digests, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    (evidence / "run-context.json").write_text(
-        json.dumps(run_context(), sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    try:
+        with tempfile.TemporaryDirectory(prefix=".reference-record-", dir=evidence) as temporary:
+            staged = Path(temporary)
+            (staged / linked.name).write_text(
+                json.dumps(digests, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            (staged / context.name).write_text(
+                json.dumps(run_context(), sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            os.replace(staged / context.name, context)
+            # Publish the required resource record last. A verifier cannot
+            # accept the new context alone after an interrupted publication.
+            os.replace(staged / linked.name, linked)
+    except OSError:
+        linked.unlink(missing_ok=True)
+        context.unlink(missing_ok=True)
+        raise
 
 
 def _require(report: dict, fields: tuple[str, ...], label: str) -> None:
