@@ -26,6 +26,13 @@ class StationStoryTests(unittest.TestCase):
             self.assertTrue(all(r.authored_background for r in document.rooms))
             service = next(r for r in document.rooms if r.name == "Service")
             self.assertEqual((service.geometry.room_width, service.geometry.room_height), (320, 200))
+            # Adjacent physical controls permit acknowledgement before the
+            # two independently scheduled walks finish, even with Ego's
+            # ordinary native approach before Push.
+            alarm_panel = next(h for h in service.hotspots if h.id == "AlarmPanel")
+            status_panel = next(h for h in service.hotspots if h.id == "StatusPanel")
+            self.assertEqual((alarm_panel.x, alarm_panel.y, alarm_panel.width), (40, 40, 16))
+            self.assertEqual((status_panel.x, status_panel.y, status_panel.width), (56, 40, 16))
             actors = {a.id: a for a in document.actors if a.room == "Service"}
             self.assertEqual(set(actors), {"SpeakerTechnician", "SpeakerRobot"})
             self.assertNotEqual(actors["SpeakerTechnician"].costume, actors["SpeakerRobot"].costume)
