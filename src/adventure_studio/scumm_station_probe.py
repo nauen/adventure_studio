@@ -1,4 +1,4 @@
-"""Native ST01–ST02 gameplay: one actual combined station project, not a fixture."""
+"""Native ST01–ST03 gameplay: one actual combined station project, not a fixture."""
 from __future__ import annotations
 
 import json
@@ -29,6 +29,11 @@ ITEMS = {
 }
 SOCKET_REGION = (240, 384, 272, 416)
 COOLING_REGION = (672, 312, 704, 344)
+WINDOW_REGION = (272, 280, 304, 312)
+HATCH_REGION = (688, 280, 720, 312)
+WINDOW_CLICK = (288, 296)
+HATCH_CLICK = (704, 296)
+WINDOW_SECONDS = 12
 
 
 def _measure(image, region, color):
@@ -48,6 +53,11 @@ def observation(output: Path, label: str) -> dict:
                           for name, (rgb, _, _) in ITEMS.items()},
             "pickups": {name: _measure(image, region, rgb)[0]
                         for name, (rgb, region, _) in ITEMS.items()},
+            "window": {"idle": _measure(image, WINDOW_REGION, (60, 220, 90))[0],
+                       "active": _measure(image, WINDOW_REGION, (240, 160, 35))[0],
+                       "expired": _measure(image, WINDOW_REGION, (235, 30, 55))[0],
+                       "hatch_closed": _measure(image, HATCH_REGION, (60, 220, 90))[0],
+                       "hatch_open": _measure(image, HATCH_REGION, (25, 200, 125))[0]},
             "repair": {"closed": _measure(image, SOCKET_REGION, (60, 220, 90))[0],
                        "open": _measure(image, SOCKET_REGION, (50, 220, 220))[0],
                        "cooling_cover": _measure(image, COOLING_REGION, (60, 220, 90))[0],
@@ -208,7 +218,7 @@ def run(game: Path, output: Path) -> dict:
             # the correct relay alone cannot repair the socket.
             owned = {"tool": 0, "relay": 0, "coolant": 0}
             room_colors = {"control": (65, 88, 120), "service": (80, 105, 125),
-                           "reactor": (55, 85, 75)}
+                           "reactor": (55, 85, 75), "airlock": (90, 90, 105)}
             def in_room(frame, room):
                 return close_rgb(frame["room_pixel"], room_colors[room])
 
@@ -243,6 +253,16 @@ def run(game: Path, output: Path) -> dict:
                         and (state["cooling_on"] >= 900 and state["cooling_cover"] < 10 if cooled
                              else state["cooling_cover"] >= 40 and state["cooling_on"] < 10))
 
+            def blocked_airlock(label, powered=False):
+                _run(["xdotool", "key", "w"])
+                _click(768, 400)
+                deadline = time.monotonic() + 6
+                while time.monotonic() < deadline:
+                    current = capture(label)
+                    if not repair_state(current, powered=powered) or not inventory_matches(current):
+                        raise RuntimeError("Airlock passage bypassed the ordered repair")
+                    time.sleep(0.25)
+
             def use(name, click, label):
                 before = capture(label + "-before")
                 if not inventory_matches(before) or not owned[name]:
@@ -266,6 +286,8 @@ def run(game: Path, output: Path) -> dict:
             passage((800, 400), "reactor", "reactor")
             report["native_reactor_passage_after_alarm"] = True
             pickup("coolant", "reactor", "coolant-owned")
+            blocked_airlock("airlock-no-power")
+            report["native_airlock_blocked_without_power"] = True
             denied("relay", (256, 400), "relay-without-tool")
             report["native_relay_without_tool_rejected"] = True
             denied("coolant", (688, 328), "coolant-before-power")
@@ -285,6 +307,8 @@ def run(game: Path, output: Path) -> dict:
             wait_for("power-restored", lambda f: repair_state(f, powered=True) and inventory_matches(f))
             time.sleep(4)
             report["native_relay_consumed_and_tool_preserved"] = True
+            blocked_airlock("airlock-no-cooling", powered=True)
+            report["native_airlock_blocked_without_cooling"] = True
             use("coolant", (688, 328), "activate-cooling")
             owned["coolant"] = 0
             wait_for("cooling-active", lambda f: repair_state(f, powered=True, cooled=True)
@@ -301,6 +325,85 @@ def run(game: Path, output: Path) -> dict:
                     or not inventory_matches(returned) or returned["pickups"]["coolant"] >= 10):
                 raise RuntimeError("Repaired power/cooling or selective inventory consumption did not persist")
             report["native_repair_cooling_and_consumption_persisted"] = True
+
+            # ST03: both ordinary repairs authorize the free passage.
+            passage((768, 400), "airlock", "airlock-ready")
+            time.sleep(8)  # legacy arrival caption must finish before input
+
+            def window_state(frame, phase, opened=False):
+                counts = frame["window"]
+                return (in_room(frame, "airlock") and inventory_matches(frame)
+                        and all(counts[name] >= (40 if name == "idle" else 900)
+                                if name == phase else counts[name] < 10
+                                for name in ("idle", "active", "expired"))
+                        and (counts["hatch_open"] >= 900 and counts["hatch_closed"] < 10 if opened
+                             else counts["hatch_closed"] >= 40 and counts["hatch_open"] < 10))
+
+            def push(click):
+                _click(392, 524)
+                _click(*click)
+
+            def stable_window(label, phase, seconds=4, opened=False):
+                until = time.monotonic() + seconds
+                while time.monotonic() < until:
+                    if not window_state(capture(label), phase, opened):
+                        raise RuntimeError(f"{label}: unexpected window, hatch or inventory state")
+                    time.sleep(0.25)
+
+            wait_for("window-idle", lambda f: window_state(f, "idle"))
+            push(HATCH_CLICK)
+            stable_window("hatch-before-window-denied", "idle")
+            report["native_hatch_blocked_before_window"] = True
+
+            # Allow the first actual native timer to expire. Re-clicking the
+            # start panel must not extend an already active window.
+            push(WINDOW_CLICK)
+            wait_for("window-active-first", lambda f: window_state(f, "active"))
+            first_visible = time.monotonic()
+            time.sleep(4)
+            push(WINDOW_CLICK)
+            wait_for("window-expired-first", lambda f: window_state(f, "expired"))
+            elapsed = time.monotonic() - first_visible
+            if not WINDOW_SECONDS - 2 <= elapsed <= WINDOW_SECONDS + 2.5:
+                raise RuntimeError(f"Native timer elapsed {elapsed:.3f}s; repeated start may have reset it")
+            report["native_window_elapsed_seconds"] = round(elapsed, 3)
+            report["native_window_did_not_restart_while_active"] = True
+            push(HATCH_CLICK)
+            stable_window("hatch-after-timeout-denied", "expired")
+            report["native_late_hatch_denied_and_alarm_visible"] = True
+
+            # Abandon a second attempt by leaving during its active window.
+            # The next room entry must expire the abandoned state.
+            push(WINDOW_CLICK)
+            wait_for("window-active-abandon", lambda f: window_state(f, "active"))
+            passage((448, 400), "reactor", "window-abandoned-reactor")
+            returned = capture("window-abandoned-repair")
+            if not repair_state(returned, powered=True, cooled=True):
+                raise RuntimeError("Abandoned window changed the repaired machinery")
+            passage((768, 400), "airlock", "window-reentry")
+            wait_for("window-abandoned-expired", lambda f: window_state(f, "expired"))
+            time.sleep(8)
+            report["native_abandoned_window_recovered"] = True
+
+            # Retry a third time, operate the hatch while the timer is live,
+            # and observe that the still-scheduled expiry cannot undo success.
+            push(WINDOW_CLICK)
+            wait_for("window-active-retry", lambda f: window_state(f, "active"))
+            retry_visible = time.monotonic()
+            push(HATCH_CLICK)
+            wait_for("hatch-open-in-time", lambda f: window_state(f, "idle", opened=True))
+            elapsed = time.monotonic() - retry_visible
+            if elapsed >= WINDOW_SECONDS:
+                raise RuntimeError("Hatch success was not observed within the active window")
+            report["native_hatch_open_seconds"] = round(elapsed, 3)
+            stable_window("hatch-stays-open-past-deadline", "idle", WINDOW_SECONDS + 2, opened=True)
+            push(WINDOW_CLICK)
+            stable_window("window-after-success-denied", "idle", opened=True)
+            report["native_retry_succeeded_and_old_expiry_cannot_overwrite"] = True
+            passage((448, 400), "reactor", "opened-hatch-reactor-return")
+            passage((768, 400), "airlock", "opened-hatch-airlock-return")
+            wait_for("opened-hatch-persisted", lambda f: window_state(f, "idle", opened=True))
+            report["native_open_hatch_persisted"] = True
             report["passed"] = True
             return report
         finally:

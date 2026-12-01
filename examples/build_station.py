@@ -12,7 +12,7 @@ from adventure_studio.studio_sequences import (
     append_sequence_step, append_selected_sequence_step, author_exit_position,
     author_room_camera_plan, author_room_walkbox, author_room_walkbox_zplane,
     compose_story_project, import_room_background, import_room_sound, import_room_zplane,
-    set_sequence_condition, author_use_rule, author_use_consumption,
+    set_sequence_condition, author_use_rule, author_use_consumption, import_object_open_image,
 )
 
 EXAMPLE = Path(__file__).with_name("station_story.json")
@@ -53,6 +53,11 @@ def author_project(story: str, directory: Path) -> str:
             draw.rectangle((128, 28, 192, 143), fill=(71, 79, 91))
             draw.ellipse((142, 49, 178, 87), fill=(120, 156, 179))
             draw.rectangle((196, 68, 210, 94), fill=(122, 129, 145))
+            # IM01 covers the red timeout indicator; IM02 is an orange
+            # active window. The independent hatch indicator reveals green.
+            draw.rectangle((40, 48, 55, 63), fill=(235, 30, 55))
+            draw.rectangle((248, 48, 263, 63), fill=(25, 200, 125))
+            draw.rectangle((68, 24, 83, 31), fill=(240, 160, 35))
         path = directory / (room.lower() + ".png")
         image.save(path)
         raw = import_room_background(raw, room, str(path))
@@ -130,6 +135,27 @@ def author_project(story: str, directory: Path) -> str:
     raw = set_sequence_condition(raw, "Reactor|CoolingPanel|Use", "var:MainPower", 1)
     raw = append_selected_sequence_step(raw, "Reactor|CoolingPanel|Use|var:MainPower|1",
                                         "Objektzustand setzen", None, None, "CoolingPanel", 0)
+    # Enter the airlock only after both repairs. A harmless idempotent
+    # state write extends the existing free-exit action rather than replacing it.
+    raw = append_sequence_step(raw, "Reactor", "Door3", "WalkTo",
+                               "Spielvariable setzen", None, None, "var:AirlockAccessed", 1,
+                               condition_target="var:MainPower", condition_state=1)
+    raw = set_sequence_condition(raw, "Reactor|Door3|WalkTo|var:MainPower|1",
+                                 "var:MainPower", 1, second_target="var:Cooling",
+                                 second_value=1, join="and")
+    active = directory / "window-active.png"
+    Image.new("RGB", (16, 16), (240, 160, 35)).save(active)
+    raw = import_object_open_image(raw, "Airlock", "WindowPanel", str(active))
+    raw = append_sequence_step(raw, "Airlock", "WindowPanel", "Push",
+                               "Objekt-Zeitfenster starten", None, None, "WindowPanel", 12, x=2, y=0)
+    raw = set_sequence_condition(raw, "Airlock|WindowPanel|Push", "var:AirlockOpened", 0)
+    raw = append_sequence_step(raw, "Airlock", "HatchPanel", "Push",
+                               "Spielvariable setzen", None, None, "var:AirlockOpened", 1)
+    raw = set_sequence_condition(raw, "Airlock|HatchPanel|Push", "WindowPanel", 2)
+    raw = append_selected_sequence_step(raw, "Airlock|HatchPanel|Push|WindowPanel|2",
+                                        "Objektzustand setzen", None, None, "WindowPanel", 1)
+    raw = append_selected_sequence_step(raw, "Airlock|HatchPanel|Push|WindowPanel|2",
+                                        "Objektzustand setzen", None, None, "HatchPanel", 0)
     return canonical_studio_project(story, raw)
 
 

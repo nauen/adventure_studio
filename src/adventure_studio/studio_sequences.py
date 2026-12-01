@@ -10,7 +10,7 @@ import re
 import tempfile
 import unicodedata
 
-from .scumm_project import (AnimateActorStep, DelayStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
+from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset,
@@ -475,15 +475,21 @@ def import_room_zplane(raw: str, room_name: str, index: int, png_path: str) -> s
 
 
 
-def import_object_third_image(raw: str, room_name: str, hotspot_id: str, png_path: str) -> str:
-    """Author IM03 from an opaque PNG using the existing room palette."""
+def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_path: str, state: int) -> str:
+    """Author a non-pickup decoration IM02 or an existing object's IM03."""
     from PIL import Image
 
     document = parse_document(raw)
     room = next((r for r in document.rooms if r.name == room_name), None)
     hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
-    if hotspot is None or hotspot.sprite_pixels is None or hotspot.open_sprite_pixels is None:
+    if hotspot is None or hotspot.sprite_pixels is None:
+        raise ValueError("Objektbild benötigt ein vorhandenes Grundbild")
+    if state == 3 and hotspot.open_sprite_pixels is None:
         raise ValueError("IM03 benötigt ein Objekt mit Grundbild und offenem Bild")
+    if state == 2 and (hotspot.pickup or hotspot.exit_destination is not None
+                       or hotspot.talk_lines or any(r.speaker_id == hotspot.id for r in room.talk_rules)
+                       or any(r.target_id == hotspot.id for r in room.use_rules)):
+        raise ValueError("Eigenes IM02 benötigt ein Dekorationsobjekt ohne Use-Regel oder Ausgang")
     palette = {rgb: index for index, rgb in reversed(tuple(enumerate(room.palette)))}
     path = Path(png_path)
     if path.suffix.lower() != ".png":
@@ -491,21 +497,29 @@ def import_object_third_image(raw: str, room_name: str, hotspot_id: str, png_pat
     try:
         with Image.open(path) as source:
             if source.format != "PNG" or source.size != (hotspot.width, hotspot.height):
-                raise ValueError("IM03 benötigt eine echte PNG-Datei in exakter Objektgröße")
+                raise ValueError(f"IM0{state} benötigt eine echte PNG-Datei in exakter Objektgröße")
             rgba = source.convert("RGBA")
             pixels = bytearray()
             for red, green, blue, alpha in rgba.getdata():
                 rgb = (red, green, blue)
                 if alpha != 255 or rgb not in palette:
-                    raise ValueError("IM03 benötigt deckende Pixel aus der vorhandenen Raumpalette")
+                    raise ValueError(f"IM0{state} benötigt deckende Pixel aus der vorhandenen Raumpalette")
                 pixels.append(palette[rgb])
     except (OSError, Image.DecompressionBombError) as error:
         raise ValueError(f"PNG-Objektbild nicht lesbar: {error}") from error
-    updated = replace(hotspot, third_sprite_pixels=bytes(pixels))
+    updated = replace(hotspot, **{('open_sprite_pixels' if state == 2 else 'third_sprite_pixels'): bytes(pixels)})
     rooms = tuple(replace(r, hotspots=tuple(updated if h.id == hotspot_id else h
                                             for h in r.hotspots)) if r.name == room_name else r
                   for r in document.rooms)
     return _checked(replace(document, rooms=rooms))
+
+
+def import_object_open_image(raw: str, room_name: str, hotspot_id: str, png_path: str) -> str:
+    return _import_object_state_image(raw, room_name, hotspot_id, png_path, 2)
+
+
+def import_object_third_image(raw: str, room_name: str, hotspot_id: str, png_path: str) -> str:
+    return _import_object_state_image(raw, room_name, hotspot_id, png_path, 3)
 
 
 def import_object_zplane(raw: str, room_name: str, hotspot_id: str, png_path: str,
@@ -2838,6 +2852,21 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 if old_hotspot.authored_exit_position:
                     hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y,
                                       authored_exit_position=True)
+            if old_hotspot.open_sprite_pixels is not None and hotspot.open_sprite_pixels is None:
+                if ((hotspot.width, hotspot.height) != (old_hotspot.width, old_hotspot.height)
+                        or hotspot.sprite_pixels is None or hotspot.pickup or hotspot.exit_destination is not None
+                        or hotspot.talk_lines or any(r.speaker_id == hotspot.id for r in room.talk_rules)
+                        or any(r.target_id == hotspot.id for r in room.use_rules)
+                        or any(r.target_id == old_hotspot.id for r in previous.use_rules)
+                        or old_hotspot.exit_destination is not None):
+                    raise ValueError(f"Story changed native IM02 target: {room.name}/{hotspot.id}")
+                palette = {rgb: index for index, rgb in reversed(tuple(enumerate(room.palette)))}
+                try:
+                    opened = bytes(palette[previous.palette[index]]
+                                   for index in old_hotspot.open_sprite_pixels)
+                except KeyError as error:
+                    raise ValueError(f"Story removed native IM02 palette color: {room.name}/{hotspot.id}") from error
+                hotspot = replace(hotspot, open_sprite_pixels=opened)
             masks = {field: getattr(old_hotspot, field) for field in mask_fields
                      if getattr(old_hotspot, field) is not None}
             if masks:
@@ -2868,6 +2897,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
             if removed.third_sprite_pixels is not None:
                 raise ValueError(f"Story removed native IM03 target: {room.name}/{removed.id}")
+            if (removed.open_sprite_pixels is not None and removed.exit_destination is None
+                    and not any(r.target_id == removed.id for r in previous.use_rules)):
+                raise ValueError(f"Story removed native IM02 target: {room.name}/{removed.id}")
             if any(getattr(removed, field) is not None for field in mask_fields):
                 raise ValueError(f"Story removed native object Z-mask target: {room.name}/{removed.id}")
         # Story regenerates its inventory rules. Preserve the Studio-native gate
@@ -3100,6 +3132,8 @@ def _describe(step: AnimateActorStep | DelayStep | ObjectStateStep | SetGameVari
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
         return f"Warten: {step.seconds} s"
+    if isinstance(step, TimedObjectStateStep):
+        return f"Zeitfenster {step.hotspot_id}: {step.active_state} → {step.expired_state} nach {step.seconds} s"
     if isinstance(step, MoveActorStep):
         return f"Actor {step.actor_id}: zu ({step.x}, {step.y}) setzen"
     if isinstance(step, TransferActorZClipStep):
@@ -3213,6 +3247,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = SoundEffectStep(target_id, "stop")
     elif kind == "Gesprochene Zeile":
         step = VoiceLineStep(target_id or None, subtitle, actor_id)
+    elif kind == "Objekt-Zeitfenster starten":
+        if any(type(value) not in (int, float) or int(value) != value for value in (amount, x, y)):
+            raise ValueError("Zeitfenster benötigt ganze Sekunden und aktive/abgelaufene Bildzustände")
+        step = TimedObjectStateStep(target_id, int(amount), int(x), int(y))
     elif kind == "Warten":
         if amount is None or type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Wartezeit muss eine ganze Zahl sein")
@@ -3366,6 +3404,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Actor drehen", step.actor_id, None, None, 1, 320, 100, step.direction)
     if isinstance(step, DelayStep):
         return ("Warten", None, None, None, step.seconds, 320, 100, "S")
+    if isinstance(step, TimedObjectStateStep):
+        return ("Objekt-Zeitfenster starten", None, None, step.hotspot_id, step.seconds,
+                step.active_state, step.expired_state, "S")
     if isinstance(step, PickupObjectStep):
         return ("Gegenstand aufnehmen", None, None, step.hotspot_id, 1, 320, 100, "S")
     if isinstance(step, CombineInventoryStep):

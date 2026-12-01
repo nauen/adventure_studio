@@ -170,5 +170,69 @@ class StationStoryTests(unittest.TestCase):
             duplicate_sequence_variant(composed, identity, "var:MainPower", 0)
 
 
+    def test_native_timed_window_has_retry_and_success_without_blocking_verb(self):
+        from dataclasses import replace
+        from adventure_studio.scumm_project import TimedObjectStateStep, canonical_json
+        from adventure_studio.studio_sequences import sequence_step_fields, replace_sequence_step
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            composed = compose_story_project(story, native)
+            self.assertEqual(canonical_studio_project(story, composed), saved)
+            document = parse_document(composed)
+            airlock = next(r for r in document.rooms if r.name == "Airlock")
+            window = next(h for h in airlock.hotspots if h.id == "WindowPanel")
+            self.assertIsNotNone(window.open_sprite_pixels)
+            self.assertEqual(airlock.palette[window.open_sprite_pixels[0]], (240, 160, 35))
+            self.assertEqual(airlock.palette[airlock.pixels[window.y * 320 + window.x]], (235, 30, 55))
+            export_document(document, directory / "resources")
+            self.assertTrue((directory / "resources" / "WindowPanelOpen.bmp").is_file())
+            timer = next(s for s in document.interaction_sequences if s.hotspot_id == "WindowPanel")
+            self.assertEqual((timer.condition_variable, timer.condition_state), ("AirlockOpened", 0))
+            self.assertEqual(timer.steps, (TimedObjectStateStep("WindowPanel", 12, 2, 0),))
+            opener = next(s for s in document.interaction_sequences if s.hotspot_id == "HatchPanel")
+            self.assertEqual((opener.condition_hotspot_id, opener.condition_state), ("WindowPanel", 2))
+            self.assertEqual(opener.steps, (SetGameVariableStep("AirlockOpened", 1),
+                                            ObjectStateStep("WindowPanel", 1), ObjectStateStep("HatchPanel", 0)))
+            entry = next(s for s in document.interaction_sequences if s.hotspot_id == "Door3" and s.verb == "WalkTo")
+            self.assertEqual((entry.condition_variable, entry.condition_state, entry.condition_second_target,
+                              entry.condition_second_value, entry.condition_join),
+                             ("MainPower", 1, "var:Cooling", 1, "and"))
+            source = inject_interaction_sequences(scummc_room_source(airlock), airlock.name,
+                                                  document.interaction_sequences, document.actors,
+                                                  document.costumes, airlock)
+            script = source.split("local script ASWindowTimer0() {", 1)[1].split("    }", 1)[0]
+            self.assertLess(script.index("delaySeconds(12);"), script.index("getObjectState(WindowPanel) == 2"))
+            self.assertIn("setObjectState(WindowPanel,0);", script)
+            start = source.split("object WindowPanel {", 1)[1].split("    object ", 1)[0]
+            self.assertIn("if(ASGameVar_AirlockOpened != 0) return;", start)
+            self.assertIn("if(getObjectState(WindowPanel) == 2) return;", start)
+            self.assertIn("setObjectState(WindowPanel,2);", start)
+            self.assertIn("ASWindowTimer0();", start)
+            self.assertNotIn("delaySeconds", start)
+            self.assertIn("if(getObjectState(WindowPanel) == 2) setObjectState(WindowPanel,0);",
+                          source.split("local script entry() {", 1)[1])
+            identity = "Airlock|WindowPanel|Push|var:AirlockOpened|0"
+            fields = sequence_step_fields(composed, identity, 0)
+            self.assertEqual(fields[:8], ("Objekt-Zeitfenster starten", None, None, "WindowPanel", 12, 2, 0, "S"))
+            for step in (TimedObjectStateStep("WindowPanel", 0, 2, 0),
+                         TimedObjectStateStep("WindowPanel", 12, 2, 2),
+                         TimedObjectStateStep("Missing", 12, 2, 0),
+                         TimedObjectStateStep("HatchPanel", 12, 2, 0)):
+                with self.assertRaises(ValueError):
+                    canonical_json(replace(document, interaction_sequences=tuple(
+                        replace(s, steps=(step,)) if s == timer else s for s in document.interaction_sequences)))
+            with self.assertRaises(ValueError):
+                canonical_json(replace(document, interaction_sequences=tuple(
+                    replace(s, skippable=True) if s == timer else s for s in document.interaction_sequences)))
+            with self.assertRaises(ValueError):
+                canonical_json(replace(document, interaction_sequences=tuple(
+                    replace(s, steps=(SetGameVariableStep("AirlockOpened", 0), *s.steps))
+                    if s == timer else s for s in document.interaction_sequences)))
+
+
 if __name__ == "__main__":
     unittest.main()
