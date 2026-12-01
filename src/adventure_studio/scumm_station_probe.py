@@ -12,7 +12,7 @@ import time
 
 from PIL import Image, ImageGrab
 
-from .scumm_dialogue_probe import _click, _run, _walk_click, actor_color_component, color_mask
+from .scumm_dialogue_probe import _click, _run, _walk_click, _push_terminal, actor_color_component, color_mask
 from .scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 
 # Fixed 320x200 authored viewport (2x scale on the CI Xvfb screen).
@@ -151,6 +151,19 @@ def indicator_active(active_pixels: int, cover_pixels: int) -> bool:
     return active_pixels >= 512 and cover_pixels < 10
 
 
+def window_indicators_visible(counts: dict, phase: str, opened: bool = False) -> bool:
+    """Distinguish the three timer states and the hatch despite foreground occlusion."""
+    phases = ("idle", "active", "expired")
+    if phase not in phases:
+        raise ValueError(f"Unknown window phase: {phase}")
+    other = max(counts[name] for name in phases if name != phase)
+    timer = (counts["idle"] >= 40 and other < 10 if phase == "idle"
+             else indicator_active(counts[phase], other))
+    hatch = (indicator_active(counts["hatch_open"], counts["hatch_closed"]) if opened
+             else counts["hatch_closed"] >= 40 and counts["hatch_open"] < 10)
+    return timer and hatch
+
+
 def panel_active(frame: dict, panel: str) -> bool:
     return indicator_active(frame["panels"][panel], frame["panel_covers"][panel])
 
@@ -260,6 +273,7 @@ def run(game: Path, output: Path) -> dict:
                     if predicate(item):
                         return item
                     time.sleep(0.25)
+                report["last_failed_observation"] = item
                 raise RuntimeError(f"Station did not reach {label}")
 
             wait_for("control", lambda f: close_rgb(f["room_pixel"], (65, 88, 120), 8))
@@ -443,17 +457,11 @@ def run(game: Path, output: Path) -> dict:
             time.sleep(8)  # legacy arrival caption must finish before input
 
             def window_state(frame, phase, opened=False):
-                counts = frame["window"]
                 return (in_room(frame, "airlock") and inventory_matches(frame)
-                        and all(counts[name] >= (40 if name == "idle" else 900)
-                                if name == phase else counts[name] < 10
-                                for name in ("idle", "active", "expired"))
-                        and (counts["hatch_open"] >= 900 and counts["hatch_closed"] < 10 if opened
-                             else counts["hatch_closed"] >= 40 and counts["hatch_open"] < 10))
+                        and window_indicators_visible(frame["window"], phase, opened))
 
             def push(click):
-                _click(392, 524)
-                _click(*click)
+                _push_terminal(*click)
 
             def stable_window(label, phase, seconds=4, opened=False):
                 until = time.monotonic() + seconds
