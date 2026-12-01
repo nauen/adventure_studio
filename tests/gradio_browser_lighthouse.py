@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+from math import floor, ceil
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -20,6 +21,43 @@ from adventure_studio.studio_sequences import (author_exit_position, author_room
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_actors import move_actor
 from adventure_studio.studio_service import change_inventory_recipe
+
+
+def screen_image_point(rect, natural_size, point):
+    """Invert Gradio 6.32's centered scale-down and Math.round selection.
+
+    Source: gradio-app/gradio tag gradio@6.32.0, js/image/shared/utils.ts.
+    Choose an actual integer CSS mouse coordinate that maps back to the
+    requested native pixel. Never silently substitute a neighboring pixel.
+    """
+    left, top, width, height = rect
+    nw, nh = natural_size
+    x, y = point
+    if not (0 <= x < nw and 0 <= y < nh):
+        raise ValueError(f"Requested pixel outside image: {point}")
+    scale = min(width / nw, height / nh, 1)
+    if scale <= 0:
+        raise ValueError("Image has no visible extent")
+
+    def inverse(origin, pixel):
+        target = origin + pixel * scale
+        for candidate in (floor(target), ceil(target)):
+            if floor((candidate - origin) / scale + 0.5) == pixel:
+                return candidate
+        raise ValueError(f"Image pixel {point} is not reachable at scale {scale}")
+
+    return (inverse(left + (width - nw * scale) / 2, x),
+            inverse(top + (height - nh * scale) / 2, y))
+
+
+def click_image_pixel(page, image, x, y):
+    """Use a real browser mouse click with the rendered image's current geometry."""
+    image.scroll_into_view_if_needed()
+    geometry = image.evaluate("""img => {
+        const r = img.getBoundingClientRect();
+        return [r.left, r.top, r.width, r.height, img.naturalWidth, img.naturalHeight];
+    }""")
+    page.mouse.click(*screen_image_point(geometry[:4], geometry[4:], (x, y)))
 
 
 def run(fixture: Path, evidence: Path, scummc: Path) -> None:
@@ -138,15 +176,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const image = document.querySelector('#native-placement-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
             }""", timeout=30000)
-            actor_preview.scroll_into_view_if_needed()
-            rect = actor_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 168.5 * rect["scale"],
-                             rect["y"] + 130.5 * rect["scale"])
+            click_image_pixel(page, actor_preview, 168, 130)
             expect(placement_x).to_have_value("168", timeout=30000)
             expect(placement_y).to_have_value("130", timeout=30000)
             actor_preview.screenshot(path=str(evidence / "harbor-actor-visual.png"))
@@ -175,15 +205,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const image = document.querySelector('#native-arrival-preview img');
                 return image && image.complete && image.naturalWidth === 320 && image.naturalHeight === 200;
             }""", timeout=30000)
-            arrival_preview.scroll_into_view_if_needed()
-            rect = arrival_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 104.5 * rect["scale"],
-                             rect["y"] + 120.5 * rect["scale"])
+            click_image_pixel(page, arrival_preview, 104, 120)
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
             expect(page.locator("#native-arrival-y input")).to_have_value("120", timeout=30000)
             report["workshop_visual_arrival"] = [int(page.locator("#native-arrival-x input").input_value()),
@@ -209,14 +231,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const image = document.querySelector('#native-camera-ego-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
             }""", timeout=30000)
-            ego_preview.scroll_into_view_if_needed()
-            rect = ego_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 68.5 * rect["scale"], rect["y"] + 100.5 * rect["scale"])
+            click_image_pixel(page, ego_preview, 68, 100)
             expect(ego_x).to_have_value("68", timeout=30000)
             expect(ego_y).to_have_value("100", timeout=30000)
             expect(cues).to_have_value("follow_ego", timeout=30000)
@@ -231,14 +246,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const img = document.querySelector('#native-camera-cue-preview img');
                 return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
             }""", timeout=30000)
-            cue_preview.scroll_into_view_if_needed()
-            rect = cue_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 160.5 * rect["scale"], rect["y"] + 100.5 * rect["scale"])
+            click_image_pixel(page, cue_preview, 160, 100)
             expect(page.locator("#native-camera-cue-value input")).to_have_value("160", timeout=30000)
             page.locator("#native-camera-cue-append").click()
             expect(cues).to_have_value("follow_ego;set:160", timeout=30000)
@@ -266,14 +274,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const image = document.querySelector('#native-action-movement-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
             }""", timeout=30000)
-            movement_preview.scroll_into_view_if_needed()
-            rect = movement_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 144.5 * rect["scale"], rect["y"] + 130.5 * rect["scale"])
+            click_image_pixel(page, movement_preview, 144, 130)
             move_x = page.locator("#native-action-x input")
             move_y = page.locator("#native-action-y input")
             expect(move_x).to_have_value("144", timeout=30000)
@@ -312,25 +313,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const img = document.querySelector('#native-scal-preview img');
                 return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
             }""", timeout=30000)
-            scale_preview.scroll_into_view_if_needed()
-            rect = scale_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 160.5 * rect["scale"], rect["y"] + 150.5 * rect["scale"])
+            click_image_pixel(page, scale_preview, 160, 150)
             expect(page.locator("#native-scal-y2 input")).to_have_value("150", timeout=30000)
             page.locator("#native-scal-pick-mode input").click()
             page.get_by_role("option", name="Figurengröße prüfen", exact=True).click()
-            scale_preview.scroll_into_view_if_needed()
-            rect = scale_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 160.5 * rect["scale"], rect["y"] + 110.5 * rect["scale"])
+            click_image_pixel(page, scale_preview, 160, 110)
             scale_note = page.locator("#native-scal-preview-note textarea, #native-scal-preview-note input")
             expect(scale_note).to_have_value(re.compile(r"167/255.*31 Pixel"), timeout=30000)
             scale_preview.screenshot(path=str(evidence / "lantern-scal-visual.png"))
@@ -422,14 +409,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             actor_stack = page.locator("#native-scal-actor-stack textarea, #native-scal-actor-stack input")
             page.locator("#native-scal-actor-stack-set").click()
             expect(actor_stack).to_have_value("SpeakerHarborMaster:160,110,W,0", timeout=30000)
-            scale_preview.scroll_into_view_if_needed()
-            rect = scale_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 200.5 * rect["scale"], rect["y"] + 120.5 * rect["scale"])
+            click_image_pixel(page, scale_preview, 200, 120)
             expect(scale_note).to_have_value(re.compile(r"Probeziel X200/Y120"), timeout=30000)
             page.locator("#native-scal-actor-stack-set").click()
             expect(actor_stack).to_have_value("SpeakerHarborMaster:200,120,W,0", timeout=30000)
@@ -476,14 +456,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             for x, y in brush_centers:
                 mask_preview.scroll_into_view_if_needed()
                 before_src = mask_preview.get_attribute("src")
-                rect = mask_preview.evaluate("""img => {
-                    const r = img.getBoundingClientRect();
-                    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                    return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                            y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-                }""")
-                page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
-                                 rect["y"] + (y + .5) * rect["scale"])
+                click_image_pixel(page, mask_preview, x, y)
                 expect(mask_preview).not_to_have_attribute("src", before_src, timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-zplane-preview img');
@@ -501,14 +474,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const img = document.querySelector('#native-scal-preview img');
                 return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
             }""", timeout=30000)
-            scale_preview.scroll_into_view_if_needed()
-            rect = scale_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 200.5 * rect["scale"], rect["y"] + 120.5 * rect["scale"])
+            click_image_pixel(page, scale_preview, 200, 120)
             expect(scale_note).to_have_value(re.compile(r"SpeakerHarborMaster.*ZP01"), timeout=30000)
             scale_preview.screenshot(path=str(evidence / "machine-scal-mask-on.png"))
             page.locator("#native-scal-zclip input").click()
@@ -559,15 +525,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             ):
                 page.locator("#native-walkbox-corner input").click()
                 page.get_by_role("option", name=f"Eckpunkt {index} verschieben", exact=True).click()
-                preview.scroll_into_view_if_needed()
-                rect = preview.evaluate("""img => {
-                    const r = img.getBoundingClientRect();
-                    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                    return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                            y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-                }""")
-                page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
-                                 rect["y"] + (y + .5) * rect["scale"])
+                click_image_pixel(page, preview, x, y)
                 expect(corners).to_have_value(expected, timeout=30000)
                 actual = list(map(int, corners.input_value().split("; ")[index - 1].split(",")))
                 corner_edits.append([index, *actual])
@@ -593,14 +551,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const img = document.querySelector('#native-action-movement-preview img');
                 return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
             }""", timeout=30000)
-            movement_preview.scroll_into_view_if_needed()
-            rect = movement_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 200.5 * rect["scale"], rect["y"] + 120.5 * rect["scale"])
+            click_image_pixel(page, movement_preview, 200, 120)
             expect(move_x).to_have_value("200", timeout=30000)
             expect(move_y).to_have_value("120", timeout=30000)
             movement_preview.screenshot(path=str(evidence / "machine-actor-transfer-visual.png"))
@@ -622,14 +573,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const img = document.querySelector('#native-action-movement-preview img');
                 return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
             }""", timeout=30000)
-            movement_preview.scroll_into_view_if_needed()
-            rect = movement_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 211.5 * rect["scale"], rect["y"] + 115.5 * rect["scale"])
+            click_image_pixel(page, movement_preview, 211, 115)
             expect(move_x).to_have_value("208", timeout=30000)
             expect(move_y).to_have_value("112", timeout=30000)
             page.wait_for_function("""() => {
@@ -659,14 +603,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const img = document.querySelector('#native-action-movement-preview img');
                 return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
             }""", timeout=30000)
-            movement_preview.scroll_into_view_if_needed()
-            rect = movement_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 460.5 * rect["scale"], rect["y"] + 100.5 * rect["scale"])
+            click_image_pixel(page, movement_preview, 460, 100)
             expect(move_x).to_have_value("460", timeout=30000)
             page.wait_for_function("""() => {
                 const img = document.querySelector('#native-action-movement-preview img');
@@ -695,16 +632,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const img = document.querySelector('#native-box-routes-preview img');
                 return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
             }""", timeout=30000)
-            route_preview.scroll_into_view_if_needed()
-            rect = route_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 320.5 * rect["scale"], rect["y"] + 110.5 * rect["scale"])
+            click_image_pixel(page, route_preview, 320, 110)
             expect(page.locator("#native-box-routes-first input")).to_have_value("1", timeout=30000)
-            page.mouse.click(rect["x"] + 628.5 * rect["scale"], rect["y"] + 110.5 * rect["scale"])
+            click_image_pixel(page, route_preview, 628, 110)
             expect(page.locator("#native-box-routes-second input")).to_have_value("2", timeout=30000)
             page.locator("#native-box-routes-link").click()
             routes = page.locator("#native-box-routes-connections textarea, #native-box-routes-connections input")

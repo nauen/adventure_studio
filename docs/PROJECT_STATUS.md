@@ -1873,6 +1873,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Weitere rote Gruppen werden separat ausgewertet;
   tägliche CI-Konfiguration auf main unverändert.
 
+- LH01 / reales Chrome-RED
+  [Job 142607783954](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607783954):
+  Actor-Positionsklick erwartete X168, erhielt X94.
+  Gradio 6.32.0 verwendet object-fit: scale-down
+  (Skalierung maximal 1, Zentrierung und Math.round).
+  Die bisherige Browser-Klickrechnung setzte contain und
+  halbe Pixel voraus. Alle LH-Bildklicks verwenden nun
+  denselben inversen Geometriepfad mit echten ganzzahligen
+  Mauskoordinaten, neuer Geometrie bei jedem Klick und
+  explizitem Fehler bei nicht erreichbarem Weltpixel.
+  Erwartete Koordinaten, Objektzentrierung und Abnahmeziele
+  unverändert. Quelle:
+  [Gradio 6.32.0](https://github.com/gradio-app/gradio/blob/gradio%406.32.0/js/image/shared/utils.ts).
+  Spezifikation
+  [338a76d](https://github.com/nauen/adventure_studio/commit/338a76d00fd53e0bb7a2420fee5358d8c7d9d979).
+  Statisches Review; erneuter Chrome-/Native-Lauf offen.
+  Keine Änderung der Studio-Produktlogik.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
