@@ -36,6 +36,27 @@ from test_scumm_toolchain import fake_upstream
 
 
 class NativeSequenceEditorTests(unittest.TestCase):
+    def test_walkbox_mask_refresh_only_for_changed_assignment_or_selection(self):
+        from adventure_studio.studio_sequences import (
+            refresh_walkbox_mask_selection, author_room_walkbox,
+            new_room_zplane_draft, commit_room_zplane_draft, author_room_walkbox_zplane,
+        )
+
+        raw = canonical_json(GameDocument("mask_assignment", (scrolling_fixture(), destination_fixture())))
+        raw = author_room_walkbox(raw, "Harbor", 1, "0,70; 110,70; 110,150; 0,150")
+        context, mask = refresh_walkbox_mask_selection(raw, "Harbor", 1, None)
+        self.assertEqual(mask, 0)
+        # Committing a new room mask does not change the stored walkbox
+        # assignment and must not overwrite a newly typed layer value.
+        saved = commit_room_zplane_draft(raw, new_room_zplane_draft(raw, "Harbor", 1))
+        self.assertIsNone(refresh_walkbox_mask_selection(saved, "Harbor", 1, context))
+        assigned = author_room_walkbox_zplane(saved, "Harbor", 1, 1)
+        updated, mask = refresh_walkbox_mask_selection(assigned, "Harbor", 1, context)
+        self.assertEqual(mask, 1)
+        self.assertIsNone(refresh_walkbox_mask_selection(assigned, "Harbor", 1, updated))
+        self.assertEqual(refresh_walkbox_mask_selection(assigned, "Harbor", 2, updated)[1], None)
+        self.assertEqual(refresh_walkbox_mask_selection(assigned, "Cellar", 1, updated)[1], None)
+
     def test_box_route_refresh_ignores_duplicate_snapshot_but_reloads_changes(self):
         from adventure_studio.studio_sequences import (
             refresh_room_box_connections, author_room_walkbox,
