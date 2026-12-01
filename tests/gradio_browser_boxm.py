@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from gradio_browser_lighthouse import click_image_pixel
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
 from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
@@ -339,15 +340,7 @@ def main() -> None:
                 expect(corners).to_have_value("", timeout=30000)
                 clicked = []
                 for x, y in ((40, 80), (180, 80), (180, 140), (40, 140)):
-                    preview.scroll_into_view_if_needed()
-                    rect = preview.evaluate("""img => {
-                        const r = img.getBoundingClientRect();
-                        const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                        return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                                y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-                    }""")
-                    page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
-                                     rect["y"] + (y + .5) * rect["scale"])
+                    click_image_pixel(page, preview, x, y)
                     expect(corners).to_have_value(re.compile(r"^\d+,\d+" + r"; \d+,\d+" * len(clicked) + "$"), timeout=30000)
                     actual = tuple(map(int, corners.input_value().split("; ")[-1].split(",")))
                     assert abs(actual[0] - x) <= 2 and abs(actual[1] - y) <= 2
@@ -369,15 +362,7 @@ def main() -> None:
                 expect(corners).to_have_value(draft, timeout=30000)
                 page.locator("#native-walkbox-corner input").click()
                 page.get_by_role("option", name="Eckpunkt 2 verschieben", exact=True).click()
-                preview.scroll_into_view_if_needed()
-                rect = preview.evaluate("""img => {
-                    const r = img.getBoundingClientRect();
-                    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                    return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                            y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-                }""")
-                page.mouse.click(rect["x"] + 200.5 * rect["scale"],
-                                 rect["y"] + 80.5 * rect["scale"])
+                click_image_pixel(page, preview, 200, 80)
                 expect(corners).not_to_have_value(draft, timeout=30000)
                 moved = [tuple(map(int, point.split(","))) for point in corners.input_value().split("; ")]
                 assert len(moved) == 3 and moved[0] == clicked[0] and moved[2] == clicked[2]
