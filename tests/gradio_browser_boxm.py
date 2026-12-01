@@ -118,8 +118,23 @@ def main() -> None:
                 assert triangle_room.walkboxes[2].corners == (
                     (240, 70), (639, 100), (240, 150), (240, 150))
                 assert triangle_room.box_routes == room.box_routes
-                # R08: author one concave aggregate using three convex BOXD
-                # walkboxes through the same real browser editing controls.
+                # A detached third box cannot retain the saved edge 2-3.
+                corners.fill("250,70; 639,100; 250,150")
+                page.locator("#native-walkbox-add").click()
+                expect(page.get_by_text(
+                    "BOXM-Verbindung 2-3 verliert ihre gemeinsame Kante. Bitte zuerst diese Verbindung entfernen.",
+                    exact=False).first).to_be_visible(timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as rejected_download:
+                    page.locator("#native-project-export-file a[download]").first.click()
+                rejected_file = evidence / "rejected-edge-edit-project.json"
+                rejected_download.value.save_as(str(rejected_file))
+                assert parse_document(rejected_file.read_text()) == parse_document(triangle_file.read_text())
+                # R08: explicit disconnect before editing the geometry of the
+                # existing network, followed by deliberate reconnection.
+                route_input.fill("")
+                page.locator("#native-box-routes-add").click()
+                expect(report).to_have_value(re.compile(r"BOXM-Wege.*gespeichert"), timeout=30000)
                 for index, geometry in (
                     (1, "0,70; 220,70; 220,150; 0,150"),
                     (2, "180,110; 260,110; 260,150; 180,150"),
@@ -363,6 +378,7 @@ def main() -> None:
                                 "new_route_connected_explicitly": True,
                                 "triangle_studio_json_roundtrip": True,
                                 "triangle_preserves_connected_boxm": True,
+                                "detached_edge_edit_rejected_without_project_change": True,
                                 "r08_concave_chromium_roundtrip": True,
                                 "boxm_form_reopened_and_edited": True,
                                 "gate_form_reopened_and_edited": True,
