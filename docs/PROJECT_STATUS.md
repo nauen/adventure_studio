@@ -1,12 +1,12 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 30.11.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 01.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – PF02: Der verschwundene Professor
+## Jetzt – PF03: Der verschwundene Professor
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -171,17 +171,35 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   und Raumrückkehr. RED/GREEN und Native-Evidenz offen. Alternativer Zugang
   und unabhängige Reihenfolgen sind noch nicht nachgewiesen.
 
+- PF02/R04 [#425](https://github.com/nauen/adventure_studio/pull/425):
+  freie native WalkTo-Passage mit genau einer expliziten Zustandsbedingung
+  und geordneten Erfolgsschritten vor dem bestehenden Raumwechsel samt
+  Ankunftsposition. Studio/JSON-v1/Story-Sync und ScummC verwenden dieselben
+  vorhandenen Bedingungen (auch UND/ODER); keine unbewachten oder konkurrierenden
+  WalkTo-Varianten, kein terminaler Raumwechsel/EndGame in Folgeaktionen.
+  Reguläres Professor-Projekt um Labor-PNG und Rückweg erweitert. Das Labor
+  ist per Archiv- **oder** Zeuginwissen erreichbar, ohne Hinweis gesperrt.
+  RED-Spezifikation [d052e64](https://github.com/nauen/adventure_studio/commit/d052e64005c1d2da6976e963ca83ded0cde4c166),
+  Authoring-/Roundtrip-Test und bestehender nativer Replay mit zwei Starts
+  desselben Spiels (Archiv zuerst / Café zuerst) vorbereitet; Inventar,
+  je einen unabhängigen Hinweis, beide Hinweise und Rückwege prüfen.
+  PF02-Implementierung damit abgeschlossen, RED/GREEN und Native-Evidenz
+  noch offen. Der Story-Solver bleibt Puzzle-Subset; Laboreintritt ist kein
+  Spielende. Gesperrte Sprite-Türen behalten ihren bisherigen Use-/WalkTo-Pfad.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01 und PF02-Archivabgleich/NPC-Use/Wissen/Archivkarte bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05 und PF01–PF02 einschließlich beider Laborzugangswege bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF02: alternative gemeinsame Zugangsvoraussetzung ergänzen;
-beide Wege unabhängig und in beiden Reihenfolgen nachweisen. Nur konkrete
-Lücken schließen. PF03 erst danach.
+PF03: Passierschein aus Archiv oder Gespräch erhalten und den Laborzugang
+mit derselben allgemeinen nativen Zustands-/Bedingungslogik verbinden.
+Vorhandene Inventarbelohnung, Guard und regulären Professor-Replay prüfen;
+beide Erhaltswege und fehlenden Passierschein abnehmen, ohne Hinweise oder
+Inventar zu duplizieren. PF04 erst danach.
 LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
