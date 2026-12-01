@@ -659,6 +659,7 @@ def run(game: Path, output: Path) -> dict:
                 if code != 0:
                     raise RuntimeError(f"Native ending exited with {code}")
                 report[prefix + "_native_ending_exit_code"] = code
+                report[prefix + "_native_ending_caption_pixels"] = len(points)
                 return {(x - left, y - top) for x, y in points}
 
             normal = replay_evacuation("evacuation-normal", False)
