@@ -566,6 +566,12 @@ class LighthouseStoryTests(unittest.TestCase):
                 return validate_lighthouse_inventory_colors(document, combination, reward, note)
 
             self.assertEqual(len(validate()), 5)
+            # The bound NPC's original sprite uses the key color, but native
+            # entry hides that sprite. Without the binding it is ambiguous.
+            unbound = replace(project, actors=tuple(replace(actor, talk_hotspot=None)
+                                                    for actor in project.actors))
+            with self.assertRaisesRegex(ValueError, "Harbor/HarborMaster.*WorkshopKey"):
+                validate(unbound)
             workshop = next(r for r in project.rooms if r.name == "Workshop")
             wire = next(h for h in workshop.hotspots if h.id == "Wire")
             wire_rgb = workshop.palette[wire.sprite_pixels[0]]
