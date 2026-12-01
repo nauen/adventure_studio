@@ -1,4 +1,4 @@
-"""Author PF01–PF03 with the regular combined Studio project and PNG imports."""
+"""Author PF01–PF04 with the regular combined Studio project and PNG imports."""
 from pathlib import Path
 import sys
 
@@ -135,6 +135,45 @@ def author_project(story: str, directory: Path) -> str:
         if has_pass:
             raw = set_sequence_inventory_requirements(raw,
                 "Cafe|Door3|WalkTo|var:ArchiveHint|1|==|or|var:WitnessHint|==|1", ["Archive::LabPass"])
+        actor_ids = {a.id for a in parse_document(raw).actors}
+        if "SpeakerProfessor" in actor_ids:
+            professor = assistant.copy()
+            draw = ImageDraw.Draw(professor)
+            draw.rectangle((4, 19, 27, 38), fill=(210, 180, 65, 255))
+            draw.rectangle((2, 22, 5, 35), fill=(210, 180, 65, 255))
+            draw.rectangle((26, 22, 29, 35), fill=(210, 180, 65, 255))
+            draw.rectangle((7, 3, 24, 8), fill=(200, 202, 205, 255))
+            draw.rectangle((10, 12, 14, 14), fill=(43, 48, 64, 255))
+            draw.rectangle((17, 12, 21, 14), fill=(43, 48, 64, 255))
+            path = directory / "professor.png"
+            professor.save(path)
+            raw = create_costume(raw, str(path), "ProfessorCoat")
+        # Story characters are scene-local. The laboratory assistant shares
+        # the office costume but owns a distinct room-local dialogue binding.
+        for target, costume, x, knowledge, reply, learned in (
+                ("Professor", "ProfessorCoat", 165, "ProfessorBriefed",
+                 "Diese Notizen belegen meine Entdeckung.",
+                 "Die Forschung kann vielen Menschen helfen."),
+                ("LabAssistant", "AssistantCoat", 245, "AssistantBriefed",
+                 "Das Notizbuch nennt auch die Risiken.",
+                 "Wir muessen einen Missbrauch verhindern.")):
+            actor_id = "Speaker" + target
+            if actor_id not in actor_ids:
+                continue
+            raw = set_actor_costume(raw, actor_id, costume)
+            raw = move_actor(raw, actor_id, "Labor", x, 130, "W")
+            raw = set_actor_talk_target(raw, actor_id, "Labor", target)
+            raw = author_use_rule(raw, "Labor", target, "Office::Notebook",
+                                  "Ich zeige das Notizbuch.")
+            raw = append_sequence_step(raw, "Labor", target, "Use",
+                                       "Spielvariable setzen", None, None, "var:" + knowledge, 1)
+            raw = append_selected_sequence_step(raw, f"Labor|{target}|Use",
+                                       "Gesprochene Zeile", actor_id, None, None, None,
+                                       subtitle=reply)
+            raw = append_sequence_step(raw, "Labor", target, "TalkTo",
+                                       "Gesprochene Zeile", actor_id, None, None, None,
+                                       subtitle=learned, condition_target="var:" + knowledge,
+                                       condition_state=1)
     return canonical_studio_project(story, raw)
 
 

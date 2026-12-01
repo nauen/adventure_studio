@@ -20,6 +20,10 @@ def three_room_story():
     """Preserve the earlier focused PF01/PF02 scenarios as the reference grows."""
     story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
     return replace(story, scenes=tuple(s for s in story.scenes if s.id != "Labor"),
+                   characters=tuple(c for c in story.characters if c.scene_id != "Labor"),
+                   dialogues=tuple(d for d in story.dialogues if d.scene_id != "Labor"),
+                   dialogue_nodes=tuple(n for n in story.dialogue_nodes
+                                        if n.dialogue_id not in {"ProfessorTalk", "LabAssistantTalk"}),
                    items=tuple(i for i in story.items if i.id != "LabPass"),
                    placements=tuple(p for p in story.placements if p.item_id != "LabPass"),
                    puzzles=tuple(p for p in story.puzzles if p.id != "EnterLabor"),
@@ -526,6 +530,65 @@ class ProfessorStoryTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 set_sequence_inventory_requirements(composed, identity, invalid)
 
+
+
+    def test_two_visible_labor_npcs_have_independent_knowledge_from_same_unconsumed_find(self):
+        from adventure_studio.scumm_bootstrap import inject_actor_talk_bindings, inject_interaction_sequences
+        from adventure_studio.scumm_project import SetGameVariableStep, game_variable_symbol
+
+        with TemporaryDirectory() as temporary:
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
+        story, native = parse_studio_project(saved)
+        composed = compose_story_project(story, native)
+        self.assertEqual(canonical_studio_project(story, composed), saved)
+        document = parse_document(composed)
+        laboratory = next(r for r in document.rooms if r.name == "Labor")
+        actors = {a.talk_hotspot: a for a in document.actors if a.room == "Labor"}
+        self.assertEqual(set(actors), {"Professor", "LabAssistant"})
+        professor, assistant = actors["Professor"], actors["LabAssistant"]
+        self.assertNotEqual(professor.id, assistant.id)
+        self.assertNotEqual(professor.costume, assistant.costume)
+        self.assertGreaterEqual(abs(professor.x - assistant.x), 48)
+        self.assertEqual(assistant.costume, next(a.costume for a in document.actors
+                                                if a.id == "SpeakerAssistant"))
+        source = inject_actor_talk_bindings(scummc_room_source(laboratory), "Labor", document.actors)
+        source = inject_interaction_sequences(source, laboratory.name, document.interaction_sequences,
+                                              document.actors, document.costumes, laboratory)
+        self.assertEqual(len(laboratory.use_rules), 2)
+        from adventure_studio.scumm_assets import inventory_use_sources
+        self.assertIn(("Office", "Notebook"), inventory_use_sources(document.rooms))
+        self.assertIn(("Office", "Photo"), inventory_use_sources(document.rooms))
+        for target, knowledge, other in (("Professor", "ProfessorBriefed", "AssistantBriefed"),
+                                         ("LabAssistant", "AssistantBriefed", "ProfessorBriefed")):
+            with self.subTest(target=target):
+                actor = actors[target]
+                self.assertIn(f"actorObject[{actor.id}] = {target};", source)
+                self.assertIn(f"setObjectState({target},0);", source)
+                rule = next(r for r in laboratory.use_rules if r.target_id == target)
+                self.assertEqual(rule.item_id, "Office::Notebook")
+                self.assertFalse(rule.consume_item or rule.hide_target or rule.open_target)
+                use = next(s for s in document.interaction_sequences
+                           if s.room == "Labor" and s.hotspot_id == target and s.verb == "Use")
+                self.assertEqual(use.steps[0], SetGameVariableStep(knowledge, 1))
+                self.assertFalse(any(isinstance(step, SetGameVariableStep) and step.name == other
+                                     for step in use.steps))
+                talk = next(s for s in document.interaction_sequences
+                            if s.room == "Labor" and s.hotspot_id == target and s.verb == "TalkTo")
+                self.assertEqual((talk.condition_variable, talk.condition_state), (knowledge, 1))
+                obj = source.split(f"object {target} {{", 1)[1].split("    object ", 1)[0]
+                self.assertIn(f"if({game_variable_symbol(knowledge)} == 1)", obj)
+                self.assertIn(f"actorSay({actor.id},", obj)
+                self.assertIn(next(h.talk_lines[0] for h in laboratory.hotspots if h.id == target), obj)
+                branch = obj.split("case Use:", 1)[1]
+                guard = "if(objB == Office::Notebook && getObjectOwner(Office::Notebook) == VAR_EGO) {"
+                guarded = branch.split(guard, 1)[1].split("            }", 1)[0]
+                self.assertIn(f"{game_variable_symbol(knowledge)} = 1;", guarded)
+                self.assertNotIn(game_variable_symbol(other), branch)
+                self.assertNotIn("setObjectOwner(Office::Notebook", branch)
+                self.assertNotIn("setObjectState(objA,", branch)
+                self.assertIn(f"actorSay({actor.id},", guarded)
+        self.assertEqual(sum(h.id == "Notebook" and h.pickup
+                             for r in document.rooms for h in r.hotspots), 1)
 
 
 if __name__ == "__main__":

@@ -52,6 +52,18 @@
         "name": "Archivar",
         "description": "Er verwaltet die Akten.",
         "scene_id": "Archive"
+      },
+      {
+        "id": "Professor",
+        "name": "Professor",
+        "description": "Er schuetzt seine Entdeckung.",
+        "scene_id": "Labor"
+      },
+      {
+        "id": "LabAssistant",
+        "name": "Assistentin",
+        "description": "Sie kennt die Risiken der Forschung.",
+        "scene_id": "Labor"
       }
     ],
     "items": [
@@ -173,6 +185,16 @@
         "id": "ArchivistTalk",
         "scene_id": "Archive",
         "entry_node_id": "ArchivistGreeting"
+      },
+      {
+        "id": "ProfessorTalk",
+        "scene_id": "Labor",
+        "entry_node_id": "ProfessorGreeting"
+      },
+      {
+        "id": "LabAssistantTalk",
+        "scene_id": "Labor",
+        "entry_node_id": "LabAssistantGreeting"
       }
     ],
     "dialogue_nodes": [
@@ -205,6 +227,22 @@
         "dialogue_id": "ArchivistTalk",
         "speaker_id": "Archivist",
         "text": "Hier ist die Archivkarte.",
+        "next_node_id": null,
+        "face_direction": "W"
+      },
+      {
+        "id": "ProfessorGreeting",
+        "dialogue_id": "ProfessorTalk",
+        "speaker_id": "Professor",
+        "text": "Warum haben Sie mich gesucht?",
+        "next_node_id": null,
+        "face_direction": "W"
+      },
+      {
+        "id": "LabAssistantGreeting",
+        "dialogue_id": "LabAssistantTalk",
+        "speaker_id": "LabAssistant",
+        "text": "Die Versuche sind nicht abgeschlossen.",
         "next_node_id": null,
         "face_direction": "W"
       }
