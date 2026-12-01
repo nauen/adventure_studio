@@ -1966,6 +1966,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - [Routing RED 142642381506](https://github.com/nauen/adventure_studio/actions/runs/46647455474/job/142642381506), [Exportartefakt](https://github.com/nauen/adventure_studio/actions/runs/46647455474/artifacts/15487889938): alle drei Walkboxen korrekt, aber gespeicherte BOXM-Matrix isoliert alle Boxen statt Kante 1-2 zu erhalten. Konkrete Refresh-Hypothese: zwei unabhängige Handler überschreiben den noch nicht gespeicherten Verbindungstext. BOXM-Refresh dedupliziert vollständigen Projekt-/Raumkontext, coalesced Gradio-Events, serialisiert mit Save; echte Änderungen laden neu. Raum-Z-Masken-Refresh ebenfalls coalesced. Actor-Auswahl-Refresh validiert gelieferte Werte gegen das Projekt statt gegen veraltete Dropdown-Choices; keine Änderung an mutierenden Handlern. Browser-Sync behält Status-Gate, erhält 60s Klickbudget. Deterministische Spezifikation 6763eca; Browser-/Native-Bestätigung ausstehend.
 
+- [Routing-Recheck 46648974317](https://github.com/nauen/adventure_studio/actions/runs/46648974317/job/142647690089) trotz erfolgreicher deterministischer Refresh-Tests erneut rot: Artefakt 15488878303 enthält isolierte Matrix. Der vorherige Duplikat-Schutz allein genügt nicht. Walkbox- und BOXM-Save liefern nun abhängiges Routing-Formular, geladenen Kontext und Status gemeinsam statt erst durch nachgelagerten Refresh; explizite Verbindung steht im tatsächlichen Speicherbericht. Browser-RED-Spezifikation b8151af prüft zusätzlich den Zwischenexport mit zwei verbundenen Boxen und frischen Download nach der dritten Box; bestehende Matrix-Gates bleiben. Browser-Bestätigung offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

@@ -741,8 +741,10 @@ def make_app():
             if current is None or loaded != room_box_connections_context(raw, room):
                 raise ValueError("Bitte Raum erneut auswählen und Verbindungsentwurf prüfen")
             updated = author_room_box_connections(raw, room, connections)
+            _context, saved_connections, _note, _choices = refresh_room_box_connections(updated, room, None)
             return (updated, *native_selectors(updated, selected_room=room),
-                    f"BOXM-Wege für {room} gespeichert; native Next-Hop-Matrix wird beim Export erzeugt. "
+                    f"BOXM-Wege für {room} gespeichert: {saved_connections or 'keine'}; "
+                    "native Next-Hop-Matrix wird beim Export erzeugt. "
                     "Für dauerhafte Sicherung das Projekt-JSON exportieren.")
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
@@ -2686,16 +2688,32 @@ def make_app():
         native_object_third_add.click(native_object_third_import,
                                       [native_state, native_room, native_hotspot, native_object_third_file],
                                       [native_state, *native_outputs, native_report])
-        native_walkbox_add.click(native_walkbox_author,
+        # Save geometry and the dependent route form in the same response.
+        # The report must not advertise completion while a queued old-form
+        # refresh is still able to clear a newly typed connection.
+        box_route_outputs = [native_box_routes_connections, native_box_routes_note,
+                             native_box_routes_loaded, native_box_routes_first,
+                             native_box_routes_second]
+
+        def save_walkbox_and_routes(raw, room, index, corners):
+            outcome = native_walkbox_author(raw, room, index, corners)
+            return (*outcome, *native_box_routes_fields(outcome[0], room, None))
+
+        def save_routes_and_refresh(raw, room, connections, loaded):
+            outcome = native_box_routes_author(raw, room, connections, loaded)
+            return (*outcome, *native_box_routes_fields(outcome[0], room, None))
+
+        native_walkbox_add.click(save_walkbox_and_routes,
                                  [native_state, native_room, native_walkbox_index, native_walkbox_corners],
-                                 [native_state, *native_outputs, native_report])
+                                 [native_state, *native_outputs, native_report, *box_route_outputs],
+                                 concurrency_id="box-routes-editor", concurrency_limit=1)
         native_zplane_box_add.click(native_walkbox_zplane_author,
                                     [native_state, native_room, native_zplane_box_index,
                                      native_zplane_box_layer],
                                     [native_state, *native_outputs, native_report])
-        native_box_routes_add.click(native_box_routes_author,
+        native_box_routes_add.click(save_routes_and_refresh,
                                     [native_state, native_room, native_box_routes_connections, native_box_routes_loaded],
-                                    [native_state, *native_outputs, native_report],
+                                    [native_state, *native_outputs, native_report, *box_route_outputs],
                                     concurrency_id="box-routes-editor", concurrency_limit=1)
         native_camera_add.click(native_camera_author,
                                 [native_state, native_room, native_camera_ego_x,
@@ -3275,8 +3293,7 @@ def make_app():
 
         gr.on([native_room.change, native_state.change], native_box_routes_fields,
               [native_state, native_room, native_box_routes_loaded],
-              [native_box_routes_connections, native_box_routes_note, native_box_routes_loaded,
-               native_box_routes_first, native_box_routes_second],
+              box_route_outputs,
               concurrency_id="box-routes-editor", concurrency_limit=1,
               trigger_mode="always_last", show_progress="hidden")
 
