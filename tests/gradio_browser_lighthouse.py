@@ -15,7 +15,9 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import author_exit_position, author_room_scale_curve, author_room_walkbox, compose_story_project
+from adventure_studio.studio_sequences import (author_exit_position, author_room_scale_curve, author_room_walkbox,
+    author_room_walkbox_zplane, compose_story_project, new_room_zplane_draft,
+    paint_room_zplane_draft, commit_room_zplane_draft)
 from adventure_studio.scumm_project import parse_document
 
 
@@ -28,6 +30,17 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_room_scale_curve(expected_native, "LanternRoom", 1, 80, 70, 255, 150, "1")
     expected_native = author_room_walkbox(expected_native, "Workshop", 1,
                                           "40,80; 296,80; 296,145; 40,145")
+    machine = next(r for r in parse_document(original_native).rooms if r.name == "MachineRoom")
+    assert not machine.zplanes and machine.walkboxes[0].mask == 0
+    brush_centers = ((183, 55), (184, 55), (183, 111), (184, 111))
+    draft = new_room_zplane_draft(expected_native, "MachineRoom", 1)
+    for center in brush_centers:
+        draft = paint_room_zplane_draft(expected_native, draft, center, 31, True)
+    expected_mask = bytes(int(152 <= x <= 215 and 24 <= y <= 142)
+                          for y in range(200) for x in range(320))
+    assert draft[3] == expected_mask
+    expected_native = commit_room_zplane_draft(expected_native, draft)
+    expected_native = author_room_walkbox_zplane(expected_native, "MachineRoom", 1, 1)
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     report = {"passed": False}
@@ -78,7 +91,39 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             corners = page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")
             layer = page.locator("#native-zplane-box-layer input")
             select_room("MachineRoom")
-            expect(layer).to_have_value("1", timeout=30000)
+            expect(layer).to_have_value("0", timeout=30000)
+            mask_preview = page.locator("#native-zplane-preview img").first
+            expect(mask_preview).not_to_be_visible(timeout=30000)
+            page.locator("#native-zplane-draft-new").click()
+            expect(mask_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-zplane-preview img');
+                return image && image.complete && image.naturalWidth === 320 && image.naturalHeight === 200;
+            }""", timeout=30000)
+            page.locator("#native-zplane-brush-radius input").fill("31")
+            page.get_by_role("radio", name="Verdecken", exact=True).check()
+            for x, y in brush_centers:
+                mask_preview.scroll_into_view_if_needed()
+                before_src = mask_preview.get_attribute("src")
+                rect = mask_preview.evaluate("""img => {
+                    const r = img.getBoundingClientRect();
+                    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                    return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                            y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+                }""")
+                page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
+                                 rect["y"] + (y + .5) * rect["scale"])
+                expect(mask_preview).not_to_have_attribute("src", before_src, timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-zplane-preview img');
+                    return image && image.complete && image.naturalWidth === 320;
+                }""", timeout=30000)
+            mask_preview.screenshot(path=str(evidence / "machine-visual-mask.png"))
+            page.locator("#native-zplane-draft-apply").click()
+            expect(status).to_have_value("Z-Masken-Entwurf für MachineRoom, Ebene 1 gespeichert", timeout=30000)
+            layer.fill("1")
+            page.locator("#native-zplane-box-add").click()
+            expect(status).to_have_value(re.compile(r"Walkbox 1 verwendet Z-Ebene 1"), timeout=30000)
             select_room("Workshop")
             expect(layer).to_have_value("0", timeout=30000)
             expect(corners).to_have_value("24,80; 296,80; 296,145; 24,145", timeout=30000)
@@ -134,6 +179,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["reopened_and_synced"] = True
             report["perspective_edited_and_reopened"] = True
             report["walkbox_edited_and_reopened"] = True
+            report["machine_visual_zplane_created_and_reopened"] = True
 
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(scummc))
@@ -170,6 +216,10 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             workshop = next(r for r in document.rooms if r.name == "Workshop")
             box, = workshop.walkboxes
             report["workshop_boundary_x"] = min(x for x, _ in box.corners)
+            machine = next(r for r in document.rooms if r.name == "MachineRoom")
+            plane, = machine.zplanes
+            assert plane.index == 1 and plane.pixels == expected_mask and machine.walkboxes[0].mask == 1
+            report["machine_visual_zplane_sha256"] = hashlib.sha256(plane.pixels).hexdigest()
             report["native_zip_sha256"] = hashlib.sha256(archive_path.read_bytes()).hexdigest()
             report["real_browser_native_export"] = True
             page.screenshot(path=str(evidence / "exported.png"), full_page=True)

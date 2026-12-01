@@ -624,6 +624,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [c8504c5](https://github.com/nauen/adventure_studio/commit/c8504c503c1770c851e477d69490a22ba6c18a15).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
 
+- LH-Studio-Abnahme erstellt die Maschinenraum-Z-Maske erstmals
+  im Browser statt aus der vorbereiteten PNG. Die Browser-Variante
+  des Referenzprojekts startet ohne ZP01 und ohne Boxzuordnung;
+  vier Pinselabdrücke mit Radius 31 bilden dieselbe Maschinenkontur
+  (X152–215, Y24–142). Explizite Übernahme und Zuordnung ZP01
+  zur Walkbox, gemeinsame Projektsicherung und Reload. Verifier
+  prüft exakte Maskenpixel, SHA256 und BOXD-Zuordnung im ZIP;
+  vorhandene native Sichtbar/Verdeckt/Sichtbar-Prüfung bleibt
+  unverändert. Standard-Referenzprojekt weiterhin mit kompletter
+  Maske. RED-Spezifikation [7596f96](https://github.com/nauen/adventure_studio/commit/7596f96741284604151f562ccd6f72aabd69e7c9).
+  Kein neuer Job; echte Browser-Pixelabbildung, RED/GREEN und
+  vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
