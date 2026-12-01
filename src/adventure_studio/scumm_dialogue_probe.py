@@ -190,11 +190,26 @@ def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
     return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
 
 
+def color_mask(image, region, rgb, tolerance):
+    """Exact channel-wise close_rgb predicate, evaluated in Pillow's C loops."""
+    from PIL import ImageChops
+    channels = image.crop(region).convert("RGB").split()
+    masks = [channel.point([255 if abs(value - expected) <= tolerance else 0
+                            for value in range(256)])
+             for channel, expected in zip(channels, rgb)]
+    return ImageChops.multiply(ImageChops.multiply(masks[0], masks[1]), masks[2])
+
+
 def actor_color_component(image, region, rgb, tolerance=20):
     """Measure the largest connected body-color component, not remote Ego ink."""
-    crop = image.crop(region).convert("RGB")
-    points = {(i % crop.width + region[0], i // crop.width + region[1])
-              for i, pixel in enumerate(crop.getdata()) if close_rgb(pixel, rgb, tolerance)}
+    mask = color_mask(image, region, rgb, tolerance)
+    bounds = mask.getbbox()
+    if bounds is None:
+        return 0, None
+    crop = mask.crop(bounds)
+    points = {(i % crop.width + bounds[0] + region[0],
+               i // crop.width + bounds[1] + region[1])
+              for i, pixel in enumerate(crop.getdata()) if pixel}
     best = []
     tied = False
     while points:
@@ -283,9 +298,12 @@ def _speech_ink(frame: Path, rgb=(0, 0, 0)) -> set[tuple[int, int]]:
                 if close_rgb(pixel, rgb, 10)}
 
 
-def _professor_speech_ink(frame: Path) -> set[tuple[int, int]]:
-    """The authored Professor uses the stock magenta speech palette."""
-    return _speech_ink(frame, (230, 80, 180))
+def _professor_speech_ink(frame: Path, npc_rgb=None) -> set[tuple[int, int]]:
+    """Ego uses magenta; the NPC initActor default is room palette index 15."""
+    ink = _speech_ink(frame, (230, 80, 180))
+    if npc_rgb is not None:
+        ink |= _speech_ink(frame, npc_rgb)
+    return ink
 
 
 def _click(x: int, y: int) -> None:
@@ -472,6 +490,24 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         raise RuntimeError(f"Dialogue reward was visible or owned before speaking ({phase}): {report}")
             _click(x, y)
             if professor:
+                from PIL import Image
+                from .scumm_project import parse_document
+                professor_project = parse_document((game_directory / "project.json").read_text())
+
+                def professor_ink(frame, *, npc_only=False):
+                    with Image.open(frame) as source:
+                        marker = source.convert("RGB").getpixel((208, 224))
+                    candidates = [room for room in professor_project.rooms
+                                  if close_rgb(marker, room.palette[0], 10)]
+                    if len(candidates) != 1:
+                        raise ValueError(f"Unknown Professor caption room marker: {marker}")
+                    palette = candidates[0].palette
+                    # Export pads unused palette entries with black. ScummVM
+                    # Actor::initActor sets _talkColor=15; Ego is separately set.
+                    color = palette[15] if len(palette) > 15 else (0, 0, 0)
+                    return (_speech_ink(frame, color) if npc_only else
+                            _professor_speech_ink(frame, color))
+
                 notebook_rgb = (255, 220, 75)
                 notebook_region = (416, 384, 448, 416)
                 answer_regions = ((672, 424, 704, 456), (720, 424, 752, 456))
@@ -532,18 +568,23 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _click(*center)
                 wait_for("professor-unlocked", lambda f: menu(f, unlocked=True))
                 report["notebook_unlocked_option"] = True
-                baseline = _professor_speech_ink(output / "scummvm-professor-unlocked.png")
+                baseline = professor_ink(output / "scummvm-professor-unlocked.png")
                 _click(330, 560)
                 _click(736, 440)
                 def spoken_ink(frame):
-                    return _professor_speech_ink(output / f"scummvm-{frame}.png") - baseline
+                    return professor_ink(output / f"scummvm-{frame}.png") - baseline
 
                 wait_for("professor-question", lambda f: closed(f)
                          and len(spoken_ink(f)) >= 40)
                 question = spoken_ink("professor-question")
+                npc_baseline = professor_ink(output / "scummvm-professor-unlocked.png", npc_only=True)
+
+                def reply_ink(frame):
+                    return professor_ink(output / f"scummvm-{frame}.png", npc_only=True) - npc_baseline
+
                 wait_for("professor-hint", lambda f: closed(f)
-                         and len(spoken_ink(f)) >= 40
-                         and len(spoken_ink(f) ^ question) >= 40)
+                         and len(reply_ink(f)) >= 40
+                         and len(reply_ink(f) ^ question) >= 40)
                 wait_for("professor-hint-finished", lambda f: closed(f)
                          and len(spoken_ink(f)) < 10
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned)
@@ -601,9 +642,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     count, center = _actor_body_measure(output, prefix + "-ready", archivist_rgb, archivist_region)
                     if count < 1000 or center is None:
                         raise RuntimeError("Visible Archivist missing")
-                    baseline = _professor_speech_ink(output / f"scummvm-{prefix}-ready.png")
+                    baseline = professor_ink(output / f"scummvm-{prefix}-ready.png")
                     def ink(frame):
-                        return _professor_speech_ink(output / f"scummvm-{frame}.png") - baseline
+                        return professor_ink(output / f"scummvm-{frame}.png") - baseline
                     _click(330, 560)
                     _click(*center)
                     wait_for(prefix + "-caption", lambda f: archivist_ready(f) and len(ink(f)) >= 40)
@@ -766,10 +807,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         if center is None:
                             raise RuntimeError(f"Laboratory Actor missing: {npc}")
                         centers[npc] = center
-                    baseline = _professor_speech_ink(output / f"scummvm-{prefix}-lab-ready.png")
+                    baseline = professor_ink(output / f"scummvm-{prefix}-lab-ready.png")
 
                     def ink(frame):
-                        return _professor_speech_ink(output / f"scummvm-{frame}.png") - baseline
+                        return professor_ink(output / f"scummvm-{frame}.png") - baseline
 
                     def shape(frame):
                         points = ink(frame)
@@ -894,9 +935,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _, witness_center = _actor_body_measure(output, "cafe-ready", witness_rgb, witness_region)
                     if witness_center is None:
                         raise RuntimeError("Visible Witness missing")
-                    base = _professor_speech_ink(output / "scummvm-cafe-ready.png")
+                    base = professor_ink(output / "scummvm-cafe-ready.png")
                     def speech(frame):
-                        return _professor_speech_ink(output / f"scummvm-{frame}.png") - base
+                        return professor_ink(output / f"scummvm-{frame}.png") - base
                     def caption_shape(frame):
                         ink = speech(frame)
                         if not ink:
@@ -977,7 +1018,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for("cafe-revisit", witness_ready)
                     time.sleep(3)
                     _capture(output, "cafe-revisit-ready")
-                    base = _professor_speech_ink(output / "scummvm-cafe-revisit-ready.png")
+                    base = professor_ink(output / "scummvm-cafe-revisit-ready.png")
                     _, witness_center = _actor_body_measure(output, "cafe-revisit-ready", witness_rgb, witness_region)
                     if witness_center is None or not same_caption(learned, witness_talk("cafe-revisit-learned")):
                         raise RuntimeError("Witness knowledge lost on room return")
@@ -1091,12 +1132,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def finish_decision(choice, prefix):
                     ready = prefix + "-decision-ready"
                     wait_for(ready, terminal_state)
-                    baseline = _professor_speech_ink(output / f"scummvm-{ready}.png")
+                    baseline = professor_ink(output / f"scummvm-{ready}.png")
                     choose_terminal(choice)
                     caption = prefix + "-" + choice + "-consequence"
                     wait_for(caption, lambda f: terminal_state(f, choice) and
-                             len(_professor_speech_ink(output / f"scummvm-{f}.png") - baseline) >= 40)
-                    points = _professor_speech_ink(output / f"scummvm-{caption}.png") - baseline
+                             len(professor_ink(output / f"scummvm-{f}.png") - baseline) >= 40)
+                    points = professor_ink(output / f"scummvm-{caption}.png") - baseline
                     left, top = min(x for x, _ in points), min(y for _, y in points)
                     try:
                         exit_code = process.wait(timeout=30)
@@ -1130,9 +1171,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _, center = _actor_body_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
                 if center is None:
                     raise RuntimeError("Witness missing after loading")
-                witness_baseline = _professor_speech_ink(output / "scummvm-loaded-witness-ready.png")
+                witness_baseline = professor_ink(output / "scummvm-loaded-witness-ready.png")
                 def loaded_witness_ink(frame):
-                    return _professor_speech_ink(output / f"scummvm-{frame}.png") - witness_baseline
+                    return professor_ink(output / f"scummvm-{frame}.png") - witness_baseline
                 _click(330, 560)
                 _click(*center)
                 wait_for("loaded-witness-hint", lambda f: witness_ready(f) and inventory_preserved(f)

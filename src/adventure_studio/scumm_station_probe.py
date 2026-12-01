@@ -10,9 +10,9 @@ import sys
 import tempfile
 import time
 
-from PIL import Image
+from PIL import Image, ImageGrab
 
-from .scumm_dialogue_probe import _capture, _click, _run, actor_color_component
+from .scumm_dialogue_probe import _click, _run, actor_color_component, color_mask
 from .scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 
 # Fixed 320x200 authored viewport (2x scale on the CI Xvfb screen).
@@ -46,10 +46,11 @@ SIGNAL_RGB = (250, 185, 45)
 
 
 def _measure(image, region, color):
-    crop = image.crop(region)
-    points = [i % crop.width + region[0] for i, pixel in enumerate(crop.getdata())
-              if close_rgb(pixel, color, 18)]
-    return len(points), ((min(points) + max(points)) / 2 - 192) / 2 if points else None
+    mask = color_mask(image, region, color, 18)
+    bounds = mask.getbbox()
+    count = mask.histogram()[255]
+    return count, (((bounds[0] + bounds[2] - 1) / 2 + region[0] - 192) / 2
+                   if bounds else None)
 
 
 def _measure_actor(image, region, color):
@@ -211,7 +212,12 @@ def run(game: Path, output: Path) -> dict:
             def capture(label):
                 if process.poll() is not None:
                     raise RuntimeError("Station interpreter exited unexpectedly")
-                _capture(output, label)
+                # Capture the actual Xvfb screen directly, avoiding two
+                # subprocesses per frame and PNG conversion overhead.
+                frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+                if frame.size != (1024, 768):
+                    raise RuntimeError(f"Unexpected Station screenshot size: {frame.size}")
+                frame.save(output / f"scummvm-{label}.png", compress_level=1)
                 item = observation(output, label)
                 item["pcm_offset"] = pcm_path.stat().st_size if pcm_path.exists() else 0
                 return item
@@ -258,8 +264,9 @@ def run(game: Path, output: Path) -> dict:
                 if panel_active(item, "alarm") and not ack_sent:
                     # No host waits for Actor completion; issue another real
                     # verb input as soon as the alarm is visibly active.
-                    _click(392, 524)
-                    _click(*PANELS["status"][2])
+                    x, y = PANELS["status"][2]
+                    _run(["xdotool", "mousemove", "392", "524", "click", "--delay", "0", "1",
+                          "mousemove", str(x), str(y), "click", "--delay", "0", "1"])
                     ack_sent = True
                 if panel_active(item, "status") and ack_index is None:
                     if not ack_sent:
