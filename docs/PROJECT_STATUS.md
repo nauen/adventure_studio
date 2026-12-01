@@ -906,6 +906,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [6783424](https://github.com/nauen/adventure_studio/commit/6783424dbde5ce943320d28cb07b5b40cb8cbfaa);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R07/R10: SCAL-Perspektivprobe mit einem ausgewählten
+  deckenden Raumobjekt und seinen tatsächlich vorhandenen Zuständen
+  0 (verborgen), IM01, IM02, IM03. Objektgrafik aus der Raum-Palette
+  am nativen X-Streifenursprung, entsprechende Z-Maskenfläche ersetzt
+  die Raumebene bei vorhandener Zustandsmaske; fehlende Ebene oder
+  Zustand 0 belassen die Raummaske. Grundlage: ScummC scc_roobj.c
+  (opaque SMAP) und ScummVM gfx.cpp decodeMask / object.cpp drawObject.
+  Keine pauschale Vereinigung der Masken, keine Projektmutation,
+  keine Simulation mehrerer überlappender Objekte oder der nativen
+  Redraw-Queue. Chrome-LH-Abnahme vergleicht LampCover IM01 und
+  verborgen mit tatsächlich authorierten Palette-Pixeln; Core-
+  Spezifikation prüft alle drei Bildzustände, Maskenersetzung,
+  unabhängige Ebene, fehlende Ebene und Actor-Verdeckung.
+  RED-Spezifikationen [2a68998](https://github.com/nauen/adventure_studio/commit/2a6899895f243dcabdfe560c8bfdb039c92b3c5c),
+  [5de1ee0](https://github.com/nauen/adventure_studio/commit/5de1ee03fa40cf48b6eb7370f79b7e250893e9ab);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

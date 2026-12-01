@@ -324,6 +324,34 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             }""", timeout=30000)
             scale_preview.screenshot(path=str(evidence / "lantern-scal-costume.png"))
             report["visual_scal_costume_sample"] = scale_note.input_value()
+            # Compare the real authored LampCover image against state zero.
+            lantern = next(r for r in parse_document(expected_native).rooms if r.name == "LanternRoom")
+            cover = next(h for h in lantern.hotspots if h.id == "LampCover")
+            pixel_x, pixel_y = cover.x // 8 * 8 + 4, cover.y + 2
+            sprite_rgb = list(lantern.palette[cover.sprite_pixels[2 * cover.width + 4]])
+            room_rgb = list(lantern.palette[lantern.pixels[pixel_y * lantern.geometry.room_width + pixel_x]])
+            assert sprite_rgb != room_rgb
+            page.locator("#native-scal-object input").click()
+            page.get_by_role("option", name="LampCover", exact=True).click()
+            expect(scale_note).to_have_value(re.compile(r"LampCover.*IM01"), timeout=30000)
+            def wait_composed_pixel(rgb):
+                page.wait_for_function("""({x, y, rgb}) => {
+                    const img = document.querySelector('#native-scal-preview img');
+                    if (!img || !img.complete || img.naturalWidth !== 320) return false;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+                    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+                    const pixel = ctx.getImageData(x, y, 1, 1).data;
+                    return rgb.every((value, i) => value === pixel[i]);
+                }""", arg={"x": pixel_x, "y": pixel_y, "rgb": rgb}, timeout=30000)
+            wait_composed_pixel(sprite_rgb)
+            scale_preview.screenshot(path=str(evidence / "lantern-scal-object-im01.png"))
+            page.locator("#native-scal-object-state input").click()
+            page.get_by_role("option", name="0 – verborgen", exact=True).click()
+            expect(scale_note).to_have_value(re.compile(r"LampCover.*verborgen"), timeout=30000)
+            wait_composed_pixel(room_rgb)
+            scale_preview.screenshot(path=str(evidence / "lantern-scal-object-hidden.png"))
+            report["visual_scal_object_states"] = [1, 0]
             page.locator("#native-scal-add").click()
             expect(status).to_have_value(re.compile(r"SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
             corners = page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")
