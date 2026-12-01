@@ -309,6 +309,13 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         if type(count) is not int or not 0 <= count < 10:
             raise ValueError(f"Lighthouse legacy NPC evidence missing or invalid: {field}")
 
+    for field in ("reward_start_scene_pixels", "reward_start_inventory_pixels",
+                  "reward_pretalk_scene_pixels", "reward_pretalk_inventory_pixels",
+                  "reward_scene_pixels", "repeated_reward_scene_pixels"):
+        count = gameplay.get(field)
+        if type(count) is not int or not 0 <= count < 10:
+            raise ValueError(f"Lighthouse hidden reward evidence missing or invalid: {field}")
+
     reward = gameplay.get("reward_inventory_pixels")
     repeated = gameplay.get("repeated_inventory_pixels")
     if type(reward) is not int or reward < 40 or type(repeated) is not int or repeated != reward:
