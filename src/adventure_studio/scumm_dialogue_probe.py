@@ -378,9 +378,16 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         if multispeaker or linear_multispeaker else
                         _color_center(output, click_frame, ACTOR_RGB))
             if reward_rgb is not None:
-                if (colored_item_pixels(output, "before", reward_rgb) >= 10
-                        or colored_item_pixels(output, "before", reward_rgb, inventory=True) >= 10):
-                    raise RuntimeError("Dialogue reward was visible or owned before speaking")
+                # The locked-door attempt and legacy hotspot click precede
+                # TalkTo. Require absence at startup AND immediately before
+                # clicking the authored NPC, not just in the startup image.
+                for phase, frame in (("start", "before"), ("pretalk", click_frame)):
+                    scene_count = colored_item_pixels(output, frame, reward_rgb)
+                    inventory_count = colored_item_pixels(output, frame, reward_rgb, inventory=True)
+                    report[f"reward_{phase}_scene_pixels"] = scene_count
+                    report[f"reward_{phase}_inventory_pixels"] = inventory_count
+                    if scene_count >= 10 or inventory_count >= 10:
+                        raise RuntimeError(f"Dialogue reward was visible or owned before speaking ({phase}): {report}")
             _click(x, y)
             if professor:
                 notebook_rgb = (255, 220, 75)
@@ -1094,7 +1101,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         break
                     time.sleep(0.35)
                 report["reward_inventory_pixels"] = pixels
-                if pixels < 40 or colored_item_pixels(output, "reward", reward_rgb) >= 10:
+                report["reward_scene_pixels"] = colored_item_pixels(output, "reward", reward_rgb)
+                if pixels < 40 or report["reward_scene_pixels"] >= 10:
                     raise RuntimeError(f"Conversation did not transfer hidden reward: {report}")
                 _click(330, 560)
                 if bound_actor_rgb is not None:
@@ -1108,8 +1116,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _capture(output, "reward-repeated")
                 repeated = colored_item_pixels(output, "reward-repeated", reward_rgb, inventory=True)
                 report["repeated_inventory_pixels"] = repeated
-                if repeated != pixels:
-                    raise RuntimeError(f"Repeated conversation changed inventory: {report}")
+                report["repeated_reward_scene_pixels"] = colored_item_pixels(output, "reward-repeated", reward_rgb)
+                if repeated != pixels or report["repeated_reward_scene_pixels"] >= 10:
+                    raise RuntimeError(f"Repeated conversation changed reward visibility or inventory: {report}")
 
                 def await_frame(label, predicate, timeout=20):
                     deadline = time.monotonic() + timeout
