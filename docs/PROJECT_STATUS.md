@@ -1912,6 +1912,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Repository-Test). Native ScummC-/ScummVM-Regression
   und vollständiges Core-GREEN noch offen.
 
+- Tatsächliche Core-RED-Befunde im
+  [Job 142607784517](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784517)
+  (709 Tests, 7 Fehlerassertions, 5 Exceptions, 2 skips):
+  LH-Optional-Pickup-Test erwartete trotz integriertem
+  Neun-Objekt-Palettenvertrag noch die alte Drei-Objekt-
+  Ablehnung. Prüft jetzt vier/fünf gültige optionale
+  Pickups im letzten Raum samt Positionen und weiterhin
+  Ablehnung von neun zusätzlichen Pickups plus Schlüssel
+  über der bestehenden globalen Neun-Objekt-Grenze.
+  ST-Fixture scheiterte in allen fünf Core-Tests und im
+  [ST-Build](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784117)
+  an fehlendem Pflichtfeld opens_scene_id im lokalen
+  RepairPower-Puzzle. Explizites null entspricht dem
+  bestehenden strikten Story-Format, kein Szenenwechsel.
+  Keine neue Spielfunktion oder Lockerung des Parsers;
+  vorhandene native Abnahmebedingungen unverändert.
+  Statisches Review; erneutes Core-/Native-GREEN offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
