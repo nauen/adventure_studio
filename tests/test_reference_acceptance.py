@@ -209,7 +209,12 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         recipe_slot = slot.with_name("tentacle.s01")
         recipe_slot.parent.mkdir(parents=True, exist_ok=True)
         recipe_slot.write_bytes(b"synthetic pre-recipe checkpoint")
+        linked = json.loads((self.evidence / "linked-before.json").read_text())
+        context = json.loads((self.evidence / "run-context.json").read_text())
         self.report("gameplay", passed=True, native_game_ended=True,
+                    native_linked_before_sha256=linked,
+                    native_linked_after_sha256=linked,
+                    native_run_context=context,
                     recipe_checkpoint_slot=str(recipe_slot.relative_to(self.evidence / "gameplay")),
                     recipe_checkpoint_sha256=hashlib.sha256(recipe_slot.read_bytes()).hexdigest(),
                     recipe_checkpoint_inventory=[64, 64, 0, 100, 80],
@@ -287,6 +292,50 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     loaded_light_switch_usable=True,
                     free_passages_and_return=True,
                     prelight_dialogue_finished=True)
+
+    def test_lighthouse_gameplay_report_must_match_linked_build_and_ci_attempt(self):
+        context = {"GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "42",
+                   "GITHUB_RUN_ATTEMPT": "1", "GITHUB_JOB": "reference-native",
+                   "ADVENTURE_STUDIO_SCUMMC_REVISION": "b" * 40}
+        with patch.dict("os.environ", context, clear=True):
+            record_linked_game(self.game, self.evidence)
+            self.lighthouse()
+            verify_reference("lighthouse", self.game, self.evidence)
+            target = self.evidence / "gameplay" / "dialogue-report.json"
+            report = json.loads(target.read_text())
+            for field in ("native_linked_before_sha256", "native_linked_after_sha256",
+                          "native_run_context"):
+                for value in (None, {}, []):
+                    with self.subTest(field=field, value=value):
+                        broken = dict(report)
+                        if value is None:
+                            del broken[field]
+                        else:
+                            broken[field] = value
+                        target.write_text(json.dumps(broken))
+                        with self.assertRaisesRegex(ValueError, field):
+                            verify_reference("lighthouse", self.game, self.evidence)
+            for field in ("native_linked_before_sha256", "native_linked_after_sha256"):
+                for name in report[field]:
+                    with self.subTest(field=field, name=name):
+                        changed = {**report[field], name: "0" * 64}
+                        target.write_text(json.dumps({**report, field: changed}))
+                        with self.assertRaisesRegex(ValueError, field):
+                            verify_reference("lighthouse", self.game, self.evidence)
+            for key in context:
+                with self.subTest(key=key):
+                    changed = {**context, key: "different"}
+                    target.write_text(json.dumps({**report, "native_run_context": changed}))
+                    with self.assertRaisesRegex(ValueError, "native_run_context"):
+                        verify_reference("lighthouse", self.game, self.evidence)
+            target.write_text(json.dumps(report))
+            verify_reference("lighthouse", self.game, self.evidence)
+            # Even recording the same linked files anew on the next attempt
+            # must not make an older gameplay report valid.
+            with patch.dict("os.environ", {"GITHUB_RUN_ATTEMPT": "2"}):
+                record_linked_game(self.game, self.evidence)
+                with self.assertRaisesRegex(ValueError, "native_run_context"):
+                    verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_exact_downloaded_zip_and_complete_browser_report(self):
         self.lighthouse()

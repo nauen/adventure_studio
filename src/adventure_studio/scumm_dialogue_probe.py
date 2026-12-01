@@ -261,6 +261,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     "nested": nested, "multispeaker": multispeaker,
                     "linear_multispeaker": linear_multispeaker, "gesture": gesture,
                     "two_poses": two_poses}
+    if reward_rgb is not None:
+        from .reference_acceptance import linked_digests, run_context
+
+        report["native_linked_before_sha256"] = linked_digests(game_directory)
+        report["native_run_context"] = run_context()
     pcm_path = output / "dialogue-voice.raw"
     args = ["scummvm", f"--path={game_directory.resolve()}"]
     saves = None
@@ -1717,6 +1722,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_game_ended"] = True
                 report["native_loaded_continued_to_end"] = True
                 report["free_passages_and_return"] = True
+                report["native_linked_after_sha256"] = linked_digests(game_directory)
+                if report["native_linked_after_sha256"] != report["native_linked_before_sha256"]:
+                    raise RuntimeError("Lighthouse linked resources changed during native gameplay")
                 report["room_route"] = ["Harbor", "Workshop", "MachineRoom", "LanternRoom", "MachineRoom",
                                         "Workshop", "Harbor", "Workshop", "Harbor", "Workshop",
                                         "MachineRoom", "LanternRoom", "MachineRoom", "Workshop",

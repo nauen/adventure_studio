@@ -278,6 +278,13 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         raise ValueError("Lighthouse visual Z-plane differs from exported mask or assignment")
 
     gameplay = _read_report(evidence / "gameplay" / "dialogue-report.json")
+    # A fresh outer record must not validate a stale native gameplay report.
+    for field in ("native_linked_before_sha256", "native_linked_after_sha256"):
+        if gameplay.get(field) != after:
+            raise ValueError(f"Lighthouse gameplay resource identity mismatch: {field}")
+    if gameplay.get("native_run_context") != run_context():
+        raise ValueError("Lighthouse gameplay CI identity mismatch: native_run_context")
+
     _require(gameplay, ("passed", "native_game_ended", "native_loaded_continued_to_end",
                         "native_save_created", "native_saved_room_power_inventory_restored"),
              "Lighthouse native gameplay")
