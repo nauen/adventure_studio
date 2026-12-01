@@ -310,7 +310,7 @@ class LighthouseStoryTests(unittest.TestCase):
                                                     (right, 145), (24, 145)))
                     data = (directory / "resources" / f"{room.name}.box").read_bytes()
                     import struct
-                    self.assertEqual(data[:4], b"BOXD")
+                    self.assertEqual(data[:4], b"boxd")
                     self.assertEqual(struct.unpack_from("<8h", data, 9),
                                      (24, 80, right, 80, right, 145, 24, 145))
                     self.assertIn(b"BOXM", data)
@@ -325,6 +325,31 @@ class LighthouseStoryTests(unittest.TestCase):
                             x, y = hotspot.arrival_position
                             self.assertTrue(24 <= x <= destination.geometry.room_width - 24)
                             self.assertTrue(80 <= y <= 145)
+
+    def test_machine_foreground_survives_studio_roundtrip_and_native_export(self):
+        from PIL import Image
+
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            composed = compose_story_project(story, native)
+            self.assertEqual(canonical_studio_project(story, composed), saved)
+            document = parse_document(composed)
+            machine = next(r for r in document.rooms if r.name == "MachineRoom")
+            plane, = machine.zplanes
+            self.assertEqual(plane.index, 1)
+            self.assertEqual(machine.walkboxes[0].mask, 1)
+            for x, y, expected in ((184, 80, 1), (60, 80, 0), (240, 80, 0),
+                                   (184, 150, 0)):
+                self.assertEqual(plane.pixels[y * 320 + x], expected)
+            resources = directory / "resources"
+            export_document(document, resources)
+            with Image.open(resources / "MachineRoomZ01.bmp") as mask:
+                self.assertEqual(mask.convert("L").getpixel((184, 80)), 255)
+                self.assertEqual(mask.convert("L").getpixel((240, 80)), 0)
+            self.assertEqual((resources / "MachineRoom.box").read_bytes()[25], 1)
+            self.assertIn('"MachineRoomZ01.bmp"', (resources / "MachineRoom.scc").read_text())
 
     def test_lantern_switch_uses_existing_power_state_across_rooms(self):
         from adventure_studio.scumm_bootstrap import inject_interaction_sequences
