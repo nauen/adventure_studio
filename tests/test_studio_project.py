@@ -243,6 +243,8 @@ class StudioProjectPersistenceTests(unittest.TestCase):
                         self.assertEqual(image.convert("RGB").tobytes(), expected[hotspot.id])
             edited["story"]["items"] = [i for i in edited["story"]["items"]
                                         if i["id"] != "LightSwitch"]
+            edited["story"]["placements"] = [p for p in edited["story"]["placements"]
+                                             if p["item_id"] != "LightSwitch"]
             with self.assertRaisesRegex(ValueError, "Story removed native IM01 target: LanternRoom/LightSwitch"):
                 compose_story_project(json.dumps(edited), restored)
 
