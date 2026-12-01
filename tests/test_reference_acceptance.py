@@ -365,10 +365,14 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                         verify_reference("lighthouse", self.game, self.evidence)
             target.write_text(json.dumps(report))
             verify_reference("lighthouse", self.game, self.evidence)
-            # Even recording the same linked files anew on the next attempt
-            # must not make an older gameplay report valid.
+            # Keep the outer record and browser current so only the stale
+            # gameplay identity can cause this rejection.
             with patch.dict("os.environ", {"GITHUB_RUN_ATTEMPT": "2"}):
                 record_linked_game(self.game, self.evidence)
+                browser = self.evidence / "browser-report.json"
+                browser_report = json.loads(browser.read_text())
+                browser_report["browser_run_context"] = {**context, "GITHUB_RUN_ATTEMPT": "2"}
+                browser.write_text(json.dumps(browser_report))
                 with self.assertRaisesRegex(ValueError, "native_run_context"):
                     verify_reference("lighthouse", self.game, self.evidence)
 
