@@ -1084,9 +1084,7 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                         capture_frame(frame)
                         try:
                             item_x, item_y = authored_item_center(output_directory, frame, rgb)
-                        except ValueError as missing:
-                            if "Unexpected sprite bounds" not in str(missing):
-                                raise
+                        except _NoItemPixels as missing:
                             # The actor can occlude a nearby ground sprite after
                             # the preceding pickup. Walk away, then re-scan the
                             # rendered scene rather than guessing a world offset.
@@ -1103,9 +1101,8 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                                 try:
                                     item_x, item_y = authored_item_center(output_directory, frame, rgb)
                                     break
-                                except ValueError as retry_missing:
-                                    if "Unexpected sprite bounds" not in str(retry_missing):
-                                        raise
+                                except _NoItemPixels:
+                                    continue
                             else:
                                 raise RuntimeError(
                                     f"Could not locate ground ingredient {item['item_id']} "
