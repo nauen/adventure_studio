@@ -898,6 +898,65 @@ def render_room_walkbox_preview(raw: str, room_name: str, selected_index: int | 
     return image
 
 
+def walkbox_link_click_index(raw: str, room_name: str, point: tuple[int, int]) -> int:
+    """Select a unique convex walkbox; shared boundaries are intentionally ambiguous."""
+    x, y = ego_start_click_position(raw, room_name, point)
+    room = next(r for r in parse_document(raw).rooms if r.name == room_name)
+    hits = []
+    for index, box in enumerate(room.walkboxes, 1):
+        corners = box.corners
+        cross = [(b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])
+                 for a, b in zip(corners, corners[1:] + corners[:1])]
+        if all(v >= 0 for v in cross) or all(v <= 0 for v in cross):
+            hits.append(index)
+    if len(hits) != 1:
+        raise ValueError("Bitte eindeutig innerhalb einer Walkbox klicken")
+    return hits[0]
+
+
+def edit_room_box_links(raw: str, room_name: str, connections: str,
+                        first: int, second: int, connect: bool) -> str:
+    """Edit a reciprocal edge in the draft using the existing native route validator."""
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if (room is None or any(type(i) is not int or not 1 <= i <= len(room.walkboxes)
+                            for i in (first, second)) or first == second or type(connect) is not bool):
+        raise ValueError("Bitte zwei unterschiedliche vorhandene Walkboxen auswählen")
+    draft = parse_document(author_room_box_connections(raw, room_name, connections))
+    draft_room = next(r for r in draft.rooms if r.name == room_name)
+    links = set(_direct_box_links(draft_room))
+    edge = tuple(sorted((first, second)))
+    if connect:
+        links.add(edge)
+    else:
+        links.discard(edge)
+    updated = "; ".join(f"{a}-{b}" for a, b in sorted(links))
+    author_room_box_connections(raw, room_name, updated)
+    return updated
+
+
+def render_room_box_links_preview(raw: str, room_name: str, connections: str,
+                                  first: int | None = None, second: int | None = None):
+    """Show draft edges on saved geometry without modifying the input document."""
+    from PIL import ImageDraw
+
+    candidate = author_room_box_connections(raw, room_name, connections)
+    room = next(r for r in parse_document(candidate).rooms if r.name == room_name)
+    image = render_room_walkbox_preview(candidate, room_name, None)
+    draw = ImageDraw.Draw(image)
+    for index, color in ((first, (255, 190, 60)), (second, (255, 255, 255))):
+        if type(index) is int and 1 <= index <= len(room.walkboxes):
+            points = room.walkboxes[index - 1].corners
+            draw.line((*points, points[0]), fill=color, width=2)
+    if (type(first) is int and type(second) is int and first != second
+            and 1 <= first <= len(room.walkboxes) and 1 <= second <= len(room.walkboxes)
+            and tuple(sorted((first, second))) in _direct_box_links(room)):
+        def center(index):
+            points = room.walkboxes[index - 1].corners
+            return tuple(round(sum(p[axis] for p in points) / len(points)) for axis in (0, 1))
+        draw.line((center(first), center(second)), fill=(255, 255, 255), width=2)
+    return image
+
+
 def room_box_connections_form_values(raw: str, room_name: str) -> tuple[str, str]:
     """Recover direct reciprocal links, never confuse indirect next hops with edges."""
     room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
