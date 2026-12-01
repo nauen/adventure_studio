@@ -1,0 +1,120 @@
+"""LH01–LH05: export the actual edited combined project in Chrome.
+
+The linked game downloaded from Gradio is the sole input of the subsequent
+stock ScummVM replay. No CLI re-export or generated substitute is permitted.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+from zipfile import ZipFile
+
+from playwright.sync_api import expect, sync_playwright
+
+from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import author_exit_position, compose_story_project
+from adventure_studio.scumm_project import parse_document
+
+
+def run(fixture: Path, evidence: Path, scummc: Path) -> None:
+    evidence.mkdir(parents=True, exist_ok=True)
+    original_story, original_native = parse_studio_project(fixture.read_text(encoding="utf-8"))
+    original_native = compose_story_project(original_story, original_native)
+    expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
+                                           arrival_position=(64, 100))
+    if expected_native == original_native:
+        raise AssertionError("Browser edit must make an actual project change")
+    report = {"passed": False}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        status = page.locator("#native-project-report textarea, #native-project-report input")
+        link = page.locator("#studio-project-download a[download]").first
+        try:
+            def load(path: Path):
+                page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
+                page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+                page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+                expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
+                                             timeout=60000)
+                page.locator("#native-sync").click()
+                expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+
+            def save(path: Path):
+                page.locator("#studio-project-save").click()
+                expect(link).to_be_visible(timeout=60000)
+                with page.expect_download(timeout=60000) as download:
+                    link.click()
+                download.value.save_as(str(path))
+
+            load(fixture)
+            page.locator("#native-hotspot input").click()
+            page.get_by_role("option", name="Door", exact=True).click()
+            expect(page.locator("#native-exit-x input")).to_have_value("240", timeout=30000)
+            expect(page.locator("#native-exit-y input")).to_have_value("100", timeout=30000)
+            expect(page.locator("#native-arrival-x input")).to_have_value("60", timeout=30000)
+            page.locator("#native-arrival-x input").fill("64")
+            page.locator("#native-exit-save").click()
+            expect(status).to_have_value("Raumausgang Door für Harbor gespeichert", timeout=30000)
+            edited = evidence / "edited.studio.json"
+            save(edited)
+            story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
+            assert story == original_story and native == expected_native
+            report["edited_and_saved"] = True
+
+            load(edited)
+            page.locator("#native-hotspot input").click()
+            page.get_by_role("option", name="Door", exact=True).click()
+            expect(page.locator("#native-arrival-x input")).to_have_value("64", timeout=30000)
+            reopened = evidence / "reopened.studio.json"
+            save(reopened)
+            assert parse_studio_project(reopened.read_text(encoding="utf-8")) == (story, native)
+            report["reopened_and_synced"] = True
+
+            page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(scummc))
+            page.locator("#native-game-export-button").click()
+            game_link = page.locator("#native-game-export-file a[download]").first
+            expect(game_link).to_be_visible(timeout=180000)
+            archive_path = evidence / "adventure.zip"
+            with page.expect_download(timeout=60000) as download:
+                game_link.click()
+            download.value.save_as(str(archive_path))
+            game = evidence / "game"
+            game.mkdir(exist_ok=True)
+            with ZipFile(archive_path) as archive:
+                required = {"README.txt", "game-goal.json", "project.json", "story.json",
+                            "tentacle.000", "tentacle.001"}
+                assert set(archive.namelist()) == required
+                assert archive.read("story.json").decode("utf-8") == story
+                assert archive.read("project.json").decode("utf-8") == expected_native
+                manifest = json.loads(archive.read("game-goal.json"))
+                assert (manifest["condition"], manifest["room_id"], manifest["hotspot_id"],
+                        manifest["verb"]) == ("end_game", "Harbor", "HarborMaster", "TalkTo")
+                for name in sorted(required):
+                    payload = archive.read(name)
+                    assert payload
+                    (game / name).write_bytes(payload)
+                report["linked_sha256"] = {
+                    name: hashlib.sha256(archive.read(name)).hexdigest()
+                    for name in ("tentacle.000", "tentacle.001")
+                }
+            assert parse_document((game / "project.json").read_text(encoding="utf-8")) == parse_document(expected_native)
+            report["native_zip_sha256"] = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+            report["real_browser_native_export"] = True
+            report["passed"] = True
+            page.screenshot(path=str(evidence / "exported.png"), full_page=True)
+        except Exception:
+            page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+            raise
+        finally:
+            (evidence / "browser-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            browser.close()
+
+
+if __name__ == "__main__":
+    run(Path(os.environ["ADVENTURE_STUDIO_LIGHTHOUSE_PROJECT"]),
+        Path(os.environ["ADVENTURE_STUDIO_LIGHTHOUSE_EVIDENCE"]),
+        Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]))
