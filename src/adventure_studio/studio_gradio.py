@@ -1353,7 +1353,10 @@ def make_app():
                                            elem_id="native-camera-add")
             gr.Markdown("**Türgesteuerte Walkbox:** Eine vorhandene Tür mit einer Inventar-Use-Regel "
                         "und einem Open-State kann eine anfangs gesperrte Walkbox freischalten. "
-                        "Die unveränderte SCUMM-v6-Runtime berechnet Wege beim Öffnen neu. "
+                        "Die unveränderte SCUMM-v6-Runtime berechnet Wege aus Box-Geometrie und Flags neu. "
+                        "In Räumen mit Tür-Gates müssen die direkten BOXM-Verbindungen daher der nativen "
+                        "Nachbarschaft entsprechen. Abweichungen verhindern den spielbaren Export; "
+                        "das Projekt bleibt bearbeitbar. "
                         "Entfernen löst nur die Walkbox-Zuordnung; Tür und Use-Regel bleiben erhalten.")
             with gr.Row():
                 native_gate_door = gr.Dropdown(label="Tür-Objekt-ID (Use-Ziel)", choices=[],

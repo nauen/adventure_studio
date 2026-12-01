@@ -1230,6 +1230,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Statusabfrage nicht sichtbar. Native Neuberechnung der
   Nachbarschaft durch createBoxMatrix ist unverändert.
 
+- Walkbox-/Tür-Gate-Konsistenz: statisches Review des
+  [ScummVM-v2.9.0-Quelltexts](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/boxes.cpp)
+  (createBoxMatrix, calcItineraryMatrix, areBoxesNeighbors)
+  bestätigt die Neuberechnung anhand sichtbarer Boxen und
+  achsenparalleler Kanten; die bisherige BOXM ist keine Vorgabe.
+  Export von Räumen mit Tür-Gates weist nun Abweichungen
+  zwischen authorierten direkten BOXM-Kanten und nativer
+  Nachbarschaft mit Raum/Boxpaar zurück. Insbesondere können
+  absichtlich fehlende Kanten nicht unbemerkt entstehen und
+  diagonale Kanten nicht unbemerkt entfallen. Statische Räume
+  und bearbeitbare Projektzwischenstände bleiben unverändert.
+  Studio-Hinweis ergänzt. Keine eigene Runtime, kein neuer
+  Workflow oder Schemawechsel. Gleiche direkte Nachbarschaft
+  ist kein Nachweis identischer Next-Hop-Auswahl bei Gleichstand.
+  RED-Spezifikation [180270c](https://github.com/nauen/adventure_studio/commit/180270c611551735778ab5232015efb75d216fef).
+  Statischer Review; RED/GREEN und Native-Evidenz offen.
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

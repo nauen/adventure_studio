@@ -687,12 +687,63 @@ def inventory_use_sources(rooms: tuple[RoomAsset, ...]) -> set[tuple[str, str]]:
             for room in rooms for rule in room.use_rules}
 
 
+def _native_gate_neighbors(first: Walkbox, second: Walkbox) -> bool:
+    """Stock v6 matrix rebuild: visible boxes with touching axis-aligned edges.
+
+    ScummVM v2.9.0 engines/scumm/boxes.cpp (areBoxesNeighbors) also
+    permits a zero-length side touching an axis-aligned side.
+    This is deliberately distinct from the Studio's static BOXM editor,
+    which supports shared diagonal edges and requires positive length.
+    """
+    if (first.flags | second.flags) & 0x80:
+        return False
+
+    def segments(box, axis):
+        other = 1 - axis
+        return [(a[axis], min(a[other], b[other]), max(a[other], b[other]))
+                for a, b in zip(box.corners, box.corners[1:] + box.corners[:1])
+                if a[axis] == b[axis]]
+
+    for axis in (0, 1):
+        for coordinate, start, end in segments(first, axis):
+            for other_coordinate, other_start, other_end in segments(second, axis):
+                if coordinate != other_coordinate:
+                    continue
+                overlap = min(end, other_end) - max(start, other_start)
+                if overlap > 0 or (overlap == 0 and
+                                   (start == end or other_start == other_end)):
+                    return True
+    return False
+
+
+def _validate_native_gate_routes(room: RoomAsset) -> None:
+    """Reject direct edge changes that native createBoxMatrix would introduce.
+
+    Allow editing/saving a temporarily disconnected network. Fail only when
+    exporting a room that actually rebuilds its matrix at runtime.
+    """
+    if not any(rule.unlock_walkbox is not None for rule in room.use_rules):
+        return
+    for first, a in enumerate(room.walkboxes, 1):
+        for second in range(first + 1, len(room.walkboxes) + 1):
+            native = _native_gate_neighbors(a, room.walkboxes[second - 1])
+            matrix = room.box_routes
+            forward = bool(matrix) and matrix[first][second] == second
+            backward = bool(matrix) and matrix[second][first] == first
+            if native != forward or native != backward:
+                reason = "would add a missing edge" if native else "would lose an authored edge"
+                raise ValueError(f"Native createBoxMatrix in room {room.name} {reason}: "
+                                 f"BOXM {first}-{second}. Align the walkbox geometry and "
+                                 "direct connections or remove the walkbox gate.")
+
+
 def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
                        authored_arrival: bool = False, use_source_ids=()) -> str:
     _validate(room)
     _validate_stock_v6_zplanes(room)
+    _validate_native_gate_routes(room)
     # A door controls the native invisible bit, not the remaining BOXD
     # flags (e.g. authored facing constraints). Validation already excludes
     # initially inaccessible/locked boxes from use as gate targets.
