@@ -195,6 +195,26 @@ class StudioProjectPersistenceTests(unittest.TestCase):
         self.assertEqual(compose_story_project(story, raw), raw)
         self.assertEqual(parse_document(compose_story_project(story, raw)).rooms[0].demo_walk_to_x, 540)
 
+    def test_studio_music_binding_requires_embedded_midi_on_save_and_load(self):
+        story = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
+        raw = compose_story_project(story)
+        with TemporaryDirectory() as temporary:
+            theme = Path(temporary) / "theme.mid"
+            theme.write_bytes(original_midi_theme())
+            raw = import_room_music(raw, "Harbor", "HarborTheme", str(theme))
+            saved = canonical_studio_project(story, raw)
+            self.assertEqual(parse_studio_project(saved)[1], raw)
+            broken = json.loads(saved)
+            del broken["native"]["music_assets"]
+            with self.assertRaisesRegex(ValueError, "Missing Studio music asset: Harbor/HarborTheme"):
+                parse_studio_project(json.dumps(broken))
+            native = parse_document(raw)
+            external = canonical_json(replace(native, music_assets=()))
+            # Standalone native documents may refer to precompiled resources.
+            self.assertEqual(parse_document(external).rooms[0].music_id, "HarborTheme")
+            with self.assertRaisesRegex(ValueError, "Missing Studio music asset: Harbor/HarborTheme"):
+                canonical_studio_project(story, external)
+
     def test_lighthouse_authored_base_object_images_survive_story_sync_and_export(self):
         from adventure_studio.studio_sequences import import_object_base_image
 

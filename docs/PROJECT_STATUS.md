@@ -1854,6 +1854,43 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Schemaänderung oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- Tatsächlicher Diagnoselauf
+  [46637506776](https://github.com/nauen/adventure_studio/actions/runs/46637506776)
+  auf isoliertem Branch mit Produktcode c42a616 (einziger
+  zusätzlicher Commit c0fa2c1 ändert nur den einmaligen
+  CI-Trigger; nicht nach main übernehmen).
+  Studio-Shards scheiterten im Persistenztest
+  test_audio_voice_and_templates_survive_combined_project_and_story_sync
+  bei fehlendem music_assets-Feld. RED tatsächlich beobachtet
+  im [Chrome-Dialog-Job](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784282).
+  Kombinierte Studio-Dateien verlangen nun beim Speichern und
+  Laden eingebettete MIDI-Daten für jede Raum-Musikreferenz;
+  eigenständige native GameDocuments mit externen
+  vorkompilierten Ressourcen bleiben unverändert zulässig.
+  Zusätzliche Spezifikation
+  [43cb57a](https://github.com/nauen/adventure_studio/commit/43cb57ac1116f6bcf1849ff6d42bfd4b27100e97).
+  Statisches Review; GREEN und native Abnahme offen.
+  Weitere rote Gruppen werden separat ausgewertet;
+  tägliche CI-Konfiguration auf main unverändert.
+
+- LH01 / reales Chrome-RED
+  [Job 142607783954](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607783954):
+  Actor-Positionsklick erwartete X168, erhielt X94.
+  Gradio 6.32.0 verwendet object-fit: scale-down
+  (Skalierung maximal 1, Zentrierung und Math.round).
+  Die bisherige Browser-Klickrechnung setzte contain und
+  halbe Pixel voraus. Alle LH-Bildklicks verwenden nun
+  denselben inversen Geometriepfad mit echten ganzzahligen
+  Mauskoordinaten, neuer Geometrie bei jedem Klick und
+  explizitem Fehler bei nicht erreichbarem Weltpixel.
+  Erwartete Koordinaten, Objektzentrierung und Abnahmeziele
+  unverändert. Quelle:
+  [Gradio 6.32.0](https://github.com/gradio-app/gradio/blob/gradio%406.32.0/js/image/shared/utils.ts).
+  Spezifikation
+  [338a76d](https://github.com/nauen/adventure_studio/commit/338a76d00fd53e0bb7a2420fee5358d8c7d9d979).
+  Statisches Review; erneuter Chrome-/Native-Lauf offen.
+  Keine Änderung der Studio-Produktlogik.
+
 - LH/R05/O01/O05 / eigene Grundbilder (IM01) für bestehende
   Raumobjekte und Pickups: produktiver Studio-PNG-Import nutzt
   denselben Bildimport wie IM02/IM03. Position, Verben, weitere
