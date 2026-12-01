@@ -1854,6 +1854,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Schemaänderung oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- Tatsächlicher Diagnoselauf
+  [46637506776](https://github.com/nauen/adventure_studio/actions/runs/46637506776)
+  auf isoliertem Branch mit Produktcode c42a616 (einziger
+  zusätzlicher Commit c0fa2c1 ändert nur den einmaligen
+  CI-Trigger; nicht nach main übernehmen).
+  Studio-Shards scheiterten im Persistenztest
+  test_audio_voice_and_templates_survive_combined_project_and_story_sync
+  bei fehlendem music_assets-Feld. RED tatsächlich beobachtet
+  im [Chrome-Dialog-Job](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784282).
+  Kombinierte Studio-Dateien verlangen nun beim Speichern und
+  Laden eingebettete MIDI-Daten für jede Raum-Musikreferenz;
+  eigenständige native GameDocuments mit externen
+  vorkompilierten Ressourcen bleiben unverändert zulässig.
+  Zusätzliche Spezifikation
+  [43cb57a](https://github.com/nauen/adventure_studio/commit/43cb57ac1116f6bcf1849ff6d42bfd4b27100e97).
+  Statisches Review; GREEN und native Abnahme offen.
+  Weitere rote Gruppen werden separat ausgewertet;
+  tägliche CI-Konfiguration auf main unverändert.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
