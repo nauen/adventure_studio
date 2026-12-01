@@ -1609,6 +1609,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   sichtbarer Marker an diskreten Zeitpunkten.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH04/LH05 / vollständiges Inventar beim Spielabschluss:
+  während der Erfolgsmeldung wurden bisher nur Schlüssel und
+  Notiz erneut geprüft, nicht das Fortbleiben der verbrauchten
+  Zutaten und Sicherung. Beide Abschlussreplays verwenden
+  jetzt vor dem Gespräch und während der sichtbaren Meldung
+  dieselbe Harbor-Prüfung (Raum, offene Tür, alle fünf
+  Inventarmarker). Vier Messvektoren werden protokolliert
+  und vom Abschlussverifier mit dem Rezeptcheckpoint
+  abgeglichen. Fehlende/unerwartete Messzeitpunkte,
+  typfalsche Werte, wieder erschienene Zutaten/Resultat
+  und veränderte Schlüssel-/Notizwerte führen zur Ablehnung.
+  RED-Spezifikation
+  [fe8346c](https://github.com/nauen/adventure_studio/commit/fe8346cbbab1bbc7684b9cf024f1bdeb3e5585b4).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI;
+  sichtbare Inventarmarker an diskreten Messzeitpunkten,
+  keine internen Owner-Tabellen oder Prüfung nach Prozessende.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
