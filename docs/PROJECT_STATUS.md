@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – ST05: Notfall auf Station 7
+## Jetzt – Abnahme der drei Referenzadventures
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -319,23 +319,39 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Evidenz nicht ausgeführt. Tatsächlicher Spielabschluss und Save/Load
   vor dem Zeitfenster sind ST05.
 
+- ST05/P02/P03 [#433](https://github.com/nauen/adventure_studio/pull/433):
+  separates LaunchPanel im regulären Station-Projekt; Push erst nach
+  AirlockOpened und EvacuationReady, Evacuated=1, violette Anzeige,
+  native Pilotinnen-Zeile und EndGameStep. RED-Spezifikation
+  [ffedabb](https://github.com/nauen/adventure_studio/commit/ffedabbbd1551a6b88dc6c5a9a2729e7904c7548).
+  Station-Replay speichert im reparierten Spiel vor dem ersten Zeitfenster;
+  normaler Ablauf bis Ende und frischer Interpreter mit unverändertem
+  Save-Slot. Nach Laden Originalräume auf Werkzeug, verbrauchte Bauteile,
+  Alarmquittierung, Hauptstrom, Kühlung und inaktives Zeitfenster prüfen.
+  Erneut Timeout/Retry, Schleuse, Escape-Ablauf und reguläres Ende.
+  Beide Pfade verlangen abgewiesenen Frühstart, sichtbare Endkonsequenz,
+  Caption, nativen Exitcode 0, gleiche notwendige Endzustände und
+  unveränderten Slot. Keine byteidentische VM-Snapshot-Behauptung.
+  Daily-Artefakt für ST01–ST05. Alle 15 Referenzanforderungen authoriert,
+  keine vollständige Abnahme: RED/GREEN und Native-/Browser-Evidenz offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01–PF05 und ST01–ST04 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur, Zeitfenster und Evakuierungssequenz bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05, PF01–PF05 und ST01–ST05 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur, Zeitfenster und Evakuierungssequenz bleibt bis zur tatsächlichen Prüfung offen. Implementierungsstand 15/15 ist kein Abnahmegrad.
 
 ### Danach
 
-ST05: vor dem Zeitfenster im reparierten Spiel speichern und nativ
-laden, quittierten Alarm/Inventar/Versorgung und erneuten Versuch prüfen;
-Evakuierungsfreigabe in tatsächlichen bewachten nativen Abschluss überführen.
-Vorhandene EndGame-/Save-/Replay-Pfade verwenden, fehlenden Pfad RED
-spezifizieren. LH01–LH05, PF01–PF05 und ST01–ST04-Evidenz beim täglichen
-Lauf nachtragen; fehlende oder rote
-Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
-keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
-Sonderimplementierungen.
+Abnahme in verbindlicher Referenzreihenfolge LH → PF → ST. Ergebnisse
+und Artefakte des täglichen Volltests auf genauem Head prüfen; konkrete
+rote oder fehlende Gates einzeln beheben, GREEN erst bei tatsächlicher
+Ausführung dokumentieren. Browser/Studio-Workflow (speichern, neu laden,
+weiterbearbeiten, exportieren) und vollständige native Spiele bis zu allen
+Enden nachweisen; keine isolierte Opcode-Forschung oder neue Produktphase
+vor Abnahme des ersten Meilensteins. Keine zusätzlichen manuellen
+Testläufe ohne Nutzerentscheidung; falls noch kein Ergebnis vorliegt,
+statisches Vertragsreview/Abnahmelücken statt CI-Warten.
 
 ## Zuletzt integrierte Teilnachweise
 
