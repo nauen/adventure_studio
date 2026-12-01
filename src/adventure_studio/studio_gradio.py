@@ -31,7 +31,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                duplicate_sequence_variant, sequence_skip_enabled,
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
-                               compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, import_room_music,
+                               compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
@@ -1065,6 +1065,7 @@ def make_app():
                     native_actor_direction = gr.Dropdown(label="Blickrichtung", choices=["N", "E", "S", "W"], value="S")
                 native_actor_button = gr.Button("Actor im gewählten Raum anlegen")
                 native_place_loaded = gr.State(None)
+                native_place_view = gr.State(None)
                 gr.Markdown("**Vorhandenen Actor positionieren:** Die gespeicherten Werte werden beim Wechsel des Actors geladen. Der Zielraum ist unabhängig vom Raum der Interaktionsbearbeitung.")
                 with gr.Row():
                     native_place_actor = gr.Dropdown(label="Vorhandener Actor", elem_id="native-placement-actor")
@@ -1074,6 +1075,9 @@ def make_app():
                     native_place_y = gr.Number(label="Actor-Position Y", precision=0, elem_id="native-placement-y")
                     native_place_direction = gr.Dropdown(label="Actor-Blickrichtung", choices=["N", "E", "S", "W"],
                                                          elem_id="native-placement-direction")
+                gr.Markdown("Klick auf den gewünschten Actor-Fußpunkt im Raum: Gelb = ausgewählter Actor, Türkis = andere Actors, Weiß = Positionsentwurf. Die grünen Flächen zeigen die gespeicherten Walkboxes. Erst Speichern übernimmt den Entwurf.")
+                native_place_preview = gr.Image(label="Actor-Position im Zielraum", height=300,
+                                                interactive=False, format="png", elem_id="native-placement-preview")
                 native_actor_move = gr.Button("Actor-Position speichern", elem_id="native-placement-save")
                 gr.Markdown("**Weitere Actor-Einstellungen:** Die folgenden Einstellungen beziehen sich auf den Actor im Interaktionsablauf.")
                 native_actor_costume_save = gr.Button("Ausgewähltem Actor diese Costume zuweisen")
@@ -2703,7 +2707,9 @@ def make_app():
                               value=actor.room if actor else None),
                     actor.x if actor else None, actor.y if actor else None,
                     actor.direction if actor else None,
-                    (actor.id, actor.room, actor.x, actor.y, actor.direction) if actor else None)
+                    (actor.id, actor.room, actor.x, actor.y, actor.direction) if actor else None,
+                    render_actor_placement_preview(raw, actor.id, actor.room) if actor else None,
+                    (actor.id, actor.room) if actor else None)
 
         def native_placement_update(raw, selected):
             actors = [a.id for a in parse_document(raw).actors] if raw is not None else []
@@ -2711,12 +2717,55 @@ def make_app():
             return gr.update(choices=actors, value=actor_id), *native_placement_fields(raw, actor_id)
 
         placement_fields = [native_place_room, native_place_x, native_place_y,
-                            native_place_direction, native_place_loaded]
+                            native_place_direction, native_place_loaded,
+                            native_place_preview, native_place_view]
         native_state.change(native_placement_update, [native_state, native_place_actor],
                             [native_place_actor, *placement_fields])
         native_place_actor.input(native_placement_fields, [native_state, native_place_actor],
                                  placement_fields)
-        def native_placement_save(raw, actor_id, room, x, y, direction, loaded):
+        def native_placement_room_view(raw, actor_id, room):
+            document = parse_document(raw) if raw is not None else None
+            actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
+            image = render_actor_placement_preview(raw, actor_id, room) if actor else None
+            x, y = (actor.x, actor.y) if actor and actor.room == room else (None, None)
+            return x, y, image, (actor_id, room) if image is not None else None
+
+        native_place_room.input(native_placement_room_view, [native_state, native_place_actor, native_place_room],
+                               [native_place_x, native_place_y, native_place_preview, native_place_view])
+
+        def native_placement_pick(raw, actor_id, room, view, evt: gr.SelectData):
+            if not raw or view != (actor_id, room):
+                raise gr.Error("Bitte zuerst den Zielraum auswählen")
+            try:
+                x, y = actor_placement_click_position(raw, actor_id, room, evt.index)
+                return x, y, render_actor_placement_preview(raw, actor_id, room, (x, y))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_placement_pick.__annotations__["evt"] = gr.SelectData
+        native_place_preview.select(native_placement_pick,
+            [native_state, native_place_actor, native_place_room, native_place_view],
+            [native_place_x, native_place_y, native_place_preview])
+
+        def native_placement_numeric_view(raw, actor_id, room, view, x, y):
+            if not raw or view != (actor_id, room):
+                return gr.skip()
+            draft = None
+            if all(type(v) in (int, float) and isfinite(v) and v == int(v) for v in (x, y)):
+                try:
+                    draft = actor_placement_click_position(raw, actor_id, room, (int(x), int(y)))
+                except ValueError:
+                    pass  # Keep saved markers visible while an incomplete number is edited.
+            return render_actor_placement_preview(raw, actor_id, room, draft)
+
+        for control in (native_place_x, native_place_y):
+            control.input(native_placement_numeric_view,
+                [native_state, native_place_actor, native_place_room, native_place_view, native_place_x, native_place_y],
+                [native_place_preview])
+
+        def native_placement_save(raw, actor_id, room, x, y, direction, loaded, view):
+            if view != (actor_id, room):
+                raise gr.Error("Bitte zuerst den Zielraum auswählen")
             document = parse_document(raw) if raw is not None else None
             actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
             if actor is None or loaded != (actor.id, actor.room, actor.x, actor.y, actor.direction):
@@ -2725,7 +2774,7 @@ def make_app():
 
         native_actor_move.click(native_placement_save,
                                 [native_state, native_place_actor, native_place_room, native_place_x,
-                                 native_place_y, native_place_direction, native_place_loaded],
+                                 native_place_y, native_place_direction, native_place_loaded, native_place_view],
                                 [native_state, *native_outputs, native_report])
         native_ego_save.click(lambda raw, costume: native_asset_edit(set_ego_costume, raw, costume),
                               [native_state, native_costume_select],

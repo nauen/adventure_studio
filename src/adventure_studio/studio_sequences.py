@@ -197,6 +197,53 @@ def render_exit_arrival_preview(raw: str, room_name: str, hotspot_id: str,
     return image
 
 
+def actor_placement_click_position(raw: str, actor_id: str, room_name: str,
+                                   point: tuple[int, int]) -> tuple[int, int]:
+    document = parse_document(raw)
+    actor = next((a for a in document.actors if a.id == actor_id), None)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    if actor is None or room is None:
+        raise ValueError("Bitte einen vorhandenen Actor und Zielraum wählen")
+    if actor.talk_hotspot is not None and actor.room != room_name:
+        raise ValueError("Vor dem Raumwechsel die NPC-Dialogbindung entfernen")
+    if (not isinstance(point, (tuple, list)) or len(point) != 2
+            or any(type(v) is not int for v in point)
+            or not 0 <= point[0] < room.geometry.room_width
+            or not 0 <= point[1] < room.geometry.room_height):
+        raise ValueError("Actor-Position erfordert ganzzahlige Weltpixel innerhalb des Zielraums")
+    return point[0], point[1]
+
+
+def render_actor_placement_preview(raw: str, actor_id: str, room_name: str,
+                                   draft: tuple[int, int] | None = None):
+    """Show initial actor anchor points, not a simulated runtime rendering."""
+    from PIL import ImageDraw
+
+    document = parse_document(raw)
+    if (not any(a.id == actor_id for a in document.actors)
+            or not any(r.name == room_name for r in document.rooms)):
+        return None
+    image = render_room_walkbox_preview(raw, room_name, None)
+    draw = ImageDraw.Draw(image)
+
+    def marker(x, y, color, label=None):
+        draw.ellipse((x - 4, y - 4, x + 4, y + 4), outline=color, width=1)
+        draw.line((x - 6, y, x + 6, y), fill=color)
+        draw.line((x, y - 6, x, y + 6), fill=color)
+        if label:
+            draw.text((x + 7, max(0, y - 15)), label, fill=color,
+                      stroke_width=1, stroke_fill=(0, 0, 0))
+
+    for actor in sorted(document.actors, key=lambda a: a.id == actor_id):
+        if actor.room == room_name:
+            color = (255, 190, 60) if actor.id == actor_id else (80, 225, 255)
+            marker(actor.x, actor.y, color, actor.id)
+    if draft is not None:
+        x, y = actor_placement_click_position(raw, actor_id, room_name, draft)
+        marker(x, y, (255, 255, 255))
+    return image
+
+
 def author_exit_position(raw: str, room_name: str, hotspot_id: str, x: int, y: int, *,
                          arrival_position=...) -> str:
     """Place an existing exit; an explicit None resets its optional arrival position."""
