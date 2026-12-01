@@ -1479,6 +1479,28 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   oder unabhängige Neuauswertung der Screenshots im Verifier.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / Identität der nativen Abnahme: der äußere
+  Abnahmevertrag band die Linkerdateien und den CI-Kontext,
+  nicht jedoch den Gameplay-Report selbst daran. Der native
+  Lighthouse-Probe protokolliert jetzt SHA-256 der drei
+  Linkerressourcen vor und nach dem gesamten Replay sowie
+  seinen eigenen Run-Kontext (Revision, Run, Attempt, Job und
+  ScummC-Revision, soweit in der Umgebung gesetzt). Ein
+  Ressourcenwechsel zwischen den Messzeitpunkten bricht den
+  Probe ab. Der Abschlussverifier verlangt beide Digest-Sätze
+  identisch zu den bereits geprüften exportierten Ressourcen
+  und den Report-Kontext identisch zum aktuellen Kontext.
+  Damit reicht ein neuer äußerer Record nicht aus, um einen
+  alten Gameplay-Report eines anderen CI-Attempts zu akzeptieren.
+  RED-Spezifikation
+  [c5ca1b3](https://github.com/nauen/adventure_studio/commit/c5ca1b3dd48abb16db3abae370fa610e7f6b1a00).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI. Keine
+  kryptografische Signatur des Reports, keine kontinuierliche
+  Dateiüberwachung; lokale Läufe ohne CI-Kontext bleiben
+  anhand der Ressourcenidentität prüfbar.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
