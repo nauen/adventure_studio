@@ -138,7 +138,16 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         slot = self.evidence / "gameplay" / "lighthouse-saves-test" / "tentacle.s01"
         slot.parent.mkdir(parents=True, exist_ok=True)
         slot.write_bytes(b"synthetic checkpoint for verifier unit test")
+        recipe_slot = self.evidence / "gameplay" / "recipe-checkpoint" / "tentacle.s01"
+        recipe_slot.parent.mkdir(parents=True, exist_ok=True)
+        recipe_slot.write_bytes(b"synthetic pre-recipe checkpoint")
         self.report("gameplay", passed=True, native_game_ended=True,
+                    recipe_checkpoint_sha256=hashlib.sha256(recipe_slot.read_bytes()).hexdigest(),
+                    recipe_checkpoint_inventory=[64, 64, 0, 100, 80],
+                    recipe_loaded_inventory=[64, 64, 0, 100, 80],
+                    recipe_replays=[
+                        {"order": ["Wire", "BrokenFuse"], "inventory": [0, 0, 64, 100, 80]},
+                        {"order": ["BrokenFuse", "Wire"], "inventory": [0, 0, 64, 100, 80]}],
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
@@ -410,6 +419,33 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 target.write_text(json.dumps(incomplete))
                 with self.assertRaisesRegex(ValueError, field):
                     verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_both_recipe_orders_from_restored_checkpoint(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertEqual(result["native_recipe_orders"],
+                         [["Wire", "BrokenFuse"], ["BrokenFuse", "Wire"]])
+        first, second = report["recipe_replays"]
+        for field, value in (
+                ("recipe_replays", [first]),
+                ("recipe_replays", [first, first]),
+                ("recipe_replays", [first, {**second, "inventory": [64, 0, 64, 100, 80]}]),
+                ("recipe_replays", [first, {**second, "inventory": [0, 0, 128, 100, 80]}]),
+                ("recipe_replays", [first, {**second, "inventory": [0, 0, 64, 100, 40]}]),
+                ("recipe_checkpoint_inventory", [64, 64, 64, 100, 80]),
+                ("recipe_loaded_inventory", [0, 64, 0, 100, 80]),
+                ("recipe_checkpoint_sha256", None)):
+            with self.subTest(field=field, value=value):
+                target.write_text(json.dumps({**report, field: value}))
+                with self.assertRaisesRegex(ValueError, "recipe"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        slot = target.parent / "recipe-checkpoint" / "tentacle.s01"
+        slot.write_bytes(b"changed checkpoint")
+        with self.assertRaisesRegex(ValueError, "recipe"):
+            verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_unchanged_retained_native_save(self):
         self.lighthouse()
