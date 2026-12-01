@@ -1,11 +1,13 @@
-"""Native ST01–ST03 gameplay: one actual combined station project, not a fixture."""
+"""Native ST01–ST04 gameplay: one actual combined station project, not a fixture."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 
 from PIL import Image
@@ -34,6 +36,11 @@ HATCH_REGION = (688, 280, 720, 312)
 WINDOW_CLICK = (288, 296)
 HATCH_CLICK = (704, 296)
 WINDOW_SECONDS = 12
+EVACUATION_REGION = (560, 280, 592, 312)
+EVACUATION_CLICK = (576, 296)
+PILOT_REGION = (192, 380, 832, 450)
+PILOT_RGB = (180, 110, 240)
+SIGNAL_RGB = (250, 185, 45)
 
 
 def _measure(image, region, color):
@@ -43,11 +50,37 @@ def _measure(image, region, color):
     return len(points), ((min(points) + max(points)) / 2 - 192) / 2 if points else None
 
 
+def evacuation_camera(image: Image.Image) -> int | None:
+    """Infer camera center from the actual 640-wide wall-color boundary."""
+    left = right = 0
+    for x in range(192, 832, 2):
+        rgb = image.getpixel((x, 224))
+        if close_rgb(rgb, (90, 90, 105), 8):
+            left += 1
+        elif close_rgb(rgb, (55, 95, 135), 8):
+            right += 1
+    return 480 - left if left + right >= 300 else None
+
+
+def evacuation_observation(image: Image.Image) -> dict:
+    camera = evacuation_camera(image)
+    count, position = _measure(image, PILOT_REGION, PILOT_RGB)
+    return {
+        "camera": camera,
+        "pilot_pixels": count,
+        "pilot_x": None if position is None or camera is None else position + camera - 160,
+        "signal_pixels": _measure(image, PILOT_REGION, SIGNAL_RGB)[0],
+        "panel_closed": _measure(image, EVACUATION_REGION, (60, 220, 90))[0],
+        "panel_ready": _measure(image, EVACUATION_REGION, (45, 175, 95))[0],
+    }
+
+
 def observation(output: Path, label: str) -> dict:
     with Image.open(output / f"scummvm-{label}.png") as source:
         image = source.convert("RGB")
         return {
             "frame": label,
+            "evacuation": evacuation_observation(image),
             "room_pixel": image.getpixel((208, 224)),
             "inventory": {name: _measure(image, (528, 500, 832, 540), rgb)[0]
                           for name, (rgb, _, _) in ITEMS.items()},
@@ -123,13 +156,34 @@ def run(game: Path, output: Path) -> dict:
         raise ValueError("Missing linked Station 7 resources")
     output.mkdir(parents=True, exist_ok=True)
     pcm_path = output / "station-alarm.raw"
-    report = {"game": "Station7", "passed": False}
+    soundfonts = sorted(Path("/usr/share/sounds").rglob("*.sf2"))
+    if not soundfonts:
+        raise RuntimeError("ST04 requires the system General MIDI SoundFont")
+    saves = Path(tempfile.mkdtemp(prefix="station-saves-", dir=output))
+    args = ["scummvm", f"--path={game.resolve()}", f"--savepath={saves.resolve()}",
+            f"--config={saves.resolve() / 'scummvm.ini'}", "--music-driver=fluidsynth",
+            f"--soundfont={soundfonts[0]}", "--music-volume=255"]
+    report = {"game": "Station7", "passed": False, "music_driver": "fluidsynth"}
     trace = []
+    evacuation_traces = {}
+
+    def start(log, pcm_file, load=False):
+        return subprocess.Popen([*args, *(["--save-slot=1"] if load else []), "tentacle"],
+                                stdout=log, stderr=subprocess.STDOUT,
+                                env={**os.environ, "SDL_AUDIODRIVER": "disk",
+                                     "SDL_DISKAUDIOFILE": str(pcm_file.resolve())})
+
+    def stop(process):
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+
     with (output / "scummvm.log").open("w", encoding="utf-8") as log:
-        process = subprocess.Popen(["scummvm", f"--path={game.resolve()}", "tentacle"],
-                                   stdout=log, stderr=subprocess.STDOUT,
-                                   env={**os.environ, "SDL_AUDIODRIVER": "disk",
-                                        "SDL_DISKAUDIOFILE": str(pcm_path.resolve())})
+        process = start(log, pcm_path)
         try:
             def capture(label):
                 if process.poll() is not None:
@@ -148,12 +202,12 @@ def run(game: Path, output: Path) -> dict:
                     time.sleep(0.25)
                 raise RuntimeError(f"Station did not reach {label}")
 
-            wait_for("control", lambda f: close_rgb(f["room_pixel"], (65, 88, 120)))
+            wait_for("control", lambda f: close_rgb(f["room_pixel"], (65, 88, 120), 8))
             time.sleep(2)
             _run(["xdotool", "key", "w"])
             _click(768, 400)
             def service_ready(f):
-                return (close_rgb(f["room_pixel"], (80, 105, 125))
+                return (close_rgb(f["room_pixel"], (80, 105, 125), 8)
                         and all(count >= 800 and x is not None and abs(x - ACTORS[name][2]) <= 5
                                 for name, (count, x) in f["actors"].items())
                         and all(pixels < 10 for pixels in f["panels"].values()))
@@ -188,7 +242,7 @@ def run(game: Path, output: Path) -> dict:
                     if not ack_sent:
                         raise RuntimeError("Acknowledgement changed without player input")
                     ack_index = index
-                if not close_rgb(item["room_pixel"], (80, 105, 125)):
+                if not close_rgb(item["room_pixel"], (80, 105, 125), 8):
                     raise RuntimeError("Alarm unexpectedly changed rooms")
                 time.sleep(0.035)
                 if (time.monotonic() - started >= 8 and ack_index is not None
@@ -220,7 +274,7 @@ def run(game: Path, output: Path) -> dict:
             room_colors = {"control": (65, 88, 120), "service": (80, 105, 125),
                            "reactor": (55, 85, 75), "airlock": (90, 90, 105)}
             def in_room(frame, room):
-                return close_rgb(frame["room_pixel"], room_colors[room])
+                return close_rgb(frame["room_pixel"], room_colors[room], 8)
 
             def inventory_matches(frame):
                 return all(frame["inventory"][name] == count if count
@@ -351,6 +405,12 @@ def run(game: Path, output: Path) -> dict:
                     time.sleep(0.25)
 
             wait_for("window-idle", lambda f: window_state(f, "idle"))
+            push(EVACUATION_CLICK)
+            stable_window("evacuation-before-hatch-denied", "idle")
+            before = capture("evacuation-before-hatch")
+            if before["evacuation"]["panel_ready"] >= 10 or before["evacuation"]["camera"] != 160:
+                raise RuntimeError("Evacuation started before opening the hatch")
+            report["native_evacuation_requires_open_hatch"] = True
             push(HATCH_CLICK)
             stable_window("hatch-before-window-denied", "idle")
             report["native_hatch_blocked_before_window"] = True
@@ -404,18 +464,168 @@ def run(game: Path, output: Path) -> dict:
             passage((768, 400), "airlock", "opened-hatch-airlock-return")
             wait_for("opened-hatch-persisted", lambda f: window_state(f, "idle", opened=True))
             report["native_open_hatch_persisted"] = True
+
+            # ST04: replay the same authorized cutscene twice from the same
+            # actual native checkpoint, without patching any game resources.
+            def evacuation_ready(frame, complete=False):
+                item = frame["evacuation"]
+                return (window_state(frame, "idle", opened=True)
+                        and item["camera"] == 160 and item["pilot_pixels"] >= 600
+                        and item["pilot_x"] is not None
+                        and abs(item["pilot_x"] - (216 if complete else 104)) <= 6
+                        and (item["panel_ready"] >= 900 and item["panel_closed"] < 10
+                             if complete else item["panel_closed"] >= 40 and item["panel_ready"] < 10))
+
+            time.sleep(8)
+            wait_for("evacuation-save-ready", evacuation_ready)
+            from .scumm_save_load_probe import (
+                open_native_global_menu, verify_global_menu_ready,
+                verify_no_original_menu_behind_gmm, verify_save_menu_open,
+            )
+            open_native_global_menu()
+            time.sleep(2)
+            capture("evacuation-save-menu")
+            verify_global_menu_ready(output / "scummvm-evacuation-save-menu.png")
+            verify_no_original_menu_behind_gmm(output / "scummvm-evacuation-save-menu.png")
+            verify_save_menu_open(output / "scummvm-evacuation-save-ready.png",
+                                  output / "scummvm-evacuation-save-menu.png")
+            _click(512, 367)
+            time.sleep(2)
+            capture("evacuation-save-picker")
+            verify_save_menu_open(output / "scummvm-evacuation-save-menu.png",
+                                  output / "scummvm-evacuation-save-picker.png")
+            _click(298, 285)
+            time.sleep(2)
+            _run(["xdotool", "type", "--clearmodifiers", "--delay", "60",
+                  "Station Evakuierung"], timeout=15)
+            _click(618, 414)
+            slot = saves / "tentacle.s01"
+            wait_for("evacuation-saved", lambda f: slot.is_file() and slot.stat().st_size > 0
+                     and evacuation_ready(f))
+            digest = hashlib.sha256(slot.read_bytes()).hexdigest()
+            report["native_evacuation_checkpoint"] = str(slot.relative_to(output))
+
+            def peak_activity(start_offset, end_offset):
+                pcm = pcm_path.read_bytes()[start_offset:end_offset]
+                if len(pcm) < 8192:
+                    raise RuntimeError("Evacuation PCM evidence is too short")
+                return max(activity(pcm[i:i+8192]) for i in range(0, len(pcm)-8191, 8192))
+
+            def final_signature(frame):
+                return {"camera": frame["evacuation"]["camera"],
+                        "pilot_destination": 216, "evacuation_ready": True,
+                        "window_idle": True, "hatch_open": True,
+                        "inventory": frame["inventory"]}
+
+            def replay_evacuation(prefix, skip):
+                wait_for(prefix + "-ready", evacuation_ready)
+                # The room's entry theme is finite. Wait for it to finish to
+                # obtain a silent baseline before the authored audio phases.
+                time.sleep(9)
+                baseline_start = capture(prefix + "-baseline-start")["pcm_offset"]
+                time.sleep(2)
+                baseline_end = capture(prefix + "-baseline-end")["pcm_offset"]
+                baseline_peak = peak_activity(baseline_start, baseline_end)
+                push(EVACUATION_CLICK)
+                samples = []
+                evacuation_traces[prefix] = samples
+                started = time.monotonic()
+                gesture_start = None
+                escape_at = None
+                finished = None
+                for index in range(240):
+                    frame = capture(f"{prefix}-{index:03d}")
+                    frame["seconds"] = round(time.monotonic() - started, 3)
+                    samples.append(frame)
+                    item = frame["evacuation"]
+                    if (item["camera"] is not None and item["camera"] >= 460
+                            and item["pilot_x"] is not None and abs(item["pilot_x"] - 504) <= 6
+                            and item["signal_pixels"] >= 120):
+                        if gesture_start is None:
+                            gesture_start = frame
+                        elif skip and escape_at is None and (
+                                frame["seconds"] - gesture_start["seconds"] >= 1.5):
+                            # Skip a demonstrably active native cutscene, not
+                            # a pre-cutscene click or an already completed action.
+                            _run(["xdotool", "key", "Escape"])
+                            escape_at = frame["seconds"]
+                    if evacuation_ready(frame, complete=True):
+                        finished = frame
+                        break
+                    if time.monotonic() - started > 65:
+                        break
+                    time.sleep(0.06)
+                if finished is None or gesture_start is None or skip != (escape_at is not None):
+                    raise RuntimeError(f"{prefix}: missing gesture, Escape or completed cutscene")
+                camera_samples = [f["evacuation"]["camera"] for f in samples
+                                  if f["evacuation"]["camera"] is not None]
+                moving_samples = [f for f in samples
+                                  if f["evacuation"]["pilot_x"] is not None
+                                  and 180 < f["evacuation"]["pilot_x"] < 440
+                                  and 175 < f["evacuation"]["camera"] < 460
+                                  and f["evacuation"]["pilot_pixels"] >= 500]
+                if len(moving_samples) < 2 or max(camera_samples) < 470:
+                    raise RuntimeError(f"{prefix}: no measured camera follow and right-hand bay")
+                signal_peak = peak_activity(baseline_end, gesture_start["pcm_offset"])
+                # After the gesture begins, the VOC has been stopped and the
+                # separate MIDI phase is active. Take only that observed span.
+                music_end = next((f for f in samples
+                                  if f["seconds"] >= gesture_start["seconds"] + 1.2), None)
+                if music_end is None:
+                    raise RuntimeError(f"{prefix}: no independent MIDI interval")
+                music_peak = peak_activity(gesture_start["pcm_offset"], music_end["pcm_offset"])
+                if signal_peak <= baseline_peak + 0.02 or music_peak <= baseline_peak + 0.02:
+                    raise RuntimeError(f"{prefix}: VOC or separate MIDI phase not audible")
+                time.sleep(2)
+                after_start = capture(prefix + "-quiet-start")["pcm_offset"]
+                time.sleep(2)
+                after = capture(prefix + "-quiet-end")
+                after_peak = peak_activity(after_start, after["pcm_offset"])
+                if after_peak > baseline_peak + 0.02 or not evacuation_ready(after, complete=True):
+                    raise RuntimeError(f"{prefix}: cutscene audio or final state did not settle")
+                push(EVACUATION_CLICK)
+                time.sleep(2)
+                denied = capture(prefix + "-repeat-denied")
+                if not evacuation_ready(denied, complete=True):
+                    raise RuntimeError(f"{prefix}: completed evacuation ran again")
+                # Verify the required persistent repair state after returning,
+                # not just the final cutscene image.
+                passage((448, 400), "reactor", prefix + "-reactor-return")
+                if not repair_state(capture(prefix + "-repair-intact"), powered=True, cooled=True):
+                    raise RuntimeError("Evacuation changed the repaired machinery")
+                passage((448, 400), "service", prefix + "-service-return")
+                if any(p < 900 for p in capture(prefix + "-alarm-intact")["panels"].values()):
+                    raise RuntimeError("Evacuation lost the acknowledged alarm state")
+                passage((800, 400), "reactor", prefix + "-reactor-again")
+                passage((768, 400), "airlock", prefix + "-airlock-return")
+                persisted = wait_for(prefix + "-evacuation-persisted",
+                                     lambda f: evacuation_ready(f, complete=True))
+                return {"escape_sent": skip, "escape_seconds": escape_at,
+                        "camera_max": max(camera_samples), "moving_camera_frames": len(moving_samples),
+                        "gesture_observed": True, "signal_peak": signal_peak,
+                        "music_peak": music_peak, "baseline_peak": baseline_peak, "final_peak": after_peak,
+                        "state": final_signature(persisted)}
+
+            normal = replay_evacuation("evacuation-normal", False)
+            report["evacuation_normal"] = normal
+            if hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
+                raise RuntimeError("Normal replay changed the saved checkpoint")
+            stop(process)
+            pcm_path = output / "station-evacuation-skipped.raw"
+            process = start(log, pcm_path, load=True)
+            skipped = replay_evacuation("evacuation-skipped", True)
+            report["evacuation_skipped"] = skipped
+            if normal["state"] != skipped["state"] or hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
+                raise RuntimeError("Escape produced a different necessary state or changed the checkpoint")
+            report["native_evacuation_normal_and_escape_same_state"] = True
             report["passed"] = True
             return report
         finally:
             (output / "station-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             (output / "station-trace.json").write_text(json.dumps(trace, indent=2) + "\n", encoding="utf-8")
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
+            (output / "station-evacuation-traces.json").write_text(
+                json.dumps(evacuation_traces, indent=2) + "\n", encoding="utf-8")
+            stop(process)
 
 
 def main():
