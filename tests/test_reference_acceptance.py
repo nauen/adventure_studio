@@ -142,7 +142,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
-                    native_workshop_arrival_x=103.5, native_workshop_boundary_x=40.0,
+                    native_workshop_arrival_x=103.5, native_workshop_arrival_y=99.5,
+                    native_workshop_boundary_x=40.0,
                     native_machine_foreground_pixels=[220, 0, 210],
                     native_lantern_perspective_pixels=[724, 1020, 1068, 730],
                     native_save_slot=str(slot.relative_to(self.evidence / "gameplay")),
@@ -279,6 +280,20 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "arrival"):
                     verify_reference("lighthouse", self.game, self.evidence)
         report.pop("native_workshop_arrival_x")
+        target.write_text(json.dumps(report))
+        with self.assertRaisesRegex(ValueError, "arrival"):
+            verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_native_arrival_y_not_just_x(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        for observed in (None, 80, True, 109, float("nan")):
+            with self.subTest(observed=observed):
+                target.write_text(json.dumps({**report, "native_workshop_arrival_y": observed}))
+                with self.assertRaisesRegex(ValueError, "arrival"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        report.pop("native_workshop_arrival_y")
         target.write_text(json.dumps(report))
         with self.assertRaisesRegex(ValueError, "arrival"):
             verify_reference("lighthouse", self.game, self.evidence)
