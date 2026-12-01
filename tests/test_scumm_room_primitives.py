@@ -822,6 +822,38 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         self.assertEqual(harbor.walkboxes, authored.walkboxes)
         self.assertEqual(harbor.box_routes, authored.box_routes)
 
+    def test_walkbox_edit_requires_explicit_disconnect_if_shared_edge_is_lost(self):
+        raw = canonical_json(GameDocument("connected_edit",
+                                          (scrolling_fixture(), destination_fixture())))
+        for index, corners in ((1, "0,70; 110,70; 110,150; 0,150"),
+                               (2, "110,70; 240,70; 240,150; 110,150"),
+                               (3, "240,70; 639,70; 639,150; 240,150")):
+            raw = author_room_walkbox(raw, "Harbor", index, corners)
+        connected = author_room_box_connections(raw, "Harbor", "1-2; 2-3")
+        original = parse_document(connected)
+        # One remaining corner is not a traversable shared edge.
+        for geometry in ("120,70; 240,70; 240,150; 120,150",
+                         "110,70; 240,70; 240,150; 120,150"):
+            with self.subTest(geometry=geometry), self.assertRaisesRegex(
+                    ValueError, "BOXM-Verbindung 1-2.*gemeinsame Kante"):
+                author_room_walkbox(connected, "Harbor", 2, geometry)
+        # A partial shared edge is sufficient. Preserve all next hops.
+        partial = author_room_walkbox(connected, "Harbor", 1,
+                                     "0,80; 110,80; 110,140; 0,140")
+        self.assertEqual(parse_document(partial).rooms[0].box_routes,
+                         original.rooms[0].box_routes)
+        disconnected = author_room_box_connections(connected, "Harbor", "2-3")
+        moved = author_room_walkbox(disconnected, "Harbor", 2,
+                                   "120,70; 240,70; 240,150; 120,150")
+        room = parse_document(moved).rooms[0]
+        self.assertIsNone(room.box_routes[1][2])
+        self.assertEqual(room.box_routes[2][3], 3)
+        self.assertEqual(room.walkboxes[0], original.rooms[0].walkboxes[0])
+        self.assertEqual(room.walkboxes[2], original.rooms[0].walkboxes[2])
+        restored = author_room_walkbox(moved, "Harbor", 2,
+                                      "110,70; 240,70; 240,150; 110,150")
+        self.assertEqual(author_room_box_connections(restored, "Harbor", "1-2; 2-3"), connected)
+
     def test_boxm_connections_author_next_hops_and_export(self):
         raw = canonical_json(GameDocument("boxm_routes",
                                           (scrolling_fixture(), destination_fixture())))
