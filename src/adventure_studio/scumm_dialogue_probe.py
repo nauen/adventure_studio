@@ -1339,9 +1339,19 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 return_to_workshop("without-power", lambda f:
                                    close_rgb(scene_pixel(output, f), (120, 70, 180)) and box_state(f))
 
+                # Count in manifest order: ingredient A, ingredient B, result, key, note.
+                def recipe_inventory(frame):
+                    return [colored_item_pixels(output, frame, rgb, inventory=True)
+                            for rgb in (*ingredient_rgbs, result_rgb, reward_rgb, note_rgb)]
+
                 _capture(output, "recipe-ready")
-                if not box_state("recipe-ready"):
-                    raise RuntimeError("Fuse box is not initially unpowered")
+                wrong_fuse_before = recipe_inventory("recipe-ready")
+                report["wrong_fuse_before_inventory"] = wrong_fuse_before
+                if (not close_rgb(scene_pixel(output, "recipe-ready"), (120, 70, 180))
+                        or not box_state("recipe-ready")
+                        or max(wrong_fuse_before[:3]) >= 10
+                        or wrong_fuse_before[3:] != [pixels, note_pixels]):
+                    raise RuntimeError("Unexpected Workshop state before wrong fuse use")
                 for point in ((408, 506),
                               authored_item_center(output, "recipe-ready", note_rgb, inventory=True),
                               box_click):
@@ -1349,9 +1359,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     time.sleep(0.3)
                 time.sleep(3)
                 _capture(output, "wrong-fuse")
-                if (not box_state("wrong-fuse")
-                        or colored_item_pixels(output, "wrong-fuse", note_rgb, inventory=True) != note_pixels
-                        or colored_item_pixels(output, "wrong-fuse", reward_rgb, inventory=True) != pixels):
+                wrong_fuse_after = recipe_inventory("wrong-fuse")
+                report["wrong_fuse_after_inventory"] = wrong_fuse_after
+                if (not close_rgb(scene_pixel(output, "wrong-fuse"), (120, 70, 180))
+                        or not box_state("wrong-fuse")
+                        or wrong_fuse_after != wrong_fuse_before):
                     raise RuntimeError("Wrong item changed the fuse box or inventory")
                 report["wrong_fuse_preserved"] = True
                 _capture(output, "recipe-ready")
@@ -1369,12 +1381,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "mousemove", "10", "10"])
                 _capture(output, "recipe-before-combination")
                 frame = "recipe-before-combination"
-                # Count in manifest order: ingredient A, ingredient B, result, key, note.
-                def recipe_inventory(frame):
-                    return [colored_item_pixels(output, frame, rgb, inventory=True)
-                            for rgb in (*ingredient_rgbs, result_rgb, reward_rgb, note_rgb)]
-
                 before_recipe = recipe_inventory(frame)
+                report["wrong_recipe_before_inventory"] = before_recipe
                 if (any(count < 40 for count in before_recipe[:2])
                         or before_recipe[2] >= 10 or before_recipe[3:] != [pixels, note_pixels]):
                     raise RuntimeError("Recipe ingredients or unrelated inventory missing before combination")
@@ -1387,8 +1395,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "mousemove", "10", "10"])
                 time.sleep(3)
                 _capture(output, "wrong-recipe")
-                if recipe_inventory("wrong-recipe") != before_recipe:
-                    raise RuntimeError("Wrong combination modified the inventory")
+                wrong_recipe_after = recipe_inventory("wrong-recipe")
+                report["wrong_recipe_after_inventory"] = wrong_recipe_after
+                if (not close_rgb(scene_pixel(output, "wrong-recipe"), (120, 70, 180))
+                        or not box_state("wrong-recipe")
+                        or wrong_recipe_after != before_recipe):
+                    raise RuntimeError("Wrong combination modified the Workshop or inventory")
                 report["wrong_recipe_preserved"] = True
 
                 from .scumm_save_load_probe import (

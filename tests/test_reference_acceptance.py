@@ -218,6 +218,10 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_run_context=context,
                     recipe_checkpoint_slot=str(recipe_slot.relative_to(self.evidence / "gameplay")),
                     recipe_checkpoint_sha256=hashlib.sha256(recipe_slot.read_bytes()).hexdigest(),
+                    wrong_fuse_before_inventory=[0, 0, 0, 100, 80],
+                    wrong_fuse_after_inventory=[0, 0, 0, 100, 80],
+                    wrong_recipe_before_inventory=[64, 64, 0, 100, 80],
+                    wrong_recipe_after_inventory=[64, 64, 0, 100, 80],
                     recipe_checkpoint_inventory=[64, 64, 0, 100, 80],
                     recipe_loaded_inventory=[64, 64, 0, 100, 80],
                     recipe_replays=[
@@ -740,6 +744,45 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                 self.lighthouse(canonical_json(changed))
                 with self.assertRaisesRegex(ValueError, "saved Studio project"):
                     verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_negative_inventory_controls_require_unchanged_complete_inventory(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        for action in ("wrong_fuse", "wrong_recipe"):
+            for phase in ("before", "after"):
+                field = f"{action}_{phase}_inventory"
+                original = report[field]
+                invalid = (None, [], [True, *original[1:]], [-1, *original[1:]],
+                           [float(original[0]), *original[1:]],
+                           [*original[:3], 0, original[4]],
+                           [*original[:4], 0],
+                           [*original[:2], 64, *original[3:]],
+                           [64 if action == "wrong_fuse" else 0, *original[1:]],
+                           [original[0], 64 if action == "wrong_fuse" else 0, *original[2:]])
+                for value in invalid:
+                    with self.subTest(field=field, value=value):
+                        broken = dict(report)
+                        if value is None:
+                            del broken[field]
+                        else:
+                            broken[field] = value
+                        target.write_text(json.dumps(broken))
+                        with self.assertRaisesRegex(ValueError, action):
+                            verify_reference("lighthouse", self.game, self.evidence)
+        # Even two identical corrupted negative-control snapshots cannot
+        # bypass the independently established checkpoint inventory.
+        for action, counts in (("wrong_fuse", [64, 0, 0, 100, 80]),
+                               ("wrong_recipe", [80, 64, 0, 100, 80])):
+            with self.subTest(action=action):
+                broken = {**report, f"{action}_before_inventory": counts,
+                          f"{action}_after_inventory": counts}
+                target.write_text(json.dumps(broken))
+                with self.assertRaisesRegex(ValueError, action):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_both_recipe_orders_from_restored_checkpoint(self):
         self.lighthouse()

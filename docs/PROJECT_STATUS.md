@@ -1576,6 +1576,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   parallele Writer-Koordination oder Crash-Durabilitätsgarantie.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH02/LH03 / negative Inventarinteraktionen: die falsche
+  Sicherungskasten-Use-Aktion kontrollierte bisher nur Schlüssel,
+  Notiz und Kastenzustand, nicht versehentlich erhaltene Zutaten.
+  Vor und nach falscher Use-Aktion sowie falscher Kombination
+  werden jetzt alle fünf Inventarmarker protokolliert.
+  Der Probe fordert unveränderte Werte und unversorgten Kasten
+  im Workshop; beim falschen Use fehlen Zutaten und Resultat,
+  bei falscher Kombination bleibt das vollständige Inventar
+  unverändert. Der Abschlussverifier verknüpft die Messungen
+  mit dem Rezeptcheckpoint und verwirft auch übereinstimmende,
+  aber falsche Messpaare. RED-Spezifikation
+  [28d70b1](https://github.com/nauen/adventure_studio/commit/28d70b105710fc446637e99b5fbd2c2b7f39b9a4).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI; Nachweis
+  sichtbarer Inventarmarker an diskreten Messzeitpunkten.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
