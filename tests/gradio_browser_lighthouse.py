@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (author_exit_position, author_room_scale_curve, author_room_walkbox,
     author_room_walkbox_zplane, compose_story_project, new_room_zplane_draft,
-    paint_room_zplane_draft, commit_room_zplane_draft)
+    paint_room_zplane_draft, commit_room_zplane_draft, author_room_camera_plan)
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_actors import move_actor
 
@@ -29,6 +29,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
                                            arrival_position=(104, 100))
     expected_native = move_actor(expected_native, "SpeakerHarborMaster", "Harbor", 168, 130, "W")
+    expected_native = author_room_camera_plan(expected_native, "Harbor", 68, 100, "follow_ego", True)
     expected_native = author_room_scale_curve(expected_native, "LanternRoom", 1, 80, 70, 255, 150, "1")
     expected_native = author_room_walkbox(expected_native, "Workshop", 1,
                                           "40,80; 296,80; 296,145; 40,145")
@@ -149,6 +150,37 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 page.locator("#native-room input").click()
                 page.get_by_role("option", name=room, exact=True).click()
 
+            ego_preview = page.locator("#native-camera-ego-preview img").first
+            ego_x = page.locator("#native-camera-ego-x input")
+            ego_y = page.locator("#native-camera-ego-y input")
+            cues = page.locator("#native-camera-cues textarea, #native-camera-cues input")
+            stationary = page.locator("#native-camera-stationary input[type=checkbox]")
+            expect(ego_x).to_have_value("60", timeout=30000)
+            expect(ego_y).to_have_value("100", timeout=30000)
+            expect(cues).to_have_value("follow_ego", timeout=30000)
+            expect(stationary).to_be_checked(timeout=30000)
+            expect(ego_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-camera-ego-preview img');
+                return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
+            }""", timeout=30000)
+            ego_preview.scroll_into_view_if_needed()
+            rect = ego_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 68.5 * rect["scale"], rect["y"] + 100.5 * rect["scale"])
+            expect(ego_x).to_have_value("68", timeout=30000)
+            expect(ego_y).to_have_value("100", timeout=30000)
+            expect(cues).to_have_value("follow_ego", timeout=30000)
+            expect(stationary).to_be_checked(timeout=30000)
+            ego_preview.screenshot(path=str(evidence / "harbor-ego-start-visual.png"))
+            report["harbor_visual_ego_start"] = [int(ego_x.input_value()), int(ego_y.input_value())]
+            page.locator("#native-camera-add").click()
+            expect(status).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"), timeout=30000)
+
             def select_lantern():
                 select_room("LanternRoom")
                 expect(page.locator("#native-scal-boxes textarea, #native-scal-boxes input")).to_have_value("1", timeout=30000)
@@ -240,6 +272,12 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(placement_direction).to_have_value("W", timeout=30000)
             expect(actor_preview).to_be_visible(timeout=30000)
             report["actor_placement_edited_and_reopened"] = True
+            expect(ego_x).to_have_value("68", timeout=30000)
+            expect(ego_y).to_have_value("100", timeout=30000)
+            expect(cues).to_have_value("follow_ego", timeout=30000)
+            expect(stationary).to_be_checked(timeout=30000)
+            expect(ego_preview).to_be_visible(timeout=30000)
+            report["ego_start_edited_and_reopened"] = True
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
@@ -293,6 +331,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             assert document == parse_document(expected_native)
             door = next(h for r in document.rooms if r.name == "Harbor" for h in r.hotspots if h.id == "Door")
             report["workshop_arrival_x"] = door.arrival_position[0]
+            harbor = next(r for r in document.rooms if r.name == "Harbor")
+            assert (harbor.ego_start_x, harbor.ego_start_y) == (68, 100)
+            report["harbor_ego_start"] = [harbor.ego_start_x, harbor.ego_start_y]
             workshop = next(r for r in document.rooms if r.name == "Workshop")
             box, = workshop.walkboxes
             report["workshop_boundary_x"] = min(x for x, _ in box.corners)
