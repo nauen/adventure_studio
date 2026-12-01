@@ -101,13 +101,42 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                               for name in ("tentacle.000", "tentacle.001")},
         }
         (self.evidence / "browser-report.json").write_text(json.dumps(browser))
+        slot = self.evidence / "gameplay" / "lighthouse-saves-test" / "tentacle.s01"
+        slot.parent.mkdir(parents=True, exist_ok=True)
+        slot.write_bytes(b"synthetic checkpoint for verifier unit test")
         self.report("gameplay", passed=True, native_game_ended=True,
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
                     native_workshop_arrival_x=103.5, native_workshop_boundary_x=24.0,
                     native_machine_foreground_pixels=[220, 0, 210],
-                    native_lantern_perspective_pixels=[724, 1020, 1068, 730])
+                    native_lantern_perspective_pixels=[724, 1020, 1068, 730],
+                    native_save_slot=str(slot.relative_to(self.evidence / "gameplay")),
+                    native_save_sha256=hashlib.sha256(slot.read_bytes()).hexdigest(),
+                    reward_inventory_pixels=100, repeated_inventory_pixels=100,
+                    uninterrupted_native_ending_exit_code=0, loaded_native_ending_exit_code=0,
+                    locked_before_reward=True,
+                    wrong_item_preserved=True,
+                    door_opened=True,
+                    workshop_arrived=True,
+                    returned_with_open_door_and_key=True,
+                    wrong_recipe_preserved=True,
+                    recipe_combined=True,
+                    returned_with_repaired_fuse=True,
+                    optional_note_preserved=True,
+                    wrong_fuse_preserved=True,
+                    fuse_consumed_power_restored=True,
+                    power_state_persisted=True,
+                    light_blocked_without_power=True,
+                    light_enabled_with_power=True,
+                    light_state_persisted=True,
+                    different_npc_caption_after_light=True,
+                    uninterrupted_native_game_ended=True,
+                    loaded_open_door_restored=True,
+                    loaded_light_rolled_back=True,
+                    loaded_light_switch_usable=True,
+                    free_passages_and_return=True,
+                    prelight_dialogue_finished=True)
 
     def test_lighthouse_requires_exact_downloaded_zip_and_complete_browser_report(self):
         self.lighthouse()
@@ -177,6 +206,71 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             with self.subTest(counts=counts):
                 target.write_text(json.dumps({**report, "native_lantern_perspective_pixels": counts}))
                 with self.assertRaisesRegex(ValueError, "perspective"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_rejects_missing_individual_gameplay_evidence(self):
+        self.lighthouse()
+        verify_reference("lighthouse", self.game, self.evidence)
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        for field in ("locked_before_reward",
+                      "wrong_item_preserved",
+                      "door_opened",
+                      "workshop_arrived",
+                      "returned_with_open_door_and_key",
+                      "wrong_recipe_preserved",
+                      "recipe_combined",
+                      "returned_with_repaired_fuse",
+                      "optional_note_preserved",
+                      "wrong_fuse_preserved",
+                      "fuse_consumed_power_restored",
+                      "power_state_persisted",
+                      "light_blocked_without_power",
+                      "light_enabled_with_power",
+                      "light_state_persisted",
+                      "different_npc_caption_after_light",
+                      "uninterrupted_native_game_ended",
+                      "loaded_open_door_restored",
+                      "loaded_light_rolled_back",
+                      "loaded_light_switch_usable",
+                      "free_passages_and_return",
+                      "prelight_dialogue_finished"):
+            with self.subTest(field=field):
+                incomplete = dict(report)
+                del incomplete[field]
+                target.write_text(json.dumps(incomplete))
+                with self.assertRaisesRegex(ValueError, field):
+                    verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_unchanged_retained_native_save(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        slot = target.parent / report["native_save_slot"]
+        verify_reference("lighthouse", self.game, self.evidence)
+        for name in (None, "../tentacle.s01", "lighthouse-saves-test/other.s01"):
+            with self.subTest(slot=name):
+                target.write_text(json.dumps({**report, "native_save_slot": name}))
+                with self.assertRaisesRegex(ValueError, "save"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        slot.write_bytes(b"changed checkpoint")
+        with self.assertRaisesRegex(ValueError, "save"):
+            verify_reference("lighthouse", self.game, self.evidence)
+        slot.unlink()
+        with self.assertRaisesRegex(ValueError, "save"):
+            verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_single_reward_and_both_clean_exits(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        for field, invalid in (("reward_inventory_pixels", 0), ("repeated_inventory_pixels", 200),
+                               ("uninterrupted_native_ending_exit_code", 1),
+                               ("loaded_native_ending_exit_code", False)):
+            with self.subTest(field=field):
+                target.write_text(json.dumps({**report, field: invalid}))
+                with self.assertRaises(ValueError):
                     verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_actual_native_save_and_ending(self):
