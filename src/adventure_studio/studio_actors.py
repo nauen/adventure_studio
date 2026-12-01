@@ -291,20 +291,45 @@ def costume_timeline_images(raw: str, costume_name: str | None,
     return results
 
 
-def actor_pose_directions(raw: str, actor_id: str | None) -> tuple[str, ...]:
-    """Directions with a real frame in the Actor's authored stand animation."""
+def _actor_pose_costume(raw: str, actor_id: str | None):
     document = parse_document(raw)
     actor = next((a for a in document.actors if a.id == actor_id), None)
-    costume = next((c for c in document.costumes if actor and c.name == actor.costume), None)
-    stand = next((a for a in costume.animations if a.name == "stand"), None) if costume else None
-    ids = {frame.id for frame in costume.frames} if costume else set()
-    return tuple(d for d in ("N", "E", "S", "W") if stand and any(
-        item.direction == d and any(command in ids for command in item.commands)
-        for item in stand.directions))
+    return next((c for c in document.costumes if actor and c.name == actor.costume), None)
 
 
-def render_scaled_actor_pose(raw: str, actor_id: str, direction: str, scale: int):
-    """Return a still authored stand frame, scaled offset and frame ID.
+def _pose_frame_ids(costume, animation, direction: str) -> tuple[str, ...]:
+    if costume is None or animation is None:
+        return ()
+    selected = next((d for d in animation.directions if d.direction == direction), None)
+    ids = {frame.id for frame in costume.frames}
+    return tuple(dict.fromkeys(cmd for cmd in selected.commands if cmd in ids)) if selected else ()
+
+
+def actor_pose_animation_choices(raw: str, actor_id: str | None) -> tuple[str, ...]:
+    """Only animations containing at least one actual image frame."""
+    costume = _actor_pose_costume(raw, actor_id)
+    return tuple(a.name for a in costume.animations if any(
+        _pose_frame_ids(costume, a, d.direction) for d in a.directions)) if costume else ()
+
+
+def actor_pose_directions(raw: str, actor_id: str | None, animation: str = "stand") -> tuple[str, ...]:
+    """Directions with a real frame in the selected authored animation."""
+    costume = _actor_pose_costume(raw, actor_id)
+    selected = next((a for a in costume.animations if a.name == animation), None) if costume else None
+    return tuple(d for d in ("N", "E", "S", "W") if _pose_frame_ids(costume, selected, d))
+
+
+def actor_pose_frame_choices(raw: str, actor_id: str | None, animation: str,
+                             direction: str) -> tuple[str, ...]:
+    """Unique image IDs in command order; native control commands are not poses."""
+    costume = _actor_pose_costume(raw, actor_id)
+    selected = next((a for a in costume.animations if a.name == animation), None) if costume else None
+    return _pose_frame_ids(costume, selected, direction)
+
+
+def render_scaled_actor_pose(raw: str, actor_id: str, direction: str, scale: int, *,
+                             animation: str = "stand", frame_id: str | None = None):
+    """Return an authored image from a selected animation, scaled offset and frame ID.
 
     Preserve the local COST palette and transparent index zero. Nearest-neighbor
     scaling is an editor approximation, not ScummVM's costume rasterizer.
@@ -313,15 +338,12 @@ def render_scaled_actor_pose(raw: str, actor_id: str, direction: str, scale: int
 
     if type(scale) is not int or not 1 <= scale <= 255:
         raise ValueError("Actor-Vorschau benötigt eine Skalierung von 1–255")
-    document = parse_document(raw)
-    actor = next((a for a in document.actors if a.id == actor_id), None)
-    costume = next((c for c in document.costumes if actor and c.name == actor.costume), None)
-    stand = next((a for a in costume.animations if a.name == "stand"), None) if costume else None
-    selected = next((d for d in stand.directions if d.direction == direction), None) if stand else None
-    frames = {f.id: f for f in costume.frames} if costume else {}
-    frame = next((frames[cmd] for cmd in selected.commands if cmd in frames), None) if selected else None
-    if frame is None:
-        raise ValueError("Keine Standpose für diese Actor-Blickrichtung vorhanden")
+    costume = _actor_pose_costume(raw, actor_id)
+    selected = next((a for a in costume.animations if a.name == animation), None) if costume else None
+    choices = _pose_frame_ids(costume, selected, direction)
+    if not choices or (frame_id is not None and frame_id not in choices):
+        raise ValueError("Kein Bildframe für diese Actor-Animation und Blickrichtung vorhanden")
+    frame = next(f for f in costume.frames if f.id == (frame_id if frame_id is not None else choices[0]))
     rgba = bytes(channel for value in frame.pixels for channel in
                  ((*costume.palette[costume.palette_first + value], 255)
                   if value else (0, 0, 0, 0)))
