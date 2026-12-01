@@ -42,17 +42,17 @@ class ScummLaunchTests(unittest.TestCase):
             with self.subTest(frame=invalid), self.assertRaisesRegex(ValueError, "frame name"):
                 screenshot_frame(Path("/tmp"), invalid)
 
-    def test_story_item_locator_widens_tolerance_only_when_no_pixels_match(self):
-        with patch("adventure_studio.scumm_launch.colored_item_center",
-                   side_effect=[ValueError("Unexpected sprite bounds: '1x1-1-1'"), (450, 400)]) as locate:
-            self.assertEqual(authored_item_center(Path("/tmp"), "auto-before-0-1", (255, 220, 75)),
-                             (450, 400))
-            self.assertEqual([call.kwargs["fuzz_percent"] for call in locate.call_args_list], [4, 8])
-        with patch("adventure_studio.scumm_launch.colored_item_center",
-                   side_effect=ValueError("Invalid inventory icon bounds")) as locate:
-            with self.assertRaisesRegex(ValueError, "Invalid inventory"):
-                authored_item_center(Path("/tmp"), "auto-ready-0", (225, 80, 180), inventory=True)
-            self.assertEqual(locate.call_count, 1)
+    def test_authored_item_locator_keeps_tight_match_when_present(self):
+        for inventory, bounds, center in (
+                (False, "28x8+338+204", (544, 392)),
+                (True, "32x32+104+44", (648, 560))):
+            with self.subTest(inventory=inventory), patch(
+                    "adventure_studio.scumm_launch.subprocess.run",
+                    return_value=CompletedProcess([], 0, stdout=bounds, stderr="")) as run:
+                self.assertEqual(authored_item_center(Path("/tmp"), "item", (225, 80, 180),
+                                                      inventory=inventory), center)
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(run.call_args.args[0][6], "4%")
 
     def test_authored_item_locator_retries_empty_trim_in_both_viewports(self):
         for inventory, bounds, center in (
