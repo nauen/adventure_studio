@@ -324,6 +324,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             }""", timeout=30000)
             scale_preview.screenshot(path=str(evidence / "lantern-scal-costume.png"))
             report["visual_scal_costume_sample"] = scale_note.input_value()
+            # Remove geometry overlays before comparing exact palette pixels.
+            geometry = page.locator("#native-scal-show-geometry input[type=checkbox]")
+            expect(geometry).to_be_checked(timeout=30000)
+            geometry.uncheck()
+            expect(scale_note).to_have_value(re.compile(r"Geometrie ausgeblendet"), timeout=30000)
             # Compare the real authored LampCover image against state zero.
             lantern = next(r for r in parse_document(expected_native).rooms if r.name == "LanternRoom")
             cover = next(h for h in lantern.hotspots if h.id == "LampCover")
@@ -334,7 +339,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-scal-object input").click()
             page.get_by_role("option", name="LampCover", exact=True).click()
             expect(scale_note).to_have_value(re.compile(r"LampCover.*IM01"), timeout=30000)
-            def wait_composed_pixel(rgb):
+            def wait_composed_pixel(rgb, x=pixel_x, y=pixel_y):
                 page.wait_for_function("""({x, y, rgb}) => {
                     const img = document.querySelector('#native-scal-preview img');
                     if (!img || !img.complete || img.naturalWidth !== 320) return false;
@@ -343,7 +348,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                     const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
                     const pixel = ctx.getImageData(x, y, 1, 1).data;
                     return rgb.every((value, i) => value === pixel[i]);
-                }""", arg={"x": pixel_x, "y": pixel_y, "rgb": rgb}, timeout=30000)
+                }""", arg={"x": x, "y": y, "rgb": rgb}, timeout=30000)
             wait_composed_pixel(sprite_rgb)
             scale_preview.screenshot(path=str(evidence / "lantern-scal-object-im01.png"))
             page.locator("#native-scal-object-state input").click()
@@ -362,6 +367,15 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-scal-object-stack-set").click()
             expect(stack).to_have_value("LampCover:0; LightSwitch:1", timeout=30000)
             expect(scale_note).to_have_value(re.compile(r"LampCover.*verborgen.*LightSwitch.*IM01"), timeout=30000)
+            # LightSwitch is inside the walkbox overlay (unlike LampCover).
+            # Its exact palette pixel proves that disabling geometry really
+            # removes the tint from the composed object artwork.
+            switch = next(h for h in lantern.hotspots if h.id == "LightSwitch")
+            switch_x, switch_y = switch.x // 8 * 8 + 4, switch.y + 2
+            switch_rgb = list(lantern.palette[switch.sprite_pixels[2 * switch.width + 4]])
+            assert 24 < switch_x < 296 and 80 < switch_y < 145
+            wait_composed_pixel(switch_rgb, switch_x, switch_y)
+            report["visual_scal_clean_palette"] = True
             page.locator("#native-scal-object-stack-earlier").click()
             expect(stack).to_have_value("LightSwitch:1; LampCover:0", timeout=30000)
             page.locator("#native-scal-object input").click()
@@ -410,6 +424,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(stack).to_have_value("LightSwitch:1", timeout=30000)
             page.locator("#native-scal-object-stack-clear").click()
             expect(stack).to_have_value("", timeout=30000)
+            geometry.check()
+            expect(scale_note).to_have_value(re.compile(r"Geometrie eingeblendet"), timeout=30000)
             page.locator("#native-scal-add").click()
             expect(status).to_have_value(re.compile(r"SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
             corners = page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")

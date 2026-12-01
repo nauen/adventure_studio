@@ -1286,7 +1286,7 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                               actor_id: str | None = None, direction: str = "S", zclip: int = 0,
                               object_id: str | None = None, object_state: int = 1,
                               object_layers=None, actor_poses=(), animation: str = "stand",
-                              frame_id: str | None = None):
+                              frame_id: str | None = None, show_geometry: bool = True):
     """Render a validated SCAL draft with optional authored animation poses.
 
     Sample only a uniquely selected walkbox that will use this slot after save.
@@ -1297,20 +1297,22 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
 
     candidate = author_room_scale_curve(raw, room_name, slot, scale1, y1, scale2, y2, box_indices)
     room = next(r for r in parse_document(candidate).rooms if r.name == room_name)
-    background = None
+    if type(show_geometry) is not bool:
+        raise ValueError("Geometrieanzeige benötigt einen booleschen Wert")
     layers = object_layers if object_layers is not None else (
         () if object_id is None else ((object_id, object_state),))
-    if layers:
-        background, _ = render_scale_object_layers(candidate, room_name, layers, 0)
-    image = render_room_walkbox_preview(candidate, room_name, None, background=background)
+    background, _ = render_scale_object_layers(candidate, room_name, layers, 0)
+    image = (render_room_walkbox_preview(candidate, room_name, None, background=background)
+             if show_geometry else background)
     draw = ImageDraw.Draw(image, "RGBA")
-    for box in room.walkboxes:
-        if box.scale_slot == slot:
-            draw.polygon(box.corners, fill=(80, 225, 255, 35))
-            draw.line((*box.corners, box.corners[0]), fill=(80, 225, 255, 255), width=2)
-    width = room.geometry.room_width
-    draw.line((0, y1, width - 1, y1), fill=(80, 225, 255, 255), width=2)
-    draw.line((0, y2, width - 1, y2), fill=(255, 190, 60, 255), width=2)
+    if show_geometry:
+        for box in room.walkboxes:
+            if box.scale_slot == slot:
+                draw.polygon(box.corners, fill=(80, 225, 255, 35))
+                draw.line((*box.corners, box.corners[0]), fill=(80, 225, 255, 255), width=2)
+        width = room.geometry.room_width
+        draw.line((0, y1, width - 1, y1), fill=(80, 225, 255, 255), width=2)
+        draw.line((0, y2, width - 1, y2), fill=(255, 190, 60, 255), width=2)
     sample = None
     if actor_poses:
         return render_scale_actor_poses(candidate, room_name, actor_poses, layers, background=image)
