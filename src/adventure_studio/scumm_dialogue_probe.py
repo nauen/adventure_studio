@@ -1264,32 +1264,117 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     frame = f"ingredient-{index}"
                     await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
                                 and colored_item_pixels(output, f, rgb) < 10)
-                # Wrong pair: wire and the previously collected note.
+                _run(["xdotool", "mousemove", "10", "10"])
+                _capture(output, "recipe-before-combination")
+                frame = "recipe-before-combination"
+                # Count in manifest order: ingredient A, ingredient B, result, key, note.
+                def recipe_inventory(frame):
+                    return [colored_item_pixels(output, frame, rgb, inventory=True)
+                            for rgb in (*ingredient_rgbs, result_rgb, reward_rgb, note_rgb)]
+
+                before_recipe = recipe_inventory(frame)
+                if (any(count < 40 for count in before_recipe[:2])
+                        or before_recipe[2] >= 10 or before_recipe[3:] != [pixels, note_pixels]):
+                    raise RuntimeError("Recipe ingredients or unrelated inventory missing before combination")
+                # Wrong pair: one ingredient and the previously collected note.
                 for point in ((408, 506),
                               authored_item_center(output, frame, ingredient_rgbs[0], inventory=True),
                               authored_item_center(output, frame, note_rgb, inventory=True)):
                     _click(*point)
                     time.sleep(0.3)
+                _run(["xdotool", "mousemove", "10", "10"])
                 time.sleep(3)
                 _capture(output, "wrong-recipe")
-                if (any(colored_item_pixels(output, "wrong-recipe", rgb, inventory=True) < 40
-                        for rgb in (*ingredient_rgbs, note_rgb, reward_rgb))
-                        or colored_item_pixels(output, "wrong-recipe", result_rgb, inventory=True) >= 10):
+                if recipe_inventory("wrong-recipe") != before_recipe:
                     raise RuntimeError("Wrong combination modified the inventory")
                 report["wrong_recipe_preserved"] = True
-                # Reverse ingredient order deliberately: the recipe is unordered.
-                for point in ((408, 506), *(authored_item_center(output, "wrong-recipe", rgb, inventory=True)
-                                           for rgb in reversed(ingredient_rgbs))):
-                    _click(*point)
-                    time.sleep(0.3)
-                await_frame("repaired-fuse", lambda f:
-                            colored_item_pixels(output, f, result_rgb, inventory=True) >= 40
-                            and all(colored_item_pixels(output, f, rgb, inventory=True) < 10
-                                    for rgb in ingredient_rgbs)
-                            and colored_item_pixels(output, f, reward_rgb, inventory=True) >= 40
-                            and colored_item_pixels(output, f, note_rgb, inventory=True) >= 40)
+
+                from .scumm_save_load_probe import (
+                    open_native_global_menu, verify_global_menu_ready,
+                    verify_no_original_menu_behind_gmm, verify_save_menu_open,
+                )
+
+                def save_checkpoint(prefix, name, predicate):
+                    time.sleep(3)
+                    await_frame(prefix + "save-ready", predicate)
+                    open_native_global_menu()
+                    time.sleep(2)
+                    _capture(output, prefix + "save-menu")
+                    menu = output / f"scummvm-{prefix}save-menu.png"
+                    report[prefix.replace("-", "_") + "native_save_menu"] = verify_global_menu_ready(menu)
+                    verify_no_original_menu_behind_gmm(menu)
+                    verify_save_menu_open(output / f"scummvm-{prefix}save-ready.png", menu)
+                    _click(512, 367)
+                    time.sleep(2)
+                    _capture(output, prefix + "save-picker")
+                    verify_save_menu_open(menu, output / f"scummvm-{prefix}save-picker.png")
+                    _click(298, 285)  # New Save
+                    time.sleep(2)
+                    _run(["xdotool", "type", "--clearmodifiers", "--delay", "60", name], timeout=15)
+                    _click(618, 414)
+                    saved = saves / "tentacle.s01"
+                    await_frame(prefix + "saved-checkpoint", lambda f:
+                                saved.is_file() and saved.stat().st_size > 0 and predicate(f))
+                    return saved
+
+                def recipe_ready(frame):
+                    return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
+                            and box_state(frame) and recipe_inventory(frame) == before_recipe
+                            and all(colored_item_pixels(output, frame, rgb) < 10
+                                    for rgb in (*ingredient_rgbs, result_rgb)))
+
+                recipe_slot = save_checkpoint("recipe-", "Lighthouse ingredients", recipe_ready)
+                recipe_digest = hashlib.sha256(recipe_slot.read_bytes()).hexdigest()
+                report["recipe_checkpoint_inventory"] = recipe_inventory("recipe-saved-checkpoint")
+                ingredient_ids = [item["item_id"] for item in recipe["ingredients"]]
+
+                def combine_recipe(frame, indices, label):
+                    for point in ((408, 506), *(authored_item_center(
+                            output, frame, ingredient_rgbs[index], inventory=True) for index in indices)):
+                        _click(*point)
+                        time.sleep(0.3)
+                    _run(["xdotool", "mousemove", "10", "10"])
+
+                    def combined(f):
+                        counts = recipe_inventory(f)
+                        return (close_rgb(scene_pixel(output, f), (120, 70, 180))
+                                and box_state(f) and all(count < 10 for count in counts[:2])
+                                and counts[2] >= 40 and counts[3:] == [pixels, note_pixels]
+                                and all(colored_item_pixels(output, f, rgb) < 10
+                                        for rgb in (*ingredient_rgbs, result_rgb)))
+
+                    await_frame(label, combined)
+                    return {"order": [ingredient_ids[index] for index in indices],
+                            "inventory": recipe_inventory(label)}
+
+                forward = combine_recipe("recipe-saved-checkpoint", (0, 1), "recipe-forward")
+                if hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
+                    raise RuntimeError("Recipe changed its saved checkpoint")
+                # This is an intentional probe restart, not a game ending.
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+                process = subprocess.Popen([*args, "--save-slot=1", "tentacle"],
+                                           stdout=log, stderr=subprocess.STDOUT, env=environment)
+                await_frame("recipe-loaded", recipe_ready, timeout=75)
+                report["recipe_loaded_inventory"] = recipe_inventory("recipe-loaded")
+                reverse = combine_recipe("recipe-loaded", (1, 0), "repaired-fuse")
+                if reverse["inventory"] != forward["inventory"]:
+                    raise RuntimeError("Recipe click orders produced different inventory")
+                if hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
+                    raise RuntimeError("Recipe reload changed its saved checkpoint")
+                # Retain the exact pre-recipe save outside the active save directory.
+                # This frees the original slot for the existing LH05 checkpoint.
+                retained_recipe = output / "recipe-checkpoint" / "tentacle.s01"
+                retained_recipe.parent.mkdir(exist_ok=True)
+                recipe_slot.replace(retained_recipe)
+                report["recipe_checkpoint_sha256"] = recipe_digest
+                report["recipe_replays"] = [forward, reverse]
                 report["recipe_combined"] = True
-                result_pixels = colored_item_pixels(output, "repaired-fuse", result_rgb, inventory=True)
+                result_pixels = reverse["inventory"][2]
                 _walk_click(*return_click)
                 await_frame("harbor-return", lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
                             and door_pixels(output, f, open_state=True) >= 40
@@ -1374,35 +1459,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 await_frame("power-persisted", power_restored)
                 report["power_state_persisted"] = True
 
-                # LH05: save the repaired, still-unlit state through the
-                # same stock ScummVM menu already used by the native probes.
-                from .scumm_save_load_probe import (
-                    open_native_global_menu, verify_global_menu_ready,
-                    verify_no_original_menu_behind_gmm, verify_save_menu_open,
-                )
-                time.sleep(3)
-                await_frame("save-ready", power_restored)
-                open_native_global_menu()
-                time.sleep(2)
-                _capture(output, "save-menu")
-                report["native_save_menu"] = verify_global_menu_ready(
-                    output / "scummvm-save-menu.png")
-                verify_no_original_menu_behind_gmm(output / "scummvm-save-menu.png")
-                verify_save_menu_open(output / "scummvm-save-ready.png",
-                                      output / "scummvm-save-menu.png")
-                _click(512, 367)  # ScummVM Save
-                time.sleep(2)
-                _capture(output, "save-picker")
-                verify_save_menu_open(output / "scummvm-save-menu.png",
-                                      output / "scummvm-save-picker.png")
-                _click(298, 285)  # New Save
-                time.sleep(2)
-                _run(["xdotool", "type", "--clearmodifiers", "--delay", "60",
-                      "Lighthouse repaired"], timeout=15)
-                _click(618, 414)  # Confirm save name
-                slot = saves / "tentacle.s01"
-                await_frame("saved-checkpoint", lambda f:
-                            slot.is_file() and slot.stat().st_size > 0 and power_restored(f))
+                # LH05: save the repaired, still-unlit state with the same native menu.
+                slot = save_checkpoint("", "Lighthouse repaired", power_restored)
                 report["native_save_created"] = True
                 report["native_save_slot"] = str(slot.relative_to(output))
                 saved_digest = hashlib.sha256(slot.read_bytes()).hexdigest()

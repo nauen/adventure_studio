@@ -208,6 +208,47 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     save_digest = hashlib.sha256(save_bytes).hexdigest()
     if not save_bytes or gameplay.get("native_save_sha256") != save_digest:
         raise ValueError("Lighthouse retained native save differs from replay checkpoint")
+    # LH02 must replay both authored click orders from the exact same
+    # native checkpoint, not merely assert a successful combination.
+    recipe_slot = gameplay_dir / "recipe-checkpoint" / "tentacle.s01"
+    if not recipe_slot.resolve().is_relative_to(gameplay_dir):
+        raise ValueError("Lighthouse recipe checkpoint escapes evidence")
+    try:
+        recipe_bytes = recipe_slot.read_bytes()
+    except OSError as error:
+        raise ValueError("Missing Lighthouse recipe checkpoint") from error
+    recipe_digest = hashlib.sha256(recipe_bytes).hexdigest()
+    if not recipe_bytes or gameplay.get("recipe_checkpoint_sha256") != recipe_digest:
+        raise ValueError("Lighthouse recipe checkpoint digest mismatch")
+
+    def inventory_counts(values):
+        return (isinstance(values, list) and len(values) == 5
+                and all(type(value) is int and value >= 0 for value in values))
+
+    before = gameplay.get("recipe_checkpoint_inventory")
+    loaded = gameplay.get("recipe_loaded_inventory")
+    if (not inventory_counts(before) or not inventory_counts(loaded)
+            or loaded != before or min(before[:2]) < 40 or before[2] >= 10
+            or before[3] != reward or before[4] < 40):
+        raise ValueError("Lighthouse recipe checkpoint inventory not restored")
+    recipe_rules = [rule for rule in workshop.combine_rules if rule.result_id == "RepairedFuse"]
+    if len(recipe_rules) != 1:
+        raise ValueError("Lighthouse recipe missing from exported Workshop")
+    rule = recipe_rules[0]
+    orders = [[rule.first_id, rule.second_id], [rule.second_id, rule.first_id]]
+    replays = gameplay.get("recipe_replays")
+    if not isinstance(replays, list) or len(replays) != 2:
+        raise ValueError("Lighthouse recipe requires both click orders")
+    for replay, order in zip(replays, orders):
+        if not isinstance(replay, dict) or replay.get("order") != order:
+            raise ValueError("Lighthouse recipe order mismatch")
+        inventory = replay.get("inventory")
+        if (not inventory_counts(inventory) or max(inventory[:2]) >= 10
+                or inventory[2] < 40 or inventory[3:] != before[3:]):
+            raise ValueError("Lighthouse recipe result or unrelated inventory mismatch")
+    if replays[0]["inventory"] != replays[1]["inventory"]:
+        raise ValueError("Lighthouse recipe orders produced different inventory")
+
     expected_x = browser.get("workshop_arrival_x")
     observed_x = gameplay.get("native_workshop_arrival_x")
     if (type(expected_x) is not int or type(observed_x) not in (int, float)
@@ -256,6 +297,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "visual_scal_y2": visual_scal_y2,
             "native_lantern_perspective_pixels": perspective,
             "native_save_sha256": save_digest,
+            "native_recipe_orders": orders,
+            "native_recipe_checkpoint_sha256": recipe_digest,
             "verified_lighthouse_requirements": ["LH01", "LH02", "LH03", "LH04", "LH05"],
             "same_browser_export_played_to_both_ending_replays": True}
 
