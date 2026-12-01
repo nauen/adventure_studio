@@ -1403,11 +1403,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         or wrong_fuse_after != wrong_fuse_before):
                     raise RuntimeError("Wrong item changed the fuse box or inventory")
                 report["wrong_fuse_preserved"] = True
-                _capture(output, "recipe-ready")
-                if colored_item_pixels(output, "recipe-ready", result_rgb, inventory=True) >= 10 or (
-                        colored_item_pixels(output, "recipe-ready", result_rgb) >= 10):
+                # Preserve the pre-action recipe-ready screenshot for
+                # diagnosis of the recorded wrong_fuse_before_inventory.
+                _capture(output, "recipe-pickup-ready")
+                if colored_item_pixels(output, "recipe-pickup-ready", result_rgb, inventory=True) >= 10 or (
+                        colored_item_pixels(output, "recipe-pickup-ready", result_rgb) >= 10):
                     raise RuntimeError("Crafted result already exists before the recipe")
-                frame = "recipe-ready"
+                frame = "recipe-pickup-ready"
                 for index, rgb in enumerate(ingredient_rgbs):
                     center = authored_item_center(output, frame, rgb)
                     _click(328, 506)

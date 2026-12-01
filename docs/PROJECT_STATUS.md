@@ -1785,6 +1785,20 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Produkt-/Schemaänderung oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH02/LH03 / Diagnosebilder der falschen Use-Aktion:
+  der Screenshot recipe-ready mit der Vorher-Messung wurde
+  vor dem Aufnehmen der Zutaten durch eine zweite Aufnahme
+  überschrieben. Abnahmevertrag: recipe-ready bleibt als
+  Vorher-Bild erhalten, wrong-fuse als Nachher-Bild; die
+  nachfolgende Aufnahme zur Zutatenlokalisierung hat den
+  separaten Namen recipe-pickup-ready. Keine geänderten
+  Gameplay-Prädikate, Messgrenzen oder Berichtsfelder.
+  Statisches Vertragsreview der Aufrufstellen; keine neue
+  synthetische Unit-Test-Attrappe nur für Dateinamen.
+  Tatsächlicher Nachweis der drei Bilder im Native-Artefakt
+  offen. Keine Produkt-/Schemaänderung oder zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
