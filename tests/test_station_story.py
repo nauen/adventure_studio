@@ -234,5 +234,70 @@ class StationStoryTests(unittest.TestCase):
                     if s == timer else s for s in document.interaction_sequences)))
 
 
+    def test_evacuation_has_real_camera_animation_audio_and_identical_skip_commit(self):
+        from adventure_studio.scumm_project import (
+            AnimateActorStep, DelayStep, FollowActorCameraStep, MusicCueStep,
+            PanCameraStep, WaitActorStep, WaitCameraStep, FaceActorStep,
+        )
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            composed = compose_story_project(story, native)
+            self.assertEqual(canonical_studio_project(story, composed), saved)
+            document = parse_document(composed)
+            airlock = next(r for r in document.rooms if r.name == "Airlock")
+            self.assertEqual(airlock.geometry.room_width, 640)
+            self.assertEqual(airlock.music_id, "EvacuationTheme")
+            self.assertEqual([(c.operation, c.x) for c in airlock.camera_cues], [("set", 160)])
+            pilot = next(a for a in document.actors if a.id == "SpeakerPilot")
+            self.assertEqual((pilot.room, pilot.x, pilot.y), ("Airlock", 104, 132))
+            costume = next(c for c in document.costumes if c.name == pilot.costume)
+            self.assertEqual(len(costume.frames), 3)
+            self.assertNotEqual(costume.frames[0].pixels, costume.frames[1].pixels)
+            self.assertNotEqual(costume.frames[0].pixels, costume.frames[2].pixels)
+            sequence = next(s for s in document.interaction_sequences if s.hotspot_id == "EvacuationPanel")
+            self.assertTrue(sequence.skippable)
+            self.assertEqual((sequence.condition_variable, sequence.condition_state,
+                              sequence.condition_second_target, sequence.condition_second_value),
+                             ("AirlockOpened", 1, "var:EvacuationReady", 0))
+            self.assertEqual(sequence.steps, (
+                MusicCueStep("stop"), SoundEffectStep("EvacuationSignal", "start"),
+                FollowActorCameraStep("SpeakerPilot"), WalkActorStep("SpeakerPilot", 504, 132),
+                DelayStep(3), SoundEffectStep("EvacuationSignal", "stop"),
+                WaitActorStep("SpeakerPilot"), PanCameraStep(480), WaitCameraStep(),
+                AnimateActorStep("SpeakerPilot", "gesture"), MusicCueStep("start"), DelayStep(6),
+                WalkActorStep("SpeakerPilot", 216, 132), WaitActorStep("SpeakerPilot"),
+                FaceActorStep("SpeakerPilot", "W"), PanCameraStep(160), WaitCameraStep(),
+                MusicCueStep("stop"), SetGameVariableStep("EvacuationReady", 1),
+                ObjectStateStep("EvacuationPanel", 0),
+            ))
+            source = inject_interaction_sequences(scummc_room_source(airlock), airlock.name,
+                                                  document.interaction_sequences, document.actors,
+                                                  document.costumes, airlock, document.sound_assets)
+            code = source.split("object EvacuationPanel {", 1)[1]
+            code = code.split("case Push:", 1)[1]
+            normal, override = code.split("} override {", 1)
+            self.assertIn("if(!((ASGameVar_AirlockOpened == 1) && (ASGameVar_EvacuationReady == 0))) return;", normal)
+            self.assertIn("cutscene(0)", normal)
+            self.assertIn("cameraFollowActor(SpeakerPilot);", normal)
+            self.assertIn("walkActorTo(SpeakerPilot, 504, 132);", normal)
+            self.assertIn("panCameraTo(480);", normal)
+            self.assertIn("animateActor(SpeakerPilot,24);", normal)
+            self.assertIn("startMusic(EvacuationTheme);", normal)
+            self.assertIn("startSound(EvacuationSignal);", normal)
+            for effect in ("ASGameVar_EvacuationReady = 1;", "setObjectState(EvacuationPanel,0);",
+                           "panCameraTo(160);", "stopMusic();", "stopSound(EvacuationSignal);"):
+                self.assertIn(effect, normal)
+                self.assertIn(effect, override)
+            self.assertIn("putActorAt(SpeakerPilot, 216, 132, Airlock);", override)
+            self.assertIn("if(VAR_OVERRIDE)", override)
+            export_document(document, directory / "resources")
+            self.assertEqual((directory / "resources" / "EvacuationSignal.voc").read_bytes(),
+                             (directory / "evacuation-signal.voc").read_bytes())
+            self.assertEqual(next(m.midi for m in document.music_assets if m.id == "EvacuationTheme"),
+                             (directory / "evacuation-theme.mid").read_bytes())
+
+
 if __name__ == "__main__":
     unittest.main()
