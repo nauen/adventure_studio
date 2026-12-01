@@ -53,6 +53,64 @@ def _run(command: list[str], timeout: int = 10) -> str:
     return result.stdout
 
 
+def validate_lighthouse_inventory_colors(project, recipe: dict,
+                                         reward_rgb: tuple[int, int, int],
+                                         note_rgb: tuple[int, int, int]) -> dict[str, tuple[int, int, int]]:
+    """Guard the Lighthouse probe's RGB markers against ambiguous exported art.
+
+    Only actual used colors count: unused palette slots are harmless. The
+    inventory strip is measured in every room; whole-scene item measurements
+    occur only for reward/note in Harbor and recipe items in Workshop.
+    This is a fixture contract, not a restriction on general game exports.
+    """
+    markers = {"WorkshopKey": reward_rgb, "HarborNote": note_rgb}
+    recipe_ids = []
+    for item in (*recipe["ingredients"], recipe["result"]):
+        item_id = item["item_id"]
+        markers[item_id] = tuple(item["rgb"])
+        recipe_ids.append(item_id)
+    if set(recipe_ids) != {"Wire", "BrokenFuse", "RepairedFuse"} or len(recipe_ids) != 3:
+        raise ValueError("Invalid Lighthouse recipe color markers")
+    inventory = {h.id: (room, h) for room in project.rooms for h in room.hotspots if h.pickup}
+    for item_id, rgb in markers.items():
+        room, hotspot = inventory[item_id]
+        if (hotspot.sprite_pixels is None
+                or room.palette[hotspot.sprite_pixels[0]] != rgb):
+            raise ValueError(f"Lighthouse marker differs from exported sprite: {item_id}")
+
+    def conflicting(colors, rgb):
+        # The probe accepts +/-15 per channel. Disjoint tolerance cubes
+        # also account for native palette rounding near the expected color.
+        return any(close_rgb(color, rgb, tolerance=30) for color in colors)
+
+    def colors(room, pixels):
+        return {room.palette[index] for index in set(pixels or b"")}
+
+    for item_id, rgb in markers.items():
+        for other_id, (room, hotspot) in inventory.items():
+            if other_id != item_id and conflicting(colors(room, hotspot.sprite_pixels), rgb):
+                raise ValueError(f"Lighthouse inventory {other_id} conflicts with marker {item_id}")
+        owner, _ = inventory[item_id]
+        if owner.name not in ("Harbor", "Workshop"):
+            raise ValueError(f"Unexpected Lighthouse marker room: {item_id}")
+        if conflicting(colors(owner, owner.pixels), rgb):
+            raise ValueError(f"Lighthouse {owner.name} background conflicts with marker {item_id}")
+        # inject_actor_talk_bindings hides the legacy sprite on entry
+        # (state 0 and untouchable class). Its palette is not visible evidence.
+        hidden_talk_objects = {actor.talk_hotspot for actor in project.actors
+                               if actor.room == owner.name and actor.talk_hotspot is not None}
+        for hotspot in owner.hotspots:
+            if hotspot.id == item_id or hotspot.id in hidden_talk_objects:
+                continue
+            used = set()
+            for pixels in (hotspot.sprite_pixels, hotspot.open_sprite_pixels,
+                           hotspot.third_sprite_pixels):
+                used.update(colors(owner, pixels))
+            if conflicting(used, rgb):
+                raise ValueError(f"Lighthouse {owner.name}/{hotspot.id} conflicts with marker {item_id}")
+    return markers
+
+
 def _manual_save_paths(directory: Path) -> set[Path]:
     """Native SCUMM manual slots (exclude autosave 00 and temporary saves)."""
     return {path for path in directory.iterdir()
@@ -185,6 +243,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         bound_actor_region: tuple[int, int, int, int] | None = None,
         reward_rgb: tuple[int, int, int] | None = None,
         professor: bool = False, professor_cafe_first: bool = False) -> dict:
+    if reward_rgb is not None:
+        from .scumm_project import parse_document
+        exported = parse_document((game_directory / "project.json").read_text(encoding="utf-8"))
+        manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
+        recipe, = [r for r in manifest["fixture_combinations"]
+                   if r["room_id"] == "Workshop" and r["result"]["item_id"] == "RepairedFuse"]
+        validate_lighthouse_inventory_colors(exported, recipe, reward_rgb, (225, 80, 180))
     if (bound_actor_rgb is None) != (bound_actor_region is None):
         raise ValueError("Bound NPC evidence needs both its color and authored position region")
     if not os.environ.get("DISPLAY"):
@@ -1106,8 +1171,6 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Native Ego not visible at workshop arrival")
                 report["native_workshop_arrival_x"] = arrival_x
                 report["native_workshop_arrival_y"] = arrival_y
-                from .scumm_project import parse_document
-                exported = parse_document((game_directory / "project.json").read_text(encoding="utf-8"))
                 workshop_room = next(r for r in exported.rooms if r.name == "Workshop")
                 workshop_box, = workshop_room.walkboxes
                 expected_boundary = min(x for x, _ in workshop_box.corners)
@@ -1129,13 +1192,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_workshop_boundary_x"] = _fixed_room_ego_x(
                     output / "scummvm-workshop-boundary-settled.png")
                 # Continue the same reference game with its authored local recipe.
-                manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
                 if manifest.get("condition") != "end_game" or (
                         manifest.get("room_id"), manifest.get("hotspot_id"), manifest.get("verb")) != (
                         "Harbor", "HarborMaster", "TalkTo"):
                     raise RuntimeError("Lighthouse must declare an actual NPC-triggered ending")
-                recipe, = [r for r in manifest["fixture_combinations"]
-                           if r["room_id"] == "Workshop" and r["result"]["item_id"] == "RepairedFuse"]
                 ingredient_rgbs = [tuple(i["rgb"]) for i in recipe["ingredients"]]
                 result_rgb = tuple(recipe["result"]["rgb"])
                 # The local fuse box is distinct from the free return exit.

@@ -547,6 +547,69 @@ class LighthouseStoryTests(unittest.TestCase):
                              {("Harbor", "HarborMaster", "TalkTo"),
                               ("LanternRoom", "LightSwitch", "Push")})
 
+    def test_inventory_color_evidence_rejects_used_background_and_sprite_collisions(self):
+        import json
+        from adventure_studio.scumm_dialogue_probe import validate_lighthouse_inventory_colors
+
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            project = parse_document(compose_story_project(story, native))
+            export_document(project, directory / "resources")
+            manifest = json.loads((directory / "resources" / "game-goal.json").read_text())
+            recipe, = manifest["fixture_combinations"]
+            reward = (255, 220, 75)
+            note = (225, 80, 180)
+
+            def validate(document=project, combination=recipe):
+                return validate_lighthouse_inventory_colors(document, combination, reward, note)
+
+            self.assertEqual(len(validate()), 5)
+            # An otherwise conflicting replacement graphic is harmless
+            # while native entry hides the bound talk object. Test this by
+            # deliberately recoloring that object's legacy sprite.
+            harbor = next(r for r in project.rooms if r.name == "Harbor")
+            fallback = next(h for h in harbor.hotspots if h.id == "HarborMaster")
+            fallback = replace(fallback, sprite_pixels=bytes([harbor.palette.index(reward)])
+                               * len(fallback.sprite_pixels))
+            hidden = replace(project, rooms=tuple(
+                replace(r, hotspots=tuple(fallback if h.id == fallback.id else h
+                                          for h in r.hotspots)) if r.name == harbor.name else r
+                for r in project.rooms))
+            validate(hidden)
+            unbound = replace(hidden, actors=tuple(replace(actor, talk_hotspot=None)
+                                                   for actor in hidden.actors))
+            with self.assertRaisesRegex(ValueError, "Harbor/HarborMaster.*WorkshopKey"):
+                validate(unbound)
+            workshop = next(r for r in project.rooms if r.name == "Workshop")
+            wire = next(h for h in workshop.hotspots if h.id == "Wire")
+            wire_rgb = workshop.palette[wire.sprite_pixels[0]]
+
+            def with_room(room):
+                return replace(project, rooms=tuple(room if r.name == room.name else r
+                                                    for r in project.rooms))
+
+            # A matching palette entry is harmless when unused.
+            alias = tuple(min(255, v + 10) for v in wire_rgb)
+            extended = replace(workshop, palette=workshop.palette + (alias,))
+            validate(with_room(extended))
+            contaminated = replace(extended, pixels=bytes([len(workshop.palette)]) * len(workshop.pixels))
+            with self.assertRaisesRegex(ValueError, "Workshop.*background.*Wire"):
+                validate(with_room(contaminated))
+            other = next(h for h in workshop.hotspots if h.id == "DoorLocalRestorePower")
+            sprite = replace(other, open_sprite_pixels=bytes([wire.sprite_pixels[0]]) * len(other.open_sprite_pixels))
+            with self.assertRaisesRegex(ValueError, "Workshop.*DoorLocalRestorePower.*Wire"):
+                validate(with_room(replace(workshop, hotspots=tuple(
+                    sprite if h.id == other.id else h for h in workshop.hotspots))))
+            bad_recipe = {**recipe, "result": {**recipe["result"], "rgb": list(wire_rgb)}}
+            with self.assertRaisesRegex(ValueError, "RepairedFuse"):
+                validate(combination=bad_recipe)
+            # The lamp deliberately uses the key color in another room.
+            # That world color is not a Harbor or Workshop inventory pickup.
+            lantern = next(r for r in project.rooms if r.name == "LanternRoom")
+            self.assertIn(reward, {lantern.palette[i] for i in set(lantern.pixels)})
+
     def test_invalid_giver_is_rejected(self):
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
         for giver in ("MissingNPC", "WorkshopKey"):
