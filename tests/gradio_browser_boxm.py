@@ -204,6 +204,54 @@ def main() -> None:
                                 if r.name == "Harbor")
                 assert restored.box_routes == concave_room.box_routes
                 assert restored.walkboxes == concave_room.walkboxes
+                gate_door = page.locator("#native-gate-door-id input")
+                gate_box = page.locator("#native-gate-box-index input")
+                reversible = page.locator("#native-gate-reversible input")
+                expect(gate_door).to_have_value("Door", timeout=30000)
+                expect(gate_box).to_have_value("", timeout=30000)
+                expect(reversible).not_to_be_checked(timeout=30000)
+                gate_box.fill("2")
+                reversible.check()
+                page.locator("#native-gate-add").click()
+                expect(report).to_have_value(re.compile(r"Tür Door wechselt.*Walkbox 2"), timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as gate_download:
+                    page.locator("#native-project-export-file a[download]").first.click()
+                gate_file = evidence / "gate-project.json"
+                gate_download.value.save_as(str(gate_file))
+                gate_room = next(r for r in parse_document(gate_file.read_text()).rooms if r.name == "Harbor")
+                assert gate_room.use_rules[0].unlock_walkbox == 2
+                assert gate_room.use_rules[0].reversible_walkbox
+                page.locator("#native-project-file").locator("button").last.click()
+                expect(page.locator("#native-project-file")).to_contain_text("Click to Upload", timeout=30000)
+                with page.expect_file_chooser() as gate_chooser:
+                    page.locator("#native-project-file").click()
+                gate_chooser.value.set_files(str(gate_file))
+                expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
+                expect(gate_door).to_have_value("Door", timeout=30000)
+                expect(gate_box).to_have_value("2", timeout=30000)
+                expect(reversible).to_be_checked(timeout=30000)
+                page.locator("#native-room input").click()
+                page.get_by_role("option", name="Cellar", exact=True).click()
+                expect(gate_box).to_have_value("", timeout=30000)
+                expect(reversible).not_to_be_checked(timeout=30000)
+                page.locator("#native-room input").click()
+                page.get_by_role("option", name="Harbor", exact=True).click()
+                expect(gate_box).to_have_value("2", timeout=30000)
+                expect(reversible).to_be_checked(timeout=30000)
+                reversible.uncheck()
+                page.locator("#native-gate-add").click()
+                expect(report).to_have_value(re.compile(r"Tür Door öffnet.*Walkbox 2"), timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as changed_gate:
+                    page.locator("#native-project-export-file a[download]").first.click()
+                changed_file = evidence / "gate-edited-project.json"
+                changed_gate.value.save_as(str(changed_file))
+                changed = next(r for r in parse_document(changed_file.read_text()).rooms if r.name == "Harbor")
+                assert changed.use_rules[0].unlock_walkbox == 2
+                assert not changed.use_rules[0].reversible_walkbox
+                assert changed.walkboxes == gate_room.walkboxes
+                assert changed.box_routes == gate_room.box_routes
                 page.screenshot(path=str(evidence / "authored-concave.png"),
                                 full_page=True)
                 page.screenshot(path=str(evidence / "authored-triangle.png"),
@@ -217,6 +265,7 @@ def main() -> None:
                                 "triangle_preserves_connected_boxm": True,
                                 "r08_concave_chromium_roundtrip": True,
                                 "boxm_form_reopened_and_edited": True,
+                                "gate_form_reopened_and_edited": True,
                                 "routes": [list(row) for row in room.box_routes]},
                                sort_keys=True, indent=2) + "\n", encoding="utf-8")
                 print("Native BOXM Studio click-path and JSON roundtrip passed")

@@ -1322,6 +1322,48 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Reversibles Tür-Gate muss ein Wahrheitswert sein"):
             author_room_walkbox_gate(raw, "Harbor", "Door", 2, reversible=1)
 
+    def test_r09_gate_form_reads_selected_door_and_saved_mode(self):
+        from adventure_studio.scumm_assets import UseRule
+        from adventure_studio.studio_sequences import (
+            author_room_walkbox_gate, room_walkbox_gate_form_values)
+
+        base = scrolling_fixture()
+        door = next(h for h in base.hotspots if h.id == "Door")
+        room = replace(base, demo_walk_to_x=None,
+                       hotspots=base.hotspots + (replace(door, id="SideDoor", x=520,
+                                                         exit_destination=None),),
+                       use_rules=base.use_rules + (UseRule("Key", "SideDoor", "Open.",
+                                                          open_target=True),))
+        raw = canonical_json(GameDocument("gate_form", (room, destination_fixture())))
+        for index, corners in ((1, "0,70; 110,70; 110,150; 0,150"),
+                               (2, "110,70; 240,70; 240,150; 110,150"),
+                               (3, "240,70; 639,70; 639,150; 240,150")):
+            raw = author_room_walkbox(raw, "Harbor", index, corners)
+        raw = author_room_box_connections(raw, "Harbor", "1-2; 2-3")
+        self.assertEqual(room_walkbox_gate_form_values(raw, "Harbor"),
+                         (("Door", "SideDoor"), "Door", None, False))
+        raw = author_room_walkbox_gate(raw, "Harbor", "SideDoor", 3, reversible=True)
+        self.assertEqual(room_walkbox_gate_form_values(raw, "Harbor"),
+                         (("Door", "SideDoor"), "SideDoor", 3, True))
+        self.assertEqual(room_walkbox_gate_form_values(raw, "Harbor", "Door"),
+                         (("Door", "SideDoor"), "Door", None, False))
+        raw = author_room_walkbox_gate(raw, "Harbor", "Door", 2)
+        self.assertEqual(room_walkbox_gate_form_values(raw, "Harbor", "Door"),
+                         (("Door", "SideDoor"), "Door", 2, False))
+        self.assertEqual(room_walkbox_gate_form_values(raw, "Harbor", "SideDoor"),
+                         (("Door", "SideDoor"), "SideDoor", 3, True))
+        self.assertEqual(room_walkbox_gate_form_values(raw, "Cellar"),
+                         ((), None, None, False))
+        toggled = author_room_walkbox_gate(raw, "Harbor", "Door", 2, reversible=True)
+        self.assertEqual(room_walkbox_gate_form_values(toggled, "Harbor", "Door"),
+                         (("Door", "SideDoor"), "Door", 2, True))
+        self.assertEqual(parse_document(toggled).rooms[0].walkboxes,
+                         parse_document(raw).rooms[0].walkboxes)
+        self.assertEqual(parse_document(toggled).rooms[0].box_routes,
+                         parse_document(raw).rooms[0].box_routes)
+        with self.assertRaisesRegex(ValueError, "bereits einer anderen Tür"):
+            author_room_walkbox_gate(toggled, "Harbor", "Door", 3, reversible=True)
+
     def test_r09_two_independent_reversible_gates_survive_model_story_and_export(self):
         from adventure_studio.scumm_assets import UseRule
         from adventure_studio.studio_sequences import author_room_walkbox_gate

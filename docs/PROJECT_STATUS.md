@@ -534,6 +534,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine zusätzliche CI und keine ausgeführten RED/GREEN-Tests.
   LH01–LH05 bleiben erster Abnahme-Meilenstein.
 
+- Studio-R09-Tür-Gate-Weiterbearbeitung: Auswahl lokaler Use-Ziele
+  mit Open-State statt fest vorgegebener Tür-ID. Pro Raum/Tür
+  werden gespeicherte Walkbox und reversibler Modus geladen;
+  unkonfigurierte Türen zeigen keine vorausgewählte Walkbox.
+  Bestehende Validierung verhindert doppelte Boxzuordnungen und
+  reversible Gates mit Verbrauch. Der vorhandene Chrome-BOXM-
+  Test authoriert ein reversibles Gate, lädt es erneut, wechselt
+  Räume und ändert den Modus auf einmalige Öffnung; Boxen und
+  Matrix müssen unverändert bleiben. RED-Spezifikation
+  [1581fc5](https://github.com/nauen/adventure_studio/commit/1581fc57ecd2a8ff88af95acc823b603be0fa859).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

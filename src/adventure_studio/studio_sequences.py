@@ -213,6 +213,22 @@ def author_room_walkbox_zplane(raw: str, room_name: str, box_index: int, zplane_
 
 
 
+def room_walkbox_gate_form_values(raw: str, room_name: str, door_id: str | None = None
+                                  ) -> tuple[tuple[str, ...], str | None, int | None, bool]:
+    """Select a local open-state Use target and restore its own gate settings."""
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    rules = {rule.target_id: rule for rule in room.use_rules
+             if rule.open_target and rule.destination_room is None and not rule.hide_target}
+    choices = tuple(rules)
+    if door_id not in rules:
+        door_id = next((key for key, rule in rules.items() if rule.unlock_walkbox is not None),
+                       choices[0] if choices else None)
+    rule = rules.get(door_id)
+    return choices, door_id, rule.unlock_walkbox if rule else None, rule.reversible_walkbox if rule else False
+
+
 def author_room_walkbox_gate(raw: str, room_name: str, door_id: str,
                              box_index: int, reversible: bool = False) -> str:
     """Attach a real SCUMM-v6 box unlock to an existing authored door Use rule.
