@@ -128,6 +128,20 @@ def author_exit_connection(raw: str, room_name: str, hotspot_id: str,
                                                   for r in document.rooms)))
 
 
+def room_walkbox_form_values(raw: str, room_name: str, index: int) -> tuple[str, int | None]:
+    """Return stored geometry and Z-mask; a new box has no existing values."""
+    room = next((room for room in parse_document(raw).rooms if room.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    if type(index) is not int or not 1 <= index <= 254:
+        raise ValueError("Walkbox-Nummer muss zwischen 1 und 254 liegen")
+    if index > len(room.walkboxes):
+        return "", None
+    box = room.walkboxes[index - 1]
+    points = box.corners[:3] if box.corners[2] == box.corners[3] else box.corners
+    return "; ".join(f"{x},{y}" for x, y in points), box.mask
+
+
 def author_room_walkbox(raw: str, room_name: str, index: int, corners_text: str) -> str:
     """Create or replace one convex native walkbox without inventing box routes."""
     document = parse_document(raw)

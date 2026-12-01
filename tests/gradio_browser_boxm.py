@@ -40,11 +40,13 @@ def main() -> None:
                                              timeout=30000)
                 corners = page.locator(
                     "#native-walkbox-corners textarea, #native-walkbox-corners input")
+                expect(corners).to_have_value("", timeout=30000)
                 corners.fill("0,70; 110,70; 110,150; 0,150")
                 page.locator("#native-walkbox-add").click()
                 expect(report).to_have_value(re.compile(r"Walkbox 1.*gespeichert"),
                                              timeout=30000)
                 page.locator("#native-walkbox-index input").fill("2")
+                expect(corners).to_have_value("", timeout=30000)
                 corners.fill("110,70; 240,70; 240,150; 110,150")
                 page.locator("#native-walkbox-add").click()
                 expect(report).to_have_value(re.compile(r"Walkbox 2.*gespeichert"),
@@ -59,6 +61,7 @@ def main() -> None:
                 # Extend a network that already has BOXM paths. The new box is
                 # deliberately disconnected until its edge is explicitly added.
                 page.locator("#native-walkbox-index input").fill("3")
+                expect(corners).to_have_value("", timeout=30000)
                 corners.fill("240,70; 639,70; 639,150; 240,150")
                 page.locator("#native-walkbox-add").click()
                 expect(report).to_have_value(re.compile(r"Walkbox 3.*gespeichert"),
@@ -121,6 +124,10 @@ def main() -> None:
                     (3, "260,70; 639,70; 639,150; 260,150"),
                 ):
                     page.locator("#native-walkbox-index input").fill(str(index))
+                    previous = {1: "0,70; 110,70; 110,150; 0,150",
+                                2: "110,70; 240,70; 240,150; 110,150",
+                                3: "240,70; 639,100; 240,150"}
+                    expect(corners).to_have_value(previous[index], timeout=30000)
                     corners.fill(geometry)
                     page.locator("#native-walkbox-add").click()
                     expect(report).to_have_value(

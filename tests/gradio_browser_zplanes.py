@@ -58,6 +58,7 @@ def main() -> None:
                     (5, "500,70; 639,70; 639,150; 500,150"),
                 ):
                     page.locator("#native-walkbox-index input").fill(str(index))
+                    expect(corners).to_have_value("", timeout=30000)
                     corners.fill(shape)
                     page.locator("#native-walkbox-add").click()
                     expect(report).to_have_value(
@@ -85,6 +86,7 @@ def main() -> None:
 
                 for box_index, plane_index in enumerate((1, 2, 3, 4), start=2):
                     page.locator("#native-zplane-box-index input").fill(str(box_index))
+                    expect(page.locator("#native-zplane-box-layer input")).to_have_value("0", timeout=30000)
                     page.locator("#native-zplane-box-layer input").fill(str(plane_index))
                     page.locator("#native-zplane-box-add").click()
                     expect(report).to_have_value(

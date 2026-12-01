@@ -15,7 +15,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import author_exit_position, author_room_scale_curve, compose_story_project
+from adventure_studio.studio_sequences import author_exit_position, author_room_scale_curve, author_room_walkbox, compose_story_project
 from adventure_studio.scumm_project import parse_document
 
 
@@ -26,6 +26,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
                                            arrival_position=(104, 100))
     expected_native = author_room_scale_curve(expected_native, "LanternRoom", 1, 80, 70, 255, 150, "1")
+    expected_native = author_room_walkbox(expected_native, "Workshop", 1,
+                                          "40,80; 296,80; 296,145; 40,145")
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     report = {"passed": False}
@@ -60,9 +62,12 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-arrival-x input").fill("104")
             page.locator("#native-exit-save").click()
             expect(status).to_have_value("Raumausgang Door für Harbor gespeichert", timeout=30000)
-            def select_lantern():
+            def select_room(room):
                 page.locator("#native-room input").click()
-                page.get_by_role("option", name="LanternRoom", exact=True).click()
+                page.get_by_role("option", name=room, exact=True).click()
+
+            def select_lantern():
+                select_room("LanternRoom")
                 expect(page.locator("#native-scal-boxes textarea, #native-scal-boxes input")).to_have_value("1", timeout=30000)
 
             select_lantern()
@@ -70,6 +75,16 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-scal-y2 input").fill("150")
             page.locator("#native-scal-add").click()
             expect(status).to_have_value(re.compile(r"SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
+            corners = page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")
+            layer = page.locator("#native-zplane-box-layer input")
+            select_room("MachineRoom")
+            expect(layer).to_have_value("1", timeout=30000)
+            select_room("Workshop")
+            expect(layer).to_have_value("0", timeout=30000)
+            expect(corners).to_have_value("24,80; 296,80; 296,145; 24,145", timeout=30000)
+            corners.fill("40,80; 296,80; 296,145; 40,145")
+            page.locator("#native-walkbox-add").click()
+            expect(status).to_have_value(re.compile(r"Walkbox 1 für Workshop gespeichert"), timeout=30000)
             edited = evidence / "edited.studio.json"
             save(edited)
             story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
@@ -82,11 +97,17 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
             select_lantern()
             expect(page.locator("#native-scal-y2 input")).to_have_value("150", timeout=30000)
+            select_room("Workshop")
+            expect(corners).to_have_value("40,80; 296,80; 296,145; 40,145", timeout=30000)
+            expect(layer).to_have_value("0", timeout=30000)
+            select_room("MachineRoom")
+            expect(layer).to_have_value("1", timeout=30000)
             reopened = evidence / "reopened.studio.json"
             save(reopened)
             assert parse_studio_project(reopened.read_text(encoding="utf-8")) == (story, native)
             report["reopened_and_synced"] = True
             report["perspective_edited_and_reopened"] = True
+            report["walkbox_edited_and_reopened"] = True
 
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(scummc))
