@@ -105,6 +105,26 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         native = author_room_walkbox(native, "Workshop", 1,
                                      "40,80; 296,80; 296,145; 40,145")
         native = author_room_scale_curve(native, "LanternRoom", 1, 80, 70, 255, 150, "1")
+        # Match the saved visual authoring changes in the Chrome workflow.
+        from adventure_studio.studio_actors import move_actor
+        from adventure_studio.studio_sequences import (
+            append_sequence_step, append_selected_sequence_step,
+            author_room_camera_plan, author_room_box_connections)
+
+        native = move_actor(native, "SpeakerHarborMaster", "Harbor", 168, 130, "W")
+        native = author_room_camera_plan(native, "Harbor", 68, 100, "set:160;follow_ego", True)
+        native = append_sequence_step(native, "Harbor", "HarborNote", "Push",
+            "Actor laufen lassen", "SpeakerHarborMaster", None, None, None, 144, 130)
+        native = append_selected_sequence_step(native, "Harbor|HarborNote|Push",
+            "Auf Actor warten", "SpeakerHarborMaster", None, None, None)
+        native = append_sequence_step(native, "Harbor", "HarborNote", "Pull",
+            "Actor-Raumtransfer mit Z-Clipping", "SpeakerHarborMaster", None, "MachineRoom", 1, 200, 120)
+        native = append_sequence_step(native, "LanternRoom", "LightSwitch", "Pull",
+            "Objekt versetzen", None, None, "LampCover", None, 208, 112)
+        native = append_sequence_step(native, "Harbor", "HarborNote", "Close",
+            "Kamera schwenken", None, None, None, None, 460, None)
+        native = author_room_walkbox(native, "Harbor", 2, "616,80; 639,80; 639,145; 616,145")
+        native = author_room_box_connections(native, "Harbor", "1-2")
         cls.lighthouse_saved = canonical_studio_project(story, native)
         cls.lighthouse_story, cls.lighthouse_native = parse_studio_project(cls.lighthouse_saved)
 
@@ -152,6 +172,25 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             "workshop_visual_corner_edits": [[1, 40, 80], [4, 40, 145]],
             "machine_visual_zplane_created_and_reopened": True,
             "machine_visual_zplane_sha256": hashlib.sha256(mask).hexdigest(),
+            "actor_visual_placement": [168, 130],
+            "actor_placement_edited_and_reopened": True,
+            "harbor_visual_ego_start": [68, 100],
+            "harbor_ego_start": [68, 100],
+            "ego_start_edited_and_reopened": True,
+            "visual_camera_cue_plan": "set:160;follow_ego",
+            "visual_camera_cue_plan_reopened": True,
+            "visual_camera_cue_plan_exported": True,
+            "visual_box_links": "1-2",
+            "visual_box_links_reopened": True,
+            "visual_box_links_exported": True,
+            "harbor_visual_walk_target": [144, 130],
+            "harbor_visual_walk_exported": True,
+            "visual_transfer": ["MachineRoom", 200, 120, 1],
+            "visual_transfer_exported": True,
+            "visual_object_move": ["LanternRoom", "LampCover", 208, 112],
+            "visual_object_move_exported": True,
+            "visual_camera_pan": 460,
+            "visual_camera_pan_exported": True,
             "recipe_edited_and_synced": True,
             "recipe_edited_and_reopened": True,
             "power_consumption_edited_and_reopened": True,
@@ -500,6 +539,44 @@ class ReferenceAcceptanceTests(unittest.TestCase):
             self.lighthouse_native, "Workshop", "DoorLocalRestorePower", False))
         with self.assertRaisesRegex(ValueError, "consumption"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_visual_authoring_reports_and_matching_export(self):
+        from adventure_studio.studio_actors import move_actor
+        from adventure_studio.studio_sequences import author_room_camera_plan
+
+        self.lighthouse()
+        result = verify_reference("lighthouse", self.game, self.evidence)
+        self.assertTrue(result["visual_authoring_export_verified"])
+        target = self.evidence / "browser-report.json"
+        report = json.loads(target.read_text())
+        for field in ("actor_placement_edited_and_reopened", "ego_start_edited_and_reopened",
+                      "visual_camera_cue_plan_reopened", "visual_camera_cue_plan_exported",
+                      "visual_box_links_reopened", "visual_box_links_exported",
+                      "harbor_visual_walk_exported", "visual_transfer_exported",
+                      "visual_object_move_exported", "visual_camera_pan_exported"):
+            with self.subTest(field=field):
+                target.write_text(json.dumps({**report, field: False}))
+                with self.assertRaisesRegex(ValueError, field):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        for field, value in (("actor_visual_placement", [160, 130]),
+                             ("harbor_visual_ego_start", [60, 100]),
+                             ("harbor_ego_start", [68, 101]),
+                             ("visual_camera_cue_plan", "follow_ego"),
+                             ("visual_box_links", ""),
+                             ("harbor_visual_walk_target", [144, 129]),
+                             ("visual_transfer", ["MachineRoom", 200, 120, True]),
+                             ("visual_object_move", ["LanternRoom", "LampCover", 200, 112]),
+                             ("visual_camera_pan", 460.0)):
+            with self.subTest(field=field):
+                target.write_text(json.dumps({**report, field: value}))
+                with self.assertRaisesRegex(ValueError, field):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        for native in (move_actor(self.lighthouse_native, "SpeakerHarborMaster", "Harbor", 160, 130, "W"),
+                       author_room_camera_plan(self.lighthouse_native, "Harbor", 60, 100,
+                                               "set:160;follow_ego", True)):
+            self.lighthouse(native)
+            with self.assertRaisesRegex(ValueError, "visual authoring"):
+                verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_browser_edited_recipe_in_both_exported_documents(self):
         from adventure_studio.scumm_project import canonical_json, parse_document

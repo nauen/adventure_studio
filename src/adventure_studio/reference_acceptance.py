@@ -59,6 +59,58 @@ def _require(report: dict, fields: tuple[str, ...], label: str) -> None:
         raise ValueError(f"{label}: missing successful checks: {', '.join(missing)}")
 
 
+def _verify_lighthouse_visual_authoring(browser: dict, project) -> None:
+    """Check persisted visual edits separately from native gameplay evidence."""
+    from .scumm_assets import CameraCue
+    from .scumm_project import (
+        WalkActorStep, WaitActorStep, TransferActorZClipStep, MoveObjectStep, PanCameraStep)
+
+    _require(browser, ("actor_placement_edited_and_reopened", "ego_start_edited_and_reopened",
+                       "visual_camera_cue_plan_reopened", "visual_camera_cue_plan_exported",
+                       "visual_box_links_reopened", "visual_box_links_exported",
+                       "harbor_visual_walk_exported", "visual_transfer_exported",
+                       "visual_object_move_exported", "visual_camera_pan_exported"),
+             "Lighthouse visual authoring")
+    for field, expected in (
+            ("actor_visual_placement", [168, 130]),
+            ("harbor_visual_ego_start", [68, 100]),
+            ("harbor_ego_start", [68, 100]),
+            ("visual_camera_cue_plan", "set:160;follow_ego"),
+            ("visual_box_links", "1-2"),
+            ("harbor_visual_walk_target", [144, 130]),
+            ("visual_transfer", ["MachineRoom", 200, 120, 1]),
+            ("visual_object_move", ["LanternRoom", "LampCover", 208, 112]),
+            ("visual_camera_pan", 460)):
+        # Strict JSON comparison also distinguishes true/1 and 460.0/460.
+        if json.dumps(browser.get(field)) != json.dumps(expected):
+            raise ValueError(f"Lighthouse visual authoring mismatch: {field}")
+
+    harbor = next((room for room in project.rooms if room.name == "Harbor"), None)
+    npc = next((actor for actor in project.actors if actor.id == "SpeakerHarborMaster"), None)
+    if (npc is None or (npc.room, npc.x, npc.y, npc.direction) != ("Harbor", 168, 130, "W")
+            or npc.talk_hotspot != "HarborMaster"
+            or harbor is None or (harbor.ego_start_x, harbor.ego_start_y) != (68, 100)
+            or harbor.demo_walk_to_x is not None
+            or harbor.camera_cues != (CameraCue("set", 160), CameraCue("follow_ego"))
+            or len(harbor.walkboxes) != 2
+            or harbor.walkboxes[1].corners != ((616, 80), (639, 80), (639, 145), (616, 145))
+            or harbor.box_routes != ((0, None, None), (None, 1, 2), (None, 1, 2))):
+        raise ValueError("Lighthouse visual authoring differs from exported placement, camera or BOXM")
+
+    for room, target, verb, steps in (
+            ("Harbor", "HarborNote", "Push",
+             (WalkActorStep("SpeakerHarborMaster", 144, 130), WaitActorStep("SpeakerHarborMaster"))),
+            ("Harbor", "HarborNote", "Pull",
+             (TransferActorZClipStep("SpeakerHarborMaster", "MachineRoom", 200, 120, 1),)),
+            ("LanternRoom", "LightSwitch", "Pull", (MoveObjectStep("LampCover", 208, 112),)),
+            ("Harbor", "HarborNote", "Close", (PanCameraStep(460),))):
+        variants = [sequence for sequence in project.interaction_sequences
+                    if (sequence.room, sequence.hotspot_id, sequence.verb) == (room, target, verb)]
+        if (len(variants) != 1 or variants[0].steps != steps
+                or variants[0].condition_state is not None):
+            raise ValueError(f"Lighthouse visual authoring differs from exported action: {room}/{target}/{verb}")
+
+
 def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     browser = _read_report(evidence / "browser-report.json")
     _require(browser, ("passed", "edited_and_saved", "reopened_and_synced",
@@ -120,6 +172,8 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or type(browser.get("workshop_boundary_x")) is not int
             or browser["workshop_boundary_x"] != min(x for x, _ in box.corners)):
         raise ValueError("Lighthouse visual walkbox edits differ from exported geometry")
+
+    _verify_lighthouse_visual_authoring(browser, project)
 
     # LH02: the edited Story and the native recipe must both contain
     # the exact Browser change, not simply agree with an old fixture.
@@ -381,6 +435,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "power_consumes_repaired_fuse": True,
             "light_guards_verified": True,
             "recipe_edit_verified": True,
+            "visual_authoring_export_verified": True,
             "native_recipe_orders": orders,
             "native_recipe_checkpoint_sha256": recipe_digest,
             "verified_lighthouse_requirements": ["LH01", "LH02", "LH03", "LH04", "LH05"],
