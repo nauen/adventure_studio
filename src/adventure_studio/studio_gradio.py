@@ -4637,11 +4637,12 @@ def make_app():
             lambda raw, line: native_edit(edit_dialogue_animation, raw, line, None),
             [native_state, native_dialogue_animation_line],
             [native_state, *native_outputs, native_report])
-        def movement_preview_fields(raw, room, kind, x, y):
+        def movement_preview_fields(raw, room, kind, x, y, picked):
             if not raw or kind not in ACTOR_MOVEMENT_KINDS:
                 return gr.update(value=None, visible=False), None
             draft = None
-            if all(type(v) in (int, float) and isfinite(v) and v == int(v) for v in (x, y)):
+            if ((picked is None or picked == (room, x, y))
+                    and all(type(v) in (int, float) and isfinite(v) and v == int(v) for v in (x, y))):
                 try:
                     draft = action_movement_click_position(raw, room, kind, (int(x), int(y)))
                 except ValueError:
@@ -4649,9 +4650,9 @@ def make_app():
             image = render_action_movement_preview(raw, room, kind, draft)
             return gr.update(value=image, visible=image is not None), (room, kind) if image is not None else None
 
-        for trigger in (native_state, native_room, native_kind, native_move_x, native_move_y):
+        for trigger in (native_state, native_room, native_kind, native_move_x, native_move_y, native_movement_draft):
             trigger.change(movement_preview_fields,
-                [native_state, native_room, native_kind, native_move_x, native_move_y],
+                [native_state, native_room, native_kind, native_move_x, native_move_y, native_movement_draft],
                 [native_movement_preview, native_movement_view])
 
         def movement_pick(raw, room, kind, view, evt: gr.SelectData):
