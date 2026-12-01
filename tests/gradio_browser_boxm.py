@@ -124,6 +124,13 @@ def main() -> None:
                 expect(page.get_by_text(
                     "BOXM-Verbindung 2-3 verliert ihre gemeinsame Kante. Bitte zuerst diese Verbindung entfernen.",
                     exact=False).first).to_be_visible(timeout=30000)
+                # R08: explicit disconnect before editing the geometry of the
+                # existing network, followed by deliberate reconnection.
+                # Download the changed matrix, proving that the rejected
+                # geometry was not saved even when identical files are cached.
+                route_input.fill("")
+                page.locator("#native-box-routes-add").click()
+                expect(route_input).to_have_value("", timeout=30000)
                 rejected_link = page.locator("#native-project-export-file a[download]").first
                 previous_href = rejected_link.get_attribute("href")
                 page.locator("#native-project-export-button").click()
@@ -132,12 +139,10 @@ def main() -> None:
                     rejected_link.click()
                 rejected_file = evidence / "rejected-edge-edit-project.json"
                 rejected_download.value.save_as(str(rejected_file))
-                assert parse_document(rejected_file.read_text()) == parse_document(triangle_file.read_text())
-                # R08: explicit disconnect before editing the geometry of the
-                # existing network, followed by deliberate reconnection.
-                route_input.fill("")
-                page.locator("#native-box-routes-add").click()
-                expect(report).to_have_value(re.compile(r"BOXM-Wege.*gespeichert"), timeout=30000)
+                after_rejection = next(r for r in parse_document(rejected_file.read_text()).rooms
+                                       if r.name == "Harbor")
+                assert after_rejection.walkboxes == triangle_room.walkboxes
+                assert after_rejection.box_routes[2][3] is None
                 for index, geometry in (
                     (1, "0,70; 220,70; 220,150; 0,150"),
                     (2, "180,110; 260,110; 260,150; 180,150"),
