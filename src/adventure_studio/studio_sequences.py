@@ -1045,16 +1045,33 @@ def scale_curve_click(raw: str, room_name: str, point: tuple[int, int],
     return upper, lower
 
 
+def scale_preview_mask_index(raw: str, room_name: str, box_index: int, zclip: int = 0) -> int:
+    """Resolve the selected preview plane: automatic BOXD, explicit ZP, or no mask.
+
+    -1 is an editor-only comparison mode, never a native force-clip value.
+    Explicit overrides follow the existing Actor force-clip range 1..4.
+    """
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if (room is None or type(box_index) is not int or not 1 <= box_index <= len(room.walkboxes)
+            or type(zclip) is not int or zclip not in (-1, 0, 1, 2, 3, 4)):
+        raise ValueError("Bitte vorhandene Walkbox und gültige Z-Vorschau wählen")
+    index = room.walkboxes[box_index - 1].mask if zclip == 0 else max(0, zclip)
+    if index and not any(p.index == index for p in room.zplanes):
+        raise ValueError("Gewählte Z-Ebene fehlt im Raum")
+    return index
+
+
 def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
                               y1: int, scale2: int, y2: int, box_indices: str,
                               *, point: tuple[int, int] | None = None,
-                              actor_id: str | None = None, direction: str = "S"):
+                              actor_id: str | None = None, direction: str = "S", zclip: int = 0):
     """Render a validated SCAL draft with an optional authored stand pose.
 
     Sample only a uniquely selected walkbox that will use this slot after save.
-    The still preview uses approximate scaling, not native costume rendering.
+    The still preview uses approximate scaling and the selected room mask,
+    not native costume rasterization, object-state masks or runtime actor state.
     """
-    from PIL import ImageDraw
+    from PIL import Image, ImageChops, ImageDraw
 
     candidate = author_room_scale_curve(raw, room_name, slot, scale1, y1, scale2, y2, box_indices)
     room = next(r for r in parse_document(candidate).rooms if r.name == room_name)
@@ -1078,7 +1095,15 @@ def render_room_scale_preview(raw: str, room_name: str, slot: int, scale1: int,
             scale = expected_vertical_scale(y, y1=y1, scale1=scale1, y2=y2, scale2=scale2)
             if actor_id is not None:
                 pose, offset, _ = render_scaled_actor_pose(raw, actor_id, direction, scale)
-                image.paste(pose, (x + offset[0], y + offset[1]), pose)
+                left, top = x + offset[0], y + offset[1]
+                plane_index = scale_preview_mask_index(candidate, room_name, index, zclip)
+                if plane_index:
+                    plane = next(p for p in room.zplanes if p.index == plane_index)
+                    mask = Image.frombytes("L", image.size, plane.pixels).point([0, 255] + [0] * 254)
+                    occluded = mask.crop((left, top, left + pose.width, top + pose.height))
+                    visible_alpha = ImageChops.multiply(pose.getchannel("A"), ImageChops.invert(occluded))
+                    pose.putalpha(visible_alpha)
+                image.paste(pose, (left, top), pose)
                 height = pose.height
             else:
                 height = max(1, round(48 * scale / 255))
