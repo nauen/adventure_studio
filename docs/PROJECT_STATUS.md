@@ -555,6 +555,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   RED-Spezifikation [929bc44](https://github.com/nauen/adventure_studio/commit/929bc44ef70e92883e069bd106582fe9506de12d).
   Kein neuer Job, RED/GREEN und vollständige native Abnahme offen.
 
+- Studio-R08: schreibgeschützte Walkbox-Vorschau über dem echten
+  Raumhintergrund in Weltpixeln, ausgewählte Box orange, übrige grün,
+  direkte beidseitige BOXM-Kanten hellblau, ausgewählte Z-Maske
+  magenta und Boxnummer/Z-Ebene als Beschriftung. Aktualisierung
+  nach Raum-/Indexwechsel und gespeichertem Native-Edit; keine
+  Änderung an Projekt oder Export. Bestehende Chrome-BOXM-Prüfung
+  kontrolliert Bildgröße und Raumwechsel; Core-Spezifikation prüft
+  ausgewählte Kanten, direkte Links, Z-Masken und unveränderte Pixel
+  außerhalb der Overlays. RED-Spezifikation
+  [b5aad47](https://github.com/nauen/adventure_studio/commit/b5aad47253db680aa0db4f8b796d2a53228a9d82).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+  Vorschau zeigt gespeicherte, nicht ungesicherte Eingaben.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

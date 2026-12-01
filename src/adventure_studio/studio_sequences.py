@@ -24,7 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_assets import CameraCue, ScaleCurve, UseRule, Walkbox, ZPlane
+from .scumm_assets import CameraCue, RoomAsset, ScaleCurve, UseRule, Walkbox, ZPlane
 
 
 VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo")
@@ -372,6 +372,61 @@ def author_room_box_connections(raw: str, room_name: str, connections: str) -> s
     return _checked(replace(document, rooms=rooms))
 
 
+def _direct_box_links(room: RoomAsset) -> tuple[tuple[int, int], ...]:
+    matrix = room.box_routes
+    return tuple((first, second)
+                 for first in range(1, len(matrix))
+                 for second in range(first + 1, len(matrix))
+                 if matrix[first][second] == second and matrix[second][first] == first)
+
+
+def render_room_walkbox_preview(raw: str, room_name: str, selected_index: int | None):
+    """Render saved world-space geometry without changing the native document."""
+    from PIL import Image, ImageDraw
+
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    size = room.geometry.room_width, room.geometry.room_height
+    image = Image.frombytes("P", size, room.pixels)
+    image.putpalette([c for rgb in room.palette for c in rgb])
+    image = image.convert("RGB")
+    if type(selected_index) is int and 1 <= selected_index <= len(room.walkboxes):
+        mask = room.walkboxes[selected_index - 1].mask
+        plane = next((item for item in room.zplanes if item.index == mask), None)
+        if plane is not None:
+            opacity = Image.frombytes("L", size, plane.pixels).point([0, 100] + [0] * 254)
+            image.paste((225, 75, 210), (0, 0, *size), opacity)
+
+    draw = ImageDraw.Draw(image, "RGBA")
+    centers = {}
+    labels = []
+    for index, box in enumerate(room.walkboxes, 1):
+        points = box.corners[:3] if box.corners[2] == box.corners[3] else box.corners
+        center = tuple(round(sum(point[axis] for point in points) / len(points))
+                       for axis in (0, 1))
+        centers[index] = center
+        selected = index == selected_index
+        draw.polygon(points, fill=(255, 190, 60, 45) if selected else (65, 225, 120, 35))
+        labels.append((index, points, center, box.mask))
+
+    # Draw outlines after fills, with the selected outline on top of shared edges.
+    for index, points, center, mask in sorted(labels, key=lambda item: item[0] == selected_index):
+        color = (255, 190, 60, 255) if index == selected_index else (65, 225, 120, 255)
+        draw.line((*points, points[0]), fill=color, width=2)
+    for first, second in _direct_box_links(room):
+        draw.line((centers[first], centers[second]), fill=(80, 225, 255, 255), width=2)
+    for index, points, (x, y), mask in labels:
+        label = f"{index} / Z{mask}"
+        bounds = draw.textbbox((0, 0), label)
+        w, h = bounds[2] - bounds[0], bounds[3] - bounds[1]
+        left = max(0, min(size[0] - w - 4, x - w // 2 - 2))
+        top = max(0, min(size[1] - h - 4, y - h // 2 - 2))
+        draw.rectangle((left, top, left + w + 4, top + h + 4), fill=(15, 20, 25, 255))
+        draw.text((left + 2 - bounds[0], top + 2 - bounds[1]), label, fill=(255, 255, 255, 255))
+    return image
+
+
 def room_box_connections_form_values(raw: str, room_name: str) -> tuple[str, str]:
     """Recover direct reciprocal links, never confuse indirect next hops with edges."""
     room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
@@ -380,10 +435,7 @@ def room_box_connections_form_values(raw: str, room_name: str) -> tuple[str, str
     if not room.box_routes:
         return "", "Keine explizite BOXM-Matrix; Walkboxen sind beim Export getrennt."
     matrix = room.box_routes
-    links = "; ".join(f"{first}-{second}"
-                      for first in range(1, len(matrix))
-                      for second in range(first + 1, len(matrix))
-                      if matrix[first][second] == second and matrix[second][first] == first)
+    links = "; ".join(f"{first}-{second}" for first, second in _direct_box_links(room))
     if len(room.walkboxes) == 1 and matrix == ((0, None), (None, 1)):
         return links, "Gespeicherte BOXM-Matrix ist verlustfrei darstellbar."
     try:
