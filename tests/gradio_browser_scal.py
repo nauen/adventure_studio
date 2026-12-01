@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from gradio_browser_lighthouse import await_walkbox_selection
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
 from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
@@ -41,11 +42,13 @@ def main() -> None:
                 corners = page.locator(
                     "#native-walkbox-corners textarea, #native-walkbox-corners input")
                 expect(corners).to_have_value("", timeout=30000)
+                await_walkbox_selection(page, "Harbor", 1)
                 corners.fill("0,70; 110,70; 110,150; 0,150")
                 page.locator("#native-walkbox-add").click()
                 expect(report).to_have_value(re.compile(r"Walkbox 1.*gespeichert"),
                                              timeout=30000)
                 page.locator("#native-walkbox-index input").fill("2")
+                await_walkbox_selection(page, "Harbor", 2)
                 expect(corners).to_have_value("", timeout=30000)
                 corners.fill("110,70; 639,70; 639,150; 110,150")
                 page.locator("#native-walkbox-add").click()

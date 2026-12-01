@@ -16,6 +16,7 @@ from urllib.parse import urljoin
 
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
+from gradio_browser_lighthouse import await_walkbox_selection
 
 from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.studio_sequences import (
@@ -1352,6 +1353,7 @@ def main() -> None:
                 if room.name == authored_room.name)
             assert exported_room.zplanes[0].pixels[20 * width + 10] == 1
             assert sum(exported_room.zplanes[0].pixels) == 1
+            await_walkbox_selection(page, authored_room.name, 1)
             page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input").fill(
                 "0,70; 110,70; 110,150; 0,150")
             page.locator("#native-walkbox-add").click()
@@ -1371,6 +1373,7 @@ def main() -> None:
             # R09: connect two author-created boxes using the real Studio UI
             # and verify that native JSON preserves the generated next-hop path.
             page.locator("#native-walkbox-index input").fill("2")
+            await_walkbox_selection(page, authored_room.name, 2)
             page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input").fill(
                 f"110,70; {width - 1},70; {width - 1},150; 110,150")
             page.locator("#native-walkbox-add").click()
