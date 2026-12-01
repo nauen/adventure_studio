@@ -47,6 +47,8 @@ class ExportCompatibilityTests(unittest.TestCase):
                     colors = {room.palette[h.sprite_pixels[0]]
                               for room in document.rooms for h in room.hotspots if h.pickup}
                     self.assertEqual(len(colors), count)
+                    self.assertTrue(all(room.palette[9:15] == document.rooms[0].palette[9:15]
+                                        for room in document.rooms))
                 else:
                     self.assertIn("FIXTURE_PICKUP_PALETTE_LIMIT", {b.code for b in report.blockers})
                     with self.assertRaisesRegex(ValueError, "at most 9 inventory"):

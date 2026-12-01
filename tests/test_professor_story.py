@@ -328,6 +328,9 @@ class ProfessorStoryTests(unittest.TestCase):
             self.assertEqual({name: colors[name] for name in original_colors}, original_colors)
             self.assertEqual(set(colors), {*original_colors, "ArchiveCard"})
             self.assertEqual(len(set(colors.values())), 4)
+            # The stock inventory renderer uses the active room palette,
+            # including in rooms which never contained the original card.
+            self.assertTrue(all(room.palette[9] == colors["ArchiveCard"] for room in document.rooms))
             archive = next(room for room in document.rooms if room.name == "Archive")
             self.assertTrue(archive.authored_background)
             archivist = next(h for h in archive.hotspots if h.id == "Archivist")
@@ -353,6 +356,13 @@ class ProfessorStoryTests(unittest.TestCase):
                              "Archivist")
             output = directory / "resources"
             export_document(document, output)
+            from PIL import Image
+            with Image.open(output / "Inv_ArchiveCard.bmp") as icon:
+                self.assertEqual(icon.getpixel((12, 0)), 9)
+                self.assertEqual(tuple(icon.getpalette()[27:30]), colors["ArchiveCard"])
+            for room in document.rooms:
+                with Image.open(output / f"{room.name}.bmp") as background:
+                    self.assertEqual(tuple(background.getpalette()[27:30]), colors["ArchiveCard"])
             self.assertEqual(set((output / "inventory-ids.txt").read_text().strip().split(",")), set(colors))
 
 
