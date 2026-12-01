@@ -99,6 +99,21 @@ class DialogueProbeTests(unittest.TestCase):
             image.save(frame)
             self.assertFalse(_answer_row_visible(_answer_row_counts(output, "frame", 100)))
 
+    def test_professor_caption_uses_native_magenta_not_black_or_answer_sprites(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_dialogue_probe import _professor_speech_ink
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "caption.png"
+            image = Image.new("RGB", (1024, 768), (65, 129, 189))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((672, 424, 703, 455), fill=(230, 80, 180))
+            draw.rectangle((300, 240, 329, 259), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertEqual(_professor_speech_ink(frame), set())
+            draw.rectangle((480, 250, 499, 259), fill=(230, 80, 180))
+            image.save(frame)
+            self.assertEqual(len(_professor_speech_ink(frame)), 200)
+
     def test_speech_ink_includes_positioned_wrapped_caption_not_ego_or_verbs(self):
         from PIL import Image, ImageDraw
 

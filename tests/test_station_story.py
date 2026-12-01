@@ -78,6 +78,17 @@ class StationStoryTests(unittest.TestCase):
             self.assertEqual((directory / "resources" / "StationSiren.voc").read_bytes(),
                              (directory / "station-siren.voc").read_bytes())
 
+    def test_alarm_panel_state_requires_exposed_indicator_and_removed_cover(self):
+        from adventure_studio.scumm_station_probe import panel_active
+        # Real screenshot had 644 red pixels and no green cover; Ego
+        # obscured the remaining part of the 32x32 indicator.
+        frame = {"panels": {"alarm": 644}, "panel_covers": {"alarm": 0}}
+        self.assertTrue(panel_active(frame, "alarm"))
+        self.assertFalse(panel_active({"panels": {"alarm": 644},
+                                      "panel_covers": {"alarm": 100}}, "alarm"))
+        self.assertFalse(panel_active({"panels": {"alarm": 8},
+                                      "panel_covers": {"alarm": 0}}, "alarm"))
+
     def test_motion_probe_rejects_serial_walks_mask_leaks_and_late_acknowledgement(self):
         from copy import deepcopy
         from adventure_studio.scumm_station_probe import verify_motion
@@ -87,7 +98,8 @@ class StationStoryTests(unittest.TestCase):
         def frame(tech, robot, ack=False):
             return {"actors": {"technician": (1000, tech) if tech is not None else (0, None),
                                "robot": (1000, robot) if robot is not None else (0, None)},
-                    "panels": {"status": 1024 if ack else 0}, "bulkhead": [500, 500],
+                    "panels": {"status": 1024 if ack else 0},
+                    "panel_covers": {"status": 0 if ack else 784}, "bulkhead": [500, 500],
                     "masked_ink": {"technician": 0, "robot": 0}}
 
         trace = [frame(32, 288), frame(64, 256), frame(None, None, True),
