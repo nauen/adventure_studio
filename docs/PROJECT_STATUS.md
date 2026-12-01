@@ -1724,6 +1724,20 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   selben Kontext erzwingt weiterhin keinen neuen Replay.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH02 / Konsolidierung der Rezeptmessung: Rezeptcheckpoint
+  und beide Kombinationsreplays verwenden jetzt den bereits
+  vorhandenen gebündelten Szenenhelfer statt jeweils drei
+  einzelnen ImageMagick-Aufrufen. Ausschnitt und Grenzwerte
+  bleiben unverändert. Charakterisierungstest
+  [e8f005a](https://github.com/nauen/adventure_studio/commit/e8f005a4764d643a5cceb99f35795b038bc3d575)
+  vergleicht den alten RGB-Histogrammparser mit den neuen
+  Szenen-/Inventarhelfern anhand desselben synthetischen
+  RGB-Histogramms, ohne externe Core-Abhängigkeit.
+  Statisches Vertragsreview; Testausführung, Gleichwertigkeit
+  auf nativen Screenshots und Laufzeitgewinn bleiben offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

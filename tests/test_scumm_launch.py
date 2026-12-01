@@ -176,6 +176,33 @@ class ScummLaunchTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "scene viewport"):
                     scene_marker_pixels(folder, "scene", markers)
 
+    def test_batched_marker_counts_agree_with_legacy_rgb_histogram_parser(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_launch import inventory_marker_pixels, scene_marker_pixels
+
+        markers = ((225, 80, 180), (255, 220, 75), (50, 180, 90))
+        colors = ((225, 80, 180), (240, 65, 195), (241, 80, 180),
+                  (240, 235, 60), (50, 180, 90))
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            frame = folder / "scummvm-parity.png"
+            image = Image.new("RGB", (1024, 768))
+            draw = ImageDraw.Draw(image)
+            for region, measure in (((192, 184, 832, 472), scene_marker_pixels),
+                                    ((528, 500, 832, 580), inventory_marker_pixels)):
+                left, top, right, bottom = region
+                for index, rgb in enumerate(colors):
+                    draw.rectangle((left + index * 8, top, left + index * 8 + 7, top + 7),
+                                   fill=rgb)
+                image.save(frame)
+                # Same RGB/count representation as the legacy histogram parser,
+                # without requiring ImageMagick in the deterministic core job.
+                histogram = "\n".join(f"{count}: ({r},{g},{b})"
+                                      for count, (r, g, b) in image.crop(region).getcolors())
+                expected = [count_color_pixels(histogram, marker) for marker in markers]
+                self.assertEqual(expected, [128, 64, 64])
+                self.assertEqual(measure(folder, "parity", markers), expected)
+
     def test_inventory_marker_counts_distinguish_all_eight_slots(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_launch import inventory_slot_marker_pixels
