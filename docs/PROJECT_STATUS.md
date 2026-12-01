@@ -1193,6 +1193,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Produkt-/Schema-/Compileränderung oder zusätzliche CI.
   Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- LH-Autorenworkflow / BOXD–BOXM: Geometrieänderung einer
+  verbundenen Walkbox konnte bisher eine gemeinsame Kante
+  beseitigen, ohne die bestehende Next-Hop-Matrix zu ändern.
+  Die Geometrieübernahme weist nun den Verlust einer zuvor
+  gültigen direkten Verbindung zurück und nennt die betroffenen
+  Boxen; bestehende Wege werden nicht stillschweigend entfernt.
+  Wiederverwendung derselben Kantenprüfung wie beim BOXM-Editor.
+  Teilweise gemeinsame Kanten bleiben zulässig, bereits
+  vorhandene Legacy-Geometrien werden nicht global umgedeutet.
+  Für einen gewollten Umbau zuerst betroffene Verbindung(en)
+  entfernen, Geometrie ändern und passende Wege neu authorieren.
+  Bestehende BOXM-Chrome-Abnahme prüft abgewiesenen Entwurf
+  anhand eines danach frisch exportierten, explizit getrennten
+  Wegenetzes und den anschließenden R08-Umbau mit Neuverbindung.
+  RED-Spezifikation [141dfc2](https://github.com/nauen/adventure_studio/commit/141dfc21f03d9bf679176fd00071257f149817fd).
+  Statischer Review; RED/GREEN und Native-Evidenz offen.
+  Keine Schema-/Compileränderung oder zusätzliche CI.
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
