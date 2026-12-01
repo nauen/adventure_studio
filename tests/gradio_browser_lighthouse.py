@@ -29,7 +29,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
                                            arrival_position=(104, 100))
     expected_native = move_actor(expected_native, "SpeakerHarborMaster", "Harbor", 168, 130, "W")
-    expected_native = author_room_camera_plan(expected_native, "Harbor", 68, 100, "follow_ego", True)
+    expected_native = author_room_camera_plan(expected_native, "Harbor", 68, 100, "set:160;follow_ego", True)
     expected_native = append_sequence_step(expected_native, "Harbor", "HarborNote", "Push",
                                            "Actor laufen lassen", "SpeakerHarborMaster", None, None, None, 144, 130)
     expected_native = append_selected_sequence_step(expected_native, "Harbor|HarborNote|Push",
@@ -188,6 +188,31 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(stationary).to_be_checked(timeout=30000)
             ego_preview.screenshot(path=str(evidence / "harbor-ego-start-visual.png"))
             report["harbor_visual_ego_start"] = [int(ego_x.input_value()), int(ego_y.input_value())]
+            page.locator("#native-camera-cue-operation input").click()
+            page.get_by_role("option", name="set", exact=True).click()
+            cue_preview = page.locator("#native-camera-cue-preview img").first
+            expect(cue_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-camera-cue-preview img');
+                return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
+            }""", timeout=30000)
+            cue_preview.scroll_into_view_if_needed()
+            rect = cue_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 160.5 * rect["scale"], rect["y"] + 100.5 * rect["scale"])
+            expect(page.locator("#native-camera-cue-value input")).to_have_value("160", timeout=30000)
+            page.locator("#native-camera-cue-append").click()
+            expect(cues).to_have_value("follow_ego;set:160", timeout=30000)
+            page.locator("#native-camera-cue-index input").click()
+            page.get_by_role("option", name="2. set:160", exact=True).click()
+            page.locator("#native-camera-cue-up").click()
+            expect(cues).to_have_value("set:160;follow_ego", timeout=30000)
+            cue_preview.screenshot(path=str(evidence / "harbor-camera-cue-visual.png"))
+            report["visual_camera_cue_plan"] = cues.input_value()
             page.locator("#native-camera-add").click()
             expect(status).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"), timeout=30000)
 
@@ -440,9 +465,10 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["actor_placement_edited_and_reopened"] = True
             expect(ego_x).to_have_value("68", timeout=30000)
             expect(ego_y).to_have_value("100", timeout=30000)
-            expect(cues).to_have_value("follow_ego", timeout=30000)
+            expect(cues).to_have_value("set:160;follow_ego", timeout=30000)
             expect(stationary).to_be_checked(timeout=30000)
             expect(ego_preview).to_be_visible(timeout=30000)
+            report["visual_camera_cue_plan_reopened"] = True
             report["ego_start_edited_and_reopened"] = True
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
@@ -500,6 +526,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             harbor = next(r for r in document.rooms if r.name == "Harbor")
             assert (harbor.ego_start_x, harbor.ego_start_y) == (68, 100)
             report["harbor_ego_start"] = [harbor.ego_start_x, harbor.ego_start_y]
+            from adventure_studio.scumm_assets import CameraCue
+            assert harbor.camera_cues == (CameraCue("set", 160), CameraCue("follow_ego"))
+            report["visual_camera_cue_plan_exported"] = True
             sequence = next(s for s in document.interaction_sequences
                             if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Push"))
             from adventure_studio.scumm_project import WalkActorStep, WaitActorStep
