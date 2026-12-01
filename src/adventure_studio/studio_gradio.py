@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -758,7 +758,7 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_scal_author(raw, room, slot, scale1, y1, scale2, y2, box_numbers):
+    def native_scal_author(raw, room, slot, scale1, y1, scale2, y2, box_numbers, loaded):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
@@ -766,6 +766,9 @@ def make_app():
             if any(type(value) not in (int, float) or not isfinite(value)
                    or value != int(value) for value in values):
                 raise ValueError("SCAL-Slot, Skalierungen und Y-Werte müssen ganze Zahlen sein")
+            current = next((r for r in parse_document(raw).rooms if r.name == room), None)
+            if current is None or loaded != (room, int(slot), current.walkboxes, current.scale_curves, current.scale_slots):
+                raise ValueError("Bitte Raum und SCAL-Slot erneut auswählen")
             updated = author_room_scale_curve(raw, room, *map(int, values), box_numbers)
             return (updated, *native_selectors(updated, selected_room=room),
                     f"SCAL-Kurve {int(slot)} für {room} gespeichert; native SCAL-Ressource "
@@ -1346,7 +1349,17 @@ def make_app():
             with gr.Row():
                 native_scal_boxes = gr.Textbox(label="Walkbox-Nummern (z. B. 1,2)", value="1,2",
                                                elem_id="native-scal-boxes")
-                native_scal_add = gr.Button("SCAL-Perspektive übernehmen", elem_id="native-scal-add")
+            native_scal_loaded = gr.State(None)
+            native_scal_view = gr.State(None)
+            native_scal_sample = gr.State(None)
+            native_scal_pick_mode = gr.Dropdown(label="Bildklick", choices=[
+                ("Y oben", "upper"), ("Y unten", "lower"), ("Figurengröße prüfen", "sample")],
+                value="sample", elem_id="native-scal-pick-mode")
+            native_scal_preview = gr.Image(label="SCAL-Entwurf (Cyan: oberer Anker und Slot-Boxen; Gelb: unterer Anker)",
+                height=300, interactive=False, format="png", visible=False, elem_id="native-scal-preview")
+            native_scal_preview_note = gr.Textbox(label="Perspektivprobe (schematische 48-Pixel-Referenzfigur)",
+                interactive=False, elem_id="native-scal-preview-note")
+            native_scal_add = gr.Button("SCAL-Perspektive übernehmen", elem_id="native-scal-add")
             with gr.Row():
                 native_music_file = gr.File(label="Raummusik als MIDI importieren", file_types=[".mid", ".midi"], type="filepath")
                 native_music_id = gr.Textbox(label="Musik-ID", value="RoomTheme")
@@ -2613,7 +2626,7 @@ def make_app():
             [native_state], [native_use_consumptions])
         native_scal_add.click(native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,
-                               native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes],
+                               native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes, native_scal_loaded],
                               [native_state, *native_outputs, native_report])
         native_costume_button.click(lambda *args: native_asset_edit(create_costume, *args),
                                     [native_state, native_costume_file, native_costume_name, native_costume_playable],
@@ -3223,15 +3236,66 @@ def make_app():
         def native_scal_fields(raw, room, slot):
             if (raw is None or type(slot) not in (int, float)
                     or not isfinite(slot) or slot != int(slot) or not 1 <= slot <= 4):
-                return (gr.skip(),) * 5
+                return (*(gr.skip(),) * 5, None, None)
             rooms = parse_document(raw).rooms
-            selected = room if any(item.name == room for item in rooms) else rooms[0].name
-            return room_scale_form_values(raw, selected, int(slot))
+            selected = next((r for r in rooms if r.name == room), rooms[0])
+            return (*room_scale_form_values(raw, selected.name, int(slot)),
+                    (selected.name, int(slot), selected.walkboxes, selected.scale_curves, selected.scale_slots), None)
 
         for control in (native_room, native_state, native_scal_slot):
             control.change(native_scal_fields, [native_state, native_room, native_scal_slot],
                            [native_scal_s1, native_scal_y1, native_scal_s2,
-                            native_scal_y2, native_scal_boxes])
+                            native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample])
+
+        def scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point):
+            try:
+                current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
+                if current is None or loaded != (room, slot, current.walkboxes, current.scale_curves, current.scale_slots):
+                    raise ValueError("Bitte Raum und SCAL-Slot auswählen")
+                values = (slot, s1, y1, s2, y2)
+                if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in values):
+                    raise ValueError("SCAL-Werte müssen ganze Zahlen sein")
+                # A sample belongs to the loaded room and slot, not the next one.
+                sample_point = point[2:] if point is not None and point[:2] == (room, slot) else None
+                image, sample = render_room_scale_preview(raw, room, *map(int, values), boxes, point=sample_point)
+                note = "Gültiger Entwurf; per Bildklick Y-Anker setzen oder Figurengröße prüfen."
+                if sample is not None:
+                    index, x, y, scale, height = sample
+                    note = f"Box {index}, X{x}/Y{y}: {scale}/255; Referenzhöhe {height} Pixel (schematisch)."
+                elif sample_point is not None:
+                    note = "Keine eindeutige Walkbox mit diesem SCAL-Slot am gewählten Punkt."
+                return gr.update(value=image, visible=True), loaded, note
+            except ValueError as error:
+                return gr.update(value=None, visible=False), None, str(error)
+
+        for control in (native_scal_loaded, native_scal_s1, native_scal_y1, native_scal_s2,
+                        native_scal_y2, native_scal_boxes, native_scal_sample):
+            control.change(scal_preview_fields,
+                [native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
+                 native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample],
+                [native_scal_preview, native_scal_view, native_scal_preview_note])
+
+        def scal_pick(raw, room, slot, loaded, view, mode, y1, y2, evt: gr.SelectData):
+            try:
+                current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
+                if current is None or loaded != view or loaded != (
+                        room, slot, current.walkboxes, current.scale_curves, current.scale_slots):
+                    raise ValueError("Bitte zuerst gültigen SCAL-Entwurf anzeigen")
+                if mode == "sample":
+                    x, y = ego_start_click_position(raw, room, evt.index)
+                    return gr.skip(), gr.skip(), (room, slot, x, y)
+                if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (y1, y2)):
+                    raise ValueError("Y-Anker müssen ganze Zahlen sein")
+                upper, lower = scale_curve_click(raw, room, evt.index, mode, int(y1), int(y2))
+                return upper, lower, gr.skip()
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        scal_pick.__annotations__["evt"] = gr.SelectData
+        native_scal_preview.select(scal_pick,
+            [native_state, native_room, native_scal_slot, native_scal_loaded, native_scal_view,
+             native_scal_pick_mode, native_scal_y1, native_scal_y2],
+            [native_scal_y1, native_scal_y2, native_scal_sample])
 
         def native_actor_update(raw, actor):
             animations = actor_animations(raw, actor) if raw is not None else ()
