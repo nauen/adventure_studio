@@ -131,24 +131,33 @@ def colored_item_pixels(output_directory: Path, frame: str,
     return count_color_pixels(result.stdout, rgb)
 
 
-def inventory_marker_pixels(output_directory: Path, frame: str,
-                            markers: tuple[tuple[int, int, int], ...]) -> list[int]:
-    """Measure multiple inventory markers from one fixed-viewport PNG.
-
-    Preserve the same channel tolerance and crop as colored_item_pixels.
-    A truncated viewport cannot be interpreted as absent inventory.
-    """
+def _region_marker_pixels(output_directory: Path, frame: str,
+                          markers: tuple[tuple[int, int, int], ...],
+                          region: tuple[int, int, int, int], label: str) -> list[int]:
+    """Measure all markers in the same bounded RGB histogram."""
     from PIL import Image
 
-    left, top, right, bottom = INVENTORY_REGION
+    left, top, right, bottom = region
     with Image.open(screenshot_frame(output_directory, frame)) as source:
         if source.width < right or source.height < bottom:
-            raise ValueError("Screenshot does not contain the native inventory viewport")
+            raise ValueError(f"Screenshot does not contain the native {label} viewport")
         crop = source.crop((left, top, right, bottom)).convert("RGB")
         histogram = crop.getcolors(maxcolors=crop.width * crop.height)
         return [sum(count for count, pixel in histogram
                     if close_rgb(pixel, marker, tolerance=15))
                 for marker in markers]
+
+
+def inventory_marker_pixels(output_directory: Path, frame: str,
+                            markers: tuple[tuple[int, int, int], ...]) -> list[int]:
+    """Measure multiple inventory markers with the established crop and tolerance."""
+    return _region_marker_pixels(output_directory, frame, markers, INVENTORY_REGION, "inventory")
+
+
+def scene_marker_pixels(output_directory: Path, frame: str,
+                        markers: tuple[tuple[int, int, int], ...]) -> list[int]:
+    """Measure multiple world markers, excluding the native verb/inventory GUI."""
+    return _region_marker_pixels(output_directory, frame, markers, (192, 184, 832, 472), "scene")
 
 
 def inventory_slot_marker_pixels(output_directory: Path, frame: str,
