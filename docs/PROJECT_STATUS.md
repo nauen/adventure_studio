@@ -1684,6 +1684,25 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   neue Abhängigkeit oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / Identität der nativen Messmetadaten: der Probe
+  liest project.json und game-goal.json zur Bestimmung der
+  Messregeln; die bisherige Ressourcenbindung erfasste nur
+  die verlinkten Ressourcen und das Goal-Manifest, nicht die
+  tatsächlich geparste Projektdatei. Jetzt werden die
+  eingelesenen Bytes gehasht, das Manifest gegen den initialen
+  Ressourcenhash abgeglichen und der Projekthash vor/nach
+  dem Replay im nativen Bericht festgehalten. Der Verifier
+  vergleicht beide Projekthashes mit dem bereits gegen ZIP
+  und gespeichertes Studio-Projekt geprüften Export.
+  RED-Spezifikation
+  [d4d5a01](https://github.com/nauen/adventure_studio/commit/d4d5a01e8193cf39914a8f7ff679907e7ce9ad56)
+  für fehlende/falsche und gemeinsam falsche Projekthashes.
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI;
+  kein Nachweis kontinuierlicher Dateiunverändertheit
+  zwischen den Messzeitpunkten oder kryptografische Signatur.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
