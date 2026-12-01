@@ -111,7 +111,10 @@ class LighthouseStoryTests(unittest.TestCase):
         story = story_before_repair()
         base = replace(story, items=tuple(i for i in story.items if i.id != "HarborNote"),
                        placements=tuple(p for p in story.placements if p.item_id != "HarborNote"))
-        for count in (0, 1, 2, 4):
+        # The nine-object palette extension removed the old three-object
+        # global limit. Five optional pickups fit the final room's default
+        # layout; nine plus the required key exceed the route's limit.
+        for count in (0, 1, 2, 4, 5, 9):
             with self.subTest(count=count):
                 extra = tuple(Item(f"Note{i}", f"Note {i}", "Weather", "Workshop",
                                    keep_unreferenced=True) for i in range(count))
@@ -120,8 +123,8 @@ class LighthouseStoryTests(unittest.TestCase):
                 parsed = parse_story_document(raw)
                 self.assertEqual(candidate, parsed)
                 self.assertTrue(all(i.id in preview_positions(parsed, "Workshop") for i in extra))
-                if count > 2:
-                    with self.assertRaisesRegex(ValueError, "three pickups"):
+                if count == 9:
+                    with self.assertRaisesRegex(ValueError, "at most 9 inventory objects across the route"):
                         compose_story_project(raw)
                 else:
                     room = parse_document(compose_story_project(raw)).rooms[-1]
