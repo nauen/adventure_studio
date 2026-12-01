@@ -151,6 +151,31 @@ class ScummLaunchTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "inventory viewport"):
                 inventory_marker_pixels(folder, "icons", markers)
 
+    def test_batched_scene_markers_exclude_inventory_and_outside_scene(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_launch import scene_marker_pixels
+
+        markers = ((225, 80, 180), (255, 220, 75), (50, 180, 90))
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            frame = folder / "scummvm-scene.png"
+            image = Image.new("RGB", (1024, 768), (0, 0, 0))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((192, 184, 199, 191), fill=(240, 65, 195))
+            draw.rectangle((824, 464, 831, 471), fill=(240, 235, 60))
+            draw.rectangle((400, 300, 407, 307), fill=(241, 80, 180))
+            for point in ((191, 184), (192, 183), (832, 471), (831, 472), (536, 504)):
+                draw.point(point, fill=markers[2])
+            for mode in ("RGB", "P"):
+                with self.subTest(mode=mode):
+                    image.convert(mode, palette=Image.Palette.ADAPTIVE).save(frame)
+                    self.assertEqual(scene_marker_pixels(folder, "scene", markers), [64, 64, 0])
+                    self.assertEqual(scene_marker_pixels(folder, "scene", markers[::-1]), [0, 64, 64])
+            for size in ((831, 472), (832, 471)):
+                Image.new("RGB", size).save(frame)
+                with self.assertRaisesRegex(ValueError, "scene viewport"):
+                    scene_marker_pixels(folder, "scene", markers)
+
     def test_inventory_marker_counts_distinguish_all_eight_slots(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_launch import inventory_slot_marker_pixels

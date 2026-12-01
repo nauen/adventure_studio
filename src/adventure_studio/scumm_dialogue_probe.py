@@ -19,7 +19,7 @@ from pathlib import Path
 from .scumm_launch import (close_rgb, count_color_pixels, parse_key_bounds, scene_pixel,
                            colored_item_pixels, authored_item_center, door_center,
                            door_pixels, open_door_center, inventory_slot_marker_pixels,
-                           inventory_marker_pixels)
+                           inventory_marker_pixels, scene_marker_pixels)
 
 
 ACTOR_RGB = (120, 70, 180)
@@ -1583,18 +1583,18 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def power_checkpoint_pixels(frame):
                     # Scene-only counts: the consumed ingredients/result must
                     # not reappear in the Workshop, even outside inventory.
-                    return [colored_item_pixels(output, frame, rgb)
-                            for rgb in (*ingredient_rgbs, result_rgb)] + [
+                    return scene_marker_pixels(output, frame, (*ingredient_rgbs, result_rgb)) + [
                         _bound_actor_measure(output, frame, rgb, box_region)[0]
                         for rgb in (closed_rgb, powered_rgb)]
 
                 def power_before(frame):
+                    if not close_rgb(scene_pixel(output, frame), (120, 70, 180)):
+                        return False
                     counts = recipe_inventory(frame)
-                    return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
-                            and box_state(frame)
-                            and max(counts[:2]) < 10
-                            and counts[2:] == [result_pixels, pixels, note_pixels]
-                            and max(power_checkpoint_pixels(frame)[:3]) < 10)
+                    if max(counts[:2]) >= 10 or counts[2:] != [result_pixels, pixels, note_pixels]:
+                        return False
+                    world = power_checkpoint_pixels(frame)
+                    return max(world[:3]) < 10 and world[3] >= 40 and world[4] < 10
 
                 await_frame("workshop-revisit", power_before)
                 report["power_before_inventory"] = recipe_inventory("workshop-revisit")
@@ -1606,15 +1606,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     time.sleep(0.3)
 
                 def power_restored(frame):
-                    return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
-                            and box_state(frame, powered=True)
-                            and colored_item_pixels(output, frame, result_rgb, inventory=True) < 10
-                            and colored_item_pixels(output, frame, result_rgb) < 10
-                            and colored_item_pixels(output, frame, reward_rgb, inventory=True) == pixels
-                            and colored_item_pixels(output, frame, note_rgb, inventory=True) == note_pixels
-                            and all(colored_item_pixels(output, frame, rgb, inventory=True) < 10
-                                    for rgb in ingredient_rgbs)
-                            and max(power_checkpoint_pixels(frame)[:3]) < 10)
+                    if not close_rgb(scene_pixel(output, frame), (120, 70, 180)):
+                        return False
+                    counts = recipe_inventory(frame)
+                    if max(counts[:3]) >= 10 or counts[3:] != [pixels, note_pixels]:
+                        return False
+                    world = power_checkpoint_pixels(frame)
+                    return max(world[:4]) < 10 and world[4] >= 40
 
                 await_frame("power-restored", power_restored)
                 report["power_restored_inventory"] = recipe_inventory("power-restored")
