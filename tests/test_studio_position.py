@@ -587,6 +587,25 @@ class StudioPositionTests(unittest.TestCase):
         choices = transfer_plane_choices(raw, "Harbor", "MachineRoom", "SpeakerHarborMaster")
         self.assertEqual(tuple(value for _, value in choices), (0, 1))
         self.assertEqual(transfer_plane_choices(raw, "Harbor", "Harbor", "SpeakerHarborMaster"), ())
+        self.assertEqual(transfer_plane_choices(raw, "Missing", "MachineRoom", "SpeakerHarborMaster"), ())
+        # The editable room model retains nine planes, but native Actor
+        # transfers only accept force-clip planes 1 through 4.
+        expanded = raw
+        for plane in range(2, 10):
+            expanded = commit_room_zplane_draft(expanded, new_room_zplane_draft(expanded, "MachineRoom", plane))
+        self.assertEqual(tuple(p.index for r in parse_document(expanded).rooms
+                               if r.name == "MachineRoom" for p in r.zplanes), tuple(range(1, 10)))
+        self.assertEqual(tuple(value for _, value in transfer_plane_choices(
+            expanded, "Harbor", "MachineRoom", "SpeakerHarborMaster")), (0, 1, 2, 3, 4))
+        from adventure_studio.studio_sequences import append_sequence_step
+        from adventure_studio.scumm_project import TransferActorZClipStep
+        valid = append_sequence_step(expanded, "Harbor", "HarborNote", "Pull", kind,
+                                    "SpeakerHarborMaster", None, "MachineRoom", 4, 200, 120)
+        self.assertEqual(parse_document(valid).interaction_sequences[-1].steps,
+                         (TransferActorZClipStep("SpeakerHarborMaster", "MachineRoom", 200, 120, 4),))
+        with self.assertRaises(ValueError):
+            append_sequence_step(expanded, "Harbor", "HarborNote", "Pull", kind,
+                                 "SpeakerHarborMaster", None, "MachineRoom", 5, 200, 120)
         self.assertEqual(action_movement_click_position(raw, "MachineRoom", kind, (200, 120)), (200, 120))
         room = next(r for r in parse_document(raw).rooms if r.name == "MachineRoom")
         with self.assertRaises(ValueError):
