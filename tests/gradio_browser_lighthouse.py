@@ -62,8 +62,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
 
             def save(path: Path):
+                previous_href = link.get_attribute("href") if link.count() else None
                 page.locator("#studio-project-save").click()
                 expect(link).to_be_visible(timeout=60000)
+                if previous_href:
+                    expect(link).not_to_have_attribute("href", previous_href, timeout=60000)
                 with page.expect_download(timeout=60000) as download:
                     link.click()
                 download.value.save_as(str(path))
