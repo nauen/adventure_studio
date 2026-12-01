@@ -147,6 +147,15 @@ def puzzle_fields(raw: str, puzzle_id: str) -> tuple[str, str]:
     return (puzzle.title, ", ".join(puzzle.requires)) if puzzle else ("", "")
 
 
+def inventory_handover_summary(raw: str | None) -> str:
+    """Show every existing Use rule, including generated non-consuming rules."""
+    if raw is None:
+        return "Keine"
+    return "\n".join(f"{room.name}: {rule.item_id} → {rule.target_id}"
+                     + (" (verbrauchen)" if rule.consume_item else " (behalten)")
+                     for room in parse_document(raw).rooms for rule in room.use_rules) or "Keine"
+
+
 def recipe_fields(raw: str, recipe_id: str) -> tuple[str, str, str, str]:
     recipe = next((r for r in parse_story_document(raw).recipes if r.id == recipe_id), None)
     return (recipe.title, *recipe.ingredients, recipe.result_item_id) if recipe else ("", "", "", "")
@@ -414,7 +423,7 @@ def make_app():
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
     def native_selectors(raw, selected_room=None, selected_sequence=None,
-                         selected_costume=None, selected_actor=None):
+                         selected_costume=None, selected_actor=None, selected_hotspot=None):
         rooms, objects, actors = project_choices(raw, selected_room)
         costumes = costume_names(raw)
         chosen_costume = selected_costume if selected_costume in costumes else (
@@ -429,7 +438,8 @@ def make_app():
         initial = next((actor.initial_animation for actor in parse_document(raw).actors
                         if actor.id == chosen_actor), None)
         return (gr.update(choices=rooms, value=room),
-                gr.update(choices=objects, value=objects[0] if objects else None),
+                gr.update(choices=objects, value=selected_hotspot if selected_hotspot in objects
+                          else objects[0] if objects else None),
                 gr.update(choices=[("Ego (für gesprochene Zeile)", None),
                                    *[(item, item) for item in actors]], value=chosen_actor),
                 gr.update(choices=animations, value=animations[0] if animations else None),
@@ -764,7 +774,7 @@ def make_app():
             updated = author_use_consumption(raw, room, target, consume)
             rule = next(rule for item in parse_document(updated).rooms if item.name == room
                         for rule in item.use_rules if rule.target_id == target)
-            return (updated, *native_selectors(updated, selected_room=room),
+            return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=target),
                     f"{rule.item_id} bei erfolgreichem Use mit {target}: "
                     + ("verbrauchen" if consume else "behalten"))
         except (ValueError, TypeError) as error:
@@ -1146,7 +1156,7 @@ def make_app():
             with gr.Row():
                 native_use_consume = gr.Button("Use-Gegenstand verbrauchen", elem_id="native-use-consume")
                 native_use_keep = gr.Button("Use-Gegenstand behalten", elem_id="native-use-keep")
-            native_use_consumptions = gr.Textbox(label="Aktive Inventarübergaben", interactive=False,
+            native_use_consumptions = gr.Textbox(label="Inventarübergaben: alle Use-Regeln", interactive=False,
                                                   elem_id="native-use-consumptions")
             gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
             with gr.Row():
@@ -2684,12 +2694,8 @@ def make_app():
             lambda raw, room, target: native_use_consumption_author(raw, room, target, False),
             [native_state, native_room, native_hotspot],
             [native_state, *native_outputs, native_report])
-        native_state.change(
-            lambda raw: ("\n".join(f"{room.name}: {rule.item_id} → {rule.target_id}"
-                                    + (" (verbrauchen)" if rule.consume_item else " (behalten)")
-                                    for room in parse_document(raw).rooms for rule in room.use_rules
-                                    if rule.consume_item or rule.authored) or "Keine") if raw else "Keine",
-            [native_state], [native_use_consumptions])
+        native_state.change(inventory_handover_summary,
+                            [native_state], [native_use_consumptions])
         native_scal_add.click(native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,
                                native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes, native_scal_loaded],
