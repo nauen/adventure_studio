@@ -923,6 +923,24 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [5de1ee0](https://github.com/nauen/adventure_studio/commit/5de1ee03fa40cf48b6eb7370f79b7e250893e9ab);
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-R07/R10: SCAL-Kompositionsprobe mit mehreren
+  Raumobjekten und unabhängigen Bildzuständen 0/IM01–IM03.
+  Temporäre Folge enthält jede Objekt-ID höchstens einmal;
+  Übernehmen aktualisiert ihren Zustand, Früher/Später ändert
+  die explizite Editor-Zeichenfolge, Entfernen/Leeren verwirft
+  Einträge. Raum-/Objektdaten-Guard und Reset bei Projektänderung
+  oder Raumwechsel. Spätere deckende Bilder und vorhandene
+  Maskenflächen ersetzen frühere; fehlende Ebene und Zustand 0
+  lassen die bisherige Maske unverändert. Kein native Redraw-
+  Queue-Modell, keine automatische Engine-Sortierung, kein Export
+  der Editorfolge. Chrome-LH-Spezifikation kombiniert LampCover
+  und LightSwitch, ändert Zustand/Reihenfolge und leert die Folge.
+  Core-Spezifikation prüft überlappende Bilder, Masken, Actor-
+  Verdeckung, ungültige Einträge und Projektinvarianz.
+  RED-Spezifikationen [1ebd58c](https://github.com/nauen/adventure_studio/commit/1ebd58c1c75f7b8ce2135661a23fc91ac09869a8),
+  [5ecc940](https://github.com/nauen/adventure_studio/commit/5ecc940ce6684ad09febdc6d3c59f8745df4d0a5);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
