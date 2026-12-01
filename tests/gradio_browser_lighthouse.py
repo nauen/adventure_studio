@@ -24,7 +24,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     original_story, original_native = parse_studio_project(fixture.read_text(encoding="utf-8"))
     original_native = compose_story_project(original_story, original_native)
     expected_native = author_exit_position(original_native, "Harbor", "Door", 240, 100,
-                                           arrival_position=(64, 100))
+                                           arrival_position=(104, 100))
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     report = {"passed": False}
@@ -56,7 +56,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(page.locator("#native-exit-x input")).to_have_value("240", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("100", timeout=30000)
             expect(page.locator("#native-arrival-x input")).to_have_value("60", timeout=30000)
-            page.locator("#native-arrival-x input").fill("64")
+            page.locator("#native-arrival-x input").fill("104")
             page.locator("#native-exit-save").click()
             expect(status).to_have_value("Raumausgang Door für Harbor gespeichert", timeout=30000)
             edited = evidence / "edited.studio.json"
@@ -68,7 +68,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             load(edited)
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
-            expect(page.locator("#native-arrival-x input")).to_have_value("64", timeout=30000)
+            expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
             reopened = evidence / "reopened.studio.json"
             save(reopened)
             assert parse_studio_project(reopened.read_text(encoding="utf-8")) == (story, native)
@@ -102,7 +102,10 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                     name: hashlib.sha256(archive.read(name)).hexdigest()
                     for name in ("tentacle.000", "tentacle.001")
                 }
-            assert parse_document((game / "project.json").read_text(encoding="utf-8")) == parse_document(expected_native)
+            document = parse_document((game / "project.json").read_text(encoding="utf-8"))
+            assert document == parse_document(expected_native)
+            door = next(h for r in document.rooms if r.name == "Harbor" for h in r.hotspots if h.id == "Door")
+            report["workshop_arrival_x"] = door.arrival_position[0]
             report["native_zip_sha256"] = hashlib.sha256(archive_path.read_bytes()).hexdigest()
             report["real_browser_native_export"] = True
             page.screenshot(path=str(evidence / "exported.png"), full_page=True)

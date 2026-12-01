@@ -31,6 +31,22 @@ class DialogueProbeTests(unittest.TestCase):
             self.assertIn((674, 337), ink)
             self.assertNotIn((528, 346), ink)
 
+    def test_workshop_arrival_measures_ego_in_world_coordinates(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_dialogue_probe import _workshop_arrival_x
+
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "arrival.png"
+            image = Image.new("RGB", (1024, 768), (120, 70, 180))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((0, 0, 200, 200), fill=(0, 0, 0))
+            draw.rectangle((300, 500, 400, 560), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertIsNone(_workshop_arrival_x(frame))
+            draw.rectangle((389, 346, 409, 410), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertEqual(_workshop_arrival_x(frame), 103.5)
+
     def test_speaking_sequence_detects_both_frames_without_assuming_cycle_phase(self):
         baseline = (0, 0, 0, 0)
         self.assertTrue(observed_speaking_change(

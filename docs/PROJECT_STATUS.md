@@ -415,6 +415,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   bei Abfrage am Solltermin war der neue Daily-Lauf noch nicht sichtbar.
   LH-Abnahme weiterhin aktiv.
 
+- LH01/R04, Browser-zu-Native-Ankunft: statischer Befund aus der
+  Abnahmekette #434/#438: der Browser änderte die Werkstatt-Ankunft
+  um nur vier Weltpixel; der Gameplay-Replay bestätigte bislang nur den
+  Raumwechsel, nicht die tatsächliche Position. Der Browser ändert jetzt
+  X=60 auf X=104, prüft Save/Reload und liest die Ankunft aus dem
+  heruntergeladenen Projekt. Der unveränderte native Replay misst vor
+  weiterer Eingabe die Ego-Silhouette im festen Werkstatt-Viewport
+  (derselbe Schwarzpixel-Vertrag wie die native Exit-Position-Probe).
+  Der Verifier verlangt beide X-Werte mit maximal 10 Weltpixeln Abweichung;
+  die alte Position und fehlende Messungen scheitern. Screenshot und
+  Messwerte verbleiben in der bestehenden LH-Evidenz. RED-Spezifikation
+  [3e0f89f](https://github.com/nauen/adventure_studio/commit/3e0f89fb13b99702f600870fc84e89dfb0a5be8d).
+  Kein neuer Testjob, keine Änderung an Produktmodell oder Exporter.
+  RED/GREEN und Native-Evidenz nicht ausgeführt; LH-Abnahme bleibt aktiv.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
