@@ -432,7 +432,7 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from("<H", bmp, 28)[0], 1)
         self.assertEqual(struct.unpack_from("<I", bmp, 46)[0], 2)
         offset = struct.unpack_from("<I", bmp, 10)[0]
-        self.assertEqual(bmp[54:offset], b"\\x00\\x00\\x00\\x00\\xff\\xff\\xff\\x00")
+        self.assertEqual(bmp[54:offset], bytes((0, 0, 0, 0, 255, 255, 255, 0)))
         self.assertEqual(bmp[offset:], bytes((0, 0, 128, 0, 0, 0, 0, 0,
                                              129, 128, 0, 0, 1, 0, 0, 0)))
         with Image.open(BytesIO(bmp)) as mask:
