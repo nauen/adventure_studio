@@ -241,6 +241,11 @@ class StudioProjectPersistenceTests(unittest.TestCase):
                                              authored_sprite=False), prior)
                     with Image.open(resources / f"{hotspot.id}.bmp") as image:
                         self.assertEqual(image.convert("RGB").tobytes(), expected[hotspot.id])
+                    if hotspot.pickup:
+                        with Image.open(resources / f"Inv_{hotspot.id}.bmp") as icon:
+                            x = (icon.width - hotspot.width) // 2
+                            self.assertEqual(icon.convert("RGB").crop(
+                                (x, 0, x + hotspot.width, hotspot.height)).tobytes(), expected[hotspot.id])
             edited["story"]["items"] = [i for i in edited["story"]["items"]
                                         if i["id"] != "LightSwitch"]
             edited["story"]["placements"] = [p for p in edited["story"]["placements"]
