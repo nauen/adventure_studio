@@ -36,6 +36,31 @@ from test_scumm_toolchain import fake_upstream
 
 
 class NativeSequenceEditorTests(unittest.TestCase):
+    def test_room_mask_refresh_ignores_duplicate_selection_but_reloads_changes(self):
+        from adventure_studio.studio_sequences import (
+            refresh_room_zplane_selection, new_room_zplane_draft,
+            paint_room_zplane_draft, commit_room_zplane_draft,
+        )
+
+        raw = canonical_json(GameDocument("mask_refresh", (scrolling_fixture(), destination_fixture())))
+        context, initial = refresh_room_zplane_selection(raw, "Harbor", 1, None)
+        self.assertIsNone(initial)
+        draft = new_room_zplane_draft(raw, "Harbor", 1)
+        draft = paint_room_zplane_draft(raw, draft, (20, 20), 0, True)
+        # A duplicate asynchronous room/state notification must not replace
+        # the new or painted draft with the still-empty stored mask.
+        self.assertIsNone(refresh_room_zplane_selection(raw, "Harbor", 1, context))
+        other, _ = refresh_room_zplane_selection(raw, "Cellar", 1, context)
+        self.assertNotEqual(other, context)
+        self.assertIsNotNone(refresh_room_zplane_selection(raw, "Harbor", 2, context))
+        saved = commit_room_zplane_draft(raw, draft)
+        updated, loaded = refresh_room_zplane_selection(saved, "Harbor", 1, context)
+        self.assertNotEqual(updated, context)
+        self.assertEqual(loaded, ("Harbor", 1, draft[3], draft[3]))
+        self.assertIsNone(refresh_room_zplane_selection(saved, "Harbor", 1, updated))
+        # Explicit reset can bypass the previous context.
+        self.assertEqual(refresh_room_zplane_selection(saved, "Harbor", 1, None)[1], loaded)
+
     def test_free_exit_connections_roundtrip_and_validation(self):
         from dataclasses import replace
         import json
