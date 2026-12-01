@@ -430,6 +430,21 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Kein neuer Testjob, keine Änderung an Produktmodell oder Exporter.
   RED/GREEN und Native-Evidenz nicht ausgeführt; LH-Abnahme bleibt aktiv.
 
+- LH/R08: die regulären Leuchtturm-Räume verwendeten bisher keine
+  authorierten Walkboxes (native entry setzte IgnoreBoxes). Alle
+  vier Räume erhalten über vorhandenes Studio-Authoring eine native
+  Walkbox, X=24 bis Raumbreite−24, Y=80 bis 145, ohne vorhandene
+  Ausgänge oder Ankünfte zu verändern. Save/Reload, Story-Sync,
+  BOXD/BOXM-Export und Start-/Zielkoordinaten im Akzeptanztest.
+  Bestehender Browser-Export liefert die linke Werkstattgrenze;
+  im selben LH-Replay fordert ein Klick auf X=4 einen nicht
+  begehbaren Punkt an. Ego muss bei X=24 (±8 Weltpixel) stehen
+  bleiben; Verifier verlangt die Messung. RED-Spezifikation
+  [e28faf9](https://github.com/nauen/adventure_studio/commit/e28faf988da73666e24f55dba18d4fa16154ddd5).
+  Keine neue Enginefähigkeit, kein neuer Testjob; Vordergrundmasken
+  und Perspektive im LH-Referenzprojekt bleiben offen. RED/GREEN
+  und Native-Evidenz nicht ausgeführt.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

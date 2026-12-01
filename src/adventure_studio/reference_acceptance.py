@@ -94,12 +94,18 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     if (type(expected_x) is not int or type(observed_x) not in (int, float)
             or not abs(observed_x - expected_x) <= 10):
         raise ValueError(f"Lighthouse native workshop arrival mismatch: expected {expected_x}, observed {observed_x}")
+    boundary_x = browser.get("workshop_boundary_x")
+    observed_boundary = gameplay.get("native_workshop_boundary_x")
+    if (type(boundary_x) is not int or type(observed_boundary) not in (int, float)
+            or not abs(observed_boundary - boundary_x) <= 8):
+        raise ValueError(f"Lighthouse native workshop boundary mismatch: expected {boundary_x}, observed {observed_boundary}")
     overlap = gameplay.get("native_ending_caption_overlap")
     exit_code = gameplay.get("native_ending_exit_code")
     if type(overlap) not in (int, float) or not 0.85 <= overlap <= 1 or type(exit_code) is not int or exit_code != 0:
         raise ValueError("Lighthouse native ending mismatch")
     return {"native_zip_sha256": archive_digest,
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
+            "workshop_boundary_x": boundary_x, "native_workshop_boundary_x": observed_boundary,
             "same_browser_export_played_to_both_ending_replays": True}
 
 

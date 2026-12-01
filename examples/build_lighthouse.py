@@ -13,7 +13,8 @@ from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import create_costume, move_actor, set_actor_costume, set_actor_talk_target
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    author_exit_connection, author_exit_position, author_room_camera_plan, author_use_consumption,
+    author_exit_connection, author_exit_position, author_room_camera_plan, author_room_walkbox,
+    author_use_consumption,
     append_sequence_step, append_selected_sequence_step, compose_story_project, import_room_background,
     set_sequence_condition,
 )
@@ -147,6 +148,12 @@ def author_project(story: str, directory: Path) -> str:
         raw = append_selected_sequence_step(
             raw, "Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0",
             "Spiel beenden", None, None, None, None)
+    # Keep authored access points reachable while restricting walks to
+    # the interactive strip below the room's upper scenery.
+    for room in parse_document(raw).rooms:
+        right = room.geometry.room_width - 24
+        raw = author_room_walkbox(raw, room.name, 1,
+                                  f"24,80; {right},80; {right},145; 24,145")
     return canonical_studio_project(story, raw)
 
 
