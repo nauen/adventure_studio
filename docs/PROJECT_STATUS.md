@@ -773,6 +773,22 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   ergänzt um Core-Spezifikation für Weltpixel und Raumguard.
   RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
 
+- LH01 / Studio-A02: grafische Actor-Raumtransfers verwenden den
+  ausgewählten Zielraum statt des auslösenden Interaktionsraums.
+  Z-Auswahl bietet nur vorhandene Zielmasken, Automatik und zulässige
+  Actor-Raumprofile an; die gewählte Maske wird magenta überlagert.
+  Der Positionsentwurf wird bei allen drei Speicherwegen an den
+  tatsächlichen Zielraum gebunden. Native Transferregeln bleiben
+  unverändert. Die bestehende Chrome-LH-Abnahme authoriert optionales
+  HarborNote/Pull mit Transfer nach MachineRoom X200/Y120, ZP01, nach
+  der Maskenerstellung und prüft Save/Reload und exakten ZIP-Projektstand.
+  Core-Spezifikation prüft Zielraumgrenzen, Maskenwahl/Overlay und
+  veraltete Zielraumkoordinaten. Kein simuliertes Costume-Rendering
+  und keine separate native Ausführung des optionalen Transfers.
+  RED-Spezifikationen [fa9f6a7](https://github.com/nauen/adventure_studio/commit/fa9f6a75a5515d1af7ca9e28298334ba5467583a),
+  [1026a8d](https://github.com/nauen/adventure_studio/commit/1026a8da2f206aae53f8558c836f0292b7c2967a);
+  RED/GREEN und Native-Evidenz offen, kein zusätzlicher CI-Lauf.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

@@ -155,6 +155,40 @@ class StudioPositionTests(unittest.TestCase):
         self.assertIsNone(render_exit_arrival_preview(raw, "Harbor", "Key"))
 
     @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
+    def test_visual_transfer_uses_destination_geometry_and_planes(self):
+        from adventure_studio.studio_sequences import (
+            compose_story_project, action_movement_room, action_movement_click_position,
+            render_action_movement_preview, validate_action_movement_draft,
+            transfer_plane_choices, new_room_zplane_draft, paint_room_zplane_draft,
+            commit_room_zplane_draft)
+        from adventure_studio.scumm_project import parse_document
+
+        story = (Path(__file__).resolve().parents[1] / "examples/lighthouse_story.json").read_text(encoding="utf-8")
+        raw = compose_story_project(story)
+        draft = new_room_zplane_draft(raw, "MachineRoom", 1)
+        draft = paint_room_zplane_draft(raw, draft, (200, 120), 16, True)
+        raw = commit_room_zplane_draft(raw, draft)
+        kind = "Actor-Raumtransfer mit Z-Clipping"
+        self.assertEqual(action_movement_room("Harbor", kind, "MachineRoom"), "MachineRoom")
+        self.assertIsNone(action_movement_room("Harbor", kind, "Harbor"))
+        self.assertEqual(action_movement_room("Harbor", "Actor laufen lassen", "MachineRoom"), "Harbor")
+        choices = transfer_plane_choices(raw, "Harbor", "MachineRoom", "SpeakerHarborMaster")
+        self.assertEqual(tuple(value for _, value in choices), (0, 1))
+        self.assertEqual(transfer_plane_choices(raw, "Harbor", "Harbor", "SpeakerHarborMaster"), ())
+        self.assertEqual(action_movement_click_position(raw, "MachineRoom", kind, (200, 120)), (200, 120))
+        room = next(r for r in parse_document(raw).rooms if r.name == "MachineRoom")
+        with self.assertRaises(ValueError):
+            action_movement_click_position(raw, "MachineRoom", kind, (room.geometry.room_width, 120))
+        baseline = render_action_movement_preview(raw, "MachineRoom", kind, (200, 120))
+        masked = render_action_movement_preview(raw, "MachineRoom", kind, (200, 120), plane=1)
+        self.assertEqual(masked.size, (room.geometry.room_width, room.geometry.room_height))
+        self.assertEqual(masked.getpixel((200, 120)), (255, 255, 255))
+        self.assertNotEqual(masked.getpixel((190, 120)), baseline.getpixel((190, 120)))
+        validate_action_movement_draft("MachineRoom", kind, 200, 120, ("MachineRoom", 200, 120))
+        with self.assertRaises(ValueError):
+            validate_action_movement_draft("Workshop", kind, 200, 120, ("MachineRoom", 200, 120))
+
+    @unittest.skipUnless(find_spec("PIL"), "Pillow unavailable")
     def test_visual_movement_target_stays_in_sequence_room(self):
         from adventure_studio.studio_sequences import (
             compose_story_project, action_movement_click_position,

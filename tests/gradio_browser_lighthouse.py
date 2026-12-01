@@ -48,6 +48,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     assert draft[3] == expected_mask
     expected_native = commit_room_zplane_draft(expected_native, draft)
     expected_native = author_room_walkbox_zplane(expected_native, "MachineRoom", 1, 1)
+    expected_native = append_sequence_step(expected_native, "Harbor", "HarborNote", "Pull",
+        "Actor-Raumtransfer mit Z-Clipping", "SpeakerHarborMaster", None, "MachineRoom", 1, 200, 120)
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     report = {"passed": False}
@@ -309,6 +311,39 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             preview.screenshot(path=str(evidence / "workshop-visual-edit.png"))
             page.locator("#native-walkbox-add").click()
             expect(status).to_have_value(re.compile(r"Walkbox 1 für Workshop gespeichert"), timeout=30000)
+            select_room("Harbor")
+            page.locator("#native-hotspot input").click()
+            page.get_by_role("option", name="HarborNote", exact=True).click()
+            page.locator("#native-action-verb input").click()
+            page.get_by_role("option", name="Pull", exact=True).click()
+            page.locator("#native-action-kind input").click()
+            page.get_by_role("option", name="Actor-Raumtransfer mit Z-Clipping", exact=True).click()
+            expect(page.locator("#native-action-actor input")).to_have_value("SpeakerHarborMaster", timeout=30000)
+            page.locator("#native-action-target input").click()
+            page.get_by_role("option", name="Raum: MachineRoom", exact=True).click()
+            page.locator("#native-action-transfer-plane input").click()
+            page.get_by_role("option", name="ZP01", exact=True).click()
+            expect(page.locator("#native-action-amount input")).to_have_value("1", timeout=30000)
+            expect(movement_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-action-movement-preview img');
+                return img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 200;
+            }""", timeout=30000)
+            movement_preview.scroll_into_view_if_needed()
+            rect = movement_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 200.5 * rect["scale"], rect["y"] + 120.5 * rect["scale"])
+            expect(move_x).to_have_value("200", timeout=30000)
+            expect(move_y).to_have_value("120", timeout=30000)
+            movement_preview.screenshot(path=str(evidence / "machine-actor-transfer-visual.png"))
+            report["visual_transfer"] = ["MachineRoom", int(move_x.input_value()), int(move_y.input_value()), 1]
+            page.locator("#native-action-add").click()
+            expect(page.locator("#native-action-steps textarea")).to_have_value(
+                re.compile(r"nach MachineRoom \(200, 120\), Z-Clipping 1"), timeout=30000)
             edited = evidence / "edited.studio.json"
             save(edited)
             story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
@@ -391,6 +426,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             assert sequence.steps == (WalkActorStep("SpeakerHarborMaster", 144, 130),
                                       WaitActorStep("SpeakerHarborMaster"))
             report["harbor_visual_walk_exported"] = True
+            from adventure_studio.scumm_project import TransferActorZClipStep
+            transfer = next(s for s in document.interaction_sequences
+                            if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Pull"))
+            assert transfer.steps == (TransferActorZClipStep("SpeakerHarborMaster", "MachineRoom", 200, 120, 1),)
+            report["visual_transfer_exported"] = True
             workshop = next(r for r in document.rooms if r.name == "Workshop")
             box, = workshop.walkboxes
             report["workshop_boundary_x"] = min(x for x, _ in box.corners)
