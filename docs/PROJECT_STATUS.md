@@ -689,6 +689,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [bb2053c](https://github.com/nauen/adventure_studio/commit/bb2053c83a990b8fa2755e4ba5f93eec75cfda28).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
 
+- Studio-R04: grafische Ego-Ankunft im tatsächlichen Zielraum
+  mit dessen Walkboxes, normalem Raumstart, gespeicherter Ankunft
+  und Klick-Entwurf. Validierung gegen Zielraumgeometrie statt
+  Quellraum; Rücksetzen als Entwurf, bestehende Ausgangsspeicherung.
+  Chrome-LH-Abnahme setzt X104/Y100 grafisch und prüft Reload,
+  derselbe Export bleibt Eingabe der nativen Positionsmessung.
+  Bestehende Hintergrund-Abnahme setzt ebenfalls Ankunft grafisch.
+  Keine zusätzliche Beschränkung auf Walkboxes; Runtime kann
+  Positionen außerhalb begehbarer Flächen korrigieren.
+  RED-Spezifikation [d5f4692](https://github.com/nauen/adventure_studio/commit/d5f4692d6cd0ad32b840c75d6e24d37aca17e96c).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

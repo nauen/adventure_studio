@@ -147,6 +147,56 @@ def render_native_hotspot_preview(raw: str, room_name: str, hotspot_id: str | No
     return image
 
 
+def exit_arrival_info(raw: str, room_name: str, hotspot_id: str):
+    """Resolve destination, explicit arrival and normal Ego start."""
+    document = parse_document(raw)
+    source = next((r for r in document.rooms if r.name == room_name), None)
+    hotspot = next((h for h in source.hotspots if h.id == hotspot_id), None) if source else None
+    target = next((r for r in document.rooms if r.name == hotspot.exit_destination), None) if hotspot else None
+    if target is None:
+        return None
+    return target.name, hotspot.arrival_position, (target.ego_start_x, target.ego_start_y)
+
+
+def exit_arrival_click_position(raw: str, room_name: str, hotspot_id: str,
+                                point: tuple[int, int]) -> tuple[int, int]:
+    info = exit_arrival_info(raw, room_name, hotspot_id)
+    if info is None:
+        raise ValueError("Bitte einen vorhandenen Raumausgang wählen")
+    target = next(r for r in parse_document(raw).rooms if r.name == info[0])
+    if (not isinstance(point, (tuple, list)) or len(point) != 2
+            or any(type(v) is not int for v in point)
+            or not 0 <= point[0] < target.geometry.room_width
+            or not 0 <= point[1] < target.geometry.room_height):
+        raise ValueError("Ankunft erfordert ganzzahlige Weltpixel innerhalb des Zielraums")
+    return point[0], point[1]
+
+
+def render_exit_arrival_preview(raw: str, room_name: str, hotspot_id: str,
+                                 draft: tuple[int, int] | None = None):
+    """Render the destination's saved navigation and entry markers."""
+    from PIL import ImageDraw
+
+    info = exit_arrival_info(raw, room_name, hotspot_id)
+    if info is None:
+        return None
+    destination, saved, default = info
+    image = render_room_walkbox_preview(raw, destination, None)
+    draw = ImageDraw.Draw(image)
+    def marker(point, color):
+        x, y = point
+        draw.ellipse((x - 5, y - 5, x + 5, y + 5), outline=color, width=2)
+        draw.line((x - 7, y, x + 7, y), fill=color, width=1)
+        draw.line((x, y - 7, x, y + 7), fill=color, width=1)
+
+    marker(default, (80, 225, 255))
+    if saved is not None:
+        marker(saved, (255, 190, 60))
+    if draft is not None:
+        marker(exit_arrival_click_position(raw, room_name, hotspot_id, draft), (255, 255, 255))
+    return image
+
+
 def author_exit_position(raw: str, room_name: str, hotspot_id: str, x: int, y: int, *,
                          arrival_position=...) -> str:
     """Place an existing exit; an explicit None resets its optional arrival position."""

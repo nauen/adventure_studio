@@ -72,7 +72,26 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(page.locator("#native-exit-x input")).to_have_value("240", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("100", timeout=30000)
             expect(page.locator("#native-arrival-x input")).to_have_value("60", timeout=30000)
-            page.locator("#native-arrival-x input").fill("104")
+            arrival_preview = page.locator("#native-arrival-preview img").first
+            arrival_target = page.locator("#native-arrival-target textarea, #native-arrival-target input")
+            expect(arrival_target).to_have_value("Workshop: Ankunft 60,100", timeout=30000)
+            expect(arrival_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-arrival-preview img');
+                return image && image.complete && image.naturalWidth === 320 && image.naturalHeight === 200;
+            }""", timeout=30000)
+            arrival_preview.scroll_into_view_if_needed()
+            rect = arrival_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 104.5 * rect["scale"],
+                             rect["y"] + 100.5 * rect["scale"])
+            expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
+            expect(page.locator("#native-arrival-y input")).to_have_value("100", timeout=30000)
+            arrival_preview.screenshot(path=str(evidence / "workshop-arrival-visual.png"))
             page.locator("#native-exit-save").click()
             expect(status).to_have_value("Raumausgang Door für Harbor gespeichert", timeout=30000)
             def select_room(room):
@@ -166,6 +185,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
+            expect(page.locator("#native-arrival-y input")).to_have_value("100", timeout=30000)
+            expect(arrival_target).to_have_value("Workshop: Ankunft 104,100", timeout=30000)
+            report["visual_arrival_edited_and_reopened"] = True
             select_lantern()
             expect(page.locator("#native-scal-y2 input")).to_have_value("150", timeout=30000)
             select_room("Workshop")
