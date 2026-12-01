@@ -221,6 +221,12 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                          "result_slot_pixels": [0, 0, 64, 0, 0, 0, 0, 0]}],
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
+                    power_before_inventory=[0, 0, 64, 100, 80],
+                    power_before_workshop_pixels=[0, 0, 0, 100, 0],
+                    power_restored_inventory=[0, 0, 0, 100, 80],
+                    power_restored_workshop_pixels=[0, 0, 0, 0, 100],
+                    power_persisted_inventory=[0, 0, 0, 100, 80],
+                    power_persisted_workshop_pixels=[0, 0, 0, 0, 100],
                     native_saved_inventory=[0, 0, 0, 100, 80],
                     native_loaded_inventory=[0, 0, 0, 100, 80],
                     native_loaded_dialogue_inventory=[0, 0, 0, 100, 80],
@@ -702,6 +708,39 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         target.write_text(json.dumps(report))
         self.assertEqual(verify_reference("lighthouse", self.game, self.evidence)["native_save_slot"],
                          report["native_save_slot"])
+
+    def test_lighthouse_requires_measured_power_transition_and_room_return(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        for phase in ("before", "restored", "persisted"):
+            for kind in ("inventory", "workshop_pixels"):
+                field = f"power_{phase}_{kind}"
+                original = report[field]
+                invalid = [None, [], [True, *original[1:]], [-1, *original[1:]],
+                           [10, *original[1:]], [0.0, *original[1:]]]
+                if kind == "inventory":
+                    invalid.extend(([0, 0, original[2], 0, 80],
+                                    [0, 0, original[2], 100, 0],
+                                    [0, 0, 0 if phase == "before" else 64, 100, 80]))
+                else:
+                    invalid.extend(([0, 0, 10, *original[3:]],
+                                    [0, 0, 0, 0, 0],
+                                    [0, 0, 0, 100, 100],
+                                    [0, 0, 0, original[4], original[3]]))
+                for value in invalid:
+                    with self.subTest(field=field, value=value):
+                        broken = dict(report)
+                        if value is None:
+                            del broken[field]
+                        else:
+                            broken[field] = value
+                        target.write_text(json.dumps(broken))
+                        with self.assertRaisesRegex(ValueError, field):
+                            verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_measured_restored_state_and_prelight_dialogue(self):
         self.lighthouse()
