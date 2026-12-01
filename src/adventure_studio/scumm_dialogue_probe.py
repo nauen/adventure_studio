@@ -1632,17 +1632,18 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_saved_inventory"] = recipe_inventory("saved-checkpoint")
                 report["native_saved_workshop_pixels"] = power_checkpoint_pixels("saved-checkpoint")
 
+                def restored_harbor(frame):
+                    counts = recipe_inventory(frame)
+                    return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
+                            and door_pixels(output, frame, open_state=True) >= 40
+                            and door_pixels(output, frame) < 10
+                            and max(counts[:3]) < 10 and counts[3:] == [pixels, note_pixels])
+
                 def finish_game(prefix):
                     _walk_click(*return_click)
                     ready = prefix + "-harbor-success-ready"
-                    await_frame(ready, lambda f:
-                                close_rgb(scene_pixel(output, f), (70, 130, 190))
-                                and door_pixels(output, f, open_state=True) >= 40
-                                and door_pixels(output, f) < 10
-                                and colored_item_pixels(output, f, reward_rgb, inventory=True) == pixels
-                                and colored_item_pixels(output, f, note_rgb, inventory=True) == note_pixels
-                                and all(colored_item_pixels(output, f, rgb, inventory=True) < 10
-                                        for rgb in (*ingredient_rgbs, result_rgb)))
+                    await_frame(ready, restored_harbor)
+                    report.setdefault("native_ending_inventory", {})[prefix + "-ready"] = recipe_inventory(ready)
                     baseline = start_return_dialogue(ready)
                     label = prefix + "-harbor-success-caption"
 
@@ -1650,10 +1651,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         ink = caption_shape(frame, baseline)
                         return (40 <= len(ink) < len(original_caption) * 0.85
                                 and len(ink ^ original_caption) >= 40
-                                and colored_item_pixels(output, frame, reward_rgb, inventory=True) == pixels
-                                and colored_item_pixels(output, frame, note_rgb, inventory=True) == note_pixels)
+                                and restored_harbor(frame))
 
                     await_frame(label, success_caption)
+                    report["native_ending_inventory"][prefix + "-caption"] = recipe_inventory(label)
                     caption = caption_shape(label, baseline)
                     # No host quit/terminate/key action: the authored native
                     # shutdown must end the process after the visible line.
@@ -1693,13 +1694,6 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_loaded_workshop_pixels"] = power_checkpoint_pixels("loaded-workshop")
                 report["native_saved_room_power_inventory_restored"] = True
                 _walk_click(*return_click)
-
-                def restored_harbor(frame):
-                    counts = recipe_inventory(frame)
-                    return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
-                            and door_pixels(output, frame, open_state=True) >= 40
-                            and door_pixels(output, frame) < 10
-                            and max(counts[:3]) < 10 and counts[3:] == [pixels, note_pixels])
 
                 await_frame("loaded-harbor", restored_harbor)
                 report["loaded_open_door_restored"] = True
