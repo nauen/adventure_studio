@@ -108,6 +108,29 @@ class StationStoryTests(unittest.TestCase):
         self.assertFalse(panel_active({"panels": {"alarm": 8},
                                       "panel_covers": {"alarm": 0}}, "alarm"))
 
+    def test_cooling_state_requires_exposed_indicator_and_removed_cover(self):
+        from adventure_studio.scumm_station_probe import repair_state
+
+        # Measured in the actual 46657196579 cooling-active frame:
+        # Ego/cursor obscure part of the 32x32 cooling indicator.
+        frame = {"room_pixel": (49, 84, 74),
+                 "repair": {"open": 240, "closed": 0,
+                            "cooling_on": 696, "cooling_cover": 0}}
+        self.assertTrue(repair_state(frame, powered=True, cooled=True))
+        self.assertFalse(repair_state(frame, powered=True, cooled=False))
+        for changes in ({"cooling_on": 511}, {"cooling_cover": 100},
+                        {"open": 0}, {"closed": 100}):
+            with self.subTest(changes=changes):
+                self.assertFalse(repair_state(
+                    {**frame, "repair": {**frame["repair"], **changes}},
+                    powered=True, cooled=True))
+        self.assertFalse(repair_state({**frame, "room_pixel": (80, 105, 125)},
+                                      powered=True, cooled=True))
+        before = {**frame, "repair": {"open": 220, "closed": 0,
+                                      "cooling_on": 0, "cooling_cover": 784}}
+        self.assertTrue(repair_state(before, powered=True, cooled=False))
+        self.assertFalse(repair_state(before, powered=True, cooled=True))
+
     def test_motion_probe_rejects_serial_walks_mask_leaks_and_late_acknowledgement(self):
         from copy import deepcopy
         from adventure_studio.scumm_station_probe import verify_motion

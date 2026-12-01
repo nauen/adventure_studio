@@ -117,6 +117,23 @@ def observation(output: Path, label: str) -> dict:
         }
 
 
+ROOM_COLORS = {"control": (65, 88, 120), "service": (80, 105, 125),
+               "reactor": (55, 85, 75), "airlock": (90, 90, 105)}
+
+
+def in_room(frame, room):
+    return close_rgb(frame["room_pixel"], ROOM_COLORS[room], 8)
+
+
+def repair_state(frame, powered=False, cooled=False):
+    state = frame["repair"]
+    return (in_room(frame, "reactor")
+            and (state["open"] >= 40 and state["closed"] < 10 if powered
+                 else state["closed"] >= 40 and state["open"] < 10)
+            and (state["cooling_on"] >= 900 and state["cooling_cover"] < 10 if cooled
+                 else state["cooling_cover"] >= 40 and state["cooling_on"] < 10))
+
+
 def panel_active(frame: dict, panel: str) -> bool:
     # The 32x32 indicator can be partly occluded by Ego walking to it.
     # Require at least half the actual active artwork AND disappearance
@@ -317,11 +334,6 @@ def run(game: Path, output: Path) -> dict:
             # ST02 deliberately leave the tool in Control on the first pass:
             # the correct relay alone cannot repair the socket.
             owned = {"tool": 0, "relay": 0, "coolant": 0}
-            room_colors = {"control": (65, 88, 120), "service": (80, 105, 125),
-                           "reactor": (55, 85, 75), "airlock": (90, 90, 105)}
-            def in_room(frame, room):
-                return close_rgb(frame["room_pixel"], room_colors[room], 8)
-
             def inventory_matches(frame):
                 return all(frame["inventory"][name] == count if count
                            else frame["inventory"][name] < 10 for name, count in owned.items())
@@ -344,14 +356,6 @@ def run(game: Path, output: Path) -> dict:
                                          for other, count in owned.items() if other != name))
                 owned[name] = after["inventory"][name]
                 time.sleep(2)
-
-            def repair_state(frame, powered=False, cooled=False):
-                state = frame["repair"]
-                return (in_room(frame, "reactor")
-                        and (state["open"] >= 40 and state["closed"] < 10 if powered
-                             else state["closed"] >= 40 and state["open"] < 10)
-                        and (state["cooling_on"] >= 900 and state["cooling_cover"] < 10 if cooled
-                             else state["cooling_cover"] >= 40 and state["cooling_on"] < 10))
 
             def blocked_airlock(label, powered=False):
                 _run(["xdotool", "key", "w"])
