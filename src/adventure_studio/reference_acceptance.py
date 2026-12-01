@@ -297,6 +297,18 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
                         "free_passages_and_return"), "LH04 light and ending")
     _require(gameplay, ("loaded_open_door_restored", "loaded_light_rolled_back",
                         "loaded_light_switch_usable"), "LH05 restored checkpoint")
+    # LH01 requires the authored Actor, not the former Story hotspot.
+    for field in ("actor_pixels", "bound_actor_pixels_at_click",
+                  "bound_actor_pixels_after_return"):
+        count = gameplay.get(field)
+        if type(count) is not int or count < 1200:
+            raise ValueError(f"Lighthouse native NPC evidence missing or invalid: {field}")
+    for field in ("legacy_npc_pixels_before", "legacy_click_reward_peak",
+                  "legacy_npc_pixels_after_return"):
+        count = gameplay.get(field)
+        if type(count) is not int or not 0 <= count < 10:
+            raise ValueError(f"Lighthouse legacy NPC evidence missing or invalid: {field}")
+
     reward = gameplay.get("reward_inventory_pixels")
     repeated = gameplay.get("repeated_inventory_pixels")
     if type(reward) is not int or reward < 40 or type(repeated) is not int or repeated != reward:
