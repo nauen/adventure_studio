@@ -328,6 +328,22 @@ def _click(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", str(x), str(y), "click", "1"], timeout=5)
 
 
+def _push_terminal(x: int, y: int) -> None:
+    """Perform a genuine Push; keep the cursor out of screenshot color probes."""
+    _click(392, 524)
+    time.sleep(0.25)
+    _click(x, y)
+    time.sleep(0.25)
+    _run(["xdotool", "mousemove", "10", "10"])
+
+
+def terminal_caption_delta(ink, baseline, terminal_regions):
+    """Do not count the newly revealed terminal artwork as spoken glyphs."""
+    return {(x, y) for x, y in ink - baseline
+            if not any(left <= x < right and top <= y < bottom
+                       for left, top, right, bottom in terminal_regions)}
+
+
 def _walk_click(x: int, y: int) -> None:
     _run(["xdotool", "key", "w"])
     # The native mouse watcher must sample the new object position before
@@ -794,8 +810,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                     for choice, (rgb, region, _) in decisions.items()))
 
                 def choose_terminal(choice):
-                    _click(392, 524)  # Native Push verb
-                    _click(*decisions[choice][2])
+                    _push_terminal(*decisions[choice][2])
 
                 def assert_decisions_blocked(prefix):
                     for choice in decisions:
@@ -1141,9 +1156,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     baseline = professor_ink(output / f"scummvm-{ready}.png")
                     choose_terminal(choice)
                     caption = prefix + "-" + choice + "-consequence"
+                    terminal_regions = tuple(region for _rgb, region, _click_point in decisions.values())
+                    def consequence_ink(frame):
+                        return terminal_caption_delta(
+                            professor_ink(output / f"scummvm-{frame}.png"),
+                            baseline, terminal_regions)
                     wait_for(caption, lambda f: terminal_state(f, choice) and
-                             len(professor_ink(output / f"scummvm-{f}.png") - baseline) >= 40)
-                    points = professor_ink(output / f"scummvm-{caption}.png") - baseline
+                             len(consequence_ink(f)) >= 40)
+                    points = consequence_ink(caption)
                     left, top = min(x for x, _ in points), min(y for _, y in points)
                     try:
                         exit_code = process.wait(timeout=30)
