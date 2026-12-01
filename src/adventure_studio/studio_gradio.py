@@ -1075,6 +1075,7 @@ def make_app():
                     native_place_direction = gr.Dropdown(label="Actor-Blickrichtung", choices=["N", "E", "S", "W"],
                                                          elem_id="native-placement-direction")
                 native_actor_move = gr.Button("Actor-Position speichern", elem_id="native-placement-save")
+                gr.Markdown("**Weitere Actor-Einstellungen:** Die folgenden Einstellungen beziehen sich auf den Actor im Interaktionsablauf.")
                 native_actor_costume_save = gr.Button("Ausgewähltem Actor diese Costume zuweisen")
                 native_actor_list = gr.Textbox(label="Actors im Projekt", lines=4, interactive=False)
                 with gr.Row():
