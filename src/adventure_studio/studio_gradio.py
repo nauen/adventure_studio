@@ -1355,8 +1355,10 @@ def make_app():
                         "und einem Open-State kann eine anfangs gesperrte Walkbox freischalten. "
                         "Die unveränderte SCUMM-v6-Runtime berechnet Wege aus Box-Geometrie und Flags neu. "
                         "In Räumen mit Tür-Gates müssen die direkten BOXM-Verbindungen daher der nativen "
-                        "Nachbarschaft entsprechen. Abweichungen verhindern den spielbaren Export; "
-                        "das Projekt bleibt bearbeitbar. "
+                        "Nachbarschaft entsprechen. Maximal 63 eigene Walkboxen; die komprimierte "
+                        "Matrix muss auch bei geöffneten Gates sicher in den nativen Puffer passen. "
+                        "Abweichungen oder nicht sicher abschätzbare Puffergrößen verhindern den "
+                        "spielbaren Export; das Projekt bleibt bearbeitbar. "
                         "Entfernen löst nur die Walkbox-Zuordnung; Tür und Use-Regel bleiben erhalten.")
             with gr.Row():
                 native_gate_door = gr.Dropdown(label="Tür-Objekt-ID (Use-Ziel)", choices=[],
