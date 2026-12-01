@@ -496,7 +496,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   erreichbar. Konkrete Lücke: SCAL-Formular zeigte beim Raum-/Slotwechsel
   lediglich Start-/Altwerte statt gespeicherter Kurven und Boxzuordnung.
   Jetzt liest es den tatsächlichen Slot aus dem nativen Projekt;
-  unbenutzte Slots zeigen Standardwerte und vorhandene Boxnummern.
+  unbenutzte Slots zeigen Standardwerte und nur noch nicht an
+  andere Kurven gebundene Boxnummern.
   Der vorhandene LH-Chrome-Replay ändert neben der Ankunft den
   SCAL-Endpunkt des Laternenraums von Y155 auf Y150, verlangt die
   geladenen Werte nach Save/Reload/Sync und exakt denselben

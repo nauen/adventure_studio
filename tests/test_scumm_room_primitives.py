@@ -683,6 +683,8 @@ class RoomNativePrimitiveTests(unittest.TestCase):
 
         raw = canonical_json(GameDocument("scale_form", (
             native_room(occlusion=False, far_scale=255), destination_fixture())))
+        self.assertEqual(room_scale_form_values(raw, "Harbor", 1),
+                         (80, 70, 255, 155, "1,2"))
         raw = author_room_scale_curve(raw, "Harbor", 1, 100, 75, 240, 150, "1,2")
         raw = author_room_scale_curve(raw, "Harbor", 2, 120, 80, 220, 145, "2")
         self.assertEqual(room_scale_form_values(raw, "Harbor", 1),
@@ -690,7 +692,7 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         self.assertEqual(room_scale_form_values(raw, "Harbor", 2),
                          (120, 80, 220, 145, "2"))
         self.assertEqual(room_scale_form_values(raw, "Harbor", 3),
-                         (80, 70, 255, 155, "1,2"))
+                         (80, 70, 255, 155, ""))
         other = parse_document(raw).rooms[1]
         self.assertEqual(room_scale_form_values(raw, other.name, 1),
                          (80, 70, 255, 155, ""))

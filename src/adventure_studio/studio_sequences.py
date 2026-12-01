@@ -350,7 +350,8 @@ def room_scale_form_values(raw: str, room_name: str, slot: int) -> tuple[int, in
     curve = next((item for item in room.scale_curves if item.slot == slot), None)
     if curve is None:
         return (80, 70, 255, 155,
-                ",".join(str(i) for i in range(1, len(room.walkboxes) + 1)))
+                ",".join(str(i) for i, box in enumerate(room.walkboxes, 1)
+                         if box.scale_slot is None))
     assigned = ",".join(str(i) for i, box in enumerate(room.walkboxes, 1)
                         if box.scale_slot == slot)
     return curve.scale1, curve.y1, curve.scale2, curve.y2, assigned
