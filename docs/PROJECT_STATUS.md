@@ -1287,6 +1287,27 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   keine zusätzliche CI. Statischer Review; RED/GREEN und
   Native-Evidenz offen. Daily-Lauf bei Statusabfrage nicht sichtbar.
 
+- LH01–LH05 / RGB-Inventarnachweis: die fünf
+  Inventarmarker und ihre Manifest-/Sprite-Zuordnung
+  statisch abgeglichen. Der native Lighthouse-Probe
+  prüft vor dem Start die tatsächlich verwendeten
+  Paletteinträge (nicht unbenutzte Einträge), andere
+  Inventar-Sprites und sichtbare Raumobjektzustände
+  sowie den Hintergrund in den jeweiligen Herkunftsräumen
+  Harbor/Workshop. Konservative RGB-Trennung: mehr als
+  30 in mindestens einem Kanal bei Messung mit ±15.
+  Native ausgeblendete Talk-Ersatzgrafik ist ausgenommen;
+  die gelbe Lampe im LanternRoom ist kein Welt-Pickup.
+  Regression auf Basis des echten authorierten Projekts
+  und exportierten Manifests, inklusive absichtlicher
+  Farbkonflikte und ungebundenem NPC. Kein neuer
+  Produkt-Exportzwang; reine Probe-Voraussetzung, keine
+  allgemeine Garantie für Actor-Kostüme, UI oder
+  dynamische Paletteffekte. RED-Spezifikation
+  [ecd8f65](https://github.com/nauen/adventure_studio/commit/ecd8f65fe09fd9ccba64621b36f97671e9853d20).
+  Statischer Review; RED/GREEN und Native-Evidenz offen.
+  Daily-Lauf bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
