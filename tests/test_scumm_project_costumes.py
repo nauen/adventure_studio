@@ -88,6 +88,37 @@ class ProjectCostumeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "requires walk"):
                 canonical_json(replace(doc, costumes=(incomplete,)))
 
+    def test_npc_bootstrap_binds_authored_animation_roles_before_costume(self):
+        from PIL import Image
+        from adventure_studio.studio_actors import create_costume
+        from adventure_studio.scumm_bootstrap import inject_actor_bindings
+
+        with TemporaryDirectory() as tmp:
+            png = Path(tmp) / "npc.png"
+            Image.new("RGBA", (16, 24), (195, 40, 45, 255)).save(png)
+            raw = canonical_json(self.document())
+            raw = create_costume(raw, str(png), "AssistantCoat")
+            raw = create_costume(raw, str(png), "WalkingCoat", playable=True)
+            doc = parse_document(raw)
+            actors = (ActorAsset("Assistant", "AssistantCoat", "Harbor", 160, 130, "W"),
+                      ActorAsset("Technician", "WalkingCoat", "Cellar", 32, 85, "E"),
+                      ActorAsset("Legacy", "NativeGesture", "Harbor", 60, 100, "S"))
+            source = ('room Harbor;\n    cost egoCost = "devil.cost";\n'
+                      '        // set VAR_EGO so we can use the *Ego* functions\n')
+            header = "// define an actor for our hero\nactor hero;\n"
+            bound, _ = inject_actor_bindings(source, header, actors, doc.costumes,
+                                             ("Harbor", "Cellar"))
+            self.assertIn("setCurrentActor(Assistant);\n        initActor();\n"
+                          "        setActorInitFrame(12);\n        setActorStandFrame(12);\n"
+                          "        setActorTalkFrame(16, 20);\n"
+                          "        setActorCostume(AssistantCoatCost);", bound)
+            self.assertIn("setCurrentActor(Technician);\n        initActor();\n"
+                          "        setActorInitFrame(4);\n        setActorWalkFrame(8);\n"
+                          "        setActorStandFrame(12);\n        setActorTalkFrame(16, 20);\n"
+                          "        setActorCostume(WalkingCoatCost);", bound)
+            self.assertIn("setCurrentActor(Legacy);\n        initActor();\n"
+                          "        setActorCostume(NativeGestureCost);", bound)
+
     def test_legacy_document_has_no_costume_field(self):
         game = self.document()
         legacy = GameDocument(game.id, game.rooms)
