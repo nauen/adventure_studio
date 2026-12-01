@@ -415,6 +415,24 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
                     else counts[3] >= 10 or counts[4] < 40)):
             raise ValueError(f"LH03 workshop power transition mismatch: {field}")
 
+    # LH04 and LH05: negative switch attempt, positive transition,
+    # room persistence, and rollback/retry from the pre-light checkpoint.
+    expected_lamp_states = {
+        "lamp-before": False, "lamp-blocked": False,
+        "lamp-before-switch": False, "lamp-lit": True,
+        "lamp-persisted": True, "loaded-lamp-unlit": False,
+        "loaded-lamp-lit": True,
+    }
+    lamp_states = gameplay.get("native_lamp_state_pixels")
+    if not isinstance(lamp_states, dict) or set(lamp_states) != set(expected_lamp_states):
+        raise ValueError("Lighthouse native lamp measurements missing or unexpected")
+    for frame, lit in expected_lamp_states.items():
+        counts = lamp_states[frame]
+        if (not isinstance(counts, list) or len(counts) != 2
+                or any(type(count) is not int or count < 0 for count in counts)
+                or counts[int(lit)] < 40 or counts[int(not lit)] >= 10):
+            raise ValueError(f"Lighthouse native lamp state mismatch: {frame}")
+
     # LH05: measure the actual saved/reloaded state, not just completion.
     # Inventory counts use the same order as the LH02 recipe checkpoint.
     saved_inventory = gameplay.get("native_saved_inventory")
