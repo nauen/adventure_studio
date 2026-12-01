@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (author_exit_position, author_room_scale_curve, author_room_walkbox,
     author_room_walkbox_zplane, compose_story_project, new_room_zplane_draft,
-    paint_room_zplane_draft, commit_room_zplane_draft, author_room_camera_plan)
+    paint_room_zplane_draft, commit_room_zplane_draft, author_room_camera_plan, append_sequence_step, append_selected_sequence_step)
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_actors import move_actor
 
@@ -30,6 +30,10 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                                            arrival_position=(104, 100))
     expected_native = move_actor(expected_native, "SpeakerHarborMaster", "Harbor", 168, 130, "W")
     expected_native = author_room_camera_plan(expected_native, "Harbor", 68, 100, "follow_ego", True)
+    expected_native = append_sequence_step(expected_native, "Harbor", "HarborNote", "Push",
+                                           "Actor laufen lassen", "SpeakerHarborMaster", None, None, None, 144, 130)
+    expected_native = append_selected_sequence_step(expected_native, "Harbor|HarborNote|Push",
+                                                    "Auf Actor warten", "SpeakerHarborMaster", None, None, None)
     expected_native = author_room_scale_curve(expected_native, "LanternRoom", 1, 80, 70, 255, 150, "1")
     expected_native = author_room_walkbox(expected_native, "Workshop", 1,
                                           "40,80; 296,80; 296,145; 40,145")
@@ -180,6 +184,43 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["harbor_visual_ego_start"] = [int(ego_x.input_value()), int(ego_y.input_value())]
             page.locator("#native-camera-add").click()
             expect(status).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"), timeout=30000)
+
+            # An optional Push on the note is independent of the existing
+            # pickup/repair route. Author a native walk and wait sequence.
+            page.locator("#native-hotspot input").click()
+            page.get_by_role("option", name="HarborNote", exact=True).click()
+            page.locator("#native-action-verb input").click()
+            page.get_by_role("option", name="Push", exact=True).click()
+            page.locator("#native-action-kind input").click()
+            page.get_by_role("option", name="Actor laufen lassen", exact=True).click()
+            expect(page.locator("#native-action-actor input")).to_have_value("SpeakerHarborMaster", timeout=30000)
+            movement_preview = page.locator("#native-action-movement-preview img").first
+            expect(movement_preview).to_be_visible(timeout=30000)
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-action-movement-preview img');
+                return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
+            }""", timeout=30000)
+            movement_preview.scroll_into_view_if_needed()
+            rect = movement_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 144.5 * rect["scale"], rect["y"] + 130.5 * rect["scale"])
+            move_x = page.locator("#native-action-x input")
+            move_y = page.locator("#native-action-y input")
+            expect(move_x).to_have_value("144", timeout=30000)
+            expect(move_y).to_have_value("130", timeout=30000)
+            movement_preview.screenshot(path=str(evidence / "harbor-action-movement-visual.png"))
+            report["harbor_visual_walk_target"] = [int(move_x.input_value()), int(move_y.input_value())]
+            page.locator("#native-action-add").click()
+            expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
+            expect(page.locator("#native-action-steps textarea")).to_contain_text("144", timeout=30000)
+            page.locator("#native-action-kind input").click()
+            page.get_by_role("option", name="Auf Actor warten", exact=True).click()
+            page.locator("#native-action-add-selected").click()
+            expect(page.locator("#native-action-steps textarea")).to_contain_text("warten", ignore_case=True, timeout=30000)
 
             def select_lantern():
                 select_room("LanternRoom")
@@ -334,6 +375,12 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             harbor = next(r for r in document.rooms if r.name == "Harbor")
             assert (harbor.ego_start_x, harbor.ego_start_y) == (68, 100)
             report["harbor_ego_start"] = [harbor.ego_start_x, harbor.ego_start_y]
+            sequence = next(s for s in document.interaction_sequences
+                            if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Push"))
+            from adventure_studio.scumm_project import WalkActorStep, WaitActorStep
+            assert sequence.steps == (WalkActorStep("SpeakerHarborMaster", 144, 130),
+                                      WaitActorStep("SpeakerHarborMaster"))
+            report["harbor_visual_walk_exported"] = True
             workshop = next(r for r in document.rooms if r.name == "Workshop")
             box, = workshop.walkboxes
             report["workshop_boundary_x"] = min(x for x, _ in box.corners)
