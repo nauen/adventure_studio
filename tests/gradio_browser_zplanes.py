@@ -270,6 +270,16 @@ def main() -> None:
                 assert new_doc == replace(corrected_doc, rooms=tuple(
                     replace(r, zplanes=cellar.zplanes) if r.name == "Cellar" else r
                     for r in corrected_doc.rooms))
+                page.locator("#native-zplane-remove").click()
+                expect(report).to_have_value("Raum-Z-Maske für Cellar, Ebene 1 gelöscht",
+                                             timeout=30000)
+                expect(preview).not_to_be_visible(timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as removed_download:
+                    link.first.click()
+                removed_file = evidence / "room-zplane-removed.json"
+                removed_download.value.save_as(str(removed_file))
+                assert parse_document(removed_file.read_text()) == corrected_doc
                 (evidence / "result.json").write_text(json.dumps({
                     "studio_four_room_zplanes": True,
                     "walkbox_mask_assignments": [1, 2, 3, 4],
@@ -278,6 +288,7 @@ def main() -> None:
                     "studio_camera_reload_and_edit": True,
                     "visual_zplane_paint_erase_and_explicit_apply": True,
                     "visual_new_zplane_without_png": True,
+                    "visual_room_zplane_removed_without_other_changes": True,
                 }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
                 print("Four Z-plane PNGs, BOXD/BOXM and camera cues authored in real Chrome")
             except Exception:

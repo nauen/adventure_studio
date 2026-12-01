@@ -662,6 +662,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   [800e76a](https://github.com/nauen/adventure_studio/commit/800e76ae9ced94571efa913fbe3a74b014120d1d).
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
 
+- Studio-R06/R07: höchste gespeicherte Raum-/Objekt-Z-Maske
+  gezielt löschen, ohne Nummerierung oder andere Masken zu ändern.
+  Raum-Walkbox-Zuordnungen blockieren das Löschen; native
+  Projektvalidierung schützt zusätzlich Actor-Z-Clip-Referenzen.
+  Objektzustände bleiben getrennt. Löschung nur aus aktuellem,
+  unverändertem gespeicherten Entwurf; neue oder geänderte
+  Entwürfe müssen zuerst verworfen bzw. übernommen werden.
+  Bestehende Chrome-Abnahmen erstellen und entfernen eine Maske
+  und vergleichen das vollständige Projekt mit dem Ausgangszustand.
+  RED-Spezifikation [9a2c9c4](https://github.com/nauen/adventure_studio/commit/9a2c9c4c917ff2d3c0c0f86e4472e5e77d1f6b99).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

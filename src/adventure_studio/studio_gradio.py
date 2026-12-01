@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1118,7 +1118,8 @@ def make_app():
                         "Magenta zeigt verdeckende Pixel. Bildklick setzt einen quadratischen "
                         "Pinselabdruck; Radius 0 bearbeitet genau ein Weltpixel. "
                         "Erst Entwurf übernehmen ändert das Projekt. Raum-, Ebenen- oder "
-                        "Projektwechsel lädt die gespeicherte Maske erneut.")
+                        "Projektwechsel lädt die gespeicherte Maske erneut. Löschen ist nur für die "
+                        "höchste gespeicherte, nicht referenzierte Ebene ohne offene Entwurfsänderung möglich.")
             native_zplane_draft = gr.State(None)
             with gr.Row():
                 native_zplane_brush_mode = gr.Radio(choices=["Verdecken", "Freigeben"], value="Verdecken",
@@ -1131,6 +1132,7 @@ def make_app():
                 native_zplane_draft_new = gr.Button("Neue Z-Maske anlegen (Entwurf)", elem_id="native-zplane-draft-new")
                 native_zplane_draft_reset = gr.Button("Z-Masken-Entwurf verwerfen", elem_id="native-zplane-draft-reset")
                 native_zplane_draft_apply = gr.Button("Z-Masken-Entwurf übernehmen", elem_id="native-zplane-draft-apply")
+                native_zplane_remove = gr.Button("Gespeicherte Raum-Z-Maske löschen", elem_id="native-zplane-remove", variant="stop")
             gr.Markdown("**R07 Objektbild-Z-Masken (IM01/IM02/IM03):** Für das ausgewählte Objekt PNG-Masken in exakter Objektbildgröße importieren. Das Grundbild unterstützt ZP01–ZP04 (ZP04 setzt ZP01, ZP02 und ZP03 voraus); das offene Bild unterstützt ZP01–ZP04 (ZP04 setzt ZP01, ZP02 und ZP03 im offenen Bild voraus). Zustand 1 nutzt das Grundbild, Zustand 2 das offene Bild, Zustand 3 das dritte Bild (ZP01–ZP04; höhere Ebenen setzen alle vorherigen Ebenen voraus); ihre Masken bleiben unabhängig. Weiß verdeckt Actors, Schwarz/Transparenz bleibt frei. Projekt-JSON exportieren, um die Änderung dauerhaft zu sichern.")
             with gr.Row():
                 native_object_zplane_state = gr.Dropdown(label="Objektbildzustand", choices=[("Grundbild (1)", 1), ("Offenes Bild (2)", 2), ("Drittes Bild (3)", 3)], value=1, elem_id="native-object-zplane-state")
@@ -1141,7 +1143,8 @@ def make_app():
                         "Bildzustand und Z-Ebene bearbeiten oder die nächste freie Ebene neu anlegen. "
                         "Magenta verdeckt. Klickpinsel in "
                         "Objektpixeln; erst Entwurf übernehmen ändert die Maske. Wechsel der Auswahl "
-                        "verwirft den ungesicherten Entwurf.")
+                        "verwirft den ungesicherten Entwurf. Löschen ist nur für die höchste "
+                        "gespeicherte Ebene dieses Bildzustands ohne offene Entwurfsänderung möglich.")
             native_object_zplane_draft = gr.State(None)
             with gr.Row():
                 native_object_zplane_mode = gr.Radio(choices=["Verdecken", "Freigeben"], value="Verdecken",
@@ -1157,6 +1160,8 @@ def make_app():
                     elem_id="native-object-zplane-draft-reset")
                 native_object_zplane_apply = gr.Button("Objekt-Masken-Entwurf übernehmen",
                     elem_id="native-object-zplane-draft-apply")
+                native_object_zplane_remove = gr.Button("Gespeicherte Objekt-Z-Maske löschen",
+                    elem_id="native-object-zplane-remove", variant="stop")
             gr.Markdown("**Drittes Objektbild (IM03):** PNG in exakter Objektgröße, deckend und mit Farben der vorhandenen Raumpalette. Grundbild und offenes Bild müssen vorhanden sein. Zustand 3 zeigt IM03; unabhängige IM03-ZP01–ZP04-Masken sind verfügbar; höhere Z-Ebenen werden nicht unterstützt.")
             with gr.Row():
                 native_object_open_file = gr.File(label="Zweites Bild für Dekorationsobjekt (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-open-file")
@@ -2283,6 +2288,18 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
+        def native_zplane_editor_remove(raw, room, index, draft):
+            if not raw or draft is None or draft[:2] != (room, index):
+                raise gr.Error("Bitte eine gespeicherte Raum-Z-Maske auswählen")
+            try:
+                updated = remove_room_zplane(raw, draft)
+                return updated, None, None, f"Raum-Z-Maske für {room}, Ebene {int(index)} gelöscht"
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_zplane_remove.click(native_zplane_editor_remove,
+            [native_state, native_room, native_zplane_index, native_zplane_draft],
+            [native_state, native_zplane_draft, native_zplane_preview, native_report])
         for control in (native_state, native_room, native_zplane_index):
             control.change(native_zplane_editor_load, [native_state, native_room, native_zplane_index],
                            [native_zplane_draft, native_zplane_preview])
@@ -2331,6 +2348,15 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
+        def native_object_mask_remove(raw, room, hotspot, state, layer, draft):
+            if not raw or draft is None or draft[:4] != (room, hotspot, state, layer):
+                raise gr.Error("Bitte eine gespeicherte Objekt-Z-Maske auswählen")
+            try:
+                updated = remove_object_zplane(raw, draft)
+                return updated, None, None, f"Objekt-Z-Maske für {hotspot}, IM{state:02} ZP{layer:02} gelöscht"
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
         object_mask_inputs = [native_state, native_room, native_hotspot,
                               native_object_zplane_state, native_object_zplane_layer]
         object_mask_outputs = [native_object_zplane_draft, native_object_zplane_preview]
@@ -2344,6 +2370,9 @@ def make_app():
             object_mask_outputs)
         native_object_zplane_apply.click(native_object_mask_apply,
             [*object_mask_inputs, native_object_zplane_draft], [native_state, native_report])
+        native_object_zplane_remove.click(native_object_mask_remove,
+            [*object_mask_inputs, native_object_zplane_draft],
+            [native_state, *object_mask_outputs, native_report])
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])

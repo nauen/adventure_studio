@@ -561,6 +561,77 @@ class RoomNativePrimitiveTests(unittest.TestCase):
                 self.assertEqual(mask.convert("L").getpixel((0, 0)), 255)
                 self.assertEqual(mask.convert("L").getpixel((2, 2)), 0)
 
+    def test_remove_room_zplane_requires_last_unreferenced_plane(self):
+        from adventure_studio.studio_sequences import (
+            load_room_zplane_draft, new_room_zplane_draft, remove_room_zplane,
+            paint_room_zplane_draft, commit_room_zplane_draft)
+
+        room = native_room()
+        raw = canonical_json(GameDocument("remove_room_mask", (room, destination_fixture())))
+        first = load_room_zplane_draft(raw, "Harbor", 1)
+        with self.assertRaisesRegex(ValueError, "Walkbox"):
+            remove_room_zplane(raw, first)
+        second = new_room_zplane_draft(raw, "Harbor", 2)
+        with self.assertRaises(ValueError):
+            remove_room_zplane(raw, second)
+        expanded = commit_room_zplane_draft(raw, second)
+        with self.assertRaisesRegex(ValueError, "höchste"):
+            remove_room_zplane(expanded, first)
+        second = load_room_zplane_draft(expanded, "Harbor", 2)
+        painted = paint_room_zplane_draft(expanded, second, (5, 5), 0, True)
+        with self.assertRaises(ValueError):
+            remove_room_zplane(expanded, painted)
+        changed = commit_room_zplane_draft(expanded, painted)
+        with self.assertRaisesRegex(ValueError, "Entwurf"):
+            remove_room_zplane(changed, second)
+        self.assertEqual(remove_room_zplane(expanded, second), raw)
+        released = author_room_walkbox_zplane(raw, "Harbor", 2, 0)
+        removed = remove_room_zplane(released, load_room_zplane_draft(released, "Harbor", 1))
+        before = parse_document(released)
+        self.assertEqual(parse_document(removed), replace(before, rooms=(
+            replace(before.rooms[0], zplanes=()), before.rooms[1])))
+        with self.assertRaises(ValueError):
+            remove_room_zplane(removed, first)
+
+    def test_remove_object_zplane_preserves_all_other_images_and_masks(self):
+        from adventure_studio.studio_sequences import (
+            load_object_zplane_draft, new_object_zplane_draft, remove_object_zplane,
+            paint_object_zplane_draft, commit_object_zplane_draft)
+
+        room = scrolling_fixture()
+        original = next(h for h in room.hotspots if h.id == "Door")
+        fields = tuple(prefix + "object_zplane" + suffix + "_pixels"
+                       for prefix in ("", "open_", "third_")
+                       for suffix in ("", "2", "3", "4"))
+        door = replace(original, third_sprite_pixels=original.sprite_pixels,
+                       **{field: bytes([1]) * 256 for field in fields})
+        room = replace(room, hotspots=tuple(door if h.id == "Door" else h for h in room.hotspots))
+        raw = canonical_json(GameDocument("remove_object_mask", (room, destination_fixture())))
+        for state in (1, 2, 3):
+            with self.assertRaisesRegex(ValueError, "höchste"):
+                remove_object_zplane(raw, load_object_zplane_draft(raw, "Harbor", "Door", state, 3))
+            for layer in (4, 3, 2, 1):
+                draft = load_object_zplane_draft(raw, "Harbor", "Door", state, layer)
+                painted = paint_object_zplane_draft(raw, draft, (5, 5), 0, False)
+                with self.assertRaises(ValueError):
+                    remove_object_zplane(raw, painted)
+                changed = commit_object_zplane_draft(raw, painted)
+                with self.assertRaisesRegex(ValueError, "Entwurf"):
+                    remove_object_zplane(changed, draft)
+                before = parse_document(raw)
+                field = fields[(state - 1) * 4 + layer - 1]
+                updated = remove_object_zplane(raw, draft)
+                self.assertEqual(parse_document(updated), replace(before, rooms=(
+                    replace(before.rooms[0], hotspots=tuple(
+                        replace(h, **{field: None}) if h.id == "Door" else h
+                        for h in before.rooms[0].hotspots)), before.rooms[1])))
+                self.assertIsNone(load_object_zplane_draft(updated, "Harbor", "Door", state, layer))
+                with self.assertRaises(ValueError):
+                    remove_object_zplane(updated, draft)
+                raw = updated
+            with self.assertRaises(ValueError):
+                remove_object_zplane(raw, new_object_zplane_draft(raw, "Harbor", "Door", state, 1))
+
     def test_walkbox_edit_fields_restore_existing_geometry_and_mask(self):
         from adventure_studio.studio_sequences import room_walkbox_form_values
 
