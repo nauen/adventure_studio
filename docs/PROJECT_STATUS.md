@@ -1970,6 +1970,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - [PF/ST-Recheck 46653448499](https://github.com/nauen/adventure_studio/actions/runs/46653448499): neue deterministische Tests bestanden; PF-Replays durch fehlenden Projektpfad abgebrochen (linked game enthält nur tentacle.* und Manifest, Quell-JSON liegt unter /tmp/reference-story). CLI und regulärer Workflow übergeben jetzt explizit den exportierten Projektpfad, Test ccf781f. ST-direkte X11-Aufnahme funktioniert, letzter Screenshot zeigt unveränderten Control-Raum mit "Walk to Zum Technikgang"; einmaliger Wiederholungsversuch nur bei positiv nachgewiesenem unverändertem Control-Raum. Unveränderte native Service-/Motion-/Ending-Gates. Native Bestätigung offen.
 
+- [ST-Recheck 46654556320](https://github.com/nauen/adventure_studio/actions/runs/46654556320/job/142667380494), [Trace](https://github.com/nauen/adventure_studio/actions/runs/46654556320/artifacts/15490752226): Service-Eintritt erreicht, direkte X11-Aufnahme ca. 50 ms pro Frame statt 430 ms. Frames 013–020 Actor-Zwischenpositionen, 021–024 Verdeckung beider Figuren, 026–031 Gegenseite, ab 032 beide Ziele. Quittierung rot; letzter Screenshot zeigt "Walk to Alarm quittieren" statt Push, grünes Status-Cover unverändert. Gebündelter Zero-delay-Eingabeweg verworfen, wieder zwei echte getrennte Klicks bei schneller Messung. Schleife nach Echtzeit (20 s) statt alter 120-Frame-Grenze; vorher endete sie durch schnelle Aufnahme bereits nach 6 s und konnte die bestehende 8-s-Bedingung nicht erreichen. Native Gates unverändert, erneute Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

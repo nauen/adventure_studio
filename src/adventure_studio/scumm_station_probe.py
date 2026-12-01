@@ -268,16 +268,21 @@ def run(game: Path, output: Path) -> dict:
             started = time.monotonic()
             ack_sent = False
             ack_index = None
-            for index in range(120):
+            # The direct X11 capture is much faster than xwd + convert.
+            # Bound by real elapsed time, not the old fixed frame count.
+            while time.monotonic() - started < 20:
+                index = len(trace)
                 item = capture(f"alarm-{index:03d}")
                 item["seconds"] = round(time.monotonic() - started, 3)
                 trace.append(item)
                 if panel_active(item, "alarm") and not ack_sent:
                     # No host waits for Actor completion; issue another real
                     # verb input as soon as the alarm is visibly active.
-                    x, y = PANELS["status"][2]
-                    _run(["xdotool", "mousemove", "392", "524", "click", "--delay", "0", "1",
-                          "mousemove", str(x), str(y), "click", "--delay", "0", "1"])
+                    # Keep two distinct X11 clicks. A zero-delay combined
+                    # command can move the pointer before ScummVM samples the
+                    # verb selection, causing WalkTo instead of Push.
+                    _click(392, 524)
+                    _click(*PANELS["status"][2])
                     ack_sent = True
                 if panel_active(item, "status") and ack_index is None:
                     if not ack_sent:
