@@ -399,5 +399,82 @@ class ProfessorStoryTests(unittest.TestCase):
                                      tuple(value for rgb in old.palette for value in rgb))
 
 
+    def test_either_learned_hint_guards_existing_native_labor_exit_without_bypass(self):
+        from adventure_studio.story import Scene, Puzzle
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.studio_sequences import (
+            append_sequence_step, append_selected_sequence_step, author_exit_position,
+            set_sequence_condition,
+        )
+
+        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = replace(story,
+            scenes=(*story.scenes, Scene("Labor", "Professor", "Labor", "Das Versteck des Professors.")),
+            puzzles=(*story.puzzles, Puzzle("EnterLabor", "Labor erreicht.", "Cafe", (), "Labor")),
+            final_puzzle_id="EnterLabor")
+        raw = canonical_story_json(story)
+        with TemporaryDirectory() as temporary:
+            saved = author_project(raw, Path(temporary))
+        story_raw, native = parse_studio_project(saved)
+        native = author_exit_position(native, "Cafe", "Door3", 280, 100,
+                                      arrival_position=(80, 104))
+        native = append_sequence_step(native, "Cafe", "Door3", "WalkTo",
+                    "Gesprochene Zeile", None, None, None, None,
+                    subtitle="Ich kenne den Ort.",
+                    condition_target="var:ArchiveHint", condition_state=1)
+        identity = "Cafe|Door3|WalkTo|var:ArchiveHint|1"
+        native = set_sequence_condition(native, identity, "var:ArchiveHint", 1,
+                    second_target="var:WitnessHint", second_value=1, join="or")
+        saved = canonical_studio_project(story_raw, native)
+        restored_story, restored = parse_studio_project(saved)
+        composed = compose_story_project(restored_story, restored)
+        self.assertEqual(canonical_studio_project(restored_story, composed), saved)
+        document = parse_document(composed)
+        cafe = next(r for r in document.rooms if r.name == "Cafe")
+        exit_hotspot = next(h for h in cafe.hotspots if h.id == "Door3")
+        self.assertEqual(exit_hotspot.exit_destination, "Labor")
+        self.assertEqual(exit_hotspot.arrival_position, (80, 104))
+        gate = next(s for s in document.interaction_sequences if s.verb == "WalkTo")
+        self.assertEqual((gate.condition_variable, gate.condition_state,
+                          gate.condition_second_target, gate.condition_second_value,
+                          gate.condition_join),
+                         ("ArchiveHint", 1, "var:WitnessHint", 1, "or"))
+        source = inject_interaction_sequences(scummc_room_source(cafe), cafe.name,
+                    document.interaction_sequences, document.actors, document.costumes, cafe)
+        door = source.split("object Door3 {", 1)[1].split("    object ", 1)[0]
+        self.assertEqual(door.count("case WalkTo:"), 1)
+        self.assertEqual(source.count("startRoom(Labor);"), 1)
+        guard = "if(!((ASGameVar_ArchiveHint == 1) || (ASGameVar_WitnessHint == 1))) return;"
+        speech = 'egoSay("Ich kenne den Ort.")'
+        self.assertLess(door.index(guard), door.index(speech))
+        self.assertLess(door.index(speech), door.index("waitForMessage();"))
+        self.assertLess(door.index("waitForMessage();"), door.index("ASArrivalX = 81;"))
+        self.assertLess(door.index("ASArrivalY = 104;"), door.index("startRoom(Labor);"))
+        for room in document.rooms:
+            if room.name == "Cafe":
+                continue
+            self.assertNotIn("startRoom(Labor);", scummc_room_source(room))
+        # A gate extends its existing transition instead of replacing its
+        # destination or silently falling back to an unconditional walk.
+        from adventure_studio.studio_sequences import sequence_choices
+        guarded_id = next(value for _, value in sequence_choices(composed)
+                          if value.startswith("Cafe|Door3|WalkTo|"))
+        with self.assertRaises(ValueError):
+            set_sequence_condition(composed, guarded_id, None, None)
+        with self.assertRaises(ValueError):
+            append_sequence_step(composed, "Cafe", "Witness", "WalkTo",
+                    "Warten", None, None, None, 1,
+                    condition_target="var:ArchiveHint", condition_state=1)
+        with self.assertRaises(ValueError):
+            append_sequence_step(composed, "Cafe", "Door3", "WalkTo",
+                    "Warten", None, None, None, 1,
+                    condition_target="var:WitnessHint", condition_state=0)
+        with self.assertRaises(ValueError):
+            append_selected_sequence_step(composed, guarded_id, "Raum wechseln",
+                                          None, None, "Labor", None)
+
+
+
+
 if __name__ == "__main__":
     unittest.main()
