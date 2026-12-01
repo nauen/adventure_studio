@@ -16,8 +16,16 @@ from adventure_studio.studio_sequences import compose_story_project
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "professor_story.json"
 
 
-def pre_card_story():
+def three_room_story():
+    """Preserve the earlier focused PF01/PF02 scenarios as the reference grows."""
     story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+    return replace(story, scenes=tuple(s for s in story.scenes if s.id != "Labor"),
+                   puzzles=tuple(p for p in story.puzzles if p.id != "EnterLabor"),
+                   final_puzzle_id="EnterCafe")
+
+
+def pre_card_story():
+    story = three_room_story()
     return replace(story, characters=tuple(c for c in story.characters if c.id != "Archivist"),
                    items=tuple(i for i in story.items if i.id != "ArchiveCard"),
                    placements=tuple(p for p in story.placements if p.item_id != "ArchiveCard"),
@@ -176,7 +184,7 @@ class ProfessorStoryTests(unittest.TestCase):
         from adventure_studio.scumm_project import canonical_json
         from adventure_studio.studio_actors import set_actor_talk_target
 
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = three_room_story()
         raw = canonical_story_json(story)
         native = compose_story_project(raw)
         native = set_actor_talk_target(native, "SpeakerWitness", "Cafe", "Witness")
@@ -240,7 +248,7 @@ class ProfessorStoryTests(unittest.TestCase):
         from adventure_studio.scumm_project import SetGameVariableStep, game_variable_symbol
         from adventure_studio.studio_sequences import append_sequence_step, append_selected_sequence_step, author_use_rule
 
-        story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        story = three_room_story()
         raw = canonical_story_json(story)
         with TemporaryDirectory() as temporary:
             saved = author_project(raw, Path(temporary))
@@ -306,7 +314,7 @@ class ProfessorStoryTests(unittest.TestCase):
         from adventure_studio.export_compatibility import assess_export
         from adventure_studio.scumm_project import export_document
 
-        revised = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
+        revised = three_room_story()
         self.assertFalse(revised.recipes)
         base = parse_document(compose_story_project(canonical_story_json(pre_card_story())))
 
@@ -400,31 +408,17 @@ class ProfessorStoryTests(unittest.TestCase):
 
 
     def test_either_learned_hint_guards_existing_native_labor_exit_without_bypass(self):
-        from adventure_studio.story import Scene, Puzzle
         from adventure_studio.scumm_bootstrap import inject_interaction_sequences
         from adventure_studio.studio_sequences import (
-            append_sequence_step, append_selected_sequence_step, author_exit_position,
+            append_sequence_step, append_selected_sequence_step,
             set_sequence_condition,
         )
 
         story = parse_story_document(EXAMPLE.read_text(encoding="utf-8"))
-        story = replace(story,
-            scenes=(*story.scenes, Scene("Labor", "Professor", "Labor", "Das Versteck des Professors.")),
-            puzzles=(*story.puzzles, Puzzle("EnterLabor", "Labor erreicht.", "Cafe", (), "Labor")),
-            final_puzzle_id="EnterLabor")
         raw = canonical_story_json(story)
         with TemporaryDirectory() as temporary:
             saved = author_project(raw, Path(temporary))
         story_raw, native = parse_studio_project(saved)
-        native = author_exit_position(native, "Cafe", "Door3", 280, 100,
-                                      arrival_position=(80, 104))
-        native = append_sequence_step(native, "Cafe", "Door3", "WalkTo",
-                    "Gesprochene Zeile", None, None, None, None,
-                    subtitle="Ich kenne den Ort.",
-                    condition_target="var:ArchiveHint", condition_state=1)
-        identity = "Cafe|Door3|WalkTo|var:ArchiveHint|1"
-        native = set_sequence_condition(native, identity, "var:ArchiveHint", 1,
-                    second_target="var:WitnessHint", second_value=1, join="or")
         saved = canonical_studio_project(story_raw, native)
         restored_story, restored = parse_studio_project(saved)
         composed = compose_story_project(restored_story, restored)
@@ -434,6 +428,9 @@ class ProfessorStoryTests(unittest.TestCase):
         exit_hotspot = next(h for h in cafe.hotspots if h.id == "Door3")
         self.assertEqual(exit_hotspot.exit_destination, "Labor")
         self.assertEqual(exit_hotspot.arrival_position, (80, 104))
+        laboratory = next(r for r in document.rooms if r.name == "Labor")
+        self.assertTrue(laboratory.authored_background)
+        self.assertTrue(any(h.exit_destination == "Cafe" for h in laboratory.hotspots))
         gate = next(s for s in document.interaction_sequences if s.verb == "WalkTo")
         self.assertEqual((gate.condition_variable, gate.condition_state,
                           gate.condition_second_target, gate.condition_second_value,
@@ -472,6 +469,12 @@ class ProfessorStoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             append_selected_sequence_step(composed, guarded_id, "Raum wechseln",
                                           None, None, "Labor", None)
+        with self.assertRaises(ValueError):
+            append_selected_sequence_step(composed, guarded_id, "Spiel beenden",
+                                          None, None, None, None)
+        with self.assertRaises(ValueError):
+            append_sequence_step(composed, "Cafe", "Back3", "WalkTo",
+                                 "Warten", None, None, None, 1)
 
 
 

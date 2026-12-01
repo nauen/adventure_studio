@@ -112,6 +112,7 @@ jobs:
             /tmp/professor-story/archivist.png
             /tmp/professor-story/cafe.png
             /tmp/professor-story/witness.png
+            /tmp/professor-story/labor.png
           if-no-files-found: ignore
       - name: Play German VOC voice in authored opening and answer dialogue lines
         env:
