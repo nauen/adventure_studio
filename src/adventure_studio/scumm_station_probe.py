@@ -12,7 +12,7 @@ import time
 
 from PIL import Image, ImageGrab
 
-from .scumm_dialogue_probe import _click, _run, actor_color_component, color_mask
+from .scumm_dialogue_probe import _click, _run, _walk_click, actor_color_component, color_mask
 from .scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 
 # Fixed 320x200 authored viewport (2x scale on the CI Xvfb screen).
@@ -253,17 +253,13 @@ def run(game: Path, output: Path) -> dict:
 
             wait_for("control", lambda f: close_rgb(f["room_pixel"], (65, 88, 120), 8))
             time.sleep(2)
-            _run(["xdotool", "key", "w"])
-            time.sleep(0.25)
-            _click(768, 400)
+            _walk_click(768, 400)
             # A real click can be missed during SDL startup. Retry only
             # while the original room is still positively identified.
             time.sleep(4)
             first_entry = capture("first-service-entry")
             if close_rgb(first_entry["room_pixel"], (65, 88, 120), 8):
-                _run(["xdotool", "key", "w"])
-                time.sleep(0.25)
-                _click(768, 400)
+                _walk_click(768, 400)
                 report["service_entry_retried"] = True
 
             def service_ready(f):
@@ -342,8 +338,7 @@ def run(game: Path, output: Path) -> dict:
                            else frame["inventory"][name] < 10 for name, count in owned.items())
 
             def passage(click, room, label):
-                _run(["xdotool", "key", "w"])
-                _click(*click)
+                _walk_click(*click)
                 wait_for(label, lambda f: in_room(f, room) and inventory_matches(f))
                 time.sleep(2)
 
@@ -361,8 +356,7 @@ def run(game: Path, output: Path) -> dict:
                 time.sleep(2)
 
             def blocked_airlock(label, powered=False):
-                _run(["xdotool", "key", "w"])
-                _click(768, 400)
+                _walk_click(768, 400)
                 deadline = time.monotonic() + 6
                 while time.monotonic() < deadline:
                     current = capture(label)
