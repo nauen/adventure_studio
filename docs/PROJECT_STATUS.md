@@ -403,6 +403,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Kein kryptographischer Herkunftsnachweis außerhalb des CI-Kontexts.
   Statisches Review; RED/GREEN und Native-/Browser-Evidenz offen.
 
+- ST03 Timerzielvalidierung [#439](https://github.com/nauen/adventure_studio/pull/439):
+  statisches Review: Timer dürfen keine ungebundenen linearen oder
+  verzweigten Gesprächspartner, Gesprächsbelohnungsgeber oder
+  Antwortobjekte einschließlich Folgestufen steuern. Native Validierung
+  entsprechend erweitert; RED-Spezifikation
+  [649db65](https://github.com/nauen/adventure_studio/commit/649db65ee94200001c091af2c1d4641a4f209d7c)
+  prüft Editor und JSON-Lader. ST03-Pixeltest verwendet tatsächliche
+  Raumzeilenbreite statt 320 (Luftschleuse seit ST04 640 Pixel).
+  Dekorationszeitfenster unverändert. Keine Testausführung;
+  bei Abfrage am Solltermin war der neue Daily-Lauf noch nicht sichtbar.
+  LH-Abnahme weiterhin aktiv.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

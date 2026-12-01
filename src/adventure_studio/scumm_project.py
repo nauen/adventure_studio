@@ -1199,6 +1199,11 @@ def _validate_document(document: GameDocument) -> None:
                 key = (room.name, step.hotspot_id)
                 if (target is None or target.pickup or target.exit_destination is not None
                         or key in talk_targets or target.sprite_pixels is None
+                        or target.talk_lines or target.talk_rewards
+                        or any(rule.speaker_id == target.id or
+                               any(choice.object_id == target.id
+                                   for stage in (rule, *rule.stages) for choice in stage.choices)
+                               for rule in room.talk_rules)
                         or any(r.target_id == target.id for r in room.use_rules)
                         or type(step.seconds) is not int or not 1 <= step.seconds <= 600
                         or type(step.active_state) is not int or type(step.expired_state) is not int

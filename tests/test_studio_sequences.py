@@ -1460,3 +1460,37 @@ class NativeSequenceEditorTests(unittest.TestCase):
                 self.assertEqual(restored.interaction_sequences, parse_document(raw).interaction_sequences)
                 self.assertEqual(archive.read("story.json").decode("utf-8"),
                                  canonical_story_json(parse_story_document(story)))
+
+    def test_timed_state_rejects_dialogue_speakers_and_answer_objects(self):
+        from adventure_studio.dialogue_demo import dialogue_fixture
+        import json
+
+        story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story.json").read_text(
+            encoding="utf-8")
+        for choices in (False, True):
+            raw = compose_story_project(dialogue_fixture(story, choices=choices))
+            document = parse_document(raw)
+            room = document.rooms[0]
+            targets = ["HarborKeeper"]
+            if choices:
+                targets.extend(choice.object_id for rule in room.talk_rules
+                               for stage in (rule, *rule.stages) for choice in stage.choices)
+            for target in targets:
+                with self.subTest(choices=choices, target=target):
+                    # An unbound dialogue object with IM01 is not a
+                    # decoration just because it has no Actor binding.
+                    self.assertTrue(next(h for h in room.hotspots if h.id == target).sprite_pixels)
+                    with self.assertRaisesRegex(ValueError, "Timed state requires"):
+                        append_sequence_step(raw, room.name, target, "Push",
+                                             "Objekt-Zeitfenster starten", None, None, target, 12,
+                                             x=0, y=1)
+                    # Reject the same invalid operation on native JSON load,
+                    # not only on the editor's typed serialization path.
+                    data = json.loads(raw)
+                    data["interaction_sequences"] = [{
+                        "room": room.name, "hotspot_id": target, "verb": "Push",
+                        "steps": [{"type": "timed_object_state", "hotspot_id": target,
+                                   "seconds": 12, "active_state": 0, "expired_state": 1}],
+                    }]
+                    with self.assertRaisesRegex(ValueError, "Timed state requires"):
+                        parse_document(json.dumps(data))
