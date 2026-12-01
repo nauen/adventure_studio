@@ -324,6 +324,61 @@ class ToolchainTests(unittest.TestCase):
             self.assertTrue((output / "game-goal.json").is_file())
             self.assertTrue((root / "scummc" / "examples" / "road" / "Inv_Key.bmp").is_file())
 
+    def test_stale_native_outputs_cannot_pass_as_a_fresh_compile(self):
+        for stage in ("Harbor.roobj", "bootstrap.roobj", "tentacle.001"):
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                build_story_document(EXAMPLE.read_text(encoding="utf-8"), root / "build")
+                fake_upstream(root / "scummc")
+                resources = root / "build" / "resources"
+                for name in ("Harbor.roobj", "bootstrap.roobj"):
+                    (resources / name).write_bytes(b"old object")
+                output = root / "game"
+                output.mkdir()
+                previous = {"tentacle.000": b"old index", "tentacle.001": b"old data",
+                            "game-goal.json": b"old manifest"}
+                for name, payload in previous.items():
+                    (output / name).write_bytes(payload)
+
+                def incomplete_runner(args, **kwargs):
+                    target = Path(args[args.index("-o") + 1])
+                    if args[0].endswith("/sld"):
+                        target.with_suffix(".000").write_bytes(b"new index")
+                        if stage != "tentacle.001":
+                            target.with_suffix(".001").write_bytes(b"new data")
+                    elif target.name != stage:
+                        target.write_bytes(b"new object")
+
+                with self.assertRaises(RuntimeError):
+                    compile_story_game(root / "build", root / "scummc", output,
+                                       runner=incomplete_runner)
+                self.assertEqual({name: (output / name).read_bytes() for name in previous},
+                                 previous)
+
+    def test_successful_rebuild_replaces_all_linked_outputs_and_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_story_document(EXAMPLE.read_text(encoding="utf-8"), root / "build")
+            fake_upstream(root / "scummc")
+            output = root / "game"
+            output.mkdir()
+            for name in ("tentacle.000", "tentacle.001", "game-goal.json"):
+                (output / name).write_bytes(b"old")
+
+            def complete_runner(args, **kwargs):
+                target = Path(args[args.index("-o") + 1])
+                if args[0].endswith("/sld"):
+                    target.with_suffix(".000").write_bytes(b"new index")
+                    target.with_suffix(".001").write_bytes(b"new data")
+                else:
+                    target.write_bytes(b"new object")
+
+            compile_story_game(root / "build", root / "scummc", output, runner=complete_runner)
+            self.assertEqual((output / "tentacle.000").read_bytes(), b"new index")
+            self.assertEqual((output / "tentacle.001").read_bytes(), b"new data")
+            self.assertEqual((output / "game-goal.json").read_bytes(),
+                             (root / "build" / "resources" / "game-goal.json").read_bytes())
+
     def test_corrupt_inventory_manifest_is_rejected_before_compilation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
