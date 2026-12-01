@@ -298,6 +298,16 @@ class StudioPositionTests(unittest.TestCase):
         image, samples = render_scale_actor_poses(candidate, "Harbor", poses, layers)
         self.assertEqual(tuple(s[0] for s in samples), ("PreviewActor", "SecondActor"))
         self.assertEqual(image.getpixel((156, 104)), (20, 230, 40))
+        # Each actor uses its own world Y in a nonconstant curve.
+        perspective = author_room_scale_curve(two, "Harbor", 1, 80, 70, 255, 150, "1")
+        _, perspective_samples = render_scale_actor_poses(perspective, "Harbor",
+            (("PreviewActor", 160, 110, "W", -1), ("SecondActor", 180, 140, "E", -1)))
+        self.assertEqual(tuple((s[0], s[5], s[6]) for s in perspective_samples),
+                         (("PreviewActor", 167, 5), ("SecondActor", 233, 7)))
+        tied = (("SecondActor", 160, 110, "E", -1), ("PreviewActor", 160, 110, "W", -1))
+        tied_image, tied_samples = render_scale_actor_poses(candidate, "Harbor", tied, layers)
+        self.assertEqual(tuple(s[0] for s in tied_samples), ("SecondActor", "PreviewActor"))
+        self.assertEqual(tied_image.getpixel((156, 104)), (230, 20, 40))
         # The lower actor is masked by ZP01 at the left edge, but the
         # higher actor remains visible; masks do not erase earlier actors.
         clipped = edit_scale_actor_poses(candidate, "Harbor", poses, "set", "SecondActor", (160, 111), "E", 0)
