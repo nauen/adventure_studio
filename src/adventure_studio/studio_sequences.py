@@ -121,27 +121,66 @@ def render_ego_start_preview(raw: str, room_name: str,
     return image
 
 
-ACTOR_MOVEMENT_KINDS = ("Actor laufen lassen", "Actor versetzen")
+ACTOR_TRANSFER_KIND = "Actor-Raumtransfer mit Z-Clipping"
+ACTOR_MOVEMENT_KINDS = ("Actor laufen lassen", "Actor versetzen", ACTOR_TRANSFER_KIND)
+
+
+def action_movement_room(room_name: str, kind: str, target: str | None) -> str | None:
+    if kind == ACTOR_TRANSFER_KIND:
+        return target if target and target != room_name else None
+    return room_name if kind in ACTOR_MOVEMENT_KINDS else None
+
+
+def transfer_plane_choices(raw: str, source: str, destination: str, actor_id: str | None):
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == destination), None)
+    actor = next((a for a in document.actors if a.id == actor_id), None)
+    if room is None or actor is None or source == destination:
+        return ()
+    profile = dict(actor.room_zclips)
+    choices = [("Automatik (0)", 0), *[(f"ZP{p.index:02d}", p.index) for p in room.zplanes]]
+    if destination == actor.room or destination in profile:
+        choices.append(("Raumprofil (-1)", -1))
+    if actor.restore_profile_on_entry and destination in profile:
+        choices = [choice for choice in choices if choice[1] in (-1, profile[destination])]
+    if actor.reset_zclip_on_room_entry and destination == actor.room:
+        choices = [choice for choice in choices if choice[1] == -1]
+    return tuple(choices)
+
+
+def transfer_preview_plane(raw: str, destination: str, actor_id: str | None, plane):
+    if plane != -1:
+        return plane
+    actor = next((a for a in parse_document(raw).actors if a.id == actor_id), None)
+    if actor is None:
+        return None
+    return dict(actor.room_zclips).get(destination, actor.initial_zclip if actor.room == destination else None)
 
 
 def action_movement_click_position(raw: str, room_name: str, kind: str,
                                    point: tuple[int, int]) -> tuple[int, int]:
-    """Only native in-room Actor movement interprets these fields as a footpoint."""
+    """Only native Actor movement or transfer interprets these fields as a footpoint."""
     if kind not in ACTOR_MOVEMENT_KINDS:
-        raise ValueError("Bildauswahl nur für Actor-Laufziel oder Versetzen")
+        raise ValueError("Bildauswahl nur für Actor-Laufziel, Versetzen oder Raumtransfer")
     return ego_start_click_position(raw, room_name, point)
 
 
 def render_action_movement_preview(raw: str, room_name: str, kind: str,
-                                   draft: tuple[int, int] | None = None):
-    """Show the sequence room and navigation, not a simulated movement path."""
-    from PIL import ImageDraw
+                                   draft: tuple[int, int] | None = None, *, plane=None):
+    """Show navigation and an optional destination mask, not a simulated movement path."""
+    from PIL import Image, ImageDraw
 
     if kind not in ACTOR_MOVEMENT_KINDS:
         return None
-    if not any(r.name == room_name for r in parse_document(raw).rooms):
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    if room is None:
         return None
     image = render_room_walkbox_preview(raw, room_name, None)
+    if kind == ACTOR_TRANSFER_KIND and type(plane) is int and plane > 0:
+        mask = next((p for p in room.zplanes if p.index == plane), None)
+        if mask is not None:
+            opacity = Image.frombytes("L", image.size, mask.pixels).point([0, 100] + [0] * 254)
+            image.paste((225, 75, 210), (0, 0, *image.size), opacity)
     if draft is not None:
         x, y = action_movement_click_position(raw, room_name, kind, draft)
         draw = ImageDraw.Draw(image)
@@ -154,7 +193,7 @@ def render_action_movement_preview(raw: str, room_name: str, kind: str,
 def validate_action_movement_draft(room_name: str, kind: str, x, y, draft) -> None:
     """A picked point cannot be silently applied in another sequence room."""
     if kind in ACTOR_MOVEMENT_KINDS and draft is not None and draft != (room_name, x, y):
-        raise ValueError("Laufziel erneut im Raum der Interaktion wählen oder X/Y direkt eingeben")
+        raise ValueError("Bewegungsziel erneut im vorgesehenen Raum wählen oder X/Y direkt eingeben")
 
 
 def native_hotspot_geometry(raw: str, room_name: str, hotspot_id: str):
