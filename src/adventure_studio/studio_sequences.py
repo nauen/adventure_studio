@@ -660,6 +660,75 @@ def import_room_zplane(raw: str, room_name: str, index: int, png_path: str) -> s
 
 
 
+ZPlaneDraft = tuple[str, int, bytes, bytes]
+
+
+def load_room_zplane_draft(raw: str, room_name: str, index: int) -> ZPlaneDraft | None:
+    """Load an existing binary mask into an isolated authoring draft."""
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if room is None or type(index) is not int or not 1 <= index <= len(room.zplanes):
+        return None
+    pixels = room.zplanes[index - 1].pixels
+    return room_name, index, pixels, pixels
+
+
+def _check_room_zplane_draft(room, draft: ZPlaneDraft) -> None:
+    if (room is None or room.name != draft[0] or type(draft[1]) is not int
+            or not 1 <= draft[1] <= len(room.zplanes)
+            or room.zplanes[draft[1] - 1].pixels != draft[2]
+            or len(draft[3]) != room.geometry.room_width * room.geometry.room_height
+            or any(pixel not in (0, 1) for pixel in draft[3])):
+        raise ValueError("Z-Masken-Entwurf ist nicht mehr aktuell; bitte neu laden")
+
+
+def paint_room_zplane_draft(raw: str, draft: ZPlaneDraft, point: tuple[int, int],
+                           radius: int, occlude: bool) -> ZPlaneDraft:
+    """Paint a clipped square brush in world pixels; the project is not mutated."""
+    room = next((item for item in parse_document(raw).rooms if item.name == draft[0]), None)
+    _check_room_zplane_draft(room, draft)
+    width, height = room.geometry.room_width, room.geometry.room_height
+    if (not isinstance(point, (tuple, list)) or len(point) != 2
+            or any(type(value) is not int for value in point)
+            or not 0 <= point[0] < width or not 0 <= point[1] < height
+            or type(radius) is not int or not 0 <= radius <= 32
+            or type(occlude) is not bool):
+        raise ValueError("Gültige Weltpixelposition, Radius 0–32 und Pinselmodus erforderlich")
+    x, y = point
+    left, right = max(0, x - radius), min(width, x + radius + 1)
+    pixels = bytearray(draft[3])
+    fill = bytes([int(occlude)]) * (right - left)
+    for row in range(max(0, y - radius), min(height, y + radius + 1)):
+        pixels[row * width + left:row * width + right] = fill
+    return draft[0], draft[1], draft[2], bytes(pixels)
+
+
+def render_room_zplane_draft(raw: str, draft: ZPlaneDraft):
+    """Show the exact binary draft as a magenta overlay on native room art."""
+    from PIL import Image
+
+    room = next((item for item in parse_document(raw).rooms if item.name == draft[0]), None)
+    _check_room_zplane_draft(room, draft)
+    size = room.geometry.room_width, room.geometry.room_height
+    image = Image.frombytes("P", size, room.pixels)
+    image.putpalette([c for rgb in room.palette for c in rgb])
+    image = image.convert("RGB")
+    opacity = Image.frombytes("L", size, draft[3]).point([0, 125] + [0] * 254)
+    image.paste((225, 75, 210), (0, 0, *size), opacity)
+    return image
+
+
+def commit_room_zplane_draft(raw: str, draft: ZPlaneDraft) -> str:
+    """Replace only the selected existing plane, rejecting an outdated draft."""
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == draft[0]), None)
+    _check_room_zplane_draft(room, draft)
+    planes = list(room.zplanes)
+    planes[draft[1] - 1] = ZPlane(draft[1], draft[3])
+    return _checked(replace(document, rooms=tuple(
+        replace(item, zplanes=tuple(planes)) if item.name == room.name else item
+        for item in document.rooms)))
+
+
 def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_path: str, state: int) -> str:
     """Author a non-pickup decoration IM02 or an existing object's IM03."""
     from PIL import Image

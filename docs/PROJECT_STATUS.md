@@ -602,6 +602,16 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Kein neuer Job; echte Browser-Koordinatenabbildung, RED/GREEN
   und vollständige native Abnahme offen.
 
+- Studio-R06: vorhandene Raum-Z-Masken als binären Entwurf direkt
+  über dem Raumhintergrund korrigieren (quadratischer Klickpinsel,
+  Verdecken/Freigeben, Radius 0–32 Weltpixel, Randbeschnitt).
+  Verwerfen lädt die gespeicherte Ebene, Übernehmen ersetzt nur
+  die ausgewählte Z-Maske; veraltete Entwürfe werden abgewiesen.
+  RED-Spezifikation [c85c3ae](https://github.com/nauen/adventure_studio/commit/c85c3aed41c0bcbd151d95486062533364659549).
+  Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
+  Bestehende Masken müssen zuvor importiert worden sein; keine
+  Objektmasken-Bearbeitung oder freihändiger Ziehmodus in diesem Paket.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
