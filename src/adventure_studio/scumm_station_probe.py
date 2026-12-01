@@ -158,6 +158,11 @@ def run(game: Path, output: Path) -> dict:
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
         raise ValueError("Missing linked Station 7 resources")
+    manifest = json.loads((game / "game-goal.json").read_text(encoding="utf-8"))
+    if (manifest.get("condition") != "end_game" or
+            {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
+            != {("Airlock", "LaunchPanel", "Push")}):
+        raise RuntimeError("Station must declare its authored native terminal ending")
     output.mkdir(parents=True, exist_ok=True)
     pcm_path = output / "station-alarm.raw"
     soundfonts = sorted(Path("/usr/share/sounds").rglob("*.sf2"))
@@ -671,6 +676,10 @@ def run(game: Path, output: Path) -> dict:
             process = start(log, pcm_path, load=True)
             wait_for("loaded-pre-window", checkpoint_ready)
             time.sleep(8)
+            push(LAUNCH_CLICK)
+            stable_window("loaded-launch-before-window-denied", "idle")
+            if not checkpoint_ready(capture("loaded-checkpoint-unchanged")):
+                raise RuntimeError("Loaded checkpoint wrongly authorized launch")
             # Verify actual saved inventory and both repaired machines and
             # acknowledged alarm at their original room locations.
             passage((448, 400), "reactor", "loaded-reactor")
@@ -713,6 +722,7 @@ def run(game: Path, output: Path) -> dict:
             if len(first_caption & second_caption) / len(first_caption | second_caption) < 0.85:
                 raise RuntimeError("Normal and loaded endings displayed different consequence captions")
             report["native_both_endings_same_visible_consequence"] = True
+            report["native_checkpoint_unchanged"] = hashlib.sha256(slot.read_bytes()).hexdigest() == digest
             if normal["state"] != skipped["state"] or hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
                 raise RuntimeError("Escape produced a different necessary state or changed the checkpoint")
             if normal["completion_after_gesture_seconds"] - skipped["completion_after_gesture_seconds"] < 2:
