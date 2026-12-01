@@ -569,7 +569,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         raise RuntimeError("Laboratory Actors did not have distinct greetings")
                     first, second = (("assistant", "professor") if professor_cafe_first
                                      else ("professor", "assistant"))
-                    show(first, "wrong-item", pass_rgb)
+                    # The photo has a real native Use preposition (Witness),
+                    # unlike the pass; it can therefore exercise the wrong
+                    # two-object sentence against either laboratory Actor.
+                    show(first, "wrong-item", photo_rgb)
                     deadline = time.monotonic() + 6
                     while time.monotonic() < deadline:
                         frame = prefix + "-lab-wrong-item"
@@ -606,7 +609,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 def lab_roundtrip(prefix, allowed):
                     # Exercise the actual existing exit; inventory ownership by
-                    # itself must not authorize it.
+                    # itself must not authorize it. A successful entry also
+                    # exercises the two independently bound native Actors.
                     _run(["xdotool", "key", "w"])
                     _click(768, 400)
                     if not allowed:

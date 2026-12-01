@@ -555,6 +555,9 @@ class ProfessorStoryTests(unittest.TestCase):
         source = inject_interaction_sequences(source, laboratory.name, document.interaction_sequences,
                                               document.actors, document.costumes, laboratory)
         self.assertEqual(len(laboratory.use_rules), 2)
+        from adventure_studio.scumm_assets import inventory_use_sources
+        self.assertIn(("Office", "Notebook"), inventory_use_sources(document.rooms))
+        self.assertIn(("Office", "Photo"), inventory_use_sources(document.rooms))
         for target, knowledge, other in (("Professor", "ProfessorBriefed", "AssistantBriefed"),
                                          ("LabAssistant", "AssistantBriefed", "ProfessorBriefed")):
             with self.subTest(target=target):
