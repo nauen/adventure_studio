@@ -33,7 +33,7 @@ class DialogueProbeTests(unittest.TestCase):
         draw.rectangle((406, 334, 409, 335), fill=(195, 40, 45))
         draw.rectangle((484, 388, 539, 427), fill=(195, 40, 45))
         self.assertEqual(actor_color_component(frame, (192, 184, 832, 472),
-                                              (195, 40, 45), 20), (2240, (511, 407)))
+                                              (195, 40, 45), 20), (2240, (511.5, 407.5)))
 
     def test_lighthouse_preflight_failure_invalidates_previous_native_success(self):
         from adventure_studio.scumm_dialogue_probe import run

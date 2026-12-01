@@ -12,7 +12,7 @@ import time
 
 from PIL import Image
 
-from .scumm_dialogue_probe import _capture, _click, _run
+from .scumm_dialogue_probe import _capture, _click, _run, actor_color_component
 from .scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 
 # Fixed 320x200 authored viewport (2x scale on the CI Xvfb screen).
@@ -52,6 +52,11 @@ def _measure(image, region, color):
     return len(points), ((min(points) + max(points)) / 2 - 192) / 2 if points else None
 
 
+def _measure_actor(image, region, color):
+    count, center = actor_color_component(image, region, color, 18)
+    return count, None if center is None else (center[0] - 192) / 2
+
+
 def evacuation_camera(image: Image.Image) -> int | None:
     """Infer camera center from the actual 640-wide wall-color boundary."""
     left = right = 0
@@ -66,7 +71,7 @@ def evacuation_camera(image: Image.Image) -> int | None:
 
 def evacuation_observation(image: Image.Image) -> dict:
     camera = evacuation_camera(image)
-    count, position = _measure(image, PILOT_REGION, PILOT_RGB)
+    count, position = _measure_actor(image, PILOT_REGION, PILOT_RGB)
     return {
         "camera": camera,
         "pilot_pixels": count,
@@ -99,7 +104,7 @@ def observation(output: Path, label: str) -> dict:
                        "open": _measure(image, SOCKET_REGION, (50, 220, 220))[0],
                        "cooling_cover": _measure(image, COOLING_REGION, (60, 220, 90))[0],
                        "cooling_on": _measure(image, COOLING_REGION, (45, 205, 180))[0]},
-            "actors": {name: _measure(image, region, rgb) for name, (rgb, region, _, _) in ACTORS.items()},
+            "actors": {name: _measure_actor(image, region, rgb) for name, (rgb, region, _, _) in ACTORS.items()},
             "panels": {name: _measure(image, region, rgb)[0] for name, (rgb, region, _) in PANELS.items()},
             # Foreground stripe pixels remain present in both actor lanes.
             "bulkhead": [_measure(image, (456, y, 568, y + 8), (112, 121, 132))[0]

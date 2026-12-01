@@ -190,6 +190,41 @@ def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
     return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
 
 
+def actor_color_component(image, region, rgb, tolerance=20):
+    """Measure the largest connected body-color component, not remote Ego ink."""
+    crop = image.crop(region).convert("RGB")
+    points = {(i % crop.width + region[0], i // crop.width + region[1])
+              for i, pixel in enumerate(crop.getdata()) if close_rgb(pixel, rgb, tolerance)}
+    best = []
+    tied = False
+    while points:
+        pending = [points.pop()]
+        component = []
+        while pending:
+            x, y = pending.pop()
+            component.append((x, y))
+            for neighbor in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if neighbor in points:
+                    points.remove(neighbor)
+                    pending.append(neighbor)
+        if len(component) > len(best):
+            best, tied = component, False
+        elif len(component) == len(best):
+            tied = True
+    if not best or tied:
+        return len(best), None
+    xs, ys = zip(*best)
+    return len(best), ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+
+
+def _actor_body_measure(directory, label, rgb, region):
+    from PIL import Image
+
+    with Image.open(directory / f"scummvm-{label}.png") as image:
+        count, center = actor_color_component(image, region, rgb)
+        return count, None if center is None else tuple(int(v) for v in center)
+
+
 def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
     """Measure the silhouette's median X and lowest pixel in room coordinates."""
     from PIL import Image
@@ -329,7 +364,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                               if professor else _color_count(output, "before", ANSWER_RGB)
                               if reward_rgb is None else 0)
                     if bound_actor_rgb is not None:
-                        actor_count, center = _bound_actor_measure(output, "before", bound_actor_rgb,
+                        actor_count, center = _actor_body_measure(output, "before", bound_actor_rgb,
                                                                   bound_actor_region)
                         report["bound_actor_start"] = center
                     else:
@@ -408,7 +443,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             # The inherited DOTT verb GUI is in fixed 1024x768 Xvfb coords.
             _click(330, 560)  # Talk to
             if bound_actor_rgb is not None:
-                count, center = _bound_actor_measure(output, click_frame, bound_actor_rgb,
+                count, center = _actor_body_measure(output, click_frame, bound_actor_rgb,
                                                      bound_actor_region)
                 report["bound_actor_pixels_at_click"] = count
                 if count < 1200 or center is None:
@@ -484,7 +519,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                          colored_item_pixels(output, f, notebook_rgb, inventory=True) >= 40
                          and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10)
                 owned = colored_item_pixels(output, "professor-notebook-owned", notebook_rgb, inventory=True)
-                count, center = _bound_actor_measure(output, "professor-notebook-owned",
+                count, center = _actor_body_measure(output, "professor-notebook-owned",
                                                      bound_actor_rgb, bound_actor_region)
                 if count < 1200 or center is None:
                     raise RuntimeError("Professor NPC missing after notebook pickup")
@@ -554,11 +589,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     return True
 
                 def archivist_ready(frame):
-                    return _bound_actor_measure(output, frame, archivist_rgb, archivist_region)[0] >= 1000
+                    return _actor_body_measure(output, frame, archivist_rgb, archivist_region)[0] >= 1000
 
                 def talk_to_archivist(prefix):
                     _capture(output, prefix + "-ready")
-                    count, center = _bound_actor_measure(output, prefix + "-ready", archivist_rgb, archivist_region)
+                    count, center = _actor_body_measure(output, prefix + "-ready", archivist_rgb, archivist_region)
                     if count < 1000 or center is None:
                         raise RuntimeError("Visible Archivist missing")
                     baseline = _speech_ink(output / f"scummvm-{prefix}-ready.png")
@@ -665,7 +700,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 witness_region = (470, 340, 560, 460)
                 def witness_ready(frame):
                     return (close_rgb(scene_pixel(output, frame), (45, 100, 110))
-                            and _bound_actor_measure(output, frame, witness_rgb, witness_region)[0] >= 1000)
+                            and _actor_body_measure(output, frame, witness_rgb, witness_region)[0] >= 1000)
 
                 def enter_cafe():
                     _run(["xdotool", "key", "w"])
@@ -681,7 +716,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def laboratory_ready(frame):
                     return (close_rgb(scene_pixel(output, frame), (110, 145, 100))
                             and inventory_preserved(frame)
-                            and all(_bound_actor_measure(output, frame, rgb, region)[0] >= 1000
+                            and all(_actor_body_measure(output, frame, rgb, region)[0] >= 1000
                                     for rgb, region in lab_npcs.values()))
 
                 decisions = {
@@ -722,7 +757,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         raise RuntimeError("Two visible laboratory Actors or preserved inventory missing")
                     centers = {}
                     for npc, (rgb, region) in lab_npcs.items():
-                        _, center = _bound_actor_measure(output, prefix + "-lab-ready", rgb, region)
+                        _, center = _actor_body_measure(output, prefix + "-lab-ready", rgb, region)
                         if center is None:
                             raise RuntimeError(f"Laboratory Actor missing: {npc}")
                         centers[npc] = center
@@ -851,7 +886,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     lab_roundtrip("archive-only" if archive_known else "no-hints", archive_known)
                     time.sleep(5)
                     _capture(output, "cafe-ready")
-                    _, witness_center = _bound_actor_measure(output, "cafe-ready", witness_rgb, witness_region)
+                    _, witness_center = _actor_body_measure(output, "cafe-ready", witness_rgb, witness_region)
                     if witness_center is None:
                         raise RuntimeError("Visible Witness missing")
                     base = _speech_ink(output / "scummvm-cafe-ready.png")
@@ -938,7 +973,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     time.sleep(3)
                     _capture(output, "cafe-revisit-ready")
                     base = _speech_ink(output / "scummvm-cafe-revisit-ready.png")
-                    _, witness_center = _bound_actor_measure(output, "cafe-revisit-ready", witness_rgb, witness_region)
+                    _, witness_center = _actor_body_measure(output, "cafe-revisit-ready", witness_rgb, witness_region)
                     if witness_center is None or not same_caption(learned, witness_talk("cafe-revisit-learned")):
                         raise RuntimeError("Witness knowledge lost on room return")
                     report["native_photo_shown_without_consumption"] = True
@@ -1087,7 +1122,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 wait_for("loaded-cafe", lambda f: witness_ready(f) and inventory_preserved(f))
                 time.sleep(3)
                 _capture(output, "loaded-witness-ready")
-                _, center = _bound_actor_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
+                _, center = _actor_body_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
                 if center is None:
                     raise RuntimeError("Witness missing after loading")
                 witness_baseline = _speech_ink(output / "scummvm-loaded-witness-ready.png")
@@ -1164,7 +1199,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 _click(330, 560)
                 if bound_actor_rgb is not None:
-                    count, center = _bound_actor_measure(output, "reward", bound_actor_rgb, bound_actor_region)
+                    count, center = _actor_body_measure(output, "reward", bound_actor_rgb, bound_actor_region)
                     if count < 1200 or center is None:
                         raise RuntimeError("Authored NPC disappeared after the first conversation")
                     _click(*center)
@@ -1574,7 +1609,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["returned_with_open_door_and_key"] = True
                 report["optional_note_preserved"] = True
                 if bound_actor_rgb is not None:
-                    count, _ = _bound_actor_measure(output, "harbor-return", bound_actor_rgb, bound_actor_region)
+                    count, _ = _actor_body_measure(output, "harbor-return", bound_actor_rgb, bound_actor_region)
                     report["bound_actor_pixels_after_return"] = count
                     report["legacy_npc_pixels_after_return"] = _color_count(output, "harbor-return", ACTOR_RGB)
                     if count < 1200 or report["legacy_npc_pixels_after_return"] >= 10:
@@ -1594,7 +1629,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def start_return_dialogue(frame):
                     if bound_actor_rgb is None:
                         raise RuntimeError("Lighthouse NPC requires authored actor evidence")
-                    count, center = _bound_actor_measure(output, frame, bound_actor_rgb, bound_actor_region)
+                    count, center = _actor_body_measure(output, frame, bound_actor_rgb, bound_actor_region)
                     if count < 1200 or center is None:
                         raise RuntimeError("NPC not visible for return dialogue")
                     baseline = _speech_ink(output / f"scummvm-{frame}.png")
