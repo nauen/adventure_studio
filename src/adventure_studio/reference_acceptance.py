@@ -119,6 +119,18 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             or browser["workshop_boundary_x"] != min(x for x, _ in box.corners)):
         raise ValueError("Lighthouse visual walkbox edits differ from exported geometry")
 
+    # Growth in native frames alone does not distinguish the original
+    # curve from the lower anchor actually edited in Chrome.
+    from .scumm_assets import ScaleCurve
+
+    visual_scal_y2 = browser.get("visual_scal_y2")
+    lantern = next((room for room in project.rooms if room.name == "LanternRoom"), None)
+    if (type(visual_scal_y2) is not int or visual_scal_y2 != 150
+            or browser.get("visual_scal_exported") is not True
+            or lantern is None or lantern.scale_curves != (ScaleCurve(1, 80, 70, 255, visual_scal_y2),)
+            or not lantern.walkboxes or lantern.walkboxes[0].scale_slot != 1):
+        raise ValueError("Lighthouse visual perspective differs from exported SCAL or walkbox binding")
+
     visual_arrival = browser.get("workshop_visual_arrival")
     harbor_door = next((h for r in project.rooms if r.name == "Harbor"
                         for h in r.hotspots if h.id == "Door"), None)
@@ -236,6 +248,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "workshop_visual_corner_edits": visual_edits,
             "machine_visual_zplane_sha256": mask_digest,
             "native_machine_foreground_pixels": foreground,
+            "visual_scal_y2": visual_scal_y2,
             "native_lantern_perspective_pixels": perspective,
             "native_save_sha256": save_digest,
             "verified_lighthouse_requirements": ["LH01", "LH02", "LH03", "LH04", "LH05"],
