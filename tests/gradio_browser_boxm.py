@@ -130,6 +130,7 @@ def main() -> None:
                 # geometry was not saved even when identical files are cached.
                 route_input.fill("")
                 page.locator("#native-box-routes-add").click()
+                expect(report).to_have_value(re.compile(r"BOXM-Wege.*gespeichert"), timeout=30000)
                 expect(route_input).to_have_value("", timeout=30000)
                 rejected_link = page.locator("#native-project-export-file a[download]").first
                 previous_href = rejected_link.get_attribute("href")
