@@ -660,7 +660,7 @@ def import_room_zplane(raw: str, room_name: str, index: int, png_path: str) -> s
 
 
 
-ZPlaneDraft = tuple[str, int, bytes, bytes]
+ZPlaneDraft = tuple[str, int, bytes | None, bytes]
 
 
 def load_room_zplane_draft(raw: str, room_name: str, index: int) -> ZPlaneDraft | None:
@@ -672,12 +672,27 @@ def load_room_zplane_draft(raw: str, room_name: str, index: int) -> ZPlaneDraft 
     return room_name, index, pixels, pixels
 
 
+def new_room_zplane_draft(raw: str, room_name: str, index: int) -> ZPlaneDraft:
+    """Start an empty mask only at the next consecutive native plane index."""
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if (room is None or type(index) is not int or not 1 <= index <= 9
+            or index != len(room.zplanes) + 1):
+        raise ValueError("Neue Z-Ebene muss die nächste freie Nummer (1–9) haben")
+    return room_name, index, None, bytes(room.geometry.room_width * room.geometry.room_height)
+
+
 def _check_room_zplane_draft(room, draft: ZPlaneDraft) -> None:
     if (room is None or room.name != draft[0] or type(draft[1]) is not int
-            or not 1 <= draft[1] <= len(room.zplanes)
-            or room.zplanes[draft[1] - 1].pixels != draft[2]
+            or not 1 <= draft[1] <= 9
             or len(draft[3]) != room.geometry.room_width * room.geometry.room_height
             or any(pixel not in (0, 1) for pixel in draft[3])):
+        raise ValueError("Z-Masken-Entwurf ist nicht mehr aktuell; bitte neu laden")
+    index = draft[1]
+    if draft[2] is None:
+        valid = index == len(room.zplanes) + 1
+    else:
+        valid = index <= len(room.zplanes) and room.zplanes[index - 1].pixels == draft[2]
+    if not valid:
         raise ValueError("Z-Masken-Entwurf ist nicht mehr aktuell; bitte neu laden")
 
 
@@ -718,12 +733,16 @@ def render_room_zplane_draft(raw: str, draft: ZPlaneDraft):
 
 
 def commit_room_zplane_draft(raw: str, draft: ZPlaneDraft) -> str:
-    """Replace only the selected existing plane, rejecting an outdated draft."""
+    """Append or replace only the selected plane, rejecting an outdated draft."""
     document = parse_document(raw)
     room = next((item for item in document.rooms if item.name == draft[0]), None)
     _check_room_zplane_draft(room, draft)
     planes = list(room.zplanes)
-    planes[draft[1] - 1] = ZPlane(draft[1], draft[3])
+    plane = ZPlane(draft[1], draft[3])
+    if draft[2] is None:
+        planes.append(plane)
+    else:
+        planes[draft[1] - 1] = plane
     return _checked(replace(document, rooms=tuple(
         replace(item, zplanes=tuple(planes)) if item.name == room.name else item
         for item in document.rooms)))
