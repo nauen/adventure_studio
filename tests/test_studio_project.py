@@ -171,6 +171,30 @@ class StudioProjectPersistenceTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "Story removed native .*Archive/ArchiveStatue"):
                             operation(smaller, restored)
 
+    def test_stationary_ego_without_camera_cues_survives_story_sync_and_save(self):
+        from adventure_studio.studio_sequences import author_room_camera_plan
+
+        story = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
+        raw = compose_story_project(story)
+        self.assertEqual(parse_document(raw).rooms[0].demo_walk_to_x, 540)
+        stationary = author_room_camera_plan(raw, "Harbor", 60, 100, "",
+                                             stationary_actor=True)
+        self.assertIsNone(parse_document(stationary).rooms[0].demo_walk_to_x)
+        self.assertFalse(parse_document(stationary).rooms[0].camera_cues)
+        self.assertEqual(compose_story_project(story, stationary), stationary)
+        saved = canonical_studio_project(story, stationary)
+        self.assertIsNone(json.loads(saved)["native"]["room_overrides"]["Harbor"]["demo_walk_to_x"])
+        restored_story, restored = parse_studio_project(saved)
+        self.assertEqual(restored, stationary)
+        self.assertEqual(canonical_studio_project(restored_story, restored), saved)
+        edited = json.loads(restored_story)
+        edited["story"]["chapters"][0]["title"] += " II"
+        self.assertEqual(compose_story_project(json.dumps(edited), restored), stationary)
+
+        # A generated room without a stationary override keeps its demo walk.
+        self.assertEqual(compose_story_project(story, raw), raw)
+        self.assertEqual(parse_document(compose_story_project(story, raw)).rooms[0].demo_walk_to_x, 540)
+
     def test_story_cannot_silently_remove_room_music_binding(self):
         story = (EXAMPLES / "mini_story_chain.json").read_text(encoding="utf-8")
         smaller = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")

@@ -4168,6 +4168,13 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 if new_rule is None or (new_rule.item_id, new_rule.requires_inventory) != (
                         old_rule.item_id, old_rule.requires_inventory):
                     raise ValueError(f"Story changed native Use sequence requirements: {room.name}/{sequence.hotspot_id}")
+        # A stationary existing room must not regain synthetic movement
+        # on Story sync merely because its camera cue list is empty.
+        # Geometry changes still use the regenerated default unless a
+        # native camera plan explicitly controls movement.
+        preserve_demo_walk = previous is not None and (
+            bool(previous.camera_cues)
+            or (previous.geometry == room.geometry and previous.demo_walk_to_x is None))
         rooms.append(replace(room, music_id=music_by_room.get(room.name), zplanes=zplanes,
                              hotspots=tuple(authored_hotspots),
                              walkboxes=previous.walkboxes if previous is not None else (),
@@ -4175,13 +4182,10 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                              scale_slots=previous.scale_slots if previous is not None else None,
                              scale_curves=previous.scale_curves if previous is not None else (),
                              camera_cues=previous.camera_cues if previous is not None else (),
-                             # An explicit native camera plan must not silently re-enable
-                             # Story's synthetic entry-time demo walk. Preserve the
-                             # accompanying authored Actor movement choice instead.
-                             demo_walk_to_x=(previous.demo_walk_to_x if previous is not None
-                                             and previous.camera_cues else room.demo_walk_to_x),
-                             demo_walk_to_y=(previous.demo_walk_to_y if previous is not None
-                                             and previous.camera_cues else room.demo_walk_to_y),
+                             demo_walk_to_x=(previous.demo_walk_to_x if preserve_demo_walk
+                                             else room.demo_walk_to_x),
+                             demo_walk_to_y=(previous.demo_walk_to_y if preserve_demo_walk
+                                             else room.demo_walk_to_y),
                              ego_start_x=previous.ego_start_x if previous is not None else 60,
                              ego_start_y=previous.ego_start_y if previous is not None else 100,
                              use_rules=tuple(story_rules)))
