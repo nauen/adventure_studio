@@ -55,7 +55,8 @@ class StationStoryTests(unittest.TestCase):
                              (SetGameVariableStep("AlarmAcknowledged", 1), ObjectStateStep("StatusPanel", 0)))
             source = inject_actor_talk_bindings(scummc_room_source(service), "Service", document.actors)
             source = inject_interaction_sequences(source, service.name, document.interaction_sequences,
-                                                  document.actors, document.costumes, service)
+                                                  document.actors, document.costumes, service,
+                                                  document.sound_assets)
             alarm_code = source.split("object AlarmPanel {", 1)[1].split("    object ", 1)[0]
             actions = ("if(ASGameVar_Alarm != 0) return;", "ASGameVar_Alarm = 1;",
                        "setObjectState(AlarmPanel,0);", "startSound(StationSiren);",
@@ -69,7 +70,8 @@ class StationStoryTests(unittest.TestCase):
             self.assertIn("if(ASGameVar_Alarm != 1) return;", status)
             self.assertIn("ASGameVar_AlarmAcknowledged = 1;", status)
             self.assertIn("setObjectState(StatusPanel,0);", status)
-            self.assertEqual([(s.id, s.room) for s in document.sound_assets], [("StationSiren", "Service")])
+            self.assertEqual({(s.id, s.room) for s in document.sound_assets},
+                             {("StationSiren", "Service"), ("EvacuationSignal", "Airlock")})
             export_document(document, directory / "resources")
             self.assertTrue((directory / "resources" / "ServiceZ01.bmp").is_file())
             self.assertTrue((directory / "resources" / "Service.box").is_file())

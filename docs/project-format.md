@@ -10,8 +10,19 @@ hat eine eigene, explizite `format_version: 1` und enthält zwei Bereiche:
   (Version 1–4).
 - `native` enthält ausschließlich die zusätzlichen optionalen Felder
   `costumes`, `actors`, `animation_rules`, `animation_input_rules`,
-  `animation_triggers` und `interaction_sequences` aus dem `GameDocument`.
-  Das Objekt darf leer sein, solange keine nativen Daten angelegt wurden.
+  `animation_triggers`, `interaction_sequences`, `music_assets`,
+  `sound_assets`, `default_voice_language`, `dialogue_voice_cues`,
+  `dialogue_animation_cues`, `speaking_sequence_templates` und
+  `ego_costume` aus dem `GameDocument`. Das Objekt darf leer sein,
+  solange keine nativen Daten angelegt wurden.
+- `native.room_overrides` speichert Abweichungen von generierten Räumen,
+  einschließlich `music_id`. MIDI- und VOC-Bytes werden unverändert
+  im bestehenden Base64-Format gespeichert. Die Raumzuordnung und
+  Sprachvarianten sowie benannte Sprechfolgen bleiben bei Story-Sync
+  erhalten. Referenzen auf fehlende Ressourcen werden abgewiesen.
+  Eine Story-Änderung darf keinen Raum mit gebundener Musik still entfernen.
+  Ältere Dateien ohne diese optionalen Felder sind weiterhin lesbar;
+  bereits verlorene Audioinhalte können nicht rekonstruiert werden.
 Generierte Raumbilder und Hotspots werden aus der Story erneut erzeugt;
 sie werden nicht redundant als zweite editierbare Quelle gespeichert.
 

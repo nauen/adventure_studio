@@ -104,6 +104,17 @@ class StudioProjectPersistenceTests(unittest.TestCase):
                 with self.subTest(field=field), self.assertRaises(ValueError):
                     parse_studio_project(json.dumps(broken))
 
+    def test_story_cannot_silently_remove_room_music_binding(self):
+        story = (EXAMPLES / "mini_story_chain.json").read_text(encoding="utf-8")
+        smaller = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
+        with TemporaryDirectory() as temporary:
+            theme = Path(temporary) / "theme.mid"
+            theme.write_bytes(original_midi_theme())
+            raw = import_room_music(compose_story_project(story), "Archive", "ArchiveTheme", str(theme))
+            _, restored = parse_studio_project(canonical_studio_project(story, raw))
+            with self.assertRaisesRegex(ValueError, "Story removed room with authored music"):
+                compose_story_project(smaller, restored)
+
     def test_legacy_empty_native_layer_keeps_default_voice_language(self):
         story = canonical_story_json(parse_story_document(
             (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")))
