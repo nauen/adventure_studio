@@ -6,7 +6,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from .scumm_assets import RoomHotspot, destination_fixture, scrolling_fixture, write_game_sources
+from .scumm_assets import RoomHotspot, UseRule, destination_fixture, scrolling_fixture, write_game_sources
 from .scumm_project import GameDocument, canonical_json
 
 
@@ -28,8 +28,12 @@ def build_inventory_paging_demo(directory: Path) -> Path:
         )
         for index in range(len(INVENTORY_COLORS))
     )
-    room = replace(base, hotspots=objects, palette=base.palette + INVENTORY_COLORS,
-                   use_rules=())
+    # A local lock can only be opened by the ninth inventory object. This
+    # distinguishes actual second-page input dispatch from icon rendering.
+    lock = replace(base.hotspots[1], id="PagingLock", x=590, exit_destination=None)
+    room = replace(base, hotspots=(*objects, lock), palette=base.palette + INVENTORY_COLORS,
+                   use_rules=(UseRule("Item8", lock.id, "The ninth item opens the lock.",
+                                      open_target=True),))
     game = GameDocument("InventoryPagingGame", (room, destination_fixture()))
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "project.json").write_text(canonical_json(game), encoding="utf-8")

@@ -63,15 +63,19 @@ def inject_inventory_objects(source: str, icon_ids: tuple[str, ...]) -> str:
     global_marker = "int* invObj;\n"
     inventory_marker = "    script inventoryHandler(int obj) {\n        int i, count;\n"
     lookup_marker = "findInventory(hero,i+1)"
+    count_marker = "if(i < count)"
+    mouse_marker = "findInventory(VAR_EGO,obj-invSlot0+1)"
     input_marker = "        // A verb was clicked\n"
-    if (source.count(global_marker) != 1 or source.count(inventory_marker) != 1
-            or source.count(lookup_marker) != 1 or source.count(input_marker) != 1):
+    if any(source.count(marker) != 1 for marker in
+           (global_marker, inventory_marker, lookup_marker, count_marker, mouse_marker, input_marker)):
         raise ValueError("Unexpected upstream inventory paging layout")
     source = source.replace(global_marker, global_marker + "int inventoryPage;\n", 1)
     source = source.replace(inventory_marker,
                             inventory_marker +
                             "        if(inventoryPage * 8 >= getInventoryCount(hero)) inventoryPage = 0;\n", 1)
     source = source.replace(lookup_marker, "findInventory(hero,inventoryPage*8+i+1)", 1)
+    source = source.replace(count_marker, "if(inventoryPage*8+i < count)", 1)
+    source = source.replace(mouse_marker, "findInventory(VAR_EGO,inventoryPage*8+obj-invSlot0+1)", 1)
     source = source.replace(input_marker,
                             "        if(cmd == invUp || cmd == invDown) {\n"
                             "            if(cmd == invUp && inventoryPage > 0) inventoryPage--;\n"

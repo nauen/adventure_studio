@@ -13,7 +13,7 @@ import time
 from PIL import Image
 
 from .scumm_dialogue_probe import _capture, _click, _run
-from .scumm_launch import authored_item_center, close_rgb
+from .scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 
 # Fixed 320x200 authored viewport (2x scale on the CI Xvfb screen).
 ACTORS = {
@@ -86,7 +86,7 @@ def observation(output: Path, label: str) -> dict:
             "launch": {"closed": _measure(image, LAUNCH_REGION, (60, 220, 90))[0],
                        "launched": _measure(image, LAUNCH_REGION, (205, 55, 210))[0]},
             "room_pixel": image.getpixel((208, 224)),
-            "inventory": {name: _measure(image, (528, 500, 832, 540), rgb)[0]
+            "inventory": {name: _measure(image, INVENTORY_REGION, rgb)[0]
                           for name, (rgb, _, _) in ITEMS.items()},
             "pickups": {name: _measure(image, region, rgb)[0]
                         for name, (rgb, region, _) in ITEMS.items()},

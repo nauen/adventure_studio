@@ -71,7 +71,25 @@ class ScummLaunchTests(unittest.TestCase):
                    return_value=CompletedProcess([], 0, stdout="32x32+104+4", stderr="")) as run:
             self.assertEqual(colored_item_center(Path("/tmp"), "recipe-second", (225, 80, 180),
                                                  inventory=True), (648, 520))
-            self.assertEqual(run.call_args.args[0][3], "304x40+528+500")
+            self.assertEqual(run.call_args.args[0][3], "304x80+528+500")
+
+    def test_inventory_measurement_and_click_cover_both_rows(self):
+        from adventure_studio.scumm_launch import colored_item_pixels
+        # The lower row is at native Y180 (screen Y544), below the old crop.
+        with patch("adventure_studio.scumm_launch.subprocess.run",
+                   return_value=CompletedProcess([], 0, stdout="32x32+104+44", stderr="")) as run:
+            self.assertEqual(colored_item_center(Path("/tmp"), "second-row", (225, 80, 180),
+                                                 inventory=True), (648, 560))
+            self.assertEqual(run.call_args.args[0][3], "304x80+528+500")
+        with patch("adventure_studio.scumm_launch.subprocess.run",
+                   return_value=CompletedProcess([], 0, stdout="120: (225,80,180) #E150B4", stderr="")) as run:
+            self.assertEqual(colored_item_pixels(Path("/tmp"), "second-row", (225, 80, 180),
+                                                 inventory=True), 120)
+            self.assertEqual(run.call_args.args[0][3], "304x80+528+500")
+        with patch("adventure_studio.scumm_launch.subprocess.run",
+                   return_value=CompletedProcess([], 0, stdout="32x32+104+60", stderr="")):
+            with self.assertRaisesRegex(ValueError, "outside fixed strip"):
+                colored_item_center(Path("/tmp"), "outside", (225, 80, 180), inventory=True)
 
     def test_key_click_geometry(self):
         self.assertEqual(parse_key_bounds("28x8+338+204"), (544, 392))

@@ -147,8 +147,17 @@ class BootstrapTests(unittest.TestCase):
             "        // A verb was clicked\n"
             "    }\n"
             "    script setInventoryIcon(int icon, int slot) {\n    }\n"
+            "    script mouseWatch() {\n"
+            "        obj = findInventory(VAR_EGO,obj-invSlot0+1);\n"
+            "    }\n"
             "    script inventoryHandler(int obj) {\n        int i, count;\n"
-            "        obj = findInventory(hero,i+1);\n"
+            "        if(i < count) {\n"
+            "            obj = findInventory(hero,i+1);\n"
+            "        } else {\n"
+            "            setCurrentVerb(invSlot0+i);\n"
+            "            setVerbNameString(0);\n"
+            "            redrawVerb();\n"
+            "        }\n"
             "    }\n"
             "    //\n    // Dialogs stuff\n}"
         )
@@ -158,6 +167,18 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(extended.count("object Item8Icon"), 1)
         self.assertIn("int inventoryPage;", extended)
         self.assertIn("findInventory(hero,inventoryPage*8+i+1)", extended)
+        self.assertIn("if(inventoryPage*8+i < count)", extended)
+        self.assertNotIn("if(i < count)", extended)
+        self.assertIn("findInventory(VAR_EGO,inventoryPage*8+obj-invSlot0+1)", extended)
+        self.assertNotIn("findInventory(VAR_EGO,obj-invSlot0+1)", extended)
+        self.assertIn("if(i < count)", small)
+        self.assertIn("findInventory(VAR_EGO,obj-invSlot0+1)", small)
+        self.assertLess(extended.index("if(inventoryPage*8+i < count)"),
+                        extended.index("setVerbNameString(0);"))
+        for marker in ("if(i < count)", "findInventory(VAR_EGO,obj-invSlot0+1)"):
+            with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "paging layout"):
+                inject_inventory_objects(source.replace(marker, "unexpected"),
+                                         tuple(f"Item{i}" for i in range(9)))
         self.assertIn("if(inventoryPage * 8 >= getInventoryCount(hero)) inventoryPage = 0;", extended)
         self.assertIn("if(cmd == invUp && inventoryPage > 0) inventoryPage--;", extended)
         self.assertIn("if(cmd == invDown && (inventoryPage + 1) * 8 < getInventoryCount(hero)) inventoryPage++;", extended)
