@@ -374,6 +374,25 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             wait_composed_pixel(sprite_rgb)
             scale_preview.screenshot(path=str(evidence / "lantern-scal-object-stack.png"))
             report["visual_scal_object_stack"] = stack.input_value()
+            actor_stack = page.locator("#native-scal-actor-stack textarea, #native-scal-actor-stack input")
+            page.locator("#native-scal-actor-stack-set").click()
+            expect(actor_stack).to_have_value("SpeakerHarborMaster:160,110,W,0", timeout=30000)
+            scale_preview.scroll_into_view_if_needed()
+            rect = scale_preview.evaluate("""img => {
+                const r = img.getBoundingClientRect();
+                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+            }""")
+            page.mouse.click(rect["x"] + 200.5 * rect["scale"], rect["y"] + 120.5 * rect["scale"])
+            expect(scale_note).to_have_value(re.compile(r"Probeziel X200/Y120"), timeout=30000)
+            page.locator("#native-scal-actor-stack-set").click()
+            expect(actor_stack).to_have_value("SpeakerHarborMaster:200,120,W,0", timeout=30000)
+            expect(scale_note).to_have_value(re.compile(r"SpeakerHarborMaster.*X200/Y120"), timeout=30000)
+            scale_preview.screenshot(path=str(evidence / "lantern-scal-actor-stack.png"))
+            report["visual_scal_actor_stack"] = actor_stack.input_value()
+            page.locator("#native-scal-actor-stack-remove").click()
+            expect(actor_stack).to_have_value("", timeout=30000)
             page.locator("#native-scal-object-stack-remove").click()
             expect(stack).to_have_value("LightSwitch:1", timeout=30000)
             page.locator("#native-scal-object-stack-clear").click()
