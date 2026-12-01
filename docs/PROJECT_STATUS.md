@@ -508,6 +508,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Nicht sämtliche Authoring-Operationen im LH-Browser neu angelegt;
   vorhandene separate Browser-Teilprüfungen bleiben unverändert.
 
+- LH Studio-Walkbox-Bearbeitung: gespeicherte Eckpunkte und
+  Z-Ebene werden bei Raum-/Indexwechsel gelesen, Dreiecke erscheinen
+  wieder mit drei Eckpunkten, neue Boxen haben leere Eingabefelder.
+  Bestehende BOXM-/SCAL-Zuordnungen bleiben beim Geometrie-Edit erhalten.
+  Der vorhandene LH-Browser-Replay ändert die Werkstattgrenze X24→40
+  und prüft nach Reload die neue Geometrie und die Z-Ebenen 0/1 von
+  Werkstatt/Maschinenraum. Native Messung liest die tatsächliche
+  exportierte Boxgrenze statt des alten Festwerts; Verifier verlangt
+  zusätzlich die Browser-Edit-Prüfung. RED-Spezifikation
+  [b140f72](https://github.com/nauen/adventure_studio/commit/b140f722dd3c5c4c7ed2d03e4981015ae77edbc0).
+  Bestehende Browser-Teilprüfungen warten auf geladenen Feldinhalt.
+  Keine neuen Jobs; RED/GREEN und vollständige native Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

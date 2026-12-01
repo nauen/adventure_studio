@@ -95,7 +95,8 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         browser = {
             "passed": True, "edited_and_saved": True,
             "reopened_and_synced": True, "real_browser_native_export": True,
-            "workshop_arrival_x": 104, "workshop_boundary_x": 24,
+            "workshop_arrival_x": 104, "workshop_boundary_x": 40,
+            "walkbox_edited_and_reopened": True,
             "perspective_edited_and_reopened": True,
             "native_zip_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "linked_sha256": {name: hashlib.sha256((self.game / name).read_bytes()).hexdigest()
@@ -109,7 +110,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     native_loaded_continued_to_end=True, native_save_created=True,
                     native_saved_room_power_inventory_restored=True,
                     native_ending_caption_overlap=1.0, native_ending_exit_code=0,
-                    native_workshop_arrival_x=103.5, native_workshop_boundary_x=24.0,
+                    native_workshop_arrival_x=103.5, native_workshop_boundary_x=40.0,
                     native_machine_foreground_pixels=[220, 0, 210],
                     native_lantern_perspective_pixels=[724, 1020, 1068, 730],
                     native_save_slot=str(slot.relative_to(self.evidence / "gameplay")),
@@ -182,12 +183,21 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "arrival"):
             verify_reference("lighthouse", self.game, self.evidence)
 
+    def test_lighthouse_requires_browser_walkbox_edit(self):
+        self.lighthouse()
+        target = self.evidence / "browser-report.json"
+        report = json.loads(target.read_text())
+        del report["walkbox_edited_and_reopened"]
+        target.write_text(json.dumps(report))
+        with self.assertRaisesRegex(ValueError, "walkbox_edited_and_reopened"):
+            verify_reference("lighthouse", self.game, self.evidence)
+
     def test_lighthouse_requires_native_walkbox_boundary(self):
         self.lighthouse()
         verify_reference("lighthouse", self.game, self.evidence)
         target = self.evidence / "gameplay" / "dialogue-report.json"
         report = json.loads(target.read_text())
-        for observed in (None, 2, 60, True):
+        for observed in (None, 2, 24, 60, True):
             with self.subTest(observed=observed):
                 target.write_text(json.dumps({**report, "native_workshop_boundary_x": observed}))
                 with self.assertRaisesRegex(ValueError, "boundary"):

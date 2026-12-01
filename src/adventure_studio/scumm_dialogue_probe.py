@@ -1083,6 +1083,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if arrival_x is None:
                     raise RuntimeError("Native Ego not visible at workshop arrival")
                 report["native_workshop_arrival_x"] = arrival_x
+                from .scumm_project import parse_document
+                exported = parse_document((game_directory / "project.json").read_text(encoding="utf-8"))
+                workshop_room = next(r for r in exported.rooms if r.name == "Workshop")
+                workshop_box, = workshop_room.walkboxes
+                expected_boundary = min(x for x, _ in workshop_box.corners)
                 # A blank-scene click outside the authored left walking edge
                 # must stop Ego at the boundary, not at the requested X=4.
                 _walk_click(200, 424)
@@ -1091,7 +1096,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def workshop_boundary(frame):
                     x = _fixed_room_ego_x(output / f"scummvm-{frame}.png")
                     return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
-                            and x is not None and abs(x - 24) <= 8)
+                            and x is not None and abs(x - expected_boundary) <= 8)
 
                 await_frame("workshop-boundary", workshop_boundary)
                 time.sleep(2)

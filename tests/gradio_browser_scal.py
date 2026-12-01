@@ -40,11 +40,13 @@ def main() -> None:
                                              timeout=30000)
                 corners = page.locator(
                     "#native-walkbox-corners textarea, #native-walkbox-corners input")
+                expect(corners).to_have_value("", timeout=30000)
                 corners.fill("0,70; 110,70; 110,150; 0,150")
                 page.locator("#native-walkbox-add").click()
                 expect(report).to_have_value(re.compile(r"Walkbox 1.*gespeichert"),
                                              timeout=30000)
                 page.locator("#native-walkbox-index input").fill("2")
+                expect(corners).to_have_value("", timeout=30000)
                 corners.fill("110,70; 639,70; 639,150; 110,150")
                 page.locator("#native-walkbox-add").click()
                 expect(report).to_have_value(re.compile(r"Walkbox 2.*gespeichert"),

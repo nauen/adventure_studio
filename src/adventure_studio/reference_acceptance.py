@@ -62,7 +62,8 @@ def _require(report: dict, fields: tuple[str, ...], label: str) -> None:
 def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     browser = _read_report(evidence / "browser-report.json")
     _require(browser, ("passed", "edited_and_saved", "reopened_and_synced",
-                       "real_browser_native_export", "perspective_edited_and_reopened"),
+                       "real_browser_native_export", "perspective_edited_and_reopened",
+                       "walkbox_edited_and_reopened"),
              "Lighthouse browser")
     expected = {name: after[name] for name in ("tentacle.000", "tentacle.001")}
     if browser.get("linked_sha256") != expected:

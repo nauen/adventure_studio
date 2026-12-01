@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1119,7 +1119,7 @@ def make_app():
             gr.Markdown("**Native Laufbereiche (BOXD):** Drei (Dreieck) oder vier (Viereck) Eckpunkte im Uhrzeigersinn eingeben, z. B. `0,70; 120,70; 120,150; 0,150`. Vorhandene Walkboxen bleiben inklusive ihrer Wege/Skalierung erhalten; neue Boxen benötigen später eine gesonderte BOXM-Verbindung, wenn bereits Routen existieren.")
             with gr.Row():
                 native_walkbox_index = gr.Number(label="Walkbox-Nummer (1–254)", value=1, precision=0, elem_id="native-walkbox-index")
-                native_walkbox_corners = gr.Textbox(label="3 oder 4 Eckpunkte im Uhrzeigersinn", value="0,70; 120,70; 120,150; 0,150", elem_id="native-walkbox-corners")
+                native_walkbox_corners = gr.Textbox(label="3 oder 4 Eckpunkte im Uhrzeigersinn", value="", elem_id="native-walkbox-corners")
                 native_walkbox_add = gr.Button("Walkbox ins native Projekt übernehmen", elem_id="native-walkbox-add")
             gr.Markdown("**Z-Ebene pro Walkbox:** Nach dem PNG-Import eine vorhandene Z-Ebene "
                         "1–9 einer Walkbox zuweisen. Wert 0 deaktiviert die Verdeckung für "
@@ -1127,7 +1127,7 @@ def make_app():
             with gr.Row():
                 native_zplane_box_index = gr.Number(label="Walkbox für Z-Ebene", value=1,
                                                      precision=0, elem_id="native-zplane-box-index")
-                native_zplane_box_layer = gr.Number(label="Z-Ebene (0 = ohne)", value=1,
+                native_zplane_box_layer = gr.Number(label="Z-Ebene (0 = ohne)", value=None,
                                                      precision=0, elem_id="native-zplane-box-layer")
                 native_zplane_box_add = gr.Button("Z-Ebene der Walkbox zuweisen",
                                                   elem_id="native-zplane-box-add")
@@ -2494,6 +2494,27 @@ def make_app():
         native_state.change(native_camera_fields, [native_state, native_room],
                             [native_camera_ego_x, native_camera_ego_y,
                              native_camera_cues, native_camera_stationary])
+        def native_walkbox_fields(raw, room, index, field):
+            if (raw is None or type(index) not in (int, float)
+                    or not isfinite(index) or index != int(index) or not 1 <= index <= 254):
+                return gr.skip()
+            rooms = parse_document(raw).rooms
+            selected = room if any(item.name == room for item in rooms) else rooms[0].name
+            return room_walkbox_form_values(raw, selected, int(index))[field]
+
+        def native_walkbox_geometry(raw, room, index):
+            return native_walkbox_fields(raw, room, index, 0)
+
+        def native_walkbox_mask(raw, room, index):
+            return native_walkbox_fields(raw, room, index, 1)
+
+        for control in (native_room, native_state, native_walkbox_index):
+            control.change(native_walkbox_geometry, [native_state, native_room, native_walkbox_index],
+                           [native_walkbox_corners])
+        for control in (native_room, native_state, native_zplane_box_index):
+            control.change(native_walkbox_mask, [native_state, native_room, native_zplane_box_index],
+                           [native_zplane_box_layer])
+
         def native_scal_fields(raw, room, slot):
             if (raw is None or type(slot) not in (int, float)
                     or not isfinite(slot) or slot != int(slot) or not 1 <= slot <= 4):
