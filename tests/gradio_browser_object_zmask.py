@@ -501,6 +501,86 @@ def main() -> None:
                 assert zp04_obj.third_object_zplane4_pixels == bytes(256)
                 assert replace(zp04_obj, third_object_zplane4_pixels=None) == zp03_obj
                 page.screenshot(path=str(evidence / "authored-im03-zp04.png"), full_page=True)
+                preview = page.locator("#native-object-zplane-preview img").first
+                expect(preview).to_be_visible(timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-object-zplane-preview img');
+                    return image && image.complete && image.naturalWidth === 16 && image.naturalHeight === 16;
+                }""", timeout=30000)
+                page.locator("#native-object-zplane-brush-radius input").fill("1")
+                mode = page.locator("#native-object-zplane-brush-mode")
+                mode.get_by_role("radio", name="Verdecken", exact=True).check()
+
+                def paint_at(x, y):
+                    preview.scroll_into_view_if_needed()
+                    before_src = preview.get_attribute("src")
+                    rect = preview.evaluate("""img => {
+                        const r = img.getBoundingClientRect();
+                        const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                        return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                                y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+                    }""")
+                    page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
+                                     rect["y"] + (y + .5) * rect["scale"])
+                    expect(preview).not_to_have_attribute("src", before_src, timeout=30000)
+                    page.wait_for_function("""() => {
+                        const image = document.querySelector('#native-object-zplane-preview img');
+                        return image && image.complete && image.naturalWidth === 16;
+                    }""", timeout=30000)
+
+                paint_at(8, 8)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as before_apply:
+                    link.first.click()
+                draft_file = evidence / "object-mask-before-apply.json"
+                before_apply.value.save_as(str(draft_file))
+                baseline = parse_document(zp04_saved.read_text())
+                assert parse_document(draft_file.read_text()) == baseline
+                page.locator("#native-object-zplane-draft-apply").click()
+                expect(report).to_have_value("Objekt-Z-Masken-Entwurf für Door, IM03 ZP04 gespeichert",
+                                             timeout=30000)
+                expect(selection).to_have_value("Door", timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as corrected:
+                    link.first.click()
+                corrected_file = evidence / "object-mask-visual-im03.json"
+                corrected.value.save_as(str(corrected_file))
+                corrected_doc = parse_document(corrected_file.read_text())
+                corrected_obj = next(h for r in corrected_doc.rooms if r.name == "Harbor"
+                                     for h in r.hotspots if h.id == "Door")
+                pixels = [(i % 16, i // 16) for i, p in enumerate(corrected_obj.third_object_zplane4_pixels) if p]
+                assert len(pixels) == 9
+                assert max(x for x, y in pixels) - min(x for x, y in pixels) == 2
+                assert max(y for x, y in pixels) - min(y for x, y in pixels) == 2
+                assert all(abs(x - 8) <= 2 and abs(y - 8) <= 2 for x, y in pixels)
+                assert replace(corrected_obj, third_object_zplane4_pixels=bytes(256)) == zp04_obj
+                # Changing state and layer must reload the selected independent mask.
+                old_src = preview.get_attribute("src")
+                state_selection.click()
+                page.get_by_role("option", name="Grundbild (1)", exact=True).click(timeout=12000)
+                layer_selection.click()
+                page.get_by_role("option", name="ZP01 (1)", exact=True).click(timeout=12000)
+                expect(preview).not_to_have_attribute("src", old_src, timeout=30000)
+                mode.get_by_role("radio", name="Freigeben", exact=True).check()
+                paint_at(8, 8)
+                page.locator("#native-object-zplane-draft-apply").click()
+                expect(report).to_have_value("Objekt-Z-Masken-Entwurf für Door, IM01 ZP01 gespeichert",
+                                             timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as erased:
+                    link.first.click()
+                erased_file = evidence / "object-mask-visual-im01.json"
+                erased.value.save_as(str(erased_file))
+                erased_doc = parse_document(erased_file.read_text())
+                erased_obj = next(h for r in erased_doc.rooms if r.name == "Harbor"
+                                  for h in r.hotspots if h.id == "Door")
+                cleared = [(i % 16, i // 16) for i, p in enumerate(erased_obj.object_zplane_pixels) if not p]
+                assert len(cleared) == 9 and all(abs(x - 8) <= 2 and abs(y - 8) <= 2 for x, y in cleared)
+                assert erased_doc == replace(corrected_doc, rooms=tuple(
+                    replace(r, hotspots=tuple(erased_obj if h.id == "Door" else h for h in r.hotspots))
+                    if r.name == "Harbor" else r for r in corrected_doc.rooms))
+                assert replace(erased_obj, object_zplane_pixels=corrected_obj.object_zplane_pixels) == corrected_obj
+                page.screenshot(path=str(evidence / "object-mask-visual.png"), full_page=True)
                 (evidence / "result.json").write_text(json.dumps(
                     {"real_chrome_object_zmask": True,
                      "real_chrome_im01_zp02": True,
@@ -512,7 +592,8 @@ def main() -> None:
                      "real_chrome_im03_zp02": True,
                      "real_chrome_im03_zp03": True,
                      "real_chrome_im03_zp04": True,
-                     "im02_mask_preserved": True, "object": "Door"},
+                     "im02_mask_preserved": True, "object": "Door",
+                     "visual_object_zmask_state_layer_isolation": True},
                     indent=2) + "\n", encoding="utf-8")
             except Exception:
                 if not page.is_closed():

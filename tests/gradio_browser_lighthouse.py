@@ -101,7 +101,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 return image && image.complete && image.naturalWidth === 320 && image.naturalHeight === 200;
             }""", timeout=30000)
             page.locator("#native-zplane-brush-radius input").fill("31")
-            page.get_by_role("radio", name="Verdecken", exact=True).check()
+            page.locator("#native-zplane-brush-mode").get_by_role("radio", name="Verdecken", exact=True).check()
             for x, y in brush_centers:
                 mask_preview.scroll_into_view_if_needed()
                 before_src = mask_preview.get_attribute("src")

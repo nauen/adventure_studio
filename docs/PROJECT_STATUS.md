@@ -645,6 +645,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   gespeicherte Pixel. RED-Spezifikation
   [020b8c8](https://github.com/nauen/adventure_studio/commit/020b8c84386f7325b8ad6f24ceec20f1fbecc6c3)
   prüft alle zwölf Kombinationen und native BMP-Ausgabe.
+  Bestehende Chrome-Abnahme prüft IM03 ZP04 malen, IM01 ZP01
+  radieren, unveränderten Export vor Übernahme und Zustandstrennung.
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
   Neuanlage von Objektmasken bleibt im PNG-Import.
 

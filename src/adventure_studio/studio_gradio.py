@@ -2315,8 +2315,7 @@ def make_app():
                 raise gr.Error("Bitte einen Objekt-Z-Masken-Entwurf bearbeiten")
             try:
                 updated = commit_object_zplane_draft(raw, draft)
-                return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=hotspot),
-                        f"Objekt-Z-Masken-Entwurf für {hotspot}, IM{state:02} ZP{layer:02} gespeichert")
+                return updated, f"Objekt-Z-Masken-Entwurf für {hotspot}, IM{state:02} ZP{layer:02} gespeichert"
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
@@ -2331,7 +2330,7 @@ def make_app():
             [*object_mask_inputs, native_object_zplane_draft, native_object_zplane_radius, native_object_zplane_mode],
             object_mask_outputs)
         native_object_zplane_apply.click(native_object_mask_apply,
-            [*object_mask_inputs, native_object_zplane_draft], [native_state, *native_outputs, native_report])
+            [*object_mask_inputs, native_object_zplane_draft], [native_state, native_report])
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])
