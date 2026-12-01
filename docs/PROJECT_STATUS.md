@@ -6,7 +6,7 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – PF04: Der verschwundene Professor
+## Jetzt – PF05: Der verschwundene Professor
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -205,20 +205,37 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   nicht ausgeführt. PF03 implementiert; UI-/Browserprüfung offen, kein
   Release. Story-Solver bleibt Puzzle-Subset.
 
+- PF04/A02/D01/O06/P01 [#427](https://github.com/nauen/adventure_studio/pull/427):
+  reguläres Professor-Projekt um zwei getrennt sichtbare Labor-NPCs
+  (Professor mit eigener PNG/Costume, Assistentin mit wiederverwendeter
+  Büro-Costume) erweitert. Bestehende Studio-APIs für Actor-Platzierung,
+  Talk-Bindung, raumübergreifenden nicht verbrauchenden Use, SetGameVariable
+  und bedingtes TalkTo unverändert wiederverwendet. Notizbuch kann beiden
+  gezeigt werden; jeweils nur die eigene Wissensvariable wird gesetzt,
+  beide Dialoge ändern sich unabhängig. Story-Figuren sind raumgebunden;
+  die Labor-Assistentin ist eine separate Szeneninstanz, kein Transfer
+  derselben Büro-Actor-ID. Die Büroinstanz bleibt in ihrem Raum; eine
+  durchgängige Mehrraum-Charakteridentität ist nicht nachgewiesen.
+  RED-Spezifikation [745a630](https://github.com/nauen/adventure_studio/commit/745a630daacf4f81212ff15a44a28afc72dd3286)
+  und bestehende zwei Replays erweitert: sichtbare Figuren, falsches Foto,
+  unterschiedliche Gesprächsreihenfolgen, jeweils anderer NPC unverändert,
+  Inventarerhalt, Wiederbesuch. Keine neuen Compiler-Sonderfälle.
+  PF04 authoriert; RED/GREEN und Native-Evidenz nicht ausgeführt.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
 und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05 und PF01–PF03 einschließlich beider Hinweis- und Pass-Erhaltswege bleibt bis zur tatsächlichen Prüfung offen.
+für LH01–LH05 und PF01–PF04 einschließlich beider Hinweis-/Pass-Erhaltswege und unabhängiger Labor-NPCs bleibt bis zur tatsächlichen Prüfung offen.
 
 ### Danach
 
-PF04: Im Labor Professor und Assistentin als getrennte sichtbare Actors
-mit unterschiedlichen Wissens-/Dialogzuständen authorieren. Vorhandene
-Actor-, Costume-, Talk- und Use-Bindungen wiederverwenden; beide Figuren
-ansprechen und einen Fund ohne Verbrauch zeigen. Bestehenden Professor-
-Replay erweitern, nur tatsächlich fehlende Funktionen implementieren.
-PF05 erst danach.
+PF05: Entscheidung zur Veröffentlichung oder zum Schutz der Entdeckung,
+beide Konsequenzen und erreichbare Enden; Save/Load vor der Entscheidung
+muss den jeweils anderen Pfad ermöglichen. Vorhandene Dialog-/Zustands- und
+EndGame-Schritte sowie LH05-Save/Load-Pfad prüfen und wiederverwenden;
+fehlenden konkreten Autoren-/Exportpfad zuerst mit RED spezifizieren.
+Beide regulären Professor-Replays erweitern, ST01 erst danach.
 LH01–LH05-Evidenz beim täglichen Lauf nachtragen; fehlende oder rote
 Abnahmen konkret beheben. Bereits funktionierende Fähigkeiten übernehmen;
 keine neuen isolierten Forschungsproben. PF/ST-Anforderungen begrenzen
