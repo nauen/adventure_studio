@@ -229,6 +229,7 @@ def author_project(story: str, directory: Path) -> str:
             ("Actor laufen lassen", "SpeakerPilot", None, None, None, 216, 132, None),
             ("Auf Actor warten", "SpeakerPilot", None, None, None, None, None, None),
             ("Actor drehen", "SpeakerPilot", None, None, None, None, None, "W"),
+            ("Actor animieren", "SpeakerPilot", "stand", None, None, None, None, None),
             ("Kamera schwenken", None, None, None, None, 160, None, None),
             ("Auf Kamera warten", None, None, None, None, None, None, None),
             ("Musik stoppen", None, None, None, None, None, None, None),

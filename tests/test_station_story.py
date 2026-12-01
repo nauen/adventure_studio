@@ -268,7 +268,8 @@ class StationStoryTests(unittest.TestCase):
                 WaitActorStep("SpeakerPilot"), PanCameraStep(480), WaitCameraStep(),
                 AnimateActorStep("SpeakerPilot", "gesture"), MusicCueStep("start"), DelayStep(6),
                 WalkActorStep("SpeakerPilot", 216, 132), WaitActorStep("SpeakerPilot"),
-                FaceActorStep("SpeakerPilot", "W"), PanCameraStep(160), WaitCameraStep(),
+                FaceActorStep("SpeakerPilot", "W"), AnimateActorStep("SpeakerPilot", "stand"),
+                PanCameraStep(160), WaitCameraStep(),
                 MusicCueStep("stop"), SetGameVariableStep("EvacuationReady", 1),
                 ObjectStateStep("EvacuationPanel", 0),
             ))
@@ -287,10 +288,14 @@ class StationStoryTests(unittest.TestCase):
             self.assertIn("startMusic(EvacuationTheme);", normal)
             self.assertIn("startSound(EvacuationSignal);", normal)
             for effect in ("ASGameVar_EvacuationReady = 1;", "setObjectState(EvacuationPanel,0);",
-                           "panCameraTo(160);", "stopMusic();", "stopSound(EvacuationSignal);"):
+                           "panCameraTo(160);", "stopMusic();", "stopSound(EvacuationSignal);",
+                           "animateActor(SpeakerPilot,12);"):
                 self.assertIn(effect, normal)
                 self.assertIn(effect, override)
             self.assertIn("putActorAt(SpeakerPilot, 216, 132, Airlock);", override)
+            self.assertNotIn("animateActor(SpeakerPilot,24);", override)
+            self.assertLess(override.index("putActorAt(SpeakerPilot, 216, 132, Airlock);"),
+                            override.index("animateActor(SpeakerPilot,12);"))
             self.assertIn("if(VAR_OVERRIDE)", override)
             export_document(document, directory / "resources")
             self.assertEqual((directory / "resources" / "EvacuationSignal.voc").read_bytes(),

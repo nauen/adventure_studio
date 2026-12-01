@@ -471,7 +471,7 @@ def run(game: Path, output: Path) -> dict:
                 item = frame["evacuation"]
                 return (window_state(frame, "idle", opened=True)
                         and item["camera"] == 160 and item["pilot_pixels"] >= 600
-                        and item["pilot_x"] is not None
+                        and item["signal_pixels"] < 10 and item["pilot_x"] is not None
                         and abs(item["pilot_x"] - (216 if complete else 104)) <= 6
                         and (item["panel_ready"] >= 900 and item["panel_closed"] < 10
                              if complete else item["panel_closed"] >= 40 and item["panel_ready"] < 10))
@@ -513,7 +513,8 @@ def run(game: Path, output: Path) -> dict:
 
             def final_signature(frame):
                 return {"camera": frame["evacuation"]["camera"],
-                        "pilot_destination": 216, "evacuation_ready": True,
+                        "pilot_destination": 216, "pilot_standing_without_signal": frame["evacuation"]["signal_pixels"] < 10,
+                        "evacuation_ready": True,
                         "window_idle": True, "hatch_open": True,
                         "inventory": frame["inventory"]}
 
