@@ -33,7 +33,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1326,8 +1326,8 @@ def make_app():
                 native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation")
-                native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True)
-                native_amount = gr.Number(label="Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767)", value=1, precision=0)
+                native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
+                native_amount = gr.Number(label="Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767)", value=1, precision=0, elem_id="native-action-amount")
             with gr.Row():
                 native_move_x = gr.Number(label="Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv", elem_id="native-action-x", value=320, precision=0)
                 native_move_y = gr.Number(label="Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen", elem_id="native-action-y", value=100, precision=0)
@@ -1335,7 +1335,9 @@ def make_app():
                                                     choices=["N", "E", "S", "W"], value="S")
             native_movement_view = gr.State(None)
             native_movement_draft = gr.State(None)
-            native_movement_preview = gr.Image(label="Actor-Ziel im aktuell ausgewählten Raum (Walkboxes grün, Ziel weiß)", height=300,
+            native_transfer_plane = gr.Dropdown(label="Z-Verdeckung im Zielraum", choices=[], visible=False,
+                                                elem_id="native-action-transfer-plane")
+            native_movement_preview = gr.Image(label="Actor-Ziel (Walkboxes grün, Ziel weiß, gewählte Z-Maske magenta)", height=300,
                                                interactive=False, format="png", visible=False, elem_id="native-action-movement-preview")
             native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
                                          placeholder="Text, den die Spielfigur spricht")
@@ -4637,49 +4639,78 @@ def make_app():
             lambda raw, line: native_edit(edit_dialogue_animation, raw, line, None),
             [native_state, native_dialogue_animation_line],
             [native_state, *native_outputs, native_report])
-        def movement_preview_fields(raw, room, kind, x, y, picked):
-            if not raw or kind not in ACTOR_MOVEMENT_KINDS:
+        def movement_preview_fields(raw, room, kind, target, actor, amount, x, y, picked):
+            destination = action_movement_room(room, kind, target)
+            if not raw or not destination:
                 return gr.update(value=None, visible=False), None
             draft = None
-            if ((picked is None or picked == (room, x, y))
+            if ((picked is None or picked == (destination, x, y))
                     and all(type(v) in (int, float) and isfinite(v) and v == int(v) for v in (x, y))):
                 try:
-                    draft = action_movement_click_position(raw, room, kind, (int(x), int(y)))
+                    draft = action_movement_click_position(raw, destination, kind, (int(x), int(y)))
                 except ValueError:
                     pass
-            image = render_action_movement_preview(raw, room, kind, draft)
-            return gr.update(value=image, visible=image is not None), (room, kind) if image is not None else None
+            plane = None
+            if kind == ACTOR_TRANSFER_KIND and type(amount) in (int, float) and isfinite(amount) and amount == int(amount):
+                plane = transfer_preview_plane(raw, destination, actor, int(amount))
+            image = render_action_movement_preview(raw, destination, kind, draft, plane=plane)
+            return gr.update(value=image, visible=image is not None), (destination, kind) if image is not None else None
 
-        for trigger in (native_state, native_room, native_kind, native_move_x, native_move_y, native_movement_draft):
+        for trigger in (native_state, native_room, native_kind, native_target, native_actor, native_amount,
+                        native_move_x, native_move_y, native_movement_draft):
             trigger.change(movement_preview_fields,
-                [native_state, native_room, native_kind, native_move_x, native_move_y, native_movement_draft],
+                [native_state, native_room, native_kind, native_target, native_actor, native_amount,
+                 native_move_x, native_move_y, native_movement_draft],
                 [native_movement_preview, native_movement_view])
 
-        def movement_pick(raw, room, kind, view, evt: gr.SelectData):
-            if not raw or view != (room, kind):
+        def transfer_plane_fields(raw, room, kind, target, actor, amount):
+            if not raw or kind != ACTOR_TRANSFER_KIND:
+                return gr.update(choices=[], value=None, visible=False)
+            choices = transfer_plane_choices(raw, room, target, actor)
+            return gr.update(choices=choices, value=amount if amount in {value for _, value in choices} else None,
+                             visible=True)
+
+        for trigger in (native_state, native_room, native_kind, native_target, native_actor, native_amount):
+            trigger.change(transfer_plane_fields,
+                [native_state, native_room, native_kind, native_target, native_actor, native_amount],
+                [native_transfer_plane])
+
+        def transfer_plane_pick(raw, room, kind, target, actor, plane):
+            if not raw or kind != ACTOR_TRANSFER_KIND or plane not in {
+                    value for _, value in transfer_plane_choices(raw, room, target, actor)}:
+                raise gr.Error("Bitte gültige Z-Verdeckung im Zielraum wählen")
+            return plane
+
+        native_transfer_plane.input(transfer_plane_pick,
+            [native_state, native_room, native_kind, native_target, native_actor, native_transfer_plane],
+            [native_amount])
+
+        def movement_pick(raw, room, kind, target, view, evt: gr.SelectData):
+            destination = action_movement_room(room, kind, target)
+            if not raw or not destination or view != (destination, kind):
                 raise gr.Error("Bitte zuerst Raum und Bewegungsaktion auswählen")
             try:
-                x, y = action_movement_click_position(raw, room, kind, evt.index)
-                return x, y, (room, x, y)
+                x, y = action_movement_click_position(raw, destination, kind, evt.index)
+                return x, y, (destination, x, y)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
         movement_pick.__annotations__["evt"] = gr.SelectData
         native_movement_preview.select(movement_pick,
-            [native_state, native_room, native_kind, native_movement_view],
+            [native_state, native_room, native_kind, native_target, native_movement_view],
             [native_move_x, native_move_y, native_movement_draft])
         for control in (native_move_x, native_move_y):
             control.input(lambda: None, [], [native_movement_draft])
 
         def movement_guarded_edit(action, draft, raw, *args):
             if action is append_sequence_step:
-                room, kind, x, y = args[0], args[3], args[8], args[9]
+                room, kind, target, x, y = args[0], args[3], args[6], args[8], args[9]
             elif action is append_selected_sequence_step:
-                room, kind, x, y = (args[0] or "").split("|", 1)[0], args[1], args[6], args[7]
+                room, kind, target, x, y = (args[0] or "").split("|", 1)[0], args[1], args[4], args[6], args[7]
             else:
-                room, kind, x, y = (args[0] or "").split("|", 1)[0], args[2], args[7], args[8]
+                room, kind, target, x, y = (args[0] or "").split("|", 1)[0], args[2], args[5], args[7], args[8]
             try:
-                validate_action_movement_draft(room, kind, x, y, draft)
+                validate_action_movement_draft(action_movement_room(room, kind, target), kind, x, y, draft)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
             return native_edit(action, raw, *args)
