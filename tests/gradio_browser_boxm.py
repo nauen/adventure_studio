@@ -284,6 +284,47 @@ def main() -> None:
                 expect(gate_door).to_have_value("Door", timeout=30000)
                 expect(gate_box).to_have_value("", timeout=30000)
                 expect(remove_gate).to_be_disabled(timeout=30000)
+                # Draw a new isolated polygon in the second room using real
+                # image clicks, not programmatic authoring or textbox filling.
+                page.locator("#native-room input").click()
+                page.get_by_role("option", name="Cellar", exact=True).click()
+                page.locator("#native-walkbox-index input").fill("1")
+                expect(corners).to_have_value("", timeout=30000)
+                page.wait_for_function("""() => {
+                    const image = document.querySelector('#native-walkbox-preview img');
+                    return image && image.naturalWidth === 320 && image.naturalHeight === 200;
+                }""", timeout=30000)
+                page.locator("#native-walkbox-clear").click()
+                expect(corners).to_have_value("", timeout=30000)
+                clicked = []
+                for x, y in ((40, 80), (180, 80), (180, 140), (40, 140)):
+                    preview.scroll_into_view_if_needed()
+                    rect = preview.evaluate("""img => {
+                        const r = img.getBoundingClientRect();
+                        const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+                        return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
+                                y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
+                    }""")
+                    page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
+                                     rect["y"] + (y + .5) * rect["scale"])
+                    expect(corners).to_have_value(re.compile(r"^\d+,\d+" + r"; \d+,\d+" * len(clicked) + "$"), timeout=30000)
+                    actual = tuple(map(int, corners.input_value().split("; ")[-1].split(",")))
+                    assert abs(actual[0] - x) <= 2 and abs(actual[1] - y) <= 2
+                    clicked.append(actual)
+                page.locator("#native-walkbox-undo").click()
+                draft = "; ".join(f"{x},{y}" for x, y in clicked[:3])
+                expect(corners).to_have_value(draft, timeout=30000)
+                page.locator("#native-walkbox-add").click()
+                expect(report).to_have_value(re.compile(r"Walkbox 1 für Cellar gespeichert"), timeout=30000)
+                page.locator("#native-project-export-button").click()
+                with page.expect_download() as drawn_download:
+                    page.locator("#native-project-export-file a[download]").first.click()
+                drawn_file = evidence / "click-authored-project.json"
+                drawn_download.value.save_as(str(drawn_file))
+                drawn = parse_document(drawn_file.read_text())
+                cellar = next(r for r in drawn.rooms if r.name == "Cellar")
+                assert cellar.walkboxes[0].corners == (*clicked[:3], clicked[2])
+                assert next(r for r in drawn.rooms if r.name == "Harbor") == restored
                 page.screenshot(path=str(evidence / "authored-concave.png"),
                                 full_page=True)
                 page.screenshot(path=str(evidence / "authored-triangle.png"),
@@ -300,6 +341,7 @@ def main() -> None:
                                 "gate_form_reopened_and_edited": True,
                                 "gate_removed_without_changing_original_project": True,
                                 "walkbox_preview_world_size_and_room_switch": True,
+                                "walkbox_click_authoring_and_undo": True,
                                 "routes": [list(row) for row in room.box_routes]},
                                sort_keys=True, indent=2) + "\n", encoding="utf-8")
                 print("Native BOXM Studio click-path and JSON roundtrip passed")

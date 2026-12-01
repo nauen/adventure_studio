@@ -568,6 +568,17 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Kein neuer Job; RED/GREEN und vollständige native Abnahme offen.
   Vorschau zeigt gespeicherte, nicht ungesicherte Eingaben.
 
+- Studio-R08: visuelle Walkbox-Eckpunkte über Gradio-Bildauswahl
+  in Weltpixeln setzen, weißer Entwurf, letzten Punkt zurücknehmen
+  oder Entwurf leeren. Bestehende Textfelder bleiben editierbar;
+  nur Übernehmen ruft die unveränderte native Polygonvalidierung auf.
+  Keine Änderung der Ressourcen beim Klick. Bestehender Chrome-
+  BOXM-Test klickt vier Punkte in Cellar, nimmt den letzten zurück,
+  exportiert das Dreieck und prüft unveränderten Harbor.
+  RED-Spezifikation [8c93a82](https://github.com/nauen/adventure_studio/commit/8c93a82b8c460e84025797bf3f1bfddc6520fc5a).
+  Kein neuer Job; tatsächliche Browser-Pixelabbildung, RED/GREEN
+  und vollständige native Referenzabnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

@@ -142,6 +142,44 @@ def room_walkbox_form_values(raw: str, room_name: str, index: int) -> tuple[str,
     return "; ".join(f"{x},{y}" for x, y in points), box.mask
 
 
+def _walkbox_draft_points(room: RoomAsset, text: str) -> list[tuple[int, int]]:
+    if not text.strip():
+        return []
+    parts = [part.strip() for part in text.split(";")]
+    if len(parts) > 4:
+        raise ValueError("Maximal vier Eckpunkte; letzten Punkt entfernen oder neu beginnen")
+    points = []
+    for part in parts:
+        if not re.fullmatch(r"\d+\s*,\s*\d+", part):
+            raise ValueError("Eckpunkte als x,y; x,y eingeben")
+        x, y = map(int, part.split(","))
+        if not 0 <= x < room.geometry.room_width or not 0 <= y < room.geometry.room_height:
+            raise ValueError("Eckpunkt liegt außerhalb des Raums")
+        if (x, y) in points:
+            raise ValueError("Eckpunkt ist bereits vorhanden")
+        points.append((x, y))
+    return points
+
+
+def edit_room_walkbox_draft(raw: str, room_name: str, text: str,
+                            point: tuple[int, int] | None) -> str:
+    """Append a world-pixel click or undo the last draft point, without authoring."""
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    points = _walkbox_draft_points(room, text)
+    if point is None:
+        if points:
+            points.pop()
+    else:
+        if (not isinstance(point, (tuple, list)) or len(point) != 2
+                or any(type(value) is not int for value in point)):
+            raise ValueError("Keine gültige Weltpixelkoordinate")
+        points.append(tuple(point))
+        points = _walkbox_draft_points(room, "; ".join(f"{x},{y}" for x, y in points))
+    return "; ".join(f"{x},{y}" for x, y in points)
+
+
 def author_room_walkbox(raw: str, room_name: str, index: int, corners_text: str) -> str:
     """Create or replace one convex native walkbox without inventing box routes."""
     document = parse_document(raw)
@@ -380,7 +418,8 @@ def _direct_box_links(room: RoomAsset) -> tuple[tuple[int, int], ...]:
                  if matrix[first][second] == second and matrix[second][first] == first)
 
 
-def render_room_walkbox_preview(raw: str, room_name: str, selected_index: int | None):
+def render_room_walkbox_preview(raw: str, room_name: str, selected_index: int | None,
+                                draft_text: str | None = None):
     """Render saved world-space geometry without changing the native document."""
     from PIL import Image, ImageDraw
 
@@ -424,6 +463,13 @@ def render_room_walkbox_preview(raw: str, room_name: str, selected_index: int | 
         top = max(0, min(size[1] - h - 4, y - h // 2 - 2))
         draw.rectangle((left, top, left + w + 4, top + h + 4), fill=(15, 20, 25, 255))
         draw.text((left + 2 - bounds[0], top + 2 - bounds[1]), label, fill=(255, 255, 255, 255))
+    if draft_text is not None:
+        points = _walkbox_draft_points(room, draft_text)
+        if len(points) > 1:
+            path = points + [points[0]] if len(points) >= 3 else points
+            draw.line(path, fill=(255, 255, 255, 255), width=2)
+        for x, y in points:
+            draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(255, 255, 255, 255))
     return image
 
 

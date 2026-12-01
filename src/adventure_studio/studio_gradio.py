@@ -32,7 +32,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview,
+                               import_room_sound, import_room_background, import_room_zplane, import_object_zplane, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, room_scale_form_values, room_walkbox_form_values, room_box_connections_form_values, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1134,9 +1134,13 @@ def make_app():
             gr.Markdown("**Laufbereichsvorschau:** Gespeicherte Weltkoordinaten, grüne Boxen, "
                         "orange ausgewählte Box, hellblaue direkte BOXM-Verbindungen, "
                         "magenta die Z-Maske der ausgewählten Box. Nummer / Z-Ebene pro Box. "
-                        "Nur gespeicherte Werte; die Vorschau verändert keine Ressourcen.")
+                        "Weiß: ungesicherte Eckpunkte. Für neue Geometrie zuerst Eckpunkte leeren, "
+                        "dann im Uhrzeigersinn in das Bild klicken. Erst Übernehmen ändert das Projekt.")
             native_walkbox_preview = gr.Image(label="Walkboxes über Raumhintergrund", height=300,
                                               interactive=False, format="png", elem_id="native-walkbox-preview")
+            with gr.Row():
+                native_walkbox_clear = gr.Button("Eckpunkte leeren (Entwurf)", elem_id="native-walkbox-clear")
+                native_walkbox_undo = gr.Button("Letzten Eckpunkt entfernen", elem_id="native-walkbox-undo")
             gr.Markdown("**Z-Ebene pro Walkbox:** Nach dem PNG-Import eine vorhandene Z-Ebene "
                         "1–9 einer Walkbox zuweisen. Wert 0 deaktiviert die Verdeckung für "
                         "diese Box. Mehrere Masken werden als native ZP01/ZP02/... ausgegeben.")
@@ -2537,6 +2541,35 @@ def make_app():
         for control in (native_room, native_state, native_walkbox_index):
             control.change(native_walkbox_preview_image, [native_state, native_room, native_walkbox_index],
                            [native_walkbox_preview])
+
+        def native_walkbox_draft(raw, room, index, text, point):
+            if raw is None or room is None:
+                raise gr.Error("Bitte zuerst ein natives Projekt und einen Raum wählen")
+            try:
+                draft = edit_room_walkbox_draft(raw, room, text, point)
+                selected = int(index) if (type(index) in (int, float) and isfinite(index)
+                                          and index == int(index)) else None
+                return draft, render_room_walkbox_preview(raw, room, selected, draft)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        def native_walkbox_click(raw, room, index, text, evt: gr.SelectData):
+            if not isinstance(evt.index, (tuple, list)) or len(evt.index) != 2:
+                raise gr.Error("Keine Pixelkoordinate ermittelt")
+            return native_walkbox_draft(raw, room, index, text, evt.index)
+
+        native_walkbox_click.__annotations__["evt"] = gr.SelectData
+        native_walkbox_preview.select(native_walkbox_click,
+                                      [native_state, native_room, native_walkbox_index, native_walkbox_corners],
+                                      [native_walkbox_corners, native_walkbox_preview])
+        native_walkbox_clear.click(
+            lambda raw, room, index: native_walkbox_draft(raw, room, index, "", None),
+            [native_state, native_room, native_walkbox_index],
+            [native_walkbox_corners, native_walkbox_preview])
+        native_walkbox_undo.click(
+            lambda raw, room, index, text: native_walkbox_draft(raw, room, index, text, None),
+            [native_state, native_room, native_walkbox_index, native_walkbox_corners],
+            [native_walkbox_corners, native_walkbox_preview])
 
         def native_walkbox_geometry(raw, room, index):
             return native_walkbox_fields(raw, room, index, 0)
