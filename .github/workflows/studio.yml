@@ -1,8 +1,11 @@
-name: Gradio Studio UI smoke
+name: Requested Studio editor refresh recheck
 
 on:
-  workflow_call:
-  workflow_dispatch:
+  push:
+    branches:
+      - 'diagnostics/studio-refresh-recheck-20261201-25bc3e3'
+    paths:
+      - '.github/workflows/studio.yml'
 
 jobs:
   smoke:
