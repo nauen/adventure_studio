@@ -1724,6 +1724,39 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Reversibles Tür-Gate muss ein Wahrheitswert sein"):
             author_room_walkbox_gate(raw, "Harbor", "Door", 2, reversible=1)
 
+    def test_r09_gate_preserves_native_box_flags_and_other_authored_metadata(self):
+        from adventure_studio.studio_sequences import author_room_walkbox_gate
+
+        base = native_room()
+        base = replace(base, demo_walk_to_x=None,
+                       hotspots=tuple(replace(h, exit_destination=None) if h.id == "Door"
+                                      else h for h in base.hotspots),
+                       walkboxes=(base.walkboxes[0], replace(base.walkboxes[1], flags=1)))
+        raw = canonical_json(GameDocument("gate_flags", (base, destination_fixture())))
+        scaled = author_room_scale_curve(raw, "Harbor", 1, 80, 70, 255, 155, "2")
+        for reversible in (False, True):
+            with self.subTest(reversible=reversible):
+                gated = author_room_walkbox_gate(scaled, "Harbor", "Door", 2, reversible)
+                edited = author_room_walkbox(gated, "Harbor", 2,
+                                             "120,70; 620,80; 639,150; 120,150")
+                before, after = parse_document(gated), parse_document(edited)
+                room = before.rooms[0]
+                self.assertEqual(after, replace(before, rooms=(
+                    replace(room, walkboxes=(room.walkboxes[0], replace(
+                        room.walkboxes[1], corners=((120, 70), (620, 80), (639, 150), (120, 150))))),
+                    *before.rooms[1:])))
+                saved = after.rooms[0]
+                self.assertEqual((saved.walkboxes[1].mask, saved.walkboxes[1].flags,
+                                  saved.walkboxes[1].scale_slot), (1, 1, 1))
+                self.assertEqual(saved.use_rules[0].unlock_walkbox, 2)
+                self.assertEqual(saved.use_rules[0].reversible_walkbox, reversible)
+                source = scummc_room_source(saved)
+                self.assertEqual(source.count("setBoxFlags([2],1);"), 2)
+                self.assertEqual(source.count("setBoxFlags([2],129);"), 2 if reversible else 1)
+                self.assertNotIn("setBoxFlags([2],0);", source)
+                self.assertNotIn("setBoxFlags([2],128);", source)
+                self.assertEqual(source.count("createBoxMatrix();"), 2)
+
     def test_r09_gate_form_reads_selected_door_and_saved_mode(self):
         from adventure_studio.scumm_assets import UseRule
         from adventure_studio.studio_sequences import (
