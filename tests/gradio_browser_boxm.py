@@ -124,9 +124,12 @@ def main() -> None:
                 expect(page.get_by_text(
                     "BOXM-Verbindung 2-3 verliert ihre gemeinsame Kante. Bitte zuerst diese Verbindung entfernen.",
                     exact=False).first).to_be_visible(timeout=30000)
+                rejected_link = page.locator("#native-project-export-file a[download]").first
+                previous_href = rejected_link.get_attribute("href")
                 page.locator("#native-project-export-button").click()
+                expect(rejected_link).not_to_have_attribute("href", previous_href, timeout=30000)
                 with page.expect_download() as rejected_download:
-                    page.locator("#native-project-export-file a[download]").first.click()
+                    rejected_link.click()
                 rejected_file = evidence / "rejected-edge-edit-project.json"
                 rejected_download.value.save_as(str(rejected_file))
                 assert parse_document(rejected_file.read_text()) == parse_document(triangle_file.read_text())
