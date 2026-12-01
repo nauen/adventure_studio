@@ -7,11 +7,21 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
+from zipfile import ZipFile, BadZipFile
 
 
 LINKED_FILES = ("tentacle.000", "tentacle.001", "game-goal.json")
+RUN_CONTEXT_FIELDS = ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
+                      "GITHUB_JOB", "ADVENTURE_STUDIO_SCUMMC_REVISION")
+
+
+def run_context() -> dict[str, str]:
+    # Local invocations have no CI identity. In GitHub Actions the checkout,
+    # attempt and upstream revision must agree with the recorded build.
+    return {key: os.environ[key] for key in RUN_CONTEXT_FIELDS if key in os.environ}
 
 
 def linked_digests(game: Path) -> dict[str, str]:
@@ -39,6 +49,8 @@ def record_linked_game(game: Path, evidence: Path) -> None:
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / "linked-before.json").write_text(
         json.dumps(digests, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    (evidence / "run-context.json").write_text(
+        json.dumps(run_context(), sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
 
 def _require(report: dict, fields: tuple[str, ...], label: str) -> None:
@@ -47,13 +59,58 @@ def _require(report: dict, fields: tuple[str, ...], label: str) -> None:
         raise ValueError(f"{label}: missing successful checks: {', '.join(missing)}")
 
 
+def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
+    browser = _read_report(evidence / "browser-report.json")
+    _require(browser, ("passed", "edited_and_saved", "reopened_and_synced",
+                       "real_browser_native_export"), "Lighthouse browser")
+    expected = {name: after[name] for name in ("tentacle.000", "tentacle.001")}
+    if browser.get("linked_sha256") != expected:
+        raise ValueError("Incomplete or changed Lighthouse browser resource digests")
+    archive = evidence / "adventure.zip"
+    required = {*LINKED_FILES, "project.json", "story.json", "README.txt"}
+    try:
+        archive_digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        if browser.get("native_zip_sha256") != archive_digest:
+            raise ValueError("Lighthouse downloaded ZIP changed")
+        with ZipFile(archive) as bundle:
+            if len(bundle.namelist()) != len(required) or set(bundle.namelist()) != required:
+                raise ValueError("Lighthouse native ZIP has unexpected entries")
+            for name in required:
+                payload = bundle.read(name)
+                if not payload or (game / name).read_bytes() != payload:
+                    raise ValueError(f"Lighthouse extracted file differs from ZIP: {name}")
+        edited = (evidence / "edited.studio.json").read_bytes()
+        reopened = (evidence / "reopened.studio.json").read_bytes()
+        if not edited or reopened != edited:
+            raise ValueError("Lighthouse reopened Studio project differs from saved edit")
+    except (OSError, BadZipFile) as error:
+        raise ValueError("Missing or invalid Lighthouse browser export evidence") from error
+    gameplay = _read_report(evidence / "gameplay" / "dialogue-report.json")
+    _require(gameplay, ("passed", "native_game_ended", "native_loaded_continued_to_end",
+                        "native_save_created", "native_saved_room_power_inventory_restored"),
+             "Lighthouse native gameplay")
+    overlap = gameplay.get("native_ending_caption_overlap")
+    exit_code = gameplay.get("native_ending_exit_code")
+    if type(overlap) not in (int, float) or not 0.85 <= overlap <= 1 or type(exit_code) is not int or exit_code != 0:
+        raise ValueError("Lighthouse native ending mismatch")
+    return {"native_zip_sha256": archive_digest,
+            "same_browser_export_played_to_both_ending_replays": True}
+
+
 def verify_reference(reference: str, game: Path, evidence: Path) -> dict:
+    context = _read_report(evidence / "run-context.json")
+    if context != run_context():
+        raise ValueError("Reference evidence belongs to a different build or CI attempt")
     before = _read_report(evidence / "linked-before.json")
     after = linked_digests(game)
     if before != after:
         raise ValueError("Linked resources changed since compilation")
     verified = []
-    if reference == "professor":
+    extra = {}
+    if reference == "lighthouse":
+        extra = _verify_lighthouse(game, evidence, after)
+        verified.append("gameplay")
+    elif reference == "professor":
         for order in ("archive-first", "witness-first"):
             report = _read_report(evidence / order / "dialogue-report.json")
             _require(report, ("passed", "native_both_endings_from_same_checkpoint",
@@ -74,14 +131,14 @@ def verify_reference(reference: str, game: Path, evidence: Path) -> dict:
     else:
         raise ValueError(f"Unknown reference: {reference}")
     return {"reference": reference, "verified_replays": verified,
-            "linked_sha256": after}
+            "linked_sha256": after, "run_context": context, **extra}
 
 
 def main() -> int:
     if len(sys.argv) != 5 or sys.argv[1] not in ("record", "verify"):
-        raise SystemExit("Usage: python -m adventure_studio.reference_acceptance record|verify professor|station GAME EVIDENCE")
+        raise SystemExit("Usage: python -m adventure_studio.reference_acceptance record|verify lighthouse|professor|station GAME EVIDENCE")
     operation, reference = sys.argv[1:3]
-    if reference not in ("professor", "station"):
+    if reference not in ("lighthouse", "professor", "station"):
         raise ValueError(f"Unknown reference: {reference}")
     game, evidence = map(Path, sys.argv[3:5])
     if operation == "record":

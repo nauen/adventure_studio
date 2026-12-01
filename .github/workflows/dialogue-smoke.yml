@@ -471,28 +471,15 @@ jobs:
           ADVENTURE_STUDIO_LIGHTHOUSE_EVIDENCE: /tmp/lighthouse-evidence
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
         run: python tests/gradio_browser_lighthouse.py
+      - name: Record Lighthouse linked resources and build identity
+        run: |
+          echo "ADVENTURE_STUDIO_SCUMMC_REVISION=$(git -C /tmp/scummc-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
+          ADVENTURE_STUDIO_SCUMMC_REVISION="$(git -C /tmp/scummc-upstream rev-parse HEAD)" python -m adventure_studio.reference_acceptance record lighthouse /tmp/lighthouse-evidence/game /tmp/lighthouse-evidence
       - name: Play the exact downloaded native game through both ending replays
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --reward /tmp/lighthouse-evidence/game /tmp/lighthouse-evidence/gameplay
-      - name: Verify native replay used the original downloaded resources
-        run: |
-          python - <<'PY'
-          import hashlib
-          import json
-          from pathlib import Path
-          evidence = Path("/tmp/lighthouse-evidence")
-          browser = json.loads((evidence / "browser-report.json").read_text())
-          gameplay = json.loads((evidence / "gameplay" / "dialogue-report.json").read_text())
-          assert browser["passed"] and gameplay["passed"]
-          assert gameplay["native_game_ended"] and gameplay["native_loaded_continued_to_end"]
-          assert all(hashlib.sha256((evidence / "game" / name).read_bytes()).hexdigest() == digest
-                     for name, digest in browser["linked_sha256"].items())
-          (evidence / "end-to-end-report.json").write_text(json.dumps({
-              "same_browser_export_played_to_both_ending_replays": True,
-              "native_zip_sha256": browser["native_zip_sha256"],
-              "linked_sha256": browser["linked_sha256"],
-          }, indent=2) + "\n")
-          PY
+      - name: Verify complete Lighthouse browser and native evidence
+        run: python -m adventure_studio.reference_acceptance verify lighthouse /tmp/lighthouse-evidence/game /tmp/lighthouse-evidence
       - name: Retain Lighthouse browser and gameplay evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -571,7 +558,8 @@ jobs:
           esac
           python "examples/build_${REFERENCE}.py" /tmp/reference-story
           python -m adventure_studio.scumm_toolchain /tmp/reference-story /tmp/scummc-upstream /tmp/reference-game
-          python -m adventure_studio.reference_acceptance record "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
+          echo "ADVENTURE_STUDIO_SCUMMC_REVISION=$(git -C /tmp/scummc-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
+          ADVENTURE_STUDIO_SCUMMC_REVISION="$(git -C /tmp/scummc-upstream rev-parse HEAD)" python -m adventure_studio.reference_acceptance record "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
       - name: Professor archive-first path through both native endings
         if: ${{ matrix.reference == 'professor' && steps.reference_build.outcome == 'success' }}
         run: |

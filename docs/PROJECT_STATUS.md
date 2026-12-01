@@ -389,6 +389,20 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   CLI-Build, durchgängiger Browser-Nachweis noch offen. Statisches Review;
   RED/GREEN und Native-Evidenz offen. LH-Abnahme weiterhin aktiv.
 
+- LH vollständiger ZIP-Nachweis und CI-Kontext [#438](https://github.com/nauen/adventure_studio/pull/438):
+  gemeinsamer reference_acceptance-Verifier auch für LH. Keine leeren
+  Hash-Listen mehr akzeptiert; beide Ressourcendateien und Zielmanifest
+  vor/nach Spiel, vollständiges heruntergeladenes ZIP und alle sechs
+  extrahierten Einträge bytegleich; gespeichertes/erneut geöffnetes
+  Studio-Projekt identisch. Native Save/Load- und Abschlussflags,
+  Caption-Überlappung und Exitcode erforderlich. Alle drei Referenzjobs
+  erfassen CI-Commit, Run-ID, Attempt, Job und ScummC-Revision im
+  Build-Kontext; anderer Kontext wird abgewiesen. RED-Spezifikationen
+  [efd8707](https://github.com/nauen/adventure_studio/commit/efd8707f31126d077e4e95d4e117805a4479e519)
+  und [c6603b0](https://github.com/nauen/adventure_studio/commit/c6603b0be4bab46f3da6de84c0796609be303208).
+  Kein kryptographischer Herkunftsnachweis außerhalb des CI-Kontexts.
+  Statisches Review; RED/GREEN und Native-/Browser-Evidenz offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
