@@ -1420,6 +1420,26 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Keine Produkt-/Schemaänderung oder zusätzliche CI.
   Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
 
+- LH03 / selektiver Sicherungsverbrauch und Strom-Persistenz:
+  bisher verlangte der Abschlussverifier für den eigentlichen
+  Einsetzvorgang und Raumrückkehr nur Erfolgsflags, quantitative
+  Inventar-/Kastenmessungen erst für LH05. Jetzt erfasst der
+  Lighthouse-Probe vor Use am Kasten, nach Use und nach Rückkehr
+  jeweils dieselben fünf Inventarmarker und fünf Workshop-Marker.
+  Vor Use muss die reparierte Sicherung entsprechend dem
+  Rezeptresultat vorhanden, der Kasten unversorgt sein;
+  danach müssen die Sicherung verschwunden, der Kasten versorgt
+  und Schlüssel/Notiz unverändert sein. Verbrauchte Zutaten und
+  Resultat dürfen in keinem der drei Workshop-Frames erscheinen.
+  Der Abschlussverifier erzwingt diese Messungen unabhängig von
+  passed=true und der späteren Save/Load-Abnahme.
+  RED-Spezifikation
+  [591bfa4](https://github.com/nauen/adventure_studio/commit/591bfa4eee120c3b7bc2b86e40185e8f59734249).
+  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
+  Keine Produkt-/Schemaänderung oder zusätzliche CI; Nachweis
+  über sichtbare RGB-Marker, nicht interne Owner-/State-Tabellen.
+  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
