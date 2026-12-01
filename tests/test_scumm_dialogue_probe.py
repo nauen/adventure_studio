@@ -11,6 +11,20 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_lighthouse_preflight_failure_invalidates_previous_native_success(self):
+        from adventure_studio.scumm_dialogue_probe import run
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "gameplay"
+            output.mkdir()
+            report = output / "dialogue-report.json"
+            report.write_text('{"passed": true}', encoding="utf-8")
+            # Missing exported project fails before display or subprocess startup.
+            with self.assertRaises(FileNotFoundError):
+                run(root / "missing-game", output, reward_rgb=(255, 220, 75))
+            self.assertFalse(report.exists())
+
     def test_new_native_manual_save_excludes_existing_and_automatic_slots(self):
         from adventure_studio.scumm_dialogue_probe import _new_manual_save
 

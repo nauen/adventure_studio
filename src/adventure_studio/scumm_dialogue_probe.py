@@ -244,6 +244,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         reward_rgb: tuple[int, int, int] | None = None,
         professor: bool = False, professor_cafe_first: bool = False) -> dict:
     if reward_rgb is not None:
+        # Preflight and process startup can fail before the report-writing
+        # finally block. Never leave a previous Lighthouse success visible.
+        (output / "dialogue-report.json").unlink(missing_ok=True)
         from .scumm_project import parse_document
         exported = parse_document((game_directory / "project.json").read_text(encoding="utf-8"))
         manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
