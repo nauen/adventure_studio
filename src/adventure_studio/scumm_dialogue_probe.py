@@ -95,8 +95,12 @@ def validate_lighthouse_inventory_colors(project, recipe: dict,
             raise ValueError(f"Unexpected Lighthouse marker room: {item_id}")
         if conflicting(colors(owner, owner.pixels), rgb):
             raise ValueError(f"Lighthouse {owner.name} background conflicts with marker {item_id}")
+        # inject_actor_talk_bindings hides the legacy sprite on entry
+        # (state 0 and untouchable class). Its palette is not visible evidence.
+        hidden_talk_objects = {actor.talk_hotspot for actor in project.actors
+                               if actor.room == owner.name and actor.talk_hotspot is not None}
         for hotspot in owner.hotspots:
-            if hotspot.id == item_id:
+            if hotspot.id == item_id or hotspot.id in hidden_talk_objects:
                 continue
             used = set()
             for pixels in (hotspot.sprite_pixels, hotspot.open_sprite_pixels,
