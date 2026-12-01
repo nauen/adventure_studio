@@ -1,0 +1,91 @@
+"""Evidence contract for the independent native Professor/Station jobs."""
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from adventure_studio.reference_acceptance import record_linked_game, verify_reference
+
+
+class ReferenceAcceptanceTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.game = self.root / "game"
+        self.game.mkdir()
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json"):
+            (self.game / name).write_bytes(name.encode("ascii"))
+        self.evidence = self.root / "evidence"
+        self.evidence.mkdir()
+        record_linked_game(self.game, self.evidence)
+
+    def report(self, name, **values):
+        target = self.evidence / name / "dialogue-report.json"
+        target.parent.mkdir(exist_ok=True)
+        target.write_text(json.dumps(values), encoding="utf-8")
+
+    def professor(self):
+        for name, order in (("archive-first", "archive-first"), ("witness-first", "witness-first")):
+            self.report(name, passed=True, professor_hint_order=order,
+                        native_both_endings_from_same_checkpoint=True,
+                        loaded_witness_knowledge_restored=True,
+                        loaded_archive_knowledge_restored=True)
+
+    def station(self):
+        target = self.evidence / "station-report.json"
+        target.write_text(json.dumps({
+            "passed": True, "native_checkpoint_unchanged": True,
+            "native_loaded_alarm_inventory_power_cooling": True,
+            "native_loaded_timeout_and_retry_succeeded": True,
+            "native_evacuation_normal_and_escape_same_state": True,
+            "native_both_paths_reached_ending_from_pre_window_checkpoint": True,
+            "native_both_endings_same_visible_consequence": True,
+        }), encoding="utf-8")
+
+    def test_professor_requires_both_distinct_complete_orders(self):
+        self.professor()
+        result = verify_reference("professor", self.game, self.evidence)
+        self.assertEqual(result["linked_sha256"]["tentacle.001"],
+                         hashlib.sha256(b"tentacle.001").hexdigest())
+        self.assertEqual(result["verified_replays"], ["archive-first", "witness-first"])
+        self.report("witness-first", passed=True, professor_hint_order="archive-first",
+                    native_both_endings_from_same_checkpoint=True,
+                    loaded_witness_knowledge_restored=True,
+                    loaded_archive_knowledge_restored=True)
+        with self.assertRaises(ValueError):
+            verify_reference("professor", self.game, self.evidence)
+        self.professor()
+        (self.evidence / "archive-first" / "dialogue-report.json").unlink()
+        with self.assertRaises(ValueError):
+            verify_reference("professor", self.game, self.evidence)
+
+    def test_station_requires_checkpoint_and_both_endings(self):
+        self.station()
+        self.assertEqual(verify_reference("station", self.game, self.evidence)["verified_replays"],
+                         ["station"])
+        target = self.evidence / "station-report.json"
+        report = json.loads(target.read_text())
+        report["native_loaded_timeout_and_retry_succeeded"] = False
+        target.write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            verify_reference("station", self.game, self.evidence)
+
+    def test_rejects_resource_changes_and_missing_files(self):
+        self.professor()
+        (self.game / "tentacle.001").write_bytes(b"other resource")
+        with self.assertRaises(ValueError):
+            verify_reference("professor", self.game, self.evidence)
+        (self.game / "tentacle.001").unlink()
+        with self.assertRaises(ValueError):
+            verify_reference("professor", self.game, self.evidence)
+
+    def test_missing_initial_resource_rejected(self):
+        (self.game / "tentacle.000").unlink()
+        with self.assertRaises(ValueError):
+            record_linked_game(self.game, self.evidence)
+
+
+if __name__ == "__main__":
+    unittest.main()
