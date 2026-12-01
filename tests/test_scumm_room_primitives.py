@@ -1794,6 +1794,38 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "createBoxMatrix.*BOXM.*1-2"):
             scummc_room_source(parse_document(gated).rooms[0])
 
+    def test_r09_native_rebuild_respects_matrix_capacity_including_box_zero(self):
+        from adventure_studio.scumm_assets import Walkbox
+        from adventure_studio.studio_sequences import author_room_walkbox_gate
+
+        def project(count, dense=False):
+            boxes = tuple(Walkbox(((x, 80), (x + 1, 80), (x + 1, 81), (x, 81)))
+                          for x in (0 if dense else 2 * i for i in range(count)))
+            routes = tuple(tuple(j if i == j or (dense and i and j) else None
+                                 for j in range(count + 1)) for i in range(count + 1))
+            room = replace(scrolling_fixture(), walkboxes=boxes, box_routes=routes)
+            return canonical_json(GameDocument("gate_capacity", (room, destination_fixture())))
+
+        for count, dense, allowed, message in (
+                (63, False, True, ""),
+                (64, False, False, "createBoxMatrix.*63"),
+                (25, True, True, ""),
+                (26, True, False, "createBoxMatrix.*2000")):
+            with self.subTest(count=count, dense=dense):
+                raw = project(count, dense)
+                gated = author_room_walkbox_gate(raw, "Harbor", "Door", 1)
+                room = parse_document(gated).rooms[0]
+                self.assertEqual(len(room.walkboxes), count)
+                if allowed:
+                    self.assertIn("createBoxMatrix();", scummc_room_source(room))
+                else:
+                    with self.assertRaisesRegex(ValueError, message):
+                        scummc_room_source(room)
+                # The fixed runtime rebuild buffers do not constrain static
+                # BOXM export or editable document persistence.
+                self.assertNotIn("createBoxMatrix();", scummc_room_source(
+                    parse_document(raw).rooms[0]))
+
     def test_r09_gate_form_reads_selected_door_and_saved_mode(self):
         from adventure_studio.scumm_assets import UseRule
         from adventure_studio.studio_sequences import (
