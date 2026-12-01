@@ -230,8 +230,8 @@ def room_walkbox_gate_form_values(raw: str, room_name: str, door_id: str | None 
 
 
 def author_room_walkbox_gate(raw: str, room_name: str, door_id: str,
-                             box_index: int, reversible: bool = False) -> str:
-    """Attach a real SCUMM-v6 box unlock to an existing authored door Use rule.
+                             box_index: int | None, reversible: bool = False) -> str:
+    """Attach or explicitly remove a real SCUMM-v6 box unlock on a door Use rule.
 
     This is a persistent rule parameter, never user-supplied script source.
     The door's existing successful inventory Use action changes the box state.
@@ -242,13 +242,16 @@ def author_room_walkbox_gate(raw: str, room_name: str, door_id: str,
     room = next((item for item in document.rooms if item.name == room_name), None)
     if room is None:
         raise ValueError("Bitte einen vorhandenen Raum wählen")
-    if type(box_index) is not int or not 1 <= box_index <= len(room.walkboxes):
+    if box_index is not None and (type(box_index) is not int or not 1 <= box_index <= len(room.walkboxes)):
         raise ValueError("Eine vorhandene Walkbox-Nummer wählen")
     matching = [rule for rule in room.use_rules if rule.target_id == door_id]
     if len(matching) != 1 or not matching[0].open_target:
         raise ValueError("Tür benötigt eine bestehende Use-Regel mit Open-State")
-    if any(rule.unlock_walkbox == box_index and rule.target_id != door_id
-           for rule in room.use_rules):
+    if box_index is None:
+        if reversible or matching[0].unlock_walkbox is None:
+            raise ValueError("Bitte eine bestehende Tür-Walkbox-Zuordnung zum Entfernen wählen")
+    elif any(rule.unlock_walkbox == box_index and rule.target_id != door_id
+             for rule in room.use_rules):
         raise ValueError("Walkbox ist bereits einer anderen Tür zugeordnet")
     rules = tuple(replace(rule, unlock_walkbox=box_index,
                           reversible_walkbox=reversible)

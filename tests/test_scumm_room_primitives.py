@@ -1364,6 +1364,33 @@ class RoomNativePrimitiveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bereits einer anderen Tür"):
             author_room_walkbox_gate(toggled, "Harbor", "Door", 3, reversible=True)
 
+        removed = author_room_walkbox_gate(toggled, "Harbor", "Door", None)
+        before = parse_document(toggled)
+        after = parse_document(removed)
+        harbor = before.rooms[0]
+        self.assertEqual(after, replace(before, rooms=(
+            replace(harbor, use_rules=tuple(
+                replace(rule, unlock_walkbox=None, reversible_walkbox=False)
+                if rule.target_id == "Door" else rule for rule in harbor.use_rules)),
+            *before.rooms[1:])))
+        self.assertEqual(room_walkbox_gate_form_values(removed, "Harbor", "Door"),
+                         (("Door", "SideDoor"), "Door", None, False))
+        self.assertEqual(room_walkbox_gate_form_values(removed, "Harbor", "SideDoor"),
+                         (("Door", "SideDoor"), "SideDoor", 3, True))
+        self.assertEqual(author_room_walkbox_gate(removed, "Harbor", "Door", 2,
+                                                 reversible=True), toggled)
+        source = scummc_room_source(after.rooms[0])
+        self.assertNotIn("setBoxFlags([2]", source)
+        self.assertIn("setBoxFlags([3],128);", source)
+        self.assertIn("setBoxFlags([3],0);", source)
+        self.assertIn("setObjectState(objA,2);", source)
+        with self.assertRaises(ValueError):
+            author_room_walkbox_gate(removed, "Harbor", "Door", None)
+        with self.assertRaises(ValueError):
+            author_room_walkbox_gate(toggled, "Harbor", "Door", None, reversible=True)
+        with self.assertRaises(ValueError):
+            author_room_walkbox_gate(toggled, "Harbor", "Key", None)
+
     def test_r09_two_independent_reversible_gates_survive_model_story_and_export(self):
         from adventure_studio.scumm_assets import UseRule
         from adventure_studio.studio_sequences import author_room_walkbox_gate
