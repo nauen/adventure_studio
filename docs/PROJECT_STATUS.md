@@ -466,7 +466,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Verdeckung in #442 bleiben unverändert. Roundtrip und tatsächliches
   SCAL-/Box-Feld im Export spezifiziert. Im gleichen LH-Browser-
   zu-ScummVM-Replay vor dem ersten Lichtschalterversuch läuft Ego
-  bei X80 zu Y100,125,145 und zurück zu Y100. Position, sichtbare
+  bei X80 zu Y90,115,140 und zurück zu Y90 (alle Klicks innerhalb
+  des 144-Zeilen-Spielbereichs). Position, sichtbare
   Kostümfläche und Raumfarbe werden nach dem Stillstand gemessen;
   der Verifier verwendet den bestehenden R10-Wachstumsvertrag und
   verlangt die Rückkehr zur kleineren Silhouette. RED-Spezifikation

@@ -1166,7 +1166,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 def verify_lantern_perspective():
                     counts = []
-                    for index, y in enumerate((100, 125, 145, 100)):
+                    # Keep every requested point inside the 144-line playable
+                    # viewport; Y145 would fall into the native GUI boundary.
+                    for index, y in enumerate((90, 115, 140, 90)):
                         label = f"lantern-perspective-{index}-{y}"
                         _click(192 + 80 * 2, 184 + y * 2)
                         _run(["xdotool", "mousemove", "10", "10"])
