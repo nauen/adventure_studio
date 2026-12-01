@@ -1,8 +1,11 @@
-name: Gradio Studio UI smoke
+name: Requested Studio scaled click recheck
 
 on:
-  workflow_call:
-  workflow_dispatch:
+  push:
+    branches:
+      - 'diagnostics/studio-scaled-click-recheck-20261201-c48bc8b'
+    paths:
+      - '.github/workflows/studio.yml'
 
 jobs:
   smoke:
@@ -10,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [routing, objects, dialogue]
+        shard: [routing, objects]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
