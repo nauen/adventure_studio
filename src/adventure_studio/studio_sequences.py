@@ -123,12 +123,13 @@ def render_ego_start_preview(raw: str, room_name: str,
 
 ACTOR_TRANSFER_KIND = "Actor-Raumtransfer mit Z-Clipping"
 ACTOR_MOVEMENT_KINDS = ("Actor laufen lassen", "Actor versetzen", ACTOR_TRANSFER_KIND)
+OBJECT_MOVEMENT_KIND = "Objekt versetzen"
 
 
 def action_movement_room(room_name: str, kind: str, target: str | None) -> str | None:
     if kind == ACTOR_TRANSFER_KIND:
         return target if target and target != room_name else None
-    return room_name if kind in ACTOR_MOVEMENT_KINDS else None
+    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND) else None
 
 
 def transfer_plane_choices(raw: str, source: str, destination: str, actor_id: str | None):
@@ -190,9 +191,59 @@ def render_action_movement_preview(raw: str, room_name: str, kind: str,
     return image
 
 
-def validate_action_movement_draft(room_name: str, kind: str, x, y, draft) -> None:
-    """A picked point cannot be silently applied in another sequence room."""
-    if kind in ACTOR_MOVEMENT_KINDS and draft is not None and draft != (room_name, x, y):
+def _movable_object(raw: str, room_name: str, target: str | None):
+    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
+    hotspot = next((h for h in room.hotspots if h.id == target), None) if room else None
+    if hotspot is None or hotspot.pickup or hotspot.sprite_pixels is None:
+        return None, None
+    return room, hotspot
+
+
+def object_movement_click_position(raw: str, room_name: str, target: str,
+                                  point: tuple[int, int]) -> tuple[int, int]:
+    """Snap down to the containing native 8-pixel cell; never clip an image."""
+    room, hotspot = _movable_object(raw, room_name, target)
+    if hotspot is None:
+        raise ValueError("Bitte ein Raumobjekt mit Bild auswählen (kein Inventargegenstand)")
+    if (not isinstance(point, (tuple, list)) or len(point) != 2
+            or any(type(v) is not int for v in point)
+            or not 0 <= point[0] < room.geometry.room_width
+            or not 0 <= point[1] < room.geometry.room_height):
+        raise ValueError("Objektziel erfordert ganzzahlige Weltpixel im Raum")
+    x, y = (v // 8 * 8 for v in point)
+    if x + hotspot.width > room.geometry.room_width or y + hotspot.height > room.geometry.room_height:
+        raise ValueError("Das vollständige Objektbild muss innerhalb des Raums liegen")
+    return x, y
+
+
+def render_object_movement_preview(raw: str, room_name: str, target: str,
+                                   draft: tuple[int, int] | None = None):
+    """Show the authored source rectangle and the proposed IM01 image footprint."""
+    from PIL import Image, ImageDraw
+
+    room, hotspot = _movable_object(raw, room_name, target)
+    if hotspot is None:
+        return None
+    image = render_room_walkbox_preview(raw, room_name, None)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((hotspot.x, hotspot.y, hotspot.x + hotspot.width - 1,
+                    hotspot.y + hotspot.height - 1), outline=(255, 190, 60), width=1)
+    if draft is not None:
+        x, y = object_movement_click_position(raw, room_name, target, draft)
+        if (x, y) != tuple(draft):
+            raise ValueError("Objektziel muss auf dem 8-Pixel-Raster liegen")
+        sprite = Image.frombytes("P", (hotspot.width, hotspot.height), hotspot.sprite_pixels)
+        sprite.putpalette([c for rgb in room.palette for c in rgb])
+        image.paste(sprite.convert("RGB"), (x, y))
+        draw.rectangle((x, y, x + hotspot.width - 1, y + hotspot.height - 1),
+                       outline=(255, 255, 255), width=1)
+    return image
+
+
+def validate_action_movement_draft(room_name: str, kind: str, x, y, draft, *, target=None) -> None:
+    """A picked point cannot be silently applied in another room or to another object."""
+    expected = (room_name, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (room_name, x, y)
+    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND) and draft is not None and draft != expected:
         raise ValueError("Bewegungsziel erneut im vorgesehenen Raum wählen oder X/Y direkt eingeben")
 
 
