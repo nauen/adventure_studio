@@ -591,5 +591,59 @@ class ProfessorStoryTests(unittest.TestCase):
                              for r in document.rooms for h in r.hotspots), 1)
 
 
+    def test_two_explicit_endings_require_both_briefings_and_export_distinct_consequences(self):
+        import json
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import EndGameStep, ObjectStateStep, SetGameVariableStep, export_document
+        from adventure_studio.studio_sequences import sequence_choices, append_selected_sequence_step
+
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+            story, native = parse_studio_project(saved)
+            composed = compose_story_project(story, native)
+            self.assertEqual(canonical_studio_project(story, composed), saved)
+            document = parse_document(composed)
+            laboratory = next(r for r in document.rooms if r.name == "Labor")
+            endings = [s for s in document.interaction_sequences if isinstance(s.steps[-1], EndGameStep)]
+            self.assertEqual({(s.room, s.hotspot_id, s.verb) for s in endings},
+                             {("Labor", "PublishResearch", "Push"), ("Labor", "ProtectResearch", "Push")})
+            export_document(document, directory / "resources")
+            manifest = json.loads((directory / "resources" / "game-goal.json").read_text())
+            self.assertEqual(manifest["condition"], "end_game")
+            self.assertNotIn("room_id", manifest)
+            self.assertNotIn("fixture_probe_rgb", manifest)
+            self.assertEqual({e["hotspot_id"] for e in manifest["endings"]},
+                             {"PublishResearch", "ProtectResearch"})
+            for room in document.rooms:
+                source = inject_interaction_sequences(scummc_room_source(room), room.name,
+                              document.interaction_sequences, document.actors, document.costumes, room)
+                if room.name != "Labor":
+                    self.assertNotIn("shutdown();", source)
+                    continue
+                self.assertEqual(source.count("shutdown();"), 2)
+                for target, choice, speaker, message in (
+                    ("PublishResearch", 1, "SpeakerProfessor", "Die Forschung ist jetzt oeffentlich."),
+                    ("ProtectResearch", 2, "SpeakerLabAssistant", "Die Forschung bleibt unter Verschluss."),
+                ):
+                    seq = next(s for s in endings if s.hotspot_id == target)
+                    self.assertEqual((seq.condition_variable, seq.condition_state,
+                                      seq.condition_second_target, seq.condition_second_value, seq.condition_join),
+                                     ("ProfessorBriefed", 1, "var:AssistantBriefed", 1, "and"))
+                    self.assertEqual(seq.steps[:2], (SetGameVariableStep("PublicationDecision", choice),
+                                                    ObjectStateStep(target, 0)))
+                    obj = source.split(f"object {target} {{", 1)[1].split("    object ", 1)[0]
+                    guard = "if(!((ASGameVar_ProfessorBriefed == 1) && (ASGameVar_AssistantBriefed == 1))) return;"
+                    positions = [obj.index(value) for value in (guard, f"ASGameVar_PublicationDecision = {choice};",
+                                 f"setObjectState({target},0);", f'actorSay({speaker},"{message}")',
+                                 "waitForMessage();", "shutdown();")]
+                    self.assertEqual(positions, sorted(positions))
+                    self.assertNotIn("setObjectOwner(", obj)
+                    identity = next(value for _, value in sequence_choices(composed)
+                                    if value.startswith(f"Labor|{target}|Push|"))
+                    with self.assertRaises(ValueError):
+                        append_selected_sequence_step(composed, identity, "Warten", None, None, None, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
