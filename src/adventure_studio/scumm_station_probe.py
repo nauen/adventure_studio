@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -267,9 +268,26 @@ def run(game: Path, output: Path) -> dict:
                 return item
 
             def wait_for(label, predicate):
-                deadline = time.monotonic() + 30
+                started = time.monotonic()
+                deadline = started + 30
+                trace = (report.setdefault("window_transition_traces", {}).setdefault(label, [])
+                         if label.startswith("window-") or label.startswith("hatch-open-") else None)
                 while time.monotonic() < deadline:
                     item = capture(label)
+                    if trace is not None:
+                        # Keep the actual transient native pixels, not just
+                        # the overwritten last (usually already expired) image.
+                        path = output / f"scummvm-{label}.png"
+                        sample = {**item["window"], "seconds": round(time.monotonic() - started, 3),
+                                  "room_pixel": item["room_pixel"], "inventory": item["inventory"]}
+                        with Image.open(path) as image:
+                            region = image.convert("RGB").crop(WINDOW_REGION)
+                            colors = region.getcolors(maxcolors=region.width * region.height)
+                        sample["window_colors"] = sorted(colors, reverse=True)[:8]
+                        name = f"scummvm-{label}-trace-{len(trace):03d}.png"
+                        shutil.copyfile(path, output / name)
+                        sample["image"] = name
+                        trace.append(sample)
                     if predicate(item):
                         return item
                     time.sleep(0.25)
