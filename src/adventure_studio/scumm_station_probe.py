@@ -33,6 +33,7 @@ ITEMS = {
 SOCKET_REGION = (240, 384, 272, 416)
 COOLING_REGION = (672, 312, 704, 344)
 WINDOW_REGION = (272, 280, 304, 312)
+WINDOW_IDLE_CENTER = (274, 282, 302, 310)
 HATCH_REGION = (688, 280, 720, 312)
 WINDOW_CLICK = (288, 296)
 HATCH_CLICK = (704, 296)
@@ -61,9 +62,12 @@ def window_color_observation(image):
               "expired": (WINDOW_REGION, (235, 30, 55)),
               "hatch_closed": (HATCH_REGION, (60, 220, 90)),
               "hatch_open": (HATCH_REGION, (25, 200, 125))}
-    return ({name: _measure(image, region, rgb)[0] for name, (region, rgb) in colors.items()},
-            {name: actor_color_component(image, region, rgb, 18)[0]
-             for name, (region, rgb) in colors.items()})
+    counts = {name: _measure(image, region, rgb)[0] for name, (region, rgb) in colors.items()}
+    components = {name: actor_color_component(image, region, rgb, 18)[0]
+                  for name, (region, rgb) in colors.items()}
+    components["idle_center"] = actor_color_component(
+        image, WINDOW_IDLE_CENTER, colors["idle"][1], 18)[0]
+    return counts, components
 
 
 def _measure_actor(image, region, color):
@@ -182,12 +186,14 @@ def window_indicators_visible(counts: dict, phase: str, opened: bool = False,
         return (indicator_active(counts[name], competing)
                 or (components[name] >= 900 and competing < 40))
 
-    # Idle is a 28x28 green center with a 2px border. A nearly complete
-    # contiguous center proves idle even with a small foreground fragment.
-    # Require fewer than 40 missing center pixels and fewer than 40 competing
-    # pixels; otherwise retain the original absence test for occluded art.
+    # Idle has a green 28x28 center and a two-pixel brown border.
+    # A nearly complete connected center is direct evidence of idle;
+    # foreground on the border is not a competing timer state. Do not
+    # infer that center from total green area elsewhere in the rectangle.
+    # Keep the original conservative test for partially occluded markers
+    # and observations without the spatial center measurement.
     timer = ((counts["idle"] >= 40 and other < 10)
-             or (components["idle"] > 28 * 28 - 40 and other < 40)
+             or components.get("idle_center", 0) > 28 * 28 - 40
              if phase == "idle" else revealed_state(phase, other))
     hatch = (revealed_state("hatch_open", components["hatch_closed"]) if opened
              else counts["hatch_closed"] >= 40 and components["hatch_open"] < 10)
