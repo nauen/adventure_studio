@@ -317,6 +317,14 @@ def _professor_speech_ink(frame: Path, npc_rgb=None) -> set[tuple[int, int]]:
     return ink
 
 
+def professor_laboratory_visible(frame: Path) -> bool:
+    """Identify the authored unobstructed upper-left wall, not Ego's walking lane."""
+    from PIL import Image
+    with Image.open(frame) as source:
+        image = source.convert("RGB")
+        return close_rgb(image.getpixel((208, 224)), (110, 145, 100), 8)
+
+
 def archive_caption_ink(ink: set[tuple[int, int]]) -> set[tuple[int, int]]:
     """Archive NPC speech is above the Ego walk silhouette at Y330+."""
     return {(x, y) for x, y in ink if y < 328}
@@ -798,7 +806,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 }
 
                 def laboratory_ready(frame):
-                    return (close_rgb(scene_pixel(output, frame), (110, 145, 100))
+                    return (professor_laboratory_visible(output / f"scummvm-{frame}.png")
                             and inventory_preserved(frame)
                             and all(_actor_body_measure(output, frame, rgb, region)[0] >= 1000
                                     for rgb, region in lab_npcs.values()))
