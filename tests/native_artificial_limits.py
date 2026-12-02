@@ -65,6 +65,12 @@ def replay_dialogue(game, project_path, output):
     objects = {h.id: h for h in room.hotspots}
     root = [objects[c.object_id] for c in rule.choices]
     next_answer, = [objects[c.object_id] for c in stage.choices]
+    # The former extra root row overlapped this stage marker by 12px,
+    # allowing a root answer to masquerade as the next-stage evidence.
+    if any(h.x < next_answer.x + next_answer.width and next_answer.x < h.x + h.width
+           and h.y < next_answer.y + next_answer.height and next_answer.y < h.y + h.height
+           for h in root):
+        raise AssertionError("Expanded dialogue fixture requires independent stage marker regions")
     output.mkdir(parents=True, exist_ok=True)
     report = {"passed": False, "opening_lines": len(rule.opening_lines),
               "root_choices": len(root)}
@@ -109,7 +115,7 @@ def replay_dialogue(game, project_path, output):
             time.sleep(.3)
             click(*center(root[4]))
             wait("fifth-branch", lambda f: visible(f, next_answer)
-                 and not any(visible(f, root[i]) for i in (0,1,2,4)), 45)
+                 and not any(visible(f, h) for h in root), 45)
             click(330,560)
             time.sleep(.3)
             click(*center(next_answer))

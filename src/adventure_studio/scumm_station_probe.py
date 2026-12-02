@@ -820,9 +820,17 @@ def run(game: Path, output: Path, project_path: Path) -> dict:
             def replay_evacuation(prefix, skip):
                 wait_for(prefix + "-ready", evacuation_ready)
                 push(LAUNCH_CLICK)
-                time.sleep(3)
-                if not evacuation_ready(capture(prefix + "-launch-denied")):
+                # The denied Push moves Ego towards the launch control;
+                # the actual failure frame still showed both closed controls,
+                # but Ego covered the timer's idle marker. Complete the
+                # attempted interaction, then clear the foreground and
+                # reapply every original readiness predicate.
+                time.sleep(6)
+                denied_frame = capture(prefix + "-launch-denied")
+                if not launch_closed(denied_frame) or denied_frame["evacuation"]["panel_ready"] >= 40:
                     raise RuntimeError("Launch bypassed the evacuation preparation")
+                _walk_click(306, 400)
+                wait_for(prefix + "-launch-denied-cleared", evacuation_ready)
                 report[prefix + "_native_launch_requires_preparation"] = True
                 # The room's entry theme is finite. Wait for it to finish to
                 # obtain a silent baseline before the authored audio phases.

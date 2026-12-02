@@ -60,8 +60,11 @@ def dialogue_answer_position(index: int, preferred_y: int) -> tuple[int, int]:
     Large menus requiring more than the visible area need pagination,
     not silent removal of choices.
     """
-    rows = (preferred_y, *range(preferred_y - 24, 15, -24),
-            *range(preferred_y + 24, 129, 24))
+    # The first expanded root row must not overlap the original nested
+    # row at y=100 (16px high). Preserve the historical initial positions.
+    extra_rows = tuple(range(preferred_y - 48, 15, -24))
+    rows = (preferred_y, *extra_rows,
+            *range(preferred_y + 24, 129, 24), preferred_y - 24)
     positions = [(x, y) for y in rows for x in (240, 264, 288)]
     positions.extend((x, y) for y in rows for x in range(216, -1, -24))
     if index >= len(positions):

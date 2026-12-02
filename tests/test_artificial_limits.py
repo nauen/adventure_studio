@@ -15,6 +15,14 @@ BASE = Path(__file__).resolve().parents[1] / "examples/mini_story_chain.json"
 
 
 class ArtificialLimitTests(unittest.TestCase):
+    def test_expanded_root_row_does_not_overlap_original_nested_row(self):
+        from adventure_studio.studio_preview import dialogue_answer_position
+        next_x, next_y = dialogue_answer_position(0, 100)
+        for index in range(5):
+            x, y = dialogue_answer_position(index, 120)
+            self.assertFalse(x < next_x + 16 and next_x < x + 16
+                             and y < next_y + 16 and next_y < y + 16)
+
     def test_multiple_chapters_many_objects_and_requirements_export_together(self):
         story = parse_story_document(BASE.read_text(encoding="utf-8"))
         extra = tuple(Item(f"Extra{i}", f"Extra {i}", "Another item", "Harbor",
