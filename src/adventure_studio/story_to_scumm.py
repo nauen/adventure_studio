@@ -16,7 +16,7 @@ from .scumm_assets import CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkR
 from .scumm_project import ActorAsset, GameDocument
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
 from .story import Story, verify_story
-from .studio_preview import automatic_position, preview_room_width
+from .studio_preview import automatic_position, dialogue_answer_position, preview_room_width
 from .targets import RoomGeometry
 
 
@@ -163,9 +163,8 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         # Answer buttons must fit the actual 320x144 viewport.
                         # Keep the first three historical positions; additional
                         # choices use the available rows rather than a demo cap.
-                        answer_x, answer_y = automatic_position(
-                            choice_index, 240, 24, 320,
-                            120 if node_id == entry_choice_node else 100)
+                        answer_x, answer_y = dialogue_answer_position(
+                            choice_index, 120 if node_id == entry_choice_node else 100)
                         if not _ID.fullmatch(answer_id):
                             raise ValueError("Dialogue answer hotspot exceeds room exporter limits")
                         result.append(RoomHotspot(answer_id, _text(choice.text), _text(choice.text),

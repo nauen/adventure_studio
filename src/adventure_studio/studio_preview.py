@@ -52,6 +52,23 @@ def automatic_position(index: int, start_x: int, spacing: int, width: int,
     return (offset % columns) * 16, rows[offset // columns]
 
 
+def dialogue_answer_position(index: int, preferred_y: int) -> tuple[int, int]:
+    """Fill the existing right-hand answer area row by row.
+
+    Keeping the first additional choices near the original answer area
+    avoids moving them offscreen when Ego walks towards a speaker.
+    Large menus requiring more than the visible area need pagination,
+    not silent removal of choices.
+    """
+    rows = (preferred_y, *range(preferred_y - 24, 15, -24),
+            *range(preferred_y + 24, 129, 24))
+    positions = [(x, y) for y in rows for x in (240, 264, 288)]
+    positions.extend((x, y) for y in rows for x in range(216, -1, -24))
+    if index >= len(positions):
+        raise ValueError("Dialogue answers exceed visible menu area; pagination is not yet supported")
+    return positions[index]
+
+
 def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]:
     explicit = {p.item_id: (p.x, p.y) for p in story.placements}
     decorations = [i for i in story.items if i.scene_id == scene_id and i.role == "decoration"]
