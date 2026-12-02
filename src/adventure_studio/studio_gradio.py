@@ -4399,12 +4399,43 @@ def make_app():
             [native_state, native_dialogue_animation_line, native_dialogue_cue_context],
             [native_state, *native_outputs, native_report, *cue_outputs],
             concurrency_id="dialogue-animation-editor", concurrency_limit=1)
+        def finish_dialogue_png_import(outcome, line, direction, target, session,
+                                       selected_ending_frame, report):
+            updated = outcome[0]
+            if target == "Sprechfolge":
+                # Commit the saved sequence and its session baseline together,
+                # just as graphical timeline edits do. A stale cached draft
+                # must not hide a newly imported frame.
+                saved = dialogue_speaking_sequence_selection(updated, line, direction)
+                session = record_dialogue_speaking_draft(updated, line, direction, saved, session)
+                return (*outcome[:-1], report,
+                        *dialogue_animation_refresh(updated, line, direction, session),
+                        saved, session, gr.skip(), gr.skip(), gr.skip())
+            gallery, step, frames = dialogue_ending_timeline_view(
+                updated, line, direction, selected_ending_frame)
+            return (*outcome[:-1], report,
+                    *((gr.skip(),) * (len(uniform_dialogue_outputs) - len(outcome))),
+                    gallery, step, frames)
+
+        png_import_outputs = [*uniform_dialogue_outputs, native_dialogue_ending_gallery,
+                              native_dialogue_ending_step, native_dialogue_ending_frame]
+
+        def save_dialogue_png(raw, line, direction, path, frame, target, ticks, reset,
+                              session, selected_ending_frame):
+            outcome = native_edit(import_dialogue_png_frame, raw, line, direction,
+                                  path, frame, target, ticks, reset)
+            return finish_dialogue_png_import(
+                outcome, line, direction, target, session, selected_ending_frame,
+                f"PNG-Import gespeichert: {frame} · {target} · {direction}")
+
         native_dialogue_png_import.click(
-            lambda *args: native_edit(import_dialogue_png_frame, *args),
+            save_dialogue_png,
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
              native_dialogue_png_file, native_dialogue_png_id, native_dialogue_png_target,
-             native_dialogue_ending_ticks, native_dialogue_reset],
-            [native_state, *native_outputs, native_report])
+             native_dialogue_ending_ticks, native_dialogue_reset,
+             native_dialogue_draft_session, native_dialogue_ending_frame],
+            png_import_outputs,
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         def png_batch_selection(paths, order, selected=None):
             if not paths:
                 return gr.update(choices=[], value=None)
@@ -5305,17 +5336,15 @@ def make_app():
                            native_dialogue_png_batch_frame_ids],
                           [native_dialogue_png_batch_plan])
         def save_dialogue_png_batch(raw, line, direction, paths, target, ticks, reset,
-                                    order, frame_ids, selected_ending_frame):
+                                    order, frame_ids, session, selected_ending_frame):
             outcome = native_edit(import_dialogue_png_batch, raw, line, direction, paths,
                                   target, ticks, reset, order, frame_ids)
-            if target != "Abschlussfolge":
-                return (*outcome, gr.skip(), gr.skip(), gr.skip())
-            updated = outcome[0]
-            gallery, step, frames = dialogue_ending_timeline_view(
-                updated, line, direction, selected_ending_frame)
-            return (*outcome[:-1],
-                    f"PNG-Stapel gespeichert: {len(gallery)} Abschlussframes · {direction}",
-                    gallery, step, frames)
+            report = outcome[-1]
+            if target == "Abschlussfolge":
+                count = len(dialogue_ending_timeline(outcome[0], line, direction)[0])
+                report = f"PNG-Stapel gespeichert: {count} Abschlussframes · {direction}"
+            return finish_dialogue_png_import(
+                outcome, line, direction, target, session, selected_ending_frame, report)
 
         native_dialogue_png_batch_import.click(
             save_dialogue_png_batch,
@@ -5323,10 +5352,9 @@ def make_app():
              native_dialogue_png_batch_paths, native_dialogue_png_target,
              native_dialogue_ending_ticks, native_dialogue_reset,
              native_dialogue_png_batch_order, native_dialogue_png_batch_frame_ids,
-             native_dialogue_ending_frame],
-            [native_state, *native_outputs, native_report, native_dialogue_ending_gallery,
-             native_dialogue_ending_step, native_dialogue_ending_frame],
-            concurrency_id="dialogue-ending-editor", concurrency_limit=1)
+             native_dialogue_draft_session, native_dialogue_ending_frame],
+            png_import_outputs,
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         for source in (native_state, native_dialogue_animation_line):
             source.change(dialogue_costume_isolation_preview,
                           [native_state, native_dialogue_animation_line],
