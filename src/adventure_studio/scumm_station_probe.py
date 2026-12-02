@@ -177,7 +177,19 @@ def evacuation_observation(image: Image.Image) -> dict:
         "signal_pixels": signal_pixels,
         "panel_closed": _measure(image, EVACUATION_REGION, (60, 220, 90))[0],
         "panel_ready": _measure(image, EVACUATION_REGION, (45, 175, 95))[0],
+        "panel_ready_component": actor_color_component(image, EVACUATION_REGION, (45, 175, 95), 18)[0],
     }
+
+
+def evacuation_panel_ready(item: dict) -> bool:
+    """Require a connected majority of the solid ready artwork.
+
+    At camera 160 the authored bulkhead and Ego can cover the panel:
+    the actual 32x32 ready sprite retained 548 connected pixels and a
+    separate 32-pixel strip. Scattered ready-colored pixels are not proof.
+    The original closed-state color must still be absent.
+    """
+    return item["panel_ready_component"] >= 512 and item["panel_closed"] < 10
 
 
 def observation(output: Path, label: str) -> dict:
@@ -709,7 +721,7 @@ def run(game: Path, output: Path) -> dict:
                         and item["camera"] == 160 and item["pilot_pixels"] >= 600
                         and item["signal_pixels"] < 10 and item["pilot_x"] is not None
                         and abs(item["pilot_x"] - (216 if complete else 104)) <= 6
-                        and (item["panel_ready"] >= 900 and item["panel_closed"] < 10
+                        and (evacuation_panel_ready(item)
                              if complete else item["panel_closed"] >= 40 and item["panel_ready"] < 10))
 
             def peak_activity(start_offset, end_offset):
@@ -836,7 +848,7 @@ def run(game: Path, output: Path) -> dict:
                 push(LAUNCH_CLICK)
                 caption = prefix + "-launch-consequence"
                 wait_for(caption, lambda f: window_state(f, "idle", opened=True)
-                         and f["evacuation"]["panel_ready"] >= 900
+                         and evacuation_panel_ready(f["evacuation"])
                          and f["launch"]["closed"] < 10 and f["launch"]["launched"] >= 900
                          and len(_speech_ink(output / f"scummvm-{caption}.png") - baseline) >= 40)
                 points = _speech_ink(output / f"scummvm-{caption}.png") - baseline

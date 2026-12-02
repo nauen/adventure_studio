@@ -288,7 +288,7 @@ def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
             (max(y for _, y in points) - 184) / 2)
 
 
-def _speech_ink(frame: Path, rgb=(0, 0, 0)) -> set[tuple[int, int]]:
+def _speech_ink(frame: Path, rgb=(0, 0, 0), *, bottom: int = 344) -> set[tuple[int, int]]:
     """Black glyphs above the actors, including wrapped speech at authored Y100.
 
     The dialogue fixtures use a solid blue background. The native viewport
@@ -298,9 +298,9 @@ def _speech_ink(frame: Path, rgb=(0, 0, 0)) -> set[tuple[int, int]]:
     """
     from PIL import Image
     with Image.open(frame) as source:
-        if source.width < 832 or source.height < 344:
+        if source.width < 832 or source.height < bottom:
             raise ValueError("Screenshot does not contain the native speech viewport")
-        region = source.crop((192, 184, 832, 344)).convert("RGB")
+        region = source.crop((192, 184, 832, bottom)).convert("RGB")
         return {(192 + i % region.width, 184 + i // region.width)
                 for i, pixel in enumerate(region.getdata())
                 if close_rgb(pixel, rgb, 10)}
@@ -373,7 +373,11 @@ def lighthouse_caption_ink(frame: Path, harbor) -> set[tuple[int, int]]:
     # Native initActor uses palette index 15, which is not black for an
     # authored room. Subtract the caller's pre-dialogue baseline.
     color = harbor.palette[15] if len(harbor.palette) > 15 else (0, 0, 0)
-    return _professor_speech_ink(frame, color)
+    # Lighthouse Harbor has a four-line pre-light caption ending at
+    # Y397 in the native 2x viewport. The generic dialogue crop at Y344
+    # truncates it and invalidates the shorter-success-caption comparison.
+    # Keep the lower costume/verb region excluded and subtract the baseline.
+    return _speech_ink(frame, color, bottom=400) | _speech_ink(frame, (230, 80, 180), bottom=400)
 
 
 def _click(x: int, y: int) -> None:
