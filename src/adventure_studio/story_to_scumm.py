@@ -17,7 +17,7 @@ from .scumm_project import ActorAsset, GameDocument
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
 from .story import Story, verify_story
 from .studio_preview import (automatic_position, dialogue_answer_position, preview_room_width,
-                             primary_route, room_exit_layout)
+                             ordered_room_inventory, primary_route, room_exit_layout)
 from .targets import RoomGeometry
 
 
@@ -287,9 +287,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     for scene_id in route:
         goal = scene_id == primary[-1].opens_scene_id
         outgoing = room_exit_layout(story, scene_id)
-        pickups = tuple(item for p, _, _ in outgoing for item in pickups_by_puzzle[p.id])
         room_local_puzzles = tuple(p for p in local_puzzles if p.scene_id == scene_id)
-        local_room_pickups = tuple(item for p in room_local_puzzles for item in local_pickups[p.id])
         width = preview_room_width(story, scene_id)
         decorations = [i for i in story.items if i.role == "decoration" and i.scene_id == scene_id]
         hotspots = [RoomHotspot(i.id, _text(i.name), _text(i.description),
@@ -307,15 +305,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                                           or not goal and width == 320) else _sprite(8, 1),
                                         exit_destination=incoming.scene_id))
         room_recipes = tuple(r for r in story.recipes if by_id[r.result_item_id].scene_id == scene_id)
-        if room_recipes:
-            # Preserve authored inventory order, including hidden recipe outputs.
-            room_inventory = tuple(i for i in story.items if i.scene_id == scene_id
-                                   and i.role in ("pickup", "crafted"))
-        else:
-            # Keep established local ordering without copying foreign pickups.
-            ordered_items = (*pickups, *local_room_pickups, *story.items)
-            room_inventory = tuple(dict.fromkeys(i for i in ordered_items
-                                                 if i.scene_id == scene_id and i.role == "pickup"))
+        room_inventory = ordered_room_inventory(story, scene_id)
         for index, item in enumerate(room_inventory):
             hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
                                         *_item_xy(story, item.id, index, 200 if width == 320 else 355, 26, width),

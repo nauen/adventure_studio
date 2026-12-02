@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import unicodedata
 
-from .story import Puzzle, Story
+from .story import Item, Puzzle, Story
 from .story_fixture_image import DeterministicStoryImageProvider
 from .image_pipeline import ImageRequest
 
@@ -72,13 +72,30 @@ def primary_route(story: Story) -> tuple[Puzzle, ...]:
         result.append(incoming[0])
 
 
+def ordered_passages(story: Story, scene_id: str) -> tuple[Puzzle, ...]:
+    primary = primary_route(story)
+    return tuple(sorted((p for p in story.puzzles
+                         if p.scene_id == scene_id and p.opens_scene_id is not None),
+                        key=lambda p: (p not in primary, p.id)))
+
+
+def ordered_room_inventory(story: Story, scene_id: str) -> tuple[Item, ...]:
+    by_id = {i.id: i for i in story.items}
+    if any(by_id[r.result_item_id].scene_id == scene_id for r in story.recipes):
+        return tuple(i for i in story.items if i.scene_id == scene_id
+                     and i.role in ("pickup", "crafted"))
+    local = tuple(p for p in story.puzzles if p.scene_id == scene_id and p.opens_scene_id is None)
+    required = tuple(by_id[i] for p in (*ordered_passages(story, scene_id), *local)
+                     for i in p.requires)
+    return tuple(dict.fromkeys(i for i in (*required, *story.items)
+                               if i.scene_id == scene_id and i.role == "pickup"))
+
+
 def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False
                      ) -> tuple[tuple[Puzzle, str, tuple[int, int]], ...]:
     """Share forward passage placement and labels with the native compiler."""
     primary = primary_route(story)
-    outgoing = sorted((p for p in story.puzzles
-                       if p.scene_id == scene_id and p.opens_scene_id is not None),
-                      key=lambda p: (p not in primary, p.id))
+    outgoing = ordered_passages(story, scene_id)
     width = preview_room_width(story, scene_id)
     inventory = {i.id for i in story.items if i.scene_id == scene_id
                  and i.role in ("pickup", "crafted")}
@@ -91,6 +108,11 @@ def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False
     positions.extend((x, y) for y in range(16, 144 - 15, 16)
                      if y + 16 <= 100 or y >= 116
                      for x in range(0, width - 15, 24))
+    if len(outgoing) > 1:
+        occupied = passage_obstacles(story, scene_id, width)
+        positions = [(x, y) for x, y in positions
+                     if all(x + 16 <= ox or ox + 16 <= x or y + 16 <= oy or oy + 16 <= y
+                            for ox, oy in occupied)]
     if len(outgoing) > len(positions) and not preview:
         raise ValueError("Automatic passage placement exhausted the visible room area; author explicit positions")
     return tuple((p, "the exit" if p.requires and p in primary else p.title,
@@ -121,7 +143,7 @@ def dialogue_answer_position(index: int, preferred_y: int) -> tuple[int, int]:
 def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]:
     explicit = {p.item_id: (p.x, p.y) for p in story.placements}
     decorations = [i for i in story.items if i.scene_id == scene_id and i.role == "decoration"]
-    pickups = [i for i in story.items if i.scene_id == scene_id and i.role == "pickup"]
+    inventory = ordered_room_inventory(story, scene_id)
     width = preview_room_width(story, scene_id)
     positions = {item.id: (explicit[item.id] if item.id in explicit else
                            automatic_position(index, 160, 40, width, preview=True))
@@ -129,8 +151,39 @@ def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]
     pickup_start = 200 if width == 320 else 355
     positions.update({item.id: (explicit[item.id] if item.id in explicit else
                                 automatic_position(index, pickup_start, 26, width, preview=True))
-                      for index, item in enumerate(pickups)})
+                      for index, item in enumerate(inventory) if item.role == "pickup"})
     return positions
+
+
+def passage_obstacles(story: Story, scene_id: str, width: int) -> tuple[tuple[int, int], ...]:
+    """Reserve actual Story-generated hotspot footprints for new branches."""
+    occupied = list(preview_positions(story, scene_id).values())
+    occupied.extend(automatic_position(i, 185, 35, width, 110, preview=True)
+                    for i, _ in enumerate(c for c in story.characters if c.scene_id == scene_id))
+    occupied.extend(automatic_position(i, 24 if width == 320 else 500, 24, width, preview=True)
+                    for i, _ in enumerate(p for p in story.puzzles
+                                          if p.scene_id == scene_id and p.opens_scene_id is None))
+    if scene_id != story.starting_scene_id and any(
+            p.opens_scene_id == scene_id and (len(story.scenes) > 2 or not p.requires)
+            for p in story.puzzles):
+        occupied.append((120, 100))
+    for dialogue in (d for d in story.dialogues if d.scene_id == scene_id):
+        nodes = {n.id: n for n in story.dialogue_nodes if n.dialogue_id == dialogue.id}
+        choices = {node_id: tuple(c for c in story.dialogue_choices if c.node_id == node_id)
+                   for node_id in nodes}
+        entry = dialogue.entry_node_id
+        seen = set()
+        while entry in nodes and not choices[entry] and entry not in seen:
+            seen.add(entry)
+            entry = nodes[entry].next_node_id
+        for node_id, options in choices.items():
+            for i, _ in enumerate(options):
+                try:
+                    occupied.append(dialogue_answer_position(i, 120 if node_id == entry else 100))
+                except ValueError:
+                    # An oversized dialogue stays authorable; its own export reports the limit.
+                    break
+    return tuple(occupied)
 
 
 def authoring_scene_preview(story: Story, scene_id: str
