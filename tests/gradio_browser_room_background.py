@@ -6,6 +6,7 @@ import re
 import tempfile
 
 from PIL import Image
+from gradio_browser_lighthouse import click_image_pixel, visible_preview
 from playwright.sync_api import expect, sync_playwright
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project, canonical_studio_project
@@ -39,24 +40,15 @@ def run(width, evidence):
             expect(page.locator("#native-exit-x input")).to_have_value("450", timeout=30000)
             expect(page.locator("#native-hotspot-size textarea, #native-hotspot-size input")).to_have_value(
                 "16 × 16 Pixel", timeout=30000)
-            hotspot_preview = page.locator("#native-hotspot-preview img").first
-            expect(hotspot_preview).to_be_visible(timeout=30000)
+            hotspot_preview = visible_preview(page, "native-hotspot-preview")
             page.wait_for_function("""width => {
                 const image = document.querySelector('#native-hotspot-preview img');
                 return image && image.complete && image.naturalWidth === width && image.naturalHeight === 200;
             }""", arg=width, timeout=30000)
-            hotspot_preview.scroll_into_view_if_needed()
-            rect = hotspot_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 480.5 * rect["scale"],
-                             rect["y"] + 80.5 * rect["scale"])
+            click_image_pixel(page, hotspot_preview, 480, 80)
             expect(page.locator("#native-exit-x input")).to_have_value("480", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("80", timeout=30000)
-            arrival_preview = page.locator("#native-arrival-preview img").first
+            arrival_preview = visible_preview(page, "native-arrival-preview")
             expect(page.locator("#native-arrival-target textarea, #native-arrival-target input")).to_have_value(
                 re.compile(r"Cellar: Raumstart"), timeout=30000)
             expect(arrival_preview).to_be_visible(timeout=30000)
@@ -64,15 +56,7 @@ def run(width, evidence):
                 const image = document.querySelector('#native-arrival-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
             }""", timeout=30000)
-            arrival_preview.scroll_into_view_if_needed()
-            rect = arrival_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 180.5 * rect["scale"],
-                             rect["y"] + 112.5 * rect["scale"])
+            click_image_pixel(page, arrival_preview, 180, 112)
             expect(page.locator("#native-arrival-x input")).to_have_value("180", timeout=30000)
             expect(page.locator("#native-arrival-y input")).to_have_value("112", timeout=30000)
             page.locator("#native-exit-save").click()
@@ -124,15 +108,7 @@ def run(width, evidence):
             expect(page.locator("#native-exit-x input")).to_have_value(str(key.x), timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value(str(key.y), timeout=30000)
             expect(hotspot_preview).to_be_visible(timeout=30000)
-            hotspot_preview.scroll_into_view_if_needed()
-            rect = hotspot_preview.evaluate("""img => {
-                const r = img.getBoundingClientRect();
-                const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                        y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-            }""")
-            page.mouse.click(rect["x"] + 270.5 * rect["scale"],
-                             rect["y"] + 130.5 * rect["scale"])
+            click_image_pixel(page, hotspot_preview, 270, 130)
             expect(page.locator("#native-exit-x input")).to_have_value("270", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("130", timeout=30000)
             page.locator("#native-hotspot-save").click()
@@ -274,6 +250,11 @@ def run_handover(evidence):
     evidence.mkdir(parents=True, exist_ok=True)
     story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
     original = compose_story_project(story)
+    from adventure_studio.studio_gradio import inventory_handover_summary
+    from adventure_studio.studio_sequences import author_use_consumption
+    initial_summary = inventory_handover_summary(original)
+    consuming_summary = inventory_handover_summary(
+        author_use_consumption(original, "Cellar", "Door2", True))
     fixture = evidence / "input.studio.json"
     fixture.write_text(canonical_studio_project(story, original))
     with sync_playwright() as playwright:
@@ -307,24 +288,24 @@ def run_handover(evidence):
 
             current = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
             load(fixture)
-            expect(current).to_have_value("Keine", timeout=30000)
+            expect(current).to_have_value(initial_summary, timeout=30000)
             select_target()
             page.locator("#native-use-consume").click()
-            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            expect(current).to_have_value(consuming_summary, timeout=30000)
             saved = save("consuming.studio.json")
             restored_story, raw = parse_studio_project(saved.read_text())
             assert parse_document(raw).rooms[1].use_rules[0].consume_item
             assert compose_story_project(restored_story, raw) == raw
             load(saved)
-            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            expect(current).to_have_value(consuming_summary, timeout=30000)
             page.locator("#native-sync").click()
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 re.compile(r"Story-Räume übernommen"), timeout=30000)
-            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            expect(current).to_have_value(consuming_summary, timeout=30000)
             page.screenshot(path=str(evidence / "consuming.png"), full_page=True)
             select_target()
             page.locator("#native-use-keep").click()
-            expect(current).to_have_value("Keine", timeout=30000)
+            expect(current).to_have_value(initial_summary, timeout=30000)
             assert parse_studio_project(save("reset.studio.json").read_text())[1] == original
             (evidence / "result.json").write_text(json.dumps({"real_chrome_inventory_handover": True}))
         except Exception:

@@ -16,6 +16,7 @@ from urllib.parse import urljoin
 
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
+from gradio_browser_lighthouse import await_walkbox_selection
 
 from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.studio_sequences import (
@@ -234,6 +235,8 @@ def main() -> None:
             select_option(page, "native-dialogue-pose", "Speak")
             await_preview_color(page, (220, 80, 80))
             page.locator("#native-dialogue-pose-apply").click()
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile(r"Sprechpose Speak.*gesture.*gespeichert"), timeout=30000)
             await_selection(page, "native-dialogue-pose", "Speak")
             await_selection(page, "native-dialogue-animation", "gesture")
             await_preview_color(page, (220, 80, 80))
@@ -448,9 +451,13 @@ def main() -> None:
             expect(sequence_input).to_have_value("Speak", timeout=20000)
             page.locator("#native-dialogue-template-apply").click()
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             sequence_input.fill("SpeakAlt, Speak, SpeakAlt")
             page.locator("#native-dialogue-sequence-apply").click()
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             select_option(page, "native-dialogue-line", first[0])
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
             page.screenshot(path=str(evidence / "line-sequences-authored.png"), full_page=True)
@@ -639,10 +646,14 @@ def main() -> None:
             select_option(page, "native-dialogue-timeline-add-frame", "SpeakAlt")
             page.locator("#native-dialogue-timeline-append").click()
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             expect(timeline_gallery.locator("img")).to_have_count(3, timeout=20000)
             select_option(page, "native-dialogue-timeline-step", "3. SpeakAlt")
             page.locator("#native-dialogue-timeline-left").click()
             expect(sequence_input).to_have_value("SpeakAlt, SpeakAlt, Speak", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             select_option(page, "native-dialogue-timeline-step", "2. SpeakAlt")
             page.locator("#native-dialogue-timeline-remove").click()
             expect(sequence_input).to_have_value("SpeakAlt, Speak", timeout=20000)
@@ -656,6 +667,8 @@ def main() -> None:
             phase_start.fill("12")
             phase_minimum.fill("90")
             page.locator("#native-dialogue-phase-save").click()
+            expect(page.locator("#native-dialogue-phase-status textarea, #native-dialogue-phase-status input")).to_have_value(
+                re.compile(r"12 / 90"), timeout=20000)
             select_option(page, "native-dialogue-line", second[0])
             expect(phase_start).to_have_value("1", timeout=20000)
             expect(phase_minimum).to_have_value("60", timeout=20000)
@@ -666,6 +679,8 @@ def main() -> None:
             ending_ticks = page.locator("#native-dialogue-ending-ticks input")
             ending_ticks.fill("18")
             page.locator("#native-dialogue-ending-save").click()
+            expect(page.locator("#native-dialogue-ending-status textarea, #native-dialogue-ending-status input")).to_have_value(
+                re.compile(r"gesture / 18"), timeout=20000)
             select_option(page, "native-dialogue-line", second[0])
             expect(ending_ticks).to_have_value("12", timeout=20000)
             select_option(page, "native-dialogue-line", first[0])
@@ -692,14 +707,21 @@ def main() -> None:
             select_option(page, "native-dialogue-ending-frame", "Speak")
             page.locator("#native-dialogue-ending-append").click()
             ending_gallery = page.locator("#native-dialogue-ending-gallery")
+            ending_report = page.locator("#native-project-report textarea, #native-project-report input")
+            expect(ending_report).to_have_value(re.compile(r"Abschlussfolge gespeichert: 2 Frames"), timeout=30000)
+            ending_gallery.scroll_into_view_if_needed(timeout=30000)
             expect(ending_gallery.locator("img")).to_have_count(2, timeout=20000)
             select_option(page, "native-dialogue-ending-frame", "SpeakAlt")
             page.locator("#native-dialogue-ending-append").click()
+            expect(ending_report).to_have_value(re.compile(r"Abschlussfolge gespeichert: 3 Frames"), timeout=30000)
+            ending_gallery.scroll_into_view_if_needed(timeout=30000)
             expect(ending_gallery.locator("img")).to_have_count(3, timeout=20000)
             select_option(page, "native-dialogue-ending-step", "3. SpeakAlt")
             page.locator("#native-dialogue-ending-left").click()
             select_option(page, "native-dialogue-ending-step", "2. SpeakAlt")
             page.locator("#native-dialogue-ending-delete-frame").click()
+            expect(ending_report).to_have_value(re.compile(r"Abschlussfolge gespeichert: 2 Frames"), timeout=30000)
+            ending_gallery.scroll_into_view_if_needed(timeout=30000)
             expect(ending_gallery.locator("img")).to_have_count(2, timeout=20000)
             page.locator("#native-dialogue-ending-play").click()
             expect(page.locator("#native-dialogue-ending-preview img").first).to_be_visible(timeout=20000)
@@ -1236,7 +1258,9 @@ def main() -> None:
             page.locator("#native-dialogue-png-batch-resolve-ids").click()
             expect(readiness).to_contain_text("Importbereit: 9 PNG-Frame(s)", timeout=20000)
             batch_import.click()
-            expect(ending_gallery.locator("img")).to_have_count(17, timeout=20000)
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile(r"PNG-Stapel gespeichert: 17 Abschlussframes · N"), timeout=30000)
+            expect(ending_gallery.locator("img")).to_have_count(17, timeout=30000)
             page.locator("#native-project-export-button").click()
             expect(sequence_link.first).to_be_visible(timeout=20000)
             with page.expect_download() as sprite_info:
@@ -1348,6 +1372,7 @@ def main() -> None:
                 if room.name == authored_room.name)
             assert exported_room.zplanes[0].pixels[20 * width + 10] == 1
             assert sum(exported_room.zplanes[0].pixels) == 1
+            await_walkbox_selection(page, authored_room.name, 1)
             page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input").fill(
                 "0,70; 110,70; 110,150; 0,150")
             page.locator("#native-walkbox-add").click()
@@ -1367,6 +1392,7 @@ def main() -> None:
             # R09: connect two author-created boxes using the real Studio UI
             # and verify that native JSON preserves the generated next-hop path.
             page.locator("#native-walkbox-index input").fill("2")
+            await_walkbox_selection(page, authored_room.name, 2)
             page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input").fill(
                 f"110,70; {width - 1},70; {width - 1},150; 110,150")
             page.locator("#native-walkbox-add").click()
@@ -1428,7 +1454,10 @@ def main() -> None:
             print("Real Chromium Gradio dialogue-pose editor roundtrip passed")
         except Exception:
             if not page.is_closed():
-                page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+                try:
+                    page.screenshot(path=str(evidence / "failure.png"), timeout=5000)
+                except Exception as capture_error:
+                    print(f"Failure screenshot unavailable: {capture_error}", flush=True)
             for elem_id in ("native-project-file", "native-dialogue-line",
                             "native-dialogue-pose", "native-dialogue-animation",
                             "native-project-export-file"):

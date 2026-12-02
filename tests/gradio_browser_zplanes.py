@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image
+from gradio_browser_lighthouse import click_image_pixel, visible_preview, await_walkbox_selection
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
@@ -58,6 +59,7 @@ def main() -> None:
                     (5, "500,70; 639,70; 639,150; 500,150"),
                 ):
                     page.locator("#native-walkbox-index input").fill(str(index))
+                    await_walkbox_selection(page, "Harbor", index)
                     expect(corners).to_have_value("", timeout=30000)
                     corners.fill(shape)
                     page.locator("#native-walkbox-add").click()
@@ -86,6 +88,8 @@ def main() -> None:
 
                 for box_index, plane_index in enumerate((1, 2, 3, 4), start=2):
                     page.locator("#native-zplane-box-index input").fill(str(box_index))
+                    expect(page.locator("#native-zplane-box-selection textarea, #native-zplane-box-selection input")).to_have_value(
+                        f"Harbor: Walkbox {box_index}", timeout=30000)
                     expect(page.locator("#native-zplane-box-layer input")).to_have_value("0", timeout=30000)
                     page.locator("#native-zplane-box-layer input").fill(str(plane_index))
                     page.locator("#native-zplane-box-add").click()
@@ -169,8 +173,7 @@ def main() -> None:
                 # Keep the existing native camera fixture unchanged. The
                 # correction roundtrip is independent evidence from Chrome.
                 page.locator("#native-zplane-index input").fill("4")
-                preview = page.locator("#native-zplane-preview img").first
-                expect(preview).to_be_visible(timeout=30000)
+                preview = visible_preview(page, "native-zplane-preview")
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-zplane-preview img');
                     return image && image.naturalWidth === 640 && image.naturalHeight === 200;
@@ -180,14 +183,7 @@ def main() -> None:
                 def paint_at(x, y, width=640):
                     preview.scroll_into_view_if_needed()
                     before_src = preview.get_attribute("src")
-                    rect = preview.evaluate("""img => {
-                        const r = img.getBoundingClientRect();
-                        const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                        return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                                y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-                    }""")
-                    page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
-                                     rect["y"] + (y + .5) * rect["scale"])
+                    click_image_pixel(page, preview, x, y)
                     expect(preview).not_to_have_attribute("src", before_src, timeout=30000)
                     page.wait_for_function("""width => {
                         const image = document.querySelector('#native-zplane-preview img');
