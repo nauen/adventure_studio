@@ -331,6 +331,30 @@ def activity(pcm: bytes) -> float:
     return sum(value not in (0, 128) for value in pcm) / len(pcm) if pcm else 0.0
 
 
+def wait_for_evacuation_quiet(capture, peak_activity, ready, prefix, baseline_peak, trace):
+    """Allow a bounded synth release tail; never accept sustained audio.
+
+    Keep the existing two-second peak measurement and silence threshold.
+    Every sampled state must still be the finished evacuation state.
+    Retain the actual byte ranges and peaks, even on failure.
+    """
+    for index in range(6):
+        suffix = "" if index == 0 else f"-{index:02d}"
+        before = capture(prefix + "-quiet-start" + suffix)
+        if not ready(before):
+            raise RuntimeError(f"{prefix}: final state changed while audio settled")
+        time.sleep(2)
+        after = capture(prefix + "-quiet-end" + suffix)
+        peak = peak_activity(before["pcm_offset"], after["pcm_offset"])
+        trace.append({"start": before["pcm_offset"], "end": after["pcm_offset"],
+                      "peak": peak, "ready": ready(after)})
+        if not trace[-1]["ready"]:
+            raise RuntimeError(f"{prefix}: final state changed while audio settled")
+        if peak <= baseline_peak + 0.02:
+            return peak
+    raise RuntimeError(f"{prefix}: audio did not settle: baseline {baseline_peak}, peaks {trace}")
+
+
 def run(game: Path, output: Path) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
@@ -806,12 +830,10 @@ def run(game: Path, output: Path) -> dict:
                 if signal_peak <= baseline_peak + 0.02 or music_peak <= baseline_peak + 0.02:
                     raise RuntimeError(f"{prefix}: VOC or separate MIDI phase not audible")
                 time.sleep(2)
-                after_start = capture(prefix + "-quiet-start")["pcm_offset"]
-                time.sleep(2)
-                after = capture(prefix + "-quiet-end")
-                after_peak = peak_activity(after_start, after["pcm_offset"])
-                if after_peak > baseline_peak + 0.02 or not evacuation_ready(after, complete=True):
-                    raise RuntimeError(f"{prefix}: cutscene audio or final state did not settle")
+                quiet_trace = report.setdefault("evacuation_audio_settle_traces", {}).setdefault(prefix, [])
+                after_peak = wait_for_evacuation_quiet(
+                    capture, peak_activity, lambda f: evacuation_ready(f, complete=True),
+                    prefix, baseline_peak, quiet_trace)
                 push(EVACUATION_CLICK)
                 time.sleep(2)
                 denied = capture(prefix + "-repeat-denied")

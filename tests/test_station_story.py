@@ -513,6 +513,33 @@ class StationStoryTests(unittest.TestCase):
         draw.rectangle((560, 281, 563, 283), fill=(41, 173, 90))
         self.assertFalse(evacuation_panel_ready(evacuation_observation(image)))
 
+    def test_evacuation_audio_waits_for_decay_but_rejects_continuous_sound_or_state_loss(self):
+        from unittest.mock import patch
+        from adventure_studio.scumm_station_probe import wait_for_evacuation_quiet
+
+        def run(peaks, invalid_frame=None):
+            trace = []
+            captures = []
+            def capture(label):
+                captures.append(label)
+                return {"pcm_offset": len(captures) * 8192,
+                        "ready": len(captures) != invalid_frame}
+            values = iter(peaks)
+            with patch("adventure_studio.scumm_station_probe.time.sleep") as sleep:
+                result = wait_for_evacuation_quiet(
+                    capture, lambda start, end: next(values),
+                    lambda frame: frame["ready"], "normal", 0.19, trace)
+            self.assertEqual(sleep.call_count, len(trace))
+            return result, trace
+
+        result, trace = run([0.75, 0.34, 0.20])
+        self.assertEqual(result, 0.20)
+        self.assertEqual([entry["peak"] for entry in trace], [0.75, 0.34, 0.20])
+        with self.assertRaisesRegex(RuntimeError, "audio did not settle"):
+            run([0.75] * 6)
+        with self.assertRaisesRegex(RuntimeError, "final state changed"):
+            run([0.75, 0.20], invalid_frame=3)
+
     def test_evacuation_camera_evaluator_requires_measured_wall_colors(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import evacuation_camera
