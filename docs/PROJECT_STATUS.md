@@ -1990,6 +1990,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
  
 - 02.12. [SCAL 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/job/143659048951): erster Datei-Reload, reduzierte Boxzuordnung und exakter Export (Box 2 ohne Slot, Maßstab 255, unveränderte BOXM/SCAL-Ressourcen) erreicht. RED erst dritter Upload Zeile 114: weiterhin belegte Gradio File-Komponente. Ein gemeinsamer Open-Project-Helper räumt die belegte Datei über den echten Clear-Button vor jedem Upload; alle Roundtrip-Prüfungen unverändert, erneute Abnahme offen.
 
+- 02.12. [Studio-Routing 46941036867](https://github.com/nauen/adventure_studio/actions/runs/46941036867) grün, [Studio-Dialog 46940776390](https://github.com/nauen/adventure_studio/actions/runs/46940776390/job/143674418505) nach Timeline-Korrektur RED beim Wiederöffnen der Sprechphase: 1 statt 12. Phasen- und Abschlussfelder sind jetzt an gespeicherten Zeilenkontext gebunden und in gemeinsamer Dialogqueue gespeichert; unveränderte Kontext-Refreshes überschreiben keine laufende Eingabe, stale Formulare werden abgewiesen. Gespeicherte Werte sind direkt sichtbar und werden im Chrome-Replay geprüft ([Spezifikation 6ee556b](https://github.com/nauen/adventure_studio/commit/6ee556b346b7dfb39996c113bb178bacd1548a24), [Fix d1bd3d6](https://github.com/nauen/adventure_studio/commit/d1bd3d6375f15e13dc449db53e80bbab683d1be9)). Neuer gemeinsamer Volltest ausdrücklich angefordert; kein vollständiger Nachweis auf neuem Head.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
