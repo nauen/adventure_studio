@@ -84,8 +84,17 @@ def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False
                  and i.role in ("pickup", "crafted")}
     has_recipe = any(r.result_item_id in inventory for r in story.recipes)
     start_x = 280 if width == 320 else 500 if has_recipe and len(inventory) > 5 else 450
+    # Keep the primary door at its established position. Expand across
+    # the same walkable row before allocating additional visible rows.
+    positions = [(x, 100) for x in range(start_x, -1, -24)]
+    positions.extend((x, 100) for x in range(start_x + 24, width - 15, 24))
+    positions.extend((x, y) for y in range(16, 144 - 15, 16)
+                     if y + 16 <= 100 or y >= 116
+                     for x in range(0, width - 15, 24))
+    if len(outgoing) > len(positions) and not preview:
+        raise ValueError("Automatic passage placement exhausted the visible room area; author explicit positions")
     return tuple((p, "the exit" if p.requires and p in primary else p.title,
-                  automatic_position(index, start_x, 24, width, preview=preview))
+                  positions[index] if index < len(positions) else (width, 100))
                  for index, p in enumerate(outgoing))
 
 
