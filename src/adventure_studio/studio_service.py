@@ -133,7 +133,8 @@ def add_room_item(raw: str, scene_id: str, item_id: str, name: str,
 
 
 def add_inventory_recipe(raw: str, recipe_id: str, title: str, first_id: str, second_id: str,
-                         result_id: str, result_name: str, result_description: str) -> StudioEdit:
+                         result_id: str, result_name: str, result_description: str,
+                         result_scene_id: str | None = None) -> StudioEdit:
     """Create one recipe and its hidden result in a single validated proposal."""
     story = parse_story_document(raw)
     items = {i.id: i for i in story.items}
@@ -145,11 +146,15 @@ def add_inventory_recipe(raw: str, recipe_id: str, title: str, first_id: str, se
     if first_id not in items or second_id not in items or first_id == second_id:
         raise ValueError("Choose two distinct existing inventory ingredients")
     first, second = items[first_id], items[second_id]
-    if first.role == "decoration" or second.role == "decoration" or first.scene_id != second.scene_id:
-        raise ValueError("Recipe ingredients must be inventory objects in the same room")
+    if first.role not in ("pickup", "crafted") or second.role not in ("pickup", "crafted"):
+        raise ValueError("Recipe ingredients must be inventory objects")
+    if result_scene_id is None:
+        result_scene_id = first.scene_id  # Preserve the existing authoring API default.
+    if result_scene_id not in {scene.id for scene in story.scenes}:
+        raise ValueError("Unknown recipe result room")
     if not all(text.strip() for text in (title, result_name, result_description)):
         raise ValueError("Recipe title, result name and description are required")
-    result = Item(result_id, result_name.strip(), result_description.strip(), first.scene_id,
+    result = Item(result_id, result_name.strip(), result_description.strip(), result_scene_id,
                   "crafted", keep_unreferenced=True)
     recipe = Recipe(recipe_id, title.strip(), (first_id, second_id), result_id)
     return _commit_many(story, (PutEntity("item", result), PutEntity("recipe", recipe)))
@@ -168,11 +173,9 @@ def change_inventory_recipe(raw: str, recipe_id: str, title: str,
     if (first_id == second_id or recipe.result_item_id in (first_id, second_id)
             or first_id not in items or second_id not in items):
         raise ValueError("Choose two distinct existing inventory ingredients other than the result")
-    result = items[recipe.result_item_id]
     if any(items[item_id].role not in ("pickup", "crafted")
-           or items[item_id].scene_id != result.scene_id
            for item_id in (first_id, second_id)):
-        raise ValueError("Recipe ingredients must be inventory objects in the result room")
+        raise ValueError("Recipe ingredients must be inventory objects")
     updated = replace(recipe, title=title.strip(), ingredients=(first_id, second_id))
     # Replacing an ingredient is not a request to delete its physical item,
     # placement or artwork. Keep it explicitly optional if its last reference

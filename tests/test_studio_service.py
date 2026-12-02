@@ -157,7 +157,6 @@ class StudioServiceTests(unittest.TestCase):
                 ("RepairFuse", "", "Wire", "BrokenFuse"),
                 ("RepairFuse", "Test", "Wire", "Wire"),
                 ("RepairFuse", "Test", "Wire", "RepairedFuse"),
-                ("RepairFuse", "Test", "Wire", "HarborNote"),
                 ("RepairFuse", "Test", "Wire", "LightSwitch")):
             with self.subTest(recipe=recipe_id, first=first, second=second), self.assertRaises(ValueError):
                 change_inventory_recipe(raw, recipe_id, title, first, second)

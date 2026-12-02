@@ -215,7 +215,7 @@ class LighthouseStoryTests(unittest.TestCase):
             source = scummc_room_source(workshop)
             self.assertIn("setObjectOwner(Wire, 0)", source)
             self.assertIn("setObjectOwner(BrokenFuse, 0)", source)
-            self.assertIn("pickupObject(RepairedFuse, VAR_ROOM)", source)
+            self.assertIn("pickupObject(RepairedFuse, Workshop)", source)
             self.assertIn("setObjectState(RepairedFuse, 0);", source)
             self.assertNotIn("setObjectState(RepairedFuse, 1);", source)
             self.assertIn("if(objB == Wire", source)
