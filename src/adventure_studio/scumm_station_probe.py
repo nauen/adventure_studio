@@ -355,7 +355,17 @@ def wait_for_evacuation_quiet(capture, peak_activity, ready, prefix, baseline_pe
     raise RuntimeError(f"{prefix}: audio did not settle: baseline {baseline_peak}, peaks {trace}")
 
 
-def run(game: Path, output: Path) -> dict:
+def station_ending_caption_ink(frame: Path, airlock, baseline: set[tuple[int, int]]) -> set[tuple[int, int]]:
+    from .scumm_dialogue_probe import _speech_ink, terminal_caption_delta
+
+    # Native NPC initActor uses room palette index 15. Use the actual
+    # exported project, not the legacy black-caption fixture's palette.
+    color = airlock.palette[15] if len(airlock.palette) > 15 else (0, 0, 0)
+    return terminal_caption_delta(_speech_ink(frame, color, bottom=400),
+                                  baseline, (LAUNCH_REGION,))
+
+
+def run(game: Path, output: Path, project_path: Path) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -365,6 +375,9 @@ def run(game: Path, output: Path) -> dict:
             {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
             != {("Airlock", "LaunchPanel", "Push")}):
         raise RuntimeError("Station must declare its authored native terminal ending")
+    from .scumm_project import parse_document
+    document = parse_document(project_path.read_text(encoding="utf-8"))
+    airlock = next(room for room in document.rooms if room.name == "Airlock")
     output.mkdir(parents=True, exist_ok=True)
     pcm_path = output / "station-alarm.raw"
     soundfonts = sorted(Path("/usr/share/sounds").rglob("*.sf2"))
@@ -414,8 +427,14 @@ def run(game: Path, output: Path) -> dict:
                 deadline = started + 30
                 trace = (report.setdefault("window_transition_traces", {}).setdefault(label, [])
                          if label.startswith("window-") or label.startswith("hatch-open-") else None)
+                ending_index = 0
                 while time.monotonic() < deadline:
                     item = capture(label)
+                    if label.endswith("-launch-consequence"):
+                        # Retain transient caption frames before native shutdown.
+                        shutil.copyfile(output / f"scummvm-{label}.png",
+                                        output / f"scummvm-{label}-trace-{ending_index:03d}.png")
+                        ending_index += 1
                     if trace is not None:
                         # Keep the actual transient native pixels, not just
                         # the overwritten last (usually already expired) image.
@@ -862,18 +881,18 @@ def run(game: Path, output: Path) -> dict:
                         "state": final_signature(persisted)}
 
             def finish_game(prefix):
-                from .scumm_dialogue_probe import _speech_ink
                 time.sleep(8)
                 ready = prefix + "-launch-ready"
                 wait_for(ready, lambda f: evacuation_ready(f, complete=True))
-                baseline = _speech_ink(output / f"scummvm-{ready}.png")
+                baseline = station_ending_caption_ink(output / f"scummvm-{ready}.png", airlock, set())
                 push(LAUNCH_CLICK)
                 caption = prefix + "-launch-consequence"
                 wait_for(caption, lambda f: window_state(f, "idle", opened=True)
                          and evacuation_panel_ready(f["evacuation"])
                          and f["launch"]["closed"] < 10 and f["launch"]["launched"] >= 900
-                         and len(_speech_ink(output / f"scummvm-{caption}.png") - baseline) >= 40)
-                points = _speech_ink(output / f"scummvm-{caption}.png") - baseline
+                         and len(station_ending_caption_ink(
+                             output / f"scummvm-{caption}.png", airlock, baseline)) >= 40)
+                points = station_ending_caption_ink(output / f"scummvm-{caption}.png", airlock, baseline)
                 left, top = min(x for x, _ in points), min(y for _, y in points)
                 try:
                     code = process.wait(timeout=30)
@@ -958,9 +977,9 @@ def run(game: Path, output: Path) -> dict:
 
 
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: python -m adventure_studio.scumm_station_probe GAME OUTPUT")
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    if len(sys.argv) != 4:
+        raise SystemExit("Usage: python -m adventure_studio.scumm_station_probe GAME OUTPUT PROJECT_JSON")
+    run(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))
 
 
 if __name__ == "__main__":

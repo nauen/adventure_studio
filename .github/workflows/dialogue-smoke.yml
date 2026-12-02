@@ -571,7 +571,7 @@ jobs:
       - name: Station repair, timeout, save/load and both evacuation ending paths
         if: ${{ matrix.reference == 'station' && steps.reference_build.outcome == 'success' }}
         run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/reference-game /tmp/reference-evidence
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/reference-game /tmp/reference-evidence /tmp/reference-story/project.json
       - name: Require all reference replay reports and unchanged linked resources
         if: ${{ !cancelled() && steps.reference_build.outcome == 'success' }}
         run: python -m adventure_studio.reference_acceptance verify "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
