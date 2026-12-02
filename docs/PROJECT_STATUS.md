@@ -2033,6 +2033,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
  
 - 02.12. [SCAL 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/job/143659048951): erster Datei-Reload, reduzierte Boxzuordnung und exakter Export (Box 2 ohne Slot, Maßstab 255, unveränderte BOXM/SCAL-Ressourcen) erreicht. RED erst dritter Upload Zeile 114: weiterhin belegte Gradio File-Komponente. Ein gemeinsamer Open-Project-Helper räumt die belegte Datei über den echten Clear-Button vor jedem Upload; alle Roundtrip-Prüfungen unverändert, erneute Abnahme offen.
 
+- 02.12. [ST03 Timer-Recheck 46940260867](https://github.com/nauen/adventure_studio/actions/runs/46940260867/artifacts/15638687909) nach zusammenhängender Hatch-Prüfung erneut alle drei Negativgates positiv. Vollständige 105-Sample-Spur belegt 42 unmittelbar aufeinanderfolgende aktive Frames bei 3,470–15,233s, je 996/1024 orange und 28 rot (Egos Schuh im oberen linken Eck), Idle=0, HatchClosed=784, Tool=240. Ab 15,520s 1024 rot. Nativer Timer tatsächlich sichtbar und Dauer circa 12s; formelles Gate blieb wegen gleichfarbiger 28-Pixel-Fläche rot. Vollflächige native Zustände verlangen weiterhin >=512 bei konkurrierender Fläche <10; zusätzlich nur bei >=900 zusammenhängenden Pixeln des erwarteten 32×32-Artworks gilt konkurrierender Fragmentanteil <40 (kleinste positive Markererkennung) als Vordergrund, kein zweiter Zustand. Test mit 996/28, falschen Phasen und >=40 Gegenfläche. Zeit-/Restart-/Abandon-/Retry-/SaveLoad-/Evakuierungsgates bleiben bestehen, weiterer Lauf nötig.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression

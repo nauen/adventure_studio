@@ -290,6 +290,25 @@ class StationStoryTests(unittest.TestCase):
                     if s == timer else s for s in document.interaction_sequences)))
 
 
+    def test_window_active_marker_dominates_observed_red_ego_shoe(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(246, 161, 32))
+        draw.rectangle((272, 280, 278, 283), fill=(238, 28, 49))
+        draw.rectangle((690, 282, 717, 309), fill=(57, 222, 90))
+        counts, components = window_color_observation(image)
+        self.assertEqual((counts["active"], counts["expired"]), (996, 28))
+        self.assertEqual(components["active"], 996)
+        self.assertTrue(window_indicators_visible(counts, "active", components=components))
+        self.assertFalse(window_indicators_visible(counts, "expired", components=components))
+        self.assertFalse(window_indicators_visible(counts, "idle", components=components))
+        draw.rectangle((272, 280, 279, 284), fill=(238, 28, 49))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "active", components=components))
+
     def test_window_indicator_distinguishes_disconnected_ego_pixels_from_open_hatch(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import (
