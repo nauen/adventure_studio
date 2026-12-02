@@ -355,13 +355,50 @@ def wait_for_evacuation_quiet(capture, peak_activity, ready, prefix, baseline_pe
     raise RuntimeError(f"{prefix}: audio did not settle: baseline {baseline_peak}, peaks {trace}")
 
 
+def launch_marker_observation(image: Image.Image, glyphs: set[tuple[int, int]], shadow_rgb) -> dict:
+    """Measure exposed artwork and only locally demonstrated caption coverage."""
+    left, top, right, bottom = LAUNCH_REGION
+    mask = color_mask(image, LAUNCH_REGION, (205, 55, 210), 18)
+    launched = {(left + i % mask.width, top + i // mask.width)
+                for i, pixel in enumerate(mask.getdata()) if pixel}
+    covered_glyphs = {(x, y) for x, y in glyphs
+                      if left <= x < right and top <= y < bottom}
+    # Native 2x text has a one-logical-pixel outline. Count the room's
+    # actual outline color only when it borders newly visible glyph ink.
+    covered_outline = {(x, y) for y in range(top, bottom) for x in range(left, right)
+                       if close_rgb(image.getpixel((x, y)), shadow_rgb, 10)
+                       and any((x + dx, y + dy) in glyphs
+                               for dx in range(-2, 3) for dy in range(-2, 3))}
+    return {
+        "closed": _measure(image, LAUNCH_REGION, (60, 220, 90))[0],
+        "launched": len(launched),
+        "launched_component": actor_color_component(image, LAUNCH_REGION, (205, 55, 210), 18)[0],
+        "caption_covered": len((covered_glyphs | covered_outline) - launched),
+    }
+
+
+def launch_marker_visible(item: dict) -> bool:
+    # Preserve the old 900-pixel gate; when a simultaneous caption covers
+    # the marker, still require a connected majority of actual artwork.
+    return (item["closed"] < 10 and
+            (item["launched"] >= 900 or
+             (item["launched_component"] >= 512 and
+              item["launched"] + item["caption_covered"] >= 900)))
+
+
+def station_speech_ink(frame: Path, airlock) -> set[tuple[int, int]]:
+    from .scumm_dialogue_probe import _speech_ink
+
+    color = airlock.palette[15] if len(airlock.palette) > 15 else (0, 0, 0)
+    return _speech_ink(frame, color, bottom=400)
+
+
 def station_ending_caption_ink(frame: Path, airlock, baseline: set[tuple[int, int]]) -> set[tuple[int, int]]:
-    from .scumm_dialogue_probe import _speech_ink, terminal_caption_delta
+    from .scumm_dialogue_probe import terminal_caption_delta
 
     # Native NPC initActor uses room palette index 15. Use the actual
     # exported project, not the legacy black-caption fixture's palette.
-    color = airlock.palette[15] if len(airlock.palette) > 15 else (0, 0, 0)
-    return terminal_caption_delta(_speech_ink(frame, color, bottom=400),
+    return terminal_caption_delta(station_speech_ink(frame, airlock),
                                   baseline, (LAUNCH_REGION,))
 
 
@@ -884,15 +921,24 @@ def run(game: Path, output: Path, project_path: Path) -> dict:
                 time.sleep(8)
                 ready = prefix + "-launch-ready"
                 wait_for(ready, lambda f: evacuation_ready(f, complete=True))
-                baseline = station_ending_caption_ink(output / f"scummvm-{ready}.png", airlock, set())
+                baseline = station_speech_ink(output / f"scummvm-{ready}.png", airlock)
                 push(LAUNCH_CLICK)
                 caption = prefix + "-launch-consequence"
-                wait_for(caption, lambda f: window_state(f, "idle", opened=True)
-                         and evacuation_panel_ready(f["evacuation"])
-                         and f["launch"]["closed"] < 10 and f["launch"]["launched"] >= 900
-                         and len(station_ending_caption_ink(
-                             output / f"scummvm-{caption}.png", airlock, baseline)) >= 40)
-                points = station_ending_caption_ink(output / f"scummvm-{caption}.png", airlock, baseline)
+                caption_path = output / f"scummvm-{caption}.png"
+
+                def consequence_visible(frame):
+                    if not (window_state(frame, "idle", opened=True)
+                            and evacuation_panel_ready(frame["evacuation"])):
+                        return False
+                    points = station_speech_ink(caption_path, airlock) - baseline
+                    with Image.open(caption_path) as source:
+                        marker = launch_marker_observation(source.convert("RGB"), points, airlock.palette[0])
+                    report[prefix + "_native_ending_launch_marker"] = marker
+                    return (launch_marker_visible(marker)
+                            and len(station_ending_caption_ink(caption_path, airlock, baseline)) >= 40)
+
+                wait_for(caption, consequence_visible)
+                points = station_ending_caption_ink(caption_path, airlock, baseline)
                 left, top = min(x for x, _ in points), min(y for _, y in points)
                 try:
                     code = process.wait(timeout=30)
