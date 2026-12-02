@@ -19,6 +19,7 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   geprüft: Browser/Gameplay/Referenzbericht erfolgreich, beide nativen
   Enden Exit 0, Vorlicht- und Abschlussdialog-Overlap 1,0,
   unveränderte Projekt- und Ressourcen-SHA256, beide Rezeptreihenfolgen.
+  Auch die [LH-Abnahme 143776066360](https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360) der jüngeren Vollregression ist GREEN.
 - **PF01–PF05:** [Job 143776066825](https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066825)
   erfolgreich auf cccbf36, [Originalreports 15654768553](https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15654768553)
   geprüft: archive-first und witness-first jeweils passed=true und beide
@@ -31,10 +32,10 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   (geschlossene Anzeige/Anmarsch) und zwei schwarze Schlussbilder
   abgelehnt. Sichtbare Anzeige 544, belegte Überdeckung 452, insgesamt
   996, unabhängiger Text 2060 Pixel; übrige Runtime-Gates nicht dadurch
-  ersetzt. Neue native Ergebnisse erforderlich.
+  ersetzt. Core des gezielten Rechecks [143784443581](https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784443581) GREEN: 756 Tests, 2 Skips, inklusive neuem Launch-Regressionstest. Native Ergebnisse weiterhin erforderlich.
 - [Kombinierte Vollregression 46968475873](https://github.com/nauen/adventure_studio/actions/runs/46968475873)
-  zuletzt 10/20 grün, 1 rot (bereits korrigiertes Station-Gate),
-  9 laufend. Main [Attempt 3, 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474)
+  zuletzt 11/20 grün, 1 rot (bereits korrigiertes Station-Gate),
+  8 laufend. Main [Attempt 3, 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474)
   14/20 grün, 6 rot (alte Revision ohne beide PRs); vier Vorgänger
   ohne eigenen Run. Kumulativer Abnahmestand statt redundanter historischer
   Replays. Native Korrekturen nicht auf main integriert.
