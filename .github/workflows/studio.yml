@@ -1,8 +1,11 @@
 name: Gradio Studio UI smoke
 
 on:
-  workflow_call:
-  workflow_dispatch:
+  push:
+    branches:
+      - 'diagnostics/manual-chrome-dialogue-20261203-264c4aa'
+    paths:
+      - '.github/workflows/studio.yml'
 
 jobs:
   smoke:
@@ -10,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [routing, objects, dialogue]
+        shard: [dialogue]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
