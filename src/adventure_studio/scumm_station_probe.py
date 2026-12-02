@@ -54,6 +54,18 @@ def _measure(image, region, color):
                    if bounds else None)
 
 
+def window_color_observation(image):
+    """Measure area and largest contiguous patch for each authored state."""
+    colors = {"idle": (WINDOW_REGION, (60, 220, 90)),
+              "active": (WINDOW_REGION, (240, 160, 35)),
+              "expired": (WINDOW_REGION, (235, 30, 55)),
+              "hatch_closed": (HATCH_REGION, (60, 220, 90)),
+              "hatch_open": (HATCH_REGION, (25, 200, 125))}
+    return ({name: _measure(image, region, rgb)[0] for name, (region, rgb) in colors.items()},
+            {name: actor_color_component(image, region, rgb, 18)[0]
+             for name, (region, rgb) in colors.items()})
+
+
 def _measure_actor(image, region, color):
     count, center = actor_color_component(image, region, color, 18)
     return count, None if center is None else (center[0] - 192) / 2
@@ -98,6 +110,7 @@ def evacuation_observation(image: Image.Image) -> dict:
 def observation(output: Path, label: str) -> dict:
     with Image.open(output / f"scummvm-{label}.png") as source:
         image = source.convert("RGB")
+        window, components = window_color_observation(image)
         return {
             "frame": label,
             "evacuation": evacuation_observation(image),
@@ -108,11 +121,8 @@ def observation(output: Path, label: str) -> dict:
                           for name, (rgb, _, _) in ITEMS.items()},
             "pickups": {name: _measure(image, region, rgb)[0]
                         for name, (rgb, region, _) in ITEMS.items()},
-            "window": {"idle": _measure(image, WINDOW_REGION, (60, 220, 90))[0],
-                       "active": _measure(image, WINDOW_REGION, (240, 160, 35))[0],
-                       "expired": _measure(image, WINDOW_REGION, (235, 30, 55))[0],
-                       "hatch_closed": _measure(image, HATCH_REGION, (60, 220, 90))[0],
-                       "hatch_open": _measure(image, HATCH_REGION, (25, 200, 125))[0]},
+            "window": window,
+            "window_components": components,
             "repair": {"closed": _measure(image, SOCKET_REGION, (60, 220, 90))[0],
                        "open": _measure(image, SOCKET_REGION, (50, 220, 220))[0],
                        "cooling_cover": _measure(image, COOLING_REGION, (60, 220, 90))[0],
@@ -152,16 +162,22 @@ def indicator_active(active_pixels: int, cover_pixels: int) -> bool:
     return active_pixels >= 512 and cover_pixels < 10
 
 
-def window_indicators_visible(counts: dict, phase: str, opened: bool = False) -> bool:
+def window_indicators_visible(counts: dict, phase: str, opened: bool = False,
+                              components: dict | None = None) -> bool:
     """Distinguish the three timer states and the hatch despite foreground occlusion."""
     phases = ("idle", "active", "expired")
     if phase not in phases:
         raise ValueError(f"Unknown window phase: {phase}")
-    other = max(counts[name] for name in phases if name != phase)
+    # ScummVM's multicolored Ego may contain isolated pixels of a competing
+    # marker's exact palette color. A marker is a contiguous rectangle, not
+    # several unrelated tiny patches. Keep the original area requirements
+    # for the expected state and the original <10 bound per competing patch.
+    components = counts if components is None else components
+    other = max(components[name] for name in phases if name != phase)
     timer = (counts["idle"] >= 40 and other < 10 if phase == "idle"
              else indicator_active(counts[phase], other))
-    hatch = (indicator_active(counts["hatch_open"], counts["hatch_closed"]) if opened
-             else counts["hatch_closed"] >= 40 and counts["hatch_open"] < 10)
+    hatch = (indicator_active(counts["hatch_open"], components["hatch_closed"]) if opened
+             else counts["hatch_closed"] >= 40 and components["hatch_open"] < 10)
     return timer and hatch
 
 
@@ -476,7 +492,8 @@ def run(game: Path, output: Path) -> dict:
 
             def window_state(frame, phase, opened=False):
                 return (in_room(frame, "airlock") and inventory_matches(frame)
-                        and window_indicators_visible(frame["window"], phase, opened))
+                        and window_indicators_visible(frame["window"], phase, opened,
+                                                      frame["window_components"]))
 
             def push(click):
                 _push_terminal(*click)
@@ -484,7 +501,9 @@ def run(game: Path, output: Path) -> dict:
             def stable_window(label, phase, seconds=4, opened=False):
                 until = time.monotonic() + seconds
                 while time.monotonic() < until:
-                    if not window_state(capture(label), phase, opened):
+                    frame = capture(label)
+                    if not window_state(frame, phase, opened):
+                        report["last_failed_observation"] = frame
                         raise RuntimeError(f"{label}: unexpected window, hatch or inventory state")
                     time.sleep(0.25)
 

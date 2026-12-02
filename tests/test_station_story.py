@@ -290,6 +290,24 @@ class StationStoryTests(unittest.TestCase):
                     if s == timer else s for s in document.interaction_sequences)))
 
 
+    def test_window_indicator_distinguishes_disconnected_ego_pixels_from_open_hatch(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        draw.rectangle((690, 282, 707, 309), fill=(57, 222, 90))
+        draw.rectangle((710, 282, 713, 283), fill=(24, 202, 123))
+        draw.rectangle((716, 300, 717, 301), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual(counts["hatch_open"], 12)
+        self.assertEqual(components["hatch_open"], 8)
+        self.assertTrue(window_indicators_visible(counts, "idle", components=components))
+        draw.rectangle((710, 282, 715, 285), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "idle", components=components))
+
     def test_window_indicator_requires_new_state_and_absent_old_state_with_occlusion(self):
         from adventure_studio.scumm_station_probe import window_indicators_visible
         # Actual final screenshot from run 46667396418: the timer expired,

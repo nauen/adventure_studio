@@ -11,6 +11,14 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_terminal_visible_with_real_consequence_caption_occlusion(self):
+        from adventure_studio.scumm_dialogue_probe import professor_terminal_visible
+        self.assertTrue(professor_terminal_visible(True, 536, 0))
+        self.assertFalse(professor_terminal_visible(True, 511, 0))
+        self.assertFalse(professor_terminal_visible(True, 536, 10))
+        self.assertTrue(professor_terminal_visible(False, 0, 784))
+        self.assertFalse(professor_terminal_visible(False, 536, 0))
+
     def test_laboratory_backdrop_survives_ego_over_old_room_sample(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_dialogue_probe import professor_laboratory_visible
