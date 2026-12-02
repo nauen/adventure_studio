@@ -126,6 +126,68 @@ class StationStoryTests(unittest.TestCase):
             self.assertEqual(station_ending_caption_ink(frame, room, baseline),
                              {(x, y) for x in range(520, 560) for y in range(350, 354)})
 
+    def test_launch_marker_requires_visible_majority_and_proven_caption_occlusion(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            launch_marker_observation, launch_marker_visible, LAUNCH_REGION,
+        )
+
+        # Geometry of the real 46968475873 launch-consequence frame 013:
+        # M = revealed launch artwork, g = glyph, s = outline, E = Ego.
+        rows = (
+            "EEEEMMMMMMMMMMMM",
+            "EEEMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "sMMsssssssssMsss",
+            "sMMsgssgssgsMsgg",
+            "ssssgssgssgsMsgg",
+            "gggggssgssgsMsgs",
+            "ggggsssgssgsMsgs",
+            "ggggsMsgsggsMsgs",
+            "gssgsMsggggsMsgs",
+            "sssssMssssssMsss",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+        )
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        colors = {"M": (205, 52, 213), "g": (115, 129, 148),
+                  "s": (65, 129, 189), "E": (238, 28, 49)}
+        left, top, right, bottom = LAUNCH_REGION
+        glyphs = set()
+        for row, values in enumerate(rows):
+            for col, value in enumerate(values):
+                x, y = left + 2 * col, top + 2 * row
+                draw.rectangle((x, y, x + 1, y + 1), fill=colors[value])
+                if value == "g":
+                    glyphs.update((x + dx, y + dy) for dx in range(2) for dy in range(2))
+        # A continuing glyph at the edge can account for its local outline.
+        glyphs.update((x, y) for x in range(left - 2, left)
+                      for y in range(top + 12, top + 28))
+        result = launch_marker_observation(image, glyphs, (70, 130, 190))
+        self.assertEqual(result["launched"], 544)
+        self.assertEqual(result["launched_component"], 544)
+        self.assertTrue(launch_marker_visible(result))
+        self.assertFalse(launch_marker_visible(
+            launch_marker_observation(image, set(), (70, 130, 190))))
+        # Unrelated blue/gray patches cannot be counted without new glyphs.
+        self.assertFalse(launch_marker_visible(
+            launch_marker_observation(image, {(left - 20, top)}, (70, 130, 190))))
+        draw.rectangle((left + 12, top + 4, left + 15, top + 7), fill=(57, 222, 90))
+        self.assertFalse(launch_marker_visible(
+            launch_marker_observation(image, glyphs, (70, 130, 190))))
+        draw.rectangle((left, top, right - 1, bottom - 1), fill=(205, 52, 213))
+        self.assertTrue(launch_marker_visible(
+            launch_marker_observation(image, set(), (70, 130, 190))))
+        # No amount of nearby caption evidence replaces a visible majority.
+        draw.rectangle((left, top, right - 1, bottom - 1), fill=(115, 129, 148))
+        self.assertFalse(launch_marker_visible(launch_marker_observation(
+            image, {(x, y) for x in range(left, right) for y in range(top, bottom)},
+            (70, 130, 190))))
+
     def test_fast_color_measure_preserves_exact_pixel_count_and_center(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import _measure
