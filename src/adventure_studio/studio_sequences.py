@@ -368,14 +368,14 @@ def native_hotspot_click_position(raw: str, room_name: str, hotspot_id: str,
 
 
 def author_hotspot_position(raw: str, room_name: str, hotspot_id: str, x: int, y: int) -> str:
-    """Persist an explicit object position or delegate exit placement to the existing author."""
+    """Move a native-only hotspot or delegate exit placement to the existing author."""
     x, y = native_hotspot_click_position(raw, room_name, hotspot_id, (x, y))
     document = parse_document(raw)
     room = next(r for r in document.rooms if r.name == room_name)
     hotspot = next(h for h in room.hotspots if h.id == hotspot_id)
     if hotspot.exit_destination is not None:
         return author_exit_position(raw, room_name, hotspot_id, x, y)
-    updated = replace(hotspot, x=x, y=y, authored_position=True)
+    updated = replace(hotspot, x=x, y=y)
     return _checked(replace(document, rooms=tuple(
         replace(r, hotspots=tuple(updated if h.id == hotspot_id else h for h in r.hotspots))
         if r.name == room_name else r for r in document.rooms)))
@@ -4019,8 +4019,6 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     )
 
     def reject_removed_hotspot(room, removed):
-        if removed.authored_position:
-            raise ValueError(f"Story removed positioned native hotspot: {room.name}/{removed.id}")
         if removed.authored_exit_position or removed.arrival_position is not None or removed.authored_exit_connection:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_sprite:
@@ -4079,10 +4077,6 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if old_hotspot is None:
                 authored_hotspots.append(hotspot)
                 continue
-            if old_hotspot.authored_position:
-                if (hotspot.width, hotspot.height) != (old_hotspot.width, old_hotspot.height):
-                    raise ValueError(f"Story changed positioned native hotspot dimensions: {room.name}/{hotspot.id}")
-                hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y, authored_position=True)
             if old_hotspot.authored_sprite:
                 if ((hotspot.width, hotspot.height, hotspot.pickup) !=
                         (old_hotspot.width, old_hotspot.height, old_hotspot.pickup)

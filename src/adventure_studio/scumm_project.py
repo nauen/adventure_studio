@@ -563,7 +563,6 @@ def document_dict(document: GameDocument) -> dict:
                              if h.third_object_zplane4_pixels is not None else {}),
                           "exit_destination": h.exit_destination,
                           **({"authored_exit_position": True} if h.authored_exit_position else {}),
-                          **({"authored_position": True} if h.authored_position else {}),
                           **({"authored_exit_connection": True} if h.authored_exit_connection else {}),
                           **({"arrival_position": list(h.arrival_position)} if h.arrival_position is not None else {}),
                           **({"object_zplane_pixels": _encode_pixels(h.object_zplane_pixels)}
@@ -1718,7 +1717,7 @@ def parse_document(source: str) -> GameDocument:
                              "open_object_zplane3_pixels", "object_zplane4_pixels",
                              "open_object_zplane4_pixels", "third_sprite_pixels",
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
-                             "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "authored_position"},
+                             "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
@@ -1764,7 +1763,6 @@ def parse_document(source: str) -> GameDocument:
                 h.get("authored_exit_connection", False),
                 tuple(talk_rewards),
                 h.get("authored_sprite", False),
-                h.get("authored_position", False),
             ))
         rules = []
         for item in room["use_rules"]:
