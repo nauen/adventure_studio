@@ -1988,6 +1988,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - 02.12. [Studio-Dialog 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/job/143659048610) kommt bis zur grafischen Timeline nach erfolgreicher Vorlagen-/Entwurfs-/Richtungsbearbeitung, RED bei erstem Anhängen (Zeile 648, SpeakAlt, Speak statt SpeakAlt, Speak, SpeakAlt). Die Timeline speicherte bisher nur das native Projekt; erst ein nachgelagerter State-Refresh aktualisierte die Sprechfolge und konnte den alten Session-Entwurf anzeigen. Timeline speichert jetzt in derselben serialisierten Dialog-Queue zusammen mit aktueller gespeicherter Folge, Session-Ziel und sichtbaren Dialogfeldern; andere Zeilen/Richtungsentwürfe erhalten. Browser prüft den gespeicherten Status auch nach Anhängen und Verschieben. GREEN erneut offen.
  
+- 02.12. [SCAL 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/job/143659048951): erster Datei-Reload, reduzierte Boxzuordnung und exakter Export (Box 2 ohne Slot, Maßstab 255, unveränderte BOXM/SCAL-Ressourcen) erreicht. RED erst dritter Upload Zeile 114: weiterhin belegte Gradio File-Komponente. Ein gemeinsamer Open-Project-Helper räumt die belegte Datei über den echten Clear-Button vor jedem Upload; alle Roundtrip-Prüfungen unverändert, erneute Abnahme offen.
+
 ### Blocker
 
 Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
