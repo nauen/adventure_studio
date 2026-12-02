@@ -188,18 +188,9 @@ class StoryToScummTests(unittest.TestCase):
         from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
         from adventure_studio.studio_service import scene_preview
 
-        story = Story(
-            chapters=(Chapter("intro", "Hub", "Collect both keys."),),
-            scenes=tuple(Scene(name, "intro", name, name)
-                         for name in ("Hub", "LeftRoom", "RightRoom", "Goal")),
-            characters=(),
-            items=(Item("LeftKey", "Left key", "First key", "LeftRoom"),
-                   Item("RightKey", "Right key", "Second key", "RightRoom")),
-            puzzles=(Puzzle("Finish", "Final exit", "Hub", ("LeftKey", "RightKey"), "Goal"),
-                     Puzzle("Left", "Left passage", "Hub", (), "LeftRoom"),
-                     Puzzle("Right", "Right passage", "Hub", (), "RightRoom")),
-            starting_scene_id="Hub", final_puzzle_id="Finish",
-        )
+        from adventure_studio.story_document import parse_story_document
+        example = Path(__file__).resolve().parents[1] / "examples/room_graph_hub_story.json"
+        story = parse_story_document(example.read_text(encoding="utf-8"))
         self.assertIn("solve:Finish", verify_story(story))
         self.assertTrue(assess_export(story).exportable)
         raw = canonical_story_json(story)
@@ -218,6 +209,13 @@ class StoryToScummTests(unittest.TestCase):
                          {"Door": "Goal", "DoorRouteLeft": "LeftRoom",
                           "DoorRouteRight": "RightRoom"})
         self.assertEqual(len({(h.x, h.y) for h in exits.values()}), len(exits))
+        self.assertEqual(exits["Door"].x, 280)
+        self.assertTrue(all(h.y == 100 and h.x + h.width <= 320
+                            for h in exits.values()))
+        self.assertTrue(all(a.x + a.width <= b.x or b.x + b.width <= a.x
+                            for i, a in enumerate(exits.values())
+                            for b in tuple(exits.values())[i+1:]))
+
         for name, id_ in (("LeftRoom", "BackRouteLeft"), ("RightRoom", "BackRouteRight")):
             back, = [h for h in rooms[name].hotspots if h.exit_destination]
             self.assertEqual((back.id, back.exit_destination), (id_, "Hub"))

@@ -1,0 +1,96 @@
+{
+  "format_version": 3,
+  "story": {
+    "chapters": [
+      {
+        "id": "intro",
+        "title": "Hub",
+        "synopsis": "Collect both keys."
+      }
+    ],
+    "scenes": [
+      {
+        "id": "Hub",
+        "chapter_id": "intro",
+        "title": "Hub",
+        "description": "Hub"
+      },
+      {
+        "id": "LeftRoom",
+        "chapter_id": "intro",
+        "title": "LeftRoom",
+        "description": "LeftRoom"
+      },
+      {
+        "id": "RightRoom",
+        "chapter_id": "intro",
+        "title": "RightRoom",
+        "description": "RightRoom"
+      },
+      {
+        "id": "Goal",
+        "chapter_id": "intro",
+        "title": "Goal",
+        "description": "Goal"
+      }
+    ],
+    "characters": [],
+    "items": [
+      {
+        "id": "LeftKey",
+        "name": "Left key",
+        "description": "First key",
+        "scene_id": "LeftRoom",
+        "role": "pickup"
+      },
+      {
+        "id": "RightKey",
+        "name": "Right key",
+        "description": "Second key",
+        "scene_id": "RightRoom",
+        "role": "pickup"
+      }
+    ],
+    "puzzles": [
+      {
+        "id": "Finish",
+        "title": "Final exit",
+        "scene_id": "Hub",
+        "requires": [
+          "LeftKey",
+          "RightKey"
+        ],
+        "opens_scene_id": "Goal"
+      },
+      {
+        "id": "Left",
+        "title": "Left passage",
+        "scene_id": "Hub",
+        "requires": [],
+        "opens_scene_id": "LeftRoom"
+      },
+      {
+        "id": "Right",
+        "title": "Right passage",
+        "scene_id": "Hub",
+        "requires": [],
+        "opens_scene_id": "RightRoom"
+      }
+    ],
+    "starting_scene_id": "Hub",
+    "final_puzzle_id": "Finish",
+    "recipes": [],
+    "placements": [
+      {
+        "item_id": "LeftKey",
+        "x": 200,
+        "y": 100
+      },
+      {
+        "item_id": "RightKey",
+        "x": 200,
+        "y": 100
+      }
+    ]
+  }
+}
