@@ -440,6 +440,24 @@ class StationStoryTests(unittest.TestCase):
         self.assertFalse(window_indicators_visible({**opened, "hatch_closed": 40},
                                                    "idle", opened=True))
 
+    def test_evacuation_signal_is_measured_next_to_pilot_not_remote_ego(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import evacuation_observation
+
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        # Native standing Pilot: large purple body and right-hand sleeve.
+        draw.rectangle((386, 406, 413, 437), fill=(180, 110, 240))
+        draw.rectangle((414, 410, 423, 433), fill=(180, 110, 240))
+        # Actual false positive: remote yellow Ego fragments.
+        draw.rectangle((298, 388, 301, 389), fill=(250, 185, 45))
+        draw.rectangle((322, 420, 325, 421), fill=(250, 185, 45))
+        self.assertEqual(evacuation_observation(image)["signal_pixels"], 0)
+        # Signal pose replaces the sleeve with the authored 10x28 marker.
+        draw.rectangle((414, 410, 423, 433), fill=(90, 88, 106))
+        draw.rectangle((414, 392, 423, 419), fill=(250, 185, 45))
+        self.assertEqual(evacuation_observation(image)["signal_pixels"], 280)
+
     def test_evacuation_camera_evaluator_requires_measured_wall_colors(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import evacuation_camera
