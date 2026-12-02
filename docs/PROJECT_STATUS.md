@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 02.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 03.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -19,7 +19,14 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
 | 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
 
-## Jetzt – Phase 2: Künstliche Autoren-/Exporter-Grenzen entfernen (L02–L06)
+## Jetzt – Phase 2: Raumgraph statt linearer Demo-Route (L07)
+
+**03.12.2026 – L02–L06 integriert:** [PR #538](https://github.com/nauen/adventure_studio/pull/538) per Squash-Merge [95a4029](https://github.com/nauen/adventure_studio/commit/95a4029d42cde4efc8e3a5ccfff5b0fa68fca03f). Vergleich aller 294 Blob-Pfade des Merge-Baums mit f36eaff: exakt identisch. [Main-Snapshot 46989505579](https://github.com/nauen/adventure_studio/actions/runs/46989505579) 20/20 GREEN (8d2f50e + isolierter Trigger). [Vollregression 46987790713](https://github.com/nauen/adventure_studio/actions/runs/46987790713) 19/20 GREEN einschließlich Core und nativer Inventory-Abnahme; einziges RED Chrome-Dialog. [Gezielter Nachtest 46990993876](https://github.com/nauen/adventure_studio/actions/runs/46990993876/job/143857614687) GREEN auf 264c4aa + isoliertem studio.yml-Trigger: Service, Blocks, HTTP, echter Chrome-Dialog und Artefakt-Upload bestanden. [Browserartefakt 15665048531](https://github.com/nauen/adventure_studio/actions/runs/46990993876/artifacts/15665048531) vorhanden. Vergleich dfe0a2f → f36eaff nur Studio-Callback, Browserregression und Status; 264c4aa → f36eaff nur Status. Kumulativ alle 20 Gates abgedeckt, keine neue Vollregression auf Merge-SHA behauptet. Keine Diagnose-Trigger integriert. Die bisherige Freigabebedingung des Teilpakets ist erfüllt. Konfliktfreies allgemeines Auto-Layout, Menü-Pagination und L07–L19 bleiben offen.
+
+**L07 – erste vertikale Abnahme:** Hub mit zwei unabhängig erreichbaren Nebenräumen, Rückkehr mit beiden Gegenständen und erst dann finaler gesperrter Ausgang. Story → Studio-Vorschau → persistiertes natives Projekt → Stock-ScummVM; stabile Legacy-Raum-/Objekt-IDs und bisherige lineare Exporte erhalten. Mehrfache Eingänge/Zyklen dürfen durch automatisch erzeugte Rückwege keine unerfüllten Sperren umgehen; die Endbedingung muss am finalen Rätsel hängen. Keine künstliche Ersatzquote, keine Zusatzruntime.
+
+### Historische Abnahmebefunde zu L02–L06 (vor Integration)
+
 
 **03.12., 00:01 MEZ – neuer konkreter Browserfehler:** [Chrome-Dialog 143846178221](https://github.com/nauen/adventure_studio/actions/runs/46987790713/job/143846178221) RED, `FreshSpeaking` fehlt nach direktem PNG-Import erneut. [Originalartefakt 15665380357](https://github.com/nauen/adventure_studio/actions/runs/46987790713/artifacts/15665380357) heruntergeladen, Fehlerbild zeigt vorhandene PNG-Datei und korrekte Frame-ID; Serverlog ohne Import-Traceback. Bisher nur native_state aktualisiert, asynchroner Refresh kann alten Session-Entwurf anzeigen; im Unterschied zu atomaren grafischen Timeline-Edits. [Test bc6a964](https://github.com/nauen/adventure_studio/commit/bc6a964d2350a8584a6206bad603203f9115585d) ergänzt Status- und Zeilenwechselprüfung sowie unveränderte Sprechfolge beim Abschlussimport. [Fix 264c4aa](https://github.com/nauen/adventure_studio/commit/264c4aa52c32248d970105769a727b31cf2b840c) nutzt bei Einzel-/Stapelimport gemeinsame atomare Aktualisierung der gespeicherten Folge, ihres Session-Entwurfs und der Anzeige; Abschlussimport aktualisiert die Abschlussgalerie und erhält Sprechentwürfe. Ursache plausibel aus Code und Fehlerbild, GREEN noch nicht belegt. Gezielter [Chrome-Recheck 46990993876](https://github.com/nauen/adventure_studio/actions/runs/46990993876), Job 143857614687, tatsächlich gestartet auf 264c4aa + isoliertem Diagnosecommit 0015396a14fd43b7d57ac11a100d10c965409b3f (nur studio.yml Trigger und Matrix auf Dialog-Shard reduziert). Volltest 46987790713 abgeschlossen mit 19/20 grün, ausschließlich Chrome-Dialog rot; sämtliche nativen Gates und übrigen Chrome-Gates GREEN. [Objekt-/Hintergrund-Chrome 143846178018](https://github.com/nauen/adventure_studio/actions/runs/46987790713/job/143846178018) GREEN, Artefakte [Objekt-Z-Mask 15664462812](https://github.com/nauen/adventure_studio/actions/runs/46987790713/artifacts/15664462812) und [Hintergrund 15666550835](https://github.com/nauen/adventure_studio/actions/runs/46987790713/artifacts/15666550835) laut Upload-Log vorhanden. Alle drei Referenzadventures GREEN (Originalartefakte 15662589240, 15662379673, 15662408090). Main-Snapshot 46989505579 zuletzt 18/20 grün, 2 laufend, 0 rot. Zielgerichteter Chrome-Recheck 46990993876: Service-Tests, Gradio-Initialisierung und HTTP-Probe GREEN, eigentliche Browserabnahme läuft (Stand 03.12., 00:20 MEZ); kein weiterer bekannter Fehler, keine redundanten Starts. Main 8d2f50e weiterhin ohne direkten SHA-Run; Diagnose-Snapshot läuft bereits. #538 erst nach belegtem Abschluss der relevanten Gates einschließlich korrigiertem Chrome-Recheck freigeben. L07 erst danach, keine Trigger-Änderungen mergen.
 
@@ -2162,23 +2169,11 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Blocker
 
-Referenzabnahme 15/15 vollständig belegt und integriert. O07 vollständig
-GREEN und integriert. L02–L06 erstmals implementiert, ursprüngliche CI rot; Korrekturen auf
-725782a, neue kumulative CI 46983806875 gestartet, GREEN offen. Keine Behauptung vollständiger Limit-Entfernung oder Release.
-Die übrigen Einschränkungen sind mit Fundstellen im Architekturaudit erfasst.
+L02–L06 kumulativ GREEN und integriert; keine aktive Freigabesperre mehr für #538. Allgemeiner Raumgraph L07 noch nicht implementiert/abgenommen. Kein Release und keine vollständige Entfernung künstlicher Grenzen behauptet.
 
 ### Danach
 
-L02–L06 auf exaktem Head auswerten, konkrete neue Fehler beheben, integrieren.
-Danach L07–L19 aus dem Audit in konkreten kleinen vertikalen Paketen
-entfernen, insbesondere linearer Raumgraph und unbelegte 64-Raum-Quota,
-mehrere alternative Use-/Rezeptregeln, Variablen-/Text-/Analyse- und
-Layoutgrenzen. Native Formatquellen und aktuelle echte Kapazitäten belegen,
-keine neuen Ersatzlimits oder Zusatzruntime. Anschließend die übrige
-Phase 2 (vollständige native Abdeckung und visueller Editor) abschließen;
-die Roadmap gibt die weiteren Phasen bis zum fertigen Gesamtprodukt vor.
-Kein Stopp nach Abschluss der Auditliste.
-
+L07 zuerst: verzweigtes Hub-Abenteuer über regulären Story-/Studio-Pfad mit Rückkehr, persistenten Sperren und nativem Endnachweis; anschließend Zyklen/alternative Eingänge und lokales Endrätsel ohne falschen Zielraumabschluss innerhalb desselben Pakets. Danach L08: unbelegte 64-Raum-Quota gegen echte native Formatgrenzen prüfen. Übrige L09–L19 sowie native/visuelle Abdeckung und Produktphasen 3–5 bleiben verbindlich.
 
 ## Zuletzt integrierte Teilnachweise
 
