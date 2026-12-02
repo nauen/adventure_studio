@@ -1,6 +1,6 @@
 # Adventure Studio – Produktvision und unverrückbares Ziel
 
-Stand: 2026-11-27. Dieses Dokument beschreibt **das Produktziel**, nicht den
+Stand: 2026-12-02. Dieses Dokument beschreibt **das Produktziel**, nicht den
 aktuellen Implementierungsstand. Für den Stand siehe [PROJECT_STATUS](PROJECT_STATUS.md),
 für die technische Abdeckung [SCUMM-v6-Funktionsmatrix](SCUMM_V6_CAPABILITIES.md).
 
@@ -11,7 +11,16 @@ klassische Point-and-Click-Adventures erstellen können – mit Spielmechaniken,
 Rätseln, Inventar, mehreren Figuren, Dialogen, Animationen, Sound, Musik und
 filmisch inszenierten Cutscenes, wie man sie aus SCUMM-v6-Spielen kennt.
 
-**Erstes verbindliches Produktziel:** Ein **vollständiger nativer
+**Übergeordnetes verbindliches Endziel (Nutzerpräzisierung 02.12.2026):**
+Adventure Studio als vollständige, produktreife und eigenständig nutzbare
+Entwicklungsumgebung fertigstellen. Der normale Autorenworkflow muss von
+Spielidee und Projektanlage über Gestaltung, Logik, Inszenierung, Test,
+Speichern und erneutes Bearbeiten bis zum exportierten, spielbaren und
+verteilbaren Adventure vollständig funktionieren. Keine manuelle Reparatur
+der generierten Ressourcen oder Scripts als Voraussetzung für reguläre
+Autorenfunktionen.
+
+**Erstes verbindliches technisches Produktziel:** Ein **vollständiger nativer
 SCUMM-v6-Generator**. Er erzeugt originale Spieldaten und Bytecode, die ohne
 eine zusätzliche Adventure-Studio-Runtime in ScummVM ausgeführt werden.
 ScummC dient als Compiler-/Ressourcen-Referenz und Integrationswerkzeug;
@@ -20,7 +29,11 @@ LucasArts-Originalinterpretern ist ein gesondertes, zu beweisendes Ziel.
 
 Ein einfaches Test-Adventure ist nur ein Entwicklungsmittel. Der Anspruch
 ist **nicht**, lediglich Türen, Schlüssel und einige Dialoge zu beherrschen,
-sondern typische vollständige Adventures gestalten zu können.
+sondern typische vollständige Adventures gestalten zu können. Auch alle drei
+abgenommenen Referenzspiele, grüne CI, vollständige native Abdeckung oder
+die Entfernung künstlicher Grenzen sind jeweils Meilensteine, nicht der
+Abschluss des gesamten Produkts. Nach jedem erreichten Meilenstein folgt
+der nächste noch offene Produktabschnitt aus der Roadmap.
 
 ## Konkrete Anwendungserlebnisse
 
@@ -97,13 +110,40 @@ Die Funktionsmatrix bleibt der technische Katalog, nicht die Aufgabenreihenfolge
 ## Reihenfolge der Produktphasen
 
 1. Durchgängiger Autorenworkflow und vollständiges natives Referenzadventure; fehlende Mechaniken und Ressourcenexport bedarfsgerecht ergänzen.
-2. Vollständige native SCUMM-v6-Abdeckung und Ausbau des visuellen Editors anhand weiterer konkreter Spielszenarien.
+2. Vollständige native SCUMM-v6-Abdeckung und Ausbau des visuellen Editors anhand weiterer konkreter Spielszenarien; künstliche Autoren-/Exporter-Grenzen beseitigen, allgemeine Fähigkeiten durch den regulären Workflow nutzbar machen.
 3. Cineastischer Shot-/Cutscene-Editor auf dem nativen Compilervertrag.
 4. KI-gestützte, überprüfbare Spielentwicklung.
 5. Produktreife und komfortable Distribution.
 
 Vorhandene Arbeiten an KI, UI, Sprachen oder Audio werden nicht
 zurückgesetzt. Sie dürfen das **erste Hauptziel** aber nicht verdecken.
+
+## Definition der Fertigstellung des gesamten Produkts
+
+Adventure Studio gilt erst als fertig, wenn **alle fünf Produktphasen** der
+[Roadmap](roadmap.md) ihre Abnahme erfüllt haben:
+
+- Vollständige Adventures können im regulären Studio-Workflow erstellt,
+  bearbeitet, gespeichert, erneut geladen, getestet, exportiert und verteilt
+  werden; Referenzszenarien belegen den zusammenhängenden Workflow.
+- Der vereinbarte native SCUMM-v6-Funktionsumfang ist implementiert,
+  authorierbar und gemäß [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) belegt;
+  echte Target-Grenzen sind nachvollziehbar, künstliche Modell-, Editor-
+  und Exportgrenzen sind beseitigt. Kein eigener Spielinterpreter.
+- Visueller Editor und cineastischer Editor machen die vorgesehenen
+  Mechaniken und Ressourcen praktisch nutzbar; kein obligatorischer
+  manueller Eingriff in native Exportdateien.
+- KI-gestützte Entwicklung funktioniert überprüfbar am kanonischen Modell
+  und integriert sich in den vollständigen Autorenworkflow.
+- Produktreife, Dokumentation, reproduzierbarer Export, Distribution und
+  Release-Abnahme sind erreicht; verbleibende bekannte Produktblocker sind
+  behoben. Abwärtskompatibilität und bestehende Akzeptanzpfade sind geprüft.
+
+Die Fertigstellung bezieht sich auf den vereinbarten Produktscope. Ein
+neues Ziel, eine weitere Engine oder ein weiterer Zielinterpreter bedarf
+einer ausdrücklichen Produktentscheidung; kein spekulativ endloser Ausbau.
+Teilpakete, Auditlisten und einzelne grüne Gates dürfen die Definition
+weder verkürzen noch eigenmächtig erweitern.
 
 ## Nicht als erreicht zu behaupten
 

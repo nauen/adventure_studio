@@ -53,9 +53,21 @@ Vor Änderungen außerdem `git status`, aktuelle PRs und betroffene
 Testverträge prüfen; die tägliche CI nicht als Wartebedingung verwenden. Vorhandene Änderungen respektieren; keinen fremden
 Worktree-Zustand zurücksetzen.
 
-## Produktgrenze
+## Verbindliches Gesamtziel und technische Produktgrenze
 
-Erstes Ziel ist ein **vollständiger originaler SCUMM-v6-Generator** für
+**Nutzerpräzisierung 02.12.2026:** Der dauerhafte Entwicklungsauftrag ist
+die vollständige Fertigstellung von Adventure Studio gemäß
+[Produktvision](docs/PRODUCT_VISION.md) und allen Produktphasen der
+[Roadmap](docs/roadmap.md). Teilaufträge (Referenzspiele, CI-Abnahme,
+Limit-Bereinigung, einzelne native Fähigkeiten) ändern das Endziel nicht.
+Nach Abschluss eines Pakets oder einer Phase selbstständig das nächste
+offene Produktpaket gemäß Roadmap und Live-Status auswählen. Nicht wegen
+eines grünen Tests, einer abgearbeiteten Auditliste, fehlender offener
+Issues oder einer erledigten Referenzdemo die Produktentwicklung beenden.
+Auch Automatisierungen und Chat-Übergaben an diesem Gesamtziel ausrichten;
+eine echte Blockade konkret benennen und nicht als Fertigstellung behandeln.
+
+Erstes technisches Ziel ist ein **vollständiger originaler SCUMM-v6-Generator** für
 klassische Adventures im Stil von *Sam & Max* und *Day of the Tentacle*.
 Generierte Spiele dürfen **keine eigene Adventure-Studio-Runtime** benötigen.
 ScummC und ScummVM sind die maßgeblichen offenen Quellcode-Referenzen.
@@ -90,7 +102,8 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
   und integrieren, nicht doppelt entwickeln.
 - Fehlende Funktionen nach ihrem Nutzen für das vollständige Adventure
   priorisieren; jedes neue Paket muss einen konkreten Autoren- oder
-  Spielerblocker des Referenzspiels beseitigen.
+  Spielerblocker des aktuellen Referenzszenarios oder eine konkrete noch
+  offene Produktfähigkeit der späteren Roadmap-Phasen beseitigen.
 - Keine neuen isolierten Actor-Posen, Chore-Bindungen, Opcode-Varianten oder
   zusätzlichen Kombinationsproben als Selbstzweck. Nur dann aufnehmen, wenn
   eine konkrete benötigte Spielmechanik ohne sie nicht funktioniert.
@@ -106,9 +119,11 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
 
 ## Referenzspielgetriebene Entwicklung (Nutzerentscheidung 30.11.2026)
 
-- Verbindliche fachliche Abnahme: [drei Referenzadventures](docs/REFERENCE_ADVENTURES.md).
+- Verbindliche fachliche Abnahme des ersten Meilensteins: [drei Referenzadventures](docs/REFERENCE_ADVENTURES.md).
   Zuerst Leuchtturm, dann Professor, dann Station 7; bekannte Anforderungen
-  aller drei berücksichtigen. Keine parallelen Produktpakete.
+  aller drei berücksichtigen. Nach diesem Meilenstein weitere konkrete
+  Szenarien aus den noch offenen Produktfähigkeiten ableiten; nicht auf
+  den Scope der drei Spiele begrenzen. Keine parallelen Produktpakete.
 - Erst vorhandenen regulären Projektpfad gegen die nächste konkrete
   Referenzanforderung prüfen. Bereits grün/belegt wiederverwenden.
   Fehlendes Verhalten vor Implementierung als RED-Akzeptanztest formulieren
@@ -132,7 +147,12 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
 
 - Das eine aktive Paket aus `PROJECT_STATUS.md` abschließen; erst dann
   die nächste konkrete Nutzerfunktion aus der Produktreihenfolge auswählen.
-  Ausstehende tägliche Testevidenz allein blockiert die Paketauswahl nicht.
+  Nach der Limit-Bereinigung die übrige native Abdeckung und den visuellen
+  Editor abschließen, danach cineastischen Editor, KI-Authoring und
+  Produktreife/Distribution gemäß Roadmap. Nur bei erfüllter Definition der
+  Gesamtfertigstellung oder ausdrücklich geänderter Nutzerentscheidung
+  endet der Entwicklungsauftrag. Ausstehende tägliche Testevidenz allein
+  blockiert die Paketauswahl nicht.
 - Repo-Hygiene zuerst: vollständige offene PR-/Issue-Listen prüfen; geprüfte,
   mergeable PRs gemäß täglicher CI-Regel squash-mergen, redundante/veraltete PRs mit Begründung
   und tatsächlichem Nachfolger (falls vorhanden) schließen, nur nachweislich
@@ -203,7 +223,8 @@ Folgepaket. Keine Push-/PR-getriggerten Testläufe, kein CI-Polling als Taktgebe
    Änderung der Produktreihenfolge oder ihres Meilensteinvertrags aktualisieren.
 6. Jeden Entwicklungsbericht mit **Erledigt, Offen, Blocker, Danach**
    abschließen. Danach benennt die nächste konkrete Nutzerfunktion samt
-   Abnahmebedingung, keine generische „nächste native Lücke“. Merge-Commit,
+   Abnahmebedingung aus der noch offenen Produktphase; nicht nur eine
+   generische „nächste native Lücke“. Merge-Commit,
    Evidenz und 1–2 Zeilen zu übersprungenen/ungeprüften Arbeiten nennen.
 
 ## Dokumentationshygiene
