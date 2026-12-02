@@ -168,6 +168,8 @@ def replay(game, project_path, output, reverse):
                 enter(room.name, "Hub", key + "-return", owned)
                 if len(owned) == 1:
                     use_key(key, "one-key-use", owned)
+                    wait("one-key-use-approached", lambda f: in_room(f, "Hub")
+                         and ego_at("one-key-use-approached", door.x, door.y))
                     time.sleep(8)
                     clear_foreground("Hub", "one-key-use-cleared")
                     wait("one-key-use-denied", lambda f: in_room(f, "Hub")
