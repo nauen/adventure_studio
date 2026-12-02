@@ -9,8 +9,8 @@ Dieser Skill orchestriert die vorhandenen Projektverträge und ersetzt sie nicht
 Nutzerauftrag, Sicherheit, Projekt-AGENTS.md und reale Berechtigungen haben Vorrang.
 
 1. **Orientieren:** Projekt-AGENTS.md und die zentralen Guidelines lesen,
-   insbesondere AGENTS.md und PROJECT_FOCUS.md; relevante Vertiefungen nach
-   Bedarf. Bei GitHub-only-Zugriff über den Connector lesen. Produktvision,
+   einschließlich des vollständigen verbindlichen Ladevertrags in der zentralen
+   AGENTS.md (alle aufgeführten Regeln, Skill, Setup und passendes Profil). Bei GitHub-only-Zugriff über den Connector lesen. Produktvision,
    Roadmap, aktuellen Projektstatus und betroffene Verträge auf dem aktuellen
    Stand einlesen. Git-/PR-/Issue-/CI-Stand prüfen, nicht aus alten Chats raten.
    Fehlenden Zugriff offen nennen und lokale Regeln weiter anwenden.
