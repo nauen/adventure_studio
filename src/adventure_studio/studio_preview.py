@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import unicodedata
 
-from .story import Story
+from .story import Puzzle, Story
 from .story_fixture_image import DeterministicStoryImageProvider
 from .image_pipeline import ImageRequest
 
@@ -50,6 +50,43 @@ def automatic_position(index: int, start_x: int, spacing: int, width: int,
             return width, 16 + (offset // columns) * 16
         raise ValueError("Automatic placement exhausted the visible room area; author explicit positions")
     return (offset % columns) * 16, rows[offset // columns]
+
+
+def primary_route(story: Story) -> tuple[Puzzle, ...]:
+    """Unique authored path from the start to the final passage, if available."""
+    final = next((p for p in story.puzzles if p.id == story.final_puzzle_id), None)
+    if final is None or final.opens_scene_id is None:
+        return ()
+    result = [final]
+    visited = {final.opens_scene_id}
+    while True:
+        scene = result[-1].scene_id
+        if scene in visited:
+            return ()
+        if scene == story.starting_scene_id:
+            return tuple(reversed(result))
+        visited.add(scene)
+        incoming = [p for p in story.puzzles if p.opens_scene_id == scene]
+        if len(incoming) != 1:
+            return ()
+        result.append(incoming[0])
+
+
+def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False
+                     ) -> tuple[tuple[Puzzle, str, tuple[int, int]], ...]:
+    """Share forward passage placement and labels with the native compiler."""
+    primary = primary_route(story)
+    outgoing = sorted((p for p in story.puzzles
+                       if p.scene_id == scene_id and p.opens_scene_id is not None),
+                      key=lambda p: (p not in primary, p.id))
+    width = preview_room_width(story, scene_id)
+    inventory = {i.id for i in story.items if i.scene_id == scene_id
+                 and i.role in ("pickup", "crafted")}
+    has_recipe = any(r.result_item_id in inventory for r in story.recipes)
+    start_x = 280 if width == 320 else 500 if has_recipe and len(inventory) > 5 else 450
+    return tuple((p, "the exit" if p.requires and p in primary else p.title,
+                  automatic_position(index, start_x, 24, width, preview=preview))
+                 for index, p in enumerate(outgoing))
 
 
 def dialogue_answer_position(index: int, preferred_y: int) -> tuple[int, int]:
@@ -128,8 +165,7 @@ def authoring_scene_preview(story: Story, scene_id: str
         marker(choice.text, x, y)
 
     # Exits are editor annotations, not a compiled/simulated game state.
-    for puzzle in story.puzzles:
-        if puzzle.scene_id == scene_id and puzzle.opens_scene_id is not None:
-            marker("the exit" if puzzle.requires else puzzle.title, 280 if width == 320 else 450, 100)
+    for _, label, (x, y) in room_exit_layout(story, scene_id, preview=True):
+        marker(label, x, y)
 
     return width, height, image.pixels, image.palette, tuple(hotspots)

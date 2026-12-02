@@ -207,6 +207,9 @@ class StoryToScummTests(unittest.TestCase):
         self.assertEqual(story_raw, raw)
         document = parse_document(native_raw)
         self.assertEqual(document, compile_story_to_scumm(story))
+        self.assertEqual(document, compile_story_to_scumm(
+            replace(story, scenes=tuple(reversed(story.scenes)),
+                    puzzles=tuple(reversed(story.puzzles)))))
         rooms = {room.name: room for room in document.rooms}
         self.assertEqual(document.rooms[0].name, "Hub")
         self.assertEqual({r.name for r in document.rooms if r.goal_text}, {"Goal"})
@@ -238,11 +241,11 @@ class StoryToScummTests(unittest.TestCase):
             for name in ("LeftRoom", "RightRoom"):
                 self.assertIn("startRoom(Hub);", (directory / f"{name}.scc").read_text())
 
-    def test_branching_fails_closed_but_same_pickup_can_open_two_rooms(self):
+    def test_multiple_incoming_routes_fail_closed_but_same_pickup_can_open_two_rooms(self):
         from adventure_studio.story import verify_story
         story = small_story()
         extra = Puzzle("Other", "Another lock", "Tavern", ("Key",), "Shed")
-        with self.assertRaisesRegex(ValueError, "unbranched route"):
+        with self.assertRaisesRegex(ValueError, "multiple incoming"):
             compile_story_to_scumm(replace(story, puzzles=story.puzzles + (extra,),
                                            scenes=story.scenes + (Scene("Final", "intro", "Final", "Final room"),)))
         other = Puzzle("Other", "Another lock", "Shed", ("Key",), "Final")

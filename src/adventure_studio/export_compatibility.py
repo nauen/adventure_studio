@@ -52,8 +52,8 @@ def assess_export(story: Story) -> ExportCompatibility:
 
     route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
     if not 1 <= len(route_puzzles) < 64 or len(story.scenes) != len(route_puzzles) + 1:
-        block("LINEAR_ROUTE_FIXTURE_LIMIT", "story", story.starting_scene_id,
-              "Current adapter needs a linear route of two to 64 rooms")
+        block("ROOM_GRAPH_EXPORT_UNSUPPORTED", "story", story.starting_scene_id,
+              "Current adapter needs a rooted room tree of two to 64 rooms")
 
     # The fixture layout is shared with the authoring preview and compiler.
     placements = {p.item_id: p for p in story.placements}
