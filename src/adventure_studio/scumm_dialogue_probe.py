@@ -240,6 +240,11 @@ def _actor_body_measure(directory, label, rgb, region):
         return count, None if center is None else tuple(int(v) for v in center)
 
 
+def _lighthouse_dialogue_actor_center(directory, label, rgb, region):
+    count, center = _actor_body_measure(directory, label, rgb, region)
+    return center if count >= 1200 else None
+
+
 def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
     """Measure the silhouette's median X and lowest pixel in room coordinates."""
     from PIL import Image
@@ -1792,8 +1797,16 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def restored_harbor(frame):
                     return harbor_with_inventory(frame, repaired_fuse_present=False)
 
+                if bound_actor_rgb is None:
+                    raise RuntimeError("Lighthouse NPC requires authored actor evidence")
+
+                def return_dialogue_ready(frame, harbor_ready):
+                    # Backdrop and inventory can already match during the room wipe.
+                    return (harbor_ready(frame) and _lighthouse_dialogue_actor_center(
+                        output, frame, bound_actor_rgb, bound_actor_region) is not None)
+
                 _walk_click(*return_click)
-                await_frame("harbor-return", prepower_harbor)
+                await_frame("harbor-return", lambda f: return_dialogue_ready(f, prepower_harbor))
                 report["returned_with_repaired_fuse"] = True
                 report["returned_with_open_door_and_key"] = True
                 report["optional_note_preserved"] = True
@@ -1817,10 +1830,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     return {(x - left, y - top) for x, y in ink}
 
                 def start_return_dialogue(frame):
-                    if bound_actor_rgb is None:
-                        raise RuntimeError("Lighthouse NPC requires authored actor evidence")
-                    count, center = _actor_body_measure(output, frame, bound_actor_rgb, bound_actor_region)
-                    if count < 1200 or center is None:
+                    center = _lighthouse_dialogue_actor_center(
+                        output, frame, bound_actor_rgb, bound_actor_region)
+                    if center is None:
                         raise RuntimeError("NPC not visible for return dialogue")
                     baseline = harbor_ink(frame)
                     _click(330, 560)
@@ -1900,7 +1912,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def finish_game(prefix):
                     _walk_click(*return_click)
                     ready = prefix + "-harbor-success-ready"
-                    await_frame(ready, restored_harbor)
+                    await_frame(ready, lambda f: return_dialogue_ready(f, restored_harbor))
                     report.setdefault("native_ending_inventory", {})[prefix + "-ready"] = recipe_inventory(ready)
                     baseline = start_return_dialogue(ready)
                     label = prefix + "-harbor-success-caption"
@@ -1953,7 +1965,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_saved_room_power_inventory_restored"] = True
                 _walk_click(*return_click)
 
-                await_frame("loaded-harbor", restored_harbor)
+                await_frame("loaded-harbor", lambda f: return_dialogue_ready(f, restored_harbor))
                 report["loaded_open_door_restored"] = True
                 # A loaded pre-light checkpoint must still give the original
                 # nonterminal dialogue, without reissuing the one-time key.

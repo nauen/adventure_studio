@@ -11,6 +11,32 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_lighthouse_return_dialogue_requires_visible_actor_before_click(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_dialogue_probe import _lighthouse_dialogue_actor_center
+
+        rgb = (195, 40, 45)
+        region = (192, 184, 832, 472)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            frame = output / "scummvm-return.png"
+            image = Image.new("RGB", (1024, 768), (65, 129, 189))
+            draw = ImageDraw.Draw(image)
+            # The loaded ending in 46961361875 captured a partial room
+            # transition: 872 body pixels, versus 1924 after arrival.
+            draw.rectangle((492, 396, 535, 415), fill=rgb)
+            image.save(frame)
+            self.assertIsNone(_lighthouse_dialogue_actor_center(output, "return", rgb, region))
+            draw.rectangle((492, 396, 535, 415), fill=(65, 129, 189))
+            draw.rectangle((502, 390, 553, 426), fill=rgb)
+            image.save(frame)
+            self.assertEqual(_lighthouse_dialogue_actor_center(output, "return", rgb, region),
+                             (527, 408))
+            # A second equally sized disconnected component is ambiguous.
+            draw.rectangle((600, 390, 651, 426), fill=rgb)
+            image.save(frame)
+            self.assertIsNone(_lighthouse_dialogue_actor_center(output, "return", rgb, region))
+
     def test_lighthouse_legacy_marker_uses_door_anchored_world_position(self):
         from PIL import Image, ImageDraw
         from types import SimpleNamespace
