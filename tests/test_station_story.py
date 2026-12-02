@@ -103,6 +103,29 @@ class StationStoryTests(unittest.TestCase):
             self.assertEqual((directory / "resources" / "StationSiren.voc").read_bytes(),
                              (directory / "station-siren.voc").read_bytes())
 
+    def test_station_ending_caption_uses_authored_npc_palette_and_excludes_launch_marker(self):
+        from PIL import Image, ImageDraw
+        from types import SimpleNamespace
+        from adventure_studio.scumm_station_probe import station_ending_caption_ink
+
+        # Actual Airlock palette index 15 from run 46963693236.
+        room = SimpleNamespace(palette=((0, 0, 0),) * 15 + ((117, 130, 149),))
+        with TemporaryDirectory() as directory:
+            frame = Path(directory) / "caption.png"
+            image = Image.new("RGB", (1024, 768), (90, 88, 106))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((490, 250, 500, 260), fill=(115, 129, 148))
+            image.save(frame)
+            baseline = station_ending_caption_ink(frame, room, set())
+            # Genuine changed glyph ink extends below the old Y344 crop.
+            draw.rectangle((520, 350, 559, 353), fill=(115, 129, 148))
+            draw.rectangle((752, 280, 783, 311), fill=(115, 129, 148))
+            draw.rectangle((500, 400, 559, 420), fill=(115, 129, 148))
+            draw.rectangle((600, 270, 619, 279), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertEqual(station_ending_caption_ink(frame, room, baseline),
+                             {(x, y) for x in range(520, 560) for y in range(350, 354)})
+
     def test_fast_color_measure_preserves_exact_pixel_count_and_center(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import _measure
