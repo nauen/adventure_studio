@@ -483,6 +483,17 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
 
     # LH04 and LH05: negative switch attempt, positive transition,
     # room persistence, and rollback/retry from the pre-light checkpoint.
+    # A still-unlit frame while Ego is walking is not evidence that the
+    # native Push guard has been reached. Use the same exported target and
+    # positional tolerance as the replay, rejecting missing or invalid data.
+    switch = next((h for h in lantern.hotspots if h.id == "LightSwitch"), None)
+    switch_approach = gameplay.get("native_lamp_blocked_ego_position")
+    if (switch is None or not isinstance(switch_approach, list)
+            or len(switch_approach) != 2
+            or any(type(value) not in (int, float) for value in switch_approach)
+            or not abs(switch_approach[0] - switch.x) <= 10
+            or not abs(switch_approach[1] - switch.y) <= 8):
+        raise ValueError("Lighthouse native switch approach missing or invalid")
     expected_lamp_states = {
         "lamp-before": False, "lamp-blocked": False,
         "lamp-before-switch": False, "lamp-lit": True,
@@ -619,6 +630,7 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
             "native_machine_foreground_pixels": foreground,
             "visual_scal_y2": visual_scal_y2,
             "native_lantern_perspective_pixels": perspective,
+            "native_lamp_blocked_ego_position": switch_approach,
             "native_save_slot": str(slot.relative_to(gameplay_dir)),
             "native_recipe_checkpoint_slot": str(recipe_slot.relative_to(gameplay_dir)),
             "native_save_sha256": save_digest,
