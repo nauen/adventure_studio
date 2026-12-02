@@ -69,6 +69,32 @@ class NativeCameraResumeTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "must follow its return command"):
                 assert_native_camera_follow_resume(altered)
 
+    def test_camera_resume_capture_matches_dense_meeting_release_sampling(self):
+        from unittest.mock import patch
+        from adventure_studio.scumm_camera_resume_probe import run_native_camera_follow_resume
+
+        # The real R06 camera-resume replay moved A from X530 to X468
+        # between retained frames; the existing <=55px movement gate
+        # correctly rejected that gap. Increase the acquisition density,
+        # not the allowed movement distance.
+        with TemporaryDirectory() as root:
+            output = Path(root) / "evidence"
+            with (
+                patch("adventure_studio.scumm_camera_resume_probe.author_native_camera_follow_resume",
+                      return_value="{}"),
+                patch("adventure_studio.scumm_camera_resume_probe.parse_document"),
+                patch("adventure_studio.scumm_camera_resume_probe.assert_native_camera_follow_resume"),
+                patch("adventure_studio.scumm_camera_resume_probe.export_document"),
+                patch("adventure_studio.scumm_toolchain.compile_story_game",
+                      return_value=Path(root) / "game"),
+                patch("adventure_studio.scumm_launch.launch_smoke",
+                      side_effect=RuntimeError("capture boundary")) as launch,
+            ):
+                with self.assertRaisesRegex(RuntimeError, "capture boundary"):
+                    run_native_camera_follow_resume(Path(root), output)
+            self.assertEqual(launch.call_args.kwargs["native_two_actor_capture_frames"], 480)
+            self.assertEqual(launch.call_args.kwargs["native_two_actor_capture_interval"], 0.02)
+
     def test_screenshot_proof_rejects_static_camera_missing_b_and_no_manual_return(self):
         camera_x = [395, 415, 440, 465, 480, 480, 460, 435, 410, 395,
                     395, 400, 408, 420, 435, 455, 470, 480]
