@@ -174,9 +174,17 @@ def window_indicators_visible(counts: dict, phase: str, opened: bool = False,
     # for the expected state and the original <10 bound per competing patch.
     components = counts if components is None else components
     other = max(components[name] for name in phases if name != phase)
+    def revealed_state(name, competing):
+        # The authored active/expired/open states are solid 32x32 artwork.
+        # When at least 900 contiguous pixels prove that one such state
+        # fills the marker, a competing fragment below the minimum visible
+        # closed marker (40 pixels) is foreground, not another state.
+        return (indicator_active(counts[name], competing)
+                or (components[name] >= 900 and competing < 40))
+
     timer = (counts["idle"] >= 40 and other < 10 if phase == "idle"
-             else indicator_active(counts[phase], other))
-    hatch = (indicator_active(counts["hatch_open"], components["hatch_closed"]) if opened
+             else revealed_state(phase, other))
+    hatch = (revealed_state("hatch_open", components["hatch_closed"]) if opened
              else counts["hatch_closed"] >= 40 and components["hatch_open"] < 10)
     return timer and hatch
 
