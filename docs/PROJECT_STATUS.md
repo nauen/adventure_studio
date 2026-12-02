@@ -27,15 +27,15 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   Referenzbericht bestätigt beide Replays und verknüpfte Ressourcen.
 - **ST01–ST05:** letzter fehlgeschlagener Enddialog-Messfehler korrigiert
   (b8a95c5); [gezielter ST/Core-Recheck 46970766153](https://github.com/nauen/adventure_studio/actions/runs/46970766153)
-  auf 5725b0c läuft. Originalaufnahmen 15654547766 erneut isoliert
+  auf 5725b0c vollständig GREEN (2/2). Originalaufnahmen 15654547766 erneut isoliert
   ausgewertet: alle 11 Frames -013 bis -023 akzeptiert, 13 Frames davor
   (geschlossene Anzeige/Anmarsch) und zwei schwarze Schlussbilder
   abgelehnt. Sichtbare Anzeige 544, belegte Überdeckung 452, insgesamt
   996, unabhängiger Text 2060 Pixel; übrige Runtime-Gates nicht dadurch
-  ersetzt. Core des gezielten Rechecks [143784443581](https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784443581) GREEN: 756 Tests, 2 Skips, inklusive neuem Launch-Regressionstest. Native Ergebnisse weiterhin erforderlich.
+  ersetzt. Core des gezielten Rechecks [143784443581](https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784443581) GREEN: 756 Tests, 2 Skips, inklusive neuem Launch-Regressionstest. [Originalbericht 15656745101](https://github.com/nauen/adventure_studio/actions/runs/46970766153/artifacts/15656745101) geprüft: passed=true, beide Exit-Codes 0, je 2060 neue Textpixel, je 544 zusammenhängende Launch-Pixel + 452 nachgewiesene Caption-Überdeckung, keine geschlossene Anzeige. Unveränderter Pre-Window-Slot (SHA256 59db122f53f919d52c26676114503e82ed6f8205a10490814ae54e190d70e7cd), Zeitfenster 12,28s, erfolgreicher Hatch-Retry 4,094s, normale und geladene Escape-Evakuierung gleicher Endzustand inkl. Inventar Tool 240, Relay/Coolant 0, Kamera 160, Pilot X216. ST01–ST05 damit nativ nachgewiesen.
 - [Kombinierte Vollregression 46968475873](https://github.com/nauen/adventure_studio/actions/runs/46968475873)
-  zuletzt 11/20 grün, 1 rot (bereits korrigiertes Station-Gate),
-  8 laufend. Main [Attempt 3, 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474)
+  zuletzt 17/20 grün, 1 rot (Station-Gate auf Vorgängerstand, gezielter neuer ST/Core-Recheck GREEN),
+  2 laufend. Chrome routing/dialogue/objects und R06 geometry-motion-a/-b/-clipping GREEN. Alle drei Referenzadventures nativ bestätigt, restliche Regression noch offen. Main [Attempt 3, 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474)
   14/20 grün, 6 rot (alte Revision ohne beide PRs); vier Vorgänger
   ohne eigenen Run. Kumulativer Abnahmestand statt redundanter historischer
   Replays. Native Korrekturen nicht auf main integriert.
@@ -2089,16 +2089,18 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Blocker
 
-Aktuelles Acceptance-Paket: LH und PF nativ nachgewiesen auf Diagnose-
-Kandidaten, Station und restliche Vollregressionsjobs noch offen.
+Aktuelles Acceptance-Paket: LH01–LH05, PF01–PF05 und ST01–ST05
+nativ nachgewiesen auf kombinierten Diagnose-Kandidaten; noch laufende
+Geometry-Gates der Vollregression abschließen. Der einzige bisher rote
+ST-Job ist auf dem gezielt erneut geprüften Nachfolger grün.
 Keine Freigabe auf main, kein Release. Nutzerauftrag 02.12. zur aktiven
 manuellen Abnahme bis GREEN hat für dieses Paket Vorrang vor normaler
 täglicher CI-Taktung. Implementierungsstand 15/15 ist kein Abnahmegrad.
 
 ### Danach
 
-Gezielten ST/Core-Run 46970766153 und übrige Gates der kombinierten
-Vollregression 46968475873 auswerten. Konkrete neue rote Gates aus Logs,
+Übrige Geometry-Gates der kombinierten Vollregression 46968475873
+auswerten; gezielter ST/Core-Recheck 46970766153 bereits vollständig grün. Konkrete neue rote Gates aus Logs,
 Originalbildern und Exportverträgen beheben, korrigierten Stand erneut
 gezielt ausführen. Nach vollständigem GREEN beide PRs gemäß Review
 integrieren (keine Diagnose-Trigger nach main) und Main-Abnahme auslösen.
