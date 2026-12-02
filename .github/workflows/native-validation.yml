@@ -1,4 +1,4 @@
-name: Requested combined full regression (80042f4 + d1bd3d6)
+name: Requested combined full regression (375d9d1 + d1bd3d6)
 
 # One automatic run per day on the default branch. Manual dispatch is reserved
 # for explicitly requested diagnostics or release qualification.
