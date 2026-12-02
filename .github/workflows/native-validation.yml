@@ -1,37 +1,112 @@
-name: Daily full regression
-
-# One automatic run per day on the default branch. Manual dispatch is reserved
-# for explicitly requested diagnostics or release qualification.
+name: Requested Station and Core acceptance (b8a95c5)
 on:
-  schedule:
-    - cron: '15 2 * * *'
-  workflow_dispatch:
-
+  push:
+    branches:
+      - 'diagnostics/manual-station-20261202-b8a95c5'
+    paths:
+      - '.github/workflows/native-validation.yml'
 permissions:
   contents: read
-
-concurrency:
-  group: daily-regression-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   core:
     uses: ./.github/workflows/tests.yml
 
-  studio:
-    uses: ./.github/workflows/studio.yml
+  reference-native:
+    name: ${{ matrix.title }} independent native acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - reference: station
+            title: Station 7 ST01–ST05
+    env:
+      PYTHONPATH: src
+      REFERENCE: ${{ matrix.reference }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install multilingual native font renderer
+        run: |
+          python -m pip install 'Pillow>=10,<12' 'fonttools>=4,<5'
+      - name: Restore previously downloaded Ubuntu packages
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/scumm-experimental-apt
+          key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.reference }}
+          restore-keys: |
+            ubuntu-24.04-scumm-experimental-apt-
+      - name: Install ScummC build tools and ScummVM interaction dependencies
+        timeout-minutes: 35
+        run: |
+          sudo mkdir -p /tmp/scumm-experimental-apt/partial
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Dir::Cache::archives=/tmp/scumm-experimental-apt -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Save downloaded Ubuntu packages even when install times out
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/scumm-experimental-apt
+          key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.reference }}
+      - name: Build compatible upstream ScummC tools
+        run: |
+          git clone --depth 1 https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          test -f /tmp/scummc-upstream/man/tools/scc.xml
+          test -f /tmp/scummc-upstream/man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' /tmp/scummc-upstream/Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' /tmp/scummc-upstream/Makefile.target
+          cd /tmp/scummc-upstream
+          ./configure
+          make -j2
+      - name: Prepare upstream road assets required by the compiler
+        id: prepared_road
+        working-directory: /tmp/scummc-upstream/examples/road
+        run: |
+          make
+          test -s vera-gui.char
+      - name: Build the selected complete reference adventure
+        id: reference_build
+        run: |
+          case "$REFERENCE" in
+            professor|station) ;;
+            *) exit 2 ;;
+          esac
+          python "examples/build_${REFERENCE}.py" /tmp/reference-story
+          python -m adventure_studio.scumm_toolchain /tmp/reference-story /tmp/scummc-upstream /tmp/reference-game
+          echo "ADVENTURE_STUDIO_SCUMMC_REVISION=$(git -C /tmp/scummc-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
+          ADVENTURE_STUDIO_SCUMMC_REVISION="$(git -C /tmp/scummc-upstream rev-parse HEAD)" python -m adventure_studio.reference_acceptance record "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
+      - name: Professor archive-first path through both native endings
+        if: ${{ matrix.reference == 'professor' && steps.reference_build.outcome == 'success' }}
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --professor /tmp/reference-game /tmp/reference-evidence/archive-first /tmp/reference-story/project.json
+      - name: Professor witness-first path through both native endings
+        if: ${{ !cancelled() && matrix.reference == 'professor' && steps.reference_build.outcome == 'success' }}
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --professor-cafe-first /tmp/reference-game /tmp/reference-evidence/witness-first /tmp/reference-story/project.json
+      - name: Station repair, timeout, save/load and both evacuation ending paths
+        if: ${{ matrix.reference == 'station' && steps.reference_build.outcome == 'success' }}
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/reference-game /tmp/reference-evidence /tmp/reference-story/project.json
+      - name: Require all reference replay reports and unchanged linked resources
+        if: ${{ !cancelled() && steps.reference_build.outcome == 'success' }}
+        run: python -m adventure_studio.reference_acceptance verify "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
+      - name: Retain reference project, linked game and all available gameplay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.reference }}-independent-native-acceptance
+          path: |
+            /tmp/reference-evidence
+            /tmp/reference-game
+            /tmp/reference-story/*.studio.json
+            /tmp/reference-story/project.json
+            /tmp/reference-story/story.json
+            /tmp/reference-story/*.png
+            /tmp/reference-story/*.voc
+            /tmp/reference-story/*.mid
+            /tmp/reference-story/resources/*.scc
+          if-no-files-found: ignore
 
-  dialogue:
-    uses: ./.github/workflows/dialogue-smoke.yml
-
-  inventory:
-    uses: ./.github/workflows/scumm-inventory-paging.yml
-
-  font:
-    uses: ./.github/workflows/font-smoke.yml
-
-  language:
-    uses: ./.github/workflows/language-runtime.yml
-
-  native:
-    uses: ./.github/workflows/scummc-experiment.yml
