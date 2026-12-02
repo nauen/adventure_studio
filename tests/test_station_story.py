@@ -33,6 +33,24 @@ class StationStoryTests(unittest.TestCase):
             status_panel = next(h for h in service.hotspots if h.id == "StatusPanel")
             self.assertEqual((alarm_panel.x, alarm_panel.y, alarm_panel.width), (40, 40, 16))
             self.assertEqual((status_panel.x, status_panel.y, status_panel.width), (56, 40, 16))
+            # The linked Story editor must own this position, not a second
+            # native override that makes a subsequent author edit impossible.
+            from adventure_studio.studio_service import accept_proposal, item_position
+            from adventure_studio.studio_gradio import prepare_native_story_position
+            self.assertEqual(item_position(story, "StatusPanel"), (56, 40))
+            proposal = prepare_native_story_position(story, composed, "Service",
+                                                     "StatusPanel", 72, 40)
+            edited_story = accept_proposal(story, proposal)
+            edited_save = canonical_studio_project(edited_story, composed)
+            reopened_story, reopened_native = parse_studio_project(edited_save)
+            self.assertEqual(item_position(reopened_story, "StatusPanel"), (72, 40))
+            reopened = parse_document(compose_story_project(reopened_story, reopened_native))
+            from dataclasses import replace
+            expected_service = replace(service, hotspots=tuple(
+                replace(h, x=72, y=40) if h.id == "StatusPanel" else h
+                for h in service.hotspots))
+            self.assertEqual(reopened, replace(document, rooms=tuple(
+                expected_service if r.name == "Service" else r for r in document.rooms)))
             actors = {a.id: a for a in document.actors if a.room == "Service"}
             self.assertEqual(set(actors), {"SpeakerTechnician", "SpeakerRobot"})
             self.assertNotEqual(actors["SpeakerTechnician"].costume, actors["SpeakerRobot"].costume)
