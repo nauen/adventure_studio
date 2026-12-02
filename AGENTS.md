@@ -13,8 +13,11 @@ Dieses Projekt übernimmt die allgemeinen Regeln aus dem privaten Repository
 [Produktfokus](https://github.com/nauen/ai-development-guidelines/blob/main/PROJECT_FOCUS.md)
 und [Workflow](https://github.com/nauen/ai-development-guidelines/blob/main/WORKFLOW.md).
 
-**Arbeitsregel:** Vor größeren Entwicklungsarbeiten die zentrale `AGENTS.md`
-lesen, **sofern der konfigurierte GitHub-Zugriff es erlaubt**. Ein privates
+**Arbeitsregel:** Vor jeder Entwicklungsrunde die zentrale `AGENTS.md`
+und sämtliche Dateien ihres **verbindlichen Ladevertrags** vollständig aus
+aktuellem zentralem Stand einlesen, einschließlich Setup-Anweisungen, Skill
+und [Adventure-Studio-Profil](https://github.com/nauen/ai-development-guidelines/blob/main/projects/adventure_studio/CHATGPT_PROJECT_INSTRUCTIONS.md),
+sofern der konfigurierte Zugriff es erlaubt. Ein privates
 Repository wird nicht automatisch in den Arbeitskontext geladen; ein
 fehlender Zugriff ist kein Anlass, Berechtigungen zu umgehen oder die
 Produktarbeit zu blockieren. In diesem Fall gelten mindestens diese lokalen
@@ -36,8 +39,10 @@ Vor jeder Entwicklungsrunde (auch „Weiter“, Chatwechsel, CI-Fehler und
 Automatisierung) [continuous-development](.agents/skills/continuous-development/SKILL.md)
 anwenden bzw. bei GitHub-only-Zugriff ausdrücklich lesen. Codex kann ihn aus
 `.agents/skills/` entdecken; der explizite Einstieg gilt auch ohne Skill-Lader.
-Die lokale Kopie und das Prüfskript entsprechen dem geprüften zentralen
-[Commit fdfa6fc](https://github.com/nauen/ai-development-guidelines/commit/fdfa6fc372916254c198c9e107bc61cd3a846e84).
+Die lokale Kopie des Skills entspricht dem geprüften zentralen
+[Commit ae29b4a](https://github.com/nauen/ai-development-guidelines/commit/ae29b4ad3614e44cd5c8b4b1855173c1359e5ba3);
+das unveränderte Prüfskript stammt aus fdfa6fc. Die vollständige zentrale
+Leseliste gilt unabhängig von der lokalen Skill-Kopie.
 Vor einer Aktualisierung Diff und Herkunft prüfen. Die zentrale AGENTS.md
 und die lokalen Produktverträge bleiben maßgeblich; der Skill ersetzt sie nicht.
 
