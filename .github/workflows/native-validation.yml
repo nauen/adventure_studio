@@ -1,37 +1,12 @@
-name: Daily full regression
-
-# One automatic run per day on the default branch. Manual dispatch is reserved
-# for explicitly requested diagnostics or release qualification.
+name: Requested O07 Core regression after assertion correction
 on:
-  schedule:
-    - cron: '15 2 * * *'
-  workflow_dispatch:
-
+  push:
+    branches:
+      - 'diagnostics/manual-o07-core-20261202-873c7fd'
+    paths:
+      - '.github/workflows/native-validation.yml'
 permissions:
   contents: read
-
-concurrency:
-  group: daily-regression-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   core:
     uses: ./.github/workflows/tests.yml
-
-  studio:
-    uses: ./.github/workflows/studio.yml
-
-  dialogue:
-    uses: ./.github/workflows/dialogue-smoke.yml
-
-  inventory:
-    uses: ./.github/workflows/scumm-inventory-paging.yml
-
-  font:
-    uses: ./.github/workflows/font-smoke.yml
-
-  language:
-    uses: ./.github/workflows/language-runtime.yml
-
-  native:
-    uses: ./.github/workflows/scummc-experiment.yml
