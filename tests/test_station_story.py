@@ -485,6 +485,34 @@ class StationStoryTests(unittest.TestCase):
         draw.rectangle((414, 392, 423, 419), fill=(250, 185, 45))
         self.assertEqual(evacuation_observation(image)["signal_pixels"], 280)
 
+    def test_evacuation_ready_panel_requires_connected_majority_and_no_old_cover(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            evacuation_observation, evacuation_panel_ready)
+
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        # Native final frame: the bulkhead obscures the middle/right
+        # columns and Ego obscures the top left. The surviving ready
+        # artwork is a connected 548-pixel patch plus 32 pixels at right.
+        draw.rectangle((560, 280, 577, 311), fill=(41, 173, 90))
+        draw.rectangle((560, 280, 567, 281), fill=(238, 28, 49))
+        draw.rectangle((560, 282, 565, 283), fill=(238, 28, 49))
+        draw.rectangle((590, 280, 591, 295), fill=(41, 173, 90))
+        observed = evacuation_observation(image)
+        self.assertEqual(observed["panel_ready"], 580)
+        self.assertEqual(observed["panel_ready_component"], 548)
+        self.assertTrue(evacuation_panel_ready(observed))
+        draw.rectangle((580, 294, 583, 297), fill=(57, 222, 90))
+        self.assertFalse(evacuation_panel_ready(evacuation_observation(image)))
+        # Equally many matching pixels fragmented across the region do
+        # not prove that the authored ready-state rectangle is revealed.
+        draw.rectangle((560, 280, 591, 311), fill=(90, 88, 106))
+        for y in range(280, 312, 2):
+            draw.line((560, y, 591, y), fill=(41, 173, 90))
+        draw.rectangle((560, 281, 563, 283), fill=(41, 173, 90))
+        self.assertFalse(evacuation_panel_ready(evacuation_observation(image)))
+
     def test_evacuation_camera_evaluator_requires_measured_wall_colors(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import evacuation_camera
