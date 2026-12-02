@@ -1,10 +1,20 @@
 # Adventure Studio – verbindliche Produktroadmap
 
-**Stand: 30.11.2026.** Diese Datei steuert die Produktreihenfolge, nicht
+**Stand: 02.12.2026.** Diese Datei steuert die Produktreihenfolge, nicht
 den aktuellen PR oder CI-Zustand. Das einzige aktive Paket mit Jetzt,
 Offen, Blocker und Danach steht in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 Das unveränderliche Ziel steht in [PRODUCT_VISION.md](PRODUCT_VISION.md),
 die technische Abdeckung in [SCUMM_V6_CAPABILITIES.md](SCUMM_V6_CAPABILITIES.md).
+
+## Gesamtauftrag
+
+Die Roadmap führt bis zur vollständigen Fertigstellung von Adventure Studio,
+nicht nur bis zu einem Referenzadventure oder der Entfernung künstlicher
+Grenzen. Maßgeblich ist die [Definition der Gesamtfertigstellung](PRODUCT_VISION.md#definition-der-fertigstellung-des-gesamten-produkts).
+Die fünf folgenden Produktphasen sind verbindlich; nach einem abgeschlossenen
+Meilenstein wird ohne erneute Grundsatzentscheidung der nächste noch offene
+Produktabschnitt gewählt. Das Architekturaudit liefert konkrete Befunde für
+Phase 2, ist aber keine alternative oder abschließende Produktroadmap.
 
 ## Erster Produktmeilenstein
 
@@ -54,18 +64,28 @@ Keine isolierte Actor-Komfortarbeit oder zusätzliche Kombinationsprobe
 ohne konkreten Produktblocker. ZP05+ bleibt für stock-v6 fail-closed.
 Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
 
-## Weitere Produktphasen (unverändert aus der Produktvision)
+## Verbindliche Produktphasen und Abnahme
 
-1. Durchgängiger Autorenworkflow und vollständiges natives Referenzadventure.
-2. Vollständige native SCUMM-v6-Abdeckung und Ausbau des visuellen Editors.
-3. Cineastischer Shot-/Cutscene-Editor auf dem nativen Compilervertrag.
-4. KI-gestützte, überprüfbare Spielentwicklung.
-5. Produktreife und komfortable Distribution.
+| Phase | Ergebnis | Abschlusskriterium |
+| --- | --- | --- |
+| 1 | Durchgängiger Autorenworkflow und native Referenzadventures | Alle drei Referenzspiele über den regulären Studio-/Exportpfad abgenommen; Save/Load, alternative Wege und Enden nachgewiesen. |
+| 2 | Vollständige native SCUMM-v6-Abdeckung und visueller Editor | Zunächst künstliche Grenzen aus dem [Architekturaudit](architecture-audit.md) beseitigen, anschließend alle übrigen vereinbarten nativen Funktionslücken und die zugehörigen Autoren-, Persistenz- und Exportpfade schließen; tatsächliche native Grenzen belegen. Die Funktionsmatrix und konkrete Spielszenarien liefern die Abnahme, nicht nur eine grüne Auditliste. |
+| 3 | Cineastischer Shot-/Cutscene-Editor | Geplante Kamera-, Actor-, Timing-, Audio- und Sequenzfunktionen über den regulären visuellen Workflow authorierbar, speicherbar und im unveränderten Interpreter einschließlich Skip-/Endzuständen abgenommen. |
+| 4 | KI-gestützte, überprüfbare Spielentwicklung | Nutzerwünsche führen zu nachvollziehbaren, validierten und editierbaren Modell-/Ressourcenänderungen; vollständiger Workflow mit menschlicher Kontrolle und nativem Export belegt. |
+| 5 | Produktreife und komfortable Distribution | Dokumentierter, zuverlässig nutzbarer Gesamtworkflow einschließlich Projektverwaltung, Reproduzierbarkeit, Fehlerdiagnostik, Distribution und Release-Abnahme; alle vereinbarten Produktfähigkeiten integriert, keine offenen Produktblocker. |
+
+Bestehende Implementierungen aus späteren Phasen werden übernommen, nicht
+erneut entwickelt. In jeder Phase zuerst den tatsächlichen Ist-Stand
+prüfen und die nächste noch fehlende Fähigkeit schließen. Phasen sind
+Abhängigkeiten und Abnahmemeilensteine, keine zusätzlichen Parallelprojekte.
+Nach Phase 2, 3 und 4 folgt ausdrücklich die nächste Phase. Erst die
+erfüllte Gesamtdefinition in der Produktvision beendet den Auftrag.
 
 ## Freigaberegel pro Paket
 
-1. Referenzanforderungs-ID und Capability-ID, konkretes Nutzerverhalten,
-   relevante Grenzen und Abnahme festlegen. Vorhandenes Verhalten prüfen.
+1. Aktuelle Produktphase, konkrete Nutzeranforderung und zugehörige
+   Referenz-/Capability-ID (wo einschlägig), relevante Grenzen und Abnahme
+   festlegen. Vorhandenes Verhalten prüfen.
 2. RED-Akzeptanztest für fehlendes Verhalten zuerst formulieren; kleinste
    allgemeine Lösung Modell → Authoring/Persistenz → ScummC-Export.
    REFACTOR nur bei konkreter Vereinfachung. Bestehende Helfer nutzen.
@@ -73,7 +93,8 @@ Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
    Volltest liefert RED/GREEN-/native Evidenz; ungeprüfte Ergebnisse offen
    kennzeichnen. Release-Gates bleiben verbindlich (siehe [AGENTS](../AGENTS.md)).
 4. Repo-Hygiene, Projektstatus und betroffene Matrixzeilen konsolidieren.
-   Erst danach ein konkretes Folgepaket öffnen.
+   Erst danach ein konkretes Folgepaket aus der noch offenen Produktphase
+   öffnen; kein Ende nach einem Zwischenmeilenstein.
 5. Jede Übergabe nennt Erledigt, Offen, Blocker, Danach und ungeprüfte Grenzen.
 
 ## Historie (keine Arbeitsanweisungen)

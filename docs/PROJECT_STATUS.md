@@ -6,7 +6,15 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – Künstliche Autoren-/Exporter-Grenzen entfernen (L02–L06)
+## Jetzt – Phase 2: Künstliche Autoren-/Exporter-Grenzen entfernen (L02–L06)
+
+**Gesamtauftrag (Nutzerpräzisierung 02.12.):** Adventure Studio vollständig
+fertigstellen gemäß [Produktvision](PRODUCT_VISION.md) und sämtlichen fünf
+[Roadmap-Phasen](roadmap.md#verbindliche-produktphasen-und-abnahme). Die
+Referenzabnahme ist ein erreichter Meilenstein; die Limit-Bereinigung ist
+das aktuelle Teilpaket der Phase 2 und nicht der Abschluss des Produkts.
+Nach dessen Abschluss folgen die übrigen nativen und visuellen Lücken,
+danach cineastischer Editor, KI-Entwicklung und Produktreife/Distribution.
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
@@ -2143,7 +2151,10 @@ Danach L07–L19 aus dem Audit in konkreten kleinen vertikalen Paketen
 entfernen, insbesondere linearer Raumgraph und unbelegte 64-Raum-Quota,
 mehrere alternative Use-/Rezeptregeln, Variablen-/Text-/Analyse- und
 Layoutgrenzen. Native Formatquellen und aktuelle echte Kapazitäten belegen,
-keine neuen Ersatzlimits oder Zusatzruntime.
+keine neuen Ersatzlimits oder Zusatzruntime. Anschließend die übrige
+Phase 2 (vollständige native Abdeckung und visueller Editor) abschließen;
+die Roadmap gibt die weiteren Phasen bis zum fertigen Gesamtprodukt vor.
+Kein Stopp nach Abschluss der Auditliste.
 
 
 ## Zuletzt integrierte Teilnachweise
