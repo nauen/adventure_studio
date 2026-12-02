@@ -39,6 +39,16 @@ def bounded(test, negated=False):
     return False
 
 
+def rejection_branches(test):
+    # A top-level OR rejects independently for each branch. Keep conjunctions
+    # intact: removing a conjunct can strengthen a previously conditional limit.
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
+        for value in test.values:
+            yield from rejection_branches(value)
+    else:
+        yield test
+
+
 def candidates(source):
     lines = source.splitlines()
     for node in sorted(ast.walk(ast.parse(source)), key=lambda n: getattr(n, "lineno", 0)):
@@ -48,7 +58,9 @@ def candidates(source):
             continue
         context = lines[max(0, node.lineno - 2):node.lineno]
         classified = any(CLASSIFICATION.search(line) for line in context)
-        yield ast.dump(node.test, include_attributes=False), node.lineno, classified
+        for branch in rejection_branches(node.test):
+            if bounded(branch):
+                yield ast.dump(branch, include_attributes=False), node.lineno, classified
 
 
 def additions(before, after):
@@ -89,6 +101,19 @@ class LimitTests(unittest.TestCase):
                        "if len(items) > 3:\n    process(items)\n",
                        "if len(items) > 0:\n    raise ValueError()\n"):
             self.assertEqual(list(additions("", source)), [])
+
+    def test_removed_unrelated_rejection_does_not_make_existing_limit_new(self):
+        before = ("if len(chapters) != 1 or not 1 <= len(rooms) < 64 or invalid:\n"
+                  "    raise ValueError()\n")
+        after = "if not 1 <= len(rooms) < 64 or invalid:\n    raise ValueError()\n"
+        self.assertEqual(list(additions(before, after)), [])
+        self.assertEqual(list(additions(before, after.replace("< 64", "< 32"))), [1])
+        self.assertEqual(list(additions(before, after.replace("or invalid", "or len(items) > 3"))), [1])
+
+    def test_removing_conjunct_can_introduce_a_new_rejection(self):
+        before = "if invalid and len(items) > 3:\n    raise ValueError()\n"
+        after = "if len(items) > 3:\n    raise ValueError()\n"
+        self.assertEqual(list(additions(before, after)), [1])
 
     def test_classification_and_unchanged_guards(self):
         source = "if len(items) > 3:\n    raise ValueError()\n"
