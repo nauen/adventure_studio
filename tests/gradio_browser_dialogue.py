@@ -646,10 +646,14 @@ def main() -> None:
             select_option(page, "native-dialogue-timeline-add-frame", "SpeakAlt")
             page.locator("#native-dialogue-timeline-append").click()
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             expect(timeline_gallery.locator("img")).to_have_count(3, timeout=20000)
             select_option(page, "native-dialogue-timeline-step", "3. SpeakAlt")
             page.locator("#native-dialogue-timeline-left").click()
             expect(sequence_input).to_have_value("SpeakAlt, SpeakAlt, Speak", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             select_option(page, "native-dialogue-timeline-step", "2. SpeakAlt")
             page.locator("#native-dialogue-timeline-remove").click()
             expect(sequence_input).to_have_value("SpeakAlt, Speak", timeout=20000)

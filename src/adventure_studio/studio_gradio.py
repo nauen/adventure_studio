@@ -4300,16 +4300,27 @@ def make_app():
         native_dialogue_timeline_gallery.select(select_timeline_step,
                                                 outputs=[native_dialogue_timeline_step])
 
+        def save_dialogue_timeline(raw, line, direction, step, frame, reset, session, operation):
+            outcome = native_edit(edit_dialogue_speaking_timeline, raw, line, direction,
+                                  step, operation, frame, reset)
+            updated = outcome[0]
+            saved = dialogue_speaking_sequence_selection(updated, line, direction)
+            # A saved graphical edit affects this facing only. Discard its
+            # old session draft, not a draft for another facing or line.
+            session = record_dialogue_speaking_draft(updated, line, direction, saved, session)
+            return (*outcome, *dialogue_animation_refresh(updated, line, direction, session),
+                    saved, session)
+
         for button, operation in ((native_dialogue_timeline_append, "Anhängen"),
                                   (native_dialogue_timeline_left, "Nach links"),
                                   (native_dialogue_timeline_right, "Nach rechts"),
                                   (native_dialogue_timeline_remove, "Entfernen")):
-            button.click(lambda raw, line, direction, step, frame, reset, op=operation:
-                         native_edit(edit_dialogue_speaking_timeline, raw, line, direction,
-                                     step, op, frame, reset),
+            button.click(lambda *args, op=operation: save_dialogue_timeline(*args, op),
                          [native_state, native_dialogue_animation_line, native_dialogue_direction,
                           native_dialogue_timeline_step, native_dialogue_timeline_add_frame,
-                          native_dialogue_reset], [native_state, *native_outputs, native_report])
+                          native_dialogue_reset, native_dialogue_draft_session],
+                         uniform_dialogue_outputs,
+                         concurrency_id="dialogue-animation-editor", concurrency_limit=1)
 
         def dialogue_timeline_play(raw, line, direction, duration):
             if not raw:
