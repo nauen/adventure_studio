@@ -112,6 +112,24 @@ jobs:
           for order in forward reverse; do
             xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_cross_room_recipe_probe /tmp/cross-room-game /tmp/cross-room-story/project.json "/tmp/cross-room-evidence/$order" "$order"
           done
+      - name: Build expanded authoring stories with ten objects and five dialogue choices
+        env:
+          PYTHONPATH: src
+        run: |
+          python tests/native_artificial_limits.py build /tmp/expanded-stories
+          for variant in guards dialogue; do
+            python -m adventure_studio.scumm_toolchain "/tmp/expanded-stories/$variant" /tmp/scummc-upstream "/tmp/expanded-games/$variant"
+          done
+      - name: Prove five inventory requirements including every incomplete state
+        env:
+          PYTHONPATH: src
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_launch /tmp/expanded-games/guards /tmp/expanded-guards-evidence --puzzle-only
+      - name: Select the fifth native dialogue answer after eighteen opening lines
+        env:
+          PYTHONPATH: src
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_artificial_limits.py dialogue /tmp/expanded-games/dialogue /tmp/expanded-stories/dialogue/project.json /tmp/expanded-dialogue-evidence
       - name: Print inventory interaction diagnostics on failure
         if: failure()
         run: |
@@ -143,3 +161,7 @@ jobs:
             /tmp/cross-room-story/cross-room.studio.json
             /tmp/cross-room-story/project.json
             /tmp/cross-room-game/tentacle.*
+            /tmp/expanded-guards-evidence/*.png
+            /tmp/expanded-guards-evidence/*.json
+            /tmp/expanded-dialogue-evidence
+            /tmp/expanded-stories/*/project.json
