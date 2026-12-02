@@ -11,6 +11,35 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_lighthouse_legacy_marker_uses_door_anchored_world_position(self):
+        from PIL import Image, ImageDraw
+        from types import SimpleNamespace
+        from adventure_studio.scumm_dialogue_probe import lighthouse_legacy_marker_pixels
+
+        harbor = SimpleNamespace(hotspots=(
+            SimpleNamespace(id="Door", x=240, y=100, width=16, height=16),
+            SimpleNamespace(id="HarborMaster", x=185, y=110, width=16, height=16),
+        ))
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "return.png"
+            image = Image.new("RGB", (1024, 768), (65, 129, 189))
+            draw = ImageDraw.Draw(image)
+            # Original return frame: 128 purple pixels below room content.
+            draw.rectangle((386, 456, 389, 471), fill=(123, 68, 180))
+            draw.rectangle((394, 456, 397, 471), fill=(123, 68, 180))
+            for shift, rgb in ((0, (50, 220, 220)), (64, (60, 220, 90))):
+                draw.rectangle((672-shift, 384, 703-shift, 415), fill=rgb)
+                image.save(frame)
+                self.assertEqual(lighthouse_legacy_marker_pixels(frame, harbor), 0)
+                draw.rectangle((562-shift, 404, 593-shift, 435), fill=(123, 68, 180))
+                image.save(frame)
+                self.assertEqual(lighthouse_legacy_marker_pixels(frame, harbor), 1024)
+                draw.rectangle((562-shift, 404, 593-shift, 435), fill=(65, 129, 189))
+                draw.rectangle((672-shift, 384, 703-shift, 415), fill=(65, 129, 189))
+            image.save(frame)
+            with self.assertRaisesRegex(ValueError, "door marker"):
+                lighthouse_legacy_marker_pixels(frame, harbor)
+
     def test_terminal_visible_with_real_consequence_caption_occlusion(self):
         from adventure_studio.scumm_dialogue_probe import professor_terminal_visible
         self.assertTrue(professor_terminal_visible(True, 536, 0))
