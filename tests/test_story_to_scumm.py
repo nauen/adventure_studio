@@ -181,11 +181,93 @@ class StoryToScummTests(unittest.TestCase):
             self.assertIn(f"startRoom({destination});", source)
             self.assertNotIn("getObjectState(objA)", source)
 
-    def test_branching_fails_closed_but_same_pickup_can_open_two_rooms(self):
+    def test_branched_hub_collects_both_remote_keys_before_final_exit(self):
+        from adventure_studio.export_compatibility import assess_export
+        from adventure_studio.story import verify_story
+        from adventure_studio.story_document import canonical_story_json
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_service import scene_preview
+
+        from adventure_studio.story_document import parse_story_document
+        example = Path(__file__).resolve().parents[1] / "examples/room_graph_hub_story.json"
+        story = parse_story_document(example.read_text(encoding="utf-8"))
+        self.assertIn("solve:Finish", verify_story(story))
+        self.assertTrue(assess_export(story).exportable)
+        raw = canonical_story_json(story)
+        story_raw, native_raw = parse_studio_project(canonical_studio_project(raw))
+        self.assertEqual(story_raw, raw)
+        document = parse_document(native_raw)
+        self.assertEqual(document, compile_story_to_scumm(story))
+        self.assertEqual(document, compile_story_to_scumm(
+            replace(story, scenes=tuple(reversed(story.scenes)),
+                    puzzles=tuple(reversed(story.puzzles)))))
+        rooms = {room.name: room for room in document.rooms}
+        self.assertEqual(document.rooms[0].name, "Hub")
+        self.assertEqual({r.name for r in document.rooms if r.goal_text}, {"Goal"})
+        exits = {h.id: h for h in rooms["Hub"].hotspots if h.exit_destination}
+        self.assertEqual({id_: h.exit_destination for id_, h in exits.items()},
+                         {"Door": "Goal", "DoorRouteLeft": "LeftRoom",
+                          "DoorRouteRight": "RightRoom"})
+        self.assertEqual(len({(h.x, h.y) for h in exits.values()}), len(exits))
+        self.assertEqual(exits["Door"].x, 280)
+        self.assertTrue(all(h.y == 100 and h.x + h.width <= 320
+                            for h in exits.values()))
+        self.assertTrue(all(a.x + a.width <= b.x or b.x + b.width <= a.x
+                            for i, a in enumerate(exits.values())
+                            for b in tuple(exits.values())[i+1:]))
+
+        for name, id_ in (("LeftRoom", "BackRouteLeft"), ("RightRoom", "BackRouteRight")):
+            back, = [h for h in rooms[name].hotspots if h.exit_destination]
+            self.assertEqual((back.id, back.exit_destination), (id_, "Hub"))
+            self.assertIsNone(back.open_sprite_pixels)
+        final_rule, = rooms["Hub"].use_rules
+        self.assertEqual((final_rule.item_id, final_rule.target_id, final_rule.requires_inventory),
+                         ("LeftRoom::LeftKey", "Door", ("RightRoom::RightKey",)))
+        markers = scene_preview(raw, "Hub")[4]
+        self.assertEqual({(label, x, y, w, h) for label, x, y, w, h in markers
+                          if label in {item.label for item in exits.values()}},
+                         {(h.label, h.x, h.y, h.width, h.height) for h in exits.values()})
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            export_document(document, directory)
+            source = (directory / "Hub.scc").read_text()
+            for room in ("Goal", "LeftRoom", "RightRoom"):
+                self.assertIn(f"startRoom({room});", source)
+            self.assertIn("getObjectOwner(LeftRoom::LeftKey) == VAR_EGO", source)
+            self.assertIn("getObjectOwner(RightRoom::RightKey) == VAR_EGO", source)
+            self.assertIn("getObjectState(objA) == 2", source)
+            for name in ("LeftRoom", "RightRoom"):
+                self.assertIn("startRoom(Hub);", (directory / f"{name}.scc").read_text())
+
+    def test_branched_exit_layout_does_not_cover_existing_room_objects(self):
+        from adventure_studio.story import Placement
+        from adventure_studio.story_document import canonical_story_json, parse_story_document
+        from adventure_studio.studio_service import scene_preview
+
+        example = Path(__file__).resolve().parents[1] / "examples/room_graph_hub_story.json"
+        story = parse_story_document(example.read_text(encoding="utf-8"))
+        story = replace(story, items=(*story.items,
+            Item("Notice", "Notice", "An important note", "Hub", "decoration"),
+            Item("Spare", "Spare", "An optional key", "Hub", keep_unreferenced=True)),
+            placements=(*story.placements, Placement("Notice", 256, 100),
+                        Placement("Spare", 280, 100)))
+        hub = compile_story_to_scumm(story).rooms[0]
+        exits = [h for h in hub.hotspots if h.exit_destination]
+        for exit in exits:
+            for other in hub.hotspots:
+                if other.id != exit.id:
+                    self.assertTrue(exit.x + exit.width <= other.x or other.x + other.width <= exit.x
+                                    or exit.y + exit.height <= other.y or other.y + other.height <= exit.y,
+                                    (exit.id, other.id))
+        markers = scene_preview(canonical_story_json(story), "Hub")[4]
+        self.assertEqual({(h.label, h.x, h.y, h.width, h.height) for h in exits},
+                         {m for m in markers if m[0] in {h.label for h in exits}})
+
+    def test_multiple_incoming_routes_fail_closed_but_same_pickup_can_open_two_rooms(self):
         from adventure_studio.story import verify_story
         story = small_story()
         extra = Puzzle("Other", "Another lock", "Tavern", ("Key",), "Shed")
-        with self.assertRaisesRegex(ValueError, "unbranched route"):
+        with self.assertRaisesRegex(ValueError, "multiple incoming"):
             compile_story_to_scumm(replace(story, puzzles=story.puzzles + (extra,),
                                            scenes=story.scenes + (Scene("Final", "intro", "Final", "Final room"),)))
         other = Puzzle("Other", "Another lock", "Shed", ("Key",), "Final")

@@ -130,6 +130,19 @@ jobs:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_artificial_limits.py dialogue /tmp/expanded-games/dialogue /tmp/expanded-stories/dialogue/project.json /tmp/expanded-dialogue-evidence
+      - name: Author and link the branched room graph through Studio
+        env:
+          PYTHONPATH: src
+        run: |
+          python tests/native_room_graph.py author /tmp/hub-story
+          python -m adventure_studio.scumm_toolchain /tmp/hub-story /tmp/scummc-upstream /tmp/hub-game
+      - name: Prove both native hub orders, locked exit and persistent pickups
+        env:
+          PYTHONPATH: src
+        run: |
+          for order in forward reverse; do
+            xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_room_graph.py /tmp/hub-game /tmp/hub-story/project.json "/tmp/hub-evidence/$order" "$order"
+          done
       - name: Print inventory interaction diagnostics on failure
         if: failure()
         run: |
@@ -165,3 +178,7 @@ jobs:
             /tmp/expanded-guards-evidence/*.json
             /tmp/expanded-dialogue-evidence
             /tmp/expanded-stories/*/project.json
+            /tmp/hub-story/hub.studio.json
+            /tmp/hub-story/project.json
+            /tmp/hub-game/tentacle.*
+            /tmp/hub-evidence

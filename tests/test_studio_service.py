@@ -115,6 +115,31 @@ class StudioServiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             change_puzzle(SAMPLE, original_puzzle.id, "Falsche Forderung", ("Missing",))
 
+    def test_edit_free_passage_and_remove_last_gate_without_losing_items(self):
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.scumm_project import parse_document
+
+        raw = (Path(__file__).resolve().parents[1] / "examples/room_graph_hub_story.json").read_text(
+            encoding="utf-8")
+        original = parse_story_document(raw)
+        renamed = change_puzzle(raw, "Left", "Visit left room", ())
+        self.assertFalse(renamed.report.export_warning)
+        edited = change_puzzle(renamed.story_json, "Finish", "Free exit", ())
+        self.assertFalse(edited.report.export_warning)
+        story = parse_story_document(edited.story_json)
+        self.assertEqual(story.placements, original.placements)
+        self.assertEqual({i.id for i in story.items}, {"LeftKey", "RightKey"})
+        self.assertTrue(all(i.keep_unreferenced for i in story.items))
+        self.assertFalse(edited.report.consolidated)
+        saved, native = parse_studio_project(canonical_studio_project(edited.story_json))
+        self.assertEqual(saved, edited.story_json)
+        hub = parse_document(native).rooms[0]
+        self.assertEqual(hub.use_rules, ())
+        self.assertEqual({h.label for h in hub.hotspots if h.exit_destination},
+                         {"Free exit", "Visit left room", "Right passage"})
+        self.assertTrue(all(h.open_sprite_pixels is None for h in hub.hotspots if h.exit_destination))
+        self.assertEqual(next(p for p in story.puzzles if p.id == "Left").requires, ())
+
     def test_existing_lighthouse_recipe_edit_preserves_result_and_native_assets(self):
         from tempfile import TemporaryDirectory
         from examples.build_lighthouse import EXAMPLE, author_project

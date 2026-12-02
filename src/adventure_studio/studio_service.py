@@ -197,10 +197,21 @@ def change_puzzle(raw: str, puzzle_id: str, title: str,
     puzzle = next((puzzle for puzzle in story.puzzles if puzzle.id == puzzle_id), None)
     if puzzle is None:
         raise ValueError("Unknown puzzle ID")
-    if not title.strip() or not required_item_ids or any(not item_id.strip() for item_id in required_item_ids):
-        raise ValueError("Puzzle needs a title and at least one required item")
-    return _commit(story, PutEntity("puzzle", replace(puzzle, title=title.strip(),
-                                                      requires=required_item_ids)))
+    if not title.strip() or any(not item_id.strip() for item_id in required_item_ids):
+        raise ValueError("Puzzle needs a title and valid item IDs")
+    if not required_item_ids and puzzle.opens_scene_id is None:
+        raise ValueError("Local inventory lock needs at least one required item")
+    updated = replace(puzzle, title=title.strip(), requires=required_item_ids)
+    referenced = {item for other in story.puzzles if other.id != puzzle_id for item in other.requires}
+    referenced.update(item for recipe in story.recipes for item in recipe.ingredients)
+    referenced.update(item for choice in story.dialogue_choices for item in choice.requires_inventory)
+    referenced.update(required_item_ids)
+    # Removing a requirement is not a request to delete its physical item.
+    keep = tuple(PutEntity("item", replace(item, keep_unreferenced=True))
+                 for item in story.items if item.role == "pickup"
+                 and item.id in puzzle.requires and item.id not in referenced
+                 and not item.keep_unreferenced)
+    return _commit_many(story, (PutEntity("puzzle", updated), *keep))
 
 
 def change_dialogue_line(raw: str, node_id: str, text: str,

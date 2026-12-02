@@ -351,7 +351,7 @@ def make_app():
             raise gr.Error(str(error)) from error
 
     def propose_puzzle(raw, puzzle_id, title, required):
-        ids = tuple(text.strip() for text in required.split(","))
+        ids = tuple(text.strip() for text in required.split(",")) if required.strip() else ()
         return propose(change_puzzle, raw, puzzle_id, title, ids)
 
     def propose_position(raw, item_id, x, y):
