@@ -191,3 +191,43 @@ in ScummC/ScummVM sind ausdrücklich **nicht** als `NATIVE_LIMIT` markiert.
   Pixelwerte wurden nicht verändert.
 - 208 Unit-Tests lokal erfolgreich; die nativen ScummVM-Gates bleiben
   für zukünftige Spielfunktionen separat offen.
+
+
+## Aktualisierte Grenzprüfung 02.12.2026 – verbindlicher Nutzerauftrag
+
+Der Nutzer verlangt die Entfernung sämtlicher künstlicher Grenzen.
+ADR-0002 bleibt der Maßstab: Kein pauschales Entfernen von nativen
+Formatgrenzen, fachlichen Invarianten oder Ressourcenschutz. Eine
+unbelegte Grenze ist **nicht** als SCUMM-Limit zu deklarieren. Dieses
+Audit klassifiziert die bei der Prüfung gefundenen Grenzen; noch
+nicht geprüfte Codepfade bleiben ausdrücklich offen.
+
+| ID | Quelle | Einordnung / Maßnahme |
+| --- | --- | --- |
+| L01 | `studio_service.add/change_inventory_recipe`, `story_to_scumm`, `scumm_assets` | Gleichraumzwang für Zutaten/Ergebnis **entfernt** in O07 #537; echter Native-Nachweis 46975400835, beide Reihenfolgen im vierten Raum. |
+| L02 | `story_to_scumm`, `export_compatibility` | Ein Kapitel: künstliches Exporter-Limit; entfernt, Kapitel bleiben Metadaten und der bestehende Routenvertrag bleibt. |
+| L03 | `story_to_scumm`, `export_compatibility` | Neun Inventarfarben / neun Items: Fixture-Limit; Anzahl der Items entkoppelt, vorhandene Farben wiederverwendbar. Unveränderte ersten neun Farben, eigene Sprites bleiben erhalten. |
+| L04 | `story_to_scumm`, `studio_preview`, `export_compatibility` | Vier Dekorationen / erster Layoutstreifen für Objekte, Actors und lokale Türen: feste Mengenbeschränkungen entfernt; automatisch weitere Zeilen, explizite Platzierung bleibt maßgeblich. Verbleibend: konfliktfreies allgemeines Auto-Layout, frei authorierbare Raumgeometrie und sichtbare Überlaufdiagnostik, keine feste Objektanzahl. |
+| L05 | `story_to_scumm`, `scumm_project` | Drei Inventaranforderungen im Story-Compiler / 16 Zusatzbedingungen im JSON: entfernt; vorhandener nativer Owner-Guard verarbeitet N Bedingungen. Nullbedingungen bei lokalen Use-Locks benötigen andere Interaktionssemantik (kein leeres Use-Operand). |
+| L06 | `story_to_scumm`, `scumm_assets`, `scumm_project` | Drei Antworten, 16 Dialogzeilen, 16 Rezepte und TalkRules: Mengenquoten entfernt; bestehende Antwortobjekte bei weiteren Optionen in Zeilen. Sichtbarer Bereich endlich, keine Behauptung unbeschränkter Menüs: Pagination / generisches natives Dialogmenü noch zu implementieren. |
+| L07 | `story_to_scumm` (Routenaufbau), `export_compatibility`, `studio_preview` | **Offen, EXPORTER_LIMIT:** nur lineare, vollständige Route, kein beliebiger Raumgraph mit Verzweigungen/Zyklen/Hub, kein einzelner Raum im Story-Adapter, finale Szene als Zielkonvention. Allgemeine native Übergänge und explizite EndGame-Schritte existieren bereits. Bestehende Pfade vereinheitlichen, Legacy-IDs/Save-Kompatibilität bewahren. |
+| L08 | `scumm_project._validate_document/parse_document`, `story_to_scumm` | **Offen, unbelegte Exporter-Quota:** 64 Räume; tatsächliche v6-Room-ID-/Ressourcengrenze mit ScummC und stock ScummVM prüfen, dann exakt native Grenze statt 64. |
+| L09 | `scumm_assets._validate/validate_combination_references`, `story_to_scumm`, `story.py` | **Offen:** gleiche Zutat in mehreren alternativen Rezepten, ein Rezept pro Ergebnis, Zyklusverbot; eindeutige binäre Operand-Paare und verbrauchende Zustände statt künstlicher Eindeutigkeit. Zyklen/Dead Ends nur dort ablehnen, wo tatsächlich unspielbar oder fachlich mehrdeutig. Native Use-Dispatch muss mehrere passende Regeln korrekt unterscheiden. Binäre Use-Operation selbst bleibt Fach-/Native-Vertrag. |
+| L10 | `scumm_assets._validate`, `scumm_project._validate_document`, `scumm_bootstrap`, `studio_sequences` | **Offen, EXPORTER_LIMIT:** eine Use-Regel pro Ziel, eine Use-/WalkTo-Erfolgsfolge, kombinierte Bedingungen nur mit einem Fallback, eingeschränkte alternative Guards; beliebige fachlich eindeutige Kombinationen über bestehende native Bedingungen/Schritte ermöglichen. |
+| L11 | `scumm_project`, `scumm_bootstrap` | **Offen, unbelegte Quoten:** 128 Spielvariablen, acht relative Snapshots pro Verbblock; tatsächliche globale/lokale Variablenkapazität, Script-Slots und reservierte Engine-IDs belegen. Nicht blind entfernen, sonst fehlerhafte Saves/Overrides. |
+| L12 | `story_to_scumm`, `scumm_assets._scumm_string`, `localization`, `scumm_project` | **Offen:** 160 Zeichen, ASCII-/Normalisierungsverluste, 80 Zeichen bei Labels/Namen; native Textkodierung/Zeilenumbruch bzw. UI-Layout und generischer CHAR-Export statt Demo-Textlänge. Kontroll-/Escape- und Codeinjektionsschutz beibehalten. |
+| L13 | `localization`, `scumm_language_buttons` | **Offen:** 16 Sprachen, 2048 Übersetzungszeilen, fünf grafische Sprachknöpfe; Textkatalog und Menü-Layout nicht als native Quota missverstehen, vorhandene native Schriftkapazität separat nachweisen. |
+| L14 | `story_to_scumm._character_dialogue_objects` | **Offen:** ein Dialog pro Figur, trotz vorhandener bewachter Dialogsequenzen; allgemeiner Auswahl-/Zustandsvertrag, nicht stillschweigend einen Dialog weglassen. |
+| L15 | `core.analyze`, `story.verify_story`, `studio_service.describe_story/_commit_many` | **Offen, ANALYSE-/Ressourcenschutz:** 100000 Zustände sind Rechenbudget, keine Spielgrenze. Vollständigen Beweis für monotone Teilgraphen effizienter erbringen; unvollständige Analyse separat melden und nicht fachlich gültige Autorenprojekte unbrauchbar machen. Keine unvollständige Analyse als solvable/softlock-frei ausgeben. |
+| L16 | `story_protocol`, `story_document`, `localization`, `image_pipeline`, `scumm_project` | **Offen, Ressourcen-/Transport/UI-Limits:** 100 Operations-/50 Listenwerte, 200 kB Operations, 1 MB JSON/MIDI/VOC, 4096 Textzeichen/4000 Bildbeschreibung. Sicherheits- und Speicherbudgets von inhaltlichen Mengenbeschränkungen trennen; größere gültige Projekte kontrolliert/streamend verarbeiten. |
+| L17 | `story_to_scumm`, `studio_preview`, `story_fixture_image`, `targets`, `scumm_assets` | **Offen:** 320/640-Fixture-Hintergründe, 200px-Targethöhe und 40x16 Inventaricon an den vorhandenen GUI-Vertrag gebunden; echte native Raumformat-/Strip-Grenzen prüfen, flexible authorierte Räume und separate Icon-Ressourcen statt Demo-Layouts. Keine willkürliche Anzahlgrenze aus Slotgröße ableiten. |
+| L18 | `story_to_scumm` | **Offen:** `AssetRef`-Export noch nicht unterstützt, erweiterte Inventarfarben nur bei neunteiligem Basispalettenlayout; vorhandenen PNG-/VOC-/COST-Pfad verwenden, keine Referenzen still löschen. Optional-Pickup-Consolidation: explizite `keep_unreferenced`-Autorenabsicht bleibt unterstützt, keine enginebedingte Pflicht zu Rätselreferenzen. |
+| L19 | `palette_animation`, `scumm_assets`, `scumm_project`, `scumm_costume`, `studio_actors`, `studio_sequences` | **Zu verifizieren:** 16 Farbzyklen, 2048 importierte Animationsschritte, 31 Farben im Actor-Import und weitere Writer-/Decoder-Kapazitäten. Native COST-/SCAL-/Palette-Slots und tatsächliche ScummC-Grenzen von temporären UI-/Importbeschränkungen unterscheiden. |
+| L20 | `scumm_assets._validate_stock_v6_zplanes`, `targets` und Binär-/Costume-Validatoren | **Beibehalten:** nachgewiesene Stock-v6 ZP01–04, native Walkbox-Indexkapazität, SCAL-Slots, 8-Bit-Paletten-/Pixelintegrität, gültige Ressourcenreferenzen und vorhandene echte Formatverträge. Keine Aufweichung, keine eigene Runtime. |
+
+**Evidenz:** L02–L06 sind zunächst implementiert, nicht als vollständig
+nativ freigegeben. Test zuerst bfc5867, Implementierung f9dacc8,
+Layout-Erweiterung 2ff0b48/4ad76c5, native Abnahme-Spezifikation 505c4e5.
+L07–L19 bleiben konkrete Folgepakete; die Prüfung war eine gezielte
+Quellcode- und Vertragsprüfung, keine formale Vollständigkeitsgarantie.
+Keine pauschale Behauptung, alle künstlichen Grenzen seien schon beseitigt.
