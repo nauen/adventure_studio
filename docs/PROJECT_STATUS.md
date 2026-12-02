@@ -1,16 +1,51 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 01.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 02.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – LH01–LH05: Abnahme des Leuchtturms
+## Jetzt – Referenzadventure-Abnahme und Integration (#533/#536)
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
 einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFERENCE_ADVENTURES.md).
+
+**Aktueller Abnahmestand (02.12., Nutzerauftrag zur aktiven manuellen CI):**
+- **LH01–LH05:** vollständig native Abnahme auf kombiniertem Kandidaten,
+  [Run 46966241233](https://github.com/nauen/adventure_studio/actions/runs/46966241233),
+  [Originalreports 15653209969](https://github.com/nauen/adventure_studio/actions/runs/46966241233/artifacts/15653209969)
+  geprüft: Browser/Gameplay/Referenzbericht erfolgreich, beide nativen
+  Enden Exit 0, Vorlicht- und Abschlussdialog-Overlap 1,0,
+  unveränderte Projekt- und Ressourcen-SHA256, beide Rezeptreihenfolgen.
+- **PF01–PF05:** [Job 143776066825](https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066825)
+  erfolgreich auf cccbf36, [Originalreports 15654768553](https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15654768553)
+  geprüft: archive-first und witness-first jeweils passed=true und beide
+  Enden vom selben nativen Save, Konsequenz-Overlap 0,049236;
+  Referenzbericht bestätigt beide Replays und verknüpfte Ressourcen.
+- **ST01–ST05:** letzter fehlgeschlagener Enddialog-Messfehler korrigiert
+  (b8a95c5); [gezielter ST/Core-Recheck 46970766153](https://github.com/nauen/adventure_studio/actions/runs/46970766153)
+  auf 5725b0c läuft. Originalaufnahmen 15654547766 erneut isoliert
+  ausgewertet: alle 11 Frames -013 bis -023 akzeptiert, 13 Frames davor
+  (geschlossene Anzeige/Anmarsch) und zwei schwarze Schlussbilder
+  abgelehnt. Sichtbare Anzeige 544, belegte Überdeckung 452, insgesamt
+  996, unabhängiger Text 2060 Pixel; übrige Runtime-Gates nicht dadurch
+  ersetzt. Neue native Ergebnisse erforderlich.
+- [Kombinierte Vollregression 46968475873](https://github.com/nauen/adventure_studio/actions/runs/46968475873)
+  zuletzt 10/20 grün, 1 rot (bereits korrigiertes Station-Gate),
+  9 laufend. Main [Attempt 3, 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474)
+  14/20 grün, 6 rot (alte Revision ohne beide PRs); vier Vorgänger
+  ohne eigenen Run. Kumulativer Abnahmestand statt redundanter historischer
+  Replays. Native Korrekturen nicht auf main integriert.
+- Dateibaumprüfung aller 286 Blob-Pfade: kombinierter Kandidat
+  8ddfd1189bafbd294bb33e80444c7797e8d44502 enthält unverändert sämtliche
+  Änderungen beider aktuellen PR-Heads (533: 21143590, 536: 2a51d412),
+  einzige Überschneidung PROJECT_STATUS.md; Diagnose-Trigger 5725b0c
+  unterscheidet sich ausschließlich in native-validation.yml.
+  Vor Merge vollständige Abnahme und exakte Bäume erneut prüfen.
+  Keine neue Produktphase vor Abschluss; normale tägliche CI-Regel bleibt
+  bestehen, manuelle Abnahme ist ausdrücklich beauftragt.
 
 ### Erledigt
 
@@ -2053,21 +2088,23 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Blocker
 
-Kein CI-Warteblocker. Die Nutzerentscheidung zur täglichen Vollregression
-und Integration nach Diff-/Vertragsreview gilt unverändert. Native Evidenz
-für LH01–LH05, PF01–PF05 und ST01–ST05 einschließlich Hinweis-/Pass-Erhaltswegen, Labor-NPCs, Save/Load, Enden, Alarm/Actor-Wegen, geordneter Reparatur, Zeitfenster und Evakuierungssequenz bleibt bis zur tatsächlichen Prüfung offen. Implementierungsstand 15/15 ist kein Abnahmegrad. Die in #434 identifizierte Audio-Persistenzlücke ist in #435 im Code behoben; ihre Regression und die native ST01/ST04-Abnahme stehen noch aus.
+Aktuelles Acceptance-Paket: LH und PF nativ nachgewiesen auf Diagnose-
+Kandidaten, Station und restliche Vollregressionsjobs noch offen.
+Keine Freigabe auf main, kein Release. Nutzerauftrag 02.12. zur aktiven
+manuellen Abnahme bis GREEN hat für dieses Paket Vorrang vor normaler
+täglicher CI-Taktung. Implementierungsstand 15/15 ist kein Abnahmegrad.
 
 ### Danach
 
-Zuerst den neuen LH-Browser-zu-ScummVM-Job und Core-Ergebnisse auf
-exaktem Head auswerten. Abnahme in verbindlicher Referenzreihenfolge
-LH → PF → ST; konkrete rote oder fehlende Gates einzeln beheben, GREEN
-nur bei tatsächlicher Ausführung dokumentieren. Browser/Studio-Workflow (speichern, neu laden,
-weiterbearbeiten, exportieren) und vollständige native Spiele bis zu allen
-Enden nachweisen; keine isolierte Opcode-Forschung oder neue Produktphase
-vor Abnahme des ersten Meilensteins. Keine zusätzlichen manuellen
-Testläufe ohne Nutzerentscheidung; falls noch kein Ergebnis vorliegt,
-statisches Vertragsreview/Abnahmelücken statt CI-Warten.
+Gezielten ST/Core-Run 46970766153 und übrige Gates der kombinierten
+Vollregression 46968475873 auswerten. Konkrete neue rote Gates aus Logs,
+Originalbildern und Exportverträgen beheben, korrigierten Stand erneut
+gezielt ausführen. Nach vollständigem GREEN beide PRs gemäß Review
+integrieren (keine Diagnose-Trigger nach main) und Main-Abnahme auslösen.
+Erst danach gemäß Roadmap die nächste konkrete native Autoren-/Spielerlücke
+auswählen und vertikal mit Test, Modell/Authoring/Export und stock ScummVM
+bearbeiten. Keine zusätzliche isolierte Opcode-Forschung und keine
+unbelegten Matrixfreigaben.
 
 ## Zuletzt integrierte Teilnachweise
 
