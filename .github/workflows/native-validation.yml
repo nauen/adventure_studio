@@ -1,11 +1,13 @@
-name: Daily full regression
+name: Requested combined full regression (d1bd3d6 + f6c9ca0)
 
 # One automatic run per day on the default branch. Manual dispatch is reserved
 # for explicitly requested diagnostics or release qualification.
 on:
-  schedule:
-    - cron: '15 2 * * *'
-  workflow_dispatch:
+  push:
+    branches:
+      - 'diagnostics/manual-full-20261202-dialogue-station'
+    paths:
+      - '.github/workflows/native-validation.yml'
 
 permissions:
   contents: read
