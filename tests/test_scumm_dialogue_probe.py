@@ -302,6 +302,16 @@ class DialogueProbeTests(unittest.TestCase):
             draw.rectangle((342, 340, 362, 383), fill=(0, 0, 0))
             image.save(frame)
             self.assertEqual(_lantern_ego_measure(frame), (924, 80, 99.5))
+            # The real 46936379718 scaled costume has 284 black pixels
+            # plus 108 other body-color pixels. Do not lose the latter.
+            image = Image.new("RGB", (1024, 768), (41, 44, 74))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((192, 456, 831, 471), fill=(65, 60, 65))
+            draw.rectangle((344, 340, 363, 353), fill=(0, 0, 0))
+            draw.rectangle((344, 354, 363, 358), fill=(49, 48, 65))
+            draw.rectangle((344, 359, 355, 359), fill=(213, 165, 123))
+            image.save(frame)
+            self.assertEqual(_lantern_ego_measure(frame), (392, 80.5, 87.5))
 
     def test_speaking_sequence_detects_both_frames_without_assuming_cycle_phase(self):
         baseline = (0, 0, 0, 0)

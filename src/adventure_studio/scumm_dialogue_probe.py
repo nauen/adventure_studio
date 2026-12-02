@@ -262,10 +262,11 @@ def _fixed_room_ego_x(frame: Path) -> float | None:
 
 
 def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
-    """Dark costume area, horizontal center and lowest pixel in room coordinates.
+    """Full costume area, horizontal center and lowest pixel in room coordinates.
 
-    The left side of the lantern room has no hotspots or dark scenery.
-    Include the full visible walking height, but never the verb UI.
+    The authored left wall and floor are uniform across each row. Compare
+    the isolated walking lane to its unobstructed reference pixel in the
+    same row, including all costume colors but excluding wall, floor and UI.
     """
     from PIL import Image
     from statistics import median
@@ -273,7 +274,7 @@ def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
     with Image.open(frame) as source:
         image = source.convert("RGB")
         points = [(x, y) for y in range(184, 472) for x in range(280, 424)
-                  if max(image.getpixel((x, y))) <= 12]
+                  if image.getpixel((x, y)) != image.getpixel((208, y))]
     if not points:
         return 0, None, None
     return (len(points), (median(x for x, _ in points) - 192) / 2,
@@ -1498,6 +1499,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                                      "machine-foreground-after")]
 
                 def verify_lantern_perspective():
+                    lantern = next(room for room in exported.rooms if room.name == "LanternRoom")
+                    width = lantern.geometry.room_width
+                    if width != 320 or any(
+                            lantern.pixels[y * width + x] != lantern.pixels[y * width + 8]
+                            for y in range(144) for x in range(44, 116)):
+                        raise RuntimeError("Lantern perspective lane is not an unobstructed uniform authored backdrop")
                     counts = []
                     # Keep every requested point inside the 144-line playable
                     # viewport; Y145 would fall into the native GUI boundary.
