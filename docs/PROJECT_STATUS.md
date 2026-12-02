@@ -6,15 +6,15 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
-## Jetzt – Künstliche Autoren-/Exporter-Grenzen entfernen (O07 zuerst)
+## Jetzt – Künstliche Autoren-/Exporter-Grenzen entfernen (L02–L06)
 
 Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht für normale
 Entwicklung/Merges. Automatische Vollregression täglich 02:15 UTC auf main,
 einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFERENCE_ADVENTURES.md).
 
-**Nutzerentscheidung 02.12.: alle künstlichen Entwicklungsgrenzen entfernen.** Nach der abgeschlossenen Referenzabnahme sind die bislang nicht nativen Beschränkungen ein konkretes Produktpaket. Keine unbegründeten Ersatzlimits und keine Deaktivierung echter Format-, Referenz- oder Integritätsprüfungen. O07 auf `feature/o07-cross-room-recipes`: [native Abnahme 143801287271](https://github.com/nauen/adventure_studio/actions/runs/46975400835/job/143801287271) GREEN, [Originalberichte 15656093590](https://github.com/nauen/adventure_studio/actions/runs/46975400835/artifacts/15656093590) beide passed=true (beide Reihenfolgen im vierten Raum, falscher Gegenstand bleibt, Zutaten verbraucht, Ursprünge erneut besucht, Zielraum erreicht). Core 757 Tests, vier veraltete Quelltext-Assertions rot, [d471743](https://github.com/nauen/adventure_studio/commit/d4717434e1e1cd65d78479ff39daac1094ba51ee) korrigiert erwartete explizite Ergebnis-Ursprungsräume; Recheck offen. Folgepaket auf `feature/remove-artificial-authoring-limits` ([Test bfc5867](https://github.com/nauen/adventure_studio/commit/bfc5867e9473f4a0f13b767a30dd42a911513cb6), [Fix f9dacc8](https://github.com/nauen/adventure_studio/commit/f9dacc88c585b04adea0ebc7f4406fc5071009cd)): Kapitelzahl, neun Fixture-Inventarfarben, vier Dekorationen, drei Anforderungen, drei Antwortplätze, 16 Dialogzeilen, 16 Rezept-/TalkRule-/Use-Anforderungsquoten. Noch ungeprüft, nicht auf main. Weitere künstliche Limits schrittweise gemäß Audit und konkreter nativer Abnahme beseitigen; keine neue Engine-Architektur.
-
-**Nutzerentscheidung 02.12.: O07 ohne künstliche Raumgrenze.** Der Nutzer hat die Entfernung der bisherigen Gleichraum-Beschränkung ausdrücklich angeordnet. Auf dem vorbereiteten Integrationsbaum ad515ed4 wurde `feature/o07-cross-room-recipes` begonnen; kein Merge vor Abschluss des vorherigen Pakets. Abnahmespezifikation [6e1227b](https://github.com/nauen/adventure_studio/commit/6e1227bd7fb4e1e8e6752318bb4a065d223f025e), Implementierung [77d7a95](https://github.com/nauen/adventure_studio/commit/77d7a95ba17f00f01dabfb3e3fa9b849ef753df2), Native-Replay [0730944](https://github.com/nauen/adventure_studio/commit/07309441b55658a5e13a582376ff8c30ec71b48b). Modell unverändert (Story-Rezept als globale Inventaraktion), Editor freie Ergebnisraum-Auswahl, Native-v1 CombineRule am Ursprungsraum des Ergebnisses mit bestehenden raumqualifizierten Zutatenreferenzen. Native Use-Dispatch beider Zutatenressourcen, expliziter Ergebnis-Ursprungsraum bei pickupObject, keine Kopien und keine Zusatzruntime; bestehende eindeutige Referenz-/Zyklus-/Konsumregeln bleiben. Lokalisierung nutzt weiterhin kanonische Text-ID. Bestehende Save-/Load- und UI-Verträge werden regressiv geprüft. Native-Abnahme im fünfräumigen Testspiel: zwei getrennte Zutatenräume, Ergebnis dritter Raum, Kombination in viertem Raum in beiden Reihenfolgen, falsche Kombination ohne Verbrauch, nach Raumrückkehr keine Wiederaufnahme, Ergebnis öffnet fünften Raum. [Manueller Core-/Inventory-Lauf 46975400835](https://github.com/nauen/adventure_studio/actions/runs/46975400835) Native GREEN; alte Core-Quelltextassertions korrigiert, Recheck offen. Gezielte Abnahme auf 20d76e6 (nur Diagnose-Trigger-Diff); Matrix noch nicht auf V setzen. Vorherige kombinierte Referenzabnahme: 19/20 Gates über 46968475873 und erfolgreichen ST-Recheck 46970766153; nur Geometry-Masks 143776066763 läuft. Keine neuen Abhängigkeiten, keine neue Produktarchitektur.
+**Nutzerentscheidung 02.12.: alle künstlichen Entwicklungsgrenzen entfernen.** Verbindliche Fundstellen und Klassifikation L01–L20 im [Architekturaudit](architecture-audit.md). Native Grenzen, fachliche Invarianten und Ressourcenschutz bleiben erhalten. O07 [#537](https://github.com/nauen/adventure_studio/pull/537) integriert (0d7f02b): [Native 143801287271](https://github.com/nauen/adventure_studio/actions/runs/46975400835/job/143801287271) und [Core 46977334129](https://github.com/nauen/adventure_studio/actions/runs/46977334129) GREEN, 757 Tests, 2 Skips. [Originalberichte 15656093590](https://github.com/nauen/adventure_studio/actions/runs/46975400835/artifacts/15656093590): beide Reihenfolgen im vierten Raum, falscher Gegenstand bleibt, Zutaten verbraucht, Ursprünge erneut besucht, Zielraum erreicht. Expliziter Ergebnis-Ursprungsraum bei pickupObject; vier alte Quelltextassertions korrigiert, keine Produktänderung nach Native-GREEN. Merge-Dateibaum identisch mit 873c7fd. 
+- Erstes Limit-Paket auf `feature/remove-artificial-authoring-limits` Head e8065f4: Test bfc5867, Implementierung f9dacc8, Layout 2ff0b48/4ad76c5, Native-Replay 505c4e5; Kapitelzahl, neun Fixture-Inventarfarben, vier Dekorationen, drei Anforderungen, drei Antwortplätze, 16 Dialogzeilen, 16 Rezept-/TalkRule-/Use-Anforderungsquoten, erste Layoutzeile bei Actors/lokalen Türen. Vorhandene explizite Positionen bleiben maßgeblich; Menü-Pagination und allgemeine Layout-/Raumgraphen bleiben offen. [Core/Inventory 46978489239](https://github.com/nauen/adventure_studio/actions/runs/46978489239) läuft. Neue Native-Abnahme verlangt u. a. vier unvollständige Inventarzustände vor fünf erfüllten Bedingungen und die fünfte von fünf Dialogantworten nach 18 Zeilen. L07–L19 im Audit weitere konkrete Folgepakete, noch nicht entfernt.
+- [Manuell ausgelöste Main-Vollregression 46977239077](https://github.com/nauen/adventure_studio/actions/runs/46977239077) prüft den integrierten Referenzmeilenstein 32c554d, ohne Diagnose-Trigger auf main.
 
 **Abgeschlossene Referenzadventure-Abnahme (02.12.):**
 - **LH01–LH05:** vollständig native Abnahme auf kombiniertem Kandidaten,
@@ -2131,20 +2131,19 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Blocker
 
-Referenzabnahme vollständig belegt und integriert. O07-Native grün,
-Core-Recheck mit korrigierten Assertions offen. Weitere Limit-Entfernungen
-noch nicht ausgeführt; keine pauschale Vollabdeckung, kein Release.
-Native SCUMM-Grenzen bleiben fail-closed.
+Referenzabnahme 15/15 vollständig belegt und integriert. O07 vollständig
+GREEN und integriert. L02–L06 erstmals implementiert, CI noch nicht
+ausgewertet. Keine Behauptung vollständiger Limit-Entfernung oder Release.
+Die übrigen Einschränkungen sind mit Fundstellen im Architekturaudit erfasst.
 
 ### Danach
 
-Main-Recheck auslösen. O07 auf integriertem main-Stand aktualisieren,
-Core erneut prüfen, nach grüner Abnahme integrieren. Erstes Limit-Paket
-gegen den integrierten Stand prüfen, weitere echte künstliche Limits
-aus Audit/Code in vertikalen Paketen beheben. Insbesondere allgemeine
-Raumgraphen, Ressourcen-/Scriptkapazitäten, automatisch erzeugte Layouts,
-Mehrfachinteraktionen und Dialogmenüs nicht als generelle Engine-Grenzen
-behandeln. Keine zusätzlichen Dependencies oder eigene Runtime.
+L02–L06 auf exaktem Head auswerten, konkrete neue Fehler beheben, integrieren.
+Danach L07–L19 aus dem Audit in konkreten kleinen vertikalen Paketen
+entfernen, insbesondere linearer Raumgraph und unbelegte 64-Raum-Quota,
+mehrere alternative Use-/Rezeptregeln, Variablen-/Text-/Analyse- und
+Layoutgrenzen. Native Formatquellen und aktuelle echte Kapazitäten belegen,
+keine neuen Ersatzlimits oder Zusatzruntime.
 
 
 ## Zuletzt integrierte Teilnachweise
