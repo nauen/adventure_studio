@@ -71,7 +71,11 @@ class UseRule:
 
 @dataclass(frozen=True)
 class CombineRule:
-    """Consume two owned pickups to create one initially hidden inventory item."""
+    """Consume two owned pickups to create one initially hidden inventory item.
+
+    The rule is stored in the result resource room. Ingredients may reference
+    their original rooms with Room::Object, exactly like Use requirements.
+    """
     first_id: str
     second_id: str
     result_id: str
@@ -569,8 +573,10 @@ def _validate(room: RoomAsset) -> None:
     combination_inputs: set[str] = set()
     for rule in room.combine_rules:
         if (len({rule.first_id, rule.second_id, rule.result_id}) != 3
-                or any(item not in pickups for item in (rule.first_id, rule.second_id, rule.result_id))):
-            raise ValueError("Combination must reference three distinct room inventory objects")
+                or rule.result_id not in pickups
+                or any(not _valid_inventory_reference(item, pickups)
+                       for item in (rule.first_id, rule.second_id))):
+            raise ValueError("Combination requires distinct inventory ingredients and a local result resource")
         if (rule.result_id in results
                 or rule.first_id in targets or rule.second_id in targets
                 or rule.first_id in combination_inputs or rule.second_id in combination_inputs):
@@ -691,7 +697,8 @@ def use_rule_guard(rule: UseRule) -> str:
 def _inventory_references(room: RoomAsset) -> set[str]:
     return ({item for rule in room.use_rules for item in (rule.item_id, *rule.requires_inventory)}
             | {item for rule in room.talk_rules for stage in (rule, *rule.stages)
-               for choice in stage.choices for item in choice.requires_inventory})
+               for choice in stage.choices for item in choice.requires_inventory}
+            | {item for rule in room.combine_rules for item in (rule.first_id, rule.second_id)})
 
 
 def _inventory_origin(room_name: str, reference: str) -> tuple[str, str]:
@@ -711,10 +718,68 @@ def validate_inventory_references(room: RoomAsset, rooms_by_name: dict[str, Room
             raise ValueError(f"Invalid foreign inventory reference: {reference}")
 
 
+def validate_combination_references(rooms: tuple[RoomAsset, ...]) -> None:
+    """Check the existing unique-producer, consumption and acyclic contracts globally."""
+    inputs = set()
+    producers = {}
+    use_targets = {(room.name, rule.target_id) for room in rooms for rule in room.use_rules}
+    for room in rooms:
+        for rule in room.combine_rules:
+            first, second = (_inventory_origin(room.name, item)
+                             for item in (rule.first_id, rule.second_id))
+            result = (room.name, rule.result_id)
+            if (len({first, second, result}) != 3 or result in producers
+                    or any(item in inputs or item in use_targets for item in (first, second))):
+                raise ValueError("Ambiguous combination result or target across rooms")
+            inputs.update((first, second))
+            producers[result] = (first, second)
+    visiting = set()
+    visited = set()
+
+    def visit(item):
+        if item in visiting:
+            raise ValueError("Cyclic inventory combinations are not supported")
+        if item in visited or item not in producers:
+            return
+        visiting.add(item)
+        for ingredient in producers[item]:
+            visit(ingredient)
+        visiting.remove(item)
+        visited.add(item)
+
+    for result in producers:
+        visit(result)
+
+
+def room_combination_bindings(room_name: str, rooms: tuple[RoomAsset, ...]):
+    """Rebase canonical rules to the resource rooms of both inventory operands.
+
+    Either object may receive Use, even when the current room is neither
+    resource room. Keep one authored rule and one result resource; dispatch
+    code in both operand rooms refers to the same global native objects.
+    """
+    def ref(origin, item):
+        return item if origin == room_name else f"{origin}::{item}"
+
+    bindings = []
+    for owner in rooms:
+        for index, rule in enumerate(owner.combine_rules):
+            first, second = (_inventory_origin(owner.name, item)
+                             for item in (rule.first_id, rule.second_id))
+            if room_name not in (first[0], second[0]):
+                continue
+            bindings.append((owner.name, index, CombineRule(
+                ref(*first), ref(*second), ref(owner.name, rule.result_id), rule.response)))
+    return tuple(bindings)
+
+
 def inventory_use_sources(rooms: tuple[RoomAsset, ...]) -> set[tuple[str, str]]:
     """The native Preposition belongs to the original inventory object."""
-    return {_inventory_origin(room.name, rule.item_id)
-            for room in rooms for rule in room.use_rules}
+    return ({_inventory_origin(room.name, rule.item_id)
+             for room in rooms for rule in room.use_rules}
+            | {_inventory_origin(room.name, item)
+               for room in rooms for rule in room.combine_rules
+               for item in (rule.first_id, rule.second_id)})
 
 
 def _native_gate_neighbors(first: Walkbox, second: Walkbox) -> bool:
@@ -806,10 +871,15 @@ def _validate_native_gate_routes(room: RoomAsset) -> None:
 def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
-                       authored_arrival: bool = False, use_source_ids=()) -> str:
+                       authored_arrival: bool = False, use_source_ids=(),
+                       combination_bindings=None) -> str:
     _validate(room)
     _validate_stock_v6_zplanes(room)
     _validate_native_gate_routes(room)
+    bindings = (room_combination_bindings(room.name, (room,))
+                if combination_bindings is None else combination_bindings)
+    recipe_operands = {item for _, _, rule in bindings
+                       for item in (rule.first_id, rule.second_id, rule.result_id)}
     # A door controls the native invisible bit, not the remaining BOXD
     # flags (e.g. authored facing constraints). Validation already excludes
     # initially inaccessible/locked boxes from use as gate targets.
@@ -948,7 +1018,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     parts = ["#include <scummVars6.s>\n", '#include "common.sch"\n']
     destinations = ({r.destination_room for r in room.use_rules if r.destination_room}
                     | {h.exit_destination for h in room.hotspots if h.exit_destination})
-    requirements = _inventory_references(room)
+    requirements = _inventory_references(room) | recipe_operands
     external = {item for item in requirements if "::" in item}
     destinations.update(item.split("::")[0] for item in external)
     for destination in sorted(destinations):
@@ -984,20 +1054,19 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     # ScummC resolves object symbols as it parses each script body. Explicit
     # forward declarations keep the generated helper independent of object
     # layout order (the complete object definitions follow below).
-    for item_id in sorted({item for rule in room.combine_rules
-                           for item in (rule.first_id, rule.second_id, rule.result_id)} | rewards
+    for item_id in sorted({rule.result_id for rule in room.combine_rules} | rewards
                           | (requirements - external)):
         parts.append(f"    object {item_id};\n")
     for item_id in sorted({choice.object_id for rule in room.talk_rules
                            for stage in (rule, *rule.stages) for choice in stage.choices}):
         parts.append(f"    object {item_id};\n")
-    for index, rule in enumerate(room.combine_rules):
+    for index, (owner, canonical_index, rule) in enumerate(bindings):
         parts.extend([
             f"    script combine_{index}() {{\n",
-            say(f"room.{room.name.lower()}.combine.{index}.response", rule.response, 8),
+            say(f"room.{owner.lower()}.combine.{canonical_index}.response", rule.response, 8),
             f"        setObjectOwner({rule.first_id}, 0);\n",
             f"        setObjectOwner({rule.second_id}, 0);\n",
-            f"        pickupObject({rule.result_id}, VAR_ROOM);\n",
+            f"        pickupObject({rule.result_id}, {owner});\n",
             f"        setObjectState({rule.result_id}, 0);\n",
             "    }\n",
         ])
@@ -1138,7 +1207,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             if (hotspot.id in use_source_ids
                     or any(rule.item_id == hotspot.id for rule in room.use_rules)
                     or any(hotspot.id in (rule.first_id, rule.second_id)
-                           for rule in room.combine_rules)):
+                           for _, _, rule in bindings)):
                 parts.extend(["        case Preposition:\n",
                               '            sntcPrepo[0] = "with";\n',
                               "            return;\n"])
@@ -1181,7 +1250,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 if rule.destination_room:
                     parts.append(f"                startRoom({rule.destination_room});\n")
                 parts.extend(["                return;\n", "            }\n", "            return;\n"])
-        for index, rule in enumerate(room.combine_rules):
+        for index, (_, _, rule) in enumerate(bindings):
             if hotspot.id in (rule.first_id, rule.second_id):
                 other_id = (rule.first_id if hotspot.id == rule.second_id
                             else rule.second_id)
@@ -1266,10 +1335,12 @@ def scummc_room_source(room: RoomAsset, catalog=None,
 
 
 def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False,
-                       use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None) -> tuple[Path, Path]:
+                       use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None,
+                       combination_bindings=None) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
-    source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids)
+    source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids,
+                                combination_bindings=combination_bindings)
     directory.mkdir(parents=True, exist_ok=True)
     bmp = directory / f"{room.name}.bmp"
     scc = directory / f"{room.name}.scc"
@@ -1457,6 +1528,7 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
                 raise ValueError(f"Unknown destination room: {rule.destination_room}")
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
+    validate_combination_references(rooms)
     goal_count = sum(room.goal_text is not None for room in rooms)
     if goal_count > 1 or (not endings and goal_count != 1):
         raise ValueError("A game needs exactly one goal room unless an explicit ending is authored")
@@ -1469,7 +1541,8 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
     rooms, icons = _align_inventory_icon_palettes(rooms)
     generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms,
                                         use_source_ids={item for owner, item in sources if owner == room.name},
-                                        inventory_icon_pixels=icons)
+                                        inventory_icon_pixels=icons,
+                                        combination_bindings=room_combination_bindings(room.name, rooms))
                       for room in rooms)
     inventory = {(room.name, hotspot.id): (room, hotspot)
                  for room in rooms for hotspot in room.hotspots if hotspot.pickup}
@@ -1488,11 +1561,14 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
         }
         pickups = {hotspot.id: hotspot for hotspot in room.hotspots if hotspot.pickup}
         for rule in room.combine_rules:
+            def ingredient(reference):
+                origin, hotspot = inventory[_inventory_origin(room.name, reference)]
+                return {"item_id": hotspot.id,
+                        **({"room_id": origin.name} if origin.name != room.name else {}),
+                        "rgb": list(origin.palette[hotspot.sprite_pixels[0]]),
+                        "world_x": hotspot.x, "world_y": hotspot.y}
             fixture_combinations.append({"room_id": room.name,
-                "ingredients": [{"item_id": item_id,
-                                 "rgb": list(room.palette[pickups[item_id].sprite_pixels[0]]),
-                                 "world_x": pickups[item_id].x, "world_y": pickups[item_id].y}
-                                for item_id in (rule.first_id, rule.second_id)],
+                "ingredients": [ingredient(item_id) for item_id in (rule.first_id, rule.second_id)],
                 "result": {"item_id": rule.result_id,
                            "rgb": list(room.palette[pickups[rule.result_id].sprite_pixels[0]]),
                            "world_x": pickups[rule.result_id].x,

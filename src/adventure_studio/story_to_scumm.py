@@ -272,9 +272,6 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     produced = {recipe.result_item_id for recipe in story.recipes}
     if len(inputs) != len(set(inputs)):
         raise ValueError("A recipe ingredient cannot be consumed by multiple recipes")
-    if any(any(by_id[i].scene_id != by_id[recipe.result_item_id].scene_id
-               for i in recipe.ingredients) for recipe in story.recipes):
-        raise ValueError("Recipe ingredients and result must belong to one room")
     used_inventory = referenced | set(inputs) | produced | {
         item for choice in story.dialogue_choices for item in choice.requires_inventory}
     if any(i.role in ("pickup", "crafted") and i.id not in used_inventory
@@ -369,7 +366,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                    requires_inventory=tuple(inventory_ref(item, scene_id) for item in local_pickups[p.id][1:]))
                            for p in room_local_puzzles),
             goal_text=_text(ordered_puzzles[-1].title) if goal else None,
-            combine_rules=tuple(CombineRule(r.ingredients[0], r.ingredients[1], r.result_item_id,
+            combine_rules=tuple(CombineRule(inventory_ref(by_id[r.ingredients[0]], scene_id),
+                                            inventory_ref(by_id[r.ingredients[1]], scene_id), r.result_item_id,
                                             _text(r.title)) for r in room_recipes),
             talk_rules=talk_rules,
         ))

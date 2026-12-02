@@ -330,7 +330,8 @@ def make_app():
                 dialogue_line_fields(raw, node_id or ""),
                 gr.update(**dialogue_speaker_fields(raw, node_id or "")), *catalog_view(raw),
                 gr.update(choices=[(r.id, r.id) for r in recipes], value=selected_recipe),
-                *recipe_fields(raw, selected_recipe or ""))
+                *recipe_fields(raw, selected_recipe or ""),
+                gr.update(choices=[(title, id_) for id_, title in view.scenes], value=scene))
 
     def load_file(file_path):
         if not file_path:
@@ -976,7 +977,7 @@ def make_app():
             puzzle_title = gr.Textbox(label="Rätseltitel")
             puzzle_items = gr.Textbox(label="Benötigte Gegenstands-IDs aus beliebigen Räumen, mit Komma getrennt")
             save_puzzle = gr.Button("Rätseländerung prüfen")
-            gr.Markdown("### Inventar-Kombinationsrezept\nZwei vorhandene Inventarobjekte aus demselben Raum kombinieren; Ergebnis und Rezept werden gemeinsam angelegt.")
+            gr.Markdown("### Inventar-Kombinationsrezept\nZwei vorhandene Inventarobjekte aus beliebigen Räumen kombinieren. Der Ergebnisraum ist die Herkunftsressource, nicht der Ort, an dem kombiniert werden muss. Ergebnis und Rezept werden gemeinsam angelegt.")
             recipe_id = gr.Textbox(label="Rezept-ID")
             recipe_title = gr.Textbox(label="Text bei erfolgreicher Kombination")
             recipe_first = gr.Textbox(label="Erste Zutaten-ID")
@@ -984,6 +985,7 @@ def make_app():
             recipe_result_id = gr.Textbox(label="Neue Ergebnis-ID")
             recipe_result_name = gr.Textbox(label="Ergebnisname")
             recipe_result_description = gr.Textbox(label="Ergebnisbeschreibung")
+            recipe_result_scene = gr.Dropdown(label="Ursprungsraum des Ergebnisses", elem_id="story-recipe-result-room")
             add_recipe = gr.Button("Rezept hinzufügen: Vorschau")
             gr.Markdown("### Vorhandenes Rezept bearbeiten\nDie Ergebnis-ID und der Ergebnisgegenstand bleiben erhalten.")
             recipe_select = gr.Dropdown(label="Vorhandenes Rezept", elem_id="story-recipe-select")
@@ -2112,7 +2114,8 @@ def make_app():
                      catalog_summary, chapter_grid, scene_grid,
                      character_grid, item_grid, puzzle_grid, recipe_grid, dialogue_grid,
                      dialogue_node_grid, dialogue_choice_grid, asset_grid, room_gallery, graph_view,
-                     recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result]
+                     recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result,
+                     recipe_result_scene]
         app.load(selectors, inputs=[state], outputs=refreshed)
         def load_and_clear(file_path):
             raw, *rest = load_file(file_path)
@@ -2161,7 +2164,7 @@ def make_app():
                           [pending, report])
         add_recipe.click(lambda *args: propose(add_inventory_recipe, *args),
                          [state, recipe_id, recipe_title, recipe_first, recipe_second,
-                          recipe_result_id, recipe_result_name, recipe_result_description], [pending, report])
+                          recipe_result_id, recipe_result_name, recipe_result_description, recipe_result_scene], [pending, report])
         save_recipe.click(lambda *args: propose(change_inventory_recipe, *args),
                           [state, recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second], [pending, report])
         save_dialogue.click(lambda *args: propose(change_dialogue_line, *args),

@@ -613,8 +613,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                            if isinstance(step, TimedObjectStateStep))}
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
                if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep, TimedObjectStateStep))}
-    targets.update(step.result_id for sequence in active for step in sequence.steps
-                   if isinstance(step, CombineInventoryStep))
+    for step in (step for sequence in active for step in sequence.steps
+                 if isinstance(step, CombineInventoryStep)):
+        targets.add(step.result_id)
+        recipe = recipes.get(step.result_id)
+        if recipe is not None:
+            targets.update((recipe.first_id, recipe.second_id))
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None

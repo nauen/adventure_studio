@@ -17,7 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
-                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_inventory_references, write_game_sources)
+                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, write_game_sources)
 from .targets import RoomGeometry
 
 
@@ -833,6 +833,7 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError(f"Unknown destination room: {destination}")
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
+    validate_combination_references(document.rooms)
     explicit_ending = any(isinstance(step, EndGameStep)
                           for sequence in document.interaction_sequences
                           for step in sequence.steps)
