@@ -41,7 +41,8 @@ anwenden bzw. bei GitHub-only-Zugriff ausdrücklich lesen. Codex kann ihn aus
 `.agents/skills/` entdecken; der explizite Einstieg gilt auch ohne Skill-Lader.
 Die lokale Kopie des Skills entspricht dem geprüften zentralen
 [Commit ae29b4a](https://github.com/nauen/ai-development-guidelines/commit/ae29b4ad3614e44cd5c8b4b1855173c1359e5ba3);
-das unveränderte Prüfskript stammt aus fdfa6fc. Die vollständige zentrale
+das Prüfskript wurde mit dem geprüften zentralen
+[Commit f3b2700](https://github.com/nauen/ai-development-guidelines/commit/f3b27002205abaf883447846f9a0357455257a63) synchronisiert. Die vollständige zentrale
 Leseliste gilt unabhängig von der lokalen Skill-Kopie.
 Vor einer Aktualisierung Diff und Herkunft prüfen. Die zentrale AGENTS.md
 und die lokalen Produktverträge bleiben maßgeblich; der Skill ersetzt sie nicht.

@@ -747,16 +747,31 @@ def main() -> None:
             page.get_by_text("PNG-Datei direkt für diese Dialogzeile importieren", exact=True).click()
             png_id = page.locator("#native-dialogue-png-id textarea, #native-dialogue-png-id input")
             page.locator("#native-dialogue-png-file input[type=file]").set_input_files(str(speaking_png))
+            expect(page.locator("#native-dialogue-png-file").get_by_text(speaking_png.name, exact=False)).to_be_visible(timeout=30000)
             png_id.fill("FreshSpeaking")
             page.locator("#native-dialogue-png-import").click()
             expect(sequence_input).to_have_value(
                 "SpeakAlt, Speak, SpeakAlt, FreshSpeaking", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
+            # The newly persisted frame must survive a line switch, not just
+            # appear transiently in the textbox before a queued refresh.
+            select_option(page, "native-dialogue-line", second[0])
+            expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
+            select_option(page, "native-dialogue-line", first[0])
+            expect(sequence_input).to_have_value(
+                "SpeakAlt, Speak, SpeakAlt, FreshSpeaking", timeout=20000)
             page.locator('#native-dialogue-png-file button[aria-label="Clear"]').click()
             page.locator("#native-dialogue-png-file input[type=file]").set_input_files(str(ending_png))
+            expect(page.locator("#native-dialogue-png-file").get_by_text(ending_png.name, exact=False)).to_be_visible(timeout=30000)
             png_id.fill("FreshEnding")
             select_option(page, "native-dialogue-png-target", "Abschlussfolge")
             page.locator("#native-dialogue-png-import").click()
             expect(ending_gallery.locator("img")).to_have_count(3, timeout=20000)
+            expect(sequence_input).to_have_value(
+                "SpeakAlt, Speak, SpeakAlt, FreshSpeaking", timeout=20000)
+            expect(draft_save_status).to_contain_text(
+                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             page.locator("#native-project-export-button").click()
             expect(sequence_link.first).to_be_visible(timeout=20000)
             with page.expect_download() as imported_info:
@@ -795,6 +810,7 @@ def main() -> None:
             Image.new("RGBA", (8, 8), (185, 100, 210, 255)).save(isolated_png)
             page.locator('#native-dialogue-png-file button[aria-label="Clear"]').click()
             page.locator("#native-dialogue-png-file input[type=file]").set_input_files(str(isolated_png))
+            expect(page.locator("#native-dialogue-png-file").get_by_text(isolated_png.name, exact=False)).to_be_visible(timeout=30000)
             png_id.fill("PrivateEnding")
             page.locator("#native-dialogue-png-import").click()
             expect(ending_gallery.locator("img")).to_have_count(4, timeout=20000)

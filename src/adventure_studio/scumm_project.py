@@ -1619,11 +1619,11 @@ def parse_document(source: str) -> GameDocument:
             cue = _only(item, {"operation", "x", "ticks"}, {"operation"})
             camera_cues.append(CameraCue(cue["operation"], cue.get("x"), cue.get("ticks")))
         raw_combinations = room.get("combine_rules", [])
-        if not isinstance(raw_combinations, list) or len(raw_combinations) > 16:
+        if not isinstance(raw_combinations, list):
             raise ValueError("Invalid combine rules")
         combinations = []
         raw_talk_rules = room.get("talk_rules", [])
-        if not isinstance(raw_talk_rules, list) or len(raw_talk_rules) > 16:
+        if not isinstance(raw_talk_rules, list):
             raise ValueError("Invalid dialogue rules")
         talk_rules = []
         for raw_talk in raw_talk_rules:
@@ -1773,7 +1773,7 @@ def parse_document(source: str) -> GameDocument:
                        "open_target", "requires_inventory"})
             if type(r["hide_target"]) is not bool or type(r["open_target"]) is not bool:
                 raise ValueError("Rule state actions must be Booleans")
-            if not isinstance(r["requires_inventory"], list) or len(r["requires_inventory"]) > 16:
+            if not isinstance(r["requires_inventory"], list):
                 raise ValueError("Invalid inventory requirements")
             if any(not isinstance(item_id, str) for item_id in r["requires_inventory"]):
                 raise ValueError("Inventory requirement IDs must be strings")

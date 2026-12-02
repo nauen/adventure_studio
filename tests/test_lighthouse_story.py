@@ -112,9 +112,8 @@ class LighthouseStoryTests(unittest.TestCase):
         story = story_before_repair()
         base = replace(story, items=tuple(i for i in story.items if i.id != "HarborNote"),
                        placements=tuple(p for p in story.placements if p.item_id != "HarborNote"))
-        # The nine-object palette extension removed the old three-object
-        # global limit. Five optional pickups fit the final room's default
-        # layout; nine plus the required key exceed the route's limit.
+        # Inventory colors are not object limits. Additional pickups wrap
+        # to further positions, and preview and native export agree.
         for count in (0, 1, 2, 4, 5, 9):
             with self.subTest(count=count):
                 extra = tuple(Item(f"Note{i}", f"Note {i}", "Weather", "Workshop",
@@ -124,13 +123,11 @@ class LighthouseStoryTests(unittest.TestCase):
                 parsed = parse_story_document(raw)
                 self.assertEqual(candidate, parsed)
                 self.assertTrue(all(i.id in preview_positions(parsed, "Workshop") for i in extra))
-                if count == 9:
-                    with self.assertRaisesRegex(ValueError, "at most 9 inventory objects across the route"):
-                        compose_story_project(raw)
-                else:
-                    room = parse_document(compose_story_project(raw)).rooms[-1]
-                    self.assertEqual([(h.id, h.x) for h in room.hotspots if h.pickup],
-                                     [(i.id, 200 + n * 26) for n, i in enumerate(extra)])
+                room = parse_document(compose_story_project(raw)).rooms[-1]
+                positions = preview_positions(parsed, "Workshop")
+                self.assertEqual([(h.id, h.x, h.y) for h in room.hotspots if h.pickup],
+                                 [(i.id, *positions[i.id]) for i in extra])
+                self.assertEqual(len({positions[i.id] for i in extra}), count)
 
     def test_authored_workshop_round_trip_uses_existing_exit_and_png_contracts(self):
         with TemporaryDirectory() as temporary:

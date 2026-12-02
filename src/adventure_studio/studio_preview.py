@@ -30,14 +30,59 @@ def preview_room_width(story: Story, scene_id: str) -> int:
                       and not p.requires for p in story.puzzles) else 640
 
 
+def automatic_position(index: int, start_x: int, spacing: int, width: int,
+                       preferred_y: int = 100, *, preview: bool = False) -> tuple[int, int]:
+    """Preserve historical first-row positions, then use the remaining room area.
+
+    The default layout is not a limit on authored placements. Callers still
+    validate explicit coordinates against their actual target geometry.
+    """
+    first_row = max(0, (width - 16 - start_x) // spacing + 1)
+    if index < first_row:
+        return start_x + index * spacing, preferred_y
+    offset = index - first_row
+    columns = width // 16
+    rows = tuple(y for y in range(16, 144 - 15, 16)
+                 if y + 16 <= preferred_y or y >= preferred_y + 16)
+    if offset >= columns * len(rows):
+        if preview:
+            # Preview remains editable beyond export layout capacity.
+            return width, 16 + (offset // columns) * 16
+        raise ValueError("Automatic placement exhausted the visible room area; author explicit positions")
+    return (offset % columns) * 16, rows[offset // columns]
+
+
+def dialogue_answer_position(index: int, preferred_y: int) -> tuple[int, int]:
+    """Fill the existing right-hand answer area row by row.
+
+    Keeping the first additional choices near the original answer area
+    avoids moving them offscreen when Ego walks towards a speaker.
+    Large menus requiring more than the visible area need pagination,
+    not silent removal of choices.
+    """
+    # The first expanded root row must not overlap the original nested
+    # row at y=100 (16px high). Preserve the historical initial positions.
+    extra_rows = tuple(range(preferred_y - 48, 15, -24))
+    rows = (preferred_y, *extra_rows,
+            *range(preferred_y + 24, 129, 24), preferred_y - 24)
+    positions = [(x, y) for y in rows for x in (240, 264, 288)]
+    positions.extend((x, y) for y in rows for x in range(216, -1, -24))
+    if index >= len(positions):
+        raise ValueError("Dialogue answers exceed visible menu area; pagination is not yet supported")
+    return positions[index]
+
+
 def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]:
     explicit = {p.item_id: (p.x, p.y) for p in story.placements}
     decorations = [i for i in story.items if i.scene_id == scene_id and i.role == "decoration"]
     pickups = [i for i in story.items if i.scene_id == scene_id and i.role == "pickup"]
-    positions = {item.id: explicit.get(item.id, (160 + index * 40, 100))
+    width = preview_room_width(story, scene_id)
+    positions = {item.id: (explicit[item.id] if item.id in explicit else
+                           automatic_position(index, 160, 40, width, preview=True))
                  for index, item in enumerate(decorations)}
-    pickup_start = 200 if preview_room_width(story, scene_id) == 320 else 355
-    positions.update({item.id: explicit.get(item.id, (pickup_start + index * 26, 100))
+    pickup_start = 200 if width == 320 else 355
+    positions.update({item.id: (explicit[item.id] if item.id in explicit else
+                                automatic_position(index, pickup_start, 26, width, preview=True))
                       for index, item in enumerate(pickups)})
     return positions
 
@@ -68,13 +113,19 @@ def authoring_scene_preview(story: Story, scene_id: str
             marker(item.name, x, y)
 
     for index, actor in enumerate(c for c in story.characters if c.scene_id == scene_id):
-        marker(actor.name, 185 + index * 35, 110)
+        marker(actor.name, *automatic_position(index, 185, 35, width, 110, preview=True))
 
     for index, choice in enumerate(c for c in story.dialogue_choices
                                    if any(n.id == c.node_id and any(
                                        d.id == n.dialogue_id and d.scene_id == scene_id
                                        for d in story.dialogues) for n in story.dialogue_nodes)):
-        marker(choice.text, 240 + index * 24, 120)
+        # The preview annotates all choices, not just the active native stage.
+        try:
+            x, y = dialogue_answer_position(index, 120)
+        except ValueError:
+            # Keep oversized drafts visible/editable; export reports its own limits.
+            x, y = width, 120
+        marker(choice.text, x, y)
 
     # Exits are editor annotations, not a compiled/simulated game state.
     for puzzle in story.puzzles:

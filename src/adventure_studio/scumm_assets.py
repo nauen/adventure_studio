@@ -293,8 +293,6 @@ def _validate(room: RoomAsset) -> None:
             pickups.add(hotspot.id)
         _scumm_string(hotspot.label)
         _scumm_string(hotspot.description)
-        if len(hotspot.talk_lines) > 16:
-            raise ValueError("Dialogue exceeds sixteen lines per actor hotspot")
         if hotspot.talk_actor_lines and (len(hotspot.talk_actor_lines) != len(hotspot.talk_lines)
                 or any(not isinstance(actor, str) or not _IDENTIFIER.fullmatch(actor)
                        for actor in hotspot.talk_actor_lines)):
@@ -443,12 +441,12 @@ def _validate(room: RoomAsset) -> None:
                        or direction not in ("N", "E", "S", "W")
                        for key, direction in dialogue.actor_directions)):
             raise ValueError("Dialogue facing cues require Actor bindings and cardinal directions")
-        if not 1 <= len(dialogue.choices) <= 3 or len(dialogue.opening_lines) > 16:
-            raise ValueError("Dialogue must offer one to three choices")
+        if not dialogue.choices:
+            raise ValueError("Branching dialogue requires a choice")
         stages = {stage.id: stage for stage in dialogue.stages}
         if (len(stages) != len(dialogue.stages)
                 or any(not isinstance(stage.id, str) or not _IDENTIFIER.fullmatch(stage.id)
-                       or not 1 <= len(stage.choices) <= 3 or len(stage.opening_lines) > 16
+                       or not stage.choices
                        for stage in dialogue.stages)):
             raise ValueError("Invalid or duplicate dialogue stage")
         for stage in (dialogue, *dialogue.stages):
@@ -465,8 +463,6 @@ def _validate(room: RoomAsset) -> None:
                         or len(set(choice.requires_inventory)) != len(choice.requires_inventory)):
                     raise ValueError("Invalid dialogue inventory requirements")
                 _scumm_string(choice.caption)
-                if len(choice.reply_lines) > 16:
-                    raise ValueError("Dialogue answer exceeds sixteen lines")
                 if choice.next_stage_id is not None and choice.next_stage_id != "Entry" and choice.next_stage_id not in stages:
                     raise ValueError("Unknown next dialogue stage")
                 for line in choice.reply_lines:

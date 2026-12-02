@@ -22,7 +22,6 @@ class ExportCompatibilityTests(unittest.TestCase):
         report = assess_export(extended)
         self.assertFalse(report.exportable)
         self.assertEqual([(b.code, b.entity_kind, b.entity_id) for b in report.blockers], [
-            ("AUTOMATIC_DECORATION_LAYOUT_LIMIT", "scene", "Harbor"),
             ("FIXTURE_ROOM_GEOMETRY", "item", "Key")])
         self.assertTrue(all(b.target_id == "scummvm-scumm6" for b in report.blockers))
         self.assertEqual(report, assess_export(extended))
@@ -41,18 +40,15 @@ class ExportCompatibilityTests(unittest.TestCase):
                                       *(Placement(item.id, 16 + (i % 5) * 24, 40 + (i // 5) * 24)
                                         for i, item in enumerate(extra))))
                 report = assess_export(revised)
-                if count == 9:
-                    self.assertTrue(report.exportable)
-                    document = compile_story_to_scumm(revised)
-                    colors = {room.palette[h.sprite_pixels[0]]
-                              for room in document.rooms for h in room.hotspots if h.pickup}
-                    self.assertEqual(len(colors), count)
-                    self.assertTrue(all(room.palette[9:15] == document.rooms[0].palette[9:15]
-                                        for room in document.rooms))
-                else:
-                    self.assertIn("FIXTURE_PICKUP_PALETTE_LIMIT", {b.code for b in report.blockers})
-                    with self.assertRaisesRegex(ValueError, "at most 9 inventory"):
-                        compile_story_to_scumm(revised)
+                self.assertTrue(report.exportable)
+                document = compile_story_to_scumm(revised)
+                pickups = [(room, h) for room in document.rooms for h in room.hotspots if h.pickup]
+                self.assertEqual(len(pickups), count)
+                self.assertEqual(len({h.id for _, h in pickups}), count)
+                colors = {room.palette[h.sprite_pixels[0]] for room, h in pickups}
+                self.assertEqual(len(colors), 9)
+                self.assertTrue(all(room.palette[9:15] == document.rooms[0].palette[9:15]
+                                    for room in document.rooms))
 
     def test_unknown_adapter_limit_is_explicit_not_guessed_from_exception_text(self):
         story = parse_story_document(SAMPLE)
@@ -61,7 +57,7 @@ class ExportCompatibilityTests(unittest.TestCase):
         from adventure_studio.story import Chapter
         modified = replace(story, chapters=(*story.chapters, Chapter("Second", "Act 2", "Later")))
         report = assess_export(modified)
-        self.assertEqual(report.blockers[0].code, "CHAPTER_ROUTE_UNSUPPORTED")
+        self.assertTrue(report.exportable)
         unreferenced = replace(story, items=(*story.items,
                                             Item("Loose", "Loose", "Unused pickup", "Harbor")))
         fallback = assess_export(unreferenced)
@@ -95,8 +91,7 @@ class ExportCompatibilityTests(unittest.TestCase):
                 self.assertEqual(len([h for h in scene_preview(raw, "Archive")[4]
                                       if h[0].startswith("Decoration")]), count)
                 report = assess_export(parsed)
-                self.assertEqual(any(b.code == "AUTOMATIC_DECORATION_LAYOUT_LIMIT"
-                                     for b in report.blockers), count > 4)
+                self.assertTrue(report.exportable)
 
     def test_json_boundary_does_not_limit_story_to_128_entities_or_32_requirements(self):
         base = parse_story_document(SAMPLE)

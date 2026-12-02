@@ -475,7 +475,7 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
     ):
         raise ValueError("Invalid goal room color probe")
     gates = goal.get("fixture_inventory_gates", [])
-    if not isinstance(gates, list) or len(gates) > 2 or any(
+    if not isinstance(gates, list) or any(
         not isinstance(gate, dict) or not isinstance(gate.get("item_id"), str)
         or not gate["item_id"] or not isinstance(gate.get("rgb"), list)
         or len(gate["rgb"]) != 3 or any(type(c) is not int or not 0 <= c <= 255 for c in gate["rgb"])
