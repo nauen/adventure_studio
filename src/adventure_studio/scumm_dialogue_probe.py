@@ -338,6 +338,37 @@ def archive_caption_ink(ink: set[tuple[int, int]]) -> set[tuple[int, int]]:
     return {(x, y) for x, y in ink if y < 328}
 
 
+def lighthouse_legacy_marker_pixels(frame: Path, harbor) -> int:
+    """Measure the former NPC sprite at its actual visible world position.
+
+    The authored door's full 16x16 color border supplies a camera anchor,
+    including in the scrolling Harbor. Purple GUI/scene pixels elsewhere
+    are not evidence of the retired NPC. Fail closed if its expected
+    rectangle cannot be seen in full or the anchor is ambiguous.
+    """
+    from PIL import Image, ImageChops
+
+    door = next(h for h in harbor.hotspots if h.id == "Door")
+    npc = next(h for h in harbor.hotspots if h.id == "HarborMaster")
+    viewport = (192, 184, 832, 472)
+    with Image.open(frame) as source:
+        image = source.convert("RGB")
+        closed = color_mask(image, viewport, (60, 220, 90), 15)
+        opened = color_mask(image, viewport, (50, 220, 220), 15)
+        bounds = ImageChops.lighter(closed, opened).getbbox()
+        if (bounds is None or bounds[2] - bounds[0] != door.width * 2
+                or bounds[3] - bounds[1] != door.height * 2
+                or bounds[1] != door.y * 2):
+            raise ValueError("Lighthouse door marker does not establish a unique camera anchor")
+        left = viewport[0] + bounds[0] + (npc.x - door.x) * 2
+        top = viewport[1] + npc.y * 2
+        region = (left, top, left + npc.width * 2, top + npc.height * 2)
+        if not (viewport[0] <= region[0] < region[2] <= viewport[2]
+                and viewport[1] <= region[1] < region[3] <= viewport[3]):
+            raise ValueError("Lighthouse former NPC marker is outside the visible viewport")
+        return color_mask(image, region, ACTOR_RGB, 15).histogram()[255]
+
+
 def lighthouse_caption_ink(frame: Path, harbor) -> set[tuple[int, int]]:
     # Native initActor uses palette index 15, which is not black for an
     # authored room. Subtract the caller's pre-dialogue baseline.
@@ -469,7 +500,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 raise RuntimeError(f"Initial scene/character not ready: {report}")
             click_frame = "before"
             if bound_actor_rgb is not None:
-                report["legacy_npc_pixels_before"] = _color_count(output, "before", ACTOR_RGB)
+                report["legacy_npc_pixels_before"] = (
+                    lighthouse_legacy_marker_pixels(
+                        output / "scummvm-before.png",
+                        next(room for room in exported.rooms if room.name == "Harbor"))
+                    if reward_rgb is not None else _color_count(output, "before", ACTOR_RGB))
                 if report["legacy_npc_pixels_before"] >= 10:
                     raise RuntimeError("Bound NPC still shows the separate Story placeholder")
                 # Negative control: the fixture's original Talk object at
@@ -1761,7 +1796,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if bound_actor_rgb is not None:
                     count, _ = _actor_body_measure(output, "harbor-return", bound_actor_rgb, bound_actor_region)
                     report["bound_actor_pixels_after_return"] = count
-                    report["legacy_npc_pixels_after_return"] = _color_count(output, "harbor-return", ACTOR_RGB)
+                    report["legacy_npc_pixels_after_return"] = lighthouse_legacy_marker_pixels(
+                        output / "scummvm-harbor-return.png", harbor)
                     if count < 1200 or report["legacy_npc_pixels_after_return"] >= 10:
                         raise RuntimeError("Native NPC binding was not preserved on return")
 
