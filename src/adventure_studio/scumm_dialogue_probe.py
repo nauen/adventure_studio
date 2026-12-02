@@ -261,6 +261,13 @@ def _fixed_room_ego_x(frame: Path) -> float | None:
     return _fixed_room_ego_position(frame)[0]
 
 
+def lighthouse_switch_arrived(frame: Path, position: tuple[int, int]) -> bool:
+    # The LanternRoom background has no near-black scenery. The ordinary
+    # native walk-to-object must finish before an unchanged lamp proves denial.
+    x, y = _fixed_room_ego_position(frame)
+    return x is not None and y is not None and abs(x - position[0]) <= 10 and abs(y - position[1]) <= 8
+
+
 def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
     """Full costume area, horizontal center and lowest pixel in room coordinates.
 
@@ -1543,19 +1550,30 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _walk_click(448, 400)
                     await_frame(prefix + "-workshop", predicate)
 
+                switch = next(h for r in exported.rooms if r.name == "LanternRoom"
+                              for h in r.hotspots if h.id == "LightSwitch")
+
                 def push_switch():
-                    _click(392, 524)  # Native Push verb
-                    _click(656, 400)  # LightSwitch at world (224,100)
+                    _push_terminal(192 + switch.x * 2 + switch.width,
+                                   184 + switch.y * 2 + switch.height)
 
                 visit_lantern("without-power", verify_foreground=True)
                 verify_lantern_perspective()
                 await_frame("lamp-before", lamp_state)
                 record_lamp("lamp-before")
                 push_switch()
-                time.sleep(3)
+
+                def blocked_after_approach(frame):
+                    return (lamp_state(frame) and lighthouse_switch_arrived(
+                        output / f"scummvm-{frame}.png", (switch.x, switch.y)))
+
+                await_frame("lamp-blocked-approached", blocked_after_approach)
+                time.sleep(2)
                 _capture(output, "lamp-blocked")
-                if not lamp_state("lamp-blocked"):
-                    raise RuntimeError("Lamp changed without power")
+                if not blocked_after_approach("lamp-blocked"):
+                    raise RuntimeError("Lamp changed without power or Ego did not settle at switch")
+                report["native_lamp_blocked_ego_position"] = _fixed_room_ego_position(
+                    output / "scummvm-lamp-blocked.png")
                 record_lamp("lamp-blocked")
                 report["light_blocked_without_power"] = True
                 return_to_workshop("without-power", lambda f:
