@@ -6,6 +6,19 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+## Produktphasen – Abnahmestand
+
+Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
+unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
+
+| Phase | Status | Nachweis bzw. offenes Ziel |
+| --- | --- | --- |
+| 1 | abgenommen | [LH/PF/Vollregression](https://github.com/nauen/adventure_studio/actions/runs/46968475873), [ST/Core-Recheck](https://github.com/nauen/adventure_studio/actions/runs/46970766153), [Integration](https://github.com/nauen/adventure_studio/commit/7b1f448769056c8244dafe96bb0d2371fc12ddf5). |
+| 2 | in Arbeit | Künstliche Grenzen, vollständige native Abdeckung und visueller Editor noch offen. |
+| 3 | offen | Cineastischer Editor als Gesamtphase nicht abgenommen. |
+| 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
+| 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
+
 ## Jetzt – Phase 2: Künstliche Autoren-/Exporter-Grenzen entfernen (L02–L06)
 
 **Gesamtauftrag (Nutzerpräzisierung 02.12.):** Adventure Studio vollständig

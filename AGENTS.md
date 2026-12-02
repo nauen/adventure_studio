@@ -30,6 +30,17 @@ Die zentrale Sammlung ist der allgemeine Qualitätsstandard, **nicht** eine
 zweite Produkt-Roadmap. Allgemeine Regeln im zentralen Repository pflegen;
 projektspezifische Entscheidungen hier dokumentieren.
 
+## Verbindlicher Entwicklungsskill
+
+Vor jeder Entwicklungsrunde (auch „Weiter“, Chatwechsel, CI-Fehler und
+Automatisierung) [continuous-development](.agents/skills/continuous-development/SKILL.md)
+anwenden bzw. bei GitHub-only-Zugriff ausdrücklich lesen. Codex kann ihn aus
+`.agents/skills/` entdecken; der explizite Einstieg gilt auch ohne Skill-Lader.
+Die lokale Kopie und das Prüfskript entsprechen dem geprüften zentralen
+[Commit fdfa6fc](https://github.com/nauen/ai-development-guidelines/commit/fdfa6fc372916254c198c9e107bc61cd3a846e84).
+Vor einer Aktualisierung Diff und Herkunft prüfen. Die zentrale AGENTS.md
+und die lokalen Produktverträge bleiben maßgeblich; der Skill ersetzt sie nicht.
+
 ## Reihenfolge vor jeder Entwicklungsaufgabe
 
 1. `docs/roadmap.md` – **einzige verbindliche Produktreihenfolge**.
@@ -206,6 +217,13 @@ Folgepaket. Keine Push-/PR-getriggerten Testläufe, kein CI-Polling als Taktgebe
 - Tägliche Ergebnisse einmal auswerten, konkrete Regressionen nach
   Schwere priorisieren; unabhängige Test-/Forschungsfehler zurückstellen.
   Keine künstliche Wartephase, keine erneute Vollprüfung je Fix.
+- Die tägliche Core-CI prüft die Produktphasen-Dokumentation und neue
+  literale Python-Mengenbeschränkungen gegen die dokumentierte Baseline.
+  Neue Treffer begründen oder beseitigen; Klassifikation nicht erfinden.
+  Die Heuristik ersetzt keine fachliche Grenzprüfung. Bei Gesamtprodukt-
+  Freigabe zusätzlich `python .github/scripts/check_completion.py --release`
+  ausführen und verlinkte tatsächliche Abnahmen prüfen; ein grüner
+  Dokumentencheck beweist keine Produktreife.
 - Releases bleiben gesondert prüfpflichtig; keine ungeprüften
   Kompatibilitäts- oder Fertigstellungsbehauptungen. Status und Matrix nur
   anhand tatsächlich vorliegender Evidenz fortschreiben.
