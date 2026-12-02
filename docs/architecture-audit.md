@@ -225,8 +225,7 @@ nicht geprüfte Codepfade bleiben ausdrücklich offen.
 | L19 | `palette_animation`, `scumm_assets`, `scumm_project`, `scumm_costume`, `studio_actors`, `studio_sequences` | **Zu verifizieren:** 16 Farbzyklen, 2048 importierte Animationsschritte, 31 Farben im Actor-Import und weitere Writer-/Decoder-Kapazitäten. Native COST-/SCAL-/Palette-Slots und tatsächliche ScummC-Grenzen von temporären UI-/Importbeschränkungen unterscheiden. |
 | L20 | `scumm_assets._validate_stock_v6_zplanes`, `targets` und Binär-/Costume-Validatoren | **Beibehalten:** nachgewiesene Stock-v6 ZP01–04, native Walkbox-Indexkapazität, SCAL-Slots, 8-Bit-Paletten-/Pixelintegrität, gültige Ressourcenreferenzen und vorhandene echte Formatverträge. Keine Aufweichung, keine eigene Runtime. |
 
-**Evidenz:** L02–L06 sind zunächst implementiert, nicht als vollständig
-nativ freigegeben. Test zuerst bfc5867, Implementierung f9dacc8,
+**Evidenz:** L02–L06 integriert ([#538](https://github.com/nauen/adventure_studio/pull/538), [95a4029](https://github.com/nauen/adventure_studio/commit/95a4029d42cde4efc8e3a5ccfff5b0fa68fca03f)). Vollregression [46987790713](https://github.com/nauen/adventure_studio/actions/runs/46987790713) 19/20, korrigierter Chrome-Dialog [46990993876](https://github.com/nauen/adventure_studio/actions/runs/46990993876) GREEN; kumulativ 20/20 abgedeckt, keine neue Vollregression auf Merge-SHA. Layout und Pagination bleiben offen. L07 begonnen als [Draft #539](https://github.com/nauen/adventure_studio/pull/539), noch ohne Laufnachweis. Test zuerst bfc5867, Implementierung f9dacc8,
 Layout-Erweiterung 2ff0b48/4ad76c5, native Abnahme-Spezifikation 505c4e5.
 L07–L19 bleiben konkrete Folgepakete; die Prüfung war eine gezielte
 Quellcode- und Vertragsprüfung, keine formale Vollständigkeitsgarantie.
