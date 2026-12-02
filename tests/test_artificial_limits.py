@@ -69,6 +69,12 @@ class ArtificialLimitTests(unittest.TestCase):
         answers = [h for h in room.hotspots if h.id in {c.object_id for c in rule.choices}]
         self.assertEqual(len({(h.x, h.y) for h in answers}), 5)
         self.assertTrue(all(h.x + h.width <= 320 and h.y + h.height <= 144 for h in answers))
+        from adventure_studio.studio_service import scene_preview
+        from adventure_studio.story_document import canonical_story_json
+
+        _, _, _, _, markers = scene_preview(canonical_story_json(story), "Harbor")
+        expected = [(h.label, h.x, h.y, h.width, h.height) for h in answers]
+        self.assertEqual([m for m in markers if m[0].startswith("Answer ")], expected)
         source = scummc_room_source(room)
         for i in range(18):
             self.assertIn(f'"Line {i}."', source)
