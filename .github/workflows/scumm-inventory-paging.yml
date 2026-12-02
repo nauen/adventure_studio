@@ -99,6 +99,19 @@ jobs:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_launch /tmp/nine-recipe-shuffled-game /tmp/nine-recipe-shuffled-evidence --recipe-auto-only
+      - name: Author and link cross-room inventory recipe through the Studio project
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m adventure_studio.scumm_cross_room_recipe_probe author /tmp/cross-room-story
+          python -m adventure_studio.scumm_toolchain /tmp/cross-room-story /tmp/scummc-upstream /tmp/cross-room-game
+      - name: Prove both native recipe operand orders in a fourth room
+        env:
+          PYTHONPATH: src
+        run: |
+          for order in forward reverse; do
+            xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_cross_room_recipe_probe /tmp/cross-room-game /tmp/cross-room-story/project.json "/tmp/cross-room-evidence/$order" "$order"
+          done
       - name: Print inventory interaction diagnostics on failure
         if: failure()
         run: |
@@ -126,3 +139,7 @@ jobs:
             /tmp/nine-recipe-auto-evidence/*.json
             /tmp/nine-recipe-shuffled-evidence/*.png
             /tmp/nine-recipe-shuffled-evidence/*.json
+            /tmp/cross-room-evidence
+            /tmp/cross-room-story/cross-room.studio.json
+            /tmp/cross-room-story/project.json
+            /tmp/cross-room-game/tentacle.*
