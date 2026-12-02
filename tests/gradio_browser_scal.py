@@ -34,7 +34,14 @@ def main() -> None:
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
-                page.locator("#native-project-file input[type=file]").set_input_files(str(fixture))
+                def open_project(path):
+                    uploader = page.locator("#native-project-file")
+                    clear = uploader.get_by_role("button", name="Clear")
+                    if clear.is_visible():
+                        clear.click()
+                    page.locator("#native-project-file input[type=file]").set_input_files(str(path))
+
+                open_project(fixture)
                 report = page.locator(
                     "#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert",
@@ -88,8 +95,7 @@ def main() -> None:
                 # Reload the real download and edit the full assignment list.
                 # Gradio's populated File component shows the uploaded file,
                 # not an active file input. Clear it through the real UI.
-                page.locator("#native-project-file").get_by_role("button", name="Clear").click()
-                page.locator("#native-project-file input[type=file]").set_input_files(str(saved))
+                open_project(saved)
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 boxes = page.locator("#native-scal-boxes textarea, #native-scal-boxes input")
                 expect(boxes).to_have_value("1,2", timeout=30000)
@@ -111,7 +117,7 @@ def main() -> None:
                 assert edited.walkboxes[1].scale == 255
                 assert edited.box_routes == room.box_routes
                 assert edited.scale_curves == room.scale_curves
-                page.locator("#native-project-file input[type=file]").set_input_files(str(reduced))
+                open_project(reduced)
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 expect(boxes).to_have_value("1", timeout=30000)
                 page.screenshot(path=str(evidence / "reduced-scal.png"), full_page=True)
