@@ -11,7 +11,7 @@ from adventure_studio.music_demo import original_midi_theme
 from adventure_studio.studio_actors import (add_costume_frame, create_costume, move_actor,
     set_actor_costume, set_actor_initial_zclip, set_actor_talk_target, set_costume_animation)
 from adventure_studio.studio_sequences import (
-    append_sequence_step, append_selected_sequence_step, author_exit_position, author_hotspot_position,
+    append_sequence_step, append_selected_sequence_step, author_exit_position,
     author_room_camera_plan, author_room_walkbox, author_room_walkbox_zplane,
     compose_story_project, import_room_background, import_room_sound, import_room_zplane,
     set_sequence_condition, set_sequence_skippable, author_use_rule, author_use_consumption,
@@ -86,11 +86,6 @@ def author_project(story: str, directory: Path) -> str:
             ("Reactor", "Door3", 280, (60, 120)),
             ("Airlock", "Back4", 120, (240, 120))):
         raw = author_exit_position(raw, room, target, x, 100, arrival_position=arrival)
-
-    # Keep both physical controls immediately adjacent. Native Push still
-    # requires Ego to approach the clicked object; the acknowledgement must
-    # be reachable during the independently running inspection walks.
-    raw = author_hotspot_position(raw, "Service", "StatusPanel", 56, 40)
 
     mask = Image.new("L", (320, 200), 0)
     ImageDraw.Draw(mask).rectangle((128, 24, 191, 142), fill=255)

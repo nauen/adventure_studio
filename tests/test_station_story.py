@@ -33,6 +33,24 @@ class StationStoryTests(unittest.TestCase):
             status_panel = next(h for h in service.hotspots if h.id == "StatusPanel")
             self.assertEqual((alarm_panel.x, alarm_panel.y, alarm_panel.width), (40, 40, 16))
             self.assertEqual((status_panel.x, status_panel.y, status_panel.width), (56, 40, 16))
+            # The linked Story editor must own this position, not a second
+            # native override that makes a subsequent author edit impossible.
+            from adventure_studio.studio_service import accept_proposal, item_position
+            from adventure_studio.studio_gradio import prepare_native_story_position
+            self.assertEqual(item_position(story, "StatusPanel"), (56, 40))
+            proposal = prepare_native_story_position(story, composed, "Service",
+                                                     "StatusPanel", 72, 40)
+            edited_story = accept_proposal(story, proposal)
+            edited_save = canonical_studio_project(edited_story, composed)
+            reopened_story, reopened_native = parse_studio_project(edited_save)
+            self.assertEqual(item_position(reopened_story, "StatusPanel"), (72, 40))
+            reopened = parse_document(compose_story_project(reopened_story, reopened_native))
+            from dataclasses import replace
+            expected_service = replace(service, hotspots=tuple(
+                replace(h, x=72, y=40) if h.id == "StatusPanel" else h
+                for h in service.hotspots))
+            self.assertEqual(reopened, replace(document, rooms=tuple(
+                expected_service if r.name == "Service" else r for r in document.rooms)))
             actors = {a.id: a for a in document.actors if a.room == "Service"}
             self.assertEqual(set(actors), {"SpeakerTechnician", "SpeakerRobot"})
             self.assertNotEqual(actors["SpeakerTechnician"].costume, actors["SpeakerRobot"].costume)
@@ -308,6 +326,26 @@ class StationStoryTests(unittest.TestCase):
         draw.rectangle((272, 280, 279, 284), fill=(238, 28, 49))
         counts, components = window_color_observation(image)
         self.assertFalse(window_indicators_visible(counts, "active", components=components))
+
+    def test_window_idle_marker_dominates_observed_red_foreground_after_success(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(90, 60, 32))
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        draw.rectangle((300, 284, 303, 287), fill=(238, 28, 49))
+        draw.rectangle((300, 286, 301, 287), fill=(57, 222, 90))
+        draw.rectangle((688, 280, 719, 311), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual((counts["idle"], counts["expired"]), (780, 12))
+        self.assertTrue(window_indicators_visible(counts, "idle", True, components))
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+        self.assertFalse(window_indicators_visible(counts, "expired", True, components))
+        draw.rectangle((296, 284, 303, 291), fill=(238, 28, 49))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
 
     def test_window_indicator_distinguishes_disconnected_ego_pixels_from_open_hatch(self):
         from PIL import Image, ImageDraw

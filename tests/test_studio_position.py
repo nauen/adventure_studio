@@ -76,7 +76,7 @@ class StudioPositionTests(unittest.TestCase):
         moved = author_hotspot_position(raw, "Harbor", "Key", 360, 120)
         before = parse_document(raw)
         self.assertEqual(parse_document(moved), replace(before, rooms=(
-            replace(room, hotspots=tuple(replace(h, x=360, y=120, authored_position=True) if h.id == "Key" else h
+            replace(room, hotspots=tuple(replace(h, x=360, y=120) if h.id == "Key" else h
                                          for h in room.hotspots)), before.rooms[1])))
         door = author_hotspot_position(raw, "Harbor", "Door", 480, 80)
         updated = parse_document(door).rooms[0]

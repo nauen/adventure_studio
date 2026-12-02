@@ -667,6 +667,8 @@ def main() -> None:
             phase_start.fill("12")
             phase_minimum.fill("90")
             page.locator("#native-dialogue-phase-save").click()
+            expect(page.locator("#native-dialogue-phase-status textarea, #native-dialogue-phase-status input")).to_have_value(
+                re.compile(r"12 / 90"), timeout=20000)
             select_option(page, "native-dialogue-line", second[0])
             expect(phase_start).to_have_value("1", timeout=20000)
             expect(phase_minimum).to_have_value("60", timeout=20000)
@@ -677,6 +679,8 @@ def main() -> None:
             ending_ticks = page.locator("#native-dialogue-ending-ticks input")
             ending_ticks.fill("18")
             page.locator("#native-dialogue-ending-save").click()
+            expect(page.locator("#native-dialogue-ending-status textarea, #native-dialogue-ending-status input")).to_have_value(
+                re.compile(r"gesture / 18"), timeout=20000)
             select_option(page, "native-dialogue-line", second[0])
             expect(ending_ticks).to_have_value("12", timeout=20000)
             select_option(page, "native-dialogue-line", first[0])

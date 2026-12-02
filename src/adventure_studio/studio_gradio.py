@@ -2028,6 +2028,7 @@ def make_app():
                 elem_id="native-dialogue-direction-status")
             native_dialogue_reset = gr.Checkbox(label="Nach der Sprechzeile zur Standpose zurückkehren",
                                                 value=True, elem_id="native-dialogue-reset")
+            native_dialogue_cue_context = gr.State(None)
             with gr.Accordion("Native Sprechphasen dieser Dialogzeile", open=True):
                 gr.Markdown("**Textbeginn → Vorlauf → native Sprechgeste → Mindestlaufzeit → Ende des Dialogtexts abwarten → Standpose.** Beide Werte sind ganze native `delay`-Ticks des SCUMM-v6-Skripts, keine Millisekunden oder automatische Wort-Synchronisation. Bei 0 entfällt die jeweilige Verzögerung. Erst eine Sprechanimation zuweisen, dann die Phasen speichern.")
                 with gr.Row():
@@ -2040,6 +2041,8 @@ def make_app():
                     native_dialogue_phase_save = gr.Button(
                         "Sprechphasen dieser Zeile speichern",
                         elem_id="native-dialogue-phase-save")
+                native_dialogue_phase_status = gr.Textbox(label="Gespeicherte Sprechphasen",
+                    interactive=False, elem_id="native-dialogue-phase-status")
             with gr.Accordion("Optionale Abschlussgeste dieser Dialogzeile", open=True):
                 gr.Markdown("Nach dem tatsächlichen Ende des Dialogtexts (`waitForMessage`) startet die optionale native Abschlussgeste. Du kannst eine bestehende Costume-Animation wählen **oder hier direkt eine eigene PNG-Framefolge für die gewählte Blickrichtung erstellen**. Andere Richtungen und Dialogzeilen bleiben erhalten. Die Laufzeit wird in nativen Skript-Ticks angegeben.")
                 with gr.Row():
@@ -2079,6 +2082,8 @@ def make_app():
                         "Abschlussgeste dieser Zeile speichern", elem_id="native-dialogue-ending-save")
                     native_dialogue_ending_remove = gr.Button(
                         "Abschlussgeste entfernen", elem_id="native-dialogue-ending-remove")
+                native_dialogue_ending_status = gr.Textbox(label="Gespeicherte Abschlussgeste",
+                    interactive=False, elem_id="native-dialogue-ending-status")
             with gr.Row():
                 native_dialogue_animation_save = gr.Button("Sprechanimation zuweisen")
                 native_dialogue_animation_remove = gr.Button("Sprechanimation entfernen")
@@ -4338,32 +4343,59 @@ def make_app():
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
              native_dialogue_timeline_duration],
             [native_dialogue_timeline_preview_image, native_dialogue_timeline_preview_status])
-        for source in (native_state, native_dialogue_animation_line):
-            source.change(dialogue_animation_phase_selection,
-                          [native_state, native_dialogue_animation_line],
-                          [native_dialogue_phase_start, native_dialogue_phase_minimum])
-        native_dialogue_phase_save.click(
-            lambda *args: native_edit(edit_dialogue_animation_phases, *args),
-            [native_state, native_dialogue_animation_line,
-             native_dialogue_phase_start, native_dialogue_phase_minimum],
-            [native_state, *native_outputs, native_report])
-        def dialogue_ending_view(raw, line):
-            options, selected, ticks = dialogue_ending_animation_selection(raw, line)
-            return gr.update(choices=options, value=selected), ticks
+        def dialogue_cue_context(raw, line):
+            target = (parse_document(raw).id, line) if raw and line else None
+            phases = dialogue_animation_phase_selection(raw, line)
+            ending = dialogue_ending_animation_selection(raw, line)
+            return (target, phases), (target, ending)
 
-        for source in (native_state, native_dialogue_animation_line):
-            source.change(dialogue_ending_view,
-                          [native_state, native_dialogue_animation_line],
-                          [native_dialogue_ending_animation, native_dialogue_ending_ticks])
+        def refresh_dialogue_cues(raw, line, previous):
+            phase, ending = dialogue_cue_context(raw, line)
+            old_phase, old_ending = previous or (None, None)
+            start, minimum = phase[1]
+            options, selected, ticks = ending[1]
+            # An unrelated native-state update must not overwrite live input.
+            phase_fields = (start, minimum, f"{line}: {start} / {minimum}") if phase != old_phase else (gr.skip(),) * 3
+            ending_fields = (gr.update(choices=options, value=selected), ticks,
+                             f"{line}: {selected or 'keine'} / {ticks}") if ending != old_ending else (gr.skip(),) * 3
+            return (*phase_fields, *ending_fields, (phase, ending))
+
+        cue_outputs = [native_dialogue_phase_start, native_dialogue_phase_minimum,
+                       native_dialogue_phase_status, native_dialogue_ending_animation,
+                       native_dialogue_ending_ticks, native_dialogue_ending_status,
+                       native_dialogue_cue_context]
+        gr.on([native_state.change, native_dialogue_animation_line.change],
+              refresh_dialogue_cues,
+              [native_state, native_dialogue_animation_line, native_dialogue_cue_context],
+              cue_outputs, concurrency_id="dialogue-animation-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
+
+        def save_dialogue_cue(action, raw, line, previous, *values):
+            if previous != dialogue_cue_context(raw, line):
+                raise gr.Error("Bitte die geladenen Dialogwerte abwarten und prüfen")
+            outcome = native_edit(action, raw, line, *values)
+            return (*outcome, *refresh_dialogue_cues(outcome[0], line, previous))
+
+        native_dialogue_phase_save.click(
+            lambda raw, line, previous, start, minimum:
+                save_dialogue_cue(edit_dialogue_animation_phases, raw, line, previous, start, minimum),
+            [native_state, native_dialogue_animation_line, native_dialogue_cue_context,
+             native_dialogue_phase_start, native_dialogue_phase_minimum],
+            [native_state, *native_outputs, native_report, *cue_outputs],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_ending_save.click(
-            lambda *args: native_edit(edit_dialogue_ending_animation, *args),
-            [native_state, native_dialogue_animation_line,
+            lambda raw, line, previous, animation, ticks:
+                save_dialogue_cue(edit_dialogue_ending_animation, raw, line, previous, animation, ticks),
+            [native_state, native_dialogue_animation_line, native_dialogue_cue_context,
              native_dialogue_ending_animation, native_dialogue_ending_ticks],
-            [native_state, *native_outputs, native_report])
+            [native_state, *native_outputs, native_report, *cue_outputs],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_ending_remove.click(
-            lambda raw, line: native_edit(edit_dialogue_ending_animation, raw, line, None, 0),
-            [native_state, native_dialogue_animation_line],
-            [native_state, *native_outputs, native_report])
+            lambda raw, line, previous:
+                save_dialogue_cue(edit_dialogue_ending_animation, raw, line, previous, None, 0),
+            [native_state, native_dialogue_animation_line, native_dialogue_cue_context],
+            [native_state, *native_outputs, native_report, *cue_outputs],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_png_import.click(
             lambda *args: native_edit(import_dialogue_png_frame, *args),
             [native_state, native_dialogue_animation_line, native_dialogue_direction,

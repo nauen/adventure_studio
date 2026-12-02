@@ -182,8 +182,13 @@ def window_indicators_visible(counts: dict, phase: str, opened: bool = False,
         return (indicator_active(counts[name], competing)
                 or (components[name] >= 900 and competing < 40))
 
-    timer = (counts["idle"] >= 40 and other < 10 if phase == "idle"
-             else revealed_state(phase, other))
+    # Idle is a 28x28 green center with a 2px border. A nearly complete
+    # contiguous center proves idle even with a small foreground fragment.
+    # Require fewer than 40 missing center pixels and fewer than 40 competing
+    # pixels; otherwise retain the original absence test for occluded art.
+    timer = ((counts["idle"] >= 40 and other < 10)
+             or (components["idle"] > 28 * 28 - 40 and other < 40)
+             if phase == "idle" else revealed_state(phase, other))
     hatch = (revealed_state("hatch_open", components["hatch_closed"]) if opened
              else counts["hatch_closed"] >= 40 and components["hatch_open"] < 10)
     return timer and hatch
