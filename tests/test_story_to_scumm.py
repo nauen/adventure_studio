@@ -239,6 +239,30 @@ class StoryToScummTests(unittest.TestCase):
             for name in ("LeftRoom", "RightRoom"):
                 self.assertIn("startRoom(Hub);", (directory / f"{name}.scc").read_text())
 
+    def test_branched_exit_layout_does_not_cover_existing_room_objects(self):
+        from adventure_studio.story import Placement
+        from adventure_studio.story_document import canonical_story_json, parse_story_document
+        from adventure_studio.studio_service import scene_preview
+
+        example = Path(__file__).resolve().parents[1] / "examples/room_graph_hub_story.json"
+        story = parse_story_document(example.read_text(encoding="utf-8"))
+        story = replace(story, items=(*story.items,
+            Item("Notice", "Notice", "An important note", "Hub", "decoration"),
+            Item("Spare", "Spare", "An optional key", "Hub", keep_unreferenced=True)),
+            placements=(*story.placements, Placement("Notice", 256, 100),
+                        Placement("Spare", 280, 100)))
+        hub = compile_story_to_scumm(story).rooms[0]
+        exits = [h for h in hub.hotspots if h.exit_destination]
+        for exit in exits:
+            for other in hub.hotspots:
+                if other.id != exit.id:
+                    self.assertTrue(exit.x + exit.width <= other.x or other.x + other.width <= exit.x
+                                    or exit.y + exit.height <= other.y or other.y + other.height <= exit.y,
+                                    (exit.id, other.id))
+        markers = scene_preview(canonical_story_json(story), "Hub")[4]
+        self.assertEqual({(h.label, h.x, h.y, h.width, h.height) for h in exits},
+                         {m for m in markers if m[0] in {h.label for h in exits}})
+
     def test_multiple_incoming_routes_fail_closed_but_same_pickup_can_open_two_rooms(self):
         from adventure_studio.story import verify_story
         story = small_story()
