@@ -31,7 +31,7 @@ def preview_room_width(story: Story, scene_id: str) -> int:
 
 
 def automatic_position(index: int, start_x: int, spacing: int, width: int,
-                       preferred_y: int = 100) -> tuple[int, int]:
+                       preferred_y: int = 100, *, preview: bool = False) -> tuple[int, int]:
     """Preserve historical first-row positions, then use the remaining room area.
 
     The default layout is not a limit on authored placements. Callers still
@@ -42,9 +42,12 @@ def automatic_position(index: int, start_x: int, spacing: int, width: int,
         return start_x + index * spacing, preferred_y
     offset = index - first_row
     columns = width // 16
-    rows = tuple(y for y in range(0, 144 - 15, 16)
+    rows = tuple(y for y in range(16, 144 - 15, 16)
                  if y + 16 <= preferred_y or y >= preferred_y + 16)
     if offset >= columns * len(rows):
+        if preview:
+            # Preview remains editable beyond export layout capacity.
+            return width, 16 + (offset // columns) * 16
         raise ValueError("Automatic placement exhausted the visible room area; author explicit positions")
     return (offset % columns) * 16, rows[offset // columns]
 
@@ -55,11 +58,11 @@ def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]
     pickups = [i for i in story.items if i.scene_id == scene_id and i.role == "pickup"]
     width = preview_room_width(story, scene_id)
     positions = {item.id: (explicit[item.id] if item.id in explicit else
-                           automatic_position(index, 160, 40, width))
+                           automatic_position(index, 160, 40, width, preview=True))
                  for index, item in enumerate(decorations)}
     pickup_start = 200 if width == 320 else 355
     positions.update({item.id: (explicit[item.id] if item.id in explicit else
-                                automatic_position(index, pickup_start, 26, width))
+                                automatic_position(index, pickup_start, 26, width, preview=True))
                       for index, item in enumerate(pickups)})
     return positions
 
@@ -90,7 +93,7 @@ def authoring_scene_preview(story: Story, scene_id: str
             marker(item.name, x, y)
 
     for index, actor in enumerate(c for c in story.characters if c.scene_id == scene_id):
-        marker(actor.name, 185 + index * 35, 110)
+        marker(actor.name, *automatic_position(index, 185, 35, width, 110, preview=True))
 
     for index, choice in enumerate(c for c in story.dialogue_choices
                                    if any(n.id == c.node_id and any(

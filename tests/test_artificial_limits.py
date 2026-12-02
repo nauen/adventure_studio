@@ -76,7 +76,8 @@ class ArtificialLimitTests(unittest.TestCase):
                                     f"Recipe {i}.") for i in range(17))
         required = tuple(h.id for h in ingredients[:17])
         rule = replace(room.use_rules[0], requires_inventory=required)
-        template = RoomHotspot("Speaker", "Speaker", "A speaker", 16, 16, 16, 16)
+        template = RoomHotspot("Speaker", "Speaker", "A speaker", 16, 16, 16, 16,
+                               sprite_pixels=pickup.sprite_pixels)
         speakers = tuple(replace(template, id=f"Speaker{i}") for i in range(17))
         answers = tuple(replace(template, id=f"Answer{i}") for i in range(17))
         talk = tuple(TalkRule(s.id, ("Hello.",), (TalkChoice(a.id, "Bye.", ()),))

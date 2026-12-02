@@ -47,11 +47,11 @@ def _sprite(index: int, interior: int) -> bytes:
                  for y in range(16) for x in range(16))
 
 
-def _item_xy(story: Story, item_id: str, default_x: int,
-             default_y: int, room_width: int) -> tuple[int, int]:
+def _item_xy(story: Story, item_id: str, index: int, start_x: int,
+             spacing: int, room_width: int) -> tuple[int, int]:
     placement = next((p for p in story.placements if p.item_id == item_id), None)
     if placement is None:
-        return default_x, default_y
+        return automatic_position(index, start_x, spacing, room_width)
     if placement.x + 16 > room_width or placement.y + 16 > 200:
         raise ValueError(f"Item placement exceeds room geometry: {item_id}")
     return placement.x, placement.y
@@ -194,11 +194,9 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                     linear_directions = (tuple(direction for _, direction in line_speakers)
                                          if any(direction is not None for _, direction in line_speakers)
                                          else ())
-        x = 185 + index * 35
-        if x + 16 > room_width:
-            raise ValueError("Too many characters for automatic room layout")
+        x, y = automatic_position(index, 185, 35, room_width, 110)
         result.append(RoomHotspot(actor.id, _text(actor.name), _text(actor.description),
-                                  x, 110, 16, 16, sprite_pixels=_sprite(6, 3),
+                                  x, y, 16, 16, sprite_pixels=_sprite(6, 3),
                                   talk_lines=tuple(lines) if not rules or rules[-1].speaker_id != actor.id else (),
                                   talk_actor_lines=linear_actor_ids,
                                   talk_face_directions=linear_directions,
@@ -290,7 +288,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         width = preview_room_width(story, scene_id)
         decorations = [i for i in story.items if i.role == "decoration" and i.scene_id == scene_id]
         hotspots = [RoomHotspot(i.id, _text(i.name), _text(i.description),
-                                *_item_xy(story, i.id, *automatic_position(index, 160, 40, width), width), 16, 16,
+                                *_item_xy(story, i.id, index, 160, 40, width), 16, 16,
                                 sprite_pixels=_sprite(1, 4))
                     for index, i in enumerate(decorations)]
         actors, talk_rules = _character_dialogue_objects(story, scene_id, width)
@@ -316,8 +314,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                                  if i.scene_id == scene_id and i.role == "pickup"))
         for index, item in enumerate(room_inventory):
             hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
-                                        *_item_xy(story, item.id, *automatic_position(
-                                            index, 200 if width == 320 else 355, 26, width), width),
+                                        *_item_xy(story, item.id, index, 200 if width == 320 else 355, 26, width),
                                         16, 16, True,
                                         _sprite(colors[pickup_number % len(colors)], 2)))
             pickup_number += 1
@@ -332,11 +329,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                         exit_destination=puzzle.opens_scene_id))
         if room_local_puzzles:
             for index, local in enumerate(room_local_puzzles):
-                x = (24 if width == 320 else 500) + index * 24
-                if x + 16 > width:
-                    raise ValueError("Too many local doors for automatic room layout")
+                x, y = automatic_position(index, 24 if width == 320 else 500, 24, width)
                 hotspots.append(RoomHotspot(f"DoorLocal{local.id}", _text(local.title),
-                                            _text(local.title), x, 100, 16, 16,
+                                            _text(local.title), x, y, 16, 16,
                                             False, _sprite(4, 1),
                                             open_sprite_pixels=_sprite(5, 2)))
         image = _room_image(provider, scene_id, width, goal)
@@ -381,8 +376,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         for index, character in enumerate(characters):
             actor_id = f"Speaker{character.id}"
             if actor_id in active_speakers:
+                x, y = automatic_position(index, 185, 35, preview_room_width(story, scene_id), 110)
                 speaker_actors.append(ActorAsset(actor_id, figure.name, scene_id,
-                                                 185 + index * 35, 70,
+                                                 x, max(0, y - 40),
                                                  display_name=_text(character.name)))
     return GameDocument(story.chapters[0].id + "Game", tuple(result),
                         costumes=(figure,), actors=tuple(speaker_actors))

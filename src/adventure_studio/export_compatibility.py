@@ -66,13 +66,6 @@ def assess_export(story: Story) -> ExportCompatibility:
             block("FIXTURE_ROOM_GEOMETRY", "item", item.id,
                   f"16px hotspot at ({placement.x}, {placement.y}) exceeds {width}x200 export room")
 
-    for scene in story.scenes:
-        width = preview_room_width(story, scene.id)
-        actors = [c for c in story.characters if c.scene_id == scene.id]
-        if actors and 185 + (len(actors) - 1) * 35 + 16 > width:
-            block("AUTOMATIC_CHARACTER_LAYOUT_LIMIT", "scene", scene.id,
-                  f"Current character layout does not fit {len(actors)} actors in {width}px")
-
     try:
         compile_story_to_scumm(story)
     except ValueError as error:

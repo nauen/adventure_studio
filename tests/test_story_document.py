@@ -38,7 +38,7 @@ class StoryDocumentTests(unittest.TestCase):
             resources = result.resource_directory
             source = (resources / "Kitchen.scc").read_text()
             self.assertIn("script combine_3()", source)
-            self.assertIn("pickupObject(Elixir, VAR_ROOM)", source)
+            self.assertIn("pickupObject(Elixir, Kitchen)", source)
             self.assertEqual(len((resources / "inventory-ids.txt").read_text().strip().split(",")), 9)
             goal = json.loads((resources / "game-goal.json").read_text(encoding="utf-8"))
             self.assertEqual(goal["fixture_room_geometry"]["Kitchen"],
@@ -70,7 +70,7 @@ class StoryDocumentTests(unittest.TestCase):
             source = (result.resource_directory / "Kitchen.scc").read_text()
             for index in range(3):
                 self.assertIn(f"script combine_{index}()", source)
-            self.assertIn("pickupObject(Elixir, VAR_ROOM)", source)
+            self.assertIn("pickupObject(Elixir, Kitchen)", source)
 
     def test_two_stage_recipe_chain_compiles_and_reaches_goal(self):
         from adventure_studio.story import verify_story
@@ -91,7 +91,7 @@ class StoryDocumentTests(unittest.TestCase):
             self.assertIn("script combine_0()", source)
             self.assertIn("script combine_1()", source)
             self.assertIn("setObjectOwner(Mixture, 0)", source)
-            self.assertIn("pickupObject(Elixir, VAR_ROOM)", source)
+            self.assertIn("pickupObject(Elixir, Kitchen)", source)
             self.assertIn("if(objB == Powder", source)
             self.assertIn("if(objB == Mixture", source)
             self.assertIn("if(objB == Elixir", source)
@@ -125,7 +125,7 @@ class StoryDocumentTests(unittest.TestCase):
             self.assertIn("setObjectOwner(Pineapple, 0)", source)
             self.assertLess(source.index("object Pineapple;"), source.index("script combine_0()"))
             self.assertIn("setObjectOwner(Bottle, 0)", source)
-            self.assertIn("pickupObject(Mixture, VAR_ROOM)", source)
+            self.assertIn("pickupObject(Mixture, Kitchen)", source)
             self.assertIn("combine_0();", source)
             pineapple_case = source.split("object Pineapple {", 1)[1].split("object Bottle {", 1)[0]
             bottle_case = source.split("object Bottle {", 1)[1].split("object Mixture {", 1)[0]
