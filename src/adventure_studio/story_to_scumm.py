@@ -1,7 +1,7 @@
 """A deliberately bounded, deterministic story-to-SCUMM adapter.
 
-Linear puzzle routes support free passages and locks requiring up to three
-inventory items from any authored room. Unsupported narrative mechanics
+Linear puzzle routes support free passages and locks requiring inventory
+items from any authored room. Unsupported narrative mechanics
 fail closed instead of silently disappearing from the exported adventure.
 """
 
@@ -16,14 +16,14 @@ from .scumm_assets import CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkR
 from .scumm_project import ActorAsset, GameDocument
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
 from .story import Story, verify_story
-from .studio_preview import preview_room_width
+from .studio_preview import automatic_position, preview_room_width
 from .targets import RoomGeometry
 
 
 _ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 _PICKUP_COLORS = (3, 7, 8)
 _INVENTORY_COLORS = (*_PICKUP_COLORS, 9, 10, 11, 12, 13, 14)
-FIXTURE_INVENTORY_LIMIT = len(_INVENTORY_COLORS)
+FIXTURE_DISTINCT_INVENTORY_COLORS = len(_INVENTORY_COLORS)
 _INVENTORY_EXTRA_PALETTE = ((245, 100, 60), (85, 95, 245),
                          (255, 155, 35), (175, 80, 240),
                          (100, 245, 190), (235, 110, 130))
@@ -119,8 +119,6 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         return tuple(collected), current, tuple(speakers)
                     collected.append(_text(node.text))
                     speakers.append((node.speaker_id, node.face_direction))
-                    if len(collected) > 16:
-                        raise ValueError("Dialogue text chain exceeds sixteen lines")
                     current = node.next_node_id
                 return tuple(collected), None, tuple(speakers)
 
@@ -140,8 +138,6 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                 line_speakers.append((nodes[current].speaker_id, nodes[current].face_direction))
                 for line_index, (speaker, direction) in enumerate(line_speakers):
                     bind(f"{base}.opening.{line_index}", speaker, direction)
-                if len(lines) > 16:
-                    raise ValueError("Dialogue opening exceeds sixteen lines")
                 stages = []
                 pending = [current]
                 processed = set()
@@ -153,8 +149,6 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         continue
                     processed.add(node_id)
                     source_choices = by_node[node_id]
-                    if len(source_choices) > 3:
-                        raise ValueError("SCUMM dialogue UI supports at most three answers per stage")
                     stage_choices = []
                     for choice_index, choice in enumerate(source_choices):
                         response, target, response_speakers = follow(choice.next_node_id)
@@ -166,12 +160,13 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                             pending.append(target)
                         answer_id = (f"Answer{actor.id}{choice_index + 1}" if node_id == entry_choice_node
                                      else f"Answer{actor.id}N{stage_numbers[node_id]}C{choice_index + 1}")
-                        answer_x = 240 + choice_index * 24
-                        # All answer objects must fit the 144px playable
-                        # viewport, not merely the full 200px room image.
-                        # y=130 with h=16 crashes stock ScummVM's renderer.
-                        answer_y = 120 if node_id == entry_choice_node else 100
-                        if answer_x + 16 > room_width or not _ID.fullmatch(answer_id):
+                        # Answer buttons must fit the actual 320x144 viewport.
+                        # Keep the first three historical positions; additional
+                        # choices use the available rows rather than a demo cap.
+                        answer_x, answer_y = automatic_position(
+                            choice_index, 240, 24, 320,
+                            120 if node_id == entry_choice_node else 100)
+                        if not _ID.fullmatch(answer_id):
                             raise ValueError("Dialogue answer hotspot exceeds room exporter limits")
                         result.append(RoomHotspot(answer_id, _text(choice.text), _text(choice.text),
                                                   answer_x, answer_y, 16, 16,
@@ -194,8 +189,6 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                 rules.append(TalkRule(actor.id, tuple(lines), root_choices, tuple(stages),
                                       tuple(actor_lines), tuple(actor_directions)))
             else:
-                if len(lines) > 16:
-                    raise ValueError("Dialogue opening exceeds sixteen lines")
                 if multi:
                     linear_actor_ids = tuple(f"Speaker{speaker}" for speaker, _ in line_speakers)
                     linear_directions = (tuple(direction for _, direction in line_speakers)
@@ -221,9 +214,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     provider = image_provider if image_provider is not None else DeterministicStoryImageProvider()
     route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
     local_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is None)
-    if (len(story.chapters) != 1 or not 1 <= len(route_puzzles) < 64
+    if (not 1 <= len(route_puzzles) < 64
             or len(story.scenes) != len(route_puzzles) + 1):
-        raise ValueError("Exporter supports one chapter and a linear route of two to 64 rooms")
+        raise ValueError("Exporter supports a linear route of two to 64 rooms")
     # Follow scene transitions, never incidental input ordering. Acyclic,
     # complete use of all puzzles and scenes is a strict export precondition.
     route = [story.starting_scene_id]
@@ -234,9 +227,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         if len(candidates) != 1:
             raise ValueError("Door puzzles must form one unbranched route")
         puzzle = candidates[0]
-        if (puzzle.opens_scene_id is None or puzzle.opens_scene_id in route
-                or len(puzzle.requires) > 3):
-            raise ValueError("Each passage must unlock a new scene using zero to three items")
+        if puzzle.opens_scene_id is None or puzzle.opens_scene_id in route:
+            raise ValueError("Each passage must unlock a new scene")
         ordered_puzzles.append(puzzle)
         route.append(puzzle.opens_scene_id)
         del remaining[puzzle.id]
@@ -260,8 +252,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         p.id: tuple(next(i for i in story.items if i.id == required) for required in p.requires)
         for p in local_puzzles
     }
-    if any(not 1 <= len(p.requires) <= 3 for p in local_puzzles):
-        raise ValueError("Local puzzle requires one to three inventory items")
+    if any(not p.requires for p in local_puzzles):
+        raise ValueError("Local inventory lock requires at least one inventory item")
     referenced = {item for puzzle in story.puzzles for item in puzzle.requires}
     by_id = {i.id: i for i in story.items}
 
@@ -277,9 +269,6 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     if any(i.role in ("pickup", "crafted") and i.id not in used_inventory
            and not i.keep_unreferenced for i in story.items):
         raise ValueError("Unreferenced pickup mechanics are not yet supported")
-    for scene in story.scenes:
-        if sum(i.role == "decoration" and i.scene_id == scene.id for i in story.items) > 4:
-            raise ValueError("Too many decorations for the current automatic layout")
 
     # Side locks are native room objects, not scene transitions. Preserve
     # the linear exit route and author additional local UseRule targets in it.
@@ -287,8 +276,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     pickup_number = 0
     colors = _INVENTORY_COLORS
     inventory_count = sum(i.role in ("pickup", "crafted") for i in story.items)
-    if inventory_count > FIXTURE_INVENTORY_LIMIT:
-        raise ValueError(f"Current visual fixture supports at most {FIXTURE_INVENTORY_LIMIT} inventory objects across the route")
+    # The fixture colors are not inventory slots. Reuse colors for larger
+    # inventories; authored sprites still have their own distinct resources.
     # Inventory verb images use indices of the active room palette, so
     # reserve the same extended colors even in rooms without pickups.
     extra_palette = _INVENTORY_EXTRA_PALETTE[:max(0, inventory_count - len(_PICKUP_COLORS))]
@@ -301,7 +290,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         width = preview_room_width(story, scene_id)
         decorations = [i for i in story.items if i.role == "decoration" and i.scene_id == scene_id]
         hotspots = [RoomHotspot(i.id, _text(i.name), _text(i.description),
-                                *_item_xy(story, i.id, 160 + index * 40, 100, width), 16, 16,
+                                *_item_xy(story, i.id, *automatic_position(index, 160, 40, width), width), 16, 16,
                                 sprite_pixels=_sprite(1, 4))
                     for index, i in enumerate(decorations)]
         actors, talk_rules = _character_dialogue_objects(story, scene_id, width)
@@ -327,9 +316,10 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                                  if i.scene_id == scene_id and i.role == "pickup"))
         for index, item in enumerate(room_inventory):
             hotspots.append(RoomHotspot(item.id, _text(item.name), _text(item.description),
-                                        *_item_xy(story, item.id, (200 if width == 320 else 355) + index * 26,
-                                                  100, width), 16, 16, True,
-                                        _sprite(colors[pickup_number], 2)))
+                                        *_item_xy(story, item.id, *automatic_position(
+                                            index, 200 if width == 320 else 355, 26, width), width),
+                                        16, 16, True,
+                                        _sprite(colors[pickup_number % len(colors)], 2)))
             pickup_number += 1
         if not goal:
             door_id = "Door" if scene_index == 0 else f"Door{scene_index + 1}"

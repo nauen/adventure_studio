@@ -30,14 +30,36 @@ def preview_room_width(story: Story, scene_id: str) -> int:
                       and not p.requires for p in story.puzzles) else 640
 
 
+def automatic_position(index: int, start_x: int, spacing: int, width: int,
+                       preferred_y: int = 100) -> tuple[int, int]:
+    """Preserve historical first-row positions, then use the remaining room area.
+
+    The default layout is not a limit on authored placements. Callers still
+    validate explicit coordinates against their actual target geometry.
+    """
+    first_row = max(0, (width - 16 - start_x) // spacing + 1)
+    if index < first_row:
+        return start_x + index * spacing, preferred_y
+    offset = index - first_row
+    columns = width // 16
+    rows = tuple(y for y in range(0, 144 - 15, 16)
+                 if y + 16 <= preferred_y or y >= preferred_y + 16)
+    if offset >= columns * len(rows):
+        raise ValueError("Automatic placement exhausted the visible room area; author explicit positions")
+    return (offset % columns) * 16, rows[offset // columns]
+
+
 def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]:
     explicit = {p.item_id: (p.x, p.y) for p in story.placements}
     decorations = [i for i in story.items if i.scene_id == scene_id and i.role == "decoration"]
     pickups = [i for i in story.items if i.scene_id == scene_id and i.role == "pickup"]
-    positions = {item.id: explicit.get(item.id, (160 + index * 40, 100))
+    width = preview_room_width(story, scene_id)
+    positions = {item.id: (explicit[item.id] if item.id in explicit else
+                           automatic_position(index, 160, 40, width))
                  for index, item in enumerate(decorations)}
-    pickup_start = 200 if preview_room_width(story, scene_id) == 320 else 355
-    positions.update({item.id: explicit.get(item.id, (pickup_start + index * 26, 100))
+    pickup_start = 200 if width == 320 else 355
+    positions.update({item.id: (explicit[item.id] if item.id in explicit else
+                                automatic_position(index, pickup_start, 26, width))
                       for index, item in enumerate(pickups)})
     return positions
 
