@@ -404,6 +404,33 @@ class StationStoryTests(unittest.TestCase):
         counts, components = window_color_observation(image)
         self.assertFalse(window_indicators_visible(counts, "idle", True, components))
 
+    def test_closed_hatch_requires_connected_foreground_not_internal_open_color(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(90, 60, 32))
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        draw.rectangle((688, 280, 719, 311), fill=(90, 60, 32))
+        draw.rectangle((690, 282, 717, 309), fill=(57, 222, 90))
+        # Foreground crossing the upper-right edge of the closed hatch,
+        # including a patch of the actual open-state palette color.
+        draw.rectangle((706, 280, 719, 289), fill=(0, 0, 0))
+        draw.rectangle((710, 284, 713, 287), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual(counts["hatch_open"], 16)
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+        draw.rectangle((710, 272, 717, 279), fill=(0, 0, 0))
+        counts, components = window_color_observation(image)
+        self.assertTrue(window_indicators_visible(counts, "idle", False, components))
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
+        # An additional detached open-colored patch must still fail closed.
+        draw.rectangle((692, 300, 695, 303), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+
     def test_window_indicator_distinguishes_disconnected_ego_pixels_from_open_hatch(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import (
