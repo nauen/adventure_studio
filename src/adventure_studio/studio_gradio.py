@@ -1339,7 +1339,8 @@ def make_app():
                 native_box_routes_second = gr.Dropdown(label="Zweite Walkbox", choices=[], elem_id="native-box-routes-second")
                 native_box_routes_link = gr.Button("Verbinden (Entwurf)", elem_id="native-box-routes-link")
                 native_box_routes_unlink = gr.Button("Trennen (Entwurf)", elem_id="native-box-routes-unlink")
-            native_box_routes_draft_note = gr.Textbox(label="Verbindungsentwurf", interactive=False)
+            native_box_routes_draft_note = gr.Textbox(label="Verbindungsentwurf", interactive=False,
+                                                     elem_id="native-box-routes-draft-note")
             native_box_routes_add = gr.Button("BOXM-Verbindungen übernehmen", elem_id="native-box-routes-add")
             native_box_routes_note = gr.Textbox(label="Gespeichertes Wegenetz", interactive=False,
                                                elem_id="native-box-routes-note")
@@ -3364,36 +3365,43 @@ def make_app():
                 if len(selected.walkboxes) < 2:
                     return gr.update(value=None, visible=False), None, "Mindestens zwei Walkboxen anlegen"
                 image = render_room_box_links_preview(raw, room, text, first, second)
-                return gr.update(value=image, visible=True), loaded, "Gültiger Entwurf; noch nicht übernommen"
+                return (gr.update(value=image, visible=True), loaded,
+                        f"{room}: {len(selected.walkboxes)} Walkboxen; Auswahl {first or '-'} / {second or '-'}; gültiger Entwurf, noch nicht übernommen")
             except ValueError as error:
                 return gr.update(value=None, visible=False), None, str(error)
 
-        for control in (native_box_routes_loaded, native_box_routes_connections,
-                        native_box_routes_first, native_box_routes_second):
-            control.change(box_routes_preview,
-                [native_state, native_room, native_box_routes_loaded, native_box_routes_connections,
-                 native_box_routes_first, native_box_routes_second],
-                [native_box_routes_preview, native_box_routes_view, native_box_routes_draft_note])
+        gr.on([native_box_routes_loaded.change, native_box_routes_connections.change,
+               native_box_routes_first.input, native_box_routes_second.input],
+              box_routes_preview,
+              [native_state, native_room, native_box_routes_loaded, native_box_routes_connections,
+               native_box_routes_first, native_box_routes_second],
+              [native_box_routes_preview, native_box_routes_view, native_box_routes_draft_note],
+              concurrency_id="box-routes-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
 
-        def box_routes_pick(raw, room, loaded, view, first, second, evt: gr.SelectData):
+        def box_routes_pick(raw, room, loaded, view, text, first, second, evt: gr.SelectData):
             try:
                 box_routes_check(raw, room, loaded)
                 if view != loaded:
                     raise ValueError("Bitte zuerst gültigen Verbindungsentwurf anzeigen")
                 index = walkbox_link_click_index(raw, room, evt.index)
                 if first is None or second is not None:
-                    return index, None
-                if first == index:
+                    first, second = index, None
+                elif first == index:
                     raise ValueError("Bitte eine andere Walkbox auswählen")
-                return first, index
+                else:
+                    second = index
+                return first, second, *box_routes_preview(raw, room, loaded, text, first, second)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
         box_routes_pick.__annotations__["evt"] = gr.SelectData
         native_box_routes_preview.select(box_routes_pick,
             [native_state, native_room, native_box_routes_loaded, native_box_routes_view,
-             native_box_routes_first, native_box_routes_second],
-            [native_box_routes_first, native_box_routes_second])
+             native_box_routes_connections, native_box_routes_first, native_box_routes_second],
+            [native_box_routes_first, native_box_routes_second, native_box_routes_preview,
+             native_box_routes_view, native_box_routes_draft_note],
+            concurrency_id="box-routes-editor", concurrency_limit=1, show_progress="hidden")
 
         def box_routes_edit(raw, room, loaded, text, first, second, connect):
             try:

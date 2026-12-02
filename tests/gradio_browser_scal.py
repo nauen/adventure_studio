@@ -86,6 +86,9 @@ def main() -> None:
                                 "boxm_routes_preserved": True},
                                indent=2, sort_keys=True) + "\n", encoding="utf-8")
                 # Reload the real download and edit the full assignment list.
+                # Gradio's populated File component shows the uploaded file,
+                # not an active file input. Clear it through the real UI.
+                page.locator("#native-project-file").get_by_role("button", name="Clear").click()
                 page.locator("#native-project-file input[type=file]").set_input_files(str(saved))
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 boxes = page.locator("#native-scal-boxes textarea, #native-scal-boxes input")

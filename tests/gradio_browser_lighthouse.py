@@ -676,10 +676,20 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const img = document.querySelector('#native-box-routes-preview img');
                 return img && img.complete && img.naturalWidth === 640 && img.naturalHeight === 200;
             }""", timeout=30000)
+            route_note = page.locator("#native-box-routes-draft-note textarea, #native-box-routes-draft-note input")
+            expect(route_note).to_have_value(re.compile(r"Harbor: 2 Walkboxen; Auswahl - / -;"), timeout=30000)
+            previous_src = route_preview.get_attribute("src")
             click_image_pixel(page, route_preview, 320, 110)
             expect(page.locator("#native-box-routes-first input")).to_have_value("1", timeout=30000)
+            expect(route_note).to_have_value(re.compile(r"Harbor: 2 Walkboxen; Auswahl 1 / -;"), timeout=30000)
+            expect(route_preview).not_to_have_attribute("src", previous_src, timeout=30000)
+            page.wait_for_function("""() => {
+                const img = document.querySelector('#native-box-routes-preview img');
+                return img && img.complete && img.naturalWidth === 640;
+            }""", timeout=30000)
             click_image_pixel(page, route_preview, 628, 110)
             expect(page.locator("#native-box-routes-second input")).to_have_value("2", timeout=30000)
+            expect(route_note).to_have_value(re.compile(r"Harbor: 2 Walkboxen; Auswahl 1 / 2;"), timeout=30000)
             page.locator("#native-box-routes-link").click()
             routes = page.locator("#native-box-routes-connections textarea, #native-box-routes-connections input")
             expect(routes).to_have_value("1-2", timeout=30000)
