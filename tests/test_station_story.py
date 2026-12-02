@@ -327,6 +327,26 @@ class StationStoryTests(unittest.TestCase):
         counts, components = window_color_observation(image)
         self.assertFalse(window_indicators_visible(counts, "active", components=components))
 
+    def test_window_idle_marker_dominates_observed_red_foreground_after_success(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(90, 60, 32))
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        draw.rectangle((300, 284, 303, 287), fill=(238, 28, 49))
+        draw.rectangle((300, 286, 301, 287), fill=(57, 222, 90))
+        draw.rectangle((688, 280, 719, 311), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual((counts["idle"], counts["expired"]), (780, 12))
+        self.assertTrue(window_indicators_visible(counts, "idle", True, components))
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+        self.assertFalse(window_indicators_visible(counts, "expired", True, components))
+        draw.rectangle((296, 284, 303, 291), fill=(238, 28, 49))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
+
     def test_window_indicator_distinguishes_disconnected_ego_pixels_from_open_hatch(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import (
