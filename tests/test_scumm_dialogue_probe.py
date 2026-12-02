@@ -102,6 +102,31 @@ class DialogueProbeTests(unittest.TestCase):
             call(["xdotool", "mousemove", "768", "400", "sleep", "0.15", "click", "1"], timeout=5),
         ])
 
+    def test_lighthouse_caption_includes_four_wrapped_rows_above_actor_feet(self):
+        from PIL import Image, ImageDraw
+        from types import SimpleNamespace
+        from adventure_studio.scumm_dialogue_probe import lighthouse_caption_ink
+
+        harbor = SimpleNamespace(name="Harbor", palette=((0, 0, 0),) * 15 + ((211, 210, 198),))
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "caption.png"
+            image = Image.new("RGB", (1024, 768), (65, 129, 189))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((262, 262, 311, 395), fill=(213, 210, 197))
+            image.save(frame)
+            baseline = lighthouse_caption_ink(frame, harbor)
+            # Native evidence: greeting spans Y286..397, success only
+            # Y286..333. Preserve the two lower greeting rows without
+            # counting the costume/verb GUI below the speech area.
+            rows = ((286, 302), (318, 334), (350, 366), (382, 398))
+            greeting = {(x, y) for top, bottom in rows
+                        for x in range(530, 580) for y in range(top, bottom)}
+            for top, bottom in rows:
+                draw.rectangle((530, top, 579, bottom - 1), fill=(213, 210, 197))
+            draw.rectangle((500, 400, 519, 409), fill=(213, 210, 197))
+            image.save(frame)
+            self.assertEqual(lighthouse_caption_ink(frame, harbor) - baseline, greeting)
+
     def test_lighthouse_npc_caption_uses_authored_palette_index_15(self):
         from PIL import Image, ImageDraw
         from types import SimpleNamespace
