@@ -255,6 +255,7 @@ class ReferenceAcceptanceTests(unittest.TestCase):
                     },
                     native_saved_workshop_pixels=[0, 0, 0, 0, 100],
                     native_loaded_workshop_pixels=[0, 0, 0, 0, 100],
+                    native_lamp_blocked_ego_position=[224, 100.5],
                     native_lamp_state_pixels={
                         "lamp-before": [100, 0],
                         "lamp-blocked": [100, 0],
@@ -535,6 +536,26 @@ class ReferenceAcceptanceTests(unittest.TestCase):
         target.write_text(json.dumps(report))
         with self.assertRaisesRegex(ValueError, "arrival"):
             verify_reference("lighthouse", self.game, self.evidence)
+
+    def test_lighthouse_requires_observed_switch_approach_for_negative_light_gate(self):
+        self.lighthouse()
+        target = self.evidence / "gameplay" / "dialogue-report.json"
+        report = json.loads(target.read_text())
+        verify_reference("lighthouse", self.game, self.evidence)
+        field = "native_lamp_blocked_ego_position"
+        for value in (None, [], [172.5, 100.5], [224, 120],
+                      [True, 100], [224, float("nan")], [224, 100, 0]):
+            with self.subTest(position=value):
+                broken = dict(report)
+                if value is None:
+                    del broken[field]
+                else:
+                    broken[field] = value
+                target.write_text(json.dumps(broken))
+                with self.assertRaisesRegex(ValueError, "switch approach"):
+                    verify_reference("lighthouse", self.game, self.evidence)
+        target.write_text(json.dumps(report))
+        verify_reference("lighthouse", self.game, self.evidence)
 
     def test_lighthouse_requires_native_arrival_y_not_just_x(self):
         self.lighthouse()

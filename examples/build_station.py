@@ -45,7 +45,7 @@ def author_project(story: str, directory: Path) -> str:
             for y in range(30, 138, 12):
                 draw.rectangle((132, y, 187, y + 3), fill=(112, 121, 132))
             draw.rectangle((40, 40, 55, 55), fill=(220, 35, 65))
-            draw.rectangle((80, 40, 95, 55), fill=(35, 185, 240))
+            draw.rectangle((56, 40, 71, 55), fill=(35, 185, 240))
         elif room == "Reactor":
             draw.rectangle((130, 32, 190, 132), fill=(81, 110, 113))
             draw.ellipse((141, 45, 179, 96), fill=(136, 196, 171))

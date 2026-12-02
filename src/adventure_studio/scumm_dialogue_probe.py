@@ -190,6 +190,61 @@ def _bound_actor_measure(directory: Path, label: str, rgb: tuple[int, int, int],
     return len(points), ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
 
 
+def color_mask(image, region, rgb, tolerance):
+    """Exact channel-wise close_rgb predicate, evaluated in Pillow's C loops."""
+    from PIL import ImageChops
+    channels = image.crop(region).convert("RGB").split()
+    masks = [channel.point([255 if abs(value - expected) <= tolerance else 0
+                            for value in range(256)])
+             for channel, expected in zip(channels, rgb)]
+    return ImageChops.multiply(ImageChops.multiply(masks[0], masks[1]), masks[2])
+
+
+def actor_color_component(image, region, rgb, tolerance=20):
+    """Measure the largest connected body-color component, not remote Ego ink."""
+    mask = color_mask(image, region, rgb, tolerance)
+    bounds = mask.getbbox()
+    if bounds is None:
+        return 0, None
+    crop = mask.crop(bounds)
+    points = {(i % crop.width + bounds[0] + region[0],
+               i // crop.width + bounds[1] + region[1])
+              for i, pixel in enumerate(crop.getdata()) if pixel}
+    best = []
+    tied = False
+    while points:
+        pending = [points.pop()]
+        component = []
+        while pending:
+            x, y = pending.pop()
+            component.append((x, y))
+            for neighbor in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if neighbor in points:
+                    points.remove(neighbor)
+                    pending.append(neighbor)
+        if len(component) > len(best):
+            best, tied = component, False
+        elif len(component) == len(best):
+            tied = True
+    if not best or tied:
+        return len(best), None
+    xs, ys = zip(*best)
+    return len(best), ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+
+
+def _actor_body_measure(directory, label, rgb, region):
+    from PIL import Image
+
+    with Image.open(directory / f"scummvm-{label}.png") as image:
+        count, center = actor_color_component(image, region, rgb)
+        return count, None if center is None else tuple(int(v) for v in center)
+
+
+def _lighthouse_dialogue_actor_center(directory, label, rgb, region):
+    count, center = _actor_body_measure(directory, label, rgb, region)
+    return center if count >= 1200 else None
+
+
 def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
     """Measure the silhouette's median X and lowest pixel in room coordinates."""
     from PIL import Image
@@ -211,11 +266,19 @@ def _fixed_room_ego_x(frame: Path) -> float | None:
     return _fixed_room_ego_position(frame)[0]
 
 
-def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
-    """Dark costume area, horizontal center and lowest pixel in room coordinates.
+def lighthouse_switch_arrived(frame: Path, position: tuple[int, int]) -> bool:
+    # The LanternRoom background has no near-black scenery. The ordinary
+    # native walk-to-object must finish before an unchanged lamp proves denial.
+    x, y = _fixed_room_ego_position(frame)
+    return x is not None and y is not None and abs(x - position[0]) <= 10 and abs(y - position[1]) <= 8
 
-    The left side of the lantern room has no hotspots or dark scenery.
-    Include the full visible walking height, but never the verb UI.
+
+def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
+    """Full costume area, horizontal center and lowest pixel in room coordinates.
+
+    The authored left wall and floor are uniform across each row. Compare
+    the isolated walking lane to its unobstructed reference pixel in the
+    same row, including all costume colors but excluding wall, floor and UI.
     """
     from PIL import Image
     from statistics import median
@@ -223,14 +286,14 @@ def _lantern_ego_measure(frame: Path) -> tuple[int, float | None, float | None]:
     with Image.open(frame) as source:
         image = source.convert("RGB")
         points = [(x, y) for y in range(184, 472) for x in range(280, 424)
-                  if max(image.getpixel((x, y))) <= 12]
+                  if image.getpixel((x, y)) != image.getpixel((208, y))]
     if not points:
         return 0, None, None
     return (len(points), (median(x for x, _ in points) - 192) / 2,
             (max(y for _, y in points) - 184) / 2)
 
 
-def _speech_ink(frame: Path) -> set[tuple[int, int]]:
+def _speech_ink(frame: Path, rgb=(0, 0, 0), *, bottom: int = 344) -> set[tuple[int, int]]:
     """Black glyphs above the actors, including wrapped speech at authored Y100.
 
     The dialogue fixtures use a solid blue background. The native viewport
@@ -240,21 +303,120 @@ def _speech_ink(frame: Path) -> set[tuple[int, int]]:
     """
     from PIL import Image
     with Image.open(frame) as source:
-        if source.width < 832 or source.height < 344:
+        if source.width < 832 or source.height < bottom:
             raise ValueError("Screenshot does not contain the native speech viewport")
-        region = source.crop((192, 184, 832, 344)).convert("RGB")
+        region = source.crop((192, 184, 832, bottom)).convert("RGB")
         return {(192 + i % region.width, 184 + i // region.width)
                 for i, pixel in enumerate(region.getdata())
-                if close_rgb(pixel, (0, 0, 0), 10)}
+                if close_rgb(pixel, rgb, 10)}
+
+
+def professor_caption_color(rooms, marker):
+    """Match the actual room background at screen (208,224), world (8,20)."""
+    candidates = [room for room in rooms
+                  if close_rgb(marker, room.palette[room.pixels[20 * room.geometry.room_width + 8]], 10)]
+    if len(candidates) != 1:
+        raise ValueError(f"Unknown Professor caption room marker: {marker}")
+    palette = candidates[0].palette
+    # Export pads unused palette entries with black.
+    return palette[15] if len(palette) > 15 else (0, 0, 0)
+
+
+def _professor_speech_ink(frame: Path, npc_rgb=None) -> set[tuple[int, int]]:
+    """Ego uses magenta; the NPC initActor default is room palette index 15."""
+    ink = _speech_ink(frame, (230, 80, 180))
+    if npc_rgb is not None:
+        ink |= _speech_ink(frame, npc_rgb)
+    return ink
+
+
+def professor_laboratory_visible(frame: Path) -> bool:
+    """Identify the authored unobstructed upper-left wall, not Ego's walking lane."""
+    from PIL import Image
+    with Image.open(frame) as source:
+        image = source.convert("RGB")
+        return close_rgb(image.getpixel((208, 224)), (110, 145, 100), 8)
+
+
+def archive_caption_ink(ink: set[tuple[int, int]]) -> set[tuple[int, int]]:
+    """Archive NPC speech is above the Ego walk silhouette at Y330+."""
+    return {(x, y) for x, y in ink if y < 328}
+
+
+def lighthouse_legacy_marker_pixels(frame: Path, harbor) -> int:
+    """Measure the former NPC sprite at its actual visible world position.
+
+    The authored door's full 16x16 color border supplies a camera anchor,
+    including in the scrolling Harbor. Purple GUI/scene pixels elsewhere
+    are not evidence of the retired NPC. Fail closed if its expected
+    rectangle cannot be seen in full or the anchor is ambiguous.
+    """
+    from PIL import Image, ImageChops
+
+    door = next(h for h in harbor.hotspots if h.id == "Door")
+    npc = next(h for h in harbor.hotspots if h.id == "HarborMaster")
+    viewport = (192, 184, 832, 472)
+    with Image.open(frame) as source:
+        image = source.convert("RGB")
+        closed = color_mask(image, viewport, (60, 220, 90), 15)
+        opened = color_mask(image, viewport, (50, 220, 220), 15)
+        bounds = ImageChops.lighter(closed, opened).getbbox()
+        if (bounds is None or bounds[2] - bounds[0] != door.width * 2
+                or bounds[3] - bounds[1] != door.height * 2
+                or bounds[1] != door.y * 2):
+            raise ValueError("Lighthouse door marker does not establish a unique camera anchor")
+        left = viewport[0] + bounds[0] + (npc.x - door.x) * 2
+        top = viewport[1] + npc.y * 2
+        region = (left, top, left + npc.width * 2, top + npc.height * 2)
+        if not (viewport[0] <= region[0] < region[2] <= viewport[2]
+                and viewport[1] <= region[1] < region[3] <= viewport[3]):
+            raise ValueError("Lighthouse former NPC marker is outside the visible viewport")
+        return color_mask(image, region, ACTOR_RGB, 15).histogram()[255]
+
+
+def lighthouse_caption_ink(frame: Path, harbor) -> set[tuple[int, int]]:
+    # Native initActor uses palette index 15, which is not black for an
+    # authored room. Subtract the caller's pre-dialogue baseline.
+    color = harbor.palette[15] if len(harbor.palette) > 15 else (0, 0, 0)
+    # Lighthouse Harbor has a four-line pre-light caption ending at
+    # Y397 in the native 2x viewport. The generic dialogue crop at Y344
+    # truncates it and invalidates the shorter-success-caption comparison.
+    # Keep the lower costume/verb region excluded and subtract the baseline.
+    return _speech_ink(frame, color, bottom=400) | _speech_ink(frame, (230, 80, 180), bottom=400)
 
 
 def _click(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", str(x), str(y), "click", "1"], timeout=5)
 
 
+def _push_terminal(x: int, y: int) -> None:
+    """Perform a genuine Push; keep the cursor out of screenshot color probes."""
+    _click(392, 524)
+    time.sleep(0.25)
+    _click(x, y)
+    time.sleep(0.25)
+    _run(["xdotool", "mousemove", "10", "10"])
+
+
+def professor_terminal_visible(selected: bool, ending_pixels: int, closed_pixels: int) -> bool:
+    # The actual consequence caption and Ego can cover the terminal. Still
+    # require a majority of the full 32x32 revealed state and no old cover.
+    return (ending_pixels >= 512 and closed_pixels < 10 if selected
+            else ending_pixels < 10 and closed_pixels >= 40)
+
+
+def terminal_caption_delta(ink, baseline, terminal_regions):
+    """Do not count the newly revealed terminal artwork as spoken glyphs."""
+    return {(x, y) for x, y in ink - baseline
+            if not any(left <= x < right and top <= y < bottom
+                       for left, top, right, bottom in terminal_regions)}
+
+
 def _walk_click(x: int, y: int) -> None:
     _run(["xdotool", "key", "w"])
-    _click(x, y)
+    # The native mouse watcher must sample the new object position before
+    # the button event. This remains a real mouse click, not a script call.
+    _run(["xdotool", "mousemove", str(x), str(y), "sleep", "0.15", "click", "1"], timeout=5)
 
 
 def run(game_directory: Path, output: Path, voice: bool = False,
@@ -263,7 +425,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         two_poses: bool = False, bound_actor_rgb: tuple[int, int, int] | None = None,
         bound_actor_region: tuple[int, int, int, int] | None = None,
         reward_rgb: tuple[int, int, int] | None = None,
-        professor: bool = False, professor_cafe_first: bool = False) -> dict:
+        professor: bool = False, professor_cafe_first: bool = False,
+        professor_project_path: Path | None = None) -> dict:
     if reward_rgb is not None:
         # Preflight and process startup can fail before the report-writing
         # finally block. Never leave a previous Lighthouse success visible.
@@ -329,7 +492,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                               if professor else _color_count(output, "before", ANSWER_RGB)
                               if reward_rgb is None else 0)
                     if bound_actor_rgb is not None:
-                        actor_count, center = _bound_actor_measure(output, "before", bound_actor_rgb,
+                        actor_count, center = _actor_body_measure(output, "before", bound_actor_rgb,
                                                                   bound_actor_region)
                         report["bound_actor_start"] = center
                     else:
@@ -346,7 +509,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 raise RuntimeError(f"Initial scene/character not ready: {report}")
             click_frame = "before"
             if bound_actor_rgb is not None:
-                report["legacy_npc_pixels_before"] = _color_count(output, "before", ACTOR_RGB)
+                report["legacy_npc_pixels_before"] = (
+                    lighthouse_legacy_marker_pixels(
+                        output / "scummvm-before.png",
+                        next(room for room in exported.rooms if room.name == "Harbor"))
+                    if reward_rgb is not None else _color_count(output, "before", ACTOR_RGB))
                 if report["legacy_npc_pixels_before"] >= 10:
                     raise RuntimeError("Bound NPC still shows the separate Story placeholder")
                 # Negative control: the fixture's original Talk object at
@@ -408,7 +575,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
             # The inherited DOTT verb GUI is in fixed 1024x768 Xvfb coords.
             _click(330, 560)  # Talk to
             if bound_actor_rgb is not None:
-                count, center = _bound_actor_measure(output, click_frame, bound_actor_rgb,
+                count, center = _actor_body_measure(output, click_frame, bound_actor_rgb,
                                                      bound_actor_region)
                 report["bound_actor_pixels_at_click"] = count
                 if count < 1200 or center is None:
@@ -432,6 +599,19 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         raise RuntimeError(f"Dialogue reward was visible or owned before speaking ({phase}): {report}")
             _click(x, y)
             if professor:
+                from PIL import Image
+                from .scumm_project import parse_document
+                source_project = professor_project_path or game_directory / "project.json"
+                professor_project = parse_document(source_project.read_text(encoding="utf-8"))
+
+                def professor_ink(frame, *, npc_only=False):
+                    with Image.open(frame) as source:
+                        marker = source.convert("RGB").getpixel((208, 224))
+                    # ScummVM Actor::initActor sets _talkColor=15; Ego is separate.
+                    color = professor_caption_color(professor_project.rooms, marker)
+                    return (_speech_ink(frame, color) if npc_only else
+                            _professor_speech_ink(frame, color))
+
                 notebook_rgb = (255, 220, 75)
                 notebook_region = (416, 384, 448, 416)
                 answer_regions = ((672, 424, 704, 456), (720, 424, 752, 456))
@@ -484,7 +664,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                          colored_item_pixels(output, f, notebook_rgb, inventory=True) >= 40
                          and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10)
                 owned = colored_item_pixels(output, "professor-notebook-owned", notebook_rgb, inventory=True)
-                count, center = _bound_actor_measure(output, "professor-notebook-owned",
+                count, center = _actor_body_measure(output, "professor-notebook-owned",
                                                      bound_actor_rgb, bound_actor_region)
                 if count < 1200 or center is None:
                     raise RuntimeError("Professor NPC missing after notebook pickup")
@@ -492,18 +672,23 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _click(*center)
                 wait_for("professor-unlocked", lambda f: menu(f, unlocked=True))
                 report["notebook_unlocked_option"] = True
-                baseline = _speech_ink(output / "scummvm-professor-unlocked.png")
+                baseline = professor_ink(output / "scummvm-professor-unlocked.png")
                 _click(330, 560)
                 _click(736, 440)
                 def spoken_ink(frame):
-                    return _speech_ink(output / f"scummvm-{frame}.png") - baseline
+                    return professor_ink(output / f"scummvm-{frame}.png") - baseline
 
                 wait_for("professor-question", lambda f: closed(f)
                          and len(spoken_ink(f)) >= 40)
                 question = spoken_ink("professor-question")
+                npc_baseline = professor_ink(output / "scummvm-professor-unlocked.png", npc_only=True)
+
+                def reply_ink(frame):
+                    return professor_ink(output / f"scummvm-{frame}.png", npc_only=True) - npc_baseline
+
                 wait_for("professor-hint", lambda f: closed(f)
-                         and len(spoken_ink(f)) >= 40
-                         and len(spoken_ink(f) ^ question) >= 40)
+                         and len(reply_ink(f)) >= 40
+                         and len(reply_ink(f) ^ question) >= 40)
                 wait_for("professor-hint-finished", lambda f: closed(f)
                          and len(spoken_ink(f)) < 10
                          and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned)
@@ -533,8 +718,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _click(*comparison)
 
                 def go_to_archive():
-                    _run(["xdotool", "key", "w"])
-                    _click(768, 400)
+                    _walk_click(768, 400)
 
                 card_rgb = (245, 100, 60)
                 card_region = (432, 312, 464, 344)
@@ -554,17 +738,20 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     return True
 
                 def archivist_ready(frame):
-                    return _bound_actor_measure(output, frame, archivist_rgb, archivist_region)[0] >= 1000
+                    return _actor_body_measure(output, frame, archivist_rgb, archivist_region)[0] >= 1000
 
                 def talk_to_archivist(prefix):
                     _capture(output, prefix + "-ready")
-                    count, center = _bound_actor_measure(output, prefix + "-ready", archivist_rgb, archivist_region)
+                    count, center = _actor_body_measure(output, prefix + "-ready", archivist_rgb, archivist_region)
                     if count < 1000 or center is None:
                         raise RuntimeError("Visible Archivist missing")
-                    baseline = _speech_ink(output / f"scummvm-{prefix}-ready.png")
+                    baseline = archive_caption_ink(professor_ink(
+                        output / f"scummvm-{prefix}-ready.png", npc_only=True))
                     def ink(frame):
-                        return _speech_ink(output / f"scummvm-{frame}.png") - baseline
+                        return archive_caption_ink(professor_ink(
+                            output / f"scummvm-{frame}.png", npc_only=True)) - baseline
                     _click(330, 560)
+                    time.sleep(0.25)
                     _click(*center)
                     wait_for(prefix + "-caption", lambda f: archivist_ready(f) and len(ink(f)) >= 40)
                     caption = ink(prefix + "-caption")
@@ -665,11 +852,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 witness_region = (470, 340, 560, 460)
                 def witness_ready(frame):
                     return (close_rgb(scene_pixel(output, frame), (45, 100, 110))
-                            and _bound_actor_measure(output, frame, witness_rgb, witness_region)[0] >= 1000)
+                            and _actor_body_measure(output, frame, witness_rgb, witness_region)[0] >= 1000)
 
                 def enter_cafe():
-                    _run(["xdotool", "key", "w"])
-                    _click(768, 400)
+                    _walk_click(768, 400)
 
                 lab_greetings = {}
                 lab_learned = {}
@@ -679,9 +865,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 }
 
                 def laboratory_ready(frame):
-                    return (close_rgb(scene_pixel(output, frame), (110, 145, 100))
+                    return (professor_laboratory_visible(output / f"scummvm-{frame}.png")
                             and inventory_preserved(frame)
-                            and all(_bound_actor_measure(output, frame, rgb, region)[0] >= 1000
+                            and all(_actor_body_measure(output, frame, rgb, region)[0] >= 1000
                                     for rgb, region in lab_npcs.values()))
 
                 decisions = {
@@ -691,16 +877,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 def terminal_state(frame, selected=None):
                     return (laboratory_ready(frame)
-                            and all((_bound_actor_measure(output, frame, rgb, region)[0] >= 900
-                                     and _bound_actor_measure(output, frame, (60, 220, 90), region)[0] < 10
-                                     if choice == selected else
-                                     _bound_actor_measure(output, frame, rgb, region)[0] < 10
-                                     and _bound_actor_measure(output, frame, (60, 220, 90), region)[0] >= 40)
+                            and all(professor_terminal_visible(
+                                    choice == selected,
+                                    _bound_actor_measure(output, frame, rgb, region)[0],
+                                    _bound_actor_measure(output, frame, (60, 220, 90), region)[0])
                                     for choice, (rgb, region, _) in decisions.items()))
 
                 def choose_terminal(choice):
-                    _click(392, 524)  # Native Push verb
-                    _click(*decisions[choice][2])
+                    _push_terminal(*decisions[choice][2])
 
                 def assert_decisions_blocked(prefix):
                     for choice in decisions:
@@ -722,14 +906,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         raise RuntimeError("Two visible laboratory Actors or preserved inventory missing")
                     centers = {}
                     for npc, (rgb, region) in lab_npcs.items():
-                        _, center = _bound_actor_measure(output, prefix + "-lab-ready", rgb, region)
+                        _, center = _actor_body_measure(output, prefix + "-lab-ready", rgb, region)
                         if center is None:
                             raise RuntimeError(f"Laboratory Actor missing: {npc}")
                         centers[npc] = center
-                    baseline = _speech_ink(output / f"scummvm-{prefix}-lab-ready.png")
+                    baseline = professor_ink(output / f"scummvm-{prefix}-lab-ready.png")
 
                     def ink(frame):
-                        return _speech_ink(output / f"scummvm-{frame}.png") - baseline
+                        return professor_ink(output / f"scummvm-{frame}.png") - baseline
 
                     def shape(frame):
                         points = ink(frame)
@@ -820,8 +1004,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     # Exercise the actual existing exit; inventory ownership by
                     # itself must not authorize it. A successful entry also
                     # exercises the two independently bound native Actors.
-                    _run(["xdotool", "key", "w"])
-                    _click(768, 400)
+                    _walk_click(768, 400)
                     if not allowed:
                         deadline = time.monotonic() + 6
                         while time.monotonic() < deadline:
@@ -837,8 +1020,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for(prefix + "-laboratory", laboratory_ready)
                     time.sleep(4)
                     laboratory_conversations(prefix)
-                    _run(["xdotool", "key", "w"])
-                    _click(448, 400)
+                    _walk_click(448, 400)
                     wait_for(prefix + "-cafe-return", lambda f: witness_ready(f) and inventory_preserved(f))
                     report[prefix + "_laboratory_roundtrip"] = True
 
@@ -851,12 +1033,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     lab_roundtrip("archive-only" if archive_known else "no-hints", archive_known)
                     time.sleep(5)
                     _capture(output, "cafe-ready")
-                    _, witness_center = _bound_actor_measure(output, "cafe-ready", witness_rgb, witness_region)
+                    _, witness_center = _actor_body_measure(output, "cafe-ready", witness_rgb, witness_region)
                     if witness_center is None:
                         raise RuntimeError("Visible Witness missing")
-                    base = _speech_ink(output / "scummvm-cafe-ready.png")
+                    base = professor_ink(output / "scummvm-cafe-ready.png")
                     def speech(frame):
-                        return _speech_ink(output / f"scummvm-{frame}.png") - base
+                        return professor_ink(output / f"scummvm-{frame}.png") - base
                     def caption_shape(frame):
                         ink = speech(frame)
                         if not ink:
@@ -929,16 +1111,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     if same_caption(greeting, learned):
                         raise RuntimeError("Successful photo Use did not unlock the knowledge dialogue")
                     lab_roundtrip("both-hints" if archive_known else "witness-only", True)
-                    _run(["xdotool", "key", "w"])
-                    _click(448, 400)
+                    _walk_click(448, 400)
                     wait_for("cafe-archive-return", lambda f: comparison_state(f, solved=archive_known))
-                    _run(["xdotool", "key", "w"])
-                    _click(768, 400)
+                    _walk_click(768, 400)
                     wait_for("cafe-revisit", witness_ready)
                     time.sleep(3)
                     _capture(output, "cafe-revisit-ready")
-                    base = _speech_ink(output / "scummvm-cafe-revisit-ready.png")
-                    _, witness_center = _bound_actor_measure(output, "cafe-revisit-ready", witness_rgb, witness_region)
+                    base = professor_ink(output / "scummvm-cafe-revisit-ready.png")
+                    _, witness_center = _actor_body_measure(output, "cafe-revisit-ready", witness_rgb, witness_region)
                     if witness_center is None or not same_caption(learned, witness_talk("cafe-revisit-learned")):
                         raise RuntimeError("Witness knowledge lost on room return")
                     report["native_photo_shown_without_consumption"] = True
@@ -952,8 +1132,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for("archive-before-witness", comparison_state)
                     enter_cafe()
                     learn_witness(False)
-                    _run(["xdotool", "key", "w"])
-                    _click(448, 400)
+                    _walk_click(448, 400)
                 else:
                     go_to_archive()
                     wait_for("archive-before-pass", comparison_state)
@@ -964,16 +1143,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     wait_for("cafe-pass-without-hint", witness_ready)
                     time.sleep(3)
                     lab_roundtrip("pass-without-hint", False)
-                    _run(["xdotool", "key", "w"])
-                    _click(448, 400)
+                    _walk_click(448, 400)
                 wait_for("archive-pass-return", comparison_state)
                 if (_bound_actor_measure(output, "archive-pass-return", pass_rgb, pass_region)[0] >= 10
                         or not inventory_preserved("archive-pass-return")):
                     raise RuntimeError("Pass duplicated in its original room or inventory lost")
                 report["pass_original_room_empty"] = True
                 archive_hint = learn_archive()
-                _run(["xdotool", "key", "w"])
-                _click(448, 400)
+                _walk_click(448, 400)
                 wait_for("archive-office-return", lambda f:
                          close_rgb(scene_pixel(output, f), (70, 130, 190))
                          and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10
@@ -1014,8 +1191,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
                         != {("Labor", "PublishResearch", "Push"), ("Labor", "ProtectResearch", "Push")}):
                     raise RuntimeError("Professor must declare both authored terminal endings")
-                _run(["xdotool", "key", "w"])
-                _click(768, 400)
+                _walk_click(768, 400)
                 wait_for("decision-laboratory", terminal_state)
                 time.sleep(4)
                 laboratory_conversations("decision")
@@ -1051,12 +1227,45 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def finish_decision(choice, prefix):
                     ready = prefix + "-decision-ready"
                     wait_for(ready, terminal_state)
-                    baseline = _speech_ink(output / f"scummvm-{ready}.png")
+                    baseline = professor_ink(output / f"scummvm-{ready}.png")
                     choose_terminal(choice)
                     caption = prefix + "-" + choice + "-consequence"
-                    wait_for(caption, lambda f: terminal_state(f, choice) and
-                             len(_speech_ink(output / f"scummvm-{f}.png") - baseline) >= 40)
-                    points = _speech_ink(output / f"scummvm-{caption}.png") - baseline
+                    terminal_regions = tuple(region for _rgb, region, _click_point in decisions.values())
+                    def consequence_ink(frame):
+                        return terminal_caption_delta(
+                            professor_ink(output / f"scummvm-{frame}.png"),
+                            baseline, terminal_regions)
+                    # Keep every real frame until the game ends, rather than
+                    # overwriting the last visible caption with a blank exit.
+                    from PIL import ImageGrab
+                    observations = report.setdefault("ending_observations", {}).setdefault(prefix, [])
+                    deadline = time.monotonic() + 30
+                    points = None
+                    while time.monotonic() < deadline and process.poll() is None:
+                        frame = f"{caption}-{len(observations):03d}"
+                        image = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+                        if image.size != (1024, 768):
+                            raise RuntimeError(f"Unexpected Professor viewport: {image.size}")
+                        image.save(output / f"scummvm-{frame}.png", compress_level=1)
+                        # Exit may occur between poll and capture.
+                        if not professor_laboratory_visible(output / f"scummvm-{frame}.png"):
+                            observations.append({"frame": frame, "laboratory": False})
+                            time.sleep(0.1)
+                            continue
+                        ink = consequence_ink(frame)
+                        state = terminal_state(frame, choice)
+                        observations.append({"frame": frame, "state": state, "glyphs": len(ink),
+                                             "markers": {name: [
+                                                 _bound_actor_measure(output, frame, rgb, region)[0],
+                                                 _bound_actor_measure(output, frame, (60, 220, 90), region)[0]]
+                                                 for name, (rgb, region, _) in decisions.items()}})
+                        if state and len(ink) >= 40:
+                            points = ink
+                            image.save(output / f"scummvm-{caption}.png", compress_level=1)
+                            break
+                        time.sleep(0.1)
+                    if points is None:
+                        raise RuntimeError(f"Professor did not show {choice} consequence before exit: {observations[-3:]}")
                     left, top = min(x for x, _ in points), min(y for _, y in points)
                     try:
                         exit_code = process.wait(timeout=30)
@@ -1082,17 +1291,16 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 # Verify the original archive clue after load and prove the
                 # saved pass still authorizes the ordinary return route.
-                _run(["xdotool", "key", "w"])
-                _click(448, 400)
+                _walk_click(448, 400)
                 wait_for("loaded-cafe", lambda f: witness_ready(f) and inventory_preserved(f))
                 time.sleep(3)
                 _capture(output, "loaded-witness-ready")
-                _, center = _bound_actor_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
+                _, center = _actor_body_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
                 if center is None:
                     raise RuntimeError("Witness missing after loading")
-                witness_baseline = _speech_ink(output / "scummvm-loaded-witness-ready.png")
+                witness_baseline = professor_ink(output / "scummvm-loaded-witness-ready.png")
                 def loaded_witness_ink(frame):
-                    return _speech_ink(output / f"scummvm-{frame}.png") - witness_baseline
+                    return professor_ink(output / f"scummvm-{frame}.png") - witness_baseline
                 _click(330, 560)
                 _click(*center)
                 wait_for("loaded-witness-hint", lambda f: witness_ready(f) and inventory_preserved(f)
@@ -1105,8 +1313,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 wait_for("loaded-witness-done", lambda f: witness_ready(f) and inventory_preserved(f)
                          and len(loaded_witness_ink(f)) < 10)
                 report["loaded_witness_knowledge_restored"] = True
-                _run(["xdotool", "key", "w"])
-                _click(448, 400)
+                _walk_click(448, 400)
                 wait_for("loaded-archive", lambda f: comparison_state(f, solved=True)
                          and inventory_preserved(f))
                 time.sleep(3)
@@ -1117,8 +1324,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 enter_cafe()
                 wait_for("loaded-cafe-reentry", lambda f: witness_ready(f) and inventory_preserved(f))
                 time.sleep(3)
-                _run(["xdotool", "key", "w"])
-                _click(768, 400)
+                _walk_click(768, 400)
                 wait_for("loaded-lab-return", terminal_state)
                 time.sleep(4)
                 laboratory_conversations("loaded-return")
@@ -1157,14 +1363,20 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["reward_scene_pixels"] = colored_item_pixels(output, "reward", reward_rgb)
                 if pixels < 40 or report["reward_scene_pixels"] >= 10:
                     raise RuntimeError(f"Conversation did not transfer hidden reward: {report}")
-                baseline = _speech_ink(output / "scummvm-reward.png")
+                harbor = next(room for room in exported.rooms if room.name == "Harbor")
+
+                def harbor_ink(frame):
+                    return lighthouse_caption_ink(output / f"scummvm-{frame}.png", harbor)
+
+                baseline = harbor_ink("reward")
 
                 def repeat_ink(frame):
-                    return len(_speech_ink(output / f"scummvm-{frame}.png") - baseline)
+                    return len(harbor_ink(frame) - baseline)
 
                 _click(330, 560)
+                time.sleep(0.25)
                 if bound_actor_rgb is not None:
-                    count, center = _bound_actor_measure(output, "reward", bound_actor_rgb, bound_actor_region)
+                    count, center = _actor_body_measure(output, "reward", bound_actor_rgb, bound_actor_region)
                     if count < 1200 or center is None:
                         raise RuntimeError("Authored NPC disappeared after the first conversation")
                     _click(*center)
@@ -1338,6 +1550,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                                      "machine-foreground-after")]
 
                 def verify_lantern_perspective():
+                    lantern = next(room for room in exported.rooms if room.name == "LanternRoom")
+                    width = lantern.geometry.room_width
+                    if width != 320 or any(
+                            lantern.pixels[y * width + x] != lantern.pixels[y * width + 8]
+                            for y in range(144) for x in range(44, 116)):
+                        raise RuntimeError("Lantern perspective lane is not an unobstructed uniform authored backdrop")
                     counts = []
                     # Keep every requested point inside the 144-line playable
                     # viewport; Y145 would fall into the native GUI boundary.
@@ -1376,19 +1594,30 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _walk_click(448, 400)
                     await_frame(prefix + "-workshop", predicate)
 
+                switch = next(h for r in exported.rooms if r.name == "LanternRoom"
+                              for h in r.hotspots if h.id == "LightSwitch")
+
                 def push_switch():
-                    _click(392, 524)  # Native Push verb
-                    _click(656, 400)  # LightSwitch at world (224,100)
+                    _push_terminal(192 + switch.x * 2 + switch.width,
+                                   184 + switch.y * 2 + switch.height)
 
                 visit_lantern("without-power", verify_foreground=True)
                 verify_lantern_perspective()
                 await_frame("lamp-before", lamp_state)
                 record_lamp("lamp-before")
                 push_switch()
-                time.sleep(3)
+
+                def blocked_after_approach(frame):
+                    return (lamp_state(frame) and lighthouse_switch_arrived(
+                        output / f"scummvm-{frame}.png", (switch.x, switch.y)))
+
+                await_frame("lamp-blocked-approached", blocked_after_approach)
+                time.sleep(2)
                 _capture(output, "lamp-blocked")
-                if not lamp_state("lamp-blocked"):
-                    raise RuntimeError("Lamp changed without power")
+                if not blocked_after_approach("lamp-blocked"):
+                    raise RuntimeError("Lamp changed without power or Ego did not settle at switch")
+                report["native_lamp_blocked_ego_position"] = _fixed_room_ego_position(
+                    output / "scummvm-lamp-blocked.png")
                 record_lamp("lamp-blocked")
                 report["light_blocked_without_power"] = True
                 return_to_workshop("without-power", lambda f:
@@ -1568,15 +1797,24 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def restored_harbor(frame):
                     return harbor_with_inventory(frame, repaired_fuse_present=False)
 
+                if bound_actor_rgb is None:
+                    raise RuntimeError("Lighthouse NPC requires authored actor evidence")
+
+                def return_dialogue_ready(frame, harbor_ready):
+                    # Backdrop and inventory can already match during the room wipe.
+                    return (harbor_ready(frame) and _lighthouse_dialogue_actor_center(
+                        output, frame, bound_actor_rgb, bound_actor_region) is not None)
+
                 _walk_click(*return_click)
-                await_frame("harbor-return", prepower_harbor)
+                await_frame("harbor-return", lambda f: return_dialogue_ready(f, prepower_harbor))
                 report["returned_with_repaired_fuse"] = True
                 report["returned_with_open_door_and_key"] = True
                 report["optional_note_preserved"] = True
                 if bound_actor_rgb is not None:
-                    count, _ = _bound_actor_measure(output, "harbor-return", bound_actor_rgb, bound_actor_region)
+                    count, _ = _actor_body_measure(output, "harbor-return", bound_actor_rgb, bound_actor_region)
                     report["bound_actor_pixels_after_return"] = count
-                    report["legacy_npc_pixels_after_return"] = _color_count(output, "harbor-return", ACTOR_RGB)
+                    report["legacy_npc_pixels_after_return"] = lighthouse_legacy_marker_pixels(
+                        output / "scummvm-harbor-return.png", harbor)
                     if count < 1200 or report["legacy_npc_pixels_after_return"] >= 10:
                         raise RuntimeError("Native NPC binding was not preserved on return")
 
@@ -1584,7 +1822,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 # and after light. Translation-normalize the new glyph mask
                 # so a moved but identical caption cannot count as success.
                 def caption_shape(frame, baseline):
-                    ink = _speech_ink(output / f"scummvm-{frame}.png") - baseline
+                    ink = harbor_ink(frame) - baseline
                     if not ink:
                         return set()
                     left = min(x for x, _ in ink)
@@ -1592,13 +1830,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     return {(x - left, y - top) for x, y in ink}
 
                 def start_return_dialogue(frame):
-                    if bound_actor_rgb is None:
-                        raise RuntimeError("Lighthouse NPC requires authored actor evidence")
-                    count, center = _bound_actor_measure(output, frame, bound_actor_rgb, bound_actor_region)
-                    if count < 1200 or center is None:
+                    center = _lighthouse_dialogue_actor_center(
+                        output, frame, bound_actor_rgb, bound_actor_region)
+                    if center is None:
                         raise RuntimeError("NPC not visible for return dialogue")
-                    baseline = _speech_ink(output / f"scummvm-{frame}.png")
+                    baseline = harbor_ink(frame)
                     _click(330, 560)
+                    time.sleep(0.25)
                     _click(*center)
                     return baseline
 
@@ -1674,7 +1912,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def finish_game(prefix):
                     _walk_click(*return_click)
                     ready = prefix + "-harbor-success-ready"
-                    await_frame(ready, restored_harbor)
+                    await_frame(ready, lambda f: return_dialogue_ready(f, restored_harbor))
                     report.setdefault("native_ending_inventory", {})[prefix + "-ready"] = recipe_inventory(ready)
                     baseline = start_return_dialogue(ready)
                     label = prefix + "-harbor-success-caption"
@@ -1727,7 +1965,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_saved_room_power_inventory_restored"] = True
                 _walk_click(*return_click)
 
-                await_frame("loaded-harbor", restored_harbor)
+                await_frame("loaded-harbor", lambda f: return_dialogue_ready(f, restored_harbor))
                 report["loaded_open_door_restored"] = True
                 # A loaded pre-light checkpoint must still give the original
                 # nonterminal dialogue, without reissuing the one-time key.
@@ -2046,9 +2284,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
 
 def main() -> int:
-    if len(sys.argv) == 4 and sys.argv[1] in ("--professor", "--professor-cafe-first"):
+    if len(sys.argv) in (4, 5) and sys.argv[1] in ("--professor", "--professor-cafe-first"):
         report = run(Path(sys.argv[2]), Path(sys.argv[3]), professor=True,
                      professor_cafe_first=sys.argv[1] == "--professor-cafe-first",
+                     professor_project_path=Path(sys.argv[4]) if len(sys.argv) == 5 else None,
                      bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
         print(json.dumps(report, sort_keys=True))
         return 0 if report["passed"] else 1

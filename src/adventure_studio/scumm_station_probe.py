@@ -4,15 +4,16 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
 
-from PIL import Image
+from PIL import Image, ImageGrab
 
-from .scumm_dialogue_probe import _capture, _click, _run
+from .scumm_dialogue_probe import _click, _run, _walk_click, _push_terminal, actor_color_component, color_mask
 from .scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 
 # Fixed 320x200 authored viewport (2x scale on the CI Xvfb screen).
@@ -22,7 +23,7 @@ ACTORS = {
 }
 PANELS = {
     "alarm": ((220, 35, 65), (272, 264, 304, 296), (288, 280)),
-    "status": ((35, 185, 240), (352, 264, 384, 296), (368, 280)),
+    "status": ((35, 185, 240), (304, 264, 336, 296), (320, 280)),
 }
 ITEMS = {
     "tool": ((255, 220, 75), (288, 384, 320, 416), (304, 400)),
@@ -32,7 +33,9 @@ ITEMS = {
 SOCKET_REGION = (240, 384, 272, 416)
 COOLING_REGION = (672, 312, 704, 344)
 WINDOW_REGION = (272, 280, 304, 312)
+WINDOW_IDLE_CENTER = (274, 282, 302, 310)
 HATCH_REGION = (688, 280, 720, 312)
+HATCH_CLOSED_CENTER = (690, 282, 718, 310)
 WINDOW_CLICK = (288, 296)
 HATCH_CLICK = (704, 296)
 WINDOW_SECONDS = 12
@@ -46,40 +49,153 @@ SIGNAL_RGB = (250, 185, 45)
 
 
 def _measure(image, region, color):
-    crop = image.crop(region)
-    points = [i % crop.width + region[0] for i, pixel in enumerate(crop.getdata())
-              if close_rgb(pixel, color, 18)]
-    return len(points), ((min(points) + max(points)) / 2 - 192) / 2 if points else None
+    mask = color_mask(image, region, color, 18)
+    bounds = mask.getbbox()
+    count = mask.histogram()[255]
+    return count, (((bounds[0] + bounds[2] - 1) / 2 + region[0] - 192) / 2
+                   if bounds else None)
+
+
+def closed_marker_foreground_pixels(image, marker_region, center_region) -> int:
+    """Count occluded closed artwork only when the mismatch joins outside Ego.
+
+    Both authored closed Airlock markers have a green 28x28 center in a
+    brown 32x32 frame on a uniform wall. A competing interior patch alone is not
+    foreground evidence. Require a majority of the center and half of
+    the frame to match, and every mismatch component touching the marker
+    to extend into the surrounding wall with the dark Ego silhouette.
+    """
+    def inside(point, region):
+        x, y = point
+        left, top, right, bottom = region
+        return left <= x < right and top <= y < bottom
+
+    left, top, right, bottom = marker_region
+    center_rgb, border_rgb, wall_rgb = (57, 222, 90), (90, 60, 32), (90, 88, 106)
+    center = border = 0
+    mismatches = set()
+    for y in range(top - 8, bottom + 8):
+        for x in range(left - 8, right + 8):
+            point = (x, y)
+            pixel = image.getpixel(point)
+            in_center = inside(point, center_region)
+            in_marker = inside(point, marker_region)
+            expected = center_rgb if in_center else border_rgb if in_marker else wall_rgb
+            if pixel != expected:
+                mismatches.add(point)
+            elif in_center:
+                center += 1
+            elif in_marker:
+                border += 1
+    if center < 512 or border < 120:
+        return 0
+    covered = 0
+    while mismatches:
+        pending = [mismatches.pop()]
+        component = set(pending)
+        while pending:
+            x, y = pending.pop()
+            for neighbor in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if neighbor in mismatches:
+                    mismatches.remove(neighbor)
+                    component.add(neighbor)
+                    pending.append(neighbor)
+        overlap = sum(inside(point, marker_region) for point in component)
+        if not overlap:
+            continue
+        if not any(not inside(point, marker_region) and max(image.getpixel(point)) < 32
+                   for point in component):
+            return 0
+        covered += overlap
+    return covered
+
+
+def window_color_observation(image):
+    """Measure area and largest contiguous patch for each authored state."""
+    colors = {"idle": (WINDOW_REGION, (60, 220, 90)),
+              "active": (WINDOW_REGION, (240, 160, 35)),
+              "expired": (WINDOW_REGION, (235, 30, 55)),
+              "hatch_closed": (HATCH_REGION, (60, 220, 90)),
+              "hatch_open": (HATCH_REGION, (25, 200, 125))}
+    counts = {name: _measure(image, region, rgb)[0] for name, (region, rgb) in colors.items()}
+    components = {name: actor_color_component(image, region, rgb, 18)[0]
+                  for name, (region, rgb) in colors.items()}
+    components["idle_center"] = actor_color_component(
+        image, WINDOW_IDLE_CENTER, colors["idle"][1], 18)[0]
+    components["idle_foreground_pixels"] = closed_marker_foreground_pixels(
+        image, WINDOW_REGION, WINDOW_IDLE_CENTER)
+    components["hatch_closed_foreground_pixels"] = closed_marker_foreground_pixels(
+        image, HATCH_REGION, HATCH_CLOSED_CENTER)
+    return counts, components
+
+
+def _measure_actor(image, region, color):
+    count, center = actor_color_component(image, region, color, 18)
+    return count, None if center is None else (center[0] - 192) / 2
 
 
 def evacuation_camera(image: Image.Image) -> int | None:
     """Infer camera center from the actual 640-wide wall-color boundary."""
-    left = right = 0
-    for x in range(192, 832, 2):
+    left, right = [], []
+    for column, x in enumerate(range(192, 832, 2)):
         rgb = image.getpixel((x, 224))
         if close_rgb(rgb, (90, 90, 105), 8):
-            left += 1
+            left.append(column)
         elif close_rgb(rgb, (55, 95, 135), 8):
-            right += 1
-    return 480 - left if left + right >= 300 else None
+            right.append(column)
+    if len(left) + len(right) < 300:
+        return None
+    # Foreground pixels can interrupt either wall. Use the actual boundary
+    # position, not a count that incorrectly compresses the visible viewport.
+    # An occluded boundary is ambiguous and must not yield a guessed position.
+    if not right:
+        return 160 if left[-1] == 319 else None
+    if not left:
+        return 480 if right[0] == 0 else None
+    if left[-1] + 1 != right[0]:
+        return None
+    return 480 - right[0]
 
 
 def evacuation_observation(image: Image.Image) -> dict:
     camera = evacuation_camera(image)
-    count, position = _measure(image, PILOT_REGION, PILOT_RGB)
+    count, center = actor_color_component(image, PILOT_REGION, PILOT_RGB, 18)
+    position = None if center is None else (center[0] - 192) / 2
+    # The signal is part of the Pilot's 24x32 costume, not an arbitrary
+    # yellow pixel anywhere in the room. Keep both possible facing sides
+    # within the measured body neighborhood; ignore remote Ego fragments.
+    signal_pixels = 0
+    if center is not None:
+        x = int(center[0])
+        region = (max(PILOT_REGION[0], x - 48), PILOT_REGION[1],
+                  min(PILOT_REGION[2], x + 49), PILOT_REGION[3])
+        signal_pixels = _measure(image, region, SIGNAL_RGB)[0]
     return {
         "camera": camera,
         "pilot_pixels": count,
         "pilot_x": None if position is None or camera is None else position + camera - 160,
-        "signal_pixels": _measure(image, PILOT_REGION, SIGNAL_RGB)[0],
+        "signal_pixels": signal_pixels,
         "panel_closed": _measure(image, EVACUATION_REGION, (60, 220, 90))[0],
         "panel_ready": _measure(image, EVACUATION_REGION, (45, 175, 95))[0],
+        "panel_ready_component": actor_color_component(image, EVACUATION_REGION, (45, 175, 95), 18)[0],
     }
+
+
+def evacuation_panel_ready(item: dict) -> bool:
+    """Require a connected majority of the solid ready artwork.
+
+    At camera 160 the authored bulkhead and Ego can cover the panel:
+    the actual 32x32 ready sprite retained 548 connected pixels and a
+    separate 32-pixel strip. Scattered ready-colored pixels are not proof.
+    The original closed-state color must still be absent.
+    """
+    return item["panel_ready_component"] >= 512 and item["panel_closed"] < 10
 
 
 def observation(output: Path, label: str) -> dict:
     with Image.open(output / f"scummvm-{label}.png") as source:
         image = source.convert("RGB")
+        window, components = window_color_observation(image)
         return {
             "frame": label,
             "evacuation": evacuation_observation(image),
@@ -90,17 +206,16 @@ def observation(output: Path, label: str) -> dict:
                           for name, (rgb, _, _) in ITEMS.items()},
             "pickups": {name: _measure(image, region, rgb)[0]
                         for name, (rgb, region, _) in ITEMS.items()},
-            "window": {"idle": _measure(image, WINDOW_REGION, (60, 220, 90))[0],
-                       "active": _measure(image, WINDOW_REGION, (240, 160, 35))[0],
-                       "expired": _measure(image, WINDOW_REGION, (235, 30, 55))[0],
-                       "hatch_closed": _measure(image, HATCH_REGION, (60, 220, 90))[0],
-                       "hatch_open": _measure(image, HATCH_REGION, (25, 200, 125))[0]},
+            "window": window,
+            "window_components": components,
             "repair": {"closed": _measure(image, SOCKET_REGION, (60, 220, 90))[0],
                        "open": _measure(image, SOCKET_REGION, (50, 220, 220))[0],
                        "cooling_cover": _measure(image, COOLING_REGION, (60, 220, 90))[0],
                        "cooling_on": _measure(image, COOLING_REGION, (45, 205, 180))[0]},
-            "actors": {name: _measure(image, region, rgb) for name, (rgb, region, _, _) in ACTORS.items()},
+            "actors": {name: _measure_actor(image, region, rgb) for name, (rgb, region, _, _) in ACTORS.items()},
             "panels": {name: _measure(image, region, rgb)[0] for name, (rgb, region, _) in PANELS.items()},
+            "panel_covers": {name: _measure(image, region, (60, 220, 90))[0]
+                             for name, (_, region, _) in PANELS.items()},
             # Foreground stripe pixels remain present in both actor lanes.
             "bulkhead": [_measure(image, (456, y, 568, y + 8), (112, 121, 132))[0]
                          for y in (316, 412)],
@@ -109,10 +224,73 @@ def observation(output: Path, label: str) -> dict:
         }
 
 
+ROOM_COLORS = {"control": (65, 88, 120), "service": (80, 105, 125),
+               "reactor": (55, 85, 75), "airlock": (90, 90, 105)}
+
+
+def in_room(frame, room):
+    return close_rgb(frame["room_pixel"], ROOM_COLORS[room], 8)
+
+
+def repair_state(frame, powered=False, cooled=False):
+    state = frame["repair"]
+    return (in_room(frame, "reactor")
+            and (state["open"] >= 40 and state["closed"] < 10 if powered
+                 else state["closed"] >= 40 and state["open"] < 10)
+            and (indicator_active(state["cooling_on"], state["cooling_cover"]) if cooled
+                 else state["cooling_cover"] >= 40 and state["cooling_on"] < 10))
+
+
+def indicator_active(active_pixels: int, cover_pixels: int) -> bool:
+    # Ego and the cursor can occlude the 32x32 indicator after a click.
+    # Require at least half the active artwork and absence of the old cover.
+    return active_pixels >= 512 and cover_pixels < 10
+
+
+def window_indicators_visible(counts: dict, phase: str, opened: bool = False,
+                              components: dict | None = None) -> bool:
+    """Distinguish the three timer states and the hatch despite foreground occlusion."""
+    phases = ("idle", "active", "expired")
+    if phase not in phases:
+        raise ValueError(f"Unknown window phase: {phase}")
+    # ScummVM's multicolored Ego may contain isolated pixels of a competing
+    # marker's exact palette color. A marker is a contiguous rectangle, not
+    # several unrelated tiny patches. Keep the original area requirements
+    # for the expected state and the original <10 bound per competing patch.
+    components = counts if components is None else components
+    other = max(components[name] for name in phases if name != phase)
+    def revealed_state(name, competing):
+        # The authored active/expired/open states are solid 32x32 artwork.
+        # When at least 900 contiguous pixels prove that one such state
+        # fills the marker, a competing fragment below the minimum visible
+        # closed marker (40 pixels) is foreground, not another state.
+        return (indicator_active(counts[name], competing)
+                or (components[name] >= 900 and competing < 40))
+
+    # Idle has a green 28x28 center and a two-pixel brown border.
+    # A nearly complete connected center is direct evidence of idle;
+    # foreground on the border is not a competing timer state. Do not
+    # infer that center from total green area elsewhere in the rectangle.
+    # Keep the original conservative test for partially occluded markers
+    # and observations without the spatial center measurement.
+    timer = ((counts["idle"] >= 40 and other < 10)
+             or components.get("idle_center", 0) > 28 * 28 - 40
+             or components.get("idle_foreground_pixels", 0) > 0
+             if phase == "idle" else revealed_state(phase, other))
+    hatch = (revealed_state("hatch_open", components["hatch_closed"]) if opened
+             else (counts["hatch_closed"] >= 40 and components["hatch_open"] < 10)
+             or components.get("hatch_closed_foreground_pixels", 0) > 0)
+    return timer and hatch
+
+
+def panel_active(frame: dict, panel: str) -> bool:
+    return indicator_active(frame["panels"][panel], frame["panel_covers"][panel])
+
+
 def verify_motion(trace: list[dict], ack_index: int) -> dict:
     """Require observed opposite-direction movement, hidden frames and input
     completion before both independent native walks finish."""
-    if not 0 <= ack_index < len(trace) or trace[ack_index]["panels"]["status"] < 900:
+    if not 0 <= ack_index < len(trace) or not panel_active(trace[ack_index], "status"):
         raise ValueError("Missing actual acknowledgement frame")
     result = {}
     moving_after_ack = []
@@ -153,7 +331,78 @@ def activity(pcm: bytes) -> float:
     return sum(value not in (0, 128) for value in pcm) / len(pcm) if pcm else 0.0
 
 
-def run(game: Path, output: Path) -> dict:
+def wait_for_evacuation_quiet(capture, peak_activity, ready, prefix, baseline_peak, trace):
+    """Allow a bounded synth release tail; never accept sustained audio.
+
+    Keep the existing two-second peak measurement and silence threshold.
+    Every sampled state must still be the finished evacuation state.
+    Retain the actual byte ranges and peaks, even on failure.
+    """
+    for index in range(6):
+        suffix = "" if index == 0 else f"-{index:02d}"
+        before = capture(prefix + "-quiet-start" + suffix)
+        if not ready(before):
+            raise RuntimeError(f"{prefix}: final state changed while audio settled")
+        time.sleep(2)
+        after = capture(prefix + "-quiet-end" + suffix)
+        peak = peak_activity(before["pcm_offset"], after["pcm_offset"])
+        trace.append({"start": before["pcm_offset"], "end": after["pcm_offset"],
+                      "peak": peak, "ready": ready(after)})
+        if not trace[-1]["ready"]:
+            raise RuntimeError(f"{prefix}: final state changed while audio settled")
+        if peak <= baseline_peak + 0.02:
+            return peak
+    raise RuntimeError(f"{prefix}: audio did not settle: baseline {baseline_peak}, peaks {trace}")
+
+
+def launch_marker_observation(image: Image.Image, glyphs: set[tuple[int, int]], shadow_rgb) -> dict:
+    """Measure exposed artwork and only locally demonstrated caption coverage."""
+    left, top, right, bottom = LAUNCH_REGION
+    mask = color_mask(image, LAUNCH_REGION, (205, 55, 210), 18)
+    launched = {(left + i % mask.width, top + i // mask.width)
+                for i, pixel in enumerate(mask.getdata()) if pixel}
+    covered_glyphs = {(x, y) for x, y in glyphs
+                      if left <= x < right and top <= y < bottom}
+    # Native 2x text has a one-logical-pixel outline. Count the room's
+    # actual outline color only when it borders newly visible glyph ink.
+    covered_outline = {(x, y) for y in range(top, bottom) for x in range(left, right)
+                       if close_rgb(image.getpixel((x, y)), shadow_rgb, 10)
+                       and any((x + dx, y + dy) in glyphs
+                               for dx in range(-2, 3) for dy in range(-2, 3))}
+    return {
+        "closed": _measure(image, LAUNCH_REGION, (60, 220, 90))[0],
+        "launched": len(launched),
+        "launched_component": actor_color_component(image, LAUNCH_REGION, (205, 55, 210), 18)[0],
+        "caption_covered": len((covered_glyphs | covered_outline) - launched),
+    }
+
+
+def launch_marker_visible(item: dict) -> bool:
+    # Preserve the old 900-pixel gate; when a simultaneous caption covers
+    # the marker, still require a connected majority of actual artwork.
+    return (item["closed"] < 10 and
+            (item["launched"] >= 900 or
+             (item["launched_component"] >= 512 and
+              item["launched"] + item["caption_covered"] >= 900)))
+
+
+def station_speech_ink(frame: Path, airlock) -> set[tuple[int, int]]:
+    from .scumm_dialogue_probe import _speech_ink
+
+    color = airlock.palette[15] if len(airlock.palette) > 15 else (0, 0, 0)
+    return _speech_ink(frame, color, bottom=400)
+
+
+def station_ending_caption_ink(frame: Path, airlock, baseline: set[tuple[int, int]]) -> set[tuple[int, int]]:
+    from .scumm_dialogue_probe import terminal_caption_delta
+
+    # Native NPC initActor uses room palette index 15. Use the actual
+    # exported project, not the legacy black-caption fixture's palette.
+    return terminal_caption_delta(station_speech_ink(frame, airlock),
+                                  baseline, (LAUNCH_REGION,))
+
+
+def run(game: Path, output: Path, project_path: Path) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -163,6 +412,9 @@ def run(game: Path, output: Path) -> dict:
             {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
             != {("Airlock", "LaunchPanel", "Push")}):
         raise RuntimeError("Station must declare its authored native terminal ending")
+    from .scumm_project import parse_document
+    document = parse_document(project_path.read_text(encoding="utf-8"))
+    airlock = next(room for room in document.rooms if room.name == "Airlock")
     output.mkdir(parents=True, exist_ok=True)
     pcm_path = output / "station-alarm.raw"
     soundfonts = sorted(Path("/usr/share/sounds").rglob("*.sf2"))
@@ -197,24 +449,60 @@ def run(game: Path, output: Path) -> dict:
             def capture(label):
                 if process.poll() is not None:
                     raise RuntimeError("Station interpreter exited unexpectedly")
-                _capture(output, label)
+                # Capture the actual Xvfb screen directly, avoiding two
+                # subprocesses per frame and PNG conversion overhead.
+                frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+                if frame.size != (1024, 768):
+                    raise RuntimeError(f"Unexpected Station screenshot size: {frame.size}")
+                frame.save(output / f"scummvm-{label}.png", compress_level=1)
                 item = observation(output, label)
                 item["pcm_offset"] = pcm_path.stat().st_size if pcm_path.exists() else 0
                 return item
 
             def wait_for(label, predicate):
-                deadline = time.monotonic() + 30
+                started = time.monotonic()
+                deadline = started + 30
+                trace = (report.setdefault("window_transition_traces", {}).setdefault(label, [])
+                         if label.startswith("window-") or label.startswith("hatch-open-") else None)
+                ending_index = 0
                 while time.monotonic() < deadline:
                     item = capture(label)
+                    if label.endswith("-launch-consequence"):
+                        # Retain transient caption frames before native shutdown.
+                        shutil.copyfile(output / f"scummvm-{label}.png",
+                                        output / f"scummvm-{label}-trace-{ending_index:03d}.png")
+                        ending_index += 1
+                    if trace is not None:
+                        # Keep the actual transient native pixels, not just
+                        # the overwritten last (usually already expired) image.
+                        path = output / f"scummvm-{label}.png"
+                        sample = {**item["window"], "seconds": round(time.monotonic() - started, 3),
+                                  "room_pixel": item["room_pixel"], "inventory": item["inventory"]}
+                        with Image.open(path) as image:
+                            region = image.convert("RGB").crop(WINDOW_REGION)
+                            colors = region.getcolors(maxcolors=region.width * region.height)
+                        sample["window_colors"] = sorted(colors, reverse=True)[:8]
+                        name = f"scummvm-{label}-trace-{len(trace):03d}.png"
+                        shutil.copyfile(path, output / name)
+                        sample["image"] = name
+                        trace.append(sample)
                     if predicate(item):
                         return item
                     time.sleep(0.25)
+                report["last_failed_observation"] = item
                 raise RuntimeError(f"Station did not reach {label}")
 
             wait_for("control", lambda f: close_rgb(f["room_pixel"], (65, 88, 120), 8))
             time.sleep(2)
-            _run(["xdotool", "key", "w"])
-            _click(768, 400)
+            _walk_click(768, 400)
+            # A real click can be missed during SDL startup. Retry only
+            # while the original room is still positively identified.
+            time.sleep(4)
+            first_entry = capture("first-service-entry")
+            if close_rgb(first_entry["room_pixel"], (65, 88, 120), 8):
+                _walk_click(768, 400)
+                report["service_entry_retried"] = True
+
             def service_ready(f):
                 return (close_rgb(f["room_pixel"], (80, 105, 125), 8)
                         and all(count >= 800 and x is not None and abs(x - ACTORS[name][2]) <= 5
@@ -237,17 +525,23 @@ def run(game: Path, output: Path) -> dict:
             started = time.monotonic()
             ack_sent = False
             ack_index = None
-            for index in range(120):
+            # The direct X11 capture is much faster than xwd + convert.
+            # Bound by real elapsed time, not the old fixed frame count.
+            while time.monotonic() - started < 20:
+                index = len(trace)
                 item = capture(f"alarm-{index:03d}")
                 item["seconds"] = round(time.monotonic() - started, 3)
                 trace.append(item)
-                if item["panels"]["alarm"] >= 900 and not ack_sent:
+                if panel_active(item, "alarm") and not ack_sent:
                     # No host waits for Actor completion; issue another real
                     # verb input as soon as the alarm is visibly active.
+                    # Keep two distinct X11 clicks. A zero-delay combined
+                    # command can move the pointer before ScummVM samples the
+                    # verb selection, causing WalkTo instead of Push.
                     _click(392, 524)
                     _click(*PANELS["status"][2])
                     ack_sent = True
-                if item["panels"]["status"] >= 900 and ack_index is None:
+                if panel_active(item, "status") and ack_index is None:
                     if not ack_sent:
                         raise RuntimeError("Acknowledgement changed without player input")
                     ack_index = index
@@ -260,7 +554,7 @@ def run(game: Path, output: Path) -> dict:
                     break
             if ack_index is None or not ack_sent:
                 raise RuntimeError("Alarm or interactive acknowledgement never became visible")
-            if any(f["panels"]["alarm"] < 900 or f["panels"]["status"] < 900
+            if any(not panel_active(f, "alarm") or not panel_active(f, "status")
                    for f in trace[ack_index:]):
                 raise RuntimeError("Alarm or acknowledgement did not persist")
             report.update(verify_motion(trace, ack_index))
@@ -280,18 +574,12 @@ def run(game: Path, output: Path) -> dict:
             # ST02 deliberately leave the tool in Control on the first pass:
             # the correct relay alone cannot repair the socket.
             owned = {"tool": 0, "relay": 0, "coolant": 0}
-            room_colors = {"control": (65, 88, 120), "service": (80, 105, 125),
-                           "reactor": (55, 85, 75), "airlock": (90, 90, 105)}
-            def in_room(frame, room):
-                return close_rgb(frame["room_pixel"], room_colors[room], 8)
-
             def inventory_matches(frame):
                 return all(frame["inventory"][name] == count if count
                            else frame["inventory"][name] < 10 for name, count in owned.items())
 
             def passage(click, room, label):
-                _run(["xdotool", "key", "w"])
-                _click(*click)
+                _walk_click(*click)
                 wait_for(label, lambda f: in_room(f, room) and inventory_matches(f))
                 time.sleep(2)
 
@@ -308,17 +596,8 @@ def run(game: Path, output: Path) -> dict:
                 owned[name] = after["inventory"][name]
                 time.sleep(2)
 
-            def repair_state(frame, powered=False, cooled=False):
-                state = frame["repair"]
-                return (in_room(frame, "reactor")
-                        and (state["open"] >= 40 and state["closed"] < 10 if powered
-                             else state["closed"] >= 40 and state["open"] < 10)
-                        and (state["cooling_on"] >= 900 and state["cooling_cover"] < 10 if cooled
-                             else state["cooling_cover"] >= 40 and state["cooling_on"] < 10))
-
             def blocked_airlock(label, powered=False):
-                _run(["xdotool", "key", "w"])
-                _click(768, 400)
+                _walk_click(768, 400)
                 deadline = time.monotonic() + 6
                 while time.monotonic() < deadline:
                     current = capture(label)
@@ -394,22 +673,19 @@ def run(game: Path, output: Path) -> dict:
             time.sleep(8)  # legacy arrival caption must finish before input
 
             def window_state(frame, phase, opened=False):
-                counts = frame["window"]
                 return (in_room(frame, "airlock") and inventory_matches(frame)
-                        and all(counts[name] >= (40 if name == "idle" else 900)
-                                if name == phase else counts[name] < 10
-                                for name in ("idle", "active", "expired"))
-                        and (counts["hatch_open"] >= 900 and counts["hatch_closed"] < 10 if opened
-                             else counts["hatch_closed"] >= 40 and counts["hatch_open"] < 10))
+                        and window_indicators_visible(frame["window"], phase, opened,
+                                                      frame["window_components"]))
 
             def push(click):
-                _click(392, 524)
-                _click(*click)
+                _push_terminal(*click)
 
             def stable_window(label, phase, seconds=4, opened=False):
                 until = time.monotonic() + seconds
                 while time.monotonic() < until:
-                    if not window_state(capture(label), phase, opened):
+                    frame = capture(label)
+                    if not window_state(frame, phase, opened):
+                        report["last_failed_observation"] = frame
                         raise RuntimeError(f"{label}: unexpected window, hatch or inventory state")
                     time.sleep(0.25)
 
@@ -525,7 +801,7 @@ def run(game: Path, output: Path) -> dict:
                         and item["camera"] == 160 and item["pilot_pixels"] >= 600
                         and item["signal_pixels"] < 10 and item["pilot_x"] is not None
                         and abs(item["pilot_x"] - (216 if complete else 104)) <= 6
-                        and (item["panel_ready"] >= 900 and item["panel_closed"] < 10
+                        and (evacuation_panel_ready(item)
                              if complete else item["panel_closed"] >= 40 and item["panel_ready"] < 10))
 
             def peak_activity(start_offset, end_offset):
@@ -610,12 +886,10 @@ def run(game: Path, output: Path) -> dict:
                 if signal_peak <= baseline_peak + 0.02 or music_peak <= baseline_peak + 0.02:
                     raise RuntimeError(f"{prefix}: VOC or separate MIDI phase not audible")
                 time.sleep(2)
-                after_start = capture(prefix + "-quiet-start")["pcm_offset"]
-                time.sleep(2)
-                after = capture(prefix + "-quiet-end")
-                after_peak = peak_activity(after_start, after["pcm_offset"])
-                if after_peak > baseline_peak + 0.02 or not evacuation_ready(after, complete=True):
-                    raise RuntimeError(f"{prefix}: cutscene audio or final state did not settle")
+                quiet_trace = report.setdefault("evacuation_audio_settle_traces", {}).setdefault(prefix, [])
+                after_peak = wait_for_evacuation_quiet(
+                    capture, peak_activity, lambda f: evacuation_ready(f, complete=True),
+                    prefix, baseline_peak, quiet_trace)
                 push(EVACUATION_CLICK)
                 time.sleep(2)
                 denied = capture(prefix + "-repeat-denied")
@@ -644,18 +918,27 @@ def run(game: Path, output: Path) -> dict:
                         "state": final_signature(persisted)}
 
             def finish_game(prefix):
-                from .scumm_dialogue_probe import _speech_ink
                 time.sleep(8)
                 ready = prefix + "-launch-ready"
                 wait_for(ready, lambda f: evacuation_ready(f, complete=True))
-                baseline = _speech_ink(output / f"scummvm-{ready}.png")
+                baseline = station_speech_ink(output / f"scummvm-{ready}.png", airlock)
                 push(LAUNCH_CLICK)
                 caption = prefix + "-launch-consequence"
-                wait_for(caption, lambda f: window_state(f, "idle", opened=True)
-                         and f["evacuation"]["panel_ready"] >= 900
-                         and f["launch"]["closed"] < 10 and f["launch"]["launched"] >= 900
-                         and len(_speech_ink(output / f"scummvm-{caption}.png") - baseline) >= 40)
-                points = _speech_ink(output / f"scummvm-{caption}.png") - baseline
+                caption_path = output / f"scummvm-{caption}.png"
+
+                def consequence_visible(frame):
+                    if not (window_state(frame, "idle", opened=True)
+                            and evacuation_panel_ready(frame["evacuation"])):
+                        return False
+                    points = station_speech_ink(caption_path, airlock) - baseline
+                    with Image.open(caption_path) as source:
+                        marker = launch_marker_observation(source.convert("RGB"), points, airlock.palette[0])
+                    report[prefix + "_native_ending_launch_marker"] = marker
+                    return (launch_marker_visible(marker)
+                            and len(station_ending_caption_ink(caption_path, airlock, baseline)) >= 40)
+
+                wait_for(caption, consequence_visible)
+                points = station_ending_caption_ink(caption_path, airlock, baseline)
                 left, top = min(x for x, _ in points), min(y for _, y in points)
                 try:
                     code = process.wait(timeout=30)
@@ -740,9 +1023,9 @@ def run(game: Path, output: Path) -> dict:
 
 
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: python -m adventure_studio.scumm_station_probe GAME OUTPUT")
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    if len(sys.argv) != 4:
+        raise SystemExit("Usage: python -m adventure_studio.scumm_station_probe GAME OUTPUT PROJECT_JSON")
+    run(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))
 
 
 if __name__ == "__main__":

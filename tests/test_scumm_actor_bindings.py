@@ -261,7 +261,10 @@ class ActorBootstrapTests(unittest.TestCase):
         self.assertLess(override.index('pickupObject(Token,VAR_ROOM)'),
                         override.index('setObjectOwner(Token,0)'))
         self.assertIn('pickupObject(Badge,VAR_ROOM);', override)
-        self.assertIn('setObjectState(Badge,1);', override)
+        self.assertIn('setObjectState(Badge,0);', override)
+        self.assertNotIn('setObjectState(Badge,1);', native_combo)
+        self.assertLess(override.index('pickupObject(Badge,VAR_ROOM);'),
+                        override.index('setObjectState(Badge,0);'))
         guarded = replace(sequence, condition_hotspot_id='Door', condition_state=1)
         guarded_document = replace(document, interaction_sequences=(guarded,))
         self.assertEqual(parse_document(canonical_json(guarded_document)), guarded_document)

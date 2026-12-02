@@ -55,6 +55,51 @@ def measured(path: Path) -> float:
 
 
 class SameRoomNativeGateTests(unittest.TestCase):
+    def test_native_pickup_reacquires_camera_shift_once(self):
+        from unittest.mock import Mock, call
+        from adventure_studio.scumm_same_room_gate_probe import _pickup_gate_item
+        captured = []
+        process = Mock()
+        process.poll.return_value = None
+        after = 0
+
+        def pixels(output, label, color, inventory=False):
+            nonlocal after
+            if label.endswith("-after") and not inventory:
+                after += 1
+            owned = after > 18
+            return (240 if owned else 0) if inventory else (0 if owned else 240)
+
+        with patch("adventure_studio.scumm_same_room_gate_probe._click") as click, \
+             patch("adventure_studio.scumm_same_room_gate_probe.time.sleep"), \
+             patch("adventure_studio.scumm_launch.colored_item_pixels", side_effect=pixels), \
+             patch("adventure_studio.scumm_launch.authored_item_center",
+                   side_effect=[(448, 400), (320, 400)]):
+            _pickup_gate_item(Path("/native"), captured.append, process, 0,
+                              "Key", (255, 220, 75))
+        self.assertEqual(click.call_args_list, [
+            call(328, 506), call(448, 400), call(328, 506), call(320, 400)])
+        self.assertEqual(captured.count("pickup-0-retry"), 1)
+
+    def test_native_pickup_does_not_retry_item_acquired_during_reselection(self):
+        from unittest.mock import Mock, call
+        from adventure_studio.scumm_same_room_gate_probe import _pickup_gate_item
+        process = Mock()
+        process.poll.return_value = None
+
+        def pixels(output, label, color, inventory=False):
+            owned = label.endswith("-retry")
+            return (240 if owned else 0) if inventory else (0 if owned else 240)
+
+        with patch("adventure_studio.scumm_same_room_gate_probe._click") as click, \
+             patch("adventure_studio.scumm_same_room_gate_probe.time.sleep"), \
+             patch("adventure_studio.scumm_launch.colored_item_pixels", side_effect=pixels), \
+             patch("adventure_studio.scumm_launch.authored_item_center", return_value=(448, 400)):
+            _pickup_gate_item(Path("/native"), lambda label: None, process, 0,
+                              "Key", (255, 220, 75))
+        self.assertEqual(click.call_args_list, [
+            call(328, 506), call(448, 400), call(328, 506)])
+
     def test_local_use_rule_does_not_create_null_room_transition(self):
         room = scrolling_fixture()
         door = next(h for h in room.hotspots if h.id == "Door")

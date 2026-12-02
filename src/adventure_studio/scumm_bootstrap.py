@@ -341,10 +341,26 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
     # this is not a claimed native speed limit or a domain-level constant.
     road_initial_animation_speed = 2
     setup = []
+    costumes_by_name = {costume.name: costume for costume in costumes}
     for actor in actors:
         setup.extend((f"        setCurrentActor({actor.id});\n",
-                      "        initActor();\n",
-                      f"        setActorCostume({actor.costume}Cost);\n",
+                      "        initActor();\n"))
+        # Imported NPC costumes use the same explicit native frame roles as
+        # imported Ego costumes. Default slots 1..5 do not address these
+        # animations. A static NPC without an init role initializes in stand.
+        frames = {animation.name: animation.index
+                  for animation in costumes_by_name[actor.costume].animations}
+        init = frames.get("init", frames.get("stand"))
+        for role, index in (("Init", init), ("Walk", frames.get("walk")),
+                            ("Stand", frames.get("stand"))):
+            if index is not None:
+                setup.append(f"        setActor{role}Frame({index});\n")
+        if frames.get("talk_start") is not None or frames.get("talk_stop") is not None:
+            start = frames.get("talk_start")
+            stop = frames.get("talk_stop")
+            setup.append(f"        setActorTalkFrame({start if start is not None else 4}, "
+                         f"{stop if stop is not None else 5});\n")
+        setup.extend((f"        setActorCostume({actor.costume}Cost);\n",
                       f"        setActorAnimSpeed({road_initial_animation_speed});\n"))
         if actor.display_name is not None:
             setup.append(f'        setActorName("{actor.display_name}");\n')
@@ -665,7 +681,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    setObjectOwner({recipe.second_id},0);\n"
                 f"{indent}    if(getObjectOwner({recipe.result_id}) != VAR_EGO) "
                 f"pickupObject({recipe.result_id},VAR_ROOM);\n"
-                f"{indent}    setObjectState({recipe.result_id},1);\n"
+                f"{indent}    setObjectState({recipe.result_id},0);\n"
                 f"{indent}}}\n")
 
     def instructions_for(sequence):

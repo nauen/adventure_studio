@@ -323,29 +323,55 @@ def _native_room_roundtrip(stage: int, expected: list[bool], output: Path,
             "returned_gate_states": returned}
 
 
+def _pickup_gate_item(output, capture, process, pickup_index, key, color):
+    from .scumm_launch import authored_item_center, colored_item_pixels
+
+    prefix = f"pickup-{pickup_index}"
+
+    def measure(label):
+        capture(label)
+        return (colored_item_pixels(output, label, color),
+                colored_item_pixels(output, label, color, inventory=True))
+
+    def select_pickup():
+        _click(328, 506)
+        time.sleep(0.3)
+
+    def click_visible(label):
+        _click(*authored_item_center(output, label, color))
+
+    select_pickup()
+    before = prefix + "-before"
+    capture(before)
+    click_visible(before)
+    for attempt in range(40):
+        if process.poll() is not None:
+            raise RuntimeError(f"ScummVM exited during native pickup of {key}")
+        time.sleep(0.4)
+        remaining, inventory = measure(prefix + "-after")
+        if remaining < 10 and inventory >= 40:
+            return
+        if attempt == 17 and remaining >= 40 and inventory < 10:
+            # The follow camera can move between measuring the first
+            # object center and clicking it. Reacquire once, only on
+            # positive room visibility and absence from the inventory.
+            select_pickup()
+            retry = prefix + "-retry"
+            remaining, inventory = measure(retry)
+            if remaining < 10 and inventory >= 40:
+                return
+            if remaining >= 40 and inventory < 10:
+                click_visible(retry)
+    raise RuntimeError(f"Real native pickup failed for {key}: room={remaining}, inventory={inventory}")
+
+
 def play_same_room_gates(plan: dict, output: Path, capture,
                          process: subprocess.Popen, log) -> dict:
     validate_native_same_room_plan(plan)
     from .scumm_launch import authored_item_center, colored_item_pixels
     inventory_colors = dict(zip(("Key", *KEYS), PICKUP_COLORS))
     for pickup_index, key in enumerate(("Key", *KEYS)):
-        _click(328, 506)
-        time.sleep(0.3)
-        capture(f"pickup-{pickup_index}-before")
-        color = PICKUP_COLORS[pickup_index]
-        x, y = authored_item_center(output, f"pickup-{pickup_index}-before", color)
-        _click(x, y)
-        acquired = False
-        for attempt in range(40):
-            time.sleep(0.4)
-            capture(f"pickup-{pickup_index}-after")
-            if (colored_item_pixels(output, f"pickup-{pickup_index}-after", color) < 10
-                    and colored_item_pixels(output, f"pickup-{pickup_index}-after", color,
-                                             inventory=True) >= 40):
-                acquired = True
-                break
-        if not acquired:
-            raise RuntimeError(f"Real native pickup failed for {key}")
+        _pickup_gate_item(output, capture, process, pickup_index, key, PICKUP_COLORS[pickup_index])
 
     capture("initial-gates")
     # Inventory pickup can leave the follow camera one strip short of

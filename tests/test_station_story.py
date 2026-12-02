@@ -26,6 +26,31 @@ class StationStoryTests(unittest.TestCase):
             self.assertTrue(all(r.authored_background for r in document.rooms))
             service = next(r for r in document.rooms if r.name == "Service")
             self.assertEqual((service.geometry.room_width, service.geometry.room_height), (320, 200))
+            # Adjacent physical controls permit acknowledgement before the
+            # two independently scheduled walks finish, even with Ego's
+            # ordinary native approach before Push.
+            alarm_panel = next(h for h in service.hotspots if h.id == "AlarmPanel")
+            status_panel = next(h for h in service.hotspots if h.id == "StatusPanel")
+            self.assertEqual((alarm_panel.x, alarm_panel.y, alarm_panel.width), (40, 40, 16))
+            self.assertEqual((status_panel.x, status_panel.y, status_panel.width), (56, 40, 16))
+            # The linked Story editor must own this position, not a second
+            # native override that makes a subsequent author edit impossible.
+            from adventure_studio.studio_service import accept_proposal, item_position
+            from adventure_studio.studio_gradio import prepare_native_story_position
+            self.assertEqual(item_position(story, "StatusPanel"), (56, 40))
+            proposal = prepare_native_story_position(story, composed, "Service",
+                                                     "StatusPanel", 72, 40)
+            edited_story = accept_proposal(story, proposal)
+            edited_save = canonical_studio_project(edited_story, composed)
+            reopened_story, reopened_native = parse_studio_project(edited_save)
+            self.assertEqual(item_position(reopened_story, "StatusPanel"), (72, 40))
+            reopened = parse_document(compose_story_project(reopened_story, reopened_native))
+            from dataclasses import replace
+            expected_service = replace(service, hotspots=tuple(
+                replace(h, x=72, y=40) if h.id == "StatusPanel" else h
+                for h in service.hotspots))
+            self.assertEqual(reopened, replace(document, rooms=tuple(
+                expected_service if r.name == "Service" else r for r in document.rooms)))
             actors = {a.id: a for a in document.actors if a.room == "Service"}
             self.assertEqual(set(actors), {"SpeakerTechnician", "SpeakerRobot"})
             self.assertNotEqual(actors["SpeakerTechnician"].costume, actors["SpeakerRobot"].costume)
@@ -78,6 +103,137 @@ class StationStoryTests(unittest.TestCase):
             self.assertEqual((directory / "resources" / "StationSiren.voc").read_bytes(),
                              (directory / "station-siren.voc").read_bytes())
 
+    def test_station_ending_caption_uses_authored_npc_palette_and_excludes_launch_marker(self):
+        from PIL import Image, ImageDraw
+        from types import SimpleNamespace
+        from adventure_studio.scumm_station_probe import station_ending_caption_ink
+
+        # Actual Airlock palette index 15 from run 46963693236.
+        room = SimpleNamespace(palette=((0, 0, 0),) * 15 + ((117, 130, 149),))
+        with TemporaryDirectory() as directory:
+            frame = Path(directory) / "caption.png"
+            image = Image.new("RGB", (1024, 768), (90, 88, 106))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((490, 250, 500, 260), fill=(115, 129, 148))
+            image.save(frame)
+            baseline = station_ending_caption_ink(frame, room, set())
+            # Genuine changed glyph ink extends below the old Y344 crop.
+            draw.rectangle((520, 350, 559, 353), fill=(115, 129, 148))
+            draw.rectangle((752, 280, 783, 311), fill=(115, 129, 148))
+            draw.rectangle((500, 400, 559, 420), fill=(115, 129, 148))
+            draw.rectangle((600, 270, 619, 279), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertEqual(station_ending_caption_ink(frame, room, baseline),
+                             {(x, y) for x in range(520, 560) for y in range(350, 354)})
+
+    def test_launch_marker_requires_visible_majority_and_proven_caption_occlusion(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            launch_marker_observation, launch_marker_visible, LAUNCH_REGION,
+        )
+
+        # Geometry of the real 46968475873 launch-consequence frame 013:
+        # M = revealed launch artwork, g = glyph, s = outline, E = Ego.
+        rows = (
+            "EEEEMMMMMMMMMMMM",
+            "EEEMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+            "sMMsssssssssMsss",
+            "sMMsgssgssgsMsgg",
+            "ssssgssgssgsMsgg",
+            "gggggssgssgsMsgs",
+            "ggggsssgssgsMsgs",
+            "ggggsMsgsggsMsgs",
+            "gssgsMsggggsMsgs",
+            "sssssMssssssMsss",
+            "MMMMMMMMMMMMMMMM",
+            "MMMMMMMMMMMMMMMM",
+        )
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        colors = {"M": (205, 52, 213), "g": (115, 129, 148),
+                  "s": (65, 129, 189), "E": (238, 28, 49)}
+        left, top, right, bottom = LAUNCH_REGION
+        glyphs = set()
+        for row, values in enumerate(rows):
+            for col, value in enumerate(values):
+                x, y = left + 2 * col, top + 2 * row
+                draw.rectangle((x, y, x + 1, y + 1), fill=colors[value])
+                if value == "g":
+                    glyphs.update((x + dx, y + dy) for dx in range(2) for dy in range(2))
+        # A continuing glyph at the edge can account for its local outline.
+        glyphs.update((x, y) for x in range(left - 2, left)
+                      for y in range(top + 12, top + 28))
+        result = launch_marker_observation(image, glyphs, (70, 130, 190))
+        self.assertEqual(result["launched"], 544)
+        self.assertEqual(result["launched_component"], 544)
+        self.assertTrue(launch_marker_visible(result))
+        self.assertFalse(launch_marker_visible(
+            launch_marker_observation(image, set(), (70, 130, 190))))
+        # Unrelated blue/gray patches cannot be counted without new glyphs.
+        self.assertFalse(launch_marker_visible(
+            launch_marker_observation(image, {(left - 20, top)}, (70, 130, 190))))
+        draw.rectangle((left + 12, top + 4, left + 15, top + 7), fill=(57, 222, 90))
+        self.assertFalse(launch_marker_visible(
+            launch_marker_observation(image, glyphs, (70, 130, 190))))
+        draw.rectangle((left, top, right - 1, bottom - 1), fill=(205, 52, 213))
+        self.assertTrue(launch_marker_visible(
+            launch_marker_observation(image, set(), (70, 130, 190))))
+        # No amount of nearby caption evidence replaces a visible majority.
+        draw.rectangle((left, top, right - 1, bottom - 1), fill=(115, 129, 148))
+        self.assertFalse(launch_marker_visible(launch_marker_observation(
+            image, {(x, y) for x in range(left, right) for y in range(top, bottom)},
+            (70, 130, 190))))
+
+    def test_fast_color_measure_preserves_exact_pixel_count_and_center(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import _measure
+        image = Image.new("RGB", (1024, 768), (82, 105, 123))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((748, 412, 787, 443), fill=(82, 194, 222))
+        draw.point((304, 414), fill=(82, 194, 222))
+        self.assertEqual(_measure(image, (192, 400, 832, 454), (85, 195, 220)),
+                         (1281, 176.75))
+        self.assertEqual(_measure(image, (192, 184, 832, 230), (85, 195, 220)),
+                         (0, None))
+
+    def test_alarm_panel_state_requires_exposed_indicator_and_removed_cover(self):
+        from adventure_studio.scumm_station_probe import panel_active
+        # Real screenshot had 644 red pixels and no green cover; Ego
+        # obscured the remaining part of the 32x32 indicator.
+        frame = {"panels": {"alarm": 644}, "panel_covers": {"alarm": 0}}
+        self.assertTrue(panel_active(frame, "alarm"))
+        self.assertFalse(panel_active({"panels": {"alarm": 644},
+                                      "panel_covers": {"alarm": 100}}, "alarm"))
+        self.assertFalse(panel_active({"panels": {"alarm": 8},
+                                      "panel_covers": {"alarm": 0}}, "alarm"))
+
+    def test_cooling_state_requires_exposed_indicator_and_removed_cover(self):
+        from adventure_studio.scumm_station_probe import repair_state
+
+        # Measured in the actual 46657196579 cooling-active frame:
+        # Ego/cursor obscure part of the 32x32 cooling indicator.
+        frame = {"room_pixel": (49, 84, 74),
+                 "repair": {"open": 240, "closed": 0,
+                            "cooling_on": 696, "cooling_cover": 0}}
+        self.assertTrue(repair_state(frame, powered=True, cooled=True))
+        self.assertFalse(repair_state(frame, powered=True, cooled=False))
+        for changes in ({"cooling_on": 511}, {"cooling_cover": 100},
+                        {"open": 0}, {"closed": 100}):
+            with self.subTest(changes=changes):
+                self.assertFalse(repair_state(
+                    {**frame, "repair": {**frame["repair"], **changes}},
+                    powered=True, cooled=True))
+        self.assertFalse(repair_state({**frame, "room_pixel": (80, 105, 125)},
+                                      powered=True, cooled=True))
+        before = {**frame, "repair": {"open": 220, "closed": 0,
+                                      "cooling_on": 0, "cooling_cover": 784}}
+        self.assertTrue(repair_state(before, powered=True, cooled=False))
+        self.assertFalse(repair_state(before, powered=True, cooled=True))
+
     def test_motion_probe_rejects_serial_walks_mask_leaks_and_late_acknowledgement(self):
         from copy import deepcopy
         from adventure_studio.scumm_station_probe import verify_motion
@@ -87,7 +243,8 @@ class StationStoryTests(unittest.TestCase):
         def frame(tech, robot, ack=False):
             return {"actors": {"technician": (1000, tech) if tech is not None else (0, None),
                                "robot": (1000, robot) if robot is not None else (0, None)},
-                    "panels": {"status": 1024 if ack else 0}, "bulkhead": [500, 500],
+                    "panels": {"status": 1024 if ack else 0},
+                    "panel_covers": {"status": 0 if ack else 784}, "bulkhead": [500, 500],
                     "masked_ink": {"technician": 0, "robot": 0}}
 
         trace = [frame(32, 288), frame(64, 256), frame(None, None, True),
@@ -236,6 +393,238 @@ class StationStoryTests(unittest.TestCase):
                     if s == timer else s for s in document.interaction_sequences)))
 
 
+    def test_window_active_marker_dominates_observed_red_ego_shoe(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(246, 161, 32))
+        draw.rectangle((272, 280, 278, 283), fill=(238, 28, 49))
+        draw.rectangle((690, 282, 717, 309), fill=(57, 222, 90))
+        counts, components = window_color_observation(image)
+        self.assertEqual((counts["active"], counts["expired"]), (996, 28))
+        self.assertEqual(components["active"], 996)
+        self.assertTrue(window_indicators_visible(counts, "active", components=components))
+        self.assertFalse(window_indicators_visible(counts, "expired", components=components))
+        self.assertFalse(window_indicators_visible(counts, "idle", components=components))
+        draw.rectangle((272, 280, 279, 284), fill=(238, 28, 49))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "active", components=components))
+
+    def test_window_idle_marker_dominates_observed_red_foreground_after_success(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(90, 60, 32))
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        draw.rectangle((300, 284, 303, 287), fill=(238, 28, 49))
+        draw.rectangle((300, 286, 301, 287), fill=(57, 222, 90))
+        draw.rectangle((688, 280, 719, 311), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual((counts["idle"], counts["expired"]), (780, 12))
+        self.assertTrue(window_indicators_visible(counts, "idle", True, components))
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+        self.assertFalse(window_indicators_visible(counts, "expired", True, components))
+        draw.rectangle((296, 284, 303, 291), fill=(238, 28, 49))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
+
+    def test_window_idle_marker_uses_authored_center_not_competing_border(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(90, 60, 32))
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        # Actual frame from 46948063904: 52 red pixels on the brown
+        # border, only four inside the green 28x28 center.
+        draw.rectangle((278, 280, 301, 281), fill=(238, 28, 49))
+        draw.rectangle((300, 282, 303, 283), fill=(238, 28, 49))
+        draw.rectangle((688, 280, 719, 311), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual((counts["idle"], counts["expired"]), (780, 56))
+        self.assertTrue(window_indicators_visible(counts, "idle", True, components))
+        self.assertFalse(window_indicators_visible(counts, "active", True, components))
+        self.assertFalse(window_indicators_visible(counts, "expired", True, components))
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+        # Similar total green area, but a competing patch in the actual
+        # center cannot be disguised by green foreground on the border.
+        draw.rectangle((272, 280, 303, 311), fill=(238, 28, 49))
+        draw.rectangle((272, 280, 303, 303), fill=(57, 222, 90))
+        draw.rectangle((272, 304, 283, 304), fill=(57, 222, 90))
+        counts, components = window_color_observation(image)
+        self.assertEqual(counts["idle"], 780)
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
+
+    def test_window_idle_distinguishes_connected_foreground_from_internal_conflict(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(90, 60, 32))
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        draw.rectangle((274, 280, 291, 285), fill=(238, 28, 49))
+        draw.rectangle((292, 282, 295, 285), fill=(0, 0, 0))
+        draw.rectangle((688, 280, 719, 311), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual(counts["idle"], 696)
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
+        # The same interior pixels are now demonstrably attached to a
+        # multicolored Actor silhouette outside the authored marker.
+        draw.rectangle((278, 270, 287, 279), fill=(0, 0, 0))
+        draw.rectangle((288, 270, 297, 279), fill=(238, 28, 49))
+        counts, components = window_color_observation(image)
+        self.assertTrue(window_indicators_visible(counts, "idle", True, components))
+        self.assertFalse(window_indicators_visible(counts, "active", True, components))
+        self.assertFalse(window_indicators_visible(counts, "expired", True, components))
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+        # A detached competing patch cannot be explained by that foreground.
+        draw.rectangle((294, 302, 299, 307), fill=(238, 28, 49))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
+
+    def test_closed_hatch_requires_connected_foreground_not_internal_open_color(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(90, 60, 32))
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        draw.rectangle((688, 280, 719, 311), fill=(90, 60, 32))
+        draw.rectangle((690, 282, 717, 309), fill=(57, 222, 90))
+        # Foreground crossing the upper-right edge of the closed hatch,
+        # including a patch of the actual open-state palette color.
+        draw.rectangle((706, 280, 719, 289), fill=(0, 0, 0))
+        draw.rectangle((710, 284, 713, 287), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual(counts["hatch_open"], 16)
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+        draw.rectangle((710, 272, 717, 279), fill=(0, 0, 0))
+        counts, components = window_color_observation(image)
+        self.assertTrue(window_indicators_visible(counts, "idle", False, components))
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
+        # An additional detached open-colored patch must still fail closed.
+        draw.rectangle((692, 300, 695, 303), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+
+    def test_window_indicator_distinguishes_disconnected_ego_pixels_from_open_hatch(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        draw.rectangle((690, 282, 707, 309), fill=(57, 222, 90))
+        draw.rectangle((710, 282, 713, 283), fill=(24, 202, 123))
+        draw.rectangle((716, 300, 717, 301), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual(counts["hatch_open"], 12)
+        self.assertEqual(components["hatch_open"], 8)
+        self.assertTrue(window_indicators_visible(counts, "idle", components=components))
+        draw.rectangle((710, 282, 715, 285), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertFalse(window_indicators_visible(counts, "idle", components=components))
+
+    def test_window_indicator_requires_new_state_and_absent_old_state_with_occlusion(self):
+        from adventure_studio.scumm_station_probe import window_indicators_visible
+        # Actual final screenshot from run 46667396418: the timer expired,
+        # but the cursor/Ego occluded 300 of the 1024 red pixels.
+        counts = {"idle": 0, "active": 0, "expired": 724,
+                  "hatch_closed": 784, "hatch_open": 0}
+        self.assertTrue(window_indicators_visible(counts, "expired"))
+        self.assertFalse(window_indicators_visible(counts, "active"))
+        self.assertFalse(window_indicators_visible({**counts, "expired": 511}, "expired"))
+        self.assertFalse(window_indicators_visible({**counts, "active": 40}, "expired"))
+        active = {**counts, "expired": 0, "active": 724}
+        self.assertTrue(window_indicators_visible(active, "active"))
+        opened = {**counts, "expired": 0, "idle": 784,
+                  "hatch_closed": 0, "hatch_open": 696}
+        self.assertTrue(window_indicators_visible(opened, "idle", opened=True))
+        self.assertFalse(window_indicators_visible({**opened, "hatch_closed": 40},
+                                                   "idle", opened=True))
+
+    def test_evacuation_signal_is_measured_next_to_pilot_not_remote_ego(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import evacuation_observation
+
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        # Native standing Pilot: large purple body and right-hand sleeve.
+        draw.rectangle((386, 406, 413, 437), fill=(180, 110, 240))
+        draw.rectangle((414, 410, 423, 433), fill=(180, 110, 240))
+        # Actual false positive: remote yellow Ego fragments.
+        draw.rectangle((298, 388, 301, 389), fill=(250, 185, 45))
+        draw.rectangle((322, 420, 325, 421), fill=(250, 185, 45))
+        self.assertEqual(evacuation_observation(image)["signal_pixels"], 0)
+        # Signal pose replaces the sleeve with the authored 10x28 marker.
+        draw.rectangle((414, 410, 423, 433), fill=(90, 88, 106))
+        draw.rectangle((414, 392, 423, 419), fill=(250, 185, 45))
+        self.assertEqual(evacuation_observation(image)["signal_pixels"], 280)
+
+    def test_evacuation_ready_panel_requires_connected_majority_and_no_old_cover(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            evacuation_observation, evacuation_panel_ready)
+
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        # Native final frame: the bulkhead obscures the middle/right
+        # columns and Ego obscures the top left. The surviving ready
+        # artwork is a connected 548-pixel patch plus 32 pixels at right.
+        draw.rectangle((560, 280, 577, 311), fill=(41, 173, 90))
+        draw.rectangle((560, 280, 567, 281), fill=(238, 28, 49))
+        draw.rectangle((560, 282, 565, 283), fill=(238, 28, 49))
+        draw.rectangle((590, 280, 591, 295), fill=(41, 173, 90))
+        observed = evacuation_observation(image)
+        self.assertEqual(observed["panel_ready"], 580)
+        self.assertEqual(observed["panel_ready_component"], 548)
+        self.assertTrue(evacuation_panel_ready(observed))
+        draw.rectangle((580, 294, 583, 297), fill=(57, 222, 90))
+        self.assertFalse(evacuation_panel_ready(evacuation_observation(image)))
+        # Equally many matching pixels fragmented across the region do
+        # not prove that the authored ready-state rectangle is revealed.
+        draw.rectangle((560, 280, 591, 311), fill=(90, 88, 106))
+        for y in range(280, 312, 2):
+            draw.line((560, y, 591, y), fill=(41, 173, 90))
+        draw.rectangle((560, 281, 563, 283), fill=(41, 173, 90))
+        self.assertFalse(evacuation_panel_ready(evacuation_observation(image)))
+
+    def test_evacuation_audio_waits_for_decay_but_rejects_continuous_sound_or_state_loss(self):
+        from unittest.mock import patch
+        from adventure_studio.scumm_station_probe import wait_for_evacuation_quiet
+
+        def run(peaks, invalid_frame=None):
+            trace = []
+            captures = []
+            def capture(label):
+                captures.append(label)
+                return {"pcm_offset": len(captures) * 8192,
+                        "ready": len(captures) != invalid_frame}
+            values = iter(peaks)
+            with patch("adventure_studio.scumm_station_probe.time.sleep") as sleep:
+                result = wait_for_evacuation_quiet(
+                    capture, lambda start, end: next(values),
+                    lambda frame: frame["ready"], "normal", 0.19, trace)
+            self.assertEqual(sleep.call_count, len(trace))
+            return result, trace
+
+        result, trace = run([0.75, 0.34, 0.20])
+        self.assertEqual(result, 0.20)
+        self.assertEqual([entry["peak"] for entry in trace], [0.75, 0.34, 0.20])
+        with self.assertRaisesRegex(RuntimeError, "audio did not settle"):
+            run([0.75] * 6)
+        with self.assertRaisesRegex(RuntimeError, "final state changed"):
+            run([0.75, 0.20], invalid_frame=3)
+
     def test_evacuation_camera_evaluator_requires_measured_wall_colors(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import evacuation_camera
@@ -252,6 +641,30 @@ class StationStoryTests(unittest.TestCase):
                 draw.rectangle((boundary, 224, 831, 224), fill=(55, 95, 135))
             self.assertEqual(evacuation_camera(image), center)
         self.assertIsNone(evacuation_camera(Image.new("RGB", (1024, 768), (80, 105, 125))))
+
+        # The real checkpoint-ready frame from 46664193178 has 316 left
+        # wall samples and four foreground stripe samples at world X194.
+        # Those pixels do not move the camera by four world pixels.
+        for center in (160, 240, 320, 400, 480):
+            image = Image.new("RGB", (1024, 768), (0, 0, 0))
+            draw = ImageDraw.Draw(image)
+            boundary = 192 + 2 * (480 - center)
+            if boundary > 192:
+                draw.rectangle((192, 224, boundary - 1, 224), fill=(90, 88, 106))
+            if boundary < 832:
+                draw.rectangle((boundary, 224, 831, 224), fill=(55, 95, 135))
+            draw.rectangle((580, 224, 587, 224), fill=(65, 72, 74))
+            self.assertEqual(evacuation_camera(image), center)
+        # A foreground object at the actual boundary cannot establish an
+        # exact position. No guessed camera coordinate may pass a gate.
+        ambiguous = Image.new("RGB", (1024, 768), (0, 0, 0))
+        draw = ImageDraw.Draw(ambiguous)
+        draw.rectangle((192, 224, 511, 224), fill=(90, 90, 105))
+        draw.rectangle((512, 224, 831, 224), fill=(55, 95, 135))
+        draw.rectangle((508, 224, 515, 224), fill=(65, 72, 74))
+        self.assertIsNone(evacuation_camera(ambiguous))
+        draw.rectangle((192, 224, 193, 224), fill=(55, 95, 135))
+        self.assertIsNone(evacuation_camera(ambiguous))
 
     def test_evacuation_has_real_camera_animation_audio_and_identical_skip_commit(self):
         from adventure_studio.scumm_project import (
