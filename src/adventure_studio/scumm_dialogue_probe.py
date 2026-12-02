@@ -350,6 +350,13 @@ def _push_terminal(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", "10", "10"])
 
 
+def professor_terminal_visible(selected: bool, ending_pixels: int, closed_pixels: int) -> bool:
+    # The actual consequence caption and Ego can cover the terminal. Still
+    # require a majority of the full 32x32 revealed state and no old cover.
+    return (ending_pixels >= 512 and closed_pixels < 10 if selected
+            else ending_pixels < 10 and closed_pixels >= 40)
+
+
 def terminal_caption_delta(ink, baseline, terminal_regions):
     """Do not count the newly revealed terminal artwork as spoken glyphs."""
     return {(x, y) for x, y in ink - baseline
@@ -818,11 +825,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 def terminal_state(frame, selected=None):
                     return (laboratory_ready(frame)
-                            and all((_bound_actor_measure(output, frame, rgb, region)[0] >= 900
-                                     and _bound_actor_measure(output, frame, (60, 220, 90), region)[0] < 10
-                                     if choice == selected else
-                                     _bound_actor_measure(output, frame, rgb, region)[0] < 10
-                                     and _bound_actor_measure(output, frame, (60, 220, 90), region)[0] >= 40)
+                            and all(professor_terminal_visible(
+                                    choice == selected,
+                                    _bound_actor_measure(output, frame, rgb, region)[0],
+                                    _bound_actor_measure(output, frame, (60, 220, 90), region)[0])
                                     for choice, (rgb, region, _) in decisions.items()))
 
                 def choose_terminal(choice):
@@ -1177,9 +1183,37 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         return terminal_caption_delta(
                             professor_ink(output / f"scummvm-{frame}.png"),
                             baseline, terminal_regions)
-                    wait_for(caption, lambda f: terminal_state(f, choice) and
-                             len(consequence_ink(f)) >= 40)
-                    points = consequence_ink(caption)
+                    # Keep every real frame until the game ends, rather than
+                    # overwriting the last visible caption with a blank exit.
+                    from PIL import ImageGrab
+                    observations = report.setdefault("ending_observations", {}).setdefault(prefix, [])
+                    deadline = time.monotonic() + 30
+                    points = None
+                    while time.monotonic() < deadline and process.poll() is None:
+                        frame = f"{caption}-{len(observations):03d}"
+                        image = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+                        if image.size != (1024, 768):
+                            raise RuntimeError(f"Unexpected Professor viewport: {image.size}")
+                        image.save(output / f"scummvm-{frame}.png", compress_level=1)
+                        # Exit may occur between poll and capture.
+                        if not professor_laboratory_visible(output / f"scummvm-{frame}.png"):
+                            observations.append({"frame": frame, "laboratory": False})
+                            time.sleep(0.1)
+                            continue
+                        ink = consequence_ink(frame)
+                        state = terminal_state(frame, choice)
+                        observations.append({"frame": frame, "state": state, "glyphs": len(ink),
+                                             "markers": {name: [
+                                                 _bound_actor_measure(output, frame, rgb, region)[0],
+                                                 _bound_actor_measure(output, frame, (60, 220, 90), region)[0]]
+                                                 for name, (rgb, region, _) in decisions.items()}})
+                        if state and len(ink) >= 40:
+                            points = ink
+                            image.save(output / f"scummvm-{caption}.png", compress_level=1)
+                            break
+                        time.sleep(0.1)
+                    if points is None:
+                        raise RuntimeError(f"Professor did not show {choice} consequence before exit: {observations[-3:]}")
                     left, top = min(x for x, _ in points), min(y for _, y in points)
                     try:
                         exit_code = process.wait(timeout=30)
