@@ -5348,18 +5348,28 @@ def make_app():
               trigger_mode="always_last", show_progress="hidden")
         native_dialogue_ending_gallery.select(select_timeline_step,
                                               outputs=[native_dialogue_ending_step])
+        def save_dialogue_ending_timeline(raw, line, direction, step, frame, ticks, operation):
+            outcome = native_edit(edit_dialogue_ending_timeline, raw, line, direction,
+                                  step, operation, frame, ticks)
+            gallery, selection, frames = dialogue_ending_timeline_view(
+                outcome[0], line, direction, frame)
+            return (*outcome[:-1],
+                    f"Abschlussfolge gespeichert: {len(gallery)} Frames · {direction} · {operation}",
+                    gallery, selection, frames)
+
         for button, operation in (
                 (native_dialogue_ending_append, "Anhängen"),
                 (native_dialogue_ending_left, "Nach links"),
                 (native_dialogue_ending_right, "Nach rechts"),
                 (native_dialogue_ending_delete_frame, "Entfernen")):
             button.click(lambda raw, line, direction, step, frame, ticks, op=operation:
-                         native_edit(edit_dialogue_ending_timeline, raw, line, direction,
-                                     step, op, frame, ticks),
+                         save_dialogue_ending_timeline(raw, line, direction, step, frame, ticks, op),
                          [native_state, native_dialogue_animation_line, native_dialogue_direction,
                           native_dialogue_ending_step, native_dialogue_ending_frame,
                           native_dialogue_ending_ticks],
-                         [native_state, *native_outputs, native_report])
+                         [native_state, *native_outputs, native_report, native_dialogue_ending_gallery,
+                          native_dialogue_ending_step, native_dialogue_ending_frame],
+                         concurrency_id="dialogue-ending-editor", concurrency_limit=1)
 
         def dialogue_ending_play(raw, line, direction, duration):
             path = Path(tempfile.mkdtemp(prefix="adventure-studio-ending-preview-")) / "ending.gif"
