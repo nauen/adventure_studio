@@ -287,6 +287,23 @@ class DialogueProbeTests(unittest.TestCase):
             self.assertEqual(_fixed_room_ego_x(frame), 103.5)
             self.assertEqual(_fixed_room_ego_position(frame), (103.5, 113.0))
 
+    def test_lantern_switch_approach_requires_the_actual_target_position(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_dialogue_probe import lighthouse_switch_arrived
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "switch.png"
+            # Original 46942577552 lamp-blocked frame still had Ego at
+            # X172.5/Y100.5, far from the switch at X224/Y100.
+            image = Image.new("RGB", (1024, 768), (40, 45, 75))
+            ImageDraw.Draw(image).rectangle((527, 346, 547, 385), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertFalse(lighthouse_switch_arrived(frame, (224, 100)))
+            image = Image.new("RGB", (1024, 768), (40, 45, 75))
+            ImageDraw.Draw(image).rectangle((630, 346, 650, 385), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertTrue(lighthouse_switch_arrived(frame, (224, 100)))
+            self.assertFalse(lighthouse_switch_arrived(frame, (224, 130)))
+
     def test_lantern_perspective_measures_position_and_unclipped_silhouette(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_dialogue_probe import _lantern_ego_measure
