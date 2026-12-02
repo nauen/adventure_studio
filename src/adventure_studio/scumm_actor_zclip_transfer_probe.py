@@ -482,9 +482,10 @@ def play_transfer(output, capture, process, dynamic=False, restore_profile=False
         def pose_samples(phase, count, *, observe_cycle=False):
             rows, poses = [], []
             started = time.monotonic()
-            deadline = started + 35
-            # Native animation can advance slowly under runner load. Keep the
-            # minimum sample count and require the same real pose changes.
+            deadline = started + 75
+            # Run 46961361875 observed the first transition only at 13s;
+            # the transparent pose remained active at 35s. Keep the same
+            # minimum sample count and repeated real pose changes.
             while len(rows) < count or (observe_cycle and time.monotonic() < deadline
                                          and not _action_cycle_observed(poses)):
                 if process.poll() is not None:
