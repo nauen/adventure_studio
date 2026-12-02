@@ -347,6 +347,34 @@ class StationStoryTests(unittest.TestCase):
         counts, components = window_color_observation(image)
         self.assertFalse(window_indicators_visible(counts, "idle", True, components))
 
+    def test_window_idle_marker_uses_authored_center_not_competing_border(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_station_probe import (
+            window_color_observation, window_indicators_visible)
+        image = Image.new("RGB", (1024, 768), (90, 88, 106))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((272, 280, 303, 311), fill=(90, 60, 32))
+        draw.rectangle((274, 282, 301, 309), fill=(57, 222, 90))
+        # Actual frame from 46948063904: 52 red pixels on the brown
+        # border, only four inside the green 28x28 center.
+        draw.rectangle((278, 280, 301, 281), fill=(238, 28, 49))
+        draw.rectangle((300, 282, 303, 283), fill=(238, 28, 49))
+        draw.rectangle((688, 280, 719, 311), fill=(24, 202, 123))
+        counts, components = window_color_observation(image)
+        self.assertEqual((counts["idle"], counts["expired"]), (780, 56))
+        self.assertTrue(window_indicators_visible(counts, "idle", True, components))
+        self.assertFalse(window_indicators_visible(counts, "active", True, components))
+        self.assertFalse(window_indicators_visible(counts, "expired", True, components))
+        self.assertFalse(window_indicators_visible(counts, "idle", False, components))
+        # Similar total green area, but a competing patch in the actual
+        # center cannot be disguised by green foreground on the border.
+        draw.rectangle((272, 280, 303, 311), fill=(238, 28, 49))
+        draw.rectangle((272, 280, 303, 303), fill=(57, 222, 90))
+        draw.rectangle((272, 304, 283, 304), fill=(57, 222, 90))
+        counts, components = window_color_observation(image)
+        self.assertEqual(counts["idle"], 780)
+        self.assertFalse(window_indicators_visible(counts, "idle", True, components))
+
     def test_window_indicator_distinguishes_disconnected_ego_pixels_from_open_hatch(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import (
