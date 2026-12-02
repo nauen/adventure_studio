@@ -31,8 +31,11 @@ def main() -> None:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="chrome", headless=True,
                                                  args=["--no-sandbox"])
-            page = browser.new_page(viewport={"width": 1440, "height": 900},
-                                    accept_downloads=True)
+            def new_editor():
+                return browser.new_page(viewport={"width": 1440, "height": 900},
+                                        accept_downloads=True)
+
+            page = new_editor()
             try:
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
@@ -42,7 +45,9 @@ def main() -> None:
                 expect(report).to_have_value("Natives Projekt geladen und validiert",
                                              timeout=30000)
                 selection = page.locator("#native-hotspot input[role=\"combobox\"]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -66,6 +71,10 @@ def main() -> None:
                                     for h in room.hotspots if h.id == "Door")
                 assert first_object.object_zplane_pixels == bytes([1]) * 256
 
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -73,7 +82,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -106,6 +117,10 @@ def main() -> None:
                 # R07.3: a fresh editor session must reimport both existing
                 # image-state masks and allow a new independently chosen IM01
                 # ZP02 through the real upload control.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -114,7 +129,9 @@ def main() -> None:
                 expect(report).to_have_value("Natives Projekt geladen und validiert",
                                              timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -145,6 +162,10 @@ def main() -> None:
                 assert merged.open_object_zplane_pixels == bytes(256)
                 # R07.4: import the two-layer IM01 project in another real
                 # editor session, then independently author open-state IM02 ZP02.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -153,7 +174,9 @@ def main() -> None:
                 expect(report).to_have_value("Natives Projekt geladen und validiert",
                                              timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -186,6 +209,10 @@ def main() -> None:
 
                 # R07.5: preserve the two image states after a full reimport,
                 # then author a third independent IM01 Z-plane in Chrome.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -193,7 +220,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -223,6 +252,10 @@ def main() -> None:
                 assert result.open_object_zplane_pixels == bytes(256)
                 assert result.open_object_zplane2_pixels == bytes([1]) * 256
                 # R07.6: reimport five independent masks, author IM02/ZP03 in Chrome.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -230,7 +263,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -262,6 +297,10 @@ def main() -> None:
                 assert final_obj.open_object_zplane3_pixels == bytes([1]) * 256
                 # R07.7: reimport both independent image states, then author
                 # IM01/ZP04 in the real Gradio/Chromium PNG editor.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -269,7 +308,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -300,6 +341,10 @@ def main() -> None:
                 assert final_z04.open_object_zplane2_pixels == bytes([1]) * 256
                 assert final_z04.open_object_zplane3_pixels == bytes([1]) * 256
                 # R07.8: author IM02/ZP04 independently in real Chromium.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -307,7 +352,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -349,6 +396,10 @@ def main() -> None:
                 page.screenshot(path=str(evidence / "authored-object-zmask.png"),
                                 full_page=True)
                 # IM03/ZP01: reimport existing masks, then author the third image and its mask.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -356,7 +407,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -367,7 +420,9 @@ def main() -> None:
                 chooser.value.set_files(str(third_png))
                 page.locator("#native-object-third-add").click()
                 expect(report).to_have_value(re.compile(r"IM03 für Door gespeichert"), timeout=30000)
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -398,6 +453,10 @@ def main() -> None:
                                third_object_zplane_pixels=None) == both
                 page.screenshot(path=str(evidence / "authored-im03-zp01.png"), full_page=True)
                 # IM03/ZP02: reopen the authored project, preserving every prior mask.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -405,7 +464,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -433,6 +494,10 @@ def main() -> None:
                 assert replace(zp02_obj, third_object_zplane2_pixels=None) == third_obj
                 page.screenshot(path=str(evidence / "authored-im03-zp02.png"), full_page=True)
                 # IM03/ZP03: reopen the authored project, preserving every prior mask.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -440,7 +505,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -468,6 +535,10 @@ def main() -> None:
                 assert replace(zp03_obj, third_object_zplane3_pixels=None) == zp02_obj
                 page.screenshot(path=str(evidence / "authored-im03-zp03.png"), full_page=True)
                 # IM03/ZP04: reopen the authored project, preserving every prior mask.
+                # The preceding export/download belongs to the old page.
+                # A new context gives the reopen a genuinely independent session.
+                page.close()
+                page = new_editor()
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -475,7 +546,9 @@ def main() -> None:
                 report = page.locator("#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 selection = page.locator("#native-hotspot input[role=combobox]")
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
@@ -506,7 +579,9 @@ def main() -> None:
                 # The import refreshes selectors and chooses the first hotspot.
                 expect(selection).to_have_value("Key", timeout=30000)
                 expect(preview).not_to_be_visible(timeout=30000)
-                selection.click()
+                # This opens a local dropdown, not a document navigation.
+                # The option and subsequent export assertions remain the gate.
+                selection.click(no_wait_after=True)
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=30000)
