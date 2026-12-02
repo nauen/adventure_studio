@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from gradio_browser_lighthouse import click_image_pixel, await_walkbox_selection
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
 from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
@@ -41,11 +42,13 @@ def main() -> None:
                 corners = page.locator(
                     "#native-walkbox-corners textarea, #native-walkbox-corners input")
                 expect(corners).to_have_value("", timeout=30000)
+                await_walkbox_selection(page, "Harbor", 1)
                 corners.fill("0,70; 110,70; 110,150; 0,150")
                 page.locator("#native-walkbox-add").click()
                 expect(report).to_have_value(re.compile(r"Walkbox 1.*gespeichert"),
                                              timeout=30000)
                 page.locator("#native-walkbox-index input").fill("2")
+                await_walkbox_selection(page, "Harbor", 2)
                 expect(corners).to_have_value("", timeout=30000)
                 corners.fill("110,70; 240,70; 240,150; 110,150")
                 page.locator("#native-walkbox-add").click()
@@ -55,13 +58,30 @@ def main() -> None:
                     "#native-box-routes-connections textarea, #native-box-routes-connections input")
                 expect(route_input).to_have_value("", timeout=30000)
                 route_input.fill("1-2")
+                # The actual saved response and intermediate download must
+                # prove the edge before appending another box.
                 page.locator("#native-box-routes-add").click()
                 expect(report).to_have_value(
-                    re.compile(r"BOXM-Wege.*gespeichert"),
+                    re.compile(r"BOXM-Wege für Harbor gespeichert: 1-2(?:;|\\.)"),
                     timeout=30000)
+                expect(route_input).to_have_value("1-2", timeout=30000)
+                page.locator("#native-project-export-button").click()
+                edge_link = page.locator("#native-project-export-file a[download]").first
+                expect(edge_link).to_be_visible(timeout=30000)
+                previous_href = edge_link.get_attribute("href")
+                with page.expect_download() as edge_download:
+                    edge_link.click()
+                edge_file = evidence / "connected-two-boxes.json"
+                edge_download.value.save_as(str(edge_file))
+                connected = next(r for r in parse_document(edge_file.read_text()).rooms
+                                 if r.name == "Harbor")
+                assert len(connected.walkboxes) == 2
+                assert connected.box_routes[1][2] == 2
+                assert connected.box_routes[2][1] == 1
                 # Extend a network that already has BOXM paths. The new box is
                 # deliberately disconnected until its edge is explicitly added.
                 page.locator("#native-walkbox-index input").fill("3")
+                await_walkbox_selection(page, "Harbor", 3)
                 expect(corners).to_have_value("", timeout=30000)
                 corners.fill("240,70; 639,70; 639,150; 240,150")
                 page.locator("#native-walkbox-add").click()
@@ -70,6 +90,7 @@ def main() -> None:
                 page.locator("#native-project-export-button").click()
                 interim_link = page.locator("#native-project-export-file a[download]")
                 expect(interim_link.first).to_be_visible(timeout=30000)
+                expect(interim_link.first).not_to_have_attribute("href", previous_href, timeout=30000)
                 with page.expect_download() as interim_download:
                     interim_link.first.click()
                 isolated_file = evidence / "isolated-third-box.json"
@@ -150,6 +171,7 @@ def main() -> None:
                     (3, "260,70; 639,70; 639,150; 260,150"),
                 ):
                     page.locator("#native-walkbox-index input").fill(str(index))
+                    await_walkbox_selection(page, "Harbor", index)
                     previous = {1: "0,70; 110,70; 110,150; 0,150",
                                 2: "110,70; 240,70; 240,150; 110,150",
                                 3: "240,70; 639,100; 240,150"}
@@ -313,6 +335,7 @@ def main() -> None:
                 page.locator("#native-room input").click()
                 page.get_by_role("option", name="Cellar", exact=True).click()
                 page.locator("#native-walkbox-index input").fill("1")
+                await_walkbox_selection(page, "Cellar", 1)
                 expect(corners).to_have_value("", timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-walkbox-preview img');
@@ -322,15 +345,7 @@ def main() -> None:
                 expect(corners).to_have_value("", timeout=30000)
                 clicked = []
                 for x, y in ((40, 80), (180, 80), (180, 140), (40, 140)):
-                    preview.scroll_into_view_if_needed()
-                    rect = preview.evaluate("""img => {
-                        const r = img.getBoundingClientRect();
-                        const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                        return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                                y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-                    }""")
-                    page.mouse.click(rect["x"] + (x + .5) * rect["scale"],
-                                     rect["y"] + (y + .5) * rect["scale"])
+                    click_image_pixel(page, preview, x, y)
                     expect(corners).to_have_value(re.compile(r"^\d+,\d+" + r"; \d+,\d+" * len(clicked) + "$"), timeout=30000)
                     actual = tuple(map(int, corners.input_value().split("; ")[-1].split(",")))
                     assert abs(actual[0] - x) <= 2 and abs(actual[1] - y) <= 2
@@ -352,15 +367,7 @@ def main() -> None:
                 expect(corners).to_have_value(draft, timeout=30000)
                 page.locator("#native-walkbox-corner input").click()
                 page.get_by_role("option", name="Eckpunkt 2 verschieben", exact=True).click()
-                preview.scroll_into_view_if_needed()
-                rect = preview.evaluate("""img => {
-                    const r = img.getBoundingClientRect();
-                    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-                    return {x: r.left + (r.width - img.naturalWidth * scale) / 2,
-                            y: r.top + (r.height - img.naturalHeight * scale) / 2, scale};
-                }""")
-                page.mouse.click(rect["x"] + 200.5 * rect["scale"],
-                                 rect["y"] + 80.5 * rect["scale"])
+                click_image_pixel(page, preview, 200, 80)
                 expect(corners).not_to_have_value(draft, timeout=30000)
                 moved = [tuple(map(int, point.split(","))) for point in corners.input_value().split("; ")]
                 assert len(moved) == 3 and moved[0] == clicked[0] and moved[2] == clicked[2]

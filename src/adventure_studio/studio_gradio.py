@@ -33,8 +33,8 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                project_choices, sequence_choices, sequence_steps,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, load_room_zplane_draft, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, room_box_connections_form_values, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -197,6 +197,11 @@ def room_items(raw: str, scene_id: str) -> tuple[tuple[str, str], ...]:
     story = parse_story_document(raw)
     return tuple((item.name, item.id) for item in story.items
                  if item.scene_id == scene_id and item.role != "crafted")
+
+
+def speaking_refresh_needed(target, saved, displayed_saved, session):
+    """An unrelated project refresh must not overwrite live textbox input."""
+    return target != (session or {}).get("target") or saved != displayed_saved
 
 
 def prepare_native_story_position(story_raw: str, native_raw: str, room: str,
@@ -687,12 +692,14 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_walkbox_author(raw, room, index, corners):
+    def native_walkbox_author(raw, room, index, corners, loaded):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
             if type(index) not in (int, float) or not isfinite(index) or index != int(index):
                 raise ValueError("Walkbox-Nummer muss eine ganze Zahl sein")
+            if refresh_walkbox_geometry_selection(raw, room, int(index), loaded) is not None:
+                raise ValueError("Bitte den geladenen Walkbox-Entwurf abwarten und Eckpunkte prüfen")
             updated = author_room_walkbox(raw, room, int(index), corners)
             return (updated, *native_selectors(updated, selected_room=room),
                     f"Walkbox {int(index)} für {room} gespeichert und validiert; BOXD wird beim Export erzeugt. "
@@ -718,7 +725,7 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_walkbox_zplane_author(raw, room, box_index, zplane_index):
+    def native_walkbox_zplane_author(raw, room, box_index, zplane_index, loaded):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
@@ -726,6 +733,8 @@ def make_app():
             if any(type(v) not in (int, float) or not isfinite(v) or v != int(v)
                    for v in values):
                 raise ValueError("Walkbox und Z-Ebene müssen ganze Zahlen sein")
+            if refresh_walkbox_mask_selection(raw, room, int(box_index), loaded) is not None:
+                raise ValueError("Bitte die geladene Walkbox abwarten und Z-Ebene prüfen")
             updated = author_room_walkbox_zplane(raw, room, *map(int, values))
             return (updated, *native_selectors(updated, selected_room=room),
                     f"Walkbox {int(box_index)} verwendet Z-Ebene {int(zplane_index)}; "
@@ -738,11 +747,13 @@ def make_app():
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
             current = next((r for r in parse_document(raw).rooms if r.name == room), None)
-            if current is None or loaded != (room, current.walkboxes, current.box_routes):
+            if current is None or loaded != room_box_connections_context(raw, room):
                 raise ValueError("Bitte Raum erneut auswählen und Verbindungsentwurf prüfen")
             updated = author_room_box_connections(raw, room, connections)
+            _context, saved_connections, _note, _choices = refresh_room_box_connections(updated, room, None)
             return (updated, *native_selectors(updated, selected_room=room),
-                    f"BOXM-Wege für {room} gespeichert; native Next-Hop-Matrix wird beim Export erzeugt. "
+                    f"BOXM-Wege für {room} gespeichert: {saved_connections or 'keine'}; "
+                    "native Next-Hop-Matrix wird beim Export erzeugt. "
                     "Für dauerhafte Sicherung das Projekt-JSON exportieren.")
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
@@ -1226,6 +1237,7 @@ def make_app():
                         "Projektwechsel lädt die gespeicherte Maske erneut. Löschen ist nur für die "
                         "höchste gespeicherte, nicht referenzierte Ebene ohne offene Entwurfsänderung möglich.")
             native_zplane_draft = gr.State(None)
+            native_zplane_context = gr.State(None)
             with gr.Row():
                 native_zplane_brush_mode = gr.Radio(choices=["Verdecken", "Freigeben"], value="Verdecken",
                     label="Pinselmodus", elem_id="native-zplane-brush-mode")
@@ -1290,6 +1302,9 @@ def make_app():
                         "dann im Uhrzeigersinn in das Bild klicken. Zum Verschieben einen vorhandenen "
                         "Eckpunkt (1–4, Reihenfolge im Textfeld) auswählen und seine neue Position anklicken. "
                         "Erst Übernehmen ändert das Projekt.")
+            native_walkbox_geometry_context = gr.State(None)
+            native_walkbox_geometry_selection = gr.Textbox(label="Geladener Walkbox-Entwurf", interactive=False,
+                                                           elem_id="native-walkbox-selection")
             native_walkbox_preview = gr.Image(label="Walkboxes über Raumhintergrund", height=300,
                                               interactive=False, format="png", elem_id="native-walkbox-preview")
             with gr.Row():
@@ -1308,6 +1323,9 @@ def make_app():
                                                      precision=0, elem_id="native-zplane-box-layer")
                 native_zplane_box_add = gr.Button("Z-Ebene der Walkbox zuweisen",
                                                   elem_id="native-zplane-box-add")
+            native_walkbox_mask_context = gr.State(None)
+            native_walkbox_mask_selection = gr.Textbox(label="Geladene Walkbox für Z-Ebene", interactive=False,
+                                                       elem_id="native-zplane-box-selection")
             gr.Markdown("**Native Walkbox-Wege (BOXM):** Nach dem Anlegen von mindestens zwei benachbarten Walkboxen Verbindungen als `1-2; 2-3` eingeben. Nur gemeinsame Kanten können verbunden werden. Aus den Verbindungen entstehen native kürzeste Next-Hop-Wege. Leere Eingabe entfernt alle Verbindungen; getrennte Boxen bleiben unerreichbar.")
             with gr.Row():
                 native_box_routes_connections = gr.Textbox(label="Walkbox-Verbindungen", value="", elem_id="native-box-routes-connections")
@@ -1321,7 +1339,8 @@ def make_app():
                 native_box_routes_second = gr.Dropdown(label="Zweite Walkbox", choices=[], elem_id="native-box-routes-second")
                 native_box_routes_link = gr.Button("Verbinden (Entwurf)", elem_id="native-box-routes-link")
                 native_box_routes_unlink = gr.Button("Trennen (Entwurf)", elem_id="native-box-routes-unlink")
-            native_box_routes_draft_note = gr.Textbox(label="Verbindungsentwurf", interactive=False)
+            native_box_routes_draft_note = gr.Textbox(label="Verbindungsentwurf", interactive=False,
+                                                     elem_id="native-box-routes-draft-note")
             native_box_routes_add = gr.Button("BOXM-Verbindungen übernehmen", elem_id="native-box-routes-add")
             native_box_routes_note = gr.Textbox(label="Gespeichertes Wegenetz", interactive=False,
                                                elem_id="native-box-routes-note")
@@ -1477,6 +1496,8 @@ def make_app():
                                                     choices=["N", "E", "S", "W"], value="S")
             native_movement_view = gr.State(None)
             native_movement_draft = gr.State(None)
+            native_movement_selection = gr.Textbox(label="Geladener Bewegungsentwurf",
+                interactive=False, elem_id="native-action-movement-selection")
             native_transfer_plane = gr.Dropdown(label="Z-Verdeckung im Zielraum", choices=[], visible=False,
                                                 elem_id="native-action-transfer-plane")
             native_movement_preview = gr.Image(label="Bewegungsziel (Walkboxes grün, Ziel weiß, Z-Maske magenta, Objektursprung gelb; Kameraausschnitt cyan)", height=300,
@@ -2007,6 +2028,7 @@ def make_app():
                 elem_id="native-dialogue-direction-status")
             native_dialogue_reset = gr.Checkbox(label="Nach der Sprechzeile zur Standpose zurückkehren",
                                                 value=True, elem_id="native-dialogue-reset")
+            native_dialogue_cue_context = gr.State(None)
             with gr.Accordion("Native Sprechphasen dieser Dialogzeile", open=True):
                 gr.Markdown("**Textbeginn → Vorlauf → native Sprechgeste → Mindestlaufzeit → Ende des Dialogtexts abwarten → Standpose.** Beide Werte sind ganze native `delay`-Ticks des SCUMM-v6-Skripts, keine Millisekunden oder automatische Wort-Synchronisation. Bei 0 entfällt die jeweilige Verzögerung. Erst eine Sprechanimation zuweisen, dann die Phasen speichern.")
                 with gr.Row():
@@ -2019,6 +2041,8 @@ def make_app():
                     native_dialogue_phase_save = gr.Button(
                         "Sprechphasen dieser Zeile speichern",
                         elem_id="native-dialogue-phase-save")
+                native_dialogue_phase_status = gr.Textbox(label="Gespeicherte Sprechphasen",
+                    interactive=False, elem_id="native-dialogue-phase-status")
             with gr.Accordion("Optionale Abschlussgeste dieser Dialogzeile", open=True):
                 gr.Markdown("Nach dem tatsächlichen Ende des Dialogtexts (`waitForMessage`) startet die optionale native Abschlussgeste. Du kannst eine bestehende Costume-Animation wählen **oder hier direkt eine eigene PNG-Framefolge für die gewählte Blickrichtung erstellen**. Andere Richtungen und Dialogzeilen bleiben erhalten. Die Laufzeit wird in nativen Skript-Ticks angegeben.")
                 with gr.Row():
@@ -2058,6 +2082,8 @@ def make_app():
                         "Abschlussgeste dieser Zeile speichern", elem_id="native-dialogue-ending-save")
                     native_dialogue_ending_remove = gr.Button(
                         "Abschlussgeste entfernen", elem_id="native-dialogue-ending-remove")
+                native_dialogue_ending_status = gr.Textbox(label="Gespeicherte Abschlussgeste",
+                    interactive=False, elem_id="native-dialogue-ending-status")
             with gr.Row():
                 native_dialogue_animation_save = gr.Button("Sprechanimation zuweisen")
                 native_dialogue_animation_remove = gr.Button("Sprechanimation entfernen")
@@ -2093,24 +2119,24 @@ def make_app():
             return (raw, None, *rest)
 
         story_file.change(load_and_clear, inputs=[story_file], outputs=[state, pending, *refreshed, report])
-        scene_select.change(scene_fields, inputs=[state, scene_select], outputs=[scene_title, scene_description])
-        scene_select.change(safe_render_scene, inputs=[state, scene_select], outputs=[preview])
+        scene_select.input(scene_fields, inputs=[state, scene_select], outputs=[scene_title, scene_description])
+        scene_select.input(safe_render_scene, inputs=[state, scene_select], outputs=[preview])
         def update_room_objects(raw, scene_id):
             choices = room_items(raw, scene_id)
             item_id = choices[0][1] if choices else None
             return gr.update(choices=choices, value=item_id), *position_fields(raw, item_id or "")
 
-        scene_select.change(update_room_objects, inputs=[state, scene_select],
+        scene_select.input(update_room_objects, inputs=[state, scene_select],
                             outputs=[position_item, position_x, position_y])
-        position_item.change(position_fields, inputs=[state, position_item],
+        position_item.input(position_fields, inputs=[state, position_item],
                              outputs=[position_x, position_y])
         preview.select(choose_pixel, inputs=[state, scene_select, position_item],
                        outputs=[position_x, position_y])
-        item_select.change(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
-        item_select.change(lambda raw, item: gr.update(**item_giver_fields(raw, item)),
+        item_select.input(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
+        item_select.input(lambda raw, item: gr.update(**item_giver_fields(raw, item)),
                            inputs=[state, item_select], outputs=[item_giver])
-        puzzle_select.change(puzzle_fields, inputs=[state, puzzle_select], outputs=[puzzle_title, puzzle_items])
-        recipe_select.change(recipe_fields, inputs=[state, recipe_select],
+        puzzle_select.input(puzzle_fields, inputs=[state, puzzle_select], outputs=[puzzle_title, puzzle_items])
+        recipe_select.input(recipe_fields, inputs=[state, recipe_select],
                              outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
         dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
         dialogue_node_select.change(dialogue_facing_fields,
@@ -2540,12 +2566,15 @@ def make_app():
                                 [native_state, native_room, native_zplane_index, native_zplane_file],
                                 [native_state, *native_outputs, native_report])
 
-        def native_zplane_editor_load(raw, room, index):
+        def native_zplane_editor_load(raw, room, index, previous=None):
             if (not raw or not room or type(index) not in (int, float)
                     or not isfinite(index) or index != int(index)):
-                return None, None
-            draft = load_room_zplane_draft(raw, room, int(index))
-            return draft, render_room_zplane_draft(raw, draft) if draft is not None else None
+                return None, None, None
+            refreshed = refresh_room_zplane_selection(raw, room, int(index), previous)
+            if refreshed is None:
+                return gr.skip(), gr.skip(), gr.skip()
+            context, draft = refreshed
+            return draft, render_room_zplane_draft(raw, draft) if draft is not None else None, context
 
         def native_zplane_editor_new(raw, room, index):
             if (not raw or not room or type(index) not in (int, float)
@@ -2553,7 +2582,7 @@ def make_app():
                 raise gr.Error("Bitte Raum und nächste freie Z-Ebenennummer wählen")
             try:
                 draft = new_room_zplane_draft(raw, room, int(index))
-                return draft, render_room_zplane_draft(raw, draft)
+                return draft, render_room_zplane_draft(raw, draft), room_zplane_selection_key(raw, room, int(index))
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
@@ -2587,24 +2616,31 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
+        # Serialize notifications and edits to the same draft. A redundant
+        # refresh must not overwrite an unsaved new or painted mask.
+        mask_selection = [native_state, native_room, native_zplane_index]
+        mask_outputs = [native_zplane_draft, native_zplane_preview, native_zplane_context]
         native_zplane_remove.click(native_zplane_editor_remove,
-            [native_state, native_room, native_zplane_index, native_zplane_draft],
-            [native_state, native_zplane_draft, native_zplane_preview, native_report])
-        for control in (native_state, native_room, native_zplane_index):
-            control.change(native_zplane_editor_load, [native_state, native_room, native_zplane_index],
-                           [native_zplane_draft, native_zplane_preview])
+            [*mask_selection, native_zplane_draft],
+            [native_state, native_zplane_draft, native_zplane_preview, native_report],
+            concurrency_id="room-zplane-editor", concurrency_limit=1)
+        gr.on([control.change for control in mask_selection], native_zplane_editor_load,
+              [*mask_selection, native_zplane_context], mask_outputs,
+              concurrency_id="room-zplane-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
         native_zplane_draft_new.click(native_zplane_editor_new,
-            [native_state, native_room, native_zplane_index], [native_zplane_draft, native_zplane_preview])
+            mask_selection, mask_outputs, concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_draft_reset.click(native_zplane_editor_load,
-            [native_state, native_room, native_zplane_index], [native_zplane_draft, native_zplane_preview])
+            mask_selection, mask_outputs, concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_editor_click.__annotations__["evt"] = gr.SelectData
         native_zplane_preview.select(native_zplane_editor_click,
-            [native_state, native_room, native_zplane_index, native_zplane_draft,
-             native_zplane_brush_radius, native_zplane_brush_mode],
-            [native_zplane_draft, native_zplane_preview])
+            [*mask_selection, native_zplane_draft, native_zplane_brush_radius, native_zplane_brush_mode],
+            [native_zplane_draft, native_zplane_preview],
+            concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_draft_apply.click(native_zplane_editor_apply,
-            [native_state, native_room, native_zplane_index, native_zplane_draft],
-            [native_state, *native_outputs, native_report])
+            [*mask_selection, native_zplane_draft],
+            [native_state, *native_outputs, native_report],
+            concurrency_id="room-zplane-editor", concurrency_limit=1)
         def native_object_mask_load(raw, room, hotspot, state, layer):
             draft = load_object_zplane_draft(raw, room, hotspot, state, layer) if raw else None
             return draft, render_object_zplane_draft(raw, draft) if draft is not None else None
@@ -2675,16 +2711,43 @@ def make_app():
         native_object_third_add.click(native_object_third_import,
                                       [native_state, native_room, native_hotspot, native_object_third_file],
                                       [native_state, *native_outputs, native_report])
-        native_walkbox_add.click(native_walkbox_author,
-                                 [native_state, native_room, native_walkbox_index, native_walkbox_corners],
-                                 [native_state, *native_outputs, native_report])
-        native_zplane_box_add.click(native_walkbox_zplane_author,
+        # Save geometry and the dependent route form in the same response.
+        # The report must not advertise completion while a queued old-form
+        # refresh is still able to clear a newly typed connection.
+        box_route_outputs = [native_box_routes_connections, native_box_routes_note,
+                             native_box_routes_loaded, native_box_routes_first,
+                             native_box_routes_second]
+
+        def save_walkbox_and_routes(raw, room, index, corners, loaded):
+            outcome = native_walkbox_author(raw, room, index, corners, loaded)
+            return (*outcome, *native_box_routes_fields(outcome[0], room, None),
+                    *native_walkbox_geometry(outcome[0], room, index, None))
+
+        def save_routes_and_refresh(raw, room, connections, loaded):
+            outcome = native_box_routes_author(raw, room, connections, loaded)
+            return (*outcome, *native_box_routes_fields(outcome[0], room, None))
+
+        native_walkbox_add.click(save_walkbox_and_routes,
+                                 [native_state, native_room, native_walkbox_index, native_walkbox_corners,
+                                  native_walkbox_geometry_context],
+                                 [native_state, *native_outputs, native_report, *box_route_outputs,
+                                  native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context,
+                                  native_walkbox_geometry_selection],
+                                 concurrency_id="box-routes-editor", concurrency_limit=1)
+        def save_walkbox_mask(raw, room, index, layer, loaded):
+            outcome = native_walkbox_zplane_author(raw, room, index, layer, loaded)
+            return (*outcome, *native_walkbox_mask(outcome[0], room, index, None))
+
+        native_zplane_box_add.click(save_walkbox_mask,
                                     [native_state, native_room, native_zplane_box_index,
-                                     native_zplane_box_layer],
-                                    [native_state, *native_outputs, native_report])
-        native_box_routes_add.click(native_box_routes_author,
+                                     native_zplane_box_layer, native_walkbox_mask_context],
+                                    [native_state, *native_outputs, native_report, native_zplane_box_layer,
+                                     native_walkbox_mask_context, native_walkbox_mask_selection],
+                                    concurrency_id="walkbox-mask-assignment", concurrency_limit=1)
+        native_box_routes_add.click(save_routes_and_refresh,
                                     [native_state, native_room, native_box_routes_connections, native_box_routes_loaded],
-                                    [native_state, *native_outputs, native_report])
+                                    [native_state, *native_outputs, native_report, *box_route_outputs],
+                                    concurrency_id="box-routes-editor", concurrency_limit=1)
         native_camera_add.click(native_camera_author,
                                 [native_state, native_room, native_camera_ego_x,
                                  native_camera_ego_y, native_camera_cues,
@@ -3027,16 +3090,19 @@ def make_app():
             return gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(a, a) for a in actors]],
                              value=selected if selected in actors else (actors[0] if actors else None))
 
-        native_kind.change(native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor], [native_actor])
+        # A queued choice refresh may contain the old actor value after the
+        # room's choices have changed. This read-only callback validates the
+        # selection against the authoritative document instead of the stale UI.
+        gr.on([native_kind.change, native_state.change], native_transfer_actor_choices,
+              [native_state, native_room, native_kind, native_actor], [native_actor],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         # native_selectors already refreshes these fields on programmatic room changes.
         # A queued duplicate refresh can overwrite the next user hotspot selection.
         native_room.input(native_room_update, [native_state, native_room],
                            [native_hotspot, native_target, native_actor, native_animation,
                             native_actor_initial]).then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
-            [native_actor])
-        native_state.change(native_transfer_actor_choices,
-                            [native_state, native_room, native_kind, native_actor], [native_actor])
+            [native_actor], preprocess=False, show_progress="hidden")
         def native_camera_fields(raw, room):
             if raw is None:
                 return None, None, "", False, None, None, gr.update(choices=[], value=None), "follow_ego", None
@@ -3199,9 +3265,10 @@ def make_app():
                                       and index == int(index)) else None
             return render_room_walkbox_preview(raw, room, selected)
 
-        for control in (native_room, native_state, native_walkbox_index):
-            control.change(native_walkbox_preview_image, [native_state, native_room, native_walkbox_index],
-                           [native_walkbox_preview])
+        gr.on([native_room.change, native_state.change, native_walkbox_index.change],
+              native_walkbox_preview_image, [native_state, native_room, native_walkbox_index],
+              [native_walkbox_preview], concurrency_id="box-routes-editor",
+              concurrency_limit=1, trigger_mode="always_last", show_progress="hidden")
 
         def native_walkbox_draft(raw, room, index, text, point, corner=None):
             if raw is None or room is None:
@@ -3223,47 +3290,77 @@ def make_app():
         native_walkbox_preview.select(native_walkbox_click,
                                       [native_state, native_room, native_walkbox_index, native_walkbox_corners,
                                        native_walkbox_corner],
-                                      [native_walkbox_corners, native_walkbox_preview])
+                                      [native_walkbox_corners, native_walkbox_preview],
+                                      concurrency_id="box-routes-editor", concurrency_limit=1)
         native_walkbox_clear.click(
             lambda raw, room, index: (*native_walkbox_draft(raw, room, index, "", None), 0),
             [native_state, native_room, native_walkbox_index],
-            [native_walkbox_corners, native_walkbox_preview, native_walkbox_corner])
+            [native_walkbox_corners, native_walkbox_preview, native_walkbox_corner],
+            concurrency_id="box-routes-editor", concurrency_limit=1)
         native_walkbox_undo.click(
             lambda raw, room, index, text: native_walkbox_draft(raw, room, index, text, None),
             [native_state, native_room, native_walkbox_index, native_walkbox_corners],
-            [native_walkbox_corners, native_walkbox_preview])
+            [native_walkbox_corners, native_walkbox_preview],
+            concurrency_id="box-routes-editor", concurrency_limit=1)
 
-        def native_walkbox_geometry(raw, room, index):
-            return native_walkbox_fields(raw, room, index, 0), 0
+        def native_walkbox_geometry(raw, room, index, previous):
+            if (not raw or not room or type(index) not in (int, float)
+                    or not isfinite(index) or index != int(index) or not 1 <= index <= 254
+                    or not any(item.name == room for item in parse_document(raw).rooms)):
+                return "", 0, None, ""
+            refreshed = refresh_walkbox_geometry_selection(raw, room, int(index), previous)
+            if refreshed is None:
+                return (gr.skip(),) * 4
+            context, corners = refreshed
+            return corners, 0, context, f"{room}: Walkbox {int(index)}"
 
-        def native_walkbox_mask(raw, room, index):
-            return native_walkbox_fields(raw, room, index, 1)
+        def native_walkbox_mask(raw, room, index, previous):
+            if (not raw or not room or type(index) not in (int, float)
+                    or not isfinite(index) or index != int(index) or not 1 <= index <= 254):
+                return None, None, ""
+            if not any(item.name == room for item in parse_document(raw).rooms):
+                return None, None, ""
+            refreshed = refresh_walkbox_mask_selection(raw, room, int(index), previous)
+            if refreshed is None:
+                return gr.skip(), gr.skip(), gr.skip()
+            context, layer = refreshed
+            return layer, context, f"{room}: Walkbox {int(index)}" if layer is not None else ""
 
-        for control in (native_room, native_state, native_walkbox_index):
-            control.change(native_walkbox_geometry, [native_state, native_room, native_walkbox_index],
-                           [native_walkbox_corners, native_walkbox_corner])
-        for control in (native_room, native_state, native_zplane_box_index):
-            control.change(native_walkbox_mask, [native_state, native_room, native_zplane_box_index],
-                           [native_zplane_box_layer])
+        gr.on([native_room.change, native_state.change, native_walkbox_index.change],
+              native_walkbox_geometry,
+              [native_state, native_room, native_walkbox_index, native_walkbox_geometry_context],
+              [native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context,
+               native_walkbox_geometry_selection],
+              concurrency_id="box-routes-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
+        gr.on([native_room.change, native_state.change, native_zplane_box_index.change],
+              native_walkbox_mask,
+              [native_state, native_room, native_zplane_box_index, native_walkbox_mask_context],
+              [native_zplane_box_layer, native_walkbox_mask_context, native_walkbox_mask_selection],
+              concurrency_id="walkbox-mask-assignment", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
 
-        def native_box_routes_fields(raw, room):
+        def native_box_routes_fields(raw, room, previous):
             if raw is None:
                 return "", "", None, gr.update(choices=[], value=None), gr.update(choices=[], value=None)
             rooms = parse_document(raw).rooms
             selected = next((r for r in rooms if r.name == room), rooms[0])
-            choices = list(range(1, len(selected.walkboxes) + 1))
-            return (*room_box_connections_form_values(raw, selected.name),
-                    (selected.name, selected.walkboxes, selected.box_routes),
+            refreshed = refresh_room_box_connections(raw, selected.name, previous)
+            if refreshed is None:
+                return (gr.skip(),) * 5
+            context, text, note, choices = refreshed
+            return (text, note, context,
                     gr.update(choices=choices, value=None), gr.update(choices=choices, value=None))
 
-        for control in (native_room, native_state):
-            control.change(native_box_routes_fields, [native_state, native_room],
-                           [native_box_routes_connections, native_box_routes_note, native_box_routes_loaded,
-                            native_box_routes_first, native_box_routes_second])
+        gr.on([native_room.change, native_state.change], native_box_routes_fields,
+              [native_state, native_room, native_box_routes_loaded],
+              box_route_outputs,
+              concurrency_id="box-routes-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
 
         def box_routes_check(raw, room, loaded):
             selected = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
-            if selected is None or loaded != (room, selected.walkboxes, selected.box_routes):
+            if selected is None or loaded != room_box_connections_context(raw, room):
                 raise ValueError("Bitte zuerst Raum erneut auswählen")
             return selected
 
@@ -3273,36 +3370,43 @@ def make_app():
                 if len(selected.walkboxes) < 2:
                     return gr.update(value=None, visible=False), None, "Mindestens zwei Walkboxen anlegen"
                 image = render_room_box_links_preview(raw, room, text, first, second)
-                return gr.update(value=image, visible=True), loaded, "Gültiger Entwurf; noch nicht übernommen"
+                return (gr.update(value=image, visible=True), loaded,
+                        f"{room}: {len(selected.walkboxes)} Walkboxen; Auswahl {first or '-'} / {second or '-'}; gültiger Entwurf, noch nicht übernommen")
             except ValueError as error:
                 return gr.update(value=None, visible=False), None, str(error)
 
-        for control in (native_box_routes_loaded, native_box_routes_connections,
-                        native_box_routes_first, native_box_routes_second):
-            control.change(box_routes_preview,
-                [native_state, native_room, native_box_routes_loaded, native_box_routes_connections,
-                 native_box_routes_first, native_box_routes_second],
-                [native_box_routes_preview, native_box_routes_view, native_box_routes_draft_note])
+        gr.on([native_box_routes_loaded.change, native_box_routes_connections.change,
+               native_box_routes_first.input, native_box_routes_second.input],
+              box_routes_preview,
+              [native_state, native_room, native_box_routes_loaded, native_box_routes_connections,
+               native_box_routes_first, native_box_routes_second],
+              [native_box_routes_preview, native_box_routes_view, native_box_routes_draft_note],
+              concurrency_id="box-routes-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
 
-        def box_routes_pick(raw, room, loaded, view, first, second, evt: gr.SelectData):
+        def box_routes_pick(raw, room, loaded, view, text, first, second, evt: gr.SelectData):
             try:
                 box_routes_check(raw, room, loaded)
                 if view != loaded:
                     raise ValueError("Bitte zuerst gültigen Verbindungsentwurf anzeigen")
                 index = walkbox_link_click_index(raw, room, evt.index)
                 if first is None or second is not None:
-                    return index, None
-                if first == index:
+                    first, second = index, None
+                elif first == index:
                     raise ValueError("Bitte eine andere Walkbox auswählen")
-                return first, index
+                else:
+                    second = index
+                return first, second, *box_routes_preview(raw, room, loaded, text, first, second)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
         box_routes_pick.__annotations__["evt"] = gr.SelectData
         native_box_routes_preview.select(box_routes_pick,
             [native_state, native_room, native_box_routes_loaded, native_box_routes_view,
-             native_box_routes_first, native_box_routes_second],
-            [native_box_routes_first, native_box_routes_second])
+             native_box_routes_connections, native_box_routes_first, native_box_routes_second],
+            [native_box_routes_first, native_box_routes_second, native_box_routes_preview,
+             native_box_routes_view, native_box_routes_draft_note],
+            concurrency_id="box-routes-editor", concurrency_limit=1, show_progress="hidden")
 
         def box_routes_edit(raw, room, loaded, text, first, second, connect):
             try:
@@ -3739,7 +3843,7 @@ def make_app():
             view = dialogue_animation_update(raw, line, direction)
             restored, updated = switch_with_session(
                 raw, line, direction, sequence, session, file)
-            return (*view[:-2], restored, view[-1], updated)
+            return (*view[:-2], restored, view[-1], updated, view[-2])
 
         def dialogue_animation_refresh(raw, line, direction, session):
             lines = dialogue_animation_lines(raw) if raw else ()
@@ -3753,30 +3857,31 @@ def make_app():
             return (gr.update(choices=lines, value=current),
                     *view[:-2], restored, view[-1])
 
-        # Retain the selected authored line across a save, and refresh both
-        # its animation and PNG pose from the persisted project. Old/stale
-        # lines are cleared instead of silently selecting another speaker.
+        def refresh_dialogue_after_state(raw, line, direction, session, displayed_saved):
+            lines = dialogue_animation_lines(raw) if raw else ()
+            current = line if line in {identity for _label, identity in lines} else None
+            target = (parse_document(raw).id, current, direction) if raw and current else None
+            saved = dialogue_speaking_sequence_selection(raw, current, direction) if target else ""
+            fields = dialogue_animation_refresh(raw, current, direction, session)
+            if not speaking_refresh_needed(target, saved, displayed_saved, session):
+                # The actual saved sequence has not changed. The user may
+                # already be typing a new draft after an atomic save response.
+                return (*fields[:-2], gr.skip(), fields[-1], gr.skip())
+            return (*fields, saved)
+
+        # Refresh the saved baseline and selected line together, but never
+        # rewrite the live textbox merely because another project field changed.
         native_state.change(
-            dialogue_animation_refresh,
+            refresh_dialogue_after_state,
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
-             native_dialogue_draft_session],
+             native_dialogue_draft_session, native_dialogue_saved_sequence],
             [native_dialogue_animation_line, native_dialogue_animation,
              native_dialogue_reset, native_dialogue_speaking_frame,
              native_dialogue_speaking_preview, native_dialogue_direction_preview,
              native_dialogue_speaking_sequence,
-             native_dialogue_direction_status])
-
-        def saved_speaking_sequence(raw, line, direction):
-            return (dialogue_speaking_sequence_selection(raw, line, direction)
-                    if raw and line else "")
-
-        for source in (native_state, native_dialogue_animation_line,
-                       native_dialogue_direction):
-            source.change(
-                saved_speaking_sequence,
-                [native_state, native_dialogue_animation_line,
-                 native_dialogue_direction], [native_dialogue_saved_sequence],
-                show_progress="hidden")
+             native_dialogue_direction_status, native_dialogue_saved_sequence],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1,
+            trigger_mode="always_last", show_progress="hidden")
 
         def cached_speaking_drafts(raw, session):
             return ("1" if unsaved_dialogue_speaking_draft_entries(
@@ -3797,7 +3902,9 @@ def make_app():
             [native_dialogue_animation, native_dialogue_reset, native_dialogue_speaking_frame,
              native_dialogue_speaking_preview, native_dialogue_direction_preview,
              native_dialogue_speaking_sequence,
-             native_dialogue_direction_status, native_dialogue_draft_session])
+             native_dialogue_direction_status, native_dialogue_draft_session,
+             native_dialogue_saved_sequence],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_animation.input(
             dialogue_direction_animation_preview,
             [native_state, native_dialogue_animation_line,
@@ -3810,7 +3917,8 @@ def make_app():
                 raw, line, animation, direction)
             restored, updated = switch_with_session(
                 raw, line, direction, sequence, session, file)
-            return image, status, restored, updated
+            saved = dialogue_speaking_sequence_selection(raw, line, direction) if raw and line else ""
+            return image, status, restored, updated, saved
 
         native_dialogue_direction.input(
             direction_with_session,
@@ -3818,19 +3926,60 @@ def make_app():
              native_dialogue_direction,
              native_dialogue_speaking_sequence, native_dialogue_draft_session, native_file],
             [native_dialogue_direction_preview, native_dialogue_direction_status,
-             native_dialogue_speaking_sequence, native_dialogue_draft_session])
+             native_dialogue_speaking_sequence, native_dialogue_draft_session,
+             native_dialogue_saved_sequence],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_speaking_frame.input(
             dialogue_speaking_frame_preview,
             [native_state, native_dialogue_animation_line, native_dialogue_speaking_frame],
             [native_dialogue_speaking_preview])
+        def save_dialogue_pose(raw, line, frame, reset, direction, session):
+            outcome = native_edit(assign_dialogue_speaking_frame, raw, line, frame, reset)
+            updated = outcome[0]
+            _choices, animation, _reset = dialogue_animation_choices(updated, line)
+            return (*outcome[:-1],
+                    f"Sprechpose {frame} · {animation} gespeichert",
+                    *dialogue_animation_refresh(updated, line, direction, session),
+                    dialogue_speaking_sequence_selection(updated, line, direction))
+
         native_dialogue_speaking_apply.click(
-            lambda *args: native_edit(assign_dialogue_speaking_frame, *args),
+            save_dialogue_pose,
             [native_state, native_dialogue_animation_line, native_dialogue_speaking_frame,
-             native_dialogue_reset], [native_state, *native_outputs, native_report])
+             native_dialogue_reset, native_dialogue_direction, native_dialogue_draft_session],
+            [native_state, *native_outputs, native_report,
+             native_dialogue_animation_line, native_dialogue_animation,
+             native_dialogue_reset, native_dialogue_speaking_frame,
+             native_dialogue_speaking_preview, native_dialogue_direction_preview,
+             native_dialogue_speaking_sequence, native_dialogue_direction_status,
+             native_dialogue_saved_sequence],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
+        def save_uniform_dialogue_sequence(action, raw, line, value, reset, direction, session):
+            outcome = native_edit(action, raw, line, value, reset)
+            updated = outcome[0]
+            saved = dialogue_speaking_sequence_selection(updated, line, direction)
+            # A uniform edit replaces every facing of this line. Remove only
+            # drafts for this line; preserve every unrelated line's draft.
+            project_id = parse_document(updated).id
+            session = dict(session or {})
+            session["drafts"] = {key: draft for key, draft in session.get("drafts", {}).items()
+                                 if key[:2] != (project_id, line)}
+            session = record_dialogue_speaking_draft(updated, line, direction, saved, session)
+            return (*outcome, *dialogue_animation_refresh(updated, line, direction, session),
+                    saved, session)
+
+        uniform_dialogue_outputs = [
+            native_state, *native_outputs, native_report, native_dialogue_animation_line,
+            native_dialogue_animation, native_dialogue_reset, native_dialogue_speaking_frame,
+            native_dialogue_speaking_preview, native_dialogue_direction_preview,
+            native_dialogue_speaking_sequence, native_dialogue_direction_status,
+            native_dialogue_saved_sequence, native_dialogue_draft_session]
+
         native_dialogue_sequence_apply.click(
-            lambda *args: native_edit(assign_dialogue_speaking_sequence, *args),
+            lambda *args: save_uniform_dialogue_sequence(assign_dialogue_speaking_sequence, *args),
             [native_state, native_dialogue_animation_line, native_dialogue_speaking_sequence,
-             native_dialogue_reset], [native_state, *native_outputs, native_report]).then(
+             native_dialogue_reset, native_dialogue_direction, native_dialogue_draft_session],
+            uniform_dialogue_outputs,
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1).then(
                  refresh_pending_speaking_drafts,
                  pending_draft_refresh_inputs, pending_draft_refresh_outputs)
         def remember_dialogue_template(raw, line, name, sequence):
@@ -4113,22 +4262,32 @@ def make_app():
             lambda: "", outputs=[native_dialogue_draft_animation_status])
 
         native_dialogue_template_apply.click(
-            lambda raw, line, name, reset: native_edit(
-                apply_dialogue_speaking_template,
-                raw, line, name, reset),
+            lambda *args: save_uniform_dialogue_sequence(apply_dialogue_speaking_template, *args),
             [native_state, native_dialogue_animation_line,
-             native_dialogue_template_select, native_dialogue_reset],
-            [native_state, *native_outputs, native_report]).then(
+             native_dialogue_template_select, native_dialogue_reset,
+             native_dialogue_direction, native_dialogue_draft_session],
+            uniform_dialogue_outputs,
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1).then(
                 refresh_pending_speaking_drafts,
                 pending_draft_refresh_inputs, pending_draft_refresh_outputs)
 
+        def save_direction_and_pending(raw, line, direction, sequence, reset, session, pending, selected):
+            outcome = native_edit(assign_dialogue_direction_speaking_sequence,
+                                  raw, line, direction, sequence, reset)
+            updated = outcome[0]
+            if not pending:
+                session = record_dialogue_speaking_draft(updated, line, direction, sequence, session)
+                return (*outcome, session, *((gr.skip(),) * 6))
+            return (*outcome, *refresh_pending_speaking_drafts(
+                updated, line, direction, sequence, session, pending, selected))
+
         native_dialogue_direction_sequence_apply.click(
-            lambda *args: native_edit(assign_dialogue_direction_speaking_sequence, *args),
+            save_direction_and_pending,
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
-             native_dialogue_speaking_sequence, native_dialogue_reset],
-            [native_state, *native_outputs, native_report]).then(
-                refresh_pending_speaking_drafts,
-                pending_draft_refresh_inputs, pending_draft_refresh_outputs)
+             native_dialogue_speaking_sequence, native_dialogue_reset,
+             native_dialogue_draft_session, native_pending_file, native_file_switch_target],
+            [native_state, *native_outputs, native_report, *pending_draft_refresh_outputs],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         def dialogue_timeline_view(raw, line, direction, selected_frame):
             if not raw or not line:
                 return [], gr.update(choices=[], value=None), gr.update(choices=[], value=None)
@@ -4146,16 +4305,27 @@ def make_app():
         native_dialogue_timeline_gallery.select(select_timeline_step,
                                                 outputs=[native_dialogue_timeline_step])
 
+        def save_dialogue_timeline(raw, line, direction, step, frame, reset, session, operation):
+            outcome = native_edit(edit_dialogue_speaking_timeline, raw, line, direction,
+                                  step, operation, frame, reset)
+            updated = outcome[0]
+            saved = dialogue_speaking_sequence_selection(updated, line, direction)
+            # A saved graphical edit affects this facing only. Discard its
+            # old session draft, not a draft for another facing or line.
+            session = record_dialogue_speaking_draft(updated, line, direction, saved, session)
+            return (*outcome, *dialogue_animation_refresh(updated, line, direction, session),
+                    saved, session)
+
         for button, operation in ((native_dialogue_timeline_append, "Anhängen"),
                                   (native_dialogue_timeline_left, "Nach links"),
                                   (native_dialogue_timeline_right, "Nach rechts"),
                                   (native_dialogue_timeline_remove, "Entfernen")):
-            button.click(lambda raw, line, direction, step, frame, reset, op=operation:
-                         native_edit(edit_dialogue_speaking_timeline, raw, line, direction,
-                                     step, op, frame, reset),
+            button.click(lambda *args, op=operation: save_dialogue_timeline(*args, op),
                          [native_state, native_dialogue_animation_line, native_dialogue_direction,
                           native_dialogue_timeline_step, native_dialogue_timeline_add_frame,
-                          native_dialogue_reset], [native_state, *native_outputs, native_report])
+                          native_dialogue_reset, native_dialogue_draft_session],
+                         uniform_dialogue_outputs,
+                         concurrency_id="dialogue-animation-editor", concurrency_limit=1)
 
         def dialogue_timeline_play(raw, line, direction, duration):
             if not raw:
@@ -4173,32 +4343,59 @@ def make_app():
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
              native_dialogue_timeline_duration],
             [native_dialogue_timeline_preview_image, native_dialogue_timeline_preview_status])
-        for source in (native_state, native_dialogue_animation_line):
-            source.change(dialogue_animation_phase_selection,
-                          [native_state, native_dialogue_animation_line],
-                          [native_dialogue_phase_start, native_dialogue_phase_minimum])
-        native_dialogue_phase_save.click(
-            lambda *args: native_edit(edit_dialogue_animation_phases, *args),
-            [native_state, native_dialogue_animation_line,
-             native_dialogue_phase_start, native_dialogue_phase_minimum],
-            [native_state, *native_outputs, native_report])
-        def dialogue_ending_view(raw, line):
-            options, selected, ticks = dialogue_ending_animation_selection(raw, line)
-            return gr.update(choices=options, value=selected), ticks
+        def dialogue_cue_context(raw, line):
+            target = (parse_document(raw).id, line) if raw and line else None
+            phases = dialogue_animation_phase_selection(raw, line)
+            ending = dialogue_ending_animation_selection(raw, line)
+            return (target, phases), (target, ending)
 
-        for source in (native_state, native_dialogue_animation_line):
-            source.change(dialogue_ending_view,
-                          [native_state, native_dialogue_animation_line],
-                          [native_dialogue_ending_animation, native_dialogue_ending_ticks])
+        def refresh_dialogue_cues(raw, line, previous):
+            phase, ending = dialogue_cue_context(raw, line)
+            old_phase, old_ending = previous or (None, None)
+            start, minimum = phase[1]
+            options, selected, ticks = ending[1]
+            # An unrelated native-state update must not overwrite live input.
+            phase_fields = (start, minimum, f"{line}: {start} / {minimum}") if phase != old_phase else (gr.skip(),) * 3
+            ending_fields = (gr.update(choices=options, value=selected), ticks,
+                             f"{line}: {selected or 'keine'} / {ticks}") if ending != old_ending else (gr.skip(),) * 3
+            return (*phase_fields, *ending_fields, (phase, ending))
+
+        cue_outputs = [native_dialogue_phase_start, native_dialogue_phase_minimum,
+                       native_dialogue_phase_status, native_dialogue_ending_animation,
+                       native_dialogue_ending_ticks, native_dialogue_ending_status,
+                       native_dialogue_cue_context]
+        gr.on([native_state.change, native_dialogue_animation_line.change],
+              refresh_dialogue_cues,
+              [native_state, native_dialogue_animation_line, native_dialogue_cue_context],
+              cue_outputs, concurrency_id="dialogue-animation-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
+
+        def save_dialogue_cue(action, raw, line, previous, *values):
+            if previous != dialogue_cue_context(raw, line):
+                raise gr.Error("Bitte die geladenen Dialogwerte abwarten und prüfen")
+            outcome = native_edit(action, raw, line, *values)
+            return (*outcome, *refresh_dialogue_cues(outcome[0], line, previous))
+
+        native_dialogue_phase_save.click(
+            lambda raw, line, previous, start, minimum:
+                save_dialogue_cue(edit_dialogue_animation_phases, raw, line, previous, start, minimum),
+            [native_state, native_dialogue_animation_line, native_dialogue_cue_context,
+             native_dialogue_phase_start, native_dialogue_phase_minimum],
+            [native_state, *native_outputs, native_report, *cue_outputs],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_ending_save.click(
-            lambda *args: native_edit(edit_dialogue_ending_animation, *args),
-            [native_state, native_dialogue_animation_line,
+            lambda raw, line, previous, animation, ticks:
+                save_dialogue_cue(edit_dialogue_ending_animation, raw, line, previous, animation, ticks),
+            [native_state, native_dialogue_animation_line, native_dialogue_cue_context,
              native_dialogue_ending_animation, native_dialogue_ending_ticks],
-            [native_state, *native_outputs, native_report])
+            [native_state, *native_outputs, native_report, *cue_outputs],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_ending_remove.click(
-            lambda raw, line: native_edit(edit_dialogue_ending_animation, raw, line, None, 0),
-            [native_state, native_dialogue_animation_line],
-            [native_state, *native_outputs, native_report])
+            lambda raw, line, previous:
+                save_dialogue_cue(edit_dialogue_ending_animation, raw, line, previous, None, 0),
+            [native_state, native_dialogue_animation_line, native_dialogue_cue_context],
+            [native_state, *native_outputs, native_report, *cue_outputs],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         native_dialogue_png_import.click(
             lambda *args: native_edit(import_dialogue_png_frame, *args),
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
@@ -5104,13 +5301,29 @@ def make_app():
                            native_dialogue_png_batch_paths, native_dialogue_png_batch_order,
                            native_dialogue_png_batch_frame_ids],
                           [native_dialogue_png_batch_plan])
+        def save_dialogue_png_batch(raw, line, direction, paths, target, ticks, reset,
+                                    order, frame_ids, selected_ending_frame):
+            outcome = native_edit(import_dialogue_png_batch, raw, line, direction, paths,
+                                  target, ticks, reset, order, frame_ids)
+            if target != "Abschlussfolge":
+                return (*outcome, gr.skip(), gr.skip(), gr.skip())
+            updated = outcome[0]
+            gallery, step, frames = dialogue_ending_timeline_view(
+                updated, line, direction, selected_ending_frame)
+            return (*outcome[:-1],
+                    f"PNG-Stapel gespeichert: {len(gallery)} Abschlussframes · {direction}",
+                    gallery, step, frames)
+
         native_dialogue_png_batch_import.click(
-            lambda *args: native_edit(import_dialogue_png_batch, *args),
+            save_dialogue_png_batch,
             [native_state, native_dialogue_animation_line, native_dialogue_direction,
              native_dialogue_png_batch_paths, native_dialogue_png_target,
              native_dialogue_ending_ticks, native_dialogue_reset,
-             native_dialogue_png_batch_order, native_dialogue_png_batch_frame_ids],
-            [native_state, *native_outputs, native_report])
+             native_dialogue_png_batch_order, native_dialogue_png_batch_frame_ids,
+             native_dialogue_ending_frame],
+            [native_state, *native_outputs, native_report, native_dialogue_ending_gallery,
+             native_dialogue_ending_step, native_dialogue_ending_frame],
+            concurrency_id="dialogue-ending-editor", concurrency_limit=1)
         for source in (native_state, native_dialogue_animation_line):
             source.change(dialogue_costume_isolation_preview,
                           [native_state, native_dialogue_animation_line],
@@ -5125,26 +5338,38 @@ def make_app():
                     gr.update(choices=frames, value=(selected_frame if selected_frame in frames
                                                      else frames[0] if frames else None)))
 
-        for source in (native_state, native_dialogue_animation_line, native_dialogue_direction):
-            source.change(dialogue_ending_timeline_view,
-                          [native_state, native_dialogue_animation_line, native_dialogue_direction,
-                           native_dialogue_ending_frame],
-                          [native_dialogue_ending_gallery, native_dialogue_ending_step,
-                           native_dialogue_ending_frame])
+        gr.on([native_state.change, native_dialogue_animation_line.change, native_dialogue_direction.change],
+              dialogue_ending_timeline_view,
+              [native_state, native_dialogue_animation_line, native_dialogue_direction,
+               native_dialogue_ending_frame],
+              [native_dialogue_ending_gallery, native_dialogue_ending_step,
+               native_dialogue_ending_frame],
+              concurrency_id="dialogue-ending-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
         native_dialogue_ending_gallery.select(select_timeline_step,
                                               outputs=[native_dialogue_ending_step])
+        def save_dialogue_ending_timeline(raw, line, direction, step, frame, ticks, operation):
+            outcome = native_edit(edit_dialogue_ending_timeline, raw, line, direction,
+                                  step, operation, frame, ticks)
+            gallery, selection, frames = dialogue_ending_timeline_view(
+                outcome[0], line, direction, frame)
+            return (*outcome[:-1],
+                    f"Abschlussfolge gespeichert: {len(gallery)} Frames · {direction} · {operation}",
+                    gallery, selection, frames)
+
         for button, operation in (
                 (native_dialogue_ending_append, "Anhängen"),
                 (native_dialogue_ending_left, "Nach links"),
                 (native_dialogue_ending_right, "Nach rechts"),
                 (native_dialogue_ending_delete_frame, "Entfernen")):
             button.click(lambda raw, line, direction, step, frame, ticks, op=operation:
-                         native_edit(edit_dialogue_ending_timeline, raw, line, direction,
-                                     step, op, frame, ticks),
+                         save_dialogue_ending_timeline(raw, line, direction, step, frame, ticks, op),
                          [native_state, native_dialogue_animation_line, native_dialogue_direction,
                           native_dialogue_ending_step, native_dialogue_ending_frame,
                           native_dialogue_ending_ticks],
-                         [native_state, *native_outputs, native_report])
+                         [native_state, *native_outputs, native_report, native_dialogue_ending_gallery,
+                          native_dialogue_ending_step, native_dialogue_ending_frame],
+                         concurrency_id="dialogue-ending-editor", concurrency_limit=1)
 
         def dialogue_ending_play(raw, line, direction, duration):
             path = Path(tempfile.mkdtemp(prefix="adventure-studio-ending-preview-")) / "ending.gif"
@@ -5172,7 +5397,8 @@ def make_app():
             destination = action_movement_room(room, kind, target)
             hidden_info = gr.update(value="", visible=False)
             if not raw or not destination:
-                return gr.update(value=None, visible=False), None, hidden_info
+                return gr.update(value=None, visible=False), None, hidden_info, ""
+            selection = f"{destination}: {kind}"
             if kind == CAMERA_PAN_KIND:
                 world_x = None
                 info = "Kameramitte per Bildklick oder Welt-X wählen (Y wird nicht verwendet)."
@@ -5191,7 +5417,8 @@ def make_app():
                 image = render_camera_pan_preview(raw, destination, world_x)
                 return (gr.update(value=image, visible=image is not None),
                         (destination, kind) if image is not None else None,
-                        gr.update(value=info, visible=image is not None))
+                        gr.update(value=info, visible=image is not None),
+                        selection if image is not None else "")
             draft = None
             expected = (destination, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (destination, x, y)
             if ((picked is None or picked == expected)
@@ -5207,19 +5434,27 @@ def make_app():
                     pass
             if kind == OBJECT_MOVEMENT_KIND:
                 image = render_object_movement_preview(raw, destination, target, draft)
-                return gr.update(value=image, visible=image is not None), (destination, kind, target) if image is not None else None, hidden_info
+                return (gr.update(value=image, visible=image is not None),
+                        (destination, kind, target) if image is not None else None,
+                        hidden_info, f"{selection}: {target}" if image is not None else "")
             plane = None
             if kind == ACTOR_TRANSFER_KIND and type(amount) in (int, float) and isfinite(amount) and amount == int(amount):
                 plane = transfer_preview_plane(raw, destination, actor, int(amount))
             image = render_action_movement_preview(raw, destination, kind, draft, plane=plane)
-            return gr.update(value=image, visible=image is not None), (destination, kind) if image is not None else None, hidden_info
+            return (gr.update(value=image, visible=image is not None),
+                    (destination, kind) if image is not None else None, hidden_info,
+                    selection if image is not None else "")
 
-        for trigger in (native_state, native_room, native_kind, native_target, native_actor, native_amount,
-                        native_move_x, native_move_y, native_movement_draft):
-            trigger.change(movement_preview_fields,
-                [native_state, native_room, native_kind, native_target, native_actor, native_amount,
-                 native_move_x, native_move_y, native_movement_draft],
-                [native_movement_preview, native_movement_view, native_camera_pan_info])
+        gr.on([control.change for control in (native_state, native_room, native_kind,
+                    native_target, native_actor, native_amount, native_move_x,
+                    native_move_y, native_movement_draft)],
+              movement_preview_fields,
+              [native_state, native_room, native_kind, native_target, native_actor, native_amount,
+               native_move_x, native_move_y, native_movement_draft],
+              [native_movement_preview, native_movement_view, native_camera_pan_info,
+               native_movement_selection],
+              concurrency_id="movement-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
 
         def transfer_plane_fields(raw, room, kind, target, actor, amount):
             if not raw or kind != ACTOR_TRANSFER_KIND:
@@ -5263,7 +5498,8 @@ def make_app():
         movement_pick.__annotations__["evt"] = gr.SelectData
         native_movement_preview.select(movement_pick,
             [native_state, native_room, native_kind, native_target, native_movement_view],
-            [native_move_x, native_move_y, native_movement_draft])
+            [native_move_x, native_move_y, native_movement_draft],
+            concurrency_id="movement-editor", concurrency_limit=1)
         for control in (native_move_x, native_move_y):
             control.input(lambda: None, [], [native_movement_draft])
 

@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from gradio_browser_lighthouse import await_walkbox_selection
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
 from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
@@ -33,7 +34,14 @@ def main() -> None:
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded",
                           timeout=30000)
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
-                page.locator("#native-project-file input[type=file]").set_input_files(str(fixture))
+                def open_project(path):
+                    uploader = page.locator("#native-project-file")
+                    clear = uploader.get_by_role("button", name="Clear")
+                    if clear.is_visible():
+                        clear.click()
+                    page.locator("#native-project-file input[type=file]").set_input_files(str(path))
+
+                open_project(fixture)
                 report = page.locator(
                     "#native-project-report textarea, #native-project-report input")
                 expect(report).to_have_value("Natives Projekt geladen und validiert",
@@ -41,11 +49,13 @@ def main() -> None:
                 corners = page.locator(
                     "#native-walkbox-corners textarea, #native-walkbox-corners input")
                 expect(corners).to_have_value("", timeout=30000)
+                await_walkbox_selection(page, "Harbor", 1)
                 corners.fill("0,70; 110,70; 110,150; 0,150")
                 page.locator("#native-walkbox-add").click()
                 expect(report).to_have_value(re.compile(r"Walkbox 1.*gespeichert"),
                                              timeout=30000)
                 page.locator("#native-walkbox-index input").fill("2")
+                await_walkbox_selection(page, "Harbor", 2)
                 expect(corners).to_have_value("", timeout=30000)
                 corners.fill("110,70; 639,70; 639,150; 110,150")
                 page.locator("#native-walkbox-add").click()
@@ -83,7 +93,9 @@ def main() -> None:
                                 "boxm_routes_preserved": True},
                                indent=2, sort_keys=True) + "\n", encoding="utf-8")
                 # Reload the real download and edit the full assignment list.
-                page.locator("#native-project-file input[type=file]").set_input_files(str(saved))
+                # Gradio's populated File component shows the uploaded file,
+                # not an active file input. Clear it through the real UI.
+                open_project(saved)
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 boxes = page.locator("#native-scal-boxes textarea, #native-scal-boxes input")
                 expect(boxes).to_have_value("1,2", timeout=30000)
@@ -105,7 +117,7 @@ def main() -> None:
                 assert edited.walkboxes[1].scale == 255
                 assert edited.box_routes == room.box_routes
                 assert edited.scale_curves == room.scale_curves
-                page.locator("#native-project-file input[type=file]").set_input_files(str(reduced))
+                open_project(reduced)
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 expect(boxes).to_have_value("1", timeout=30000)
                 page.screenshot(path=str(evidence / "reduced-scal.png"), full_page=True)
