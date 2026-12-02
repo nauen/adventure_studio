@@ -11,6 +11,19 @@ from adventure_studio.scumm_speaking_sequence_probe import (observed_speaking_ch
 
 
 class DialogueProbeTests(unittest.TestCase):
+    def test_laboratory_backdrop_survives_ego_over_old_room_sample(self):
+        from PIL import Image, ImageDraw
+        from adventure_studio.scumm_dialogue_probe import professor_laboratory_visible
+        with tempfile.TemporaryDirectory() as directory:
+            frame = Path(directory) / "lab.png"
+            image = Image.new("RGB", (1024, 768), (106, 145, 98))
+            ImageDraw.Draw(image).rectangle((695, 254, 744, 324), fill=(0, 0, 0))
+            image.save(frame)
+            self.assertTrue(professor_laboratory_visible(frame))
+            image.paste((123, 68, 180), (192, 184, 832, 472))
+            image.save(frame)
+            self.assertFalse(professor_laboratory_visible(frame))
+
     def test_archive_caption_excludes_observed_ego_motion_below_caption_zone(self):
         from adventure_studio.scumm_dialogue_probe import archive_caption_ink
         # Both erroneous archive caption frames in 46664193178 counted

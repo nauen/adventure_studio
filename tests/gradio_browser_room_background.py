@@ -250,6 +250,11 @@ def run_handover(evidence):
     evidence.mkdir(parents=True, exist_ok=True)
     story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story_chain.json").read_text()
     original = compose_story_project(story)
+    from adventure_studio.studio_gradio import inventory_handover_summary
+    from adventure_studio.studio_sequences import author_use_consumption
+    initial_summary = inventory_handover_summary(original)
+    consuming_summary = inventory_handover_summary(
+        author_use_consumption(original, "Cellar", "Door2", True))
     fixture = evidence / "input.studio.json"
     fixture.write_text(canonical_studio_project(story, original))
     with sync_playwright() as playwright:
@@ -283,24 +288,24 @@ def run_handover(evidence):
 
             current = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
             load(fixture)
-            expect(current).to_have_value("Keine", timeout=30000)
+            expect(current).to_have_value(initial_summary, timeout=30000)
             select_target()
             page.locator("#native-use-consume").click()
-            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            expect(current).to_have_value(consuming_summary, timeout=30000)
             saved = save("consuming.studio.json")
             restored_story, raw = parse_studio_project(saved.read_text())
             assert parse_document(raw).rooms[1].use_rules[0].consume_item
             assert compose_story_project(restored_story, raw) == raw
             load(saved)
-            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            expect(current).to_have_value(consuming_summary, timeout=30000)
             page.locator("#native-sync").click()
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 re.compile(r"Story-Räume übernommen"), timeout=30000)
-            expect(current).to_have_value("Cellar: Badge → Door2", timeout=30000)
+            expect(current).to_have_value(consuming_summary, timeout=30000)
             page.screenshot(path=str(evidence / "consuming.png"), full_page=True)
             select_target()
             page.locator("#native-use-keep").click()
-            expect(current).to_have_value("Keine", timeout=30000)
+            expect(current).to_have_value(initial_summary, timeout=30000)
             assert parse_studio_project(save("reset.studio.json").read_text())[1] == original
             (evidence / "result.json").write_text(json.dumps({"real_chrome_inventory_handover": True}))
         except Exception:
