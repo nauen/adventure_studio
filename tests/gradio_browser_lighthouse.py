@@ -448,6 +448,17 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             actor_stack = page.locator("#native-scal-actor-stack textarea, #native-scal-actor-stack input")
             page.locator("#native-scal-actor-stack-set").click()
             expect(actor_stack).to_have_value("SpeakerHarborMaster:160,110,W,0", timeout=30000)
+            # Stack text arrives before its asynchronously rendered preview.
+            # Wait for the composed image and matching probe note before
+            # clicking, not a stale image about to be replaced.
+            expect(scale_note).to_have_value(
+                re.compile(r"Probeziel X160/Y110.*Actor-Komposition.*SpeakerHarborMaster.*X160/Y110"),
+                timeout=30000)
+            scale_preview = visible_preview(page, "native-scal-preview")
+            page.wait_for_function("""() => {
+                const image = document.querySelector('#native-scal-preview img');
+                return image && image.complete && image.naturalWidth > 0;
+            }""", timeout=30000)
             click_image_pixel(page, scale_preview, 200, 120)
             expect(scale_note).to_have_value(re.compile(r"Probeziel X200/Y120"), timeout=30000)
             page.locator("#native-scal-actor-stack-set").click()

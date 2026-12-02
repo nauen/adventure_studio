@@ -155,12 +155,22 @@ def evacuation_camera(image: Image.Image) -> int | None:
 
 def evacuation_observation(image: Image.Image) -> dict:
     camera = evacuation_camera(image)
-    count, position = _measure_actor(image, PILOT_REGION, PILOT_RGB)
+    count, center = actor_color_component(image, PILOT_REGION, PILOT_RGB, 18)
+    position = None if center is None else (center[0] - 192) / 2
+    # The signal is part of the Pilot's 24x32 costume, not an arbitrary
+    # yellow pixel anywhere in the room. Keep both possible facing sides
+    # within the measured body neighborhood; ignore remote Ego fragments.
+    signal_pixels = 0
+    if center is not None:
+        x = int(center[0])
+        region = (max(PILOT_REGION[0], x - 48), PILOT_REGION[1],
+                  min(PILOT_REGION[2], x + 49), PILOT_REGION[3])
+        signal_pixels = _measure(image, region, SIGNAL_RGB)[0]
     return {
         "camera": camera,
         "pilot_pixels": count,
         "pilot_x": None if position is None or camera is None else position + camera - 160,
-        "signal_pixels": _measure(image, PILOT_REGION, SIGNAL_RGB)[0],
+        "signal_pixels": signal_pixels,
         "panel_closed": _measure(image, EVACUATION_REGION, (60, 220, 90))[0],
         "panel_ready": _measure(image, EVACUATION_REGION, (45, 175, 95))[0],
     }
