@@ -35,6 +35,7 @@ COOLING_REGION = (672, 312, 704, 344)
 WINDOW_REGION = (272, 280, 304, 312)
 WINDOW_IDLE_CENTER = (274, 282, 302, 310)
 HATCH_REGION = (688, 280, 720, 312)
+HATCH_CLOSED_CENTER = (690, 282, 718, 310)
 WINDOW_CLICK = (288, 296)
 HATCH_CLICK = (704, 296)
 WINDOW_SECONDS = 12
@@ -55,11 +56,11 @@ def _measure(image, region, color):
                    if bounds else None)
 
 
-def idle_window_foreground_pixels(image) -> int:
-    """Count occluded idle artwork only when the mismatch joins outside Ego.
+def closed_marker_foreground_pixels(image, marker_region, center_region) -> int:
+    """Count occluded closed artwork only when the mismatch joins outside Ego.
 
-    The authored Airlock timer is a green 28x28 center in a brown 32x32
-    frame on a uniform wall. A competing interior patch alone is not
+    Both authored closed Airlock markers have a green 28x28 center in a
+    brown 32x32 frame on a uniform wall. A competing interior patch alone is not
     foreground evidence. Require a majority of the center and half of
     the frame to match, and every mismatch component touching the marker
     to extend into the surrounding wall with the dark Ego silhouette.
@@ -69,7 +70,7 @@ def idle_window_foreground_pixels(image) -> int:
         left, top, right, bottom = region
         return left <= x < right and top <= y < bottom
 
-    left, top, right, bottom = WINDOW_REGION
+    left, top, right, bottom = marker_region
     center_rgb, border_rgb, wall_rgb = (57, 222, 90), (90, 60, 32), (90, 88, 106)
     center = border = 0
     mismatches = set()
@@ -77,8 +78,8 @@ def idle_window_foreground_pixels(image) -> int:
         for x in range(left - 8, right + 8):
             point = (x, y)
             pixel = image.getpixel(point)
-            in_center = inside(point, WINDOW_IDLE_CENTER)
-            in_marker = inside(point, WINDOW_REGION)
+            in_center = inside(point, center_region)
+            in_marker = inside(point, marker_region)
             expected = center_rgb if in_center else border_rgb if in_marker else wall_rgb
             if pixel != expected:
                 mismatches.add(point)
@@ -99,10 +100,10 @@ def idle_window_foreground_pixels(image) -> int:
                     mismatches.remove(neighbor)
                     component.add(neighbor)
                     pending.append(neighbor)
-        overlap = sum(inside(point, WINDOW_REGION) for point in component)
+        overlap = sum(inside(point, marker_region) for point in component)
         if not overlap:
             continue
-        if not any(not inside(point, WINDOW_REGION) and max(image.getpixel(point)) < 32
+        if not any(not inside(point, marker_region) and max(image.getpixel(point)) < 32
                    for point in component):
             return 0
         covered += overlap
@@ -121,7 +122,10 @@ def window_color_observation(image):
                   for name, (region, rgb) in colors.items()}
     components["idle_center"] = actor_color_component(
         image, WINDOW_IDLE_CENTER, colors["idle"][1], 18)[0]
-    components["idle_foreground_pixels"] = idle_window_foreground_pixels(image)
+    components["idle_foreground_pixels"] = closed_marker_foreground_pixels(
+        image, WINDOW_REGION, WINDOW_IDLE_CENTER)
+    components["hatch_closed_foreground_pixels"] = closed_marker_foreground_pixels(
+        image, HATCH_REGION, HATCH_CLOSED_CENTER)
     return counts, components
 
 
@@ -262,7 +266,8 @@ def window_indicators_visible(counts: dict, phase: str, opened: bool = False,
              or components.get("idle_foreground_pixels", 0) > 0
              if phase == "idle" else revealed_state(phase, other))
     hatch = (revealed_state("hatch_open", components["hatch_closed"]) if opened
-             else counts["hatch_closed"] >= 40 and components["hatch_open"] < 10)
+             else (counts["hatch_closed"] >= 40 and components["hatch_open"] < 10)
+             or components.get("hatch_closed_foreground_pixels", 0) > 0)
     return timer and hatch
 
 
