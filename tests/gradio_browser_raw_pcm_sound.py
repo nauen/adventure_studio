@@ -92,7 +92,7 @@ def run(evidence: Path, compiler: Path) -> None:
             select("native-hotspot", TARGET)
             select("native-action-verb", VERB)
             select("native-action-kind", "Sound starten")
-            select("native-action-target", SOUND)
+            select("native-action-target", f"Sound: {SOUND}")
             page.locator("#native-action-add").click()
             expect(steps).to_have_value("1. Sound RawSignal: starten", timeout=30000)
             saved = evidence / "station-raw-pcm.studio.json"
@@ -102,7 +102,7 @@ def run(evidence: Path, compiler: Path) -> None:
             verify(native)
             open_project(saved)
             select("native-condition-sequence", "Airlock / EvacuationPanel / Open [sonst/immer]")
-            expect(steps).to_have_value("1. Sound RawSignal starten", timeout=30000)
+            expect(steps).to_have_value("1. Sound RawSignal: starten", timeout=30000)
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
             linked = evidence / "adventure.zip"
