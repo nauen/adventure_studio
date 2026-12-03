@@ -58,3 +58,16 @@ class WalkboxScalingTests(unittest.TestCase):
                      (True, "fixed", 255), (2, "unknown", 1)):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 self.edit(raw, "Harbor", *args)
+
+
+    def test_ui_rejects_stale_box_selection_and_keeps_raw_other_room_data(self):
+        from adventure_studio.studio_walkbox_scaling_controls import load_scale_selection, apply_scale_selection
+        raw = document_with_scale()
+        read = load_scale_selection(raw, "Harbor", 1.0)
+        self.assertEqual((read.mode, read.value, read.slots), ("fixed", 255, (1,)))
+        with self.assertRaisesRegex(ValueError, "erneut laden"):
+            apply_scale_selection(raw, "Harbor", 2, "fixed", 150, None, read)
+        updated = apply_scale_selection(raw, "Harbor", 1, "fixed", 150.0, None, read)
+        with self.assertRaisesRegex(ValueError, "erneut laden"):
+            apply_scale_selection(updated, "Harbor", 1, "slot", None, 1, read)
+        self.assertEqual(load_scale_selection(updated, "Harbor", 1).value, 150)

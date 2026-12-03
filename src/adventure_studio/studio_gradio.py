@@ -18,6 +18,7 @@ from .studio_catalog import relationship_svg, story_catalog
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
+from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
 from .story_ai import preview_ai_response, propose_story_change
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
@@ -1283,6 +1284,7 @@ def make_app():
                     native_walkbox_clear = gr.Button("Eckpunkte leeren (Entwurf)", elem_id="native-walkbox-clear")
                     native_walkbox_undo = gr.Button("Letzten Eckpunkt entfernen", elem_id="native-walkbox-undo")
                 bind_walkbox_exchange = build_walkbox_exchange_controls(gr)
+                bind_walkbox_scaling = build_walkbox_scaling_controls(gr)
             gr.Markdown("**Native Raumverdeckung (ZPxx):** Eine PNG-Maske in exakter Raumgröße importieren. Weiß verdeckt Actors, Schwarz lässt sie sichtbar; transparente Pixel sind frei. Ebene 1 zuerst anlegen, bestehende Ebenen können ersetzt werden. Die Änderung wird erst durch den Projekt-JSON-Export dauerhaft gesichert.")
             with gr.Row():
                 native_zplane_file = gr.File(label="Raum-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-zplane-file")
@@ -2794,6 +2796,7 @@ def make_app():
 
         bind_walkbox_flags(native_state, native_room, native_walkbox_index, native_report)
         bind_walkbox_exchange(native_state, native_room, native_report)
+        bind_walkbox_scaling(native_state, native_room, native_walkbox_index, native_report)
 
         def save_routes_and_refresh(raw, room, connections, loaded):
             outcome = native_box_routes_author(raw, room, connections, loaded)
