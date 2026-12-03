@@ -501,7 +501,10 @@ def make_app():
             else:
                 identity = args[0]
                 room = identity.split("|", 1)[0]
-                if action in (set_sequence_condition, bind_use_sequence):
+                if action is duplicate_sequence_variant:
+                    previous = {value for _, value in sequence_choices(raw)}
+                    identity = next(value for _, value in sequence_choices(updated) if value not in previous)
+                elif action in (set_sequence_condition, bind_use_sequence):
                     # Updating a guard or explicit binding changes identity, not position.
                     # Retain the edited variant instead of selecting the first sequence.
                     index = next(i for i, (_, value) in enumerate(sequence_choices(raw))
@@ -1512,7 +1515,7 @@ def make_app():
             native_camera_pan_info = gr.Textbox(label="Kameraausschnitt (geometrische Vorschau)", interactive=False, visible=False,
                                                 elem_id="native-action-camera-pan-info")
             native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
-                                         placeholder="Text, den die Spielfigur spricht")
+                                         placeholder="Text, den die Spielfigur spricht", elem_id="native-action-subtitle")
             gr.Markdown("**Actor laufen lassen** startet den nativen Weg zum Ziel. Mit **Auf Actor warten** kannst du die nachfolgenden Schritte bis zum Ende seiner Laufbewegung anhalten. Beide Aktionen wirken nur auf anwesende Actors, auch nach authoriertem Raumtransfer.")
             gr.Markdown("**Actor-Raumtransfer mit Z-Clipping:** Actor, Zielraum, X/Y und Ziel-Z-Ebene wählen. Transfer am Ende der Sequenz, optional gefolgt von einem Raumwechsel.")
             gr.Markdown("**Actor Z-Clipping:** 1–4 erzwingt eine vorhandene Raum-Z-Maske; 0 stellt die automatische Walkbox-Verdeckung wieder her. -1 stellt das authorierte Z-Clipping-Profil des aktuellen Raums wieder her. Die Aktion wirkt nur auf einen im aktuellen Raum anwesenden Actor, auch nach authoriertem Raumtransfer.")
@@ -1538,13 +1541,13 @@ def make_app():
                 native_condition_state = gr.Number(label="Erforderlicher Zustand (0–3, 3 mit IM03) / Variablenwert",
                                                    value=0, precision=0, elem_id="native-condition-state")
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
-                native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren")
+                native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
             with gr.Row():
-                native_second_target = gr.Dropdown(label="Zweite Bedingung (optional)", choices=[("Keine", None)])
-                native_second_value = gr.Number(label="Zweiter Wert (Objektzustand 0–3, 3 mit IM03)", value=0, precision=0)
-                native_second_operator = gr.Dropdown(label="Zweiter Vergleich", choices=["==", "!=", "<", "<=", ">", ">="], value="==")
-                native_condition_join = gr.Dropdown(label="Verknüpfung", choices=[("UND", "and"), ("ODER", "or")], value="and")
-            gr.Markdown("Einzelbedingungen können mehrere überschneidungsfreie Varianten haben. Zwei Bedingungen per UND/ODER lassen sich mit einer optionalen unbedingten Fallback-Variante kombinieren.")
+                native_second_target = gr.Dropdown(label="Zweite Bedingung (optional)", choices=[("Keine", None)], elem_id="native-second-target")
+                native_second_value = gr.Number(label="Zweiter Wert (Objektzustand 0–3, 3 mit IM03)", value=0, precision=0, elem_id="native-second-value")
+                native_second_operator = gr.Dropdown(label="Zweiter Vergleich", choices=["==", "!=", "<", "<=", ">", ">="], value="==", elem_id="native-second-operator")
+                native_condition_join = gr.Dropdown(label="Verknüpfung", choices=[("UND", "and"), ("ODER", "or")], value="and", elem_id="native-condition-join")
+            gr.Markdown("Bei TalkTo, Use und WalkTo sind mehrere eindeutige Varianten möglich, auch mit UND/ODER. Wenn zwei Varianten gleichzeitig passen könnten, lehnt das Studio die Änderung ab.")
             with gr.Row():
                 native_exit_inventory = gr.Dropdown(label="WalkTo: zusätzlich benötigtes Inventar", multiselect=True, choices=[])
                 native_exit_inventory_save = gr.Button("Inventarbedingung speichern")
@@ -1554,7 +1557,7 @@ def make_app():
             gr.Markdown("Beim Überspringen übernimmt SCUMM die **letzten Objektzustände, Actor-Zielpositionen und Blickrichtungen sowie Inventaraufnahmen und -kombinationen** der Sequenz. Für *Inventar kombinieren* ein Ergebnisobjekt mit vorhandener Raum-Kombinationsregel wählen. *Raum wechseln* und *Spiel beenden* müssen jeweils der letzte Schritt sein; sie erfolgen nach dem normalen Ablauf oder nach Escape und dem Setzen aller Endzustände. Spiel beenden schließt das native Spiel.")
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums.")
             gr.Markdown("*Sound starten/stoppen* verwendet einen zuvor für den Raum importierten VOC-Effekt. Mehrere Effekte bleiben unabhängig; beim Escape wird der jeweils letzte Zustand pro Sound gesetzt.")
-            native_step = gr.Dropdown(label="Schritt auswählen")
+            native_step = gr.Dropdown(label="Schritt auswählen", elem_id="native-action-step")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
@@ -2097,7 +2100,7 @@ def make_app():
                 native_dialogue_animation_save = gr.Button("Sprechanimation zuweisen")
                 native_dialogue_animation_remove = gr.Button("Sprechanimation entfernen")
             with gr.Row():
-                native_replace = gr.Button("Ausgewählten Schritt mit Formularwerten ersetzen")
+                native_replace = gr.Button("Ausgewählten Schritt mit Formularwerten ersetzen", elem_id="native-action-replace")
                 native_up = gr.Button("Schritt nach oben")
                 native_down = gr.Button("Schritt nach unten")
                 native_remove = gr.Button("Schritt entfernen")
