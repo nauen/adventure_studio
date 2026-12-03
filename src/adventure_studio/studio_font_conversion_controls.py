@@ -22,7 +22,8 @@ def build_scalable_font_controls(gr, catalog_file, native_state, scummc_path):
     with gr.Accordion("TTF/OTF in eine SCUMM-Spielschrift wandeln", open=False):
         gr.Markdown("Wähle eine Schriftquelle. Für zusätzliche Sprachzeichen wird der geladene "
                     "Sprachkatalog verwendet. Eine optionale zweite Schrift liefert fehlende Glyphen; "
-                    "ohne sie muss die gewählte Quelle alle benötigten Zeichen enthalten.")
+                    "ohne sie muss die gewählte Quelle alle benötigten Zeichen enthalten. "
+                    "Die Konvertierung verwendet den ScummC-Ordner unter „Spielbares SCUMM-ZIP erzeugen“.")
         source = gr.File(label="Schrift (TTF/OTF)", file_types=[".ttf", ".otf"], type="filepath",
                          elem_id="native-ttf-source")
         fallback = gr.File(label="Optionale Ersatzschrift", file_types=[".ttf", ".otf"], type="filepath",
