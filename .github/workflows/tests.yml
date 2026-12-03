@@ -20,7 +20,8 @@ jobs:
       - name: Run deterministic unit tests
         env:
           PYTHONPATH: src
-        run: python -m unittest discover -s tests -p test_station_story.py -v
+        run: |
+          python -m unittest discover -s tests -p test_station_story.py -v
           python -m unittest discover -s tests -p test_use_guard_alternatives.py -v
       - name: Check development continuity and newly added collection-size guards
         if: always()
