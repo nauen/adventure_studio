@@ -195,7 +195,7 @@
     "tool:char": {
       "status": "Teilbelegt",
       "bereich": "Text und Schrift",
-      "studio": "Automatische Katalog-Schrift, native CHAR-Datei in der Vorschau ansehen gewählte TTF/OTF-Quelle in eine direkt zuweisbare Spielschrift wandeln indizierte BMP-Glyphen als CHAR herunterladen oder native CHAR als editierbares, indiziertes BMP ausgeben.",
+      "studio": "Automatische Katalog-Schrift erstellen; native CHAR prüfen und zuweisen; TTF/OTF als Spielschrift wandeln; indiziertes BMP als CHAR und native CHAR als BMP herunterladen.",
       "export": "Selbst gewählte TTF wirkt im nativen Leuchtturm-Dialog, beide Endläufe bleiben. Der Katalogtest bestätigt Ä, Ö, ß und ö. Bei BMP sind Glyphenpixel und gewählte Slots im heruntergeladenen CHAR belegt. Der Gegenweg liefert ein indiziertes BMP mit erhaltenen Pixelwerten und Slots 0/255; das Projekt bleibt unverändert.",
       "offen": "Weitere OTF-/Sprach-/VOC-Kombinationen sowie übrige Bitmap-Quellen, NUT-Import, frei wählbare Fontgröße/DPI und übrige Konverteroptionen prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/char.xml",
