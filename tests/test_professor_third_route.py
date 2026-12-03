@@ -5,7 +5,7 @@ import unittest
 
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
-from adventure_studio.scumm_project import PickupObjectStep, parse_document
+from adventure_studio.scumm_project import PickupObjectStep, export_document, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
     append_selected_sequence_step, append_sequence_step, author_use_rule, bind_use_sequence,
@@ -48,6 +48,17 @@ def extend_professor(saved):
                                 "Gesprochene Zeile", None, None, None, None,
                                 subtitle="Jetzt kenne ich den Zugang aus dem Notizbuch.")
     return canonical_studio_project(story, raw)
+
+
+def author_pf06(directory):
+    base = author_project(EXAMPLE.read_text(encoding="utf-8"), directory)
+    saved = extend_professor(base)
+    story, raw = parse_studio_project(saved)
+    native = compose_story_project(story, raw)
+    (directory / "professor-pf06.studio.json").write_text(saved, encoding="utf-8")
+    (directory / "story.json").write_text(story, encoding="utf-8")
+    (directory / "project.json").write_text(native, encoding="utf-8")
+    export_document(parse_document(native), directory / "resources")
 
 
 class ProfessorThirdRouteTests(unittest.TestCase):
