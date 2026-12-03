@@ -306,6 +306,7 @@ class InteractionSequence:
     condition_second_operator: str = "=="
     condition_join: str = "and"
     requires_inventory: tuple[str, ...] = ()
+    story_generated: bool = False  # derived from the Story final puzzle, not an authored override
 
 
 @dataclass(frozen=True)
@@ -435,6 +436,7 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"requires_inventory": list(sequence.requires_inventory)}
                                            if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
+                                        **({"story_generated": True} if sequence.story_generated else {}),
                                         "steps": [({"type": "animate_actor", **vars(step)}
                                                    if isinstance(step, AnimateActorStep)
                                                    else {"type": "set_game_variable", "name": step.name, "value": step.value,
@@ -1066,8 +1068,20 @@ def _validate_document(document: GameDocument) -> None:
         sequence_groups.setdefault(identity, []).append(sequence)
         if not isinstance(sequence.steps, tuple) or not sequence.steps:
             raise ValueError("Interaction sequence requires ordered steps")
-        if type(sequence.skippable) is not bool:
-            raise ValueError("Interaction skip setting must be boolean")
+        if type(sequence.skippable) is not bool or type(sequence.story_generated) is not bool:
+            raise ValueError("Interaction skip and Story ownership settings must be boolean")
+        if sequence.story_generated:
+            target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
+            if (sequence.verb not in ("Use", "Open") or target.exit_destination is not None
+                    or target.pickup or sequence.skippable or sequence.condition_hotspot_id is not None
+                    or sequence.condition_variable is not None or sequence.condition_second_target is not None
+                    or sequence.requires_inventory or not isinstance(sequence.steps[-1], EndGameStep)
+                    or (sequence.verb == "Use" and sequence.steps != (EndGameStep(),))
+                    or (sequence.verb == "Open" and (len(sequence.steps) != 2
+                        or not isinstance(sequence.steps[0], VoiceLineStep)
+                        or sequence.steps[0].sound_id is not None or sequence.steps[0].actor_id is not None
+                        or sequence.steps[0].variants))):
+                raise ValueError("Story-generated ending must remain derived from the local final puzzle")
         if sequence.condition_operator not in ("==", "!=", "<", "<=", ">", ">=") or (
                 sequence.condition_variable is None and sequence.condition_operator != "=="):
             raise ValueError("Only variable conditions support numeric comparisons")
@@ -1103,11 +1117,11 @@ def _validate_document(document: GameDocument) -> None:
             if sequence.verb == "WalkTo" and isinstance(step, (ChangeRoomStep, EndGameStep)):
                 raise ValueError("WalkTo sequence cannot replace its native room transition")
             if sequence.verb == "Use" and (
-                    isinstance(step, EndGameStep)
+                    isinstance(step, EndGameStep) and (room.name, sequence.hotspot_id) in talk_targets
                     or isinstance(step, (ObjectStateStep, MoveObjectStep, ObjectClassStep))
                     and isinstance(step.hotspot_id, str)
                     and (room.name, step.hotspot_id) in talk_targets):
-                raise ValueError("Use sequence cannot end the game or mutate a bound Talk proxy")
+                raise ValueError("Use sequence cannot end through or mutate a bound Talk proxy")
             if isinstance(step, AnimateActorStep):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
@@ -1311,6 +1325,8 @@ def _validate_document(document: GameDocument) -> None:
     if any(len(names) > 8 for names in snapshots.values()):
         raise ValueError("At most eight variable snapshots per native object verb block")
     for group in sequence_groups.values():
+        if any(item.story_generated for item in group) and len(group) != 1:
+            raise ValueError("Story-generated ending cannot be replaced by an authored variant")
         if group[0].verb == "Use" and len(group) != 1:
             raise ValueError("Use rule supports one ordered success sequence")
         if group[0].verb == "WalkTo" and len(group) != 1:
@@ -1446,7 +1462,7 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory"},
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated"},
                      {"room", "hotspot_id", "verb", "steps"})
         if not isinstance(item["steps"], list):
             raise ValueError("Interaction steps must be a list")
@@ -1566,7 +1582,8 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("condition_second_target"),
                                                          item.get("condition_second_value"),
                                                          item.get("condition_second_operator", "=="),
-                                                         item.get("condition_join", "and"), tuple(required)))
+                                                         item.get("condition_join", "and"), tuple(required),
+                                                         item.get("story_generated", False)))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "scale_slots", "scale_curves", "camera_cues",

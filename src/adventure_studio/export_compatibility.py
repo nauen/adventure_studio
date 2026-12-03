@@ -51,9 +51,9 @@ def assess_export(story: Story) -> ExportCompatibility:
         block("ASSET_REFERENCE_UNSUPPORTED", "asset", asset.id,
               "Versioned asset references are not supported by the current SCUMM adapter")
 
-    if not 2 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
+    if not 1 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
         block("ROOM_GRAPH_EXPORT_UNSUPPORTED", "story", story.starting_scene_id,
-              "Current adapter needs two to 64 rooms")
+              "Current adapter needs one to 64 rooms")
 
     # The fixture layout is shared with the authoring preview and compiler.
     placements = {p.item_id: p for p in story.placements}

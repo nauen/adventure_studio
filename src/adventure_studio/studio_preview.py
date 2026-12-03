@@ -23,7 +23,8 @@ def preview_room_width(story: Story, scene_id: str) -> int:
     if scene_id not in {scene.id for scene in story.scenes}:
         raise ValueError(f"Unknown scene ID: {scene_id}")
     final = next((p for p in story.puzzles if p.id == story.final_puzzle_id), None)
-    if final is not None and final.opens_scene_id == scene_id:
+    if final is not None and (final.opens_scene_id == scene_id
+                              or final.opens_scene_id is None and final.scene_id == scene_id):
         return 320
     # Free passages need no scrolling pickup/door layout.
     return 320 if any(p.scene_id == scene_id and p.opens_scene_id is not None
@@ -260,6 +261,10 @@ def authoring_scene_preview(story: Story, scene_id: str
             # Keep oversized drafts visible/editable; export reports its own limits.
             x, y = width, 120
         marker(choice.text, x, y)
+
+    for index, puzzle in enumerate(p for p in story.puzzles
+                                   if p.scene_id == scene_id and p.opens_scene_id is None):
+        marker(puzzle.title, *automatic_position(index, 24 if width == 320 else 500, 24, width, preview=True))
 
     # Exits are editor annotations, not a compiled/simulated game state.
     for _, label, (x, y) in room_exit_layout(story, scene_id, preview=True):
