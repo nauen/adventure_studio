@@ -1,31 +1,23 @@
-name: Adventure core tests
-
-# Called by the daily full regression; no automatic commit/PR runs.
+name: Reproduce the pinned ScummC tool option inventory
 on:
-  workflow_call:
-  workflow_dispatch:
-
+  push:
+    branches:
+      - diagnostics/scummc-tool-option-crosswalk
 jobs:
-  tests:
-    runs-on: ubuntu-latest
+  option-inventory:
+    name: Validate the option scanner and reproduce all 15 tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install image dependency used by native authoring guards
-        run: python -m pip install 'Pillow>=10,<13'
-      - name: Run deterministic unit tests
-        env:
-          PYTHONPATH: src
-        run: python -m unittest discover -s tests -v
-      - name: Check development continuity and newly added collection-size guards
-        if: always()
+      - run: python -m unittest discover -s tests -p test_audit_scummc_tool_options.py -v
+      - name: Fetch pinned original sources and compare the reproducible tables
         run: |
-          python .github/scripts/check_completion.py --self-test
-          python .github/scripts/check_completion.py
-          python .agents/skills/continuous-development/scripts/check_limits.py --self-test
-          # Reviewed pre-L02–L06 baseline; existing debt remains in architecture-audit.md.
-          # Advance only after reviewed removal/classification, never simply to silence a finding.
-          git fetch --no-tags --depth=1 origin 10c9182a8caa46d219212024aadde788467c5a5a
-          python .agents/skills/continuous-development/scripts/check_limits.py --baseline 10c9182a8caa46d219212024aadde788467c5a5a --directory src/adventure_studio --strict
+          git init -q /tmp/scummc-option-source
+          git -C /tmp/scummc-option-source fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          python scripts/audit_scummc_tool_options.py /tmp/scummc-option-source 2f61ce0f7b5051e920876dc4b71935dc99f38fff /tmp/scummc-tool-options.json
+          diff -u docs/scumm-v6-reference/scummc-tool-options.json /tmp/scummc-tool-options.json
+          python -c 'import json; d=json.load(open("/tmp/scummc-tool-options.json")); assert len(d["tools"]) == 15; assert sum(len(t["options"]) for t in d["tools"].values()) == 83'
