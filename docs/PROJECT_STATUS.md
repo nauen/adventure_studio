@@ -39,7 +39,9 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: Eigenschaften von Walkboxen bearbeiten.** [PR #565](https://github.com/nauen/adventure_studio/pull/565) bietet alle fünf Originalbits an der gespeicherten Boxauswahl an. Der [Chrome-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47173286197/artifacts/15759522913) bestätigt Projekt-Roundtrip, identischen Export, unsichtbare Seitenbox als ausgeschlossenes Ziel und einen begehbaren Hauptweg. Das Originalbit „Gesperrt“ bleibt editierbar, ersetzt aber im DOTT-Profil keine Rätselsperre. [Abnahme und Restumfang](acceptance/BOXEDIT_WALKBOX_FLAGS.md).
 
-**Aktiv: Laufzonen und Skalierdaten im ScummC-Format austauschen.** Bestehenden Laufzonen-Editor für BOXD/BOXM/SCAL-Dateien erweitern; importierte Daten vor Übernahme anzeigen, Rätselsperren schützen, Speichern/Wiederöffnen und erneuten Export im vorhandenen Leuchtturm nachweisen.
+**Abgenommen: benannte ScummC-Laufzonen und separates SCAL im Raumeditor austauschen.** [PR #566](https://github.com/nauen/adventure_studio/pull/566): [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47190147021) prüft vor der Übernahme, speichert, öffnet erneut und lädt Box- und SCAL-Dateien bytegleich herunter. Der [exakt verlinkte Leuchtturm in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500) bestätigt die Werkstattkante X=55 bei Sollkante X=56, Perspektive (164 gegenüber 468 dunklen Figurenpixeln) und beide bestehenden Endläufe. Bei Konflikten bleibt die vorhandene Rätselsperre geschützt. [Abnahme und Restumfang](acceptance/BOXEDIT_RESOURCE_EXCHANGE.md).
+
+**Aktiv: extrahierte native BOXD-Dateien mit originaler Box 0 ins Studio übernehmen.** [Der separate ScummC-Compilerbeleg](https://github.com/nauen/adventure_studio/actions/runs/47188907494/artifacts/15766423987) erhält alle drei Originalblöcke bytegleich. Als Nächstes Übernahme, Persistenz und nativen Export ohne Handarbeit im regulären Raumeditor verbinden.
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 
