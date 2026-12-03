@@ -31,6 +31,17 @@ def author(output):
                                        for index, item in enumerate(required)))
         write_project(story, output / str(len(required)))
 
+    story = Story(chapters=(Chapter("Intro", "Rescue", "Complete the rescue"),),
+                  scenes=(Scene("Rescue", "Intro", "Rescue", "Rescue room"),
+                          Scene("Shelter", "Intro", "Shelter", "Shelter room")),
+                  characters=(),
+                  items=(Item("Key", "Key", "Collect after visiting the shelter", "Rescue"),),
+                  puzzles=(Puzzle("VisitShelter", "Visit shelter", "Rescue", (), "Shelter"),
+                           Puzzle("Finish", "Rescue completed", "Shelter", ("Key",))),
+                  starting_scene_id="Rescue", final_puzzle_id="Finish",
+                  placements=(Placement("Key", 200, 100),))
+    write_project(story, output / "local-multiroom")
+
     for returning in (False, True):
         origin, destination = ("Shelter", "Rescue") if returning else ("Rescue", "Shelter")
         required = () if returning else ("Key", "Badge")
@@ -90,9 +101,10 @@ def replay(game, project_path, output):
     current = document.rooms[0].name
     passage = ending.verb == "WalkTo"
     target = next(h for h in room.hotspots if h.id == ending.hotspot_id)
-    pickups = {h.id: h for h in room.hotspots if h.pickup}
+    pickups = {h.id: h for r in document.rooms for h in r.hotspots if h.pickup}
+    pickup_rooms = {h.id: r.name for r in document.rooms for h in r.hotspots if h.pickup}
     required = tuple(pickups)
-    colors = {key: room.palette[h.sprite_pixels[0]] for key, h in pickups.items()}
+    colors = {key: rooms[pickup_rooms[key]].palette[h.sprite_pixels[0]] for key, h in pickups.items()}
     owned = set()
     output.mkdir(parents=True, exist_ok=True)
     saves = output / "saves"
@@ -183,6 +195,9 @@ def replay(game, project_path, output):
                 travel("DoorRouteVisitRescue", "alternate-return")
                 if current != room.name:
                     travel("DoorRouteVisitShelter", "final-origin")
+            multiroom_local = not passage and current != room.name
+            if multiroom_local:
+                travel("DoorRouteVisitShelter", "local-ending-room-before-pickup")
             if required:
                 (walk_target if passage else open_target)()
                 approach("locked-open-approached")
@@ -190,12 +205,16 @@ def replay(game, project_path, output):
                 wait("locked-open-denied")
                 for index, key in enumerate(required):
                     item = pickups[key]
+                    if multiroom_local and current != pickup_rooms[key]:
+                        travel("BackRouteVisitShelter", "return-for-remote-item")
                     click(328, 506)
                     time.sleep(.3)
                     click(*center(item))
                     park()
                     owned.add(key)
                     wait(key + "-picked")
+                    if multiroom_local and current != room.name:
+                        travel("DoorRouteVisitShelter", "return-with-remote-item")
                     if index < len(required) - 1:
                         use(required[0], "incomplete-use")
                         approach("incomplete-approached")
