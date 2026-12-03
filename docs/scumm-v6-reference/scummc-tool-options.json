@@ -1,0 +1,676 @@
+{
+  "schema_version": 1,
+  "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
+  "tools": {
+    "scc": {
+      "group": "progs",
+      "file": "scc_parse.y",
+      "options": [
+        {
+          "flag": "-o",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 2096
+        },
+        {
+          "flag": "-I",
+          "argument_type": "STR_LIST",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 2097
+        },
+        {
+          "flag": "-R",
+          "argument_type": "STR_LIST",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 2098
+        },
+        {
+          "flag": "-d",
+          "argument_type": "FLAG",
+          "declared_min": "0",
+          "declared_max": "1",
+          "line": 2099
+        },
+        {
+          "flag": "-v",
+          "argument_type": "FLAG",
+          "declared_min": "LOG_MSG",
+          "declared_max": "LOG_V",
+          "line": 2100
+        },
+        {
+          "flag": "-vv",
+          "argument_type": "FLAG",
+          "declared_min": "LOG_MSG",
+          "declared_max": "LOG_DBG",
+          "line": 2101
+        },
+        {
+          "flag": "-V",
+          "argument_type": "INT",
+          "declared_min": "6",
+          "declared_max": "7",
+          "line": 2102
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 2103
+        }
+      ]
+    },
+    "sld": {
+      "group": "progs",
+      "file": "scc_ld.c",
+      "options": [
+        {
+          "flag": "-o",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1388
+        },
+        {
+          "flag": "-rooms",
+          "argument_type": "FLAG",
+          "declared_min": "0",
+          "declared_max": "1",
+          "line": 1389
+        },
+        {
+          "flag": "-key",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "255",
+          "line": 1390
+        },
+        {
+          "flag": "-max-local",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFFFF",
+          "line": 1391
+        },
+        {
+          "flag": "-max-array",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFFFF",
+          "line": 1392
+        },
+        {
+          "flag": "-max-flobj",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFFFF",
+          "line": 1393
+        },
+        {
+          "flag": "-max-inventory",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFFFF",
+          "line": 1394
+        },
+        {
+          "flag": "-v",
+          "argument_type": "FLAG",
+          "declared_min": "LOG_MSG",
+          "declared_max": "LOG_V",
+          "line": 1395
+        },
+        {
+          "flag": "-vv",
+          "argument_type": "FLAG",
+          "declared_min": "LOG_MSG",
+          "declared_max": "LOG_DBG",
+          "line": 1396
+        },
+        {
+          "flag": "-write-room-names",
+          "argument_type": "FLAG",
+          "declared_min": "0",
+          "declared_max": "1",
+          "line": 1397
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1398
+        }
+      ]
+    },
+    "boxedit": {
+      "group": "progs",
+      "file": "boxedit.c",
+      "options": [
+        {
+          "flag": "-img",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 2406
+        },
+        {
+          "flag": "-scal",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 2407
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 2408
+        }
+      ]
+    },
+    "cost": {
+      "group": "progs",
+      "file": "cost_parse.y",
+      "options": [
+        {
+          "flag": "-o",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1310
+        },
+        {
+          "flag": "-I",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1311
+        },
+        {
+          "flag": "-akos",
+          "argument_type": "FLAG",
+          "declared_min": "0",
+          "declared_max": "1",
+          "line": 1312
+        },
+        {
+          "flag": "-prefix",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1313
+        },
+        {
+          "flag": "-header",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1314
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1315
+        }
+      ]
+    },
+    "char": {
+      "group": "progs",
+      "file": "char.c",
+      "options": [
+        {
+          "flag": "-obmp",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 593
+        },
+        {
+          "flag": "-ibmp",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 594
+        },
+        {
+          "flag": "-ochar",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 595
+        },
+        {
+          "flag": "-ichar",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 596
+        },
+        {
+          "flag": "-inut",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 597
+        },
+        {
+          "flag": "-ibmp-base",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "255",
+          "line": 598
+        },
+        {
+          "flag": "-font",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 600
+        },
+        {
+          "flag": "-cw",
+          "argument_type": "INT",
+          "declared_min": "1",
+          "declared_max": "1000*64",
+          "line": 601
+        },
+        {
+          "flag": "-ch",
+          "argument_type": "INT",
+          "declared_min": "1",
+          "declared_max": "1000*64",
+          "line": 602
+        },
+        {
+          "flag": "-vdpi",
+          "argument_type": "INT",
+          "declared_min": "1",
+          "declared_max": "1000",
+          "line": 603
+        },
+        {
+          "flag": "-hdpi",
+          "argument_type": "INT",
+          "declared_min": "1",
+          "declared_max": "1000",
+          "line": 604
+        },
+        {
+          "flag": "-vspace",
+          "argument_type": "INT",
+          "declared_min": "-1000",
+          "declared_max": "1000",
+          "line": 605
+        },
+        {
+          "flag": "-palsize",
+          "argument_type": "INT",
+          "declared_min": "2",
+          "declared_max": "256",
+          "line": 607
+        },
+        {
+          "flag": "-bmp-width",
+          "argument_type": "INT",
+          "declared_min": "1",
+          "declared_max": "10000",
+          "line": 608
+        },
+        {
+          "flag": "-bmp-space",
+          "argument_type": "INT",
+          "declared_min": "3",
+          "declared_max": "10000",
+          "line": 609
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 610
+        }
+      ]
+    },
+    "midi": {
+      "group": "progs",
+      "file": "midi.c",
+      "options": [
+        {
+          "flag": "-strip-track",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "255",
+          "line": 51
+        },
+        {
+          "flag": "-set-type",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "2",
+          "line": 52
+        },
+        {
+          "flag": "-merge-track",
+          "argument_type": "INT_LIST",
+          "declared_min": "0",
+          "declared_max": "255",
+          "line": 53
+        },
+        {
+          "flag": "-dump",
+          "argument_type": "FLAG",
+          "declared_min": "0",
+          "declared_max": "1",
+          "line": 54
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 55
+        }
+      ]
+    },
+    "soun": {
+      "group": "progs",
+      "file": "soun.c",
+      "options": [
+        {
+          "flag": "-o",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 53
+        },
+        {
+          "flag": "-midi",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 54
+        },
+        {
+          "flag": "-adl",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 55
+        },
+        {
+          "flag": "-rol",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 56
+        },
+        {
+          "flag": "-gmd",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 57
+        },
+        {
+          "flag": "-voc",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 58
+        },
+        {
+          "flag": "-spk",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 59
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 60
+        }
+      ]
+    },
+    "costview": {
+      "group": "progs",
+      "file": "costview.c",
+      "options": [
+        {
+          "flag": "-pals",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 846
+        },
+        {
+          "flag": "-bmp",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 847
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 848
+        }
+      ]
+    },
+    "scvm": {
+      "group": "progs",
+      "file": "scvm.c",
+      "options": [
+        {
+          "flag": "-dir",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1164
+        },
+        {
+          "flag": "-key",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFF",
+          "line": 1165
+        },
+        {
+          "flag": "-boot",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFFFF",
+          "line": 1166
+        },
+        {
+          "flag": "-dbg",
+          "argument_type": "FLAG",
+          "declared_min": "0",
+          "declared_max": "1",
+          "line": 1167
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 1168
+        }
+      ]
+    },
+    "zpnn2bmp": {
+      "group": "utils",
+      "file": "zpnn2bmp.c",
+      "options": [
+        {
+          "flag": "-o",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 51
+        },
+        {
+          "flag": "-w",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFFFF",
+          "line": 52
+        },
+        {
+          "flag": "-h",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFFFF",
+          "line": 53
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 54
+        }
+      ]
+    },
+    "rd": {
+      "group": "utils",
+      "file": "rd.c",
+      "options": []
+    },
+    "imgsplit": {
+      "group": "utils",
+      "file": "imgsplit.c",
+      "options": [
+        {
+          "flag": "-outbase",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 51
+        },
+        {
+          "flag": "-outfmt",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 52
+        },
+        {
+          "flag": "-dw",
+          "argument_type": "INT",
+          "declared_min": "1",
+          "declared_max": "100000",
+          "line": 53
+        },
+        {
+          "flag": "-dh",
+          "argument_type": "INT",
+          "declared_min": "1",
+          "declared_max": "100000",
+          "line": 54
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 55
+        }
+      ]
+    },
+    "imgremap": {
+      "group": "utils",
+      "file": "imgremap.c",
+      "options": [
+        {
+          "flag": "-from",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "255",
+          "line": 50
+        },
+        {
+          "flag": "-to",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "255",
+          "line": 51
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 52
+        }
+      ]
+    },
+    "raw2voc": {
+      "group": "utils",
+      "file": "raw2voc.c",
+      "options": [
+        {
+          "flag": "-o",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 48
+        },
+        {
+          "flag": "-r",
+          "argument_type": "INT",
+          "declared_min": "0",
+          "declared_max": "0xFFFF",
+          "line": 49
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 50
+        }
+      ]
+    },
+    "palcat": {
+      "group": "utils",
+      "file": "palcat.c",
+      "options": [
+        {
+          "flag": "-o",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 50
+        },
+        {
+          "flag": "-i",
+          "argument_type": "STR",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 51
+        },
+        {
+          "flag": "-help",
+          "argument_type": "HELP",
+          "declared_min": "0",
+          "declared_max": "0",
+          "line": 52
+        }
+      ]
+    }
+  }
+}

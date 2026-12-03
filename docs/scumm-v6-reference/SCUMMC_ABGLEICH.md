@@ -1,7 +1,7 @@
 # ScummC v6 im Studio: Abgleich
 
 **[Vollständige Liste öffnen (CSV)](scummc-studio-abgleich.csv).** Nach Art, Bereich oder Stand filtern.
-Hier stehen nur der Überblick und die Zeilen mit einer ersten Prüfung.
+Für die Werkzeuge zeigt der [Vergleich nach Autorenaufgabe](SCUMMC_WERKZEUGE.md) direkt, was ScummC liefert, im Studio funktioniert oder noch nicht belegt ist. Hier stehen der Überblick und die bereits zugeordneten Fähigkeiten.
 
 | Art | Erfasst | Abgenommen | Teilbelegt | Prüfbedarf | Nicht geprüft | Nur Quellenindex |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
