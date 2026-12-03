@@ -1,12 +1,11 @@
-name: ScummC boxedit resource exchange writer
+name: Studio walkbox exchange room model
 on:
   push:
     branches: [diagnostics/boxedit-resource-exchange]
 permissions:
   contents: read
-  actions: read
 jobs:
-  parser:
+  room-model:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -16,38 +15,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Confirm the missing writer on the prepared RED commit
+      - name: Confirm the missing preview and adoption on the RED commit
         env:
-          PYTHONPATH: src
+          PYTHONPATH: src:tests
         run: |
-          git worktree add --detach /tmp/boxedit-writer-red 5e14375e03ee90d9808923fff67870ce7a0c5609
-          cd /tmp/boxedit-writer-red
-          if python -m unittest discover -s tests -p test_scumm_boxedit_io.py -k test_writer_roundtrips_original_variants_and_block_order > /tmp/red-results.log 2>&1; then
+          git worktree add --detach /tmp/boxedit-model-red 8aa1e20473198442a4474b86b6b60335ebd0cd01
+          cd /tmp/boxedit-model-red
+          if python -m unittest -q test_studio_walkbox_exchange.WalkboxExchangeTests.test_preview_apply_save_reopen_and_reexport_original_room_payload > /tmp/red-results.log 2>&1; then
             cat /tmp/red-results.log
             exit 1
           fi
-          grep -F 'Studio cannot write boxedit resource files' /tmp/red-results.log
-      - name: Verify reading, writing and boundary fixtures
-        run: PYTHONPATH=src:tests:. python -m unittest -q test_scumm_boxedit_io
-      - uses: actions/download-artifact@v4
-        with:
-          name: boxedit-native-reachability
-          github-token: ${{ github.token }}
-          run-id: 47160558579
-          path: /tmp/boxedit-recorded
-      - name: Read four real ScummC input files used to produce previously linked games
-        env:
-          PYTHONPATH: src
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          from adventure_studio.scumm_boxedit_io import read_boxedit, write_boxedit
-          for variant, expected in (('open', 0), ('locked', 64), ('invisible', 128), ('cleared', 0)):
-              source = (Path('/tmp/boxedit-recorded') / variant / 'Harbor.box').read_bytes()
-              result = read_boxedit(source)
-              assert write_boxedit(result) == source, variant
-              assert result.compiler_bundle and result.boxes[1].flags == expected, variant
-              assert result.matrix == ((0, None, None), (None, 1, 2), (None, 1, 2)), variant
-              assert len(result.scale_bytes) == 32, variant
-              print(variant, result.boxes[1].flags)
-          PY
+          grep -F 'Studio cannot preview or apply walkbox resources' /tmp/red-results.log
+      - name: Verify the room model, native resource bytes, and existing project roundtrips
+        run: PYTHONPATH=src:tests:. python -m unittest -q test_scumm_boxedit_io test_studio_walkbox_exchange test_scumm_project
