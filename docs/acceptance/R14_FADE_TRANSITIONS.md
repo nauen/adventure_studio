@@ -42,3 +42,7 @@ Alternative Aktion **Ziehen** am Lichtschalter: sofort ausblenden (129), vier Se
 ## Erkenntnis aus der ersten verlinkten Spielprüfung
 
 [Chrome-Export und ScummVM-Aufnahmen](https://github.com/nauen/adventure_studio/actions/runs/47160276909/artifacts/15755673414): Die alte Prüfung erwartete Schwarz. Der originale Interpreter füllt Index 0; im Laternenraum ist das (70, 130, 190), nicht Schwarz. Die aufgezeichnete Fläche wechselte für gut vier Sekunden vollständig von der Laternenkulisse weg und kam über Zwischenframes zurück. Die neue Messung verlangt die **vorab bekannte Raumfarbe 0**, nicht bloß eine beliebige Abweichung. Das UI verspricht deshalb nur bei schwarzer Raumfarbe 0 Schwarz. Gemessene Vollfläche, Pixelblende, Lampenposition und Escape bleiben separate Prüfungen; beide unveränderten Endläufe bestanden bereits.
+
+## Nachweis am Leuchtturm (03.12.2026)
+
+[Browser, exakter Link-Export und ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47166737242/artifacts/15759486595): Vollfläche in Indexfarbe 0 (70, 130, 190), im normalen Ablauf gut vier Sekunden gehalten, Zwischenbild der Pixelblende und wieder sichtbarer Raum. Die 784 sichtbaren Lampenpixel wechselten von der Ausgangs- zur Zielposition. Der gleiche Zielzustand erschien nach Escape aus der Vollfläche, ohne die Pixelblende erneut abzuspielen. Beide regulären Endläufe bestanden mit unveränderten Spieldateien (durchgehend bzw. nach Laden eines nativen Spielstands). Kein Nachweis für die übrigen Effektwerte oder Raumwechsel-Einstellungen.
