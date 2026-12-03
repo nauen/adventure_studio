@@ -4222,7 +4222,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         if previous is not None:
             story_rules.extend(rule for rule in previous.use_rules if rule.authored)
             for sequence in native.interaction_sequences:
-                if sequence.room != room.name:
+                if sequence.story_generated or sequence.room != room.name:
                     continue
                 if sequence.verb == "WalkTo":
                     old_exit = next(h for h in previous.hotspots if h.id == sequence.hotspot_id)
@@ -4263,7 +4263,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        animation_rules=native.animation_rules,
                        animation_input_rules=native.animation_input_rules,
                        animation_triggers=native.animation_triggers,
-                       interaction_sequences=native.interaction_sequences,
+                       interaction_sequences=(*project.interaction_sequences,
+                                              *(item for item in native.interaction_sequences if not item.story_generated)),
                        music_assets=native.music_assets,
                        sound_assets=native.sound_assets,
                        default_voice_language=native.default_voice_language,
@@ -4284,7 +4285,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
                      if item.condition_second_target is not None else "")
                   + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else ""),
                   _identity(item))
-                 for item in document.interaction_sequences)
+                 for item in document.interaction_sequences if not item.story_generated)
 
 
 def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:

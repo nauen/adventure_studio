@@ -40,6 +40,12 @@ def canonical_studio_project(story_raw: str, native_raw: str | None = None) -> s
     _require_embedded_music(parse_document(native))
     project = json.loads(native)
     layer = {name: project[name] for name in sorted(NATIVE_FIELDS) if name in project}
+    authored_sequences = [item for item in layer.get("interaction_sequences", [])
+                          if not item.get("story_generated", False)]
+    if authored_sequences:
+        layer["interaction_sequences"] = authored_sequences
+    else:
+        layer.pop("interaction_sequences", None)
     generated = {r["name"]: r for r in json.loads(compose_story_project(story))["rooms"]}
     overrides = {}
     for room in project["rooms"]:
@@ -87,7 +93,15 @@ def parse_studio_project(raw: str) -> tuple[str, str]:
                 room.pop(key, None)
             else:
                 room[key] = value
-    generated.update({key: value for key, value in layer.items() if key in NATIVE_FIELDS})
+    authored_sequences = layer.get("interaction_sequences", [])
+    if (not isinstance(authored_sequences, list) or any(not isinstance(item, dict)
+            or item.get("story_generated", False) for item in authored_sequences)):
+        raise ValueError("Studio interaction layer may contain only authored sequences")
+    sequences = [*generated.get("interaction_sequences", []), *authored_sequences]
+    generated.update({key: value for key, value in layer.items()
+                      if key in NATIVE_FIELDS and key != "interaction_sequences"})
+    if sequences:
+        generated["interaction_sequences"] = sequences
     document = parse_document(json.dumps(generated))
     _require_embedded_music(document)
     return story, canonical_json(document)

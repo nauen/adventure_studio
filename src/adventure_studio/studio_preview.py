@@ -23,7 +23,8 @@ def preview_room_width(story: Story, scene_id: str) -> int:
     if scene_id not in {scene.id for scene in story.scenes}:
         raise ValueError(f"Unknown scene ID: {scene_id}")
     final = next((p for p in story.puzzles if p.id == story.final_puzzle_id), None)
-    if final is not None and final.opens_scene_id == scene_id:
+    if final is not None and (final.opens_scene_id == scene_id
+                              or final.opens_scene_id is None and final.scene_id == scene_id):
         return 320
     # Free passages need no scrolling pickup/door layout.
     return 320 if any(p.scene_id == scene_id and p.opens_scene_id is not None
@@ -199,7 +200,9 @@ def room_return_layout(story: Story, scene_id: str, *, preview: bool = False
                             key=lambda p: p.id))
     if rooted_room_tree(story):
         return tuple((p, "back", (120, 100)) for p in incoming
-                     if len(story.scenes) > 2 or not p.requires)
+                     if len(story.scenes) > 2 or not p.requires
+                     or any(f.id == story.final_puzzle_id and f.opens_scene_id is None
+                            for f in story.puzzles))
     width = preview_room_width(story, scene_id)
     occupied = list(passage_obstacles(story, scene_id, width))
     # Keep the first return near the historic location, then allocate distinct
@@ -261,10 +264,15 @@ def authoring_scene_preview(story: Story, scene_id: str
             x, y = width, 120
         marker(choice.text, x, y)
 
+    for index, puzzle in enumerate(p for p in story.puzzles
+                                   if p.scene_id == scene_id and p.opens_scene_id is None):
+        marker(puzzle.title, *automatic_position(index, 24 if width == 320 else 500, 24, width, preview=True))
+
     # Exits are editor annotations, not a compiled/simulated game state.
     for _, label, (x, y) in room_exit_layout(story, scene_id, preview=True):
         marker(label, x, y)
-    if not rooted_room_tree(story):
+    if not rooted_room_tree(story) or any(p.id == story.final_puzzle_id and p.opens_scene_id is None
+                                           for p in story.puzzles):
         for _, label, (x, y) in room_return_layout(story, scene_id, preview=True):
             marker(label, x, y)
 

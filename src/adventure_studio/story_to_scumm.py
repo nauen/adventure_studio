@@ -13,7 +13,8 @@ import unicodedata
 from .image_pipeline import ImageProvider, ImageRequest, IndexedImage
 from .story_fixture_image import DeterministicStoryImageProvider, _PALETTE
 from .scumm_assets import CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkRule, TalkStage, UseRule
-from .scumm_project import ActorAsset, GameDocument, MAX_PROJECT_ROOMS
+from .scumm_project import (ActorAsset, EndGameStep, GameDocument, InteractionSequence,
+                            MAX_PROJECT_ROOMS, VoiceLineStep)
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
 from .story import Story, verify_story
 from .studio_preview import (automatic_position, dialogue_answer_position, preview_room_width,
@@ -213,18 +214,19 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     provider = image_provider if image_provider is not None else DeterministicStoryImageProvider()
     route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
     local_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is None)
-    if not 2 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
-        raise ValueError("Exporter currently supports two to 64 rooms")
+    if not 1 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
+        raise ValueError("Exporter currently supports one to 64 rooms")
     if any(p.scene_id == p.opens_scene_id for p in route_puzzles):
         raise ValueError("A passage must connect distinct rooms")
     final = next(p for p in story.puzzles if p.id == story.final_puzzle_id)
     # Enter-room completion is valid only if no alternate entrance can reach
     # that room without the final puzzle. Explicit local endings follow L07.2.
-    if (final.opens_scene_id is None or final.opens_scene_id == story.starting_scene_id
+    local_ending = final.opens_scene_id is None
+    if not local_ending and (final.opens_scene_id == story.starting_scene_id
             or sum(p.opens_scene_id == final.opens_scene_id for p in route_puzzles) != 1):
         raise ValueError("Final destination must have exactly one incoming passage and differ from the start")
     primary = primary_route(story)
-    if not primary:
+    if not primary and not local_ending:
         raise ValueError("Final puzzle must unlock a room on a route from the start")
     tree = rooted_room_tree(story)
     # Keep legacy main-route room order and identifiers; append side
@@ -260,7 +262,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         p.id: tuple(next(i for i in story.items if i.id == required) for required in p.requires)
         for p in local_puzzles
     }
-    if any(not p.requires for p in local_puzzles):
+    if any(not p.requires and p != final for p in local_puzzles):
         raise ValueError("Local inventory lock requires at least one inventory item")
     referenced = {item for puzzle in story.puzzles for item in puzzle.requires}
     by_id = {i.id: i for i in story.items}
@@ -281,6 +283,12 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     # Side locks are native room objects, not scene transitions. Preserve
     # the room tree and author additional local UseRule targets in it.
     result = []
+    endings = ()
+    if local_ending:
+        steps = (EndGameStep(),) if final.requires else (VoiceLineStep(None, _text(final.title)), EndGameStep())
+        endings = (InteractionSequence(final.scene_id, f"DoorLocal{final.id}",
+                                      "Use" if final.requires else "Open", steps,
+                                      story_generated=True),)
     pickup_number = 0
     colors = _INVENTORY_COLORS
     inventory_count = sum(i.role in ("pickup", "crafted") for i in story.items)
@@ -290,7 +298,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     # reserve the same extended colors even in rooms without pickups.
     extra_palette = _INVENTORY_EXTRA_PALETTE[:max(0, inventory_count - len(_PICKUP_COLORS))]
     for scene_id in route:
-        goal = scene_id == primary[-1].opens_scene_id
+        goal = not local_ending and scene_id == final.opens_scene_id
         outgoing = room_exit_layout(story, scene_id)
         room_local_puzzles = tuple(p for p in local_puzzles if p.scene_id == scene_id)
         width = preview_room_width(story, scene_id)
@@ -329,7 +337,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                 hotspots.append(RoomHotspot(f"DoorLocal{local.id}", _text(local.title),
                                             _text(local.title), x, y, 16, 16,
                                             False, _sprite(4, 1),
-                                            open_sprite_pixels=_sprite(5, 2)))
+                                            open_sprite_pixels=_sprite(5, 2) if local.requires else None))
         image = _room_image(provider, scene_id, width, goal)
         palette = image.palette
         if extra_palette:
@@ -348,8 +356,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                            UseRule(inventory_ref(local_pickups[p.id][0], scene_id), f"DoorLocal{p.id}",
                                    _text(p.title), open_target=True,
                                    requires_inventory=tuple(inventory_ref(item, scene_id) for item in local_pickups[p.id][1:]))
-                           for p in room_local_puzzles),
-            goal_text=_text(primary[-1].title) if goal else None,
+                           for p in room_local_puzzles if p.requires),
+            goal_text=_text(final.title) if goal else None,
             combine_rules=tuple(CombineRule(inventory_ref(by_id[r.ingredients[0]], scene_id),
                                             inventory_ref(by_id[r.ingredients[1]], scene_id), r.result_item_id,
                                             _text(r.title)) for r in room_recipes),
@@ -360,7 +368,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     active_speakers.update(actor for room in result for hotspot in room.hotspots
                            for actor in hotspot.talk_actor_lines)
     if not active_speakers:
-        return GameDocument(story.chapters[0].id + "Game", tuple(result))
+        return GameDocument(story.chapters[0].id + "Game", tuple(result), interaction_sequences=endings)
     palette = [(0, 0, 0)] * 48
     # Keep costume ink distinct from the magenta answer-object probe color.
     palette[17] = (50, 220, 220)
@@ -380,4 +388,4 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                                  x, max(0, y - 40),
                                                  display_name=_text(character.name)))
     return GameDocument(story.chapters[0].id + "Game", tuple(result),
-                        costumes=(figure,), actors=tuple(speaker_actors))
+                        costumes=(figure,), actors=tuple(speaker_actors), interaction_sequences=endings)

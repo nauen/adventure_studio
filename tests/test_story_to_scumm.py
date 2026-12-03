@@ -24,6 +24,90 @@ def small_story() -> Story:
 
 
 class StoryToScummTests(unittest.TestCase):
+    def test_local_final_puzzle_supports_one_room_and_native_end_game(self):
+        from adventure_studio.export_compatibility import assess_export
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import EndGameStep
+        from adventure_studio.story_document import canonical_story_json
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+
+        base = small_story()
+        for required in ((), ("Key",), ("Key", "Badge")):
+            with self.subTest(required=required):
+                items = tuple(Item(i, i, i, "Tavern") for i in required)
+                story = replace(base, scenes=base.scenes[:1], items=items,
+                                puzzles=(Puzzle("Finish", "Rescue completed", "Tavern", required),),
+                                final_puzzle_id="Finish")
+                self.assertTrue(assess_export(story).exportable)
+                game = compile_story_to_scumm(story)
+                self.assertEqual(len(game.rooms), 1)
+                room, = game.rooms
+                self.assertIsNone(room.goal_text)
+                ending, = game.interaction_sequences
+                self.assertEqual((ending.room, ending.hotspot_id, ending.verb),
+                                 ("Tavern", "DoorLocalFinish", "Use" if required else "Open"))
+                self.assertIsInstance(ending.steps[-1], EndGameStep)
+                self.assertTrue(ending.story_generated)
+                self.assertEqual(parse_document(canonical_json(game)), game)
+                raw = canonical_story_json(story)
+                saved = canonical_studio_project(raw)
+                self.assertNotIn("interaction_sequences", json.loads(saved)["native"])
+                story_raw, native = parse_studio_project(saved)
+                self.assertEqual(story_raw, raw)
+                self.assertEqual(parse_document(native), game)
+                self.assertEqual(canonical_studio_project(story_raw, native), saved)
+                # Replacing the Story's final puzzle regenerates rather than
+                # retaining a stale native end action or a second source of truth.
+                changed = replace(story, puzzles=(replace(story.puzzles[0], id="Rescue"),),
+                                  final_puzzle_id="Rescue")
+                changed_raw = canonical_story_json(changed)
+                _, changed_native = parse_studio_project(canonical_studio_project(changed_raw, native))
+                self.assertEqual(parse_document(changed_native).interaction_sequences[0].hotspot_id,
+                                 "DoorLocalRescue")
+                with tempfile.TemporaryDirectory() as tmp:
+                    directory = Path(tmp)
+                    export_document(game, directory)
+                    source = (directory / "Tavern.scc").read_text()
+                    rendered = inject_interaction_sequences(source, room.name,
+                                      game.interaction_sequences, (), (), room)
+                    final_case = rendered.split("object DoorLocalFinish {", 1)[1]
+                    self.assertIn("shutdown();", final_case)
+                    if required:
+                        guard = "if(objB == " + required[0]
+                        self.assertLess(final_case.index(guard), final_case.index("shutdown();"))
+                        for item in required:
+                            self.assertIn(f"getObjectOwner({item}) == VAR_EGO", final_case)
+                        self.assertLess(final_case.index("waitForMessage();"), final_case.index("shutdown();"))
+                    else:
+                        self.assertIn("case Open:", final_case)
+                    goal = json.loads((directory / "game-goal.json").read_text())
+                    self.assertEqual(goal["condition"], "end_game")
+                    self.assertEqual(goal["hotspot_id"], "DoorLocalFinish")
+
+    def test_local_final_in_second_room_preserves_return_and_authored_sequences(self):
+        from adventure_studio.scumm_project import DelayStep, InteractionSequence
+        from adventure_studio.story_document import canonical_story_json
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_sequences import sequence_choices
+
+        base = small_story()
+        story = replace(base, items=(*base.items, Item("Badge", "Badge", "Needed later", "Tavern")),
+                        puzzles=(*base.puzzles, Puzzle("Finish", "Rescue completed", "Shed", ("Badge",))),
+                        final_puzzle_id="Finish")
+        game = compile_story_to_scumm(story)
+        rooms = {r.name: r for r in game.rooms}
+        self.assertTrue(any(h.exit_destination == "Tavern" for h in rooms["Shed"].hotspots))
+        self.assertEqual(rooms["Shed"].use_rules[0].item_id, "Tavern::Badge")
+        self.assertTrue(all(r.goal_text is None for r in game.rooms))
+        authored = InteractionSequence("Tavern", "Pineapple", "Push", (DelayStep(1),))
+        native = canonical_json(replace(game, interaction_sequences=(*game.interaction_sequences, authored)))
+        raw = canonical_story_json(story)
+        saved = canonical_studio_project(raw, native)
+        self.assertEqual(len(json.loads(saved)["native"]["interaction_sequences"]), 1)
+        _, reopened = parse_studio_project(saved)
+        self.assertEqual(parse_document(reopened).interaction_sequences, (*game.interaction_sequences, authored))
+        self.assertEqual(len(sequence_choices(reopened)), 1)
+
     def test_default_provider_preserves_fixture_pixels_and_palette(self):
         game = compile_story_to_scumm(small_story())
         self.assertEqual(game.rooms[0].pixels[:2], bytes((0, 0)))
