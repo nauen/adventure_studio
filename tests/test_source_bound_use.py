@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from adventure_studio.scumm_project import export_document, parse_document
+from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
     append_sequence_step, author_use_rule, author_use_consumption,
@@ -36,8 +37,11 @@ class SourceBoundUseTests(unittest.TestCase):
         self.assertEqual(compose_story_project(story, raw), raw)
         with TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            export_document(parse_document(raw), directory)
-            source = (directory / "Workshop.scc").read_text()
+            document = parse_document(raw)
+            export_document(document, directory)
+            source = inject_interaction_sequences((directory / "Workshop.scc").read_text(),
+                "Workshop", document.interaction_sequences, document.actors,
+                document.costumes, document.rooms[0])
             segment = source.split("    object Console {", 1)[1].split("\n    object ", 1)[0]
             self.assertEqual(segment.count("case Use:"), 1)
             first, second = segment.split("if(objB == TokenB", 1)
