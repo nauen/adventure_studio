@@ -15,6 +15,7 @@ from math import isfinite
 from pathlib import Path
 
 from .studio_catalog import relationship_svg, story_catalog
+from .studio_walkbox_lifecycle import remove_room_walkbox
 from .story_ai import preview_ai_response, propose_story_change
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
@@ -1256,6 +1257,10 @@ def make_app():
                     native_walkbox_index = gr.Number(label="Walkbox-Nummer (1–254)", value=1, precision=0, elem_id="native-walkbox-index")
                     native_walkbox_corners = gr.Textbox(label="3 oder 4 Eckpunkte im Uhrzeigersinn", value="", elem_id="native-walkbox-corners")
                     native_walkbox_add = gr.Button("Walkbox ins native Projekt übernehmen", elem_id="native-walkbox-add")
+                    native_walkbox_remove = gr.Button("Gespeicherte Walkbox entfernen", variant="stop",
+                                                       elem_id="native-walkbox-remove")
+                gr.Markdown("Entfernen betrifft die ausgewählte gespeicherte Box und ihre Verbindungen. "
+                            "Ohne Walkboxen kann Ego sich im Raum frei bewegen.")
                 gr.Markdown("**Laufbereichsvorschau:** Gespeicherte Weltkoordinaten, grüne Boxen, "
                             "orange ausgewählte Box, hellblaue direkte BOXM-Verbindungen, "
                             "magenta die Z-Maske der ausgewählten Box. Nummer / Z-Ebene pro Box. "
@@ -2754,6 +2759,33 @@ def make_app():
             outcome = native_walkbox_author(raw, room, index, corners, loaded)
             return (*outcome, *native_box_routes_fields(outcome[0], room, None),
                     *native_walkbox_geometry(outcome[0], room, index, None))
+
+        def remove_walkbox_and_routes(raw, room, index, loaded):
+            if not raw:
+                raise gr.Error("Bitte zuerst ein natives Projekt laden")
+            try:
+                if type(index) not in (int, float) or not isfinite(index) or index != int(index):
+                    raise ValueError("Walkbox-Nummer muss eine ganze Zahl sein")
+                index = int(index)
+                if refresh_walkbox_geometry_selection(raw, room, index, loaded) is not None:
+                    raise ValueError("Bitte die ausgewählte gespeicherte Walkbox abwarten")
+                updated = remove_room_walkbox(raw, room, index)
+                selected = next(item for item in parse_document(updated).rooms if item.name == room)
+                next_index = max(1, min(index, len(selected.walkboxes)))
+                suffix = "" if selected.walkboxes else " Ohne Walkboxen bewegt sich Ego frei."
+                status = f"Walkbox {index} aus {room} entfernt.{suffix}"
+                return (updated, status, next_index, *native_box_routes_fields(updated, room, None),
+                        *native_walkbox_geometry(updated, room, next_index, None))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_walkbox_remove.click(remove_walkbox_and_routes,
+                                    [native_state, native_room, native_walkbox_index,
+                                     native_walkbox_geometry_context],
+                                    [native_state, native_report, native_walkbox_index, *box_route_outputs,
+                                     native_walkbox_corners, native_walkbox_corner,
+                                     native_walkbox_geometry_context, native_walkbox_geometry_selection],
+                                    concurrency_id="box-routes-editor", concurrency_limit=1)
 
         def save_routes_and_refresh(raw, room, connections, loaded):
             outcome = native_box_routes_author(raw, room, connections, loaded)

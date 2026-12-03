@@ -35,7 +35,9 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktiv: Walkboxen am Leuchtturm entfernen.** Das getrennte [Modellpaket](https://github.com/nauen/adventure_studio/tree/plan/boxedit-walkbox-lifecycle) und der [gezielte Testlauf](https://github.com/nauen/adventure_studio/actions/runs/47137180211) belegen Neuindizierung, erhaltene Verbindungen und Rätselbindungen sowie gemeinsames Speichern und Wiederöffnen. Bedienelement und native Abnahme fehlen noch.
+**Abgenommen: Walkboxen am Leuchtturm entfernen.** [PR #563](https://github.com/nauen/adventure_studio/pull/563): Eine zusätzliche, verbundene Seitenbox im visuellen Raumeditor entfernt, das Projekt gespeichert und erneut geöffnet. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47143342918/artifacts/15748037406) bestätigt neue Laufgrenze, erhaltene Ankunft, Sicherungsrätsel, Rückweg und beide Endläufe. [Modelltests](https://github.com/nauen/adventure_studio/actions/runs/47137180211) prüfen auch Verbindungen und Rätselbindungen. [Abnahme und Restumfang](acceptance/BOXEDIT_WALKBOX_LIFECYCLE.md).
+
+**Aktiv: R14, natives Ein-/Ausblenden.** Eigene Schritte für bestehende Interaktionsabläufe; der [gezielte Modell- und Exporttest](https://github.com/nauen/adventure_studio/actions/runs/47148452137) ist grün. Als Nächstes Effektwahl im Studio, Wiederöffnen und sichtbare Wirkung inklusive Escape im unveränderten ScummVM nachweisen. Raumwechsel-Effekte bleiben separat.
 
 ### R14: Bildschirmwackeln abgenommen
 
