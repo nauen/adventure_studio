@@ -52,3 +52,7 @@ Der Schreiber erhält die originale Blockreihenfolge, rohe Boxnamen, die reservi
    geänderter Laufgrenze und sichtbar anders skalierter Figur spielen,
    anschließend Rätselsperre, Rückweg und bisheriges Ende prüfen. Testfälle
    für nicht umhängbare Bindung und unveränderte Altprojektdateien ergänzen.
+
+### Raum-Modell: benannte Box-Datei und eigenständiges SCAL
+
+Die geprüfte Vorschau bindet Datei, konkreten Raum und Projektstand. Nur ausdrückliche Übernahme schreibt das Modell; ein anderer Raum oder eine geänderte Projektfassung erfordern Neuprüfung. Name, BOXM-Rohbytes und SCAL bleiben beim Wiederöffnen erhalten; die aktive Matrix entscheidet, ob deren Rohdarstellung noch passt. Standalone-SCAL lässt die Geometrie und die Routen bestehen. Eine importierte Geometrie darf keine gebundene Rätselbox ersetzen und muss weiterhin mit dem nativen Wiederaufbau der BOXM-Routen zusammenpassen. Alte Projekte gewinnen keine neuen Pflichtfelder. Das große extrahierte BOXD mit originaler Box 0 bleibt als eigener Raum-/Compilerpfad offen. Diese Tests sind noch keine Browser- oder Spielabnahme.

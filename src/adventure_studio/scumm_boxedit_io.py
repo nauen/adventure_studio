@@ -68,7 +68,7 @@ def _boxes(kind: bytes, payload: bytes) -> tuple[tuple[BoxEditEntry, ...], bytes
     return tuple(entries), reserved
 
 
-def _routes(payload: bytes, count: int) -> tuple[tuple[int | None, ...], ...]:
+def decode_box_routes(payload: bytes, count: int) -> tuple[tuple[int | None, ...], ...]:
     cursor = int(payload.startswith(b"\xff"))
     rows = []
     for _ in range(count):
@@ -117,7 +117,7 @@ def read_boxedit(raw: bytes) -> BoxEditResource:
             scale_bytes = body
         else:
             raise ValueError("SCAL benötigt genau 32 Nutzdatenbytes")
-    matrix = _routes(route_bytes, len(entries) + 1) if route_bytes is not None else None
+    matrix = decode_box_routes(route_bytes, len(entries) + 1) if route_bytes is not None else None
     return BoxEditResource(kind.decode("ascii"), entries, reserved, matrix, route_bytes,
                            scale_bytes, kind == b"boxd" and order == [b"BOXM", b"SCAL"],
                            tuple(order))
