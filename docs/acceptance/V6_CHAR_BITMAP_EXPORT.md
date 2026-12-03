@@ -22,8 +22,4 @@ Rahmen interpretiert; eine lückenlose Wiederherstellung von
 automatischen Metriken oder Slot-Lücken aus nur einem BMP wird hier
 nicht versprochen. Die Original-CHAR bleibt unverändert.
 
-Abnahme ausstehend: im regulären Browserprojekt eine CHAR mit
-negativem Bearing und gesetzten Slots 0 und 255 exportieren, den
-sichtbaren Ausschnitt und indizierten Download nachmessen, einen
-zu schmalen Export verwerfen und das unveränderte Leuchtturm-Projekt
-speichern.
+[Im regulären Chrome-Studio abgenommen](https://github.com/nauen/adventure_studio/actions/runs/47231302570/artifacts/15787385880): CHAR mit negativem Bearing und gesetzten Slots 0 und 255 exportiert. Pixelwerte und Position aus dem indizierten 144×144-BMP nachgemessen, Download am schmalen Viewport erreichbar, zu schmale Ausgabe ohne Alt-Download abgewiesen, gespeichertes Leuchtturm-Projekt unverändert.
