@@ -29,6 +29,19 @@ def alternative_story():
     )
 
 
+def cycle_story():
+    base = alternative_story()
+    items = tuple(Item(name, name, name, "Workshop", keep_unreferenced=True)
+                  for name in ("A", "B", "C", "D")) + (
+                  Item("Key", "Key", "Key", "Workshop", "crafted"),
+                  Item("Intermediate", "Intermediate", "Intermediate", "Workshop", "crafted"))
+    recipes = (Recipe("Seed", "Make key", ("A", "B"), "Key"),
+               Recipe("Convert", "Convert", ("Key", "C"), "Intermediate"),
+               Recipe("Restore", "Restore", ("Intermediate", "D"), "Key"))
+    story = replace(base, items=items, recipes=recipes)
+    return story
+
+
 class AlternativeRecipeTests(unittest.TestCase):
     def test_shared_operand_and_result_roundtrip_and_single_use_dispatch(self):
         story = alternative_story()
@@ -82,15 +95,8 @@ class AlternativeRecipeTests(unittest.TestCase):
             verify_story(broken)
 
     def test_seeded_cycle_is_playable_but_closed_cycle_is_not(self):
-        base = alternative_story()
-        items = tuple(Item(name, name, name, "Workshop", keep_unreferenced=True)
-                      for name in ("A", "B", "C", "D")) + (
-                      Item("Key", "Key", "Key", "Workshop", "crafted"),
-                      Item("Intermediate", "Intermediate", "Intermediate", "Workshop", "crafted"))
-        recipes = (Recipe("Seed", "Make key", ("A", "B"), "Key"),
-                   Recipe("Convert", "Convert", ("Key", "C"), "Intermediate"),
-                   Recipe("Restore", "Restore", ("Intermediate", "D"), "Key"))
-        story = replace(base, items=items, recipes=recipes)
+        story = cycle_story()
+        items, recipes = story.items, story.recipes
         self.assertTrue(verify_story(story))
         self.assertEqual(len(compile_story_to_scumm(story).rooms[0].combine_rules), 3)
         with self.assertRaisesRegex(ValueError, "Unplayable story"):

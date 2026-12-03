@@ -1,20 +1,20 @@
-"""Deterministic recipe dependency planning for ScummVM gameplay probes."""
-
+"""Deterministic consumption-aware recipe planning for ScummVM gameplay probes."""
 from __future__ import annotations
+
+from collections import deque
 
 
 def plan_recipes(combinations: list[dict], required_item_id: str) -> tuple[dict, ...]:
-    """Topologically order all required recipes, rejecting ambiguous graphs.
+    """Choose one playable recipe path in the fixture's initial inventory.
 
-    Inputs follow the exported fixture manifest: two ingredient dictionaries
-    and one result dictionary, each with an ``item_id`` and palette RGB.
-    This function only chooses an order; live inventory state is checked by
-    the emulator runner before each operation.
+    All non-produced ingredients are available pickups in this probe contract.
+    The live runner still checks inventory ownership for each operation.
     """
     if not combinations or not isinstance(required_item_id, str) or not required_item_id:
         raise ValueError("Recipe plan needs combinations and a required result")
-    producers: dict[str, dict] = {}
-    consumed: set[str] = set()
+    producers = {}
+    pairs = set()
+    rules = []
     for combination in combinations:
         if (not isinstance(combination, dict)
                 or set(combination) != {"room_id", "ingredients", "result"}
@@ -26,33 +26,44 @@ def plan_recipes(combinations: list[dict], required_item_id: str) -> tuple[dict,
         result = combination["result"].get("item_id") if isinstance(combination["result"], dict) else None
         if (not isinstance(result, str) or not result
                 or any(not isinstance(item, str) or not item for item in inputs)
-                or len(set((*inputs, result))) != 3
-                or result in producers
-                or any(item in consumed for item in inputs)):
-            raise ValueError("Ambiguous recipe inputs or result")
-        producers[result] = combination
-        consumed.update(inputs)
-
-    ordered: list[dict] = []
-    active: set[str] = set()
-    completed: set[str] = set()
-
-    def visit(item_id: str) -> None:
-        if item_id in active:
-            raise ValueError("Cyclic recipe dependency")
-        if item_id in completed or item_id not in producers:
-            return
-        active.add(item_id)
-        recipe = producers[item_id]
-        for ingredient in recipe["ingredients"]:
-            visit(ingredient["item_id"])
-        active.remove(item_id)
-        completed.add(item_id)
-        ordered.append(recipe)
+                or len(set((*inputs, result))) != 3):
+            raise ValueError("Invalid recipe inputs or result")
+        pair = frozenset(inputs)
+        if pair in pairs:
+            raise ValueError("Ambiguous recipe ingredient pair")
+        pairs.add(pair)
+        index = len(rules)
+        rules.append((pair, result))
+        producers.setdefault(result, []).append(index)
 
     if required_item_id not in producers:
         raise ValueError("Final puzzle item is not produced by a recipe")
-    visit(required_item_id)
-    if len(ordered) != len(combinations):
-        raise ValueError("Unreachable recipe is not part of the final solution")
-    return tuple(ordered)
+    relevant = set()
+    pending = [required_item_id]
+    seen = set()
+    while pending:
+        item = pending.pop()
+        if item in seen:
+            continue
+        seen.add(item)
+        for index in producers.get(item, ()):
+            relevant.add(index)
+            pending.extend(rules[index][0])
+    if len(relevant) != len(rules):
+        raise ValueError("Unreachable recipe is not part of a potential final solution")
+
+    initial = frozenset(item for ingredients, _ in rules for item in ingredients
+                        if item not in producers)
+    queue = deque([(initial, ())])
+    visited = {initial}
+    while queue:
+        owned, path = queue.popleft()
+        if required_item_id in owned:
+            return tuple(combinations[index] for index in path)
+        for index, (ingredients, result) in enumerate(rules):
+            if ingredients <= owned and result not in owned:
+                state = (owned - ingredients) | {result}
+                if state not in visited:
+                    visited.add(state)
+                    queue.append((state, (*path, index)))
+    raise ValueError("Cyclic or unreachable recipe dependency: no consumable solution")

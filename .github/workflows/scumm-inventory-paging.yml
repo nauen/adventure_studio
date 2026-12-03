@@ -112,6 +112,23 @@ jobs:
           for order in forward reverse; do
             xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_cross_room_recipe_probe /tmp/cross-room-game /tmp/cross-room-story/project.json "/tmp/cross-room-evidence/$order" "$order"
           done
+      - name: Author and link alternative inventory recipes and a seeded cycle
+        env:
+          PYTHONPATH: src
+        run: |
+          python tests/native_alternative_recipes.py author /tmp/alternative-recipes
+          for variant in alternative cycle; do
+            python -m adventure_studio.scumm_toolchain "/tmp/alternative-recipes/$variant" /tmp/scummc-upstream "/tmp/alternative-games/$variant"
+          done
+      - name: Prove alternative native recipe paths and preserve unused ingredients
+        env:
+          PYTHONPATH: src
+        run: |
+          for variant in wire tape spare cycle; do
+            game=alternative
+            if [ "$variant" = cycle ]; then game=cycle; fi
+            xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_alternative_recipes.py "/tmp/alternative-games/$game" "/tmp/alternative-recipes/$game/project.json" "/tmp/alternative-evidence/$variant" "$variant"
+          done
       - name: Build expanded authoring stories with ten objects and five dialogue choices
         env:
           PYTHONPATH: src
@@ -213,6 +230,10 @@ jobs:
             /tmp/cross-room-story/cross-room.studio.json
             /tmp/cross-room-story/project.json
             /tmp/cross-room-game/tentacle.*
+            /tmp/alternative-recipes/*/recipe.studio.json
+            /tmp/alternative-recipes/*/project.json
+            /tmp/alternative-games/*/tentacle.*
+            /tmp/alternative-evidence
             /tmp/expanded-guards-evidence/*.png
             /tmp/expanded-guards-evidence/*.json
             /tmp/expanded-dialogue-evidence
