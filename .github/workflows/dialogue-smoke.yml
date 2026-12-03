@@ -591,3 +591,24 @@ jobs:
             /tmp/reference-story/*.mid
             /tmp/reference-story/resources/*.scc
           if-no-files-found: ignore
+      - name: Reopen, compile and link the existing Professor project with the new route
+        id: pf06_link
+        if: ${{ !cancelled() && matrix.reference == 'professor' && steps.reference_build.outcome == 'success' }}
+        run: |
+          PYTHONPATH=src:tests:. python -c "from pathlib import Path; from test_professor_third_route import author_pf06; author_pf06(Path('/tmp/pf06-story'))"
+          python -m adventure_studio.scumm_toolchain /tmp/pf06-story /tmp/scummc-upstream /tmp/pf06-game
+      - name: Play the independent notebook route and both existing endings in stock ScummVM
+        if: ${{ !cancelled() && matrix.reference == 'professor' && steps.pf06_link.outcome == 'success' }}
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --professor-notebook /tmp/pf06-game /tmp/pf06-evidence /tmp/pf06-story/project.json
+      - name: Upload PF06 evidence
+        if: ${{ always() && matrix.reference == 'professor' && steps.pf06_link.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: professor-pf06-gameplay-evidence
+          path: |
+            /tmp/pf06-evidence
+            /tmp/pf06-story/professor-pf06.studio.json
+            /tmp/pf06-story/project.json
+            /tmp/pf06-game/game-goal.json
+          if-no-files-found: ignore
