@@ -1,4 +1,4 @@
-"""L07.3: author one-room endings and complete them in stock ScummVM."""
+"""L07.3: author local and passage endings and complete them in stock ScummVM."""
 from dataclasses import replace
 import json
 import os
@@ -8,14 +8,15 @@ import sys
 import time
 
 from PIL import ImageGrab
-from adventure_studio.scumm_dialogue_probe import _fixed_room_ego_position, _run, color_mask
+from adventure_studio.scumm_dialogue_probe import _fixed_room_ego_position, _push_terminal, _run, _walk_click, color_mask
 from adventure_studio.scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 from adventure_studio.scumm_project import canonical_json, export_document, parse_document
 from adventure_studio.story import Chapter, Item, Placement, Puzzle, Scene, Story
 from adventure_studio.story_document import canonical_story_json
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step
 
-MARKER = (35, 75, 110)
+MARKERS = {"Rescue": (35, 75, 110), "Shelter": (100, 100, 120)}
 
 
 def author(output):
@@ -28,33 +29,66 @@ def author(output):
                       starting_scene_id="Rescue", final_puzzle_id="Finish",
                       placements=tuple(Placement(item, 200 + index * 26, 100)
                                        for index, item in enumerate(required)))
-        raw = canonical_story_json(story)
-        _, native = parse_studio_project(canonical_studio_project(raw))
-        document = parse_document(native)
-        room, = document.rooms
-        background = replace(room, authored_background=True,
-                             palette=(MARKER, *room.palette[1:]),
-                             pixels=bytes(1 if y >= 150 else 0
-                                          for y in range(room.geometry.room_height)
-                                          for _ in range(room.geometry.room_width)))
-        saved = canonical_studio_project(raw, canonical_json(replace(document, rooms=(background,))))
-        story_raw, native = parse_studio_project(saved)
-        if canonical_studio_project(story_raw, native) != saved:
-            raise RuntimeError("Local ending Studio project failed roundtrip")
-        project = parse_document(native)
-        if project.interaction_sequences != document.interaction_sequences:
-            raise RuntimeError("Studio roundtrip changed the generated final action")
-        directory = output / str(len(required))
-        directory.mkdir(parents=True, exist_ok=True)
-        (directory / "local.studio.json").write_text(saved, encoding="utf-8")
-        (directory / "project.json").write_text(native, encoding="utf-8")
-        export_document(project, directory / "resources")
+        write_project(story, output / str(len(required)))
+
+    for returning in (False, True):
+        origin, destination = ("Shelter", "Rescue") if returning else ("Rescue", "Shelter")
+        required = () if returning else ("Key", "Badge")
+        story = Story(chapters=(Chapter("Intro", "Rescue", "Complete the rescue"),),
+                      scenes=(Scene("Rescue", "Intro", "Rescue", "Rescue room"),
+                              Scene("Shelter", "Intro", "Shelter", "Shelter room")),
+                      characters=(),
+                      items=(*tuple(Item(i, i, i, origin) for i in required),
+                             *((Item("Switch", "Switch", "Enable the final passage", origin, "decoration"),)
+                               if returning else ())),
+                      puzzles=(Puzzle("VisitShelter", "Visit shelter", "Rescue", (), "Shelter"),
+                               Puzzle("VisitRescue", "Visit rescue", "Shelter", (), "Rescue"),
+                               Puzzle("Finish", "Rescue completed", origin, required, destination)),
+                      starting_scene_id="Rescue", final_puzzle_id="Finish",
+                      placements=tuple(Placement(item, 200 + index * 26, 100)
+                                       for index, item in enumerate(required)))
+        write_project(story, output / ("passage-return" if returning else "passage-locked"),
+                      guarded=returning)
+
+
+def write_project(story, directory, guarded=False):
+    raw = canonical_story_json(story)
+    _, native = parse_studio_project(canonical_studio_project(raw))
+    if guarded:
+        native = append_sequence_step(native, "Shelter", "Switch", "Push",
+                                      "Spielvariable setzen", None, None, "var:FinalReady", 1)
+        native = append_sequence_step(native, "Shelter", "DoorRouteFinish", "WalkTo",
+                                      "Warten", None, None, None, 1,
+                                      condition_target="var:FinalReady", condition_state=1)
+    document = parse_document(native)
+    backgrounds = tuple(replace(room, authored_background=True,
+                                palette=(MARKERS[room.name], *room.palette[1:]),
+                                pixels=bytes(1 if y >= 150 else 0
+                                             for y in range(room.geometry.room_height)
+                                             for _ in range(room.geometry.room_width)))
+                        for room in document.rooms)
+    saved = canonical_studio_project(raw, canonical_json(replace(document, rooms=backgrounds)))
+    story_raw, native = parse_studio_project(saved)
+    if canonical_studio_project(story_raw, native) != saved:
+        raise RuntimeError("Ending Studio project failed roundtrip")
+    project = parse_document(native)
+    if project.interaction_sequences != document.interaction_sequences:
+        raise RuntimeError("Studio roundtrip changed the generated final action")
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "local.studio.json").write_text(saved, encoding="utf-8")
+    (directory / "project.json").write_text(native, encoding="utf-8")
+    export_document(project, directory / "resources")
 
 
 def replay(game, project_path, output):
     document = parse_document(project_path.read_text(encoding="utf-8"))
-    room, = document.rooms
-    ending, = document.interaction_sequences
+    rooms = {room.name: room for room in document.rooms}
+    ending, = (item for item in document.interaction_sequences if item.story_generated)
+    guarded = any(item.verb == "WalkTo" and not item.story_generated
+                  for item in document.interaction_sequences)
+    room = rooms[ending.room]
+    current = document.rooms[0].name
+    passage = ending.verb == "WalkTo"
     target = next(h for h in room.hotspots if h.id == ending.hotspot_id)
     pickups = {h.id: h for h in room.hotspots if h.pickup}
     required = tuple(pickups)
@@ -82,7 +116,7 @@ def replay(game, project_path, output):
         return image
 
     def room_visible(image):
-        return all(close_rgb(image.getpixel(p), MARKER, 8)
+        return all(close_rgb(image.getpixel(p), MARKERS[current], 8)
                    for p in ((208, 224), (400, 224), (600, 224)))
 
     def matches(image):
@@ -99,10 +133,10 @@ def replay(game, project_path, output):
             time.sleep(.25)
         raise RuntimeError(f"Local ending did not reach {label}")
 
-    def approach(label):
+    def approach(label, hotspot=target):
         def at_target(image):
             x, y = _fixed_room_ego_position(output / f"scummvm-{label}.png")
-            return matches(image) and x is not None and y is not None and abs(x-target.x)<=12 and abs(y-target.y)<=12
+            return matches(image) and x is not None and y is not None and abs(x-hotspot.x)<=12 and abs(y-hotspot.y)<=12
         wait(label, at_target)
 
     def use(key, label):
@@ -114,6 +148,20 @@ def replay(game, project_path, output):
         time.sleep(.3)
         click(*center(target))
         park()
+
+    def walk_target():
+        _walk_click(*center(target))
+        park()
+
+    def travel(identifier, label):
+        nonlocal current
+        door = next(h for h in rooms[current].hotspots if h.id == identifier)
+        _walk_click(*center(door))
+        park()
+        current = door.exit_destination
+        wait(label)
+        time.sleep(2)
+        wait(label + "-still-running")
 
     def open_target():
         click(238, 534)
@@ -130,8 +178,13 @@ def replay(game, project_path, output):
             wait("start", seconds=60)
             time.sleep(3)
             wait("no-implicit-ending")
+            if passage:
+                travel("DoorRouteVisitShelter", "alternate-entry")
+                travel("DoorRouteVisitRescue", "alternate-return")
+                if current != room.name:
+                    travel("DoorRouteVisitShelter", "final-origin")
             if required:
-                open_target()
+                (walk_target if passage else open_target)()
                 approach("locked-open-approached")
                 time.sleep(5)
                 wait("locked-open-denied")
@@ -148,14 +201,39 @@ def replay(game, project_path, output):
                         approach("incomplete-approached")
                         time.sleep(8)
                         wait("incomplete-denied")
+                        if passage:
+                            walk_target()
+                            approach("incomplete-walk-approached")
+                            time.sleep(3)
+                            wait("incomplete-walk-denied")
                 if len(required) > 1:
                     use(required[-1], "wrong-operand")
                     approach("wrong-operand-approached")
                     time.sleep(8)
                     wait("wrong-operand-denied")
+                    if passage:
+                        walk_target()
+                        approach("wrong-operand-walk-approached")
+                        time.sleep(3)
+                        wait("wrong-operand-walk-denied")
                 use(required[0], "complete-inventory")
+                if passage:
+                    approach("complete-use-approached")
+                    time.sleep(5)
+                    wait("unlocked-without-ending")
+                    walk_target()
             else:
-                open_target()
+                if guarded:
+                    walk_target()
+                    approach("authored-guard-approached")
+                    time.sleep(3)
+                    wait("authored-guard-denied")
+                    switch = next(h for h in room.hotspots if h.id == "Switch")
+                    _push_terminal(*center(switch))
+                    approach("switch-approached", switch)
+                    time.sleep(2)
+                    wait("switch-operated")
+                (walk_target if passage else open_target)()
             # No host quit or terminate until the actual native shutdown.
             try:
                 code = process.wait(timeout=45)

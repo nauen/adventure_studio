@@ -585,7 +585,27 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep,
                                 SoundEffectStep, VoiceLineStep)
 
-    active = [sequence for sequence in sequences if sequence.room == room_name]
+    passage_endings = tuple(item for item in sequences
+                            if item.story_generated and item.verb == "WalkTo")
+    if passage_endings:
+        if room_asset is None or room_asset.name != room_name:
+            raise ValueError("Story passage ending requires the native room context")
+        from .scumm_assets import passage_symbol
+        # The existing traversal flag is set only inside the successful
+        # forward WalkTo branch immediately before startRoom. Check it in
+        # the destination entry script; other entrances cannot end the game.
+        returns = {hotspot.return_of for hotspot in room_asset.hotspots}
+        refs = tuple(f"{item.room}::{item.hotspot_id}" for item in passage_endings)
+        completion = "".join(f"        if({passage_symbol(ref)}) shutdown();\n"
+                             for ref in refs if ref in returns)
+        if completion:
+            marker = "    local script entry() {\n"
+            if source.count(marker) != 1:
+                raise ValueError("Missing native entry for Story passage ending")
+            end = source.index("\n    }\n", source.index(marker)) + 1
+            source = source[:end] + completion + source[end:]
+    active = [sequence for sequence in sequences
+              if sequence.room == room_name and sequence not in passage_endings]
     if not active:
         return source
     def transfer_plane(step):

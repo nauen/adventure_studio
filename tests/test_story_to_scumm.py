@@ -407,13 +407,105 @@ class StoryToScummTests(unittest.TestCase):
             self.assertTrue(all((h.label, h.x, h.y, h.width, h.height) in markers
                                 for h in exits))
 
-    def test_ambiguous_goal_fails_closed_but_same_pickup_can_open_two_rooms(self):
-        from adventure_studio.story import verify_story
+    def test_final_passage_ends_only_after_successful_traversal(self):
+        from adventure_studio.export_compatibility import assess_export
+        from adventure_studio.scumm_assets import passage_symbol
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import EndGameStep
+        from adventure_studio.story_document import canonical_story_json
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+
+        base = small_story()
+        alternative = Puzzle("Alternative", "Visit shed", "Tavern", (), "Shed")
+        for destination in ("Shed", "Tavern"):
+            for required in ((), ("Key",), ("Key", "Badge")):
+                with self.subTest(destination=destination, required=required):
+                    origin = "Tavern" if destination == "Shed" else "Shed"
+                    final = Puzzle("Finish", "Finish adventure", origin, required, destination)
+                    items = (base.items[1], *(Item(i, i, i, "Tavern") for i in required))
+                    story = replace(base, items=items, puzzles=(alternative, final),
+                                    final_puzzle_id=final.id)
+                    self.assertTrue(assess_export(story).exportable)
+                    game = compile_story_to_scumm(story)
+                    self.assertEqual(len(game.rooms), 2)
+                    self.assertEqual(game.rooms[0].name, story.starting_scene_id)
+                    self.assertTrue(all(room.goal_text is None for room in game.rooms))
+                    ending, = game.interaction_sequences
+                    self.assertEqual((ending.room, ending.hotspot_id, ending.verb),
+                                     (origin, "DoorRouteFinish", "WalkTo"))
+                    self.assertEqual(ending.steps, (EndGameStep(),))
+                    self.assertTrue(ending.story_generated)
+                    saved = canonical_studio_project(canonical_story_json(story))
+                    self.assertNotIn("interaction_sequences", json.loads(saved)["native"])
+                    _, reopened = parse_studio_project(saved)
+                    self.assertEqual(parse_document(reopened), game)
+                    with tempfile.TemporaryDirectory() as tmp:
+                        directory = Path(tmp)
+                        export_document(game, directory)
+                        manifest = json.loads((directory / "game-goal.json").read_text())
+                        self.assertEqual((manifest["condition"], manifest["room_id"],
+                                          manifest["hotspot_id"], manifest["verb"]),
+                                         ("end_game", origin, "DoorRouteFinish", "WalkTo"))
+                        rendered = {room.name: inject_interaction_sequences(
+                            (directory / f"{room.name}.scc").read_text(), room.name,
+                            game.interaction_sequences, (), (), room) for room in game.rooms}
+                        symbol = passage_symbol(f"{origin}::DoorRouteFinish")
+                        source = rendered[origin].split("object DoorRouteFinish {", 1)[1]
+                        walk = source.split("case WalkTo:", 1)[1].split("return;", 1)[0]
+                        self.assertLess(walk.index(f"{symbol} = 1;"), walk.index(f"startRoom({destination});"))
+                        if required:
+                            self.assertLess(walk.index("if(getObjectState(objA) == 2)"), walk.index(f"{symbol} = 1;"))
+                        self.assertNotIn("shutdown();", rendered[origin])
+                        entry = rendered[destination].split("local script entry() {", 1)[1]
+                        self.assertIn(f"if({symbol}) shutdown();", entry)
+                        self.assertEqual(rendered[destination].count("shutdown();"), 1)
+
+    def test_final_passage_preserves_authored_walk_guard_and_preview(self):
+        from adventure_studio.scumm_assets import passage_symbol
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.story_document import canonical_story_json
+        from adventure_studio.studio_preview import authoring_scene_preview
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_sequences import append_sequence_step, sequence_choices
+
+        base = small_story()
+        story = replace(base, items=(base.items[1],),
+                        puzzles=(Puzzle("Visit", "Visit", "Tavern", (), "Shed"),
+                                 Puzzle("Finish", "Finish", "Tavern", (), "Shed")),
+                        final_puzzle_id="Finish")
+        raw = canonical_story_json(story)
+        game = compile_story_to_scumm(story)
+        for room in game.rooms:
+            width, height, pixels, palette, _ = authoring_scene_preview(story, room.name)
+            self.assertEqual((width, height, pixels, palette),
+                             (room.geometry.room_width, room.geometry.room_height, room.pixels, room.palette))
+        guarded = append_sequence_step(canonical_json(game), "Tavern", "DoorRouteFinish",
+                                       "WalkTo", "Warten", None, None, None, 1,
+                                       condition_target="var:Ready", condition_state=1)
+        saved = canonical_studio_project(raw, guarded)
+        _, reopened = parse_studio_project(saved)
+        document = parse_document(reopened)
+        self.assertEqual(len(document.interaction_sequences), 2)
+        self.assertEqual(len(sequence_choices(reopened)), 1)
+        self.assertTrue(document.interaction_sequences[0].story_generated)
+        self.assertEqual(document.interaction_sequences[1].condition_variable, "Ready")
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            export_document(document, directory)
+            rendered = inject_interaction_sequences((directory / "Tavern.scc").read_text(),
+                         "Tavern", document.interaction_sequences, (), (), document.rooms[0])
+            walk = rendered.split("object DoorRouteFinish {", 1)[1].split("case WalkTo:", 1)[1]
+            from adventure_studio.scumm_project import game_variable_symbol
+            guard = game_variable_symbol("Ready")
+            flag = passage_symbol("Tavern::DoorRouteFinish")
+            self.assertLess(walk.index(guard), walk.index(f"{flag} = 1;"))
+            self.assertLess(walk.index(f"{flag} = 1;"), walk.index("startRoom(Shed);"))
+
+    def test_unreachable_room_fails_closed_but_same_pickup_can_open_two_rooms(self):
         story = small_story()
-        extra = Puzzle("Other", "Another lock", "Tavern", ("Key",), "Shed")
-        with self.assertRaisesRegex(ValueError, "Final destination"):
-            compile_story_to_scumm(replace(story, puzzles=story.puzzles + (extra,),
-                                           scenes=story.scenes + (Scene("Final", "intro", "Final", "Final room"),)))
+        with self.assertRaisesRegex(ValueError, "All rooms must be reachable"):
+            compile_story_to_scumm(replace(story, scenes=story.scenes + (
+                Scene("Final", "intro", "Final", "Final room"),)))
         other = Puzzle("Other", "Another lock", "Shed", ("Key",), "Final")
         game = compile_story_to_scumm(replace(story, puzzles=story.puzzles + (other,),
                                                scenes=story.scenes + (Scene("Final", "intro", "Final", "Final room"),),

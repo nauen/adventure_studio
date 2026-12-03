@@ -19,6 +19,16 @@ def _label(text: str) -> str:
     return normalized.encode("ascii", "ignore").decode("ascii") or text
 
 
+def legacy_goal_room_id(story: Story) -> str | None:
+    """Only unambiguous non-start destinations use the legacy goal backdrop."""
+    final = next((p for p in story.puzzles if p.id == story.final_puzzle_id), None)
+    if final is None or final.opens_scene_id is None or final.opens_scene_id == story.starting_scene_id:
+        return None
+    if sum(p.opens_scene_id == final.opens_scene_id for p in story.puzzles) != 1:
+        return None
+    return final.opens_scene_id
+
+
 def preview_room_width(story: Story, scene_id: str) -> int:
     if scene_id not in {scene.id for scene in story.scenes}:
         raise ValueError(f"Unknown scene ID: {scene_id}")
@@ -69,7 +79,7 @@ def primary_route(story: Story) -> tuple[Puzzle, ...]:
     if final is None or final.opens_scene_id is None:
         return ()
     pending = deque([(story.starting_scene_id, ())])
-    visited = {story.starting_scene_id, final.opens_scene_id}
+    visited = {story.starting_scene_id}
     passages = sorted((p for p in story.puzzles if p.opens_scene_id is not None),
                       key=lambda p: p.id)
     while pending:
@@ -77,7 +87,7 @@ def primary_route(story: Story) -> tuple[Puzzle, ...]:
         if scene == final.scene_id:
             return (*path, final)
         for passage in passages:
-            if passage.scene_id == scene and passage.opens_scene_id not in visited:
+            if passage != final and passage.scene_id == scene and passage.opens_scene_id not in visited:
                 visited.add(passage.opens_scene_id)
                 pending.append((passage.opens_scene_id, (*path, passage)))
     return ()
@@ -228,8 +238,7 @@ def authoring_scene_preview(story: Story, scene_id: str
                             ) -> tuple[int, int, bytes, tuple[tuple[int, int, int], ...], tuple[tuple[str, int, int, int, int], ...]]:
     width = preview_room_width(story, scene_id)
     height = 200
-    is_goal = any(p.id == story.final_puzzle_id and p.opens_scene_id == scene_id
-                  for p in story.puzzles)
+    is_goal = legacy_goal_room_id(story) == scene_id
     request = ImageRequest(f"scene-{scene_id.lower()}-{'goal' if is_goal else 'main'}",
                            f"Story scene {scene_id}", width, height)
     image = DeterministicStoryImageProvider().generate(request)
