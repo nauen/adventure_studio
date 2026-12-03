@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .story import Story
+from .scumm_project import MAX_PROJECT_ROOMS
 from .story_to_scumm import compile_story_to_scumm
 from .studio_preview import preview_room_width
 from .targets import DEFAULT_TARGET
@@ -50,10 +51,9 @@ def assess_export(story: Story) -> ExportCompatibility:
         block("ASSET_REFERENCE_UNSUPPORTED", "asset", asset.id,
               "Versioned asset references are not supported by the current SCUMM adapter")
 
-    route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
-    if not 1 <= len(route_puzzles) < 64 or len(story.scenes) != len(route_puzzles) + 1:
+    if not 2 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
         block("ROOM_GRAPH_EXPORT_UNSUPPORTED", "story", story.starting_scene_id,
-              "Current adapter needs a rooted room tree of two to 64 rooms")
+              "Current adapter needs two to 64 rooms")
 
     # The fixture layout is shared with the authoring preview and compiler.
     placements = {p.item_id: p for p in story.placements}

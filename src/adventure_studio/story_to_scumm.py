@@ -1,6 +1,6 @@
 """A deliberately bounded, deterministic story-to-SCUMM adapter.
 
-Rooted room trees support free passages and locks requiring inventory
+Room graphs support free passages and locks requiring inventory
 items from any authored room. Unsupported narrative mechanics
 fail closed instead of silently disappearing from the exported adventure.
 """
@@ -13,11 +13,12 @@ import unicodedata
 from .image_pipeline import ImageProvider, ImageRequest, IndexedImage
 from .story_fixture_image import DeterministicStoryImageProvider, _PALETTE
 from .scumm_assets import CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkRule, TalkStage, UseRule
-from .scumm_project import ActorAsset, GameDocument
+from .scumm_project import ActorAsset, GameDocument, MAX_PROJECT_ROOMS
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
 from .story import Story, verify_story
 from .studio_preview import (automatic_position, dialogue_answer_position, preview_room_width,
-                             ordered_room_inventory, primary_route, room_exit_layout)
+                             ordered_room_inventory, primary_route, room_exit_layout,
+                             room_return_layout, rooted_room_tree)
 from .targets import RoomGeometry
 
 
@@ -205,24 +206,27 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
 
 
 def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = None) -> GameDocument:
-    """Compile rooted item-and-door room trees, never story-authored scripts."""
+    """Compile item-and-door room graphs, never story-authored scripts."""
     verify_story(story)
     if story.assets:
         raise ValueError("SCUMM exporter does not yet support versioned asset references")
     provider = image_provider if image_provider is not None else DeterministicStoryImageProvider()
     route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
     local_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is None)
-    if (not 1 <= len(route_puzzles) < 64
-            or len(story.scenes) != len(route_puzzles) + 1):
-        raise ValueError("Exporter currently supports a rooted room tree of two to 64 rooms")
-    parents = {p.opens_scene_id: p for p in route_puzzles}
-    # Unconditional returns are safe only when each non-root room has
-    # one incoming passage. Do not silently bypass locks in other graphs.
-    if len(parents) != len(route_puzzles) or story.starting_scene_id in parents:
-        raise ValueError("Door puzzles with multiple incoming routes or cycles need guarded returns")
+    if not 2 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
+        raise ValueError("Exporter currently supports two to 64 rooms")
+    if any(p.scene_id == p.opens_scene_id for p in route_puzzles):
+        raise ValueError("A passage must connect distinct rooms")
+    final = next(p for p in story.puzzles if p.id == story.final_puzzle_id)
+    # Enter-room completion is valid only if no alternate entrance can reach
+    # that room without the final puzzle. Explicit local endings follow L07.2.
+    if (final.opens_scene_id is None or final.opens_scene_id == story.starting_scene_id
+            or sum(p.opens_scene_id == final.opens_scene_id for p in route_puzzles) != 1):
+        raise ValueError("Final destination must have exactly one incoming passage and differ from the start")
     primary = primary_route(story)
     if not primary:
-        raise ValueError("Final puzzle must unlock a room on a unique route from the start")
+        raise ValueError("Final puzzle must unlock a room on a route from the start")
+    tree = rooted_room_tree(story)
     # Keep legacy main-route room order and identifiers; append side
     # branches deterministically, independently of authoring list order.
     route = [story.starting_scene_id, *(p.opens_scene_id for p in primary)]
@@ -239,9 +243,10 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         raise ValueError("Story identifiers must be valid SCUMM identifiers")
     door_ids = {p.id: f"DoorRoute{p.id}" for p in route_puzzles}
     back_ids = {p.id: f"BackRoute{p.id}" for p in route_puzzles}
-    for index, p in enumerate(primary):
-        door_ids[p.id] = "Door" if index == 0 else f"Door{index + 1}"
-        back_ids[p.id] = f"Back{index + 2}"
+    if tree:
+        for index, p in enumerate(primary):
+            door_ids[p.id] = "Door" if index == 0 else f"Door{index + 1}"
+            back_ids[p.id] = f"Back{index + 2}"
     exit_ids = {"Door", "Door2", "Back2", "Back3", *door_ids.values(), *back_ids.values()}
     if (exit_ids & {i.id for i in story.items}
             or any(f"DoorLocal{p.id}" in {i.id for i in story.items}
@@ -296,14 +301,13 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                     for index, i in enumerate(decorations)]
         actors, talk_rules = _character_dialogue_objects(story, scene_id, width)
         hotspots.extend(actors)
-        incoming = parents.get(scene_id)
-        if incoming is not None and (len(route) > 2 or not incoming.requires):
-            # The unique parent was necessarily reached before this room.
-            hotspots.append(RoomHotspot(back_ids[incoming.id], "back", "Back to previous room.",
-                                        120, 100, 16, 16, False,
+        for incoming, label, (x, y) in room_return_layout(story, scene_id):
+            hotspots.append(RoomHotspot(back_ids[incoming.id], _text(label), "Back to previous room.",
+                                        x, y, 16, 16, False,
                                         _sprite(1, 4) if (not incoming.requires
                                                           or not goal and width == 320) else _sprite(8, 1),
-                                        exit_destination=incoming.scene_id))
+                                        exit_destination=incoming.scene_id,
+                                        return_of=None if tree else f"{incoming.scene_id}::{door_ids[incoming.id]}"))
         room_recipes = tuple(r for r in story.recipes if by_id[r.result_item_id].scene_id == scene_id)
         room_inventory = ordered_room_inventory(story, scene_id)
         for index, item in enumerate(room_inventory):

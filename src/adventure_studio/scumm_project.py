@@ -20,6 +20,9 @@ from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, Scale
                            TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import RoomGeometry
 
+# Existing exporter quota; L08 will replace it with verified native limits.
+MAX_PROJECT_ROOMS = 64
+
 
 @dataclass(frozen=True)
 class ActorAsset:
@@ -669,7 +672,7 @@ def _validate_document(document: GameDocument) -> None:
         raise ValueError("Default voice language requires a two-letter code")
     if not isinstance(document.id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", document.id):
         raise ValueError("Invalid game project identifier")
-    if not document.rooms or len(document.rooms) > 64:
+    if not document.rooms or len(document.rooms) > MAX_PROJECT_ROOMS:
         raise ValueError("Project must contain between 1 and 64 rooms")
     room_names = [r.name for r in document.rooms]
     music_ids = set()
@@ -1347,7 +1350,7 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Unsupported project format version")
     if not isinstance(data["rooms"], list):
         raise ValueError("Rooms must be a list")
-    if len(data["rooms"]) > 64:
+    if len(data["rooms"]) > MAX_PROJECT_ROOMS:
         raise ValueError("Too many rooms")
     raw_costumes = data.get("costumes", [])
     if not isinstance(raw_costumes, list):
