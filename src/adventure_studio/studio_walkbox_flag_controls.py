@@ -5,6 +5,7 @@ from math import isfinite
 
 from .scumm_assets import Walkbox
 from .scumm_project import parse_document
+from .studio_walkbox_history_controls import tracked_walkbox_event
 from .studio_walkbox_lifecycle import WALKBOX_FLAGS, author_room_walkbox_flag
 
 
@@ -71,7 +72,7 @@ def build_walkbox_flag_controls(gr):
     info = gr.Markdown(_HELP["locked"], elem_id="native-walkbox-flag-info")
     selection = gr.State(None)
 
-    def bind(raw, room, index, report):
+    def bind(raw, room, index, report, history=None):
         def read(current_raw, picked_room, number, key, previous):
             current = read_flag_selection(current_raw, picked_room, number, key)
             if current is None:
@@ -91,7 +92,7 @@ def build_walkbox_flag_controls(gr):
               read, [raw, room, index, flag, selection], [selection, enabled, save, info],
               concurrency_id="box-routes-editor", concurrency_limit=1,
               trigger_mode="always_last", show_progress="hidden")
-        save.click(write, [raw, room, index, flag, enabled, selection],
+        tracked_walkbox_event(save.click, history)(write, [raw, room, index, flag, enabled, selection],
                    [raw, report, selection, enabled],
                    concurrency_id="box-routes-editor", concurrency_limit=1)
 

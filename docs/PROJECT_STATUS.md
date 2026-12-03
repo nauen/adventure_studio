@@ -45,7 +45,11 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: fester Maßstab oder Perspektiv-Slot je Laufzone.** [PR #568](https://github.com/nauen/adventure_studio/pull/568): In [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47195371800/artifacts/15769747295) wurden beide Varianten gespeichert und erneut geöffnet. Der [Stock-ScummVM-Vergleich](https://github.com/nauen/adventure_studio/actions/runs/47196304851/artifacts/15771891036) ergibt bei Y=95/Y=135 einen konstanten Figurenumfang mit Wert 132 (208/208 dunkle Pixel) und Tiefenskalierung mit Slot 1 (164/468). Routen und SCAL sind bytegleich; bei beiden Varianten bestanden die ursprünglichen Endläufe normal und nach Laden. [Abnahme](acceptance/BOXEDIT_FIXED_OR_SLOT.md).
 
-**Aktiv: übernommene Laufzonen-Änderungen rückgängig machen und wiederholen.** Im visuellen Raumeditor Löschung, Eigenschaften und Verbindungen als raumbezogene Aktionen prüfen; außerhalb der Aktion geänderte Inhalte und Rätselsperren erhalten.
+**Abgenommen: gespeicherte Laufzonen-Änderungen raumbezogen rückgängig machen und wiederholen.** [PR #569](https://github.com/nauen/adventure_studio/pull/569): Im [Leuchtturm-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47201430540) stellt der visuelle Raumeditor die gelöschte Seitenbox samt Unsichtbarkeitsbit und Routen wieder her. Wiederholen entfernt sie erneut; beim Öffnen einer anderen Projektdatei bleibt kein alter Verlauf aktiv. ScummVM bestätigt die endgültige Laufkante und beide bisherigen Endläufe. [Abnahme](acceptance/BOXEDIT_UNDO.md).
+
+**Abgenommen: benannte Walkboxen im Raumeditor authorieren.** [PR #570](https://github.com/nauen/adventure_studio/pull/570): [Chrome und Compiler](https://github.com/nauen/adventure_studio/actions/runs/47202434045/artifacts/15772218376) bestätigen „Südgang“ nach Speichern, Wiederöffnen, Download sowie Rückgängig nach der Namenslöschung. Original-BOXD bleibt ohne Namensfeld und wird nicht still konvertiert. Die beiden verlinkten Spieldateien sind bytegleich zum bereits in Stock ScummVM abgenommenen Leuchtturm.
+
+**Aktiv: getrennte BOXD-, BOXM- und SCAL-Dateien im Raumeditor übernehmen.** Fehlende Begleitdateien präzise anzeigen, nur geprüfte Inhalte übernehmen und die verlinkten Native-Daten des Leuchtturms unverändert halten.
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 

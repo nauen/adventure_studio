@@ -9,3 +9,7 @@ Am Leuchtturm den Übergang Werkstatt → Maschinenraum nutzen. Die bestehenden 
 - Vor dem Öffnen der Passage den alten Raum beobachten. Für den geprüften Paarwert sind alter Ausblendzustand (Palette-Farbe 0, nicht pauschal Schwarz), neue Zwischenframes und korrekt sichtbarer Zielraum nachzuweisen. Anderen Übergang und Rückweg separat testen; nicht beide aus derselben Probe ableiten.
 - Bei einer falschen Effektseite einen nutzbaren Fehler anzeigen, nicht still einen anderen Effekt exportieren. Weitere vorkommende native Modi im Test separat klassifizieren. Benutzung, Inventarregeln, Ankunft und Leuchtturm-Ende müssen unverändert funktionieren.
 - Keine v7-Videoformate; das gekoppelte Studio-Datei-/Chrome-/Native-Artefakt bleibt der Abnahmenachweis. Der getrennte Packtest ist nur ein Compiler-/Engine-Vertrag.
+
+## Getrennter Studio-Schritt
+
+„Raumwechsel-Effekte einstellen“ ist ein explizit global gesetzter v6-Übergang, kein versteckter Wert an jeder Tür. Im Sequenzeditor tragen zwei getrennte Felder Ein- und Ausblenden ein; die Hinweise nennen die Engine-Modi und ihre Seite. Speicherung hält beide Werte einzeln. Im überspringbaren Ablauf übernimmt Escape das letzte beabsichtigte Übergangspaar vor dem abschließenden Raumwechsel, anstatt frühere Einstellungen oder Wartezeiten erneut abzuspielen. Das Anwenden auf genau einen Durchgang mit anschließender Wiederherstellung ist hiervon zu unterscheiden.
