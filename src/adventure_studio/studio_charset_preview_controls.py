@@ -105,7 +105,13 @@ def _assignment_label(raw):
             "Mit dem gemeinsamen Projekt speichern.")
 
 
-def build_charset_preview_controls(gr, catalog_file, native_state):
+def build_charset_preview_controls(gr, catalog_file, native_state, scummc_path=None):
+    if scummc_path is not None:
+        from .studio_font_conversion_controls import build_scalable_font_controls
+        from .studio_bitmap_font_controls import build_bitmap_font_controls
+        build_scalable_font_controls(gr, catalog_file, native_state, scummc_path)
+        build_bitmap_font_controls(gr, scummc_path)
+
     with gr.Accordion("Eigene SCUMM-Schrift prüfen (.char)", open=False):
         gr.Markdown("Zeigt die Glyphen einer ScummC-Datei und prüft bei Bedarf ihre "
                     "Zuordnung zum geladenen Sprachkatalog. Die Farben sind nur Vorschau. "

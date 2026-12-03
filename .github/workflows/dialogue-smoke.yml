@@ -652,6 +652,22 @@ jobs:
           path: /tmp/lighthouse-custom-font/
           if-no-files-found: ignore
 
+      - name: Convert the chosen scalable font through the regular Studio in Chrome
+        env:
+          ADVENTURE_STUDIO_CHAR_PROJECT: /tmp/lighthouse-exchange/lighthouse-exchange-edited.studio.json
+          ADVENTURE_STUDIO_CHOSEN_TTF: /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          ADVENTURE_STUDIO_CHAR_EVIDENCE: /tmp/lighthouse-scalable-font
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_scalable_font.py
+      - name: Retain the scalable Studio font round-trip and exact link
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-v6-scalable-font-studio-proof
+          path: /tmp/lighthouse-scalable-font/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04
