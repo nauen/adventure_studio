@@ -219,19 +219,19 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     if any(p.scene_id == p.opens_scene_id for p in route_puzzles):
         raise ValueError("A passage must connect distinct rooms")
     final = next(p for p in story.puzzles if p.id == story.final_puzzle_id)
-    # Enter-room completion is valid only if no alternate entrance can reach
-    # that room without the final puzzle. Explicit local endings follow L07.2.
     local_ending = final.opens_scene_id is None
-    if not local_ending and (final.opens_scene_id == story.starting_scene_id
-            or sum(p.opens_scene_id == final.opens_scene_id for p in route_puzzles) != 1):
-        raise ValueError("Final destination must have exactly one incoming passage and differ from the start")
+    # Preserve the legacy unique-destination convention, but a shared
+    # destination or return to the start needs an explicit passage ending.
+    passage_ending = not local_ending and (
+        final.opens_scene_id == story.starting_scene_id
+        or sum(p.opens_scene_id == final.opens_scene_id for p in route_puzzles) != 1)
     primary = primary_route(story)
     if not primary and not local_ending:
         raise ValueError("Final puzzle must unlock a room on a route from the start")
     tree = rooted_room_tree(story)
     # Keep legacy main-route room order and identifiers; append side
     # branches deterministically, independently of authoring list order.
-    route = [story.starting_scene_id, *(p.opens_scene_id for p in primary)]
+    route = list(dict.fromkeys((story.starting_scene_id, *(p.opens_scene_id for p in primary))))
     for scene_id in route:
         for p in sorted(route_puzzles, key=lambda p: p.id):
             if p.scene_id == scene_id and p.opens_scene_id not in route:
@@ -289,6 +289,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         endings = (InteractionSequence(final.scene_id, f"DoorLocal{final.id}",
                                       "Use" if final.requires else "Open", steps,
                                       story_generated=True),)
+    elif passage_ending:
+        endings = (InteractionSequence(final.scene_id, door_ids[final.id], "WalkTo",
+                                       (EndGameStep(),), story_generated=True),)
     pickup_number = 0
     colors = _INVENTORY_COLORS
     inventory_count = sum(i.role in ("pickup", "crafted") for i in story.items)
@@ -298,7 +301,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     # reserve the same extended colors even in rooms without pickups.
     extra_palette = _INVENTORY_EXTRA_PALETTE[:max(0, inventory_count - len(_PICKUP_COLORS))]
     for scene_id in route:
-        goal = not local_ending and scene_id == final.opens_scene_id
+        goal = not (local_ending or passage_ending) and scene_id == final.opens_scene_id
         outgoing = room_exit_layout(story, scene_id)
         room_local_puzzles = tuple(p for p in local_puzzles if p.scene_id == scene_id)
         width = preview_room_width(story, scene_id)

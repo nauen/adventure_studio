@@ -840,7 +840,7 @@ def _validate_document(document: GameDocument) -> None:
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
     validate_combination_references(document.rooms)
-    tracked_passages(document.rooms)
+    traversed_passages = tracked_passages(document.rooms)
     explicit_ending = any(isinstance(step, EndGameStep)
                           for sequence in document.interaction_sequences
                           for step in sequence.steps)
@@ -1054,8 +1054,9 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("Use sequence requires an existing non-transition Use rule on a room object")
         if sequence.verb == "WalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
-            if (target.exit_destination is None or target.open_sprite_pixels is not None
-                    or sequence.condition_hotspot_id is None and sequence.condition_variable is None):
+            if (target.exit_destination is None or not sequence.story_generated and (
+                    target.open_sprite_pixels is not None
+                    or sequence.condition_hotspot_id is None and sequence.condition_variable is None)):
                 raise ValueError("WalkTo sequence requires a free exit and explicit condition")
         required = sequence.requires_inventory
         if (not isinstance(required, tuple) or any(not valid_pickup(room, ref) for ref in required)
@@ -1072,16 +1073,20 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Interaction skip and Story ownership settings must be boolean")
         if sequence.story_generated:
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
-            if (sequence.verb not in ("Use", "Open") or target.exit_destination is not None
+            passage = sequence.verb == "WalkTo"
+            if (sequence.verb not in ("Use", "Open", "WalkTo")
+                    or (passage and (target.return_of is not None
+                        or f"{room.name}::{target.id}" not in traversed_passages))
+                    or (not passage and target.exit_destination is not None)
                     or target.pickup or sequence.skippable or sequence.condition_hotspot_id is not None
                     or sequence.condition_variable is not None or sequence.condition_second_target is not None
                     or sequence.requires_inventory or not isinstance(sequence.steps[-1], EndGameStep)
-                    or (sequence.verb == "Use" and sequence.steps != (EndGameStep(),))
+                    or (sequence.verb in ("Use", "WalkTo") and sequence.steps != (EndGameStep(),))
                     or (sequence.verb == "Open" and (len(sequence.steps) != 2
                         or not isinstance(sequence.steps[0], VoiceLineStep)
                         or sequence.steps[0].sound_id is not None or sequence.steps[0].actor_id is not None
                         or sequence.steps[0].variants))):
-                raise ValueError("Story-generated ending must remain derived from the local final puzzle")
+                raise ValueError("Story-generated ending must remain derived from the final puzzle")
         if sequence.condition_operator not in ("==", "!=", "<", "<=", ">", ">=") or (
                 sequence.condition_variable is None and sequence.condition_operator != "=="):
             raise ValueError("Only variable conditions support numeric comparisons")
@@ -1114,7 +1119,8 @@ def _validate_document(document: GameDocument) -> None:
                     or not valid_condition_object(room, second, sequence.condition_second_value)):
                 raise ValueError("Second object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
-            if sequence.verb == "WalkTo" and isinstance(step, (ChangeRoomStep, EndGameStep)):
+            if sequence.verb == "WalkTo" and (isinstance(step, ChangeRoomStep)
+                    or isinstance(step, EndGameStep) and not sequence.story_generated):
                 raise ValueError("WalkTo sequence cannot replace its native room transition")
             if sequence.verb == "Use" and (
                     isinstance(step, EndGameStep) and (room.name, sequence.hotspot_id) in talk_targets

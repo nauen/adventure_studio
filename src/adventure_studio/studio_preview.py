@@ -69,7 +69,7 @@ def primary_route(story: Story) -> tuple[Puzzle, ...]:
     if final is None or final.opens_scene_id is None:
         return ()
     pending = deque([(story.starting_scene_id, ())])
-    visited = {story.starting_scene_id, final.opens_scene_id}
+    visited = {story.starting_scene_id}
     passages = sorted((p for p in story.puzzles if p.opens_scene_id is not None),
                       key=lambda p: p.id)
     while pending:
@@ -77,7 +77,7 @@ def primary_route(story: Story) -> tuple[Puzzle, ...]:
         if scene == final.scene_id:
             return (*path, final)
         for passage in passages:
-            if passage.scene_id == scene and passage.opens_scene_id not in visited:
+            if passage != final and passage.scene_id == scene and passage.opens_scene_id not in visited:
                 visited.add(passage.opens_scene_id)
                 pending.append((passage.opens_scene_id, (*path, passage)))
     return ()
