@@ -67,8 +67,15 @@ keine generierten Regeln ersetzen. Actor-Talk-Proxys erlauben Use ohne
 `InteractionSequence` mit Verb `Use` erweitert genau einen bestehenden
 Nicht-Übergangs-Use-Erfolgszweig nach dessen Aktionen und `waitForMessage()`.
 Sie erbt dessen Inventarbedingungen, benötigt keine zweite Bedingung und
-verwendet dieselbe native Aktions-/Override-Logik. EndGame und direkte
-Mutation eines Actor-Talk-Proxys bleiben dort abgelehnt. Sichtbarkeit pro
+verwendet dieselbe native Aktions-/Override-Logik. EndGame über einen Actor-Talk-Proxy und direkte
+Mutation eines Actor-Talk-Proxys bleiben dort abgelehnt. Story-generierte lokale
+Endbedingungen nutzen dieselbe erfolgreiche Use-Regel bzw. Open ohne Inventar.
+Bei einem mehrfach erreichbaren Story-Zielraum oder Start-Rückkehr ist der
+Spielabschluss an die finale Passage gebunden: vorhandenes Traversierungsflag
+wird nach sämtlichen WalkTo-Guards unmittelbar vor `startRoom` gesetzt; der
+Zielraum-Entry prüft genau dieses Flag vor `shutdown()`. Der generierte Marker
+ist keine zweite authorierbare Verbsequenz und wird aus Story regeneriert;
+eindeutige Legacy-Zielräume bleiben unverändert. Sichtbarkeit pro
 Stufe und Auswahl werden separat geprüft, kein Verbrauch. Ein expliziter terminaler Schritt `end_game`
 beendet das Spiel nativ nach der Sequenz (auch nach Escape-Override).
 Mehrere Abschlussvarianten sind zulässig; das Exportmanifest unterscheidet
