@@ -1,0 +1,104 @@
+"""Room-scoped undo and redo for authored walkbox edits."""
+from dataclasses import dataclass, fields, replace
+
+from .scumm_assets import RoomAsset, _room_matrix_bytes
+from .scumm_project import GameDocument, canonical_json, parse_document
+
+
+_GEOMETRY_FIELDS = ("walkboxes", "box_routes", "scale_slots", "scale_curves")
+_LAYOUT_FIELDS = ("native_boxedit",)
+
+
+@dataclass(frozen=True)
+class RoomWalkboxState:
+    values: tuple[tuple[str, object], ...]
+    gates: tuple[tuple[tuple[str, str, tuple[str, ...]], int, bool], ...]
+
+
+@dataclass(frozen=True)
+class WalkboxChange:
+    room: str
+    before: RoomWalkboxState
+    after: RoomWalkboxState
+
+
+@dataclass(frozen=True)
+class WalkboxHistory:
+    past: tuple[WalkboxChange, ...] = ()
+    future: tuple[WalkboxChange, ...] = ()
+
+
+def _rule_key(rule):
+    return rule.item_id, rule.target_id, rule.requires_inventory
+
+
+def room_walkbox_state(room: RoomAsset) -> RoomWalkboxState:
+    supported = {field.name for field in fields(room)}
+    values = tuple((name, getattr(room, name)) for name in (*_GEOMETRY_FIELDS, *_LAYOUT_FIELDS)
+                   if name in supported)
+    values += (("box_matrix_bytes", _room_matrix_bytes(room)),)
+    gates = tuple(sorted((_rule_key(rule), rule.unlock_walkbox, rule.reversible_walkbox)
+                         for rule in room.use_rules if rule.unlock_walkbox is not None))
+    if len({key for key, _, _ in gates}) != len(gates):
+        raise ValueError("Rätselsperren dieser Walkbox-Aktion sind nicht eindeutig.")
+    return RoomWalkboxState(values, gates)
+
+
+def _room(document: GameDocument, name: str) -> RoomAsset:
+    room = next((room for room in document.rooms if room.name == name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen.")
+    return room
+
+
+def record_walkbox_edit(history: WalkboxHistory, before: str, after: str,
+                        room_name: str) -> WalkboxHistory:
+    first = room_walkbox_state(_room(parse_document(before), room_name))
+    second = room_walkbox_state(_room(parse_document(after), room_name))
+    if first == second:
+        return history
+    change = WalkboxChange(room_name, first, second)
+    return WalkboxHistory(history.past + (change,),
+                          tuple(item for item in history.future if item.room != room_name))
+
+
+def _restore(raw: str, change: WalkboxChange, *, undo: bool) -> str:
+    document = parse_document(raw)
+    room = _room(document, change.room)
+    expected, target = (change.after, change.before) if undo else (change.before, change.after)
+    if room_walkbox_state(room) != expected:
+        raise ValueError("Der Laufzonenstand wurde seit dieser Aktion geändert.")
+    current_gates = {key for key, _, _ in expected.gates}
+    target_gates = {key: (number, reversible) for key, number, reversible in target.gates}
+    keys = current_gates | target_gates.keys()
+    if any(sum(_rule_key(rule) == key for rule in room.use_rules) != 1 for key in keys):
+        raise ValueError("Rätselsperre der Laufzonenaktion wurde inzwischen geändert.")
+    rules = []
+    for rule in room.use_rules:
+        key = _rule_key(rule)
+        if key in keys:
+            number, reversible = target_gates.get(key, (None, False))
+            rule = replace(rule, unlock_walkbox=number, reversible_walkbox=reversible)
+        rules.append(rule)
+    updated = replace(room, **dict(target.values), use_rules=tuple(rules))
+    output = canonical_json(replace(document, rooms=tuple(
+        updated if item.name == room.name else item for item in document.rooms)))
+    parse_document(output)
+    return output
+
+
+def _last(stack: tuple[WalkboxChange, ...], room_name: str) -> tuple[WalkboxChange, tuple[WalkboxChange, ...]]:
+    for index in range(len(stack) - 1, -1, -1):
+        if stack[index].room == room_name:
+            return stack[index], stack[:index] + stack[index + 1:]
+    raise ValueError("Keine gespeicherte Laufzonenaktion für diesen Raum vorhanden.")
+
+
+def undo_walkbox_edit(history: WalkboxHistory, raw: str, room_name: str) -> tuple[str, WalkboxHistory]:
+    change, rest = _last(history.past, room_name)
+    return _restore(raw, change, undo=True), WalkboxHistory(rest, history.future + (change,))
+
+
+def redo_walkbox_edit(history: WalkboxHistory, raw: str, room_name: str) -> tuple[str, WalkboxHistory]:
+    change, rest = _last(history.future, room_name)
+    return _restore(raw, change, undo=False), WalkboxHistory(history.past + (change,), rest)

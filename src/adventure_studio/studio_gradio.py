@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .studio_catalog import relationship_svg, story_catalog
 from .studio_walkbox_lifecycle import remove_room_walkbox
+from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
@@ -1285,6 +1286,8 @@ def make_app():
                     native_walkbox_undo = gr.Button("Letzten Eckpunkt entfernen", elem_id="native-walkbox-undo")
                 bind_walkbox_exchange = build_walkbox_exchange_controls(gr)
                 bind_walkbox_scaling = build_walkbox_scaling_controls(gr)
+                gr.Markdown("Diese Aktionen betreffen übernommene Laufzonen-Änderungen in diesem Raum.")
+                walkbox_history = WalkboxHistoryControls(gr)
             gr.Markdown("**Native Raumverdeckung (ZPxx):** Eine PNG-Maske in exakter Raumgröße importieren. Weiß verdeckt Actors, Schwarz lässt sie sichtbar; transparente Pixel sind frei. Ebene 1 zuerst anlegen, bestehende Ebenen können ersetzt werden. Die Änderung wird erst durch den Projekt-JSON-Export dauerhaft gesichert.")
             with gr.Row():
                 native_zplane_file = gr.File(label="Raum-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-zplane-file")
@@ -2313,13 +2316,13 @@ def make_app():
                          gr.update(visible=True), gr.update(visible=True)))
             return native_load_with_drafts(path)
 
-        native_file.change(
-            request_native_file_load,
+        walkbox_history.reset_on_load(
+            native_file.change, request_native_file_load,
             [native_file, native_state, native_dialogue_animation_line,
              native_dialogue_direction, native_dialogue_speaking_sequence,
-             native_dialogue_draft_session], native_file_outputs)
-        native_file_switch_confirm.click(native_load_with_drafts,
-                                         [native_pending_file], native_file_outputs)
+             native_dialogue_draft_session], native_file_outputs, native_state)
+        walkbox_history.reset_on_load(native_file_switch_confirm.click, native_load_with_drafts,
+                                      [native_pending_file], native_file_outputs, native_state)
 
         def open_unsaved_speaking_target(raw, line, direction, sequence, session,
                                          selected):
@@ -2786,7 +2789,7 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        native_walkbox_remove.click(remove_walkbox_and_routes,
+        walkbox_history.track(native_walkbox_remove.click, remove_walkbox_and_routes,
                                     [native_state, native_room, native_walkbox_index,
                                      native_walkbox_geometry_context],
                                     [native_state, native_report, native_walkbox_index, *box_route_outputs,
@@ -2794,15 +2797,16 @@ def make_app():
                                      native_walkbox_geometry_context, native_walkbox_geometry_selection],
                                     concurrency_id="box-routes-editor", concurrency_limit=1)
 
-        bind_walkbox_flags(native_state, native_room, native_walkbox_index, native_report)
-        bind_walkbox_exchange(native_state, native_room, native_report)
-        bind_walkbox_scaling(native_state, native_room, native_walkbox_index, native_report)
+        bind_walkbox_flags(native_state, native_room, native_walkbox_index, native_report, walkbox_history)
+        bind_walkbox_exchange(native_state, native_room, native_report, walkbox_history)
+        bind_walkbox_scaling(native_state, native_room, native_walkbox_index, native_report, walkbox_history)
+        walkbox_history.bind(native_state, native_room, native_report, native_walkbox_index)
 
         def save_routes_and_refresh(raw, room, connections, loaded):
             outcome = native_box_routes_author(raw, room, connections, loaded)
             return (*outcome, *native_box_routes_fields(outcome[0], room, None))
 
-        native_walkbox_add.click(save_walkbox_and_routes,
+        walkbox_history.track(native_walkbox_add.click, save_walkbox_and_routes,
                                  [native_state, native_room, native_walkbox_index, native_walkbox_corners,
                                   native_walkbox_geometry_context],
                                  [native_state, *native_outputs, native_report, *box_route_outputs,
@@ -2813,13 +2817,13 @@ def make_app():
             outcome = native_walkbox_zplane_author(raw, room, index, layer, loaded)
             return (*outcome, *native_walkbox_mask(outcome[0], room, index, None))
 
-        native_zplane_box_add.click(save_walkbox_mask,
+        walkbox_history.track(native_zplane_box_add.click, save_walkbox_mask,
                                     [native_state, native_room, native_zplane_box_index,
                                      native_zplane_box_layer, native_walkbox_mask_context],
                                     [native_state, *native_outputs, native_report, native_zplane_box_layer,
                                      native_walkbox_mask_context, native_walkbox_mask_selection],
                                     concurrency_id="walkbox-mask-assignment", concurrency_limit=1)
-        native_box_routes_add.click(save_routes_and_refresh,
+        walkbox_history.track(native_box_routes_add.click, save_routes_and_refresh,
                                     [native_state, native_room, native_box_routes_connections, native_box_routes_loaded],
                                     [native_state, *native_outputs, native_report, *box_route_outputs],
                                     concurrency_id="box-routes-editor", concurrency_limit=1)
@@ -2828,10 +2832,10 @@ def make_app():
                                  native_camera_ego_y, native_camera_cues,
                                  native_camera_stationary, native_camera_loaded],
                                 [native_state, *native_outputs, native_report])
-        native_gate_add.click(native_walkbox_gate_author,
+        walkbox_history.track(native_gate_add.click, native_walkbox_gate_author,
                               [native_state, native_room, native_gate_door, native_gate_box, native_gate_reversible],
                               [native_state, *native_outputs, native_report])
-        native_gate_remove.click(native_walkbox_gate_remove,
+        walkbox_history.track(native_gate_remove.click, native_walkbox_gate_remove,
                                  [native_state, native_room, native_gate_door],
                                  [native_state, *native_outputs, native_report])
         def native_use_fields(raw, room, target, source, previous):
@@ -2885,7 +2889,7 @@ def make_app():
             [native_state, *native_outputs, native_report])
         native_state.change(inventory_handover_summary,
                             [native_state], [native_use_consumptions])
-        native_scal_add.click(native_scal_author,
+        walkbox_history.track(native_scal_add.click, native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,
                                native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes, native_scal_loaded],
                               [native_state, *native_outputs, native_report])
@@ -5761,10 +5765,10 @@ def make_app():
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
                                                native_translation_file],
                                  [native_game_download])
-        studio_file.change(studio_load, [studio_file],
-                           [state, pending, *refreshed, report,
-                            native_state, native_linked, *native_outputs, native_report,
-                            native_dialogue_template_select])
+        walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
+                                      [state, pending, *refreshed, report,
+                                       native_state, native_linked, *native_outputs, native_report,
+                                       native_dialogue_template_select], native_state)
         studio_save_button.click(studio_download, [state, native_state], [studio_download_file])
     return app
 

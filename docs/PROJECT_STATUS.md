@@ -45,7 +45,9 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: fester Maßstab oder Perspektiv-Slot je Laufzone.** [PR #568](https://github.com/nauen/adventure_studio/pull/568): In [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47195371800/artifacts/15769747295) wurden beide Varianten gespeichert und erneut geöffnet. Der [Stock-ScummVM-Vergleich](https://github.com/nauen/adventure_studio/actions/runs/47196304851/artifacts/15771891036) ergibt bei Y=95/Y=135 einen konstanten Figurenumfang mit Wert 132 (208/208 dunkle Pixel) und Tiefenskalierung mit Slot 1 (164/468). Routen und SCAL sind bytegleich; bei beiden Varianten bestanden die ursprünglichen Endläufe normal und nach Laden. [Abnahme](acceptance/BOXEDIT_FIXED_OR_SLOT.md).
 
-**Aktiv: übernommene Laufzonen-Änderungen rückgängig machen und wiederholen.** Im visuellen Raumeditor Löschung, Eigenschaften und Verbindungen als raumbezogene Aktionen prüfen; außerhalb der Aktion geänderte Inhalte und Rätselsperren erhalten.
+**Abgenommen: gespeicherte Laufzonen-Änderungen raumbezogen rückgängig machen und wiederholen.** [PR #569](https://github.com/nauen/adventure_studio/pull/569): Im [Leuchtturm-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47201430540) stellt der visuelle Raumeditor die gelöschte Seitenbox samt Unsichtbarkeitsbit und Routen wieder her. Wiederholen entfernt sie erneut; beim Öffnen einer anderen Projektdatei bleibt kein alter Verlauf aktiv. ScummVM bestätigt die endgültige Laufkante und beide bisherigen Endläufe. [Abnahme](acceptance/BOXEDIT_UNDO.md).
+
+**Aktiv: benannte Walkboxen im visuellen Raumeditor authorieren.** Bei einer benannten Boxdatei Unicode-Namen bearbeiten, speichern und bis zur Autorenressource belegen; Original-BOXD ohne Namensfeld nicht still konvertieren.
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 
