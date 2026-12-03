@@ -1491,6 +1491,16 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_workshop_arrival_x"] = arrival_x
                 report["native_workshop_arrival_y"] = arrival_y
                 workshop_room = next(r for r in exported.rooms if r.name == "Workshop")
+                fuse_hotspot = next(h for h in workshop_room.hotspots if h.id == "DoorLocalRestorePower")
+                if fuse_hotspot.authored_hotspot_position:
+                    from PIL import Image
+                    with Image.open(output / "scummvm-workshop-arrival.png") as frame:
+                        # Convert the fixed native room coordinates to the 2x viewport.
+                        marker = frame.convert("RGB").getpixel((192 + 2 * 57, 184 + 2 * 85))
+                    if not close_rgb(marker, (39, 197, 173), 8):
+                        raise RuntimeError(f"Lighthouse authored background not visible: {marker}")
+                    report["native_workspace_background_marker"] = list(marker)
+                    report["native_workspace_fuse_position"] = [fuse_hotspot.x, fuse_hotspot.y]
                 workshop_box, = workshop_room.walkboxes
                 expected_boundary = min(x for x, _ in workshop_box.corners)
                 # A blank-scene click outside the authored left walking edge
@@ -1519,8 +1529,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 result_rgb = tuple(recipe["result"]["rgb"])
                 # The local fuse box is distinct from the free return exit.
                 # Workshop is a fixed 320px viewport; use separated authored regions.
-                box_region = (240, 384, 272, 416)
-                box_click = (256, 400)
+                left = 192 + 2 * fuse_hotspot.x
+                top = 184 + 2 * fuse_hotspot.y
+                box_region = (left, top, left + 2 * fuse_hotspot.width, top + 2 * fuse_hotspot.height)
+                box_click = (left + fuse_hotspot.width, top + fuse_hotspot.height)
                 return_click = (448, 400)
                 closed_rgb, powered_rgb = (60, 220, 90), (50, 220, 220)
 

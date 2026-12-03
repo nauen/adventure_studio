@@ -14,10 +14,13 @@ from math import floor, ceil
 from pathlib import Path
 from zipfile import ZipFile
 
+from PIL import Image, ImageDraw
+
 from adventure_studio.reference_acceptance import run_context
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (author_exit_position, author_room_scale_curve, author_room_walkbox,
-    author_room_walkbox_zplane, compose_story_project, new_room_zplane_draft,
+    author_hotspot_position, import_room_background, author_room_walkbox_zplane,
+    compose_story_project, new_room_zplane_draft,
     paint_room_zplane_draft, commit_room_zplane_draft, author_room_camera_plan, append_sequence_step, append_selected_sequence_step)
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_actors import move_actor
@@ -101,6 +104,16 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_room_scale_curve(expected_native, "LanternRoom", 1, 80, 70, 255, 150, "1")
     expected_native = author_room_walkbox(expected_native, "Workshop", 1,
                                           "40,80; 296,80; 296,145; 40,145")
+    workshop_before = next(r for r in parse_document(original_native).rooms if r.name == "Workshop")
+    workshop_art = Image.frombytes("P", (320, 200), workshop_before.pixels)
+    workshop_art.putpalette([channel for rgb in workshop_before.palette for channel in rgb])
+    workshop_art = workshop_art.convert("RGB")
+    layout_marker = (39, 197, 173)
+    ImageDraw.Draw(workshop_art).rectangle((48, 77, 64, 96), fill=layout_marker)
+    workshop_image = evidence / "workshop-authored-background.png"
+    workshop_art.save(workshop_image)
+    expected_native = import_room_background(expected_native, "Workshop", str(workshop_image))
+    expected_native = author_hotspot_position(expected_native, "Workshop", "DoorLocalRestorePower", 48, 100)
     machine = next(r for r in parse_document(original_native).rooms if r.name == "MachineRoom")
     assert not machine.zplanes and machine.walkboxes[0].mask == 0
     brush_centers = ((183, 55), (184, 55), (183, 111), (184, 111))
@@ -585,6 +598,24 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             preview.screenshot(path=str(evidence / "workshop-visual-edit.png"))
             page.locator("#native-walkbox-add").click()
             expect(status).to_have_value(re.compile(r"Walkbox 1 für Workshop gespeichert"), timeout=30000)
+            page.locator("#native-background-file input[type=file]").set_input_files(str(workshop_image))
+            page.locator("#native-background-add").click()
+            expect(status).to_have_value(re.compile("Raumhintergrund für Workshop gespeichert"), timeout=30000)
+            page.locator("#native-hotspot input").click()
+            page.get_by_role("option", name="DoorLocalRestorePower", exact=True).click()
+            expect(page.locator("#native-exit-x input")).to_have_value("24", timeout=30000)
+            workspace_context = page.locator("#native-workspace-context textarea, #native-workspace-context input")
+            expect(workspace_context).to_have_value("Workshop", timeout=30000)
+            workspace = visible_preview(page, "native-workspace-image")
+            background_url = workspace.get_attribute("src")
+            page.locator("#native-workspace-mode").get_by_role("radio", name="Hotspots").check()
+            expect(workspace).not_to_have_attribute("src", background_url, timeout=30000)
+            click_image_pixel(page, workspace, 48, 100)
+            expect(page.locator("#native-exit-x input")).to_have_value("48", timeout=30000)
+            expect(page.locator("#native-exit-y input")).to_have_value("100", timeout=30000)
+            page.locator("#native-hotspot-save").click()
+            expect(status).to_have_value("Hotspot DoorLocalRestorePower für Workshop gespeichert", timeout=30000)
+            workspace.screenshot(path=str(evidence / "workshop-hotspots-visual.png"))
             select_room("Harbor")
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="HarborNote", exact=True).click()
@@ -902,6 +933,11 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             assert lantern.walkboxes[0].scale_slot == 1
             report["visual_scal_exported"] = True
             workshop = next(r for r in document.rooms if r.name == "Workshop")
+            fuse_box = next(h for h in workshop.hotspots if h.id == "DoorLocalRestorePower")
+            assert (fuse_box.x, fuse_box.y) == (48, 100) and fuse_box.authored_hotspot_position
+            assert workshop.palette[workshop.pixels[85 * 320 + 57]] == layout_marker
+            report["workspace_fuse_position_exported"] = [fuse_box.x, fuse_box.y]
+            report["workspace_background_marker_exported"] = list(layout_marker)
             box, = workshop.walkboxes
             report["workshop_boundary_x"] = min(x for x, _ in box.corners)
             machine = next(r for r in document.rooms if r.name == "MachineRoom")
