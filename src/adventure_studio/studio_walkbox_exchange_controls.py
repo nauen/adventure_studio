@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 from .studio_walkbox_history_controls import tracked_walkbox_event
+from .studio_walkbox_companion_controls import apply_walkbox_upload, build_companion_inputs, preview_walkbox_upload
 from .studio_walkbox_exchange import (RoomWalkboxExchange, apply_room_walkbox_exchange,
                                        export_room_walkbox_exchange, preview_room_walkbox_exchange)
 
@@ -45,10 +46,12 @@ def _summary(preview):
 def build_walkbox_exchange_controls(gr):
     with gr.Accordion("Laufzonen-Dateien austauschen", open=False):
         gr.Markdown("Lade eine ScummC-Boxdatei oder einen BOXD-Extrakt mit Routen und Skalierung oder nur eine "
-                    "SCAL-Datei. Prüfe, was sich im gewählten Raum ändert, bevor du übernimmst. "
+                    "SCAL-Datei. Getrennte Routen- und Perspektivdateien kannst du unten ergänzen. "
+                    "Prüfe, was sich im gewählten Raum ändert, bevor du übernimmst. "
                     "Nach einer Datei-, Raum- oder Projektänderung erneut prüfen.")
         upload = gr.File(label="ScummC-Datei", type="binary",
                          file_types=[".box", ".boxd", ".scal"], elem_id="native-box-exchange-file")
+        routes_upload, scale_upload = build_companion_inputs(gr)
         with gr.Row():
             preview_button = gr.Button("Datei prüfen", elem_id="native-box-exchange-preview")
             apply_button = gr.Button("Geprüfte Daten übernehmen", interactive=False,
@@ -65,16 +68,16 @@ def build_walkbox_exchange_controls(gr):
     def bind(raw, room, report, history=None):
         group = {"concurrency_id": "box-routes-editor", "concurrency_limit": 1}
 
-        def review(current, selected, data):
+        def review(current, selected, data, routes, scale):
             try:
-                checked = preview_upload(current, selected, data)
+                checked = preview_walkbox_upload(current, selected, data, routes, scale)
             except ValueError as error:
                 return None, str(error), gr.update(interactive=False)
             return checked, _summary(checked.preview), gr.update(interactive=True)
 
-        def adopt(current, selected, data, checked):
+        def adopt(current, selected, data, routes, scale, checked):
             try:
-                changed = apply_upload(current, selected, data, checked)
+                changed = apply_walkbox_upload(current, selected, data, routes, scale, checked)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
             return (changed, f"Laufzonen-Daten für {selected} im Projekt übernommen.",
@@ -98,8 +101,9 @@ def build_walkbox_exchange_controls(gr):
         # the file, room and project again against that confirmation.
         gr.on([raw.change, room.change], lambda: None, [], [result],
               trigger_mode="always_last", show_progress="hidden", **group)
-        preview_button.click(review, [raw, room, upload], [pending, info, apply_button], **group)
-        tracked_walkbox_event(apply_button.click, history)(adopt, [raw, room, upload, pending],
+        inputs = [raw, room, upload, routes_upload, scale_upload]
+        preview_button.click(review, inputs, [pending, info, apply_button], **group)
+        tracked_walkbox_event(apply_button.click, history)(adopt, [*inputs, pending],
                            [raw, report, pending, info, apply_button], **group)
         download_box.click(lambda current, selected: download(current, selected, False),
                            [raw, room], [result], **group)

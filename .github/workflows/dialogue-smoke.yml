@@ -599,6 +599,24 @@ jobs:
           path: /tmp/lighthouse-name/
           if-no-files-found: ignore
 
+      - name: Save and reopen the Lighthouse room from separate original resources
+        env:
+          ADVENTURE_STUDIO_COMPANION_EVIDENCE: /tmp/lighthouse-companions
+          ADVENTURE_STUDIO_COMPANION_PROJECT: /tmp/lighthouse-uppercase-boxd/lighthouse-exchange-baseline.studio.json
+          ADVENTURE_STUDIO_BOX_REFERENCE_ZIP: /tmp/lighthouse-uppercase-boxd/adventure.zip
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_walkbox_companions.py
+      - name: Match the link against the accepted Original-BOXD game and replay only if it differs
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_walkbox_companions_probe /tmp/lighthouse-companions /tmp/lighthouse-uppercase-boxd/adventure.zip
+      - name: Retain the separate inputs and exact native comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-walkbox-companions
+          path: /tmp/lighthouse-companions/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04
