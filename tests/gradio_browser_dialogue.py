@@ -32,14 +32,16 @@ def select_option(page, elem_id: str, label: str) -> None:
     """Select a Gradio Dropdown option by the text visible to authors."""
     dropdown = page.locator("#" + elem_id)
     entry = dropdown.locator('input[role="combobox"]')
-    entry.click()
+    # A local Gradio dropdown opens a list, not a document navigation.
+    # Keep real browser clicks and require the exact visible option below.
+    entry.click(no_wait_after=True)
     entry.fill(label)
     options_id = entry.get_attribute("aria-controls")
     if options_id:
         options = page.locator('[id="' + options_id + '"]')
         print("Dropdown", elem_id, "expanded", entry.get_attribute("aria-expanded"),
               "options", options.inner_text()[:1200] if options.count() else "none")
-    page.get_by_role("option", name=label, exact=True).click(timeout=12000)
+    page.get_by_role("option", name=label, exact=True).click(timeout=12000, no_wait_after=True)
 
 
 def displayed_value(page, elem_id: str) -> str:
