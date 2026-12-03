@@ -265,7 +265,6 @@ class StoryToScummTests(unittest.TestCase):
 
     def test_cyclic_room_graph_guards_reverse_passages_by_actual_traversal(self):
         from adventure_studio.export_compatibility import assess_export
-        from adventure_studio.scumm_assets import passage_symbol
         from adventure_studio.story_document import canonical_story_json, parse_story_document
         from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
         from adventure_studio.studio_service import scene_preview
@@ -274,6 +273,7 @@ class StoryToScummTests(unittest.TestCase):
         story = parse_story_document(example.read_text(encoding="utf-8"))
         self.assertTrue(assess_export(story).exportable)
         document = compile_story_to_scumm(story)
+        from adventure_studio.scumm_assets import passage_symbol
         raw = canonical_story_json(story)
         saved, native = parse_studio_project(canonical_studio_project(raw))
         self.assertEqual(saved, raw)
