@@ -153,6 +153,21 @@ jobs:
           PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_multiple_use_rules.py /tmp/source-bound-game /tmp/source-bound-story/project.json /tmp/source-bound-evidence bound
+      - name: Author and link disjoint Use alternatives
+        env:
+          PYTHONPATH: src
+        run: |
+          for variant in positive negative; do
+            python tests/native_multiple_use_rules.py author-alternatives "/tmp/use-alternatives-story/$variant" "$variant"
+            python -m adventure_studio.scumm_toolchain "/tmp/use-alternatives-story/$variant" /tmp/scummc-upstream "/tmp/use-alternatives-game/$variant"
+          done
+      - name: Prove each matching Use alternative and no match in stock ScummVM
+        env:
+          PYTHONPATH: src
+        run: |
+          for variant in positive negative; do
+            xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_multiple_use_rules.py "/tmp/use-alternatives-game/$variant" "/tmp/use-alternatives-story/$variant/project.json" "/tmp/use-alternatives-evidence/$variant" "$variant"
+          done
       - name: Build expanded authoring stories with ten objects and five dialogue choices
         env:
           PYTHONPATH: src
@@ -266,6 +281,10 @@ jobs:
             /tmp/source-bound-story/project.json
             /tmp/source-bound-game/tentacle.*
             /tmp/source-bound-evidence
+            /tmp/use-alternatives-story/*/multiple-use.studio.json
+            /tmp/use-alternatives-story/*/project.json
+            /tmp/use-alternatives-game/*/tentacle.*
+            /tmp/use-alternatives-evidence
             /tmp/expanded-guards-evidence/*.png
             /tmp/expanded-guards-evidence/*.json
             /tmp/expanded-dialogue-evidence
