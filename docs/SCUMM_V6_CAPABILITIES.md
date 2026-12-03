@@ -12,6 +12,9 @@ Paketangaben haben keine aktive Priorität.
 
 ## Auf einen Blick: Was fehlt im Studio?
 
+Für einen gezielten Vergleich einzelner ScummC-Namen und Werkzeuge:
+[ScummC–Studio-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md).
+
 ScummC ist eine Werkzeugkette. Das [Wiki](https://github.com/AlbanBedel/scummc/wiki)
 stellt sie vor; die [Funktionsdokumentation im Quellbaum](https://github.com/AlbanBedel/scummc/tree/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions)
 nennt konkrete native Befehle. Weder der Befehl noch ein positiver Test eines

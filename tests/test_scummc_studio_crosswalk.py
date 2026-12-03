@@ -1,0 +1,41 @@
+"""The v6 Studio crosswalk cannot hide upstream entries or invent evidence."""
+import json
+import unittest
+
+from scripts.render_scummc_studio_crosswalk import REFERENCE, render, rows
+
+
+class ScummCStudioCrosswalkTests(unittest.TestCase):
+    def setUp(self):
+        self.inventory = json.loads((REFERENCE / "scummc-surface.json").read_text(encoding="utf-8"))
+        self.evidence = json.loads((REFERENCE / "scummc-studio-evidence.json").read_text(encoding="utf-8"))
+
+    def test_every_v6_builtin_and_tool_is_included_and_v7_is_not(self):
+        table = self.inventory["builtin_tables"]
+        expected = {item["name"] for key in ("scc_func_v6_v7", "scc_func_v6_only") for item in table[key]}
+        actual = {row["ScummC-Name"] for row in rows(self.inventory, self.evidence) if row["Art"] == "Compiler-Builtin"}
+        self.assertEqual(expected, actual)
+        self.assertNotIn("smushPlay", actual)
+        self.assertEqual(len(expected), 325)
+        self.assertEqual(sum(row["Art"] == "Werkzeug" for row in rows(self.inventory, self.evidence)), 15)
+
+    def test_variants_are_not_silently_removed(self):
+        table = self.inventory["builtin_tables"]
+        index = {row["ID"]: row for row in rows(self.inventory, self.evidence)}
+        expected = sum(item["name"] == "enqueueObject" for key in ("scc_func_v6_v7", "scc_func_v6_only")
+                       for item in table[key])
+        self.assertEqual(len(index["builtin:enqueueObject"]["Tabellenvarianten"].split(" / ")), expected)
+
+    def test_unjustified_full_acceptance_is_rejected(self):
+        self.evidence["eintraege"]["builtin:fadeOut"]["status"] = "Abgenommen"
+        with self.assertRaisesRegex(ValueError, "Nachweis erforderlich"):
+            rows(self.inventory, self.evidence)
+
+    def test_wrong_source_revision_is_rejected(self):
+        self.evidence["upstream_commit"] = "different"
+        with self.assertRaisesRegex(ValueError, "Quellrevision"):
+            rows(self.inventory, self.evidence)
+
+    def test_views_are_current(self):
+        for name, content in render().items():
+            self.assertEqual((REFERENCE / name).read_bytes(), content.encode("utf-8"))

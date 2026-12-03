@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
+  "eintraege": {
+    "builtin:panCameraTo": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Kamera schwenken.",
+      "export": "Horizontaler Kameraschwenk mit Wartepunkt in Station 7.",
+      "offen": "Kamerafahrt als frei kombinierbare Timeline-Spur und Skip-Endzustände separat nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/panCameraTo.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729"
+      ]
+    },
+    "builtin:waitForCamera": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Auf Kamera warten.",
+      "export": "Warteschritt im nativen Station-7-Ablauf mit Kameraschwenk.",
+      "offen": "Synchronisation mit mehreren Spuren im regulären Cutscene-Editor nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/waitForCamera.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729"
+      ]
+    },
+    "builtin:cameraFollowActor": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Kamera folgt Actor.",
+      "export": "Verfolgung der laufenden Pilotin und Rückschwenk in Station 7.",
+      "offen": "Allgemeinen Wechsel zwischen Zielen und Skip/Abbruch separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/cameraFollowActor.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729"
+      ]
+    },
+    "builtin:setBoxFlags": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Laufwege",
+      "studio": "Eine Use-Regel kann ein natives Walkbox-Gate öffnen und wieder schließen.",
+      "export": "Zwei reversible Gates über eine Raumrückkehr wurden nativ geprüft.",
+      "offen": "Weitere Flag-Kombinationen und ihre Studio-Bedienung abgleichen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setBoxFlags.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/45064059570"
+      ]
+    },
+    "builtin:actorSay": {
+      "status": "Teilbelegt",
+      "bereich": "Dialog und Sprache",
+      "studio": "VOC-Aufnahmen an NPC-Dialogzeilen und Antworten binden.",
+      "export": "Deutsche Eröffnungszeile und vertonte Antwort wurden im v6-Export gespielt.",
+      "offen": "Sprachvarianten, nachfolgende Dialogzustände und Lippenanimation nicht pauschal als vollständig werten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/actorSay.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/42533774527"
+      ]
+    },
+    "builtin:fadeOut": {
+      "status": "Prüfbedarf",
+      "bereich": "Kamera und Szenen",
+      "studio": "",
+      "export": "",
+      "offen": "Native Überblendung im Studio einstellen, speichern und im Export sichtbar nachweisen (Matrix R14).",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/fadeOut.xml",
+      "belege": []
+    },
+    "builtin:setShakeOn": {
+      "status": "Prüfbedarf",
+      "bereich": "Kamera und Szenen",
+      "studio": "",
+      "export": "",
+      "offen": "Bildschirmwackeln ein- und ausschalten und den Endzustand im nativen Export prüfen (Matrix R14).",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setShakeOn.xml",
+      "belege": []
+    },
+    "tool:boxedit": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Laufwege",
+      "studio": "Im visuellen Raumeditor Eckpunkte auf der Vorschau verschieben.",
+      "export": "Bearbeitete Walkbox im Leuchtturm gespeichert und in Chrome erneut geöffnet.",
+      "offen": "Den gesamten Funktionsumfang von boxedit auf Studio-Aktionen abbilden; den neuen Browserexport nativ abnehmen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256"
+      ]
+    },
+    "tool:cost": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten.",
+      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft.",
+      "offen": "Noch fehlende v6-Kostümoptionen einzeln gegen das Werkzeug abgleichen. AKOS/v7 gehört nicht zum Ziel.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/cost.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/blob/main/docs/SCUMM_V6_CAPABILITIES.md#2-actors-costumes-und-animationen"
+      ]
+    },
+    "tool:scc": {
+      "status": "Teilbelegt",
+      "bereich": "Kompilieren und Export",
+      "studio": "Spielbares SCUMM-ZIP direkt im Studio erzeugen.",
+      "export": "Aus dem Browser in ScummC kompiliertes Leuchtturm-Projekt und natives Replay.",
+      "offen": "Compiler-Einstellungen, Fehlerdiagnosen und alle v6-Quellfunktionen abgleichen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/scc.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360"
+      ]
+    },
+    "tool:sld": {
+      "status": "Teilbelegt",
+      "bereich": "Kompilieren und Export",
+      "studio": "Linken nativer Spieldateien im Studio-Export.",
+      "export": "Das im Browser erzeugte Leuchtturm-ZIP wurde unverändert in ScummVM gespielt.",
+      "offen": "Benötigte Linker-Einstellungen, Optionen und Diagnosen einzeln prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/sld.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360"
+      ]
+    }
+  }
+}
