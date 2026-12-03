@@ -166,6 +166,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47217103841/artifacts/15779124062",
         "https://github.com/nauen/adventure_studio/actions/runs/47209923848/artifacts/15776323362"
       ]
+    },
+    "tool:raw2voc": {
+      "status": "Teilbelegt",
+      "bereich": "Ton und Musik",
+      "studio": "Rohes 8-Bit-Mono-PCM auswählen, konvertierte Rate prüfen, als Raumsound übernehmen und einer nativen Interaktion zuweisen.",
+      "export": "Bytegleich zu original raw2voc bei vier Raten; exakt dieses Studio-Spiel gibt den importierten Ton am Evakuierungspanel wieder und erreicht beide bisherigen Endläufe.",
+      "offen": "Eigenständigen VOC-Dateidownload ohne Projekt prüfen. Stereo, Header aus Fremdformaten und Resampling sind kein Teil von raw2voc.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/raw2voc.c",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488",
+        "https://github.com/nauen/adventure_studio/actions/runs/47207178489/artifacts/15776455707"
+      ]
     }
   }
 }
