@@ -62,7 +62,9 @@ Autoren-/Spielerblocker bearbeiten; Teilnachweise sind kein Phasenabschluss.
 
 Keine isolierte Actor-Komfortarbeit oder zusätzliche Kombinationsprobe
 ohne konkreten Produktblocker. ZP05+ bleibt für stock-v6 fail-closed.
-Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
+Nicht im Referenzspiel benötigte Funktionen bleiben Teil des Abdeckungsziels.
+Die [ScummC-Quellinventur](scumm-v6-reference/SCUMMC_COVERAGE.md) steuert
+zusammen mit der Studio-Funktionsmatrix die offene Vollständigkeitsprüfung.
 
 ## Verbindliche Produktphasen und Abnahme
 

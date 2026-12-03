@@ -1,6 +1,6 @@
 # SCUMM-v6-Funktionsmatrix
 
-Einziger Funktionskatalog. Aktive Paketauswahl und CI-/PR-Konsolidierung ausschließlich in [PROJECT_STATUS.md](PROJECT_STATUS.md); Reihenfolge in [roadmap.md](roadmap.md). Historische Statusprotokolle unten sind keine aktiven Aufträge. Keine pauschale V-Freigabe.
+Einziger Katalog für Studio-Fähigkeiten und ihre Nachweise. Für den vollständigen Upstream-Umfang siehe [ScummC-Abdeckung und Quellinventur](scumm-v6-reference/SCUMMC_COVERAGE.md). Aktive Paketauswahl und CI-/PR-Konsolidierung ausschließlich in [PROJECT_STATUS.md](PROJECT_STATUS.md); Reihenfolge in [roadmap.md](roadmap.md). Historische Statusprotokolle unten sind keine aktiven Aufträge. Keine pauschale V-Freigabe.
 
 **Priorisierungsregel (27.11.2026):** Die Matrix ist ein technischer
 Abdeckungs- und Evidenzkatalog, keine lineare Entwicklungsreihenfolge.
@@ -17,7 +17,8 @@ stellt sie vor; die [Funktionsdokumentation im Quellbaum](https://github.com/Alb
 nennt konkrete native Befehle. Weder der Befehl noch ein positiver Test eines
 einzelnen Bausteins beweist, dass Autorinnen und Autoren ihn im Studio nutzen
 können. Die folgende Übersicht ist ein Einstieg in die 64 Matrixzeilen unten,
-kein zweiter Katalog und keine neue Prioritätenliste.
+kein zweiter Studio-Katalog und keine neue Prioritätenliste. Nicht aufgeführte
+ScummC-Funktionen bleiben verpflichtend; die Übersicht ist keine Scope-Grenze.
 
 | Fähigkeit | ScummC- oder SCUMM-v6-Bezug | Was im Studio noch fehlt oder offen ist |
 | --- | --- | --- |
