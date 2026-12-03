@@ -84,7 +84,7 @@ konkrete Tests/Commits ergänzen, nicht nur Statusbuchstaben setzen.
 | R11 | Actor-zu-Actor-Tiefe / Sam-&-Max-Sortierung | A | – | – | – | Sichtreihenfolge in v6 |
 | R12 | Palette-Cycling/Wasser-Effekte | A | I (Teil) | T | V (Teil) | Andere Effektprofile |
 | R13 | Raum-/Actor-Paletten, Shadow, Tint | A (Teil) | – | – | – | Native Operationen/Paletten |
-| R14 | Raum-Wackeln, Fade und Übergangseffekte | A | – | – | – | Effekt-/Roomwechsel-Fixture |
+| R14 | Raum-Wackeln, Fade und Übergangseffekte | A | I (Teil: Start/Stopp und Escape, #561) | T (Chrome, Persistenz und native Station-Regression) | V (Teil: [ScummVM-Browserexport](https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728), sichtbare Bildverschiebung, stabiler Ausgang und beide Endläufe) | Bildschirmwackeln abgenommen; Fade und weitere Übergangseffekte offen. |
 
 ## 2. Actors, Costumes und Animationen
 

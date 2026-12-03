@@ -17,6 +17,8 @@ der Compiler schreibt die originalen v6-Builtins.
 
 ## Abnahme
 
+[Chrome, unveränderter Browserexport und beide ScummVM-Endläufe](https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728) bestanden. Die unbewegte Kulissenkante stand vor und nach dem Effekt bei Y=214 und bewegte sich im normalen Lauf sichtbar bis Y=208. Escape wurde im zweiten Lauf nach beobachteter Verschiebung ausgelöst; die Kante kehrte zu Y=214 zurück.
+
 - Editor: beide Aktionen hinzufügen, speichern, dieselbe Datei herunterladen
   und neu öffnen. Reihenfolge und unveränderte andere Aktionen prüfen.
 - Native Laufzeit: mehrere Frames während des Effekts müssen unterschiedliche

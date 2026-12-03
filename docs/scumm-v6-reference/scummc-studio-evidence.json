@@ -67,23 +67,26 @@
       "belege": []
     },
     "builtin:setShakeOn": {
-      "status": "Prüfbedarf",
+      "status": "Abgenommen",
       "bereich": "Kamera und Szenen",
-      "studio": "",
-      "export": "",
-      "offen": "Bildschirmwackeln ein- und ausschalten und den Endzustand im nativen Export prüfen (Matrix R14).",
+      "studio": "Native Interaktionsabläufe → Bildschirmwackeln starten; im gemeinsamen Projekt speichern und erneut öffnen.",
+      "export": "V6-Browserexport: Eine unbewegte Kulissenkante verlagert sich sichtbar in ScummVM.",
+      "offen": "",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setShakeOn.xml",
-      "belege": []
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728"
+      ]
     },
     "tool:boxedit": {
       "status": "Teilbelegt",
       "bereich": "Räume und Laufwege",
-      "studio": "Im visuellen Raumeditor Eckpunkte auf der Vorschau verschieben.",
-      "export": "Bearbeitete Walkbox im Leuchtturm gespeichert und in Chrome erneut geöffnet.",
-      "offen": "Den gesamten Funktionsumfang von boxedit auf Studio-Aktionen abbilden; den neuen Browserexport nativ abnehmen.",
+      "studio": "Bildgestützter Raumeditor: Walkbox-Ecken setzen oder verschieben; getrennte Studio-Eingaben für Z-Ebene und Skalierung.",
+      "export": "Der in Chrome bearbeitete Leuchtturm wurde gespeichert, wieder geöffnet und bytegetreu in ScummVM gespielt; neue Laufgrenze, Ankunft und beide Endläufe sind belegt.",
+      "offen": "Boxen löschen, BOXD/SCAL-Dateiaustausch und die Flags (unsichtbar, gesperrt, nur Spieler/Skalierung ignorieren, X/Y-Spiegelung) einzeln gegen das Studio prüfen. Skaliermodus und Undo nicht pauschal als abgenommen werten.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256"
+        "https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256",
+        "https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635"
       ]
     },
     "tool:cost": {
@@ -117,6 +120,17 @@
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/sld.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360"
+      ]
+    },
+    "builtin:setShakeOff": {
+      "status": "Abgenommen",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Bildschirmwackeln stoppen; im gemeinsamen Projekt speichern und erneut öffnen.",
+      "export": "V6-Browserexport: Dieselbe Kulissenkante kehrt nach dem normalen Stopp und nach Escape zur Ausgangshöhe zurück.",
+      "offen": "",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setShakeOn.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728"
       ]
     }
   }
