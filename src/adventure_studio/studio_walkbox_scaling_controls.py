@@ -1,6 +1,7 @@
 """Room-editor selection and controls for each Walkbox's native scale mode."""
 from math import isfinite
 
+from .studio_walkbox_history_controls import tracked_walkbox_event
 from .studio_walkbox_scaling import author_walkbox_scaling, select_walkbox_scaling
 
 
@@ -39,7 +40,7 @@ def build_walkbox_scaling_controls(gr):
         info = gr.Textbox(label="Aktuell gespeichert", interactive=False, elem_id="native-box-scale-info")
     selection = gr.State(None)
 
-    def bind(raw, room, index, report):
+    def bind(raw, room, index, report, history=None):
         group = {"concurrency_id": "box-routes-editor", "concurrency_limit": 1}
 
         def refresh(current_raw, picked_room, number, previous):
@@ -70,6 +71,6 @@ def build_walkbox_scaling_controls(gr):
         gr.on([raw.change, room.change, index.change], refresh, [raw, room, index, selection],
               [selection, mode, amount, slot, save, info], trigger_mode="always_last",
               show_progress="hidden", **group)
-        save.click(adopt, [raw, room, index, mode, amount, slot, selection], [raw, report], **group)
+        tracked_walkbox_event(save.click, history)(adopt, [raw, room, index, mode, amount, slot, selection], [raw, report], **group)
 
     return bind
