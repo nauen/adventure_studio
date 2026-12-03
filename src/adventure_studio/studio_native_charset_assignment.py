@@ -63,12 +63,13 @@ def verify_custom_charset_for_export(assignment: NativeCharsetAssignment, plan: 
     for char, slot in plan.extra_glyphs:
         if mapping.get(char) != slot:
             raise ValueError(f"U+{ord(char):04X} benötigt im aktuellen Sprachplan Slot 0x{slot:02X}.")
-    slots = set(range(32, 127)) | {slot for _, slot in plan.extra_glyphs}
-    empty = [
+    extended = {slot for _, slot in plan.extra_glyphs}
+    slots = set(range(32, 127)) | extended
+    missing = [
         f"0x{slot:02X}" for slot in sorted(slots)
         if slot >= len(font.glyphs) or font.glyphs[slot] is None
-        or (slot != 32 and not any(font.glyphs[slot].pixels))
+        or (slot in extended and not any(font.glyphs[slot].pixels))
     ]
-    if empty:
-        raise ValueError("Der Spielschrift fehlen sichtbare Glyphen in Slot(s): " + ", ".join(empty))
+    if missing:
+        raise ValueError("Der Spielschrift fehlen erforderliche Glyphen in Slot(s): " + ", ".join(missing))
     return assignment.char_bytes

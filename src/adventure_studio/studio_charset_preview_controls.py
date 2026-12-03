@@ -1,10 +1,14 @@
-"""Read-only upload preview for an existing v6 ScummC CHAR file."""
+"""Preview and explicitly assign an existing v6 ScummC CHAR file."""
 
+from dataclasses import replace
+from hashlib import sha256
 import json
 from pathlib import Path
 
-from .localization import parse_catalog
+from .localization import CharsetPlan, charset_plan, parse_catalog
 from .scumm_native_charset import parse_scummc_charset
+from .scumm_project import canonical_json, parse_document
+from .studio_native_charset_assignment import NativeCharsetAssignment, verify_custom_charset_for_export
 from .studio_native_charset_preview import preview_catalog_charset, render_charset_contact_sheet
 
 # Maximal standalone 4bpp layout for 256 glyphs of 255 × 255 pixels.
@@ -35,7 +39,7 @@ def _mapping(raw):
     return table
 
 
-def review_charset_upload(charset_path, catalog_path, mapping_raw):
+def _read_charset_upload(charset_path):
     if not charset_path:
         raise ValueError("Bitte eine eigenständige .char-Datei auswählen.")
     path = Path(charset_path)
@@ -43,11 +47,22 @@ def review_charset_upload(charset_path, catalog_path, mapping_raw):
         data = stream.read(_MAX_CHAR_BYTES + 1)
     if len(data) > _MAX_CHAR_BYTES:
         raise ValueError("Die .char-Datei ist größer als eine v6-Zeichentabelle.")
-    charset = parse_scummc_charset(data)
+    return data
+
+
+def _read_language_catalog(catalog_path):
+    if not catalog_path:
+        return None
+    with Path(catalog_path).open(encoding="utf-8") as stream:
+        return parse_catalog(stream.read(1_000_001))
+
+
+def review_charset_upload(charset_path, catalog_path, mapping_raw):
+    charset = parse_scummc_charset(_read_charset_upload(charset_path))
     mapping = _mapping(mapping_raw)
     rows = ()
-    if catalog_path:
-        catalog = parse_catalog(Path(catalog_path).read_text(encoding="utf-8"))
+    catalog = _read_language_catalog(catalog_path)
+    if catalog is not None:
         rows = preview_catalog_charset(catalog, charset, mapping)
     present = sum(glyph is not None for glyph in charset.glyphs)
     issues = sum(row.status != "vorhanden" for row in rows)
@@ -64,11 +79,37 @@ def review_charset_upload(charset_path, catalog_path, mapping_raw):
     ]
 
 
-def build_charset_preview_controls(gr, catalog_file):
+def assign_charset_upload(raw, charset_path, catalog_path, mapping_raw):
+    if raw is None:
+        raise ValueError("Bitte zuerst ein natives Projekt oder ein gemeinsames Studio-Projekt öffnen.")
+    document = parse_document(raw)
+    mapping = tuple(sorted(_mapping(mapping_raw).items()))
+    assignment = NativeCharsetAssignment(_read_charset_upload(charset_path), mapping)
+    catalog = _read_language_catalog(catalog_path)
+    verify_custom_charset_for_export(assignment, charset_plan(catalog) if catalog else CharsetPlan(()))
+    return canonical_json(replace(document, custom_charset=assignment))
+
+
+def remove_charset_assignment(raw):
+    if raw is None:
+        raise ValueError("Kein natives Projekt geöffnet.")
+    return canonical_json(replace(parse_document(raw), custom_charset=None))
+
+
+def _assignment_label(raw):
+    assignment = parse_document(raw).custom_charset if raw else None
+    if assignment is None:
+        return "Keine eigene Schrift zugewiesen. Der Export benutzt weiterhin die Standardschrift."
+    return (f"Eigene Spielschrift zugewiesen ({len(assignment.char_bytes)} Bytes, "
+            f"SHA-256 {sha256(assignment.char_bytes).hexdigest()[:12]}). "
+            "Mit dem gemeinsamen Projekt speichern.")
+
+
+def build_charset_preview_controls(gr, catalog_file, native_state):
     with gr.Accordion("Eigene SCUMM-Schrift prüfen (.char)", open=False):
         gr.Markdown("Zeigt die Glyphen einer ScummC-Datei und prüft bei Bedarf ihre "
                     "Zuordnung zum geladenen Sprachkatalog. Die Farben sind nur Vorschau. "
-                    "Es werden keine Schriftdateien ins Projekt oder Spiel übernommen.")
+                    "Nur die ausdrückliche Zuweisung ändert das Projekt. Die Wahl gilt für alle Spieltexte.")
         source = gr.File(label="ScummC-Zeichensatz", file_types=[".char"],
                          type="filepath", elem_id="native-char-source")
         mapping = gr.Textbox(label="Optionale Zuordnung der Sonderzeichen (JSON)",
@@ -78,6 +119,11 @@ def build_charset_preview_controls(gr, catalog_file):
         image = gr.Image(label="Glyphen nach Byte-Slot", interactive=False, elem_id="native-char-image")
         coverage = gr.Dataframe(headers=["Zeichen", "Unicode", "Benötigt", "Zugeordnet", "Prüfung"],
                                 datatype=["str"] * 5, interactive=False, elem_id="native-char-coverage")
+        assigned = gr.Textbox(label="Aktuelle Spielschrift", interactive=False, elem_id="native-char-assigned",
+                              value=_assignment_label(None))
+        apply = gr.Button("Als Spielschrift übernehmen", elem_id="native-char-apply")
+        remove = gr.Button("Standardschrift wiederherstellen", elem_id="native-char-remove")
+
 
     def render_checked(*args):
         try:
@@ -90,3 +136,20 @@ def build_charset_preview_controls(gr, catalog_file):
         field.change(lambda: ("", None, []), None, outputs, show_progress="hidden")
     mapping.input(lambda: ("", None, []), None, outputs, show_progress="hidden")
     render.click(render_checked, [source, catalog_file, mapping], outputs)
+
+    def apply_checked(raw, selected, catalog, declared):
+        try:
+            updated = assign_charset_upload(raw, selected, catalog, declared)
+            return updated, _assignment_label(updated)
+        except (ValueError, OSError) as error:
+            raise gr.Error(str(error)) from error
+
+    def remove_checked(raw):
+        try:
+            return remove_charset_assignment(raw), _assignment_label(None)
+        except ValueError as error:
+            raise gr.Error(str(error)) from error
+
+    apply.click(apply_checked, [native_state, source, catalog_file, mapping], [native_state, assigned])
+    remove.click(remove_checked, [native_state], [native_state, assigned])
+    native_state.change(_assignment_label, [native_state], [assigned], show_progress="hidden")

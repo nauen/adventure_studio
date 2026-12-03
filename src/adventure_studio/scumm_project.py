@@ -20,6 +20,8 @@ from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
+from .studio_native_charset_assignment import (NativeCharsetAssignment, encode_charset_assignment,
+                                               decode_charset_assignment)
 
 
 @dataclass(frozen=True)
@@ -348,6 +350,7 @@ class GameDocument:
     dialogue_animation_cues: tuple[DialogueAnimationCue, ...] = ()
     speaking_sequence_templates: tuple[SpeakingSequenceTemplate, ...] = ()
     ego_costume: str | None = None
+    custom_charset: NativeCharsetAssignment | None = None
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -384,6 +387,8 @@ def document_dict(document: GameDocument) -> dict:
     return {
         "format_version": 1,
         "id": document.id,
+        **({"custom_charset": encode_charset_assignment(document.custom_charset)}
+           if document.custom_charset is not None else {}),
         **({"ego_costume": document.ego_costume} if document.ego_costume is not None else {}),
         **({"speaking_sequence_templates": [
             {"name": template.name, "costume": template.costume,
@@ -1461,7 +1466,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -1999,7 +2004,8 @@ def parse_document(source: str) -> GameDocument:
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
                             data.get("default_voice_language", "en"), tuple(voice_cues),
-                            tuple(animation_cues), tuple(templates), data.get("ego_costume"))
+                            tuple(animation_cues), tuple(templates), data.get("ego_costume"),
+                            decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None)
     _validate_document(document)
     return document
 
