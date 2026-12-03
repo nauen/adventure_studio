@@ -597,6 +597,31 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             preview.screenshot(path=str(evidence / "workshop-visual-edit.png"))
             page.locator("#native-walkbox-add").click()
             expect(status).to_have_value(re.compile(r"Walkbox 1 für Workshop gespeichert"), timeout=30000)
+            # Save and connect a side strip which includes the same point the
+            # linked native probe will click after deletion (room X=4, Y=120).
+            page.locator("#native-walkbox-index input").fill("2")
+            await_walkbox_selection(page, "Workshop", 2)
+            expect(corners).to_have_value("", timeout=30000)
+            side_points = "0,80; 40,80; 40,145; 0,145"
+            corners.fill(side_points)
+            page.locator("#native-walkbox-add").click()
+            expect(status).to_have_value(re.compile(r"Walkbox 2 für Workshop gespeichert"), timeout=30000)
+            workshop_routes = page.locator("#native-box-routes-connections textarea, #native-box-routes-connections input")
+            workshop_routes.fill("1-2")
+            page.locator("#native-box-routes-add").click()
+            expect(status).to_have_value(re.compile("BOXM-Wege für Workshop gespeichert"), timeout=30000)
+            before_removal = evidence / "workshop-before-walkbox-removal.studio.json"
+            save(before_removal)
+            _, before_native = parse_studio_project(before_removal.read_text(encoding="utf-8"))
+            before_workshop = next(room for room in parse_document(before_native).rooms if room.name == "Workshop")
+            assert before_workshop.walkboxes[1].corners == ((0, 80), (40, 80), (40, 145), (0, 145))
+            assert before_workshop.box_routes == ((0, None, None), (None, 1, 2), (None, 1, 2))
+            page.locator("#native-walkbox-remove").click()
+            expect(status).to_have_value("Walkbox 2 aus Workshop entfernt.", timeout=30000)
+            expect(page.locator("#native-walkbox-index input")).to_have_value("1")
+            expect(corners).to_have_value("40,80; 296,80; 296,145; 40,145")
+            expect(workshop_routes).to_have_value("")
+            report["workshop_visual_walkbox_removed"] = 2
             page.locator("#native-background-file input[type=file]").set_input_files(str(workshop_image))
             page.locator("#native-background-add").click()
             expect(status).to_have_value(re.compile("Raumhintergrund für Workshop gespeichert"), timeout=30000)
@@ -938,6 +963,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["workspace_fuse_position_exported"] = [fuse_box.x, fuse_box.y]
             report["workspace_background_marker_exported"] = list(layout_marker)
             box, = workshop.walkboxes
+            assert not workshop.box_routes
             report["workshop_boundary_x"] = min(x for x, _ in box.corners)
             machine = next(r for r in document.rooms if r.name == "MachineRoom")
             plane, = machine.zplanes
