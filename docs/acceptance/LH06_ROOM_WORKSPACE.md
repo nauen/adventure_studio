@@ -19,3 +19,9 @@ Die Werkstatt bekommt eine überarbeitete Raumgrafik. Der zum vorhandenen Sicher
 - Die aktuelle Lighthouse-Regression deckt bereits einzeln visuell bearbeitete Ankunft und Walkbox sowie weitere native Autorenfunktionen ab. Diese Checks ersetzen nicht den durchgehenden LH06-Arbeitsablauf.
 
 Technischer Einstieg: `tests/gradio_browser_lighthouse.py` (Bildklick, Eingang `Harbor / Door` nach `Workshop`, Walkbox 1), die vorhandenen Gradio-Bedienungen für Raumhintergrund, Hotspot, Ankunft und Walkbox und ihre bereits verwendeten Projektdienste. Keine neue Projektstruktur oder zweites Bearbeitungsmodell einführen. Die Produktänderung an der gemeinsamen Gradio-Datei folgt erst nach Integration von PF06.
+
+## Verifizierter Startpunkt
+
+`tests/test_lighthouse_room_workspace.py` reproduziert den Verlust des versetzten Sicherungskastens: (48,100) nach dem Bearbeiten, aber wieder (24,100) nach dem Öffnen und bei der Export-Komposition. Die Hintergrundmarkierung und der Walkbox-Zuschnitt bleiben erhalten. Im aktuellen verknüpften Editor erlaubt der Story-Positionierungsdialog nur reguläre Story-Inventargegenstände; der Sicherungskasten ist ein generiertes Szenenobjekt. Die Lösung muss also seine Position als ausdrücklich bearbeitet erhalten, ohne Story-Objektidentität, Rätsel, Inventarregeln oder alte Projektdateien umzudeuten. Reguläre Story-Gegenstände behalten ihren bisherigen Bearbeitungspfad.
+
+Die native Route misst Werkstatt-Ankunft und linke Walkbox-Grenze bereits aus der Laufzeit. Den Sicherungskasten-Bereich für LH06 aus dem tatsächlich exportierten Raumobjekt und der festen Werkstatt-Bildgeometrie ableiten; der bestehende Prüfbereich liegt fest auf der alten Position. Den neuen Kulissenmarker zusätzlich und getrennt prüfen, damit ein alter Export nicht durch einen aus seinen eigenen Daten abgeleiteten Klick bestehen kann. Unveränderte Referenzläufe behalten ihre bisherigen Erwartungen.
