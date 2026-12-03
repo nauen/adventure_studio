@@ -1,0 +1,116 @@
+"""Author native shake on the existing Station 7 panel, reopen and export."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+from zipfile import ZipFile
+
+from playwright.sync_api import expect, sync_playwright
+
+from adventure_studio.scumm_project import DelayStep, ScreenShakeStep, parse_document
+from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import compose_story_project
+from examples.build_station import EXAMPLE, author_project
+
+
+LABELS = ("Bildschirmwackeln starten", "Warten", "Bildschirmwackeln stoppen")
+EXPECTED = (ScreenShakeStep("start"), DelayStep(4), ScreenShakeStep("stop"))
+
+
+def run(evidence, compiler):
+    evidence.mkdir(parents=True, exist_ok=True)
+    original = evidence / "station-original.studio.json"
+    original.write_text(author_project(EXAMPLE.read_text(encoding="utf-8"), evidence / "assets"),
+                        encoding="utf-8")
+    initial_story, initial_native = parse_studio_project(original.read_text(encoding="utf-8"))
+    before = parse_document(initial_native)
+
+    def verify(native):
+        after = parse_document(native)
+        shake, = [item for item in after.interaction_sequences
+                  if (item.room, item.hotspot_id, item.verb) == ("Airlock", "EvacuationPanel", "Pull")]
+        assert shake.skippable and shake.steps == EXPECTED
+        assert tuple(s for s in after.interaction_sequences if s is not shake) == before.interaction_sequences
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        status = page.locator("#native-project-report textarea, #native-project-report input")
+        steps = page.locator("#native-action-steps textarea, #native-action-steps input")
+
+        def select(control, label):
+            field = page.locator(f"#{control} input")
+            if field.input_value() != label:
+                field.click()
+                page.locator(f"#{control}").get_by_role("option", name=label, exact=True).click()
+            expect(field).to_have_value(label, timeout=30000)
+
+        def load(path):
+            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
+                                         timeout=60000)
+            page.locator("#native-sync").click()
+            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+
+        def save_download(selector, path, timeout=60000):
+            link = page.locator(f"#{selector} a[download]").first
+            expect(link).to_be_visible(timeout=timeout)
+            with page.expect_download(timeout=60000) as artifact:
+                link.click()
+            artifact.value.save_as(str(path))
+
+        try:
+            load(original)
+            select("native-room", "Airlock")
+            select("native-hotspot", "EvacuationPanel")
+            select("native-action-verb", "Pull")
+            for label, expected_text in zip(LABELS, (LABELS[0], "Warten: 4 s", LABELS[2])):
+                select("native-action-kind", label)
+                if label == "Warten":
+                    page.locator("#native-action-amount input").fill("4")
+                page.locator("#native-action-add").click()
+                expect(steps).to_have_value(re.compile(re.escape(expected_text)), timeout=30000)
+            select("native-condition-sequence", "Airlock / EvacuationPanel / Pull [sonst/immer]")
+            page.get_by_role("checkbox", name="Mit Escape überspringbar").check()
+            page.get_by_role("button", name="Skip-Einstellung speichern").click()
+            expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
+            edited = evidence / "station-shake.studio.json"
+            page.locator("#studio-project-save").click()
+            save_download("studio-project-download", edited)
+            story, native = parse_studio_project(edited.read_text(encoding="utf-8"))
+            assert story == initial_story
+            verify(native)
+
+            load(edited)
+            select("native-condition-sequence", "Airlock / EvacuationPanel / Pull [sonst/immer]")
+            expect(steps).to_have_value(re.compile("starten[\\s\\S]*stoppen"), timeout=30000)
+            expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
+            steps.screenshot(path=str(evidence / "authored-sequence.png"))
+            page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
+            page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
+            page.locator("#native-game-export-button").click()
+            archive_path = evidence / "adventure.zip"
+            save_download("native-game-export-file", archive_path, timeout=180000)
+            game = evidence / "game"
+            game.mkdir()
+            with ZipFile(archive_path) as archive:
+                assert archive.read("story.json").decode("utf-8") == story
+                assert archive.read("project.json").decode("utf-8") == compose_story_project(story, native)
+                names = ("game-goal.json", "project.json", "story.json", "tentacle.000", "tentacle.001")
+                for name in names:
+                    (game / name).write_bytes(archive.read(name))
+                hashes = {name: hashlib.sha256(archive.read(name)).hexdigest() for name in names}
+            report = {"browser_shake_authored": True, "browser_reopened": True, "sha256": hashes}
+            (evidence / "browser-shake.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        except Exception:
+            page.screenshot(path=str(evidence / "browser-failure.png"), full_page=True)
+            raise
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    run(Path(os.environ["ADVENTURE_STUDIO_SHAKE_EVIDENCE"]), Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]))

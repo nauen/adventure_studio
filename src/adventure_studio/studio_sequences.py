@@ -13,7 +13,7 @@ import unicodedata
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
-                            CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset,
+                            CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate,
@@ -4450,7 +4450,7 @@ def _identity(sequence: InteractionSequence) -> str:
             f"{base}|{sequence.condition_hotspot_id}|{sequence.condition_state}")
 
 
-def _describe(step: AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep) -> str:
+def _describe(step: ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4487,6 +4487,8 @@ def _describe(step: AnimateActorStep | DelayStep | ObjectStateStep | SetGameVari
         return f"Raumwechsel: {step.room}"
     if isinstance(step, EndGameStep):
         return "Spiel beenden"
+    if isinstance(step, ScreenShakeStep):
+        return "Bildschirmwackeln starten" if step.operation == "start" else "Bildschirmwackeln stoppen"
     if isinstance(step, MusicCueStep):
         return "Musik starten" if step.operation == "start" else "Musik stoppen"
     if isinstance(step, SoundEffectStep):
@@ -4560,6 +4562,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = ChangeRoomStep(target_id)
     elif kind == "Spiel beenden":
         step = EndGameStep()
+    elif kind in ("Bildschirmwackeln starten", "Bildschirmwackeln stoppen"):
+        step = ScreenShakeStep("start" if kind == "Bildschirmwackeln starten" else "stop")
     elif kind == "Musik starten":
         step = MusicCueStep("start")
     elif kind == "Musik stoppen":
@@ -4757,6 +4761,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Raum wechseln", None, None, step.room, 1, 320, 100, "S")
     if isinstance(step, EndGameStep):
         return ("Spiel beenden", None, None, None, 1, 320, 100, "S")
+    if isinstance(step, ScreenShakeStep):
+        return (_describe(step), None, None, None, 1, 320, 100, "S")
     if isinstance(step, MusicCueStep):
         return ("Musik starten" if step.operation == "start" else "Musik stoppen",
                 None, None, None, 1, 320, 100, "S")
