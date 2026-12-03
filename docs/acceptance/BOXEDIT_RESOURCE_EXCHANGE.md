@@ -10,3 +10,9 @@ Das eigenständige ScummC-Werkzeug [lädt und speichert Laufbereiche](https://gi
 - Blöcke ohne Kopplung nicht zu einem Spielergebnis uminterpretieren: Eigenständiges SCAL ist ein zulässiger Importkandidat, ersetzt nicht Geometrie oder Routing. Ein unvollständiges großes BOXD ist als Extrakt lesbar, ist aber keine vollständige .box-Datei für den benannten Compilerweg.
 
 Erster Nachweis: Dateien ohne Projektänderung deterministisch lesen, vor einem UI-Import Herkunft und ungeprüfte Eingaben trennen. Danach UI-Vorschau, Roundtrip ohne Datenverlust und unveränderter ScummVM-Export mit echter Bewegung und Perspektive. Keine Abnahme von Austausch, Namensbearbeitung oder Undo aus reinen Parser-Tests ableiten.
+
+## Vorbereitungsstand
+
+[GitHub Actions](https://github.com/nauen/adventure_studio/actions/runs/47172936482) verifiziert RED vor dem Reader, sieben Parserfälle und die vier tatsächlich für den [nativen BOXD-Vergleich](https://github.com/nauen/adventure_studio/actions/runs/47160558579/artifacts/15752408399) benutzten ScummC-Eingabedateien. Namen, Masken-/Flagbyte, Skalierwort und Rohdaten bleiben beim Lesen erhalten. Noch nicht in den Studio-Raumeditor integriert; keine Dateiaustausch-Abnahme.
+
+Beim nächsten Schritt zuerst Modellvertrag für Namen und importierte reservierte Daten sowie eindeutig identifizierbare Rätselbindungen festlegen. Kein stilles Normalisieren oder ersetzendes Anwenden aus der Dateivorschau. Für späteren Wiederexport sowohl das original benannte .box-Format als auch den separaten SCAL-Block mit konkreten Rundreisen nachweisen.
