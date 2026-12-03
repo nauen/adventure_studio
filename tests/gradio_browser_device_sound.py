@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_device_sound_probe import make_device_sound_probe_variants
-from adventure_studio.scumm_native_soun import unpack_native_soun
+from adventure_studio.scumm_native_soun import pack_native_soun
 from adventure_studio.scumm_project import SoundEffectStep, parse_document
 from adventure_studio.scumm_station_device_probe import ROOM, SOUND, TARGET, VERB
 from adventure_studio.studio_project import parse_studio_project
@@ -35,7 +35,7 @@ def run(evidence: Path, compiler: Path):
     def verify(native):
         after = parse_document(native)
         added, = [asset for asset in after.device_sound_assets if asset.id == SOUND]
-        assert added.room == ROOM and unpack_native_soun(added.soun) == inputs
+        assert added.room == ROOM and added.soun == pack_native_soun(inputs)
         cue, = [s for s in after.interaction_sequences if (s.room, s.hotspot_id, s.verb) == (ROOM, TARGET, VERB)]
         assert cue.steps == (SoundEffectStep(SOUND, "start"),)
         expected = replace(after, device_sound_assets=tuple(a for a in after.device_sound_assets if a is not added),

@@ -14,7 +14,7 @@ from PIL import ImageGrab
 from .scumm_device_sound_probe import classify_device_tone, make_device_sound_probe_variants
 from .scumm_dialogue_probe import _click
 from .scumm_launch import close_rgb
-from .scumm_native_soun import unpack_native_soun
+from .scumm_native_soun import pack_native_soun
 from .scumm_project import SoundEffectStep, parse_document
 from .scumm_station_probe import run as play_station
 
@@ -126,7 +126,7 @@ def run(evidence: Path):
         raise ValueError("Both devices must play the exact browser-linked resources.")
     doc = parse_document((game / "project.json").read_text())
     sound, = [a for a in doc.device_sound_assets if a.id == SOUND and a.room == ROOM]
-    assert unpack_native_soun(sound.soun) == make_device_sound_probe_variants()
+    assert sound.soun == pack_native_soun(make_device_sound_probe_variants())
     native = bytes(value ^ 0x69 for value in (game / "tentacle.001").read_bytes())
     assert sound.soun in native, "ScummC did not link the exact authored multi-device SOUN"
     cue, = [s for s in doc.interaction_sequences if (s.room, s.hotspot_id, s.verb) == (ROOM, TARGET, VERB)]
