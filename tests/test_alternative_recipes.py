@@ -102,7 +102,9 @@ class AlternativeRecipeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unplayable story"):
             verify_story(replace(story, recipes=recipes[1:]))
         with self.assertRaisesRegex(ValueError, "Unplayable story"):
-            verify_story(replace(story, items=tuple(i for i in items if i.id != "D"),
+            verify_story(replace(story, items=tuple(replace(i, keep_unreferenced=True)
+                                                   if i.id == "Intermediate" else i
+                                                   for i in items if i.id != "D"),
                                  recipes=recipes[:2]))
 
 
