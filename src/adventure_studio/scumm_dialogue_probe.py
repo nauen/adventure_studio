@@ -398,6 +398,81 @@ def _push_terminal(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", "10", "10"])
 
 
+def _observe_lantern_fade(output, prefix, target, *, skip, fill_rgb):
+    from PIL import ImageGrab
+    from .scumm_fade_observation import fade_sample, fade_phase
+
+    # Static Lantern wall at 2x, not a cursor, costume, or moving LampCover.
+    regions = ((232, 224, 370, 270), (700, 224, 785, 270))
+    origin, destination = (512, 312, 544, 344), (608, 408, 640, 440)
+
+    def capture():
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    def lamp_count(frame, region):
+        return sum(close_rgb(pixel, (60, 220, 90), 12)
+                   for pixel in frame.crop(region).getdata())
+
+    baseline = capture()
+    before = [lamp_count(baseline, region) for region in (origin, destination)]
+    if before[0] < 40 or before[1] >= 10:
+        raise RuntimeError(f"{prefix}: relocated lamp not distinct from baseline: {before}")
+    baseline.save(output / f"scummvm-{prefix}-before.png")
+    _click(399, 552)  # real Pull verb, same 2x common.scc layout as Station
+    time.sleep(0.25)
+    _click(*target)
+    _run(["xdotool", "mousemove", "10", "10"])
+
+    start = time.monotonic()
+    evidence = []
+    first = {}
+    escaped = stable_since = None
+    after = None
+    last_measurement = None
+    try:
+        while (now := time.monotonic() - start) < 18:
+            frame = capture()
+            sample = fade_sample(baseline, frame, regions, fill_rgb=fill_rgb)
+            phase = fade_phase(sample)
+            evidence.append([round(now, 3), phase, sample])
+            if phase == "covered" or (phase == "partial" and "covered" in first):
+                stable_since = None
+                if phase not in first:
+                    first[phase] = now
+                    frame.save(output / f"scummvm-{prefix}-{phase}.png")
+                if skip and phase == "covered" and escaped is None:
+                    _run(["xdotool", "key", "Escape"])
+                    escaped = time.monotonic() - start
+            elif phase == "clear" and "covered" in first:
+                measured = [lamp_count(frame, region) for region in (origin, destination)]
+                last_measurement = measured
+                if measured[0] < 10 and measured[1] >= 40:
+                    if stable_since is None:
+                        stable_since = now
+                    if now - stable_since >= 0.45:
+                        after = measured
+                        frame.save(output / f"scummvm-{prefix}-after.png")
+                        break
+                else:
+                    stable_since = None
+            else:
+                stable_since = None
+            time.sleep(0.015)
+    finally:
+        (output / f"{prefix}-trace.json").write_text(json.dumps(evidence) + "\n", encoding="utf-8")
+    if after is None:
+        frame.save(output / f"scummvm-{prefix}-unverified.png")
+        raise RuntimeError(f"{prefix}: expected fill {fill_rgb} and restored room with moved lamp; "
+                           f"observed phases {first}, lamp pixel counts {last_measurement}")
+    if skip:
+        if escaped is None or escaped - first["covered"] > 0.8 or stable_since - escaped > 2.0:
+            raise RuntimeError(f"{prefix}: Escape did not reveal the authored end state promptly")
+    elif "partial" not in first or first["partial"] - first["covered"] < 2.5:
+        raise RuntimeError(f"{prefix}: no observed dissolve after the authored covered hold: {first}")
+    return {"covered_s": first["covered"], "partial_s": first.get("partial"), "escape_s": escaped,
+            "fill_rgb": list(fill_rgb), "clear_s": stable_since, "lamp_before": before, "lamp_after": after}
+
+
 def professor_terminal_visible(selected: bool, ending_pixels: int, closed_pixels: int) -> bool:
     # The actual consequence caption and Ego can cover the terminal. Still
     # require a majority of the full 32x32 revealed state and no old cover.
@@ -2053,6 +2128,36 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Native save slot changed during reload/replay")
                 if hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
                     raise RuntimeError("Recipe checkpoint changed during the complete game replay")
+                # Fade runs start from the exact save produced above, leaving
+                # the completed original puzzle and both endings unchanged.
+                from .scumm_project import ScreenFadeStep
+
+                fade_authored = any(
+                    (seq.room, seq.hotspot_id, seq.verb) == ("LanternRoom", "LightSwitch", "Pull")
+                    and any(isinstance(step, ScreenFadeStep) for step in seq.steps)
+                    for seq in exported.interaction_sequences)
+                if fade_authored:
+                    lantern = next(room for room in exported.rooms if room.name == "LanternRoom")
+                    fade_results = {}
+                    for mode in ("normal", "escape"):
+                        prefix = f"lantern-fade-{mode}"
+                        process = subprocess.Popen([*args, f"--save-slot={int(slot.suffix[2:])}", "tentacle"],
+                                                   stdout=log, stderr=subprocess.STDOUT, env=environment)
+                        try:
+                            await_frame(prefix + "-workshop", power_restored, timeout=75)
+                            visit_lantern(prefix)
+                            await_frame(prefix + "-lamp", lamp_state)
+                            fade_results[mode] = _observe_lantern_fade(
+                                output, prefix, (192 + 2 * switch.x + switch.width,
+                                                 184 + 2 * switch.y + switch.height),
+                                skip=mode == "escape", fill_rgb=lantern.palette[0])
+                        finally:
+                            if process.poll() is None:
+                                process.terminate()
+                                process.wait(timeout=10)
+                    if hashlib.sha256(slot.read_bytes()).hexdigest() != saved_digest:
+                        raise RuntimeError("Lamp fade play changed the existing checkpoint")
+                    report["native_lantern_fade"] = fade_results
                 report["native_save_sha256"] = saved_digest
                 report["different_npc_caption_after_light"] = True
                 report["npc_caption_ink_before"] = len(original_caption)

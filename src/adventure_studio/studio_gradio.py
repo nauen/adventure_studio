@@ -1516,11 +1516,12 @@ def make_app():
                 native_sound_id = gr.Textbox(label="Sound-ID", value="EffectSound")
                 native_sound_add = gr.Button("VOC dem Raum zuweisen")
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
-                native_amount = gr.Number(label="Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767)", value=1, precision=0, elem_id="native-action-amount")
+                native_amount = gr.Number(label="Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt", value=1, precision=0, elem_id="native-action-amount")
+            native_fade_help = gr.Markdown(visible=False, elem_id="native-action-fade-help")
             with gr.Row():
                 native_move_x = gr.Number(label="Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv", elem_id="native-action-x", value=320, precision=0)
                 native_move_y = gr.Number(label="Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen", elem_id="native-action-y", value=100, precision=0)
@@ -3188,6 +3189,18 @@ def make_app():
         native_kind.input(native_transfer_actor_choices,
                           [native_state, native_room, native_kind, native_actor], [native_actor],
                           preprocess=False, trigger_mode="always_last", show_progress="hidden")
+
+        def screen_fade_help(kind):
+            if kind not in ("Bild ausblenden", "Bild einblenden"):
+                return gr.update(visible=False)
+            direction = ("129 = sofort in Raumfarbe 0 ausblenden; nur mit schwarzer Raumfarbe 0 wird das Bild schwarz. 0 blendet nicht sichtbar aus."
+                         if kind == "Bild ausblenden"
+                         else "0 oder 129 = sofort sichtbar; 130–133 sind zusätzlich als Scroll-Effekte möglich.")
+            return gr.update(value=f"**Blendeffekt:** 128 = Pixelblende; 1–6, 134 und 135 = weitere Muster. {direction}",
+                             visible=True)
+
+        native_kind.change(screen_fade_help, [native_kind], [native_fade_help],
+                           trigger_mode="always_last", show_progress="hidden")
 
         def refresh_action_actor_options(raw, room, kind):
             if raw is None:

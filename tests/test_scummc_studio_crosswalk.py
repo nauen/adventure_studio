@@ -27,8 +27,12 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         self.assertEqual(len(index["builtin:enqueueObject"]["Tabellenvarianten"].split(" / ")), expected)
 
     def test_unjustified_full_acceptance_is_rejected(self):
-        self.evidence["eintraege"]["builtin:fadeOut"]["status"] = "Abgenommen"
+        entry = self.evidence["eintraege"]["builtin:fadeOut"]
+        entry.update(status="Abgenommen", studio="Editor", export="V6", offen="", belege=[])
         with self.assertRaisesRegex(ValueError, "Nachweis erforderlich"):
+            rows(self.inventory, self.evidence)
+        entry.update(belege=["https://example.test/fixture"], offen="Nicht geprüft")
+        with self.assertRaisesRegex(ValueError, "Restlücke"):
             rows(self.inventory, self.evidence)
 
     def test_wrong_source_revision_is_rejected(self):

@@ -81,7 +81,8 @@ def _verify_lighthouse_visual_authoring(browser: dict, project) -> None:
     """Check persisted visual edits separately from native gameplay evidence."""
     from .scumm_assets import CameraCue
     from .scumm_project import (
-        WalkActorStep, WaitActorStep, TransferActorZClipStep, MoveObjectStep, PanCameraStep)
+        DelayStep, MoveObjectStep, PanCameraStep, ScreenFadeStep, TransferActorZClipStep,
+        WalkActorStep, WaitActorStep)
 
     _require(browser, ("actor_placement_edited_and_reopened", "ego_start_edited_and_reopened",
                        "visual_camera_cue_plan_reopened", "visual_camera_cue_plan_exported",
@@ -115,12 +116,26 @@ def _verify_lighthouse_visual_authoring(browser: dict, project) -> None:
             or harbor.box_routes != ((0, None, None), (None, 1, 2), (None, 1, 2))):
         raise ValueError("Lighthouse visual authoring differs from exported placement, camera or BOXM")
 
+    lamp_move = MoveObjectStep("LampCover", 208, 112)
+    lamp_fade = next((seq for seq in project.interaction_sequences
+                      if (seq.room, seq.hotspot_id, seq.verb) == ("LanternRoom", "LightSwitch", "Pull")), None)
+    if lamp_fade and any(isinstance(step, ScreenFadeStep) for step in lamp_fade.steps):
+        _require(browser, ("visual_fade_authored", "visual_fade_reopened", "visual_fade_exported"),
+                 "Lighthouse fade")
+        lamp_steps = (ScreenFadeStep("out", 129), DelayStep(4), lamp_move, ScreenFadeStep("in", 128))
+        if not lamp_fade.skippable:
+            raise ValueError("Lighthouse fade is not skippable")
+    else:
+        lamp_steps = (lamp_move,)
+        if any(browser.get(key) for key in ("visual_fade_authored", "visual_fade_reopened", "visual_fade_exported")):
+            raise ValueError("Lighthouse Browser fade is not in the native project")
+
     for room, target, verb, steps in (
             ("Harbor", "HarborNote", "Push",
              (WalkActorStep("SpeakerHarborMaster", 144, 130), WaitActorStep("SpeakerHarborMaster"))),
             ("Harbor", "HarborNote", "Pull",
              (TransferActorZClipStep("SpeakerHarborMaster", "MachineRoom", 200, 120, 1),)),
-            ("LanternRoom", "LightSwitch", "Pull", (MoveObjectStep("LampCover", 208, 112),)),
+            ("LanternRoom", "LightSwitch", "Pull", lamp_steps),
             ("Harbor", "HarborNote", "Close", (PanCameraStep(460),))):
         variants = [sequence for sequence in project.interaction_sequences
                     if (sequence.room, sequence.hotspot_id, sequence.verb) == (room, target, verb)]
@@ -630,7 +645,29 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     exit_code = gameplay.get("native_ending_exit_code")
     if type(exit_code) is not int or exit_code != 0:
         raise ValueError("Lighthouse native ending mismatch")
-    return {"native_zip_sha256": archive_digest,
+    fade = gameplay.get("native_lantern_fade")
+    if browser.get("visual_fade_exported"):
+        if not isinstance(fade, dict) or set(fade) != {"normal", "escape"}:
+            raise ValueError("Lighthouse fade requires both native replays")
+        for mode, observed in fade.items():
+            keys = ("covered_s", "clear_s", "escape_s" if mode == "escape" else "partial_s")
+            if not isinstance(observed, dict) or any(type(observed.get(key)) not in (int, float) for key in keys):
+                raise ValueError(f"Lighthouse fade timing missing: {mode}")
+            lantern = next(room for room in project.rooms if room.name == "LanternRoom")
+            if observed.get("fill_rgb") != list(lantern.palette[0]):
+                raise ValueError(f"Lighthouse fade fill differs from palette index zero: {mode}")
+            covered, clear, middle = (observed[key] for key in keys)
+            if not 0 <= covered <= middle < clear or (
+                    mode == "escape" and (middle - covered > 0.8 or clear - middle > 2.0)
+                    or mode == "normal" and (middle - covered < 2.5 or observed.get("escape_s") is not None)):
+                raise ValueError(f"Lighthouse fade sequence invalid: {mode}")
+            for field, hidden in (("lamp_before", 1), ("lamp_after", 0)):
+                counts = observed.get(field)
+                if (not isinstance(counts, list) or len(counts) != 2 or any(type(x) is not int for x in counts)
+                        or not 0 <= counts[hidden] < 10 or counts[1 - hidden] < 40):
+                    raise ValueError(f"Lighthouse fade lamp position invalid: {mode}/{field}")
+    return {**({"native_lantern_fade": fade} if fade is not None else {}),
+            "native_zip_sha256": archive_digest,
             "workshop_arrival_x": expected_x, "native_workshop_arrival_x": observed_x,
             "workshop_arrival_y": expected_y, "native_workshop_arrival_y": observed_y,
             "workshop_visual_arrival": visual_arrival,
