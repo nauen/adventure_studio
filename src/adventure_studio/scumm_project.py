@@ -1006,6 +1006,7 @@ def _validate_document(document: GameDocument) -> None:
         if actor.direction not in {direction.direction for direction in animation.directions}:
             raise ValueError("Animation trigger lacks the Actor's direction")
     sequence_groups = {}
+    story_passage_endings = set()
     transfer_destinations = {(step.actor_id, step.room)
                              for interaction in document.interaction_sequences
                              for step in interaction.steps
@@ -1063,10 +1064,17 @@ def _validate_document(document: GameDocument) -> None:
                 or len(required) != len(set(required)) or required and sequence.verb != "WalkTo"):
             raise ValueError("Inventory requirements need distinct pickable objects on a WalkTo sequence")
         identity = (sequence.room, sequence.hotspot_id, sequence.verb)
-        if identity in seen_inputs and identity not in sequence_groups:
-            raise ValueError("Duplicate animation verb binding")
-        seen_inputs.add(identity)
-        sequence_groups.setdefault(identity, []).append(sequence)
+        if sequence.story_generated and sequence.verb == "WalkTo":
+            # The generated ending observes successful native traversal; it
+            # is not an authored verb branch and may coexist with its guard.
+            if identity in story_passage_endings:
+                raise ValueError("Duplicate Story passage ending")
+            story_passage_endings.add(identity)
+        else:
+            if identity in seen_inputs and identity not in sequence_groups:
+                raise ValueError("Duplicate animation verb binding")
+            seen_inputs.add(identity)
+            sequence_groups.setdefault(identity, []).append(sequence)
         if not isinstance(sequence.steps, tuple) or not sequence.steps:
             raise ValueError("Interaction sequence requires ordered steps")
         if type(sequence.skippable) is not bool or type(sequence.story_generated) is not bool:

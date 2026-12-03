@@ -19,7 +19,7 @@ from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, Costume
 from .story import Story, verify_story
 from .studio_preview import (automatic_position, dialogue_answer_position, preview_room_width,
                              ordered_room_inventory, primary_route, room_exit_layout,
-                             room_return_layout, rooted_room_tree)
+                             room_return_layout, rooted_room_tree, legacy_goal_room_id)
 from .targets import RoomGeometry
 
 
@@ -222,9 +222,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     local_ending = final.opens_scene_id is None
     # Preserve the legacy unique-destination convention, but a shared
     # destination or return to the start needs an explicit passage ending.
-    passage_ending = not local_ending and (
-        final.opens_scene_id == story.starting_scene_id
-        or sum(p.opens_scene_id == final.opens_scene_id for p in route_puzzles) != 1)
+    goal_room = legacy_goal_room_id(story)
+    passage_ending = not local_ending and goal_room is None
     primary = primary_route(story)
     if not primary and not local_ending:
         raise ValueError("Final puzzle must unlock a room on a route from the start")
@@ -301,7 +300,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     # reserve the same extended colors even in rooms without pickups.
     extra_palette = _INVENTORY_EXTRA_PALETTE[:max(0, inventory_count - len(_PICKUP_COLORS))]
     for scene_id in route:
-        goal = not (local_ending or passage_ending) and scene_id == final.opens_scene_id
+        goal = scene_id == goal_room
         outgoing = room_exit_layout(story, scene_id)
         room_local_puzzles = tuple(p for p in local_puzzles if p.scene_id == scene_id)
         width = preview_room_width(story, scene_id)
