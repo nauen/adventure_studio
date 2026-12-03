@@ -19,9 +19,21 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
 | 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
 
+**Abnahmefortschritt: 20 % (1 von 5 Produktphasen).**
+Jede vollständig abgenommene Phase zählt gleich viel. Teilpakete und
+laufende Phasen erhöhen diesen Wert erst bei vollständiger Phasenabnahme.
+Er misst weder verbleibenden Aufwand noch die Kalenderzeit bis zur Fertigstellung.
+
+Für die **technische ScummC-v6-Abdeckung** gibt es noch keinen belastbaren
+Prozentwert. Die [Quellinventur](scumm-v6-reference/SCUMMC_COVERAGE.md)
+ist die Grundlage, enthält aber noch keine vollständige Zuordnung von
+Autorenschritten und Nachweisen. Erst danach gilt: belegte und im Studio
+nutzbare Pflichtfähigkeiten geteilt durch alle Pflichtfähigkeiten des
+v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
+
 ## Jetzt – Phase 2: Visueller Leuchtturm-Raumworkflow (LH06)
 
-[Der visuelle Raumworkflow](REFERENCE_ADVENTURES.md#erweiterungen-als-autorenabnahme) ist das nächste Produktpaket: im vorhandenen Leuchtturm-Projekt Hintergrund, Sicherungskasten, begehbare Flächen und Übergänge zusammenhängend authorieren, speichern, erneut öffnen und nativ spielen. Eine gemeinsame Vorschau wurde auf `feature/lighthouse-room-workspace` vorbereitet. Ein Regressionstest dort belegt, dass die verschobene Position eines generierten Sicherungskastens bei der Story-Komposition wieder verloren geht. Das ist der erste zu schließende Datenvertrag; Rückweg und bisheriges Rätsel bleiben unverändert.
+[Der visuelle Raumworkflow](REFERENCE_ADVENTURES.md#erweiterungen-als-autorenabnahme) ist das nächste Produktpaket: im vorhandenen Leuchtturm-Projekt Hintergrund, Sicherungskasten, begehbare Flächen und Übergänge zusammenhängend authorieren, speichern, erneut öffnen und nativ spielen. Der Persistenzfehler für generierte Hotspots ist in [PR #556](https://github.com/nauen/adventure_studio/pull/556) gezielt behoben. Der [Chrome-Test](https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256) hat Hintergrund, verschobenen Sicherungskasten, Laufwege und Zielankunft über die gemeinsame Oberfläche erstellt, gespeichert und erneut geöffnet. Der Export und das erneute Spielen dieses bearbeiteten Projekts in stock ScummVM stehen noch aus; keine LH06- oder Phasenabnahme.
 
 ### PF06 – abgenommen
 
