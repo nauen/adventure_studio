@@ -16,3 +16,19 @@ def room_transition_argument(incoming: int, outgoing: int) -> int:
     if not value:
         raise ValueError("screenEffect(0) blendet sofort ein und setzt keinen neuen Übergang.")
     return value
+
+# The directional labels follow scrollEffect(133 - code), not viewport coordinates.
+_NAMES = {
+    0: "Kein Übergangseffekt", 1: "Irisblende", 2: "Wischen von oben links",
+    3: "Wischen von unten rechts", 4: "Umgekehrte Blockblende",
+    5: "Umgekehrte Irisblende", 6: "Horizontales Wischen",
+    128: "Pixelblende (Standard)", 129: "Sofort", 130: "Nach rechts schieben",
+    131: "Nach links schieben", 132: "Nach unten schieben", 133: "Nach oben schieben",
+    134: "Pixel für Pixel", 135: "Spaltenweise auflösen",
+}
+
+
+def room_transition_choices(*, incoming: bool) -> tuple[tuple[str, int], ...]:
+    """Labels for the effect side; configuration still validates the pair."""
+    return tuple((label, code) for code, label in _NAMES.items()
+                 if code in (_INCOMING if incoming else _OUTGOING))

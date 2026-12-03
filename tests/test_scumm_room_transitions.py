@@ -33,3 +33,13 @@ class RoomTransitionTests(unittest.TestCase):
         for fail in (7, 127, 136, -1):
             with self.subTest(fail=fail), self.assertRaises(ValueError):
                 m.room_transition_argument(fail, 129)
+
+
+    def test_choice_labels_only_offer_native_effects_for_the_selected_side(self):
+        m = self.module()
+        entry = dict((code, label) for label, code in m.room_transition_choices(incoming=True))
+        exit_effect = dict((code, label) for label, code in m.room_transition_choices(incoming=False))
+        self.assertIn("rechts", entry[130])
+        self.assertIn("oben", entry[133])
+        self.assertEqual(set(entry) - set(exit_effect), {130, 131, 132, 133})
+        self.assertIn(129, exit_effect)
