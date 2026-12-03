@@ -547,6 +547,23 @@ jobs:
           path: /tmp/lighthouse-uppercase-boxd/
           if-no-files-found: ignore
 
+      - name: Save and export fixed and perspective scale variants in Chrome
+        env:
+          ADVENTURE_STUDIO_WALKBOX_SCALING_EVIDENCE: /tmp/lighthouse-scaling
+          ADVENTURE_STUDIO_SCALING_PROJECT: /tmp/lighthouse-exchange/lighthouse-exchange-edited.studio.json
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_walkbox_scaling.py
+      - name: Compare both exact scale exports and play their original endings
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_walkbox_scaling_probe /tmp/lighthouse-scaling
+      - name: Retain the fixed and perspective scale evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-walkbox-scaling-native
+          path: /tmp/lighthouse-scaling/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04

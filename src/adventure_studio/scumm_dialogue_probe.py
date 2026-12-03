@@ -245,6 +245,18 @@ def _lighthouse_dialogue_actor_center(directory, label, rgb, region):
     return center if count >= 1200 else None
 
 
+def verify_workshop_scale_profile(far: int, near: int, profile: str) -> None:
+    """Compare visible silhouette area at settled Y95 and Y135."""
+    if profile not in ("perspective", "fixed"):
+        raise ValueError("Unknown Workshop scale observation profile")
+    if min(far, near) < 80:
+        raise RuntimeError(f"Ego is not sufficiently visible in each scale sample: far={far}, near={near}")
+    if profile == "perspective" and near < far * 1.65:
+        raise RuntimeError(f"Imported SCAL did not visibly grow Ego: far={far}, near={near}")
+    if profile == "fixed" and not 0.8 <= near / far <= 1.25:
+        raise RuntimeError(f"The supposedly fixed scale changed with depth: far={far}, near={near}")
+
+
 def _fixed_room_ego_position(frame: Path, *, bottom: int = 470) -> tuple[float | None, float | None]:
     """Measure the silhouette's median X and lowest pixel in room coordinates."""
     from PIL import Image
@@ -522,7 +534,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         reward_rgb: tuple[int, int, int] | None = None,
         professor: bool = False, professor_cafe_first: bool = False,
         professor_project_path: Path | None = None, professor_notebook: bool = False,
-        professor_added_route: bool = False, workshop_exchange_scale: bool = False) -> dict:
+        professor_added_route: bool = False, workshop_exchange_scale: bool = False,
+        workshop_scale_profile: str = "perspective") -> dict:
+    if workshop_scale_profile not in ("perspective", "fixed"):
+        raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
         # Preflight and process startup can fail before the report-writing
         # finally block. Never leave a previous Lighthouse success visible.
@@ -1642,8 +1657,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     far = exchange_pose(95)
                     near = exchange_pose(135)
                     report["native_workshop_exchange_scale"] = {"y95_pixels": far, "y135_pixels": near}
-                    if far < 80 or near < far * 1.65:
-                        raise RuntimeError(f"Imported SCAL did not visibly grow Ego: far={far}, near={near}")
+                    verify_workshop_scale_profile(far, near, workshop_scale_profile)
                 # Continue the same reference game with its authored local recipe.
                 if manifest.get("condition") != "end_game" or (
                         manifest.get("room_id"), manifest.get("hotspot_id"), manifest.get("verb")) != (

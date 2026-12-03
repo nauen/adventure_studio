@@ -4,6 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import mkdtemp
 
+from .studio_walkbox_history_controls import tracked_walkbox_event
 from .studio_walkbox_exchange import (RoomWalkboxExchange, apply_room_walkbox_exchange,
                                        export_room_walkbox_exchange, preview_room_walkbox_exchange)
 
@@ -61,7 +62,7 @@ def build_walkbox_exchange_controls(gr):
                          elem_id="native-box-exchange-download")
     pending = gr.State(None)
 
-    def bind(raw, room, report):
+    def bind(raw, room, report, history=None):
         group = {"concurrency_id": "box-routes-editor", "concurrency_limit": 1}
 
         def review(current, selected, data):
@@ -98,7 +99,7 @@ def build_walkbox_exchange_controls(gr):
         gr.on([raw.change, room.change], lambda: None, [], [result],
               trigger_mode="always_last", show_progress="hidden", **group)
         preview_button.click(review, [raw, room, upload], [pending, info, apply_button], **group)
-        apply_button.click(adopt, [raw, room, upload, pending],
+        tracked_walkbox_event(apply_button.click, history)(adopt, [raw, room, upload, pending],
                            [raw, report, pending, info, apply_button], **group)
         download_box.click(lambda current, selected: download(current, selected, False),
                            [raw, room], [result], **group)
