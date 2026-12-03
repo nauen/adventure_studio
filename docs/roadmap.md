@@ -69,7 +69,7 @@ Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
 | Phase | Ergebnis | Abschlusskriterium |
 | --- | --- | --- |
 | 1 | Durchgängiger Autorenworkflow und native Referenzadventures | Alle drei Referenzspiele über den regulären Studio-/Exportpfad abgenommen; Save/Load, alternative Wege und Enden nachgewiesen. |
-| 2 | Vollständige native SCUMM-v6-Abdeckung und visueller Editor | Zunächst künstliche Grenzen aus dem [Architekturaudit](architecture-audit.md) beseitigen, anschließend alle übrigen vereinbarten nativen Funktionslücken und die zugehörigen Autoren-, Persistenz- und Exportpfade schließen; tatsächliche native Grenzen belegen. Die Funktionsmatrix und konkrete Spielszenarien liefern die Abnahme, nicht nur eine grüne Auditliste. |
+| 2 | Vollständige native SCUMM-v6-Abdeckung und visueller Editor | Visuelle Autorenpfade anhand konkreter Referenz-Erweiterungen liefern, dabei blockierende künstliche Grenzen und Daten-/Kompatibilitätsrisiken zuerst lösen. Alle vereinbarten nativen Funktionslücken und die zugehörigen Autoren-, Persistenz- und Exportpfade schließen; übrige [Auditbefunde](architecture-audit.md) bis zur Gesamtabnahme nachhalten und tatsächliche native Grenzen belegen. Die Funktionsmatrix und konkrete Spielszenarien liefern die Abnahme, nicht nur eine grüne Auditliste. |
 | 3 | Cineastischer Shot-/Cutscene-Editor | Geplante Kamera-, Actor-, Timing-, Audio- und Sequenzfunktionen über den regulären visuellen Workflow authorierbar, speicherbar und im unveränderten Interpreter einschließlich Skip-/Endzuständen abgenommen. |
 | 4 | KI-gestützte, überprüfbare Spielentwicklung | Nutzerwünsche führen zu nachvollziehbaren, validierten und editierbaren Modell-/Ressourcenänderungen; vollständiger Workflow mit menschlicher Kontrolle und nativem Export belegt. |
 | 5 | Produktreife und komfortable Distribution | Dokumentierter, zuverlässig nutzbarer Gesamtworkflow einschließlich Projektverwaltung, Reproduzierbarkeit, Fehlerdiagnostik, Distribution und Release-Abnahme; alle vereinbarten Produktfähigkeiten integriert, keine offenen Produktblocker. |
@@ -80,6 +80,32 @@ prüfen und die nächste noch fehlende Fähigkeit schließen. Phasen sind
 Abhängigkeiten und Abnahmemeilensteine, keine zusätzlichen Parallelprojekte.
 Nach Phase 2, 3 und 4 folgt ausdrücklich die nächste Phase. Erst die
 erfüllte Gesamtdefinition in der Produktvision beendet den Auftrag.
+
+## Nächste sichtbare Autorenpakete (Entscheidung 03.12.2026)
+
+Die drei vorhandenen Spiele bleiben verbindliche Regressionen. Sie werden
+nicht neu gebaut; Änderungen erfolgen in Kopien über denselben regulären
+Studio-Workflow. Die nächste Aufgabe ist eine nutzbare Autorenfunktion,
+nicht die nächste Nummer aus dem Audit.
+
+1. **Professor: Rätsel-/Dialogworkflow (PF06).** Bestehendes Spiel öffnen,
+   einen neuen zustandsabhängigen NPC-Dialog und einen dritten unabhängigen
+   Zugang zum Labor authorieren, speichern, erneut öffnen und nativ bis zu
+   einem vorhandenen Ende spielen. Die beiden bestehenden Pfade und Enden
+   bleiben erhalten.
+2. **Leuchtturm: visueller Raumworkflow (LH06).** Im vorhandenen Projekt
+   einen Raum und seinen Rätselweg visuell überarbeiten: Hintergrund,
+   Hotspot, begehbare Flächen und Übergang bearbeiten und als zusammenhängenden
+   Ablauf speichern, neu laden und nativ verifizieren. Bestehende Rätsel
+   und Rückwege bleiben spielbar.
+3. **Station 7: visuelle Inszenierung (ST06, Phase 3).** Nach den nötigen
+   Phase-2-Abnahmen die Alarm-/Evakuierungssequenz in der Timeline bearbeiten:
+   Kamera, Figuren, Timing und Audio koordinieren; Export mit normalem und
+   übersprungenem Ablauf, gleichem notwendigen Endzustand und erreichbarem Ende.
+
+Unabhängige Grenzen bleiben sichtbar und werden spätestens zur vorgesehenen
+Abnahme geklärt. Das ändert weder den vereinbarten nativen Funktionsumfang
+noch KI-Authoring, Distribution oder die Qualitäts- und Release-Gates.
 
 ## Freigaberegel pro Paket
 

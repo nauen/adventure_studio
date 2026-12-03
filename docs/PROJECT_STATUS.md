@@ -19,7 +19,11 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
 | 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
 
-## Jetzt – Phase 2: Eindeutige Erfolgssequenzen und alternative Guards (L10.2)
+## Jetzt – Phase 2: Dritter Lösungsweg im Professor-Spiel (PF06)
+
+**Produktpriorität 03.12.2026:** [PF06](REFERENCE_ADVENTURES.md#erweiterungen-als-autorenabnahme) ist das aktive Autorenpaket. Im vorhandenen Professor-Projekt den Notizbuch-Weg über die Zeugin, den Dialog und den Zugang zum Labor über reguläre Studio-Bedienung authorieren, speichern, erneut öffnen und nativ bis zum vorhandenen Ende prüfen. Alte Wege und Enden nicht verändern. [#552](https://github.com/nauen/adventure_studio/pull/552) bleibt ein offener Baustein für bedingte Ausgänge, nicht ein eigener Meilenstein. Sonstige Auditbefunde nur vorziehen, wenn sie den Pfad blockieren oder Daten/Kompatibilität gefährden.
+
+### Technischer Vorlauf L10.2
 
 **03.12.2026 – L02–L06 integriert:** [PR #538](https://github.com/nauen/adventure_studio/pull/538) per Squash-Merge [95a4029](https://github.com/nauen/adventure_studio/commit/95a4029d42cde4efc8e3a5ccfff5b0fa68fca03f). Vergleich aller 294 Blob-Pfade des Merge-Baums mit f36eaff: exakt identisch. [Main-Snapshot 46989505579](https://github.com/nauen/adventure_studio/actions/runs/46989505579) 20/20 GREEN (8d2f50e + isolierter Trigger). [Vollregression 46987790713](https://github.com/nauen/adventure_studio/actions/runs/46987790713) 19/20 GREEN einschließlich Core und nativer Inventory-Abnahme; einziges RED Chrome-Dialog. [Gezielter Nachtest 46990993876](https://github.com/nauen/adventure_studio/actions/runs/46990993876/job/143857614687) GREEN auf 264c4aa + isoliertem studio.yml-Trigger: Service, Blocks, HTTP, echter Chrome-Dialog und Artefakt-Upload bestanden. [Browserartefakt 15665048531](https://github.com/nauen/adventure_studio/actions/runs/46990993876/artifacts/15665048531) vorhanden. Vergleich dfe0a2f → f36eaff nur Studio-Callback, Browserregression und Status; 264c4aa → f36eaff nur Status. Kumulativ alle 20 Gates abgedeckt, keine neue Vollregression auf Merge-SHA behauptet. Keine Diagnose-Trigger integriert. Die bisherige Freigabebedingung des Teilpakets ist erfüllt. Konfliktfreies allgemeines Auto-Layout, Menü-Pagination und L07–L19 bleiben offen.
 
@@ -2229,7 +2233,7 @@ L07.1 integriert, kumulative Nachabnahme 20/20 GREEN. L07.2 #541 Core, Hub, Zykl
 
 ### Danach
 
-L10.2b: WalkTo-Alternativen in #552 im unveränderten ScummVM abnehmen: ohne Treffer kein Raumwechsel, pro Treffer nur der passende Ablauf, Rückweg und Story-Ende bleiben geschützt. Danach gemeinsame Walkbox-Gate-Alternativen konsistent machen.
+PF06 durchgängig abnehmen; WalkTo in #552 im Professor-Szenario nativ prüfen und nur die dafür nötigen Dialog-/Ausgangslücken schließen. Danach den visuellen Leuchtturm-Raumworkflow (LH06) angehen. Gemeinsame Walkbox-Gates und übrige Auditbefunde bleiben erfasst.
 
 ## Zuletzt integrierte Teilnachweise
 
