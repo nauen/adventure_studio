@@ -263,11 +263,71 @@ class StoryToScummTests(unittest.TestCase):
         self.assertEqual({(h.label, h.x, h.y, h.width, h.height) for h in exits},
                          {m for m in markers if m[0] in {h.label for h in exits}})
 
-    def test_multiple_incoming_routes_fail_closed_but_same_pickup_can_open_two_rooms(self):
+    def test_cyclic_room_graph_guards_reverse_passages_by_actual_traversal(self):
+        from adventure_studio.export_compatibility import assess_export
+        from adventure_studio.story_document import canonical_story_json, parse_story_document
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_service import scene_preview
+
+        example = Path(__file__).resolve().parents[1] / "examples/room_graph_cycle_story.json"
+        story = parse_story_document(example.read_text(encoding="utf-8"))
+        self.assertTrue(assess_export(story).exportable)
+        document = compile_story_to_scumm(story)
+        from adventure_studio.scumm_assets import passage_symbol
+        raw = canonical_story_json(story)
+        saved, native = parse_studio_project(canonical_studio_project(raw))
+        self.assertEqual(saved, raw)
+        self.assertEqual(parse_document(native), document)
+        self.assertEqual(document, compile_story_to_scumm(
+            replace(story, scenes=tuple(reversed(story.scenes)),
+                    puzzles=tuple(reversed(story.puzzles)))))
+        rooms = {room.name: room for room in document.rooms}
+        self.assertEqual(document.rooms[0].name, "Hub")
+        self.assertEqual({r.name for r in document.rooms if r.goal_text}, {"Goal"})
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            export_document(document, directory)
+            for puzzle in story.puzzles:
+                forward = next(h for h in rooms[puzzle.scene_id].hotspots
+                               if h.id == "DoorRoute" + puzzle.id)
+                reverse = next(h for h in rooms[puzzle.opens_scene_id].hotspots
+                               if h.id == "BackRoute" + puzzle.id)
+                ref = puzzle.scene_id + "::" + forward.id
+                self.assertEqual(reverse.return_of, ref)
+                self.assertEqual(reverse.exit_destination, puzzle.scene_id)
+                symbol = passage_symbol(ref)
+                source = (directory / (puzzle.scene_id + ".scc")).read_text()
+                forward_code = source.split("object " + forward.id + " {", 1)[1].split(
+                    "    object ", 1)[0]
+                self.assertIn(symbol + " = 1;", forward_code)
+                self.assertLess(forward_code.index(symbol + " = 1;"),
+                                forward_code.index("startRoom(" + puzzle.opens_scene_id + ");"))
+                if puzzle.requires:
+                    self.assertLess(forward_code.index("if(getObjectState(objA) == 2)"),
+                                    forward_code.index(symbol + " = 1;"))
+                back_source = (directory / (puzzle.opens_scene_id + ".scc")).read_text()
+                reverse_code = back_source.split("object " + reverse.id + " {", 1)[1].split(
+                    "    object ", 1)[0]
+                self.assertIn("if(!" + symbol + ") return;", reverse_code)
+                self.assertLess(reverse_code.index("if(!" + symbol + ") return;"),
+                                reverse_code.index("startRoom(" + puzzle.scene_id + ");"))
+        for room in document.rooms:
+            exits = [h for h in room.hotspots if h.exit_destination]
+            for a in exits:
+                for b in room.hotspots:
+                    if a.id != b.id:
+                        self.assertTrue(a.x+a.width <= b.x or b.x+b.width <= a.x
+                                        or a.y+a.height <= b.y or b.y+b.height <= a.y,
+                                        (room.name, a.id, b.id))
+            markers = scene_preview(raw, room.name)[4]
+            self.assertTrue(all((h.label, h.x, h.y, h.width, h.height) in markers
+                                for h in exits))
+
+    def test_ambiguous_goal_fails_closed_but_same_pickup_can_open_two_rooms(self):
         from adventure_studio.story import verify_story
         story = small_story()
         extra = Puzzle("Other", "Another lock", "Tavern", ("Key",), "Shed")
-        with self.assertRaisesRegex(ValueError, "multiple incoming"):
+        with self.assertRaisesRegex(ValueError, "Final destination"):
             compile_story_to_scumm(replace(story, puzzles=story.puzzles + (extra,),
                                            scenes=story.scenes + (Scene("Final", "intro", "Final", "Final room"),)))
         other = Puzzle("Other", "Another lock", "Shed", ("Key",), "Final")

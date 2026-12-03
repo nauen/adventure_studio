@@ -176,6 +176,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if any(name in header or name in bootstrap for name in ("ASArrivalX", "ASArrivalY")):
             raise ValueError("Native arrival variable conflicts with bootstrap")
         header += "\nint ASArrivalX;\nint ASArrivalY;\n"
+    from .scumm_assets import passage_symbol, tracked_passages
+    traversed_passages = tracked_passages(document.rooms)
+    for reference in sorted(traversed_passages):
+        symbol = passage_symbol(reference)
+        if symbol in header or symbol in bootstrap:
+            raise ValueError(f"Native passage symbol conflicts with bootstrap: {symbol}")
+        header += f"\nint {symbol};\n"
     for name in game_variable_names(document):
         symbol = game_variable_symbol(name)
         if symbol in header or symbol in bootstrap:
@@ -262,7 +269,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    dialogue_animation_cues=dialogue_animation_bindings(document, room),
                                    authored_arrival=room.name in arrival_rooms,
                                    use_source_ids={item for owner, item in sources if owner == room.name},
-                                   combination_bindings=room_combination_bindings(room.name, document.rooms)),
+                                   combination_bindings=room_combination_bindings(room.name, document.rooms),
+                                   traversed_passages=traversed_passages),
                 encoding="utf-8")
     if localize_story:
         if language_catalog is None:

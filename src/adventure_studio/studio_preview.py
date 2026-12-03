@@ -52,24 +52,34 @@ def automatic_position(index: int, start_x: int, spacing: int, width: int,
     return (offset % columns) * 16, rows[offset // columns]
 
 
+def rooted_room_tree(story: Story) -> bool:
+    routes = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
+    destinations = {p.opens_scene_id for p in routes}
+    return (len(routes) == len(story.scenes) - 1
+            and len(destinations) == len(routes)
+            and story.starting_scene_id not in destinations)
+
+
 def primary_route(story: Story) -> tuple[Puzzle, ...]:
-    """Unique authored path from the start to the final passage, if available."""
+    """Deterministic simple route to the final passage, independent of list order."""
+    from collections import deque
+
     final = next((p for p in story.puzzles if p.id == story.final_puzzle_id), None)
     if final is None or final.opens_scene_id is None:
         return ()
-    result = [final]
-    visited = {final.opens_scene_id}
-    while True:
-        scene = result[-1].scene_id
-        if scene in visited:
-            return ()
-        if scene == story.starting_scene_id:
-            return tuple(reversed(result))
-        visited.add(scene)
-        incoming = [p for p in story.puzzles if p.opens_scene_id == scene]
-        if len(incoming) != 1:
-            return ()
-        result.append(incoming[0])
+    pending = deque([(story.starting_scene_id, ())])
+    visited = {story.starting_scene_id, final.opens_scene_id}
+    passages = sorted((p for p in story.puzzles if p.opens_scene_id is not None),
+                      key=lambda p: p.id)
+    while pending:
+        scene, path = pending.popleft()
+        if scene == final.scene_id:
+            return (*path, final)
+        for passage in passages:
+            if passage.scene_id == scene and passage.opens_scene_id not in visited:
+                visited.add(passage.opens_scene_id)
+                pending.append((passage.opens_scene_id, (*path, passage)))
+    return ()
 
 
 def ordered_passages(story: Story, scene_id: str) -> tuple[Puzzle, ...]:
@@ -108,8 +118,9 @@ def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False
     positions.extend((x, y) for y in range(16, 144 - 15, 16)
                      if y + 16 <= 100 or y >= 116
                      for x in range(0, width - 15, 24))
-    if len(outgoing) > 1:
-        occupied = passage_obstacles(story, scene_id, width)
+    if len(outgoing) > 1 or not rooted_room_tree(story):
+        occupied = (*passage_obstacles(story, scene_id, width),
+                    *(xy for _, _, xy in room_return_layout(story, scene_id, preview=preview)))
         positions = [(x, y) for x, y in positions
                      if all(x + 16 <= ox or ox + 16 <= x or y + 16 <= oy or oy + 16 <= y
                             for ox, oy in occupied)]
@@ -163,10 +174,6 @@ def passage_obstacles(story: Story, scene_id: str, width: int) -> tuple[tuple[in
     occupied.extend(automatic_position(i, 24 if width == 320 else 500, 24, width, preview=True)
                     for i, _ in enumerate(p for p in story.puzzles
                                           if p.scene_id == scene_id and p.opens_scene_id is None))
-    if scene_id != story.starting_scene_id and any(
-            p.opens_scene_id == scene_id and (len(story.scenes) > 2 or not p.requires)
-            for p in story.puzzles):
-        occupied.append((120, 100))
     for dialogue in (d for d in story.dialogues if d.scene_id == scene_id):
         nodes = {n.id: n for n in story.dialogue_nodes if n.dialogue_id == dialogue.id}
         choices = {node_id: tuple(c for c in story.dialogue_choices if c.node_id == node_id)
@@ -184,6 +191,34 @@ def passage_obstacles(story: Story, scene_id: str, width: int) -> tuple[tuple[in
                     # An oversized dialogue stays authorable; its own export reports the limit.
                     break
     return tuple(occupied)
+
+
+def room_return_layout(story: Story, scene_id: str, *, preview: bool = False
+                       ) -> tuple[tuple[Puzzle, str, tuple[int, int]], ...]:
+    incoming = tuple(sorted((p for p in story.puzzles if p.opens_scene_id == scene_id),
+                            key=lambda p: p.id))
+    if rooted_room_tree(story):
+        return tuple((p, "back", (120, 100)) for p in incoming
+                     if len(story.scenes) > 2 or not p.requires)
+    width = preview_room_width(story, scene_id)
+    occupied = list(passage_obstacles(story, scene_id, width))
+    # Keep the first return near the historic location, then allocate distinct
+    # clickable footprints without covering keys or authored objects.
+    positions = [(x, 100) for x in sorted(range(0, width-15, 24), key=lambda x: (abs(x-120), x))]
+    positions.extend((x, y) for y in range(16, 144-15, 16)
+                     if y+16 <= 100 or y >= 116 for x in range(0, width-15, 24))
+    result = []
+    for puzzle in incoming:
+        available = next(((x, y) for x, y in positions
+                          if all(x+16 <= ox or ox+16 <= x or y+16 <= oy or oy+16 <= y
+                                 for ox, oy in occupied)), None)
+        if available is None:
+            if not preview:
+                raise ValueError("Automatic return placement exhausted the visible room area")
+            available = (width, 100)
+        occupied.append(available)
+        result.append((puzzle, f"Back to {puzzle.scene_id} ({puzzle.title})", available))
+    return tuple(result)
 
 
 def authoring_scene_preview(story: Story, scene_id: str
@@ -229,5 +264,8 @@ def authoring_scene_preview(story: Story, scene_id: str
     # Exits are editor annotations, not a compiled/simulated game state.
     for _, label, (x, y) in room_exit_layout(story, scene_id, preview=True):
         marker(label, x, y)
+    if not rooted_room_tree(story):
+        for _, label, (x, y) in room_return_layout(story, scene_id, preview=True):
+            marker(label, x, y)
 
     return width, height, image.pixels, image.palette, tuple(hotspots)
