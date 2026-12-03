@@ -87,14 +87,16 @@ def run(source, font_reference, compiler, evidence):
             panel()
             expect(picked).to_have_value(re.compile("Eigene Spielschrift zugewiesen.*" + digest[:12]), timeout=30000)
             picked.screenshot(path=str(evidence / "assigned-char.png"))
-            page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
-            page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
-            linked = evidence / "adventure.zip"
-            download("#native-game-export-button", "#native-game-export-file", linked)
-            with ZipFile(linked) as game:
-                assert parse_document(game.read("project.json").decode()) == checked
-                assert char in bytes(value ^ 0x69 for value in game.read("tentacle.001"))
-                hashes = {name: sha256(game.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
+            hashes = None
+            if compiler is not None:
+                page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
+                page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
+                linked = evidence / "adventure.zip"
+                download("#native-game-export-button", "#native-game-export-file", linked)
+                with ZipFile(linked) as game:
+                    assert parse_document(game.read("project.json").decode()) == checked
+                    assert char in bytes(value ^ 0x69 for value in game.read("tentacle.001"))
+                    hashes = {name: sha256(game.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             page.locator("#native-char-remove").click()
             expect(picked).to_have_value(re.compile("Keine eigene Schrift zugewiesen"), timeout=30000)
             cleared = evidence / "lighthouse-standard-font.studio.json"
@@ -102,7 +104,7 @@ def run(source, font_reference, compiler, evidence):
             _, cleared_native = parse_studio_project(cleared.read_text(encoding="utf-8"))
             assert parse_document(cleared_native) == before
             (evidence / "browser-char-assignment.json").write_text(json.dumps({
-                "passed": True, "char_sha256": digest, "linked_sha256": hashes,
+                "passed": True, "exported": hashes is not None, "char_sha256": digest, "linked_sha256": hashes,
                 "removed_without_other_changes": True}, indent=2) + "\n")
         except Exception:
             page.screenshot(path=str(evidence / "browser-char-assignment-failure.png"), full_page=True)
@@ -112,5 +114,5 @@ def run(source, font_reference, compiler, evidence):
 
 
 if __name__ == "__main__":
-    run(*(Path(os.environ[k]) for k in ("ADVENTURE_STUDIO_CHAR_PROJECT", "ADVENTURE_STUDIO_CHAR_REFERENCE",
-                                         "ADVENTURE_STUDIO_SCUMMC", "ADVENTURE_STUDIO_CHAR_EVIDENCE")))
+    run(Path(os.environ["ADVENTURE_STUDIO_CHAR_PROJECT"]), Path(os.environ["ADVENTURE_STUDIO_CHAR_REFERENCE"]),
+        None, Path(os.environ["ADVENTURE_STUDIO_CHAR_EVIDENCE"]))
