@@ -17,6 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
+from .scumm_room_transitions import room_transition_argument
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -239,6 +240,12 @@ class ScreenFadeStep:
 
 
 @dataclass(frozen=True)
+class ScreenTransitionStep:
+    incoming: int
+    outgoing: int
+
+
+@dataclass(frozen=True)
 class ScreenShakeStep:
     operation: str  # start or stop native screen shake
 
@@ -309,7 +316,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenShakeStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -498,6 +505,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, EndGameStep)
                                                    else {"type": "screen_fade", **vars(step)}
                                                    if isinstance(step, ScreenFadeStep)
+                                                   else {"type": "screen_transition", **vars(step)}
+                                                   if isinstance(step, ScreenTransitionStep)
                                                    else {"type": "screen_shake", **vars(step)}
                                                    if isinstance(step, ScreenShakeStep)
                                                    else {"type": "music_cue", **vars(step)}
@@ -1230,6 +1239,8 @@ def _validate_document(document: GameDocument) -> None:
                 if (step.direction not in ("in", "out") or type(step.effect) is not int
                         or step.effect not in allowed):
                     raise ValueError("Invalid SCUMM-v6 fade direction or effect")
+            elif isinstance(step, ScreenTransitionStep):
+                room_transition_argument(step.incoming, step.outgoing)
             elif isinstance(step, ScreenShakeStep):
                 if step.operation not in ("start", "stop"):
                     raise ValueError("Invalid interaction shake operation")
@@ -1651,6 +1662,9 @@ def parse_document(source: str) -> GameDocument:
                 step = _only(raw_step, {"type", "direction", "effect"},
                              {"type", "direction", "effect"})
                 steps.append(ScreenFadeStep(step["direction"], step["effect"]))
+            elif kind == "screen_transition":
+                step = _only(raw_step, {"type", "incoming", "outgoing"}, {"type", "incoming", "outgoing"})
+                steps.append(ScreenTransitionStep(step["incoming"], step["outgoing"]))
             elif kind == "screen_shake":
                 step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
                 steps.append(ScreenShakeStep(step["operation"]))
