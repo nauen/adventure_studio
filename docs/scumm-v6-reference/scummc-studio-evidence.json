@@ -195,15 +195,17 @@
     "tool:char": {
       "status": "Teilbelegt",
       "bereich": "Text und Schrift",
-      "studio": "Automatische Katalog-Schrift, native CHAR-Datei in der Vorschau mit Slot-Zuordnung ansehen und als Spielschrift übernehmen oder entfernen.",
-      "export": "Das gemeinsame Projekt speichert die Originalbytes. Die eigene CHAR-Datei ist im nativen Leuchtturm-Dialog sichtbar; beide Endläufe bestehen. Die Standarddateien bleiben ohne Zuweisung bytegleich.",
-      "offen": "Freie TTF-/BMP-/NUT-Konvertierung, BMP-Ausgabe, zusätzliche Werkzeugoptionen und weitere Kombinationen mit Sprachkatalogen/VOC getrennt abnehmen.",
+      "studio": "Automatische Katalog-Schrift, native CHAR-Datei in der Vorschau ansehen oder gewählte TTF/OTF-Quelle in eine native, direkt zuweisbare Spielschrift wandeln.",
+      "export": "Selbst gewählte TTF wirkt im nativen Leuchtturm-Dialog, beide Endläufe bleiben. Der getrennte ScummC-Katalogtest bestätigt Ä, Ö, ß und ö; der Standardexport bleibt mit entfernter eigener Schrift unverändert.",
+      "offen": "Weitere OTF-/Sprach-/VOC-Kombinationen sowie BMP/NUT-Quellen, Bitmap-Ausgabe, frei wählbare Größe/DPI und übrige Konverteroptionen prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/char.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247",
         "https://github.com/nauen/adventure_studio/actions/runs/47219219163/artifacts/15782165904",
         "https://github.com/nauen/adventure_studio/actions/runs/47222137886/artifacts/15781208404",
-        "https://github.com/nauen/adventure_studio/actions/runs/47220497827/artifacts/15782825093"
+        "https://github.com/nauen/adventure_studio/actions/runs/47220497827/artifacts/15782825093",
+        "https://github.com/nauen/adventure_studio/actions/runs/47224580734/artifacts/15783645811",
+        "https://github.com/nauen/adventure_studio/actions/runs/47225746636/artifacts/15783798189"
       ]
     }
   }

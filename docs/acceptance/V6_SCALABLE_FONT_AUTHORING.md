@@ -1,4 +1,4 @@
-# Offener Autorenweg: TTF/OTF als v6-Spielschrift vorbereiten
+# Skalierbare Schrift als v6-Spielschrift vorbereiten
 
 Der vorhandene native CHAR-Import ist abgenommen. Dieses nächste Paket
 bereitet aus einer gewählten skalierbaren Schrift und einem optionalen
@@ -14,13 +14,6 @@ nur eine Voreinstellung, nicht eine stille Ersetzung fehlender Zeichen.
 Dieses Paket ändert keine gespeicherte Spielschrift, bevor ein Autor
 ausdrücklich das geprüfte Ergebnis übernimmt.
 
-Noch abzunehmen: Im regulären Leuchtturm-Projekt eine sichtbar andere
-Schriftquelle mit einer benötigten sauberen Sonderglyphe einlesen,
-die erzeugte Zuordnung in der Vorschau ansehen, ohne externen Zwischenschritt
-übernehmen, speichern, erneut öffnen und das exakt verlinkte Spiel in
-ScummVM bis zu beiden bisherigen Endläufen prüfen. Das normale Schrift-
-und VOC-Verhalten bleibt Regression. Unabhängige NUT/BMP-Konvertierungen,
-dynamische Größen/DPI und separate GUI-Font-Zuweisung bleiben außerhalb
-dieses ersten TTF/OTF-Abschnitts.
+[Abgenommen in Chrome und Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47225746636/artifacts/15783798189): TTF im regulären Leuchtturm-Projekt einlesen, als Native CHAR zuweisen, speichern, erneut öffnen und das exakt verlinkte Spiel ausführen. Die Dialogmaske hat 4,4 % Überlappung zum Standard. Die beiden bisherigen Endläufe funktionieren. Nach Entfernen der Schrift bleibt das ursprüngliche Projekt ohne sonstige Änderung. Der tatsächliche TTF-Browser-/Spielnachweis nutzt den Standardtext; der unabhängige Katalogtest belegt die vier Sonderglyphen im CHAR, nicht alle mehrsprachigen Laufzeitkombinationen. OTF-Wiedergabeprofile, frei wählbare Größen/DPI und weitere Werkzeugformate bleiben eigenständig offen.
 
-[Konvertierungsnachweis mit originalem ScummC](https://github.com/nauen/adventure_studio/actions/runs/47224580734/artifacts/15783645811): DejaVu Sans Bold wurde tatsächlich gerastert und als native CHAR-Datei geschrieben; Ä, Ö, ß und ö wurden den Slots 128–131 zugeordnet und enthalten sichtbare Pixel. Das Prüf-/Übernahmeformular ist getrennt vorbereitet. Der Anschluss an der vorhandenen Studio-Oberfläche und die eigentliche Browser-/ScummVM-Abnahme stehen noch aus.
+[Konvertierungsnachweis mit originalem ScummC](https://github.com/nauen/adventure_studio/actions/runs/47224580734/artifacts/15783645811): DejaVu Sans Bold wurde tatsächlich gerastert und als native CHAR-Datei geschrieben; Ä, Ö, ß und ö wurden den Slots 128–131 zugeordnet und enthalten sichtbare Pixel. Die Katalogzuordnung ist unabhängig vom sichtbaren Standardtext-Durchlauf dokumentiert.
