@@ -110,7 +110,7 @@ def run(evidence):
             for corner, y in ((1, 80), (4, 145)):
                 select("native-walkbox-corner", f"Eckpunkt {corner} verschieben")
                 click_image_pixel(page, image, 40, y)
-                expect(page.locator("#native-walkbox-corners input")).to_have_value(
+                expect(page.locator("#native-walkbox-corners textarea, #native-walkbox-corners input")).to_have_value(
                     re.compile(rf"40,{y}"), timeout=30000)
             page.locator("#native-walkbox-add").click()
             expect(status).to_have_value(re.compile("Walkbox 1 für Workshop gespeichert"), timeout=30000)
@@ -119,7 +119,7 @@ def run(evidence):
 
             select("native-room", "Harbor")
             select("native-hotspot", "Door")
-            expect(page.locator("#native-arrival-target input")).to_have_value("Workshop: Ankunft 60,100", timeout=30000)
+            expect(page.locator("#native-arrival-target textarea, #native-arrival-target input")).to_have_value("Workshop: Ankunft 60,100", timeout=30000)
             image = mode("Zielankunft", "Harbor → Workshop (Zielankunft)")
             click_image_pixel(page, image, 108, 120)
             expect(page.locator("#native-arrival-x input")).to_have_value("108", timeout=30000)
