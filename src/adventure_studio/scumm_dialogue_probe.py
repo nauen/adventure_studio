@@ -262,6 +262,26 @@ def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
             (max(y for _, y in points) - 184) / 2)
 
 
+def _workshop_exchange_pose(frame: Path, expected_x: int) -> tuple[int, float | None, float | None]:
+    """Measure Ego in the black-free Workshop corridor, including small near-80 scales."""
+    from PIL import Image
+    from statistics import median
+
+    # Use the known click column rather than counting black pixels anywhere
+    # on the screen. The far-away actor can have fewer than the ordinary
+    # fixed-room detector's 80 pixels even after reaching the target.
+    start = 192 + 2 * (expected_x - 20)
+    end = 192 + 2 * (expected_x + 20)
+    with Image.open(frame) as source:
+        image = source.convert("RGB")
+        points = [(x, y) for y in range(288, 470) for x in range(start, end)
+                  if max(image.getpixel((x, y))) < 32]
+    if len(points) < 32:
+        return len(points), None, None
+    return (len(points), (median(x for x, _ in points) - 192) / 2,
+            (max(y for _, y in points) - 184) / 2)
+
+
 def _fixed_room_ego_x(frame: Path) -> float | None:
     return _fixed_room_ego_position(frame)[0]
 
@@ -1603,8 +1623,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         _walk_click(192 + 2 * 80, 184 + 2 * y)
                         _run(["xdotool", "mousemove", "10", "10"])
 
+                        def measure(frame):
+                            return _workshop_exchange_pose(output / f"scummvm-{frame}.png", 80)
+
                         def at_pose(frame):
-                            x, foot = _fixed_room_ego_position(output / f"scummvm-{frame}.png")
+                            _, x, foot = measure(frame)
                             return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
                                     and x is not None and abs(x - 80) <= 8 and abs(foot - y) <= 7)
 
@@ -1612,13 +1635,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         time.sleep(1.3)
                         _capture(output, label)
                         if not at_pose(label):
-                            raise RuntimeError(f"Imported perspective sample did not settle: {label}")
-                        from PIL import Image
-                        with Image.open(output / f"scummvm-{label}.png") as source:
-                            image = source.convert("RGB")
-                            region = image.crop((192 + 2 * 50, 288, 192 + 2 * 110, 470))
-                            count = sum(max(rgb) < 32 for rgb in region.getdata())
-                        return count
+                            raise RuntimeError(f"Imported perspective sample did not settle: {label}: {measure(label)}")
+                        return measure(label)[0]
 
                     exchange_pose(85)
                     far = exchange_pose(95)

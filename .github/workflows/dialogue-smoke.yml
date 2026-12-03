@@ -21,7 +21,7 @@ jobs:
           bash .github/scripts/prepare-native-apt.sh
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Dir::Cache::archives=/tmp/scumm-experimental-apt -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
       - name: Check linked resource verifier
-        run: PYTHONPATH=src:tests:. python -m unittest -q test_linked_walkbox_exchange
+        run: PYTHONPATH=src:tests:. python -m unittest -q test_linked_walkbox_exchange test_workshop_perspective_sampling
       - uses: actions/download-artifact@v4
         with:
           name: lighthouse-walkbox-exchange
