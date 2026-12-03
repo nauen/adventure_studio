@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .studio_catalog import relationship_svg, story_catalog
 from .studio_walkbox_lifecycle import remove_room_walkbox
+from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .story_ai import preview_ai_response, propose_story_change
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
@@ -1261,6 +1262,7 @@ def make_app():
                                                        elem_id="native-walkbox-remove")
                 gr.Markdown("Entfernen betrifft die ausgewählte gespeicherte Box und ihre Verbindungen. "
                             "Ohne Walkboxen kann Ego sich im Raum frei bewegen.")
+                bind_walkbox_flags = build_walkbox_flag_controls(gr)
                 gr.Markdown("**Laufbereichsvorschau:** Gespeicherte Weltkoordinaten, grüne Boxen, "
                             "orange ausgewählte Box, hellblaue direkte BOXM-Verbindungen, "
                             "magenta die Z-Maske der ausgewählten Box. Nummer / Z-Ebene pro Box. "
@@ -2786,6 +2788,8 @@ def make_app():
                                      native_walkbox_corners, native_walkbox_corner,
                                      native_walkbox_geometry_context, native_walkbox_geometry_selection],
                                     concurrency_id="box-routes-editor", concurrency_limit=1)
+
+        bind_walkbox_flags(native_state, native_room, native_walkbox_index, native_report)
 
         def save_routes_and_refresh(raw, room, connections, loaded):
             outcome = native_box_routes_author(raw, room, connections, loaded)

@@ -28,7 +28,10 @@ def run(evidence: Path, compiler: Path) -> None:
     (evidence / "browser-walkbox-flags.json").unlink(missing_ok=True)
     story, raw = parse_studio_project(
         author_project(EXAMPLE.read_text(encoding="utf-8"), evidence / "assets"))
-    raw = author_room_walkbox(raw, WORKSHOP, 2, "36,145; 104,145; 104,165; 36,165")
+    # Keep the existing main corridor and add a clickable side strip. Each
+    # native viewport ends at world Y143 where the verb menu begins.
+    raw = author_room_walkbox(raw, WORKSHOP, 1, "40,80; 296,80; 296,145; 40,145")
+    raw = author_room_walkbox(raw, WORKSHOP, 2, "0,80; 40,80; 40,145; 0,145")
     raw = author_room_box_connections(raw, WORKSHOP, "1-2")
     source = evidence / "lighthouse-flags-baseline.studio.json"
     source.write_text(canonical_studio_project(story, raw), encoding="utf-8")
@@ -42,7 +45,7 @@ def run(evidence: Path, compiler: Path) -> None:
         room = next(r for r in edited.rooms if r.name == WORKSHOP)
         from dataclasses import replace
         expected = replace(original_room, walkboxes=(original_room.walkboxes[0],
-                           replace(original_room.walkboxes[1], flags=0x48)))
+                           replace(original_room.walkboxes[1], flags=0xC8)))
         assert room == expected, room
         assert tuple(r for r in edited.rooms if r.name != WORKSHOP) == tuple(
             r for r in original.rooms if r.name != WORKSHOP)
@@ -103,8 +106,8 @@ def run(evidence: Path, compiler: Path) -> None:
                         "blockiert hier keinen Laufweg", timeout=30000)
                 set_flag(label, True)
                 expect(enabled).to_be_checked(timeout=30000)
-            # Clear three selected settings without changing an unrelated X mirror or lock.
-            for label in ("Y-Spiegelung", "Nur Spieler / Skalierung ignorieren", "Unsichtbar"):
+            # Clear two selected settings without changing X mirror, the original flag, or invisibility.
+            for label in ("Y-Spiegelung", "Nur Spieler / Skalierung ignorieren"):
                 set_flag(label, False)
             select_flag("Gesperrt (Originalbit)")
             expect(enabled).to_be_checked(timeout=30000)
@@ -124,7 +127,7 @@ def run(evidence: Path, compiler: Path) -> None:
             open_workshop(saved)
             for label in LABELS:
                 select_flag(label)
-                if label in ("Gesperrt (Originalbit)", "X-Spiegelung"):
+                if label in ("Gesperrt (Originalbit)", "X-Spiegelung", "Unsichtbar"):
                     expect(enabled).to_be_checked(timeout=30000)
                 else:
                     expect(enabled).not_to_be_checked(timeout=30000)
@@ -139,7 +142,7 @@ def run(evidence: Path, compiler: Path) -> None:
                 hashes = {name: hashlib.sha256(bundle.read(name)).hexdigest()
                           for name in ("tentacle.000", "tentacle.001")}
             (evidence / "browser-walkbox-flags.json").write_text(json.dumps(
-                {"passed": True, "room": WORKSHOP, "index": 2, "flags": 0x48,
+                {"passed": True, "room": WORKSHOP, "index": 2, "flags": 0xC8,
                  "linked_sha256": hashes}, indent=2) + "\n", encoding="utf-8")
         except Exception:
             page.screenshot(path=str(evidence / "browser-walkbox-flags-failure.png"), full_page=True)
