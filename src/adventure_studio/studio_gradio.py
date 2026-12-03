@@ -1557,7 +1557,7 @@ def make_app():
             gr.Markdown("Beim Überspringen übernimmt SCUMM die **letzten Objektzustände, Actor-Zielpositionen und Blickrichtungen sowie Inventaraufnahmen und -kombinationen** der Sequenz. Für *Inventar kombinieren* ein Ergebnisobjekt mit vorhandener Raum-Kombinationsregel wählen. *Raum wechseln* und *Spiel beenden* müssen jeweils der letzte Schritt sein; sie erfolgen nach dem normalen Ablauf oder nach Escape und dem Setzen aller Endzustände. Spiel beenden schließt das native Spiel.")
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums.")
             gr.Markdown("*Sound starten/stoppen* verwendet einen zuvor für den Raum importierten VOC-Effekt. Mehrere Effekte bleiben unabhängig; beim Escape wird der jeweils letzte Zustand pro Sound gesetzt.")
-            native_step = gr.Dropdown(label="Schritt auswählen", elem_id="native-action-step")
+            native_step = gr.Dropdown(label="Schritt auswählen")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
@@ -3767,7 +3767,7 @@ def make_app():
                                      native_condition_state, native_condition_operator,
                                      native_second_target, native_second_value, native_second_operator, native_condition_join],
                                     [native_state, *native_outputs, native_report])
-        native_variant_add.click(lambda *args: native_edit(duplicate_sequence_variant, *args),
+        variant_created = native_variant_add.click(lambda *args: native_edit(duplicate_sequence_variant, *args),
                                  [native_state, native_sequence, native_condition_object,
                                   native_condition_state, native_condition_operator,
                                   native_second_target, native_second_value, native_second_operator, native_condition_join],
@@ -3790,10 +3790,14 @@ def make_app():
                               value=fields[3]),
                     fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None)
 
-        native_step.change(native_step_update, [native_state, native_sequence, native_step],
-                           [native_kind, native_actor, native_animation, native_target,
-                            native_amount, native_move_x, native_move_y, native_face_direction,
-                            native_subtitle, native_movement_draft])
+        step_form = [native_kind, native_actor, native_animation, native_target,
+                     native_amount, native_move_x, native_move_y, native_face_direction,
+                     native_subtitle, native_movement_draft]
+        native_step.change(native_step_update, [native_state, native_sequence, native_step], step_form)
+        # A new variant already selects step zero; Gradio does not fire another
+        # step change when that number stays the same as in the original.
+        variant_created.success(lambda raw, identity: native_step_update(raw, identity, 0),
+                                [native_state, native_sequence], step_form)
         native_room.change(
             lambda raw, room: gr.update(choices=room_sound_ids(raw, room) if raw else (),
                                         value=None),

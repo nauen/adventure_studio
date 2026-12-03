@@ -74,11 +74,12 @@ def run(evidence):
             expect(steps).to_have_value(re.compile(f"Spielvariable {name} = {value}"), timeout=30000)
             complete(f"{name}={value}")
 
-        def create_line(label, actor):
-            select("native-action-step", re.compile(r"^1\. Sprachzeile"))
-            select("native-action-kind", "Gesprochene Zeile")
-            select("native-action-actor", actor)
-            page.locator("#native-action-subtitle textarea").fill(label)
+        def replace_inherited_line(previous, label):
+            subtitle = page.locator("#native-action-subtitle textarea, #native-action-subtitle input")
+            expect(subtitle).to_have_value(previous, timeout=30000)
+            expect(field("native-action-kind")).to_have_value("Gesprochene Zeile")
+            expect(field("native-action-target")).to_have_value("")
+            subtitle.fill(label)
             click("native-action-replace")
             expect(steps).to_have_value(re.compile(re.escape(label)), timeout=30000)
             complete("changed-reply")
@@ -131,7 +132,8 @@ def run(evidence):
                                if identity.startswith("Cafe|Witness|TalkTo|var:NotebookHint|"))
             expect(field("native-condition-sequence")).to_have_value(notebook_reply, timeout=30000)
             complete("duplicated-dialogue")
-            create_line("Das Notizbuch weist mir den Weg ins Labor.", "SpeakerWitness")
+            replace_inherited_line("Das Labor ist sein Versteck. Mit dem Passierschein kommst du hinein.",
+                                   "Das Notizbuch weist mir den Weg ins Labor.")
             fill_variable("LabLead", 2, "native-action-add-selected", existing=True)
 
             old_exit = "Cafe|Door3|WalkTo|var:ArchiveHint|1|==|or|var:WitnessHint|==|1"
@@ -148,7 +150,7 @@ def run(evidence):
             expect(field("native-condition-sequence")).to_have_value(
                 expected_labels["Cafe|Door3|WalkTo|var:LabLead|2"], timeout=30000)
             complete("added-notebook-gate")
-            create_line("Jetzt kenne ich den Zugang aus dem Notizbuch.", "Ego (für gesprochene Zeile)")
+            replace_inherited_line("Ich kenne den Ort.", "Jetzt kenne ich den Zugang aus dem Notizbuch.")
 
             saved = evidence / "professor-pf06-browser.studio.json"
             assert save(saved) == expected, "Browser-authored project differs from validated PF06 contract"
