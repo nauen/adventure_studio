@@ -135,28 +135,39 @@ def add_room_item(raw: str, scene_id: str, item_id: str, name: str,
 def add_inventory_recipe(raw: str, recipe_id: str, title: str, first_id: str, second_id: str,
                          result_id: str, result_name: str, result_description: str,
                          result_scene_id: str | None = None) -> StudioEdit:
-    """Create one recipe and its hidden result in a single validated proposal."""
+    """Create a recipe and, if needed, its hidden result in one proposal."""
     story = parse_story_document(raw)
     items = {i.id: i for i in story.items}
     for id_ in (recipe_id, result_id):
         if not id_.isascii() or not id_.isidentifier() or not id_[0].isalpha():
             raise ValueError("Recipe and result need valid stable IDs")
-    if result_id in items or any(r.id == recipe_id for r in story.recipes):
-        raise ValueError("Recipe or result ID already exists")
+    if any(r.id == recipe_id for r in story.recipes):
+        raise ValueError("Recipe ID already exists")
     if first_id not in items or second_id not in items or first_id == second_id:
         raise ValueError("Choose two distinct existing inventory ingredients")
     first, second = items[first_id], items[second_id]
     if first.role not in ("pickup", "crafted") or second.role not in ("pickup", "crafted"):
         raise ValueError("Recipe ingredients must be inventory objects")
+    if not title.strip():
+        raise ValueError("Recipe title is required")
+    recipe = Recipe(recipe_id, title.strip(), (first_id, second_id), result_id)
+    if result_id in items:
+        result = items[result_id]
+        if result.role != "crafted":
+            raise ValueError("Existing recipe result must be a crafted item")
+        if ((result_name.strip() and result_name.strip() != result.name)
+                or (result_description.strip() and result_description.strip() != result.description)
+                or (result_scene_id and result_scene_id != result.scene_id)):
+            raise ValueError("Existing result metadata cannot be changed by adding a recipe")
+        return _commit(story, PutEntity("recipe", recipe))
     if result_scene_id is None:
         result_scene_id = first.scene_id  # Preserve the existing authoring API default.
     if result_scene_id not in {scene.id for scene in story.scenes}:
         raise ValueError("Unknown recipe result room")
-    if not all(text.strip() for text in (title, result_name, result_description)):
-        raise ValueError("Recipe title, result name and description are required")
+    if not all(text.strip() for text in (result_name, result_description)):
+        raise ValueError("New result name and description are required")
     result = Item(result_id, result_name.strip(), result_description.strip(), result_scene_id,
                   "crafted", keep_unreferenced=True)
-    recipe = Recipe(recipe_id, title.strip(), (first_id, second_id), result_id)
     return _commit_many(story, (PutEntity("item", result), PutEntity("recipe", recipe)))
 
 
