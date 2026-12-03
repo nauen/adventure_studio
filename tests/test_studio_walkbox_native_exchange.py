@@ -103,3 +103,21 @@ class NativeWalkboxExchangeTests(unittest.TestCase):
         named = apply_room_walkbox_exchange(raw, "Harbor", preview)
         self.assertNotIn('"native_boxedit":', named)
         self.assertEqual(export_room_walkbox_exchange(named, "Harbor"), payload())
+
+
+    def test_combined_lighthouse_save_preserves_original_layout_and_compressed_routes(self):
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from examples.build_lighthouse import EXAMPLE, author_project
+        from test_studio_walkbox_exchange import payload
+
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            story, raw = parse_studio_project(author_project(EXAMPLE.read_text(encoding="utf-8"), folder))
+            for data in (extracted(), payload()):
+                with self.subTest(variant=data[:4]):
+                    preview = preview_room_walkbox_exchange(raw, "Workshop", data)
+                    edited = apply_room_walkbox_exchange(raw, "Workshop", preview)
+                    combined = canonical_studio_project(story, edited)
+                    read_story, reopened = parse_studio_project(combined)
+                    self.assertEqual(read_story, story)
+                    self.assertEqual(export_room_walkbox_exchange(reopened, "Workshop"), data)

@@ -21,7 +21,7 @@ NATIVE_FIELDS = frozenset(("costumes", "actors", "animation_rules",
                            "ego_costume"))
 ROOM_OVERRIDE_FIELDS = frozenset(("geometry", "pixels", "palette", "authored_background", "palette_cycles",
                                   "hotspots", "use_rules", "zplanes", "walkboxes", "box_routes",
-                                  "scale_slots", "scale_curves", "camera_cues", "demo_walk_to_x",
+                                  "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues", "demo_walk_to_x",
                                   "demo_walk_to_y", "ego_start_x", "ego_start_y", "music_id"))
 
 
