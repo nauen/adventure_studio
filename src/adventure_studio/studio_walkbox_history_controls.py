@@ -54,6 +54,8 @@ class WalkboxHistoryControls:
         index = outputs.index(project)
 
         def activate(*args):
+            if not args[0]:
+                return (gr.skip(),) * (len(outputs) + 1)
             result = load(*args)
             return (*result, WalkboxHistory() if isinstance(result[index], str) else gr.skip())
 

@@ -17,7 +17,7 @@ jobs:
           python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
           command -v google-chrome || command -v google-chrome-stable
       - name: Verify walkbox undo and related persisted room fields
-        run: PYTHONPATH=src:tests:. python -m unittest -q test_studio_walkbox_history test_studio_walkbox_native_exchange test_studio_walkbox_scaling test_walkbox_exchange_controls
+        run: PYTHONPATH=src:tests:. python -m unittest -q test_walkbox_history_controls test_studio_walkbox_history test_studio_walkbox_native_exchange test_studio_walkbox_scaling test_walkbox_exchange_controls
       - name: Restore previously downloaded Ubuntu packages
         uses: actions/cache/restore@v4
         with:

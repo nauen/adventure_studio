@@ -63,7 +63,15 @@ def run(evidence: Path, source: Path, compiler: Path | None = None) -> None:
         def open_project(path, *, navigate=False):
             if navigate:
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
-            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+            picker = page.locator("#studio-project-file")
+            file_input = picker.locator("input[type=file]")
+            if not navigate:
+                # A populated single-file Gradio picker renders the Clear
+                # button in place of its upload input. Clear via the UI
+                # rather than making a new tab/session for this assertion.
+                picker.get_by_role("button", name="Clear", exact=True).click()
+                expect(file_input).to_have_count(1, timeout=30000)
+            file_input.set_input_files(str(path))
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                          timeout=60000)
