@@ -17,7 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
-                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
+                           TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
 
 
@@ -553,10 +553,13 @@ def document_dict(document: GameDocument) -> dict:
                             for plane in room.zplanes]} if room.zplanes else {}),
             **({"walkboxes": [{"corners": [list(point) for point in box.corners],
                                 "mask": box.mask, "flags": box.flags, "scale": box.scale,
-                                **({"scale_slot": box.scale_slot} if box.scale_slot is not None else {})}
+                                **({"scale_slot": box.scale_slot} if box.scale_slot is not None else {}),
+                                **({"name_bytes": _encode_pixels(box.name_bytes)} if box.name_bytes else {})}
                                for box in room.walkboxes]} if room.walkboxes else {}),
             **({"box_routes": [[target for target in row] for row in room.box_routes]}
                if room.box_routes else {}),
+            **({"box_matrix_bytes": _encode_pixels(matrix)}
+               if (matrix := _room_matrix_bytes(room)) is not None else {}),
             **({"scale_slots": _encode_pixels(room.scale_slots)}
                if room.scale_slots is not None else {}),
             **({"scale_curves": [{"slot": c.slot, "scale1": c.scale1,
@@ -1687,7 +1690,7 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("use_item_id")))
     rooms = []
     for raw in data["rooms"]:
-        room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "scale_slots", "scale_curves", "camera_cues",
+        room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "scale_slots", "scale_curves", "camera_cues",
                            "demo_walk_to_x", "demo_walk_to_y", "ego_start_x", "ego_start_y", "goal_text", "authored_background"},
                      {"name", "geometry", "pixels", "palette", "hotspots", "use_rules",
                       "demo_walk_to_x", "goal_text"})
@@ -1711,14 +1714,15 @@ def parse_document(source: str) -> GameDocument:
             raise ValueError("Invalid room walkbox list")
         boxes = []
         for raw_box in raw_boxes:
-            box = _only(raw_box, {"corners", "mask", "flags", "scale", "scale_slot"},
+            box = _only(raw_box, {"corners", "mask", "flags", "scale", "scale_slot", "name_bytes"},
                         {"corners", "mask", "flags", "scale"})
             if not isinstance(box["corners"], list) or any(
                 not isinstance(point, list) or len(point) != 2 for point in box["corners"]
             ):
                 raise ValueError("Walkbox corners must be coordinate lists")
             boxes.append(Walkbox(tuple(tuple(point) for point in box["corners"]),
-                                 box["mask"], box["flags"], box["scale"], box.get("scale_slot")))
+                                 box["mask"], box["flags"], box["scale"], box.get("scale_slot"),
+                                 _decode_pixels(box["name_bytes"]) if "name_bytes" in box else b""))
         raw_routes = room.get("box_routes", [])
         if not isinstance(raw_routes, list) or any(not isinstance(row, list) for row in raw_routes):
             raise ValueError("Invalid walkbox route matrix")
@@ -1922,7 +1926,10 @@ def parse_document(source: str) -> GameDocument:
             tuple(planes), tuple(boxes), routes, scale, tuple(curves), room.get("demo_walk_to_y"), tuple(camera_cues),
             room.get("ego_start_x", 60), room.get("ego_start_y", 100),
             room.get("authored_background", False),
+            _decode_pixels(room["box_matrix_bytes"]) if "box_matrix_bytes" in room else None,
         ))
+        if "box_matrix_bytes" in room and _room_matrix_bytes(rooms[-1]) is None:
+            raise ValueError("Compressed BOXM bytes disagree with the saved room routes")
     raw_music = data.get("music_assets", [])
     if not isinstance(raw_music, list):
         raise ValueError("Music assets must be a list")

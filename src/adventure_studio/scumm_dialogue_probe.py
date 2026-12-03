@@ -245,7 +245,7 @@ def _lighthouse_dialogue_actor_center(directory, label, rgb, region):
     return center if count >= 1200 else None
 
 
-def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
+def _fixed_room_ego_position(frame: Path, *, bottom: int = 470) -> tuple[float | None, float | None]:
     """Measure the silhouette's median X and lowest pixel in room coordinates."""
     from PIL import Image
     from statistics import median
@@ -254,11 +254,31 @@ def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
     # pixels. The authored workshop/machine backgrounds and object sprites do not.
     with Image.open(frame) as source:
         image = source.convert("RGB")
-        points = [(x, y) for y in range(288, 470) for x in range(192, 832)
+        points = [(x, y) for y in range(288, bottom) for x in range(192, 832)
                   if max(image.getpixel((x, y))) < 32]
     if len(points) < 80:
         return None, None
     return ((median(x for x, _ in points) - 192) / 2,
+            (max(y for _, y in points) - 184) / 2)
+
+
+def _workshop_exchange_pose(frame: Path, expected_x: int) -> tuple[int, float | None, float | None]:
+    """Measure Ego in the black-free Workshop corridor, including small near-80 scales."""
+    from PIL import Image
+    from statistics import median
+
+    # Use the known click column rather than counting black pixels anywhere
+    # on the screen. The far-away actor can have fewer than the ordinary
+    # fixed-room detector's 80 pixels even after reaching the target.
+    start = 192 + 2 * (expected_x - 20)
+    end = 192 + 2 * (expected_x + 20)
+    with Image.open(frame) as source:
+        image = source.convert("RGB")
+        points = [(x, y) for y in range(288, 470) for x in range(start, end)
+                  if max(image.getpixel((x, y))) < 32]
+    if len(points) < 32:
+        return len(points), None, None
+    return (len(points), (median(x for x, _ in points) - 192) / 2,
             (max(y for _, y in points) - 184) / 2)
 
 
@@ -502,7 +522,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         reward_rgb: tuple[int, int, int] | None = None,
         professor: bool = False, professor_cafe_first: bool = False,
         professor_project_path: Path | None = None, professor_notebook: bool = False,
-        professor_added_route: bool = False) -> dict:
+        professor_added_route: bool = False, workshop_exchange_scale: bool = False) -> dict:
     if reward_rgb is not None:
         # Preflight and process startup can fail before the report-writing
         # finally block. Never leave a previous Lighthouse success visible.
@@ -1595,6 +1615,35 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Ego did not stop at the authored workshop walking edge")
                 report["native_workshop_boundary_x"] = _fixed_room_ego_x(
                     output / "scummvm-workshop-boundary-settled.png")
+                if workshop_exchange_scale:
+                    # Sample the same costume and direction at one X, walking
+                    # down toward both Y positions in the imported perspective.
+                    def exchange_pose(y):
+                        label = f"workshop-scale-y{y}"
+                        _walk_click(192 + 2 * 80, 184 + 2 * y)
+                        _run(["xdotool", "mousemove", "10", "10"])
+
+                        def measure(frame):
+                            return _workshop_exchange_pose(output / f"scummvm-{frame}.png", 80)
+
+                        def at_pose(frame):
+                            _, x, foot = measure(frame)
+                            return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
+                                    and x is not None and abs(x - 80) <= 8 and abs(foot - y) <= 7)
+
+                        await_frame(label, at_pose)
+                        time.sleep(1.3)
+                        _capture(output, label)
+                        if not at_pose(label):
+                            raise RuntimeError(f"Imported perspective sample did not settle: {label}: {measure(label)}")
+                        return measure(label)[0]
+
+                    exchange_pose(85)
+                    far = exchange_pose(95)
+                    near = exchange_pose(135)
+                    report["native_workshop_exchange_scale"] = {"y95_pixels": far, "y135_pixels": near}
+                    if far < 80 or near < far * 1.65:
+                        raise RuntimeError(f"Imported SCAL did not visibly grow Ego: far={far}, near={near}")
                 # Continue the same reference game with its authored local recipe.
                 if manifest.get("condition") != "end_game" or (
                         manifest.get("room_id"), manifest.get("hotspot_id"), manifest.get("verb")) != (
@@ -1641,14 +1690,17 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def verify_machine_foreground():
                     from .scumm_room_visual_probe import black_costume_pixels
 
+                    # This route walks at world Y=100. Ignore the floor band
+                    # from Y=136, where scene redraw/GUI edge pixels are not
+                    # part of Ego or the foreground-mask observation.
                     def costume_pixels(frame):
                         return black_costume_pixels(output / f"scummvm-{frame}.png",
-                                                    crop="640x182+192+288")
+                                                    crop="640x168+192+288")
 
                     def machine_actor_at(frame, expected):
-                        x = _fixed_room_ego_x(output / f"scummvm-{frame}.png")
+                        x, foot = _fixed_room_ego_position(output / f"scummvm-{frame}.png", bottom=456)
                         return (close_rgb(scene_pixel(output, frame), (80, 95, 115))
-                                and x is not None and abs(x - expected) <= 10
+                                and x is not None and abs(x - expected) <= 10 and abs(foot - 100) <= 8
                                 and costume_pixels(frame) >= 100)
 
                     _run(["xdotool", "mousemove", "10", "10"])

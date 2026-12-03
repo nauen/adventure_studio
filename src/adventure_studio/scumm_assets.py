@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .palette_animation import PaletteCycle, validate_cycles
+from .scumm_boxedit_io import decode_box_routes
 from .scumm_direction import actor_facing_angle
 from .targets import RoomGeometry, validate_geometry, validate_project_room_count
 
@@ -127,6 +128,7 @@ class Walkbox:
     flags: int = 0
     scale: int = 255
     scale_slot: int | None = None
+    name_bytes: bytes = b""
 
 
 @dataclass(frozen=True)
@@ -179,6 +181,7 @@ class RoomAsset:
     ego_start_x: int = 60
     ego_start_y: int = 100
     authored_background: bool = False
+    box_matrix_bytes: bytes | None = None
 
 
 def _scumm_string(value: str) -> str:
@@ -223,6 +226,8 @@ def _validate(room: RoomAsset) -> None:
     if len(room.walkboxes) > 254:
         raise ValueError("SCUMM supports at most 254 authored walkboxes plus reserved box zero")
     for box in room.walkboxes:
+        if not isinstance(box.name_bytes, bytes) or len(box.name_bytes) > 255:
+            raise ValueError("Invalid native walkbox name bytes")
         if len(box.corners) != 4 or any(len(point) != 2 or any(type(v) is not int for v in point) for point in box.corners):
             raise ValueError("Walkbox requires four integer coordinate pairs")
         if any(not 0 <= x < width or not 0 <= y < height for x, y in box.corners):
@@ -1453,7 +1458,8 @@ def _native_box_file(room: RoomAsset) -> bytes:
     boxes = bytearray()
     for box in room.walkboxes:
         coordinates = [number for point in box.corners for number in point]
-        boxes.append(0)  # empty name; named box format still uses a length byte
+        boxes.append(len(box.name_bytes))
+        boxes.extend(box.name_bytes)
         native_scale = (0x8000 | (box.scale_slot - 1)) if box.scale_slot is not None else box.scale
         boxes.extend(struct.pack("<8hBBH", *coordinates, box.mask, box.flags, native_scale))
     boxd = _chunk(b"boxd", bytes(boxes))
@@ -1464,6 +1470,12 @@ def _native_box_file(room: RoomAsset) -> bytes:
         # inferred connection to any other geometry.
         count = len(room.walkboxes) + 1
         routes = tuple(tuple(i if i == j else None for j in range(count)) for i in range(count))
+    matrix = _room_matrix_bytes(room) or _encode_box_routes(routes)
+    scal = _room_scale_bytes(room)
+    return boxd + _chunk(b"BOXM", matrix) + _chunk(b"SCAL", scal)
+
+
+def _encode_box_routes(routes: tuple[tuple[int | None, ...], ...]) -> bytes:
     matrix = bytearray()
     for row in routes:
         index = 0
@@ -1478,6 +1490,24 @@ def _native_box_file(room: RoomAsset) -> bytes:
             matrix.extend((index, last, destination))
             index = last + 1
         matrix.append(255)
+    if matrix.startswith(b"\xff"):
+        matrix.insert(0, 255)
+    return bytes(matrix)
+
+
+def _room_matrix_bytes(room: RoomAsset) -> bytes | None:
+    """Reuse an imported compressed representation only for its active routes."""
+    raw = room.box_matrix_bytes
+    if raw is not None and room.box_routes:
+        try:
+            if decode_box_routes(raw, len(room.walkboxes) + 1) == room.box_routes:
+                return raw
+        except ValueError:
+            pass
+    return None
+
+
+def _room_scale_bytes(room: RoomAsset) -> bytes:
     if room.scale_curves:
         fields = bytearray(32)
         for curve in room.scale_curves:
@@ -1486,7 +1516,7 @@ def _native_box_file(room: RoomAsset) -> bytes:
         scal = bytes(fields)
     else:
         scal = room.scale_slots if room.scale_slots is not None else bytes(32)
-    return boxd + _chunk(b"BOXM", bytes(matrix)) + _chunk(b"SCAL", scal)
+    return scal
 
 
 def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]) -> tuple[tuple[RoomAsset, ...], dict[str, bytes]]:
