@@ -426,7 +426,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         bound_actor_region: tuple[int, int, int, int] | None = None,
         reward_rgb: tuple[int, int, int] | None = None,
         professor: bool = False, professor_cafe_first: bool = False,
-        professor_project_path: Path | None = None, professor_notebook: bool = False) -> dict:
+        professor_project_path: Path | None = None, professor_notebook: bool = False,
+        professor_added_route: bool = False) -> dict:
     if reward_rgb is not None:
         # Preflight and process startup can fail before the report-writing
         # finally block. Never leave a previous Lighthouse success visible.
@@ -1088,22 +1089,27 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         report["notebook_only_witness_reply_preserved_inventory"] = True
                         lab_roundtrip("notebook-only", True)
                         return
-                    show("cafe-before-show-done", notebook_rgb)
-                    deadline = time.monotonic() + 6
-                    peak = 0
-                    while time.monotonic() < deadline:
-                        _capture(output, "cafe-wrong-item")
-                        peak = max(peak, len(speech("cafe-wrong-item")))
-                        time.sleep(0.3)
-                    if (not witness_ready("cafe-wrong-item") or peak >= 40
-                            or colored_item_pixels(output, "cafe-wrong-item", notebook_rgb, inventory=True) != owned
-                            or colored_item_pixels(output, "cafe-wrong-item", photo_rgb, inventory=True) != photo_owned):
-                        raise RuntimeError("Wrong item produced an NPC Use response or changed inventory")
-                    report["wrong_npc_item_caption_peak"] = peak
-                    if not same_caption(greeting, witness_talk("cafe-after-wrong-item")):
-                        raise RuntimeError("Wrong item changed the Witness knowledge dialogue")
-                    report["witness_knowledge_not_granted_by_possession_or_wrong_use"] = True
-                    show("cafe-after-wrong-item-done", photo_rgb)
+                    photo_frame = "cafe-before-show-done"
+                    # Notebook is deliberately a valid new route in PF06;
+                    # keep the baseline wrong-item check on the original project.
+                    if not professor_added_route:
+                        show("cafe-before-show-done", notebook_rgb)
+                        deadline = time.monotonic() + 6
+                        peak = 0
+                        while time.monotonic() < deadline:
+                            _capture(output, "cafe-wrong-item")
+                            peak = max(peak, len(speech("cafe-wrong-item")))
+                            time.sleep(0.3)
+                        if (not witness_ready("cafe-wrong-item") or peak >= 40
+                                or colored_item_pixels(output, "cafe-wrong-item", notebook_rgb, inventory=True) != owned
+                                or colored_item_pixels(output, "cafe-wrong-item", photo_rgb, inventory=True) != photo_owned):
+                            raise RuntimeError("Wrong item produced an NPC Use response or changed inventory")
+                        report["wrong_npc_item_caption_peak"] = peak
+                        if not same_caption(greeting, witness_talk("cafe-after-wrong-item")):
+                            raise RuntimeError("Wrong item changed the Witness knowledge dialogue")
+                        report["witness_knowledge_not_granted_by_possession_or_wrong_use"] = True
+                        photo_frame = "cafe-after-wrong-item-done"
+                    show(photo_frame, photo_rgb)
                     wait_for("cafe-photo-shown", lambda f: witness_ready(f) and len(speech(f)) >= 40)
                     shown_caption = caption_shape("cafe-photo-shown")
                     wait_for("cafe-witness-hint", lambda f: witness_ready(f) and len(speech(f)) >= 40
@@ -2313,9 +2319,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
 
 def main() -> int:
-    if len(sys.argv) in (4, 5) and sys.argv[1] in ("--professor", "--professor-cafe-first", "--professor-notebook"):
+    if len(sys.argv) in (4, 5) and sys.argv[1] in (
+            "--professor", "--professor-cafe-first", "--professor-notebook",
+            "--professor-pf06-archive", "--professor-pf06-photo"):
         report = run(Path(sys.argv[2]), Path(sys.argv[3]), professor=True,
-                     professor_cafe_first=sys.argv[1] == "--professor-cafe-first",
+                     professor_cafe_first=sys.argv[1] in ("--professor-cafe-first", "--professor-pf06-photo"),
+                     professor_added_route=sys.argv[1].startswith("--professor-pf06-"),
                      professor_notebook=sys.argv[1] == "--professor-notebook",
                      professor_project_path=Path(sys.argv[4]) if len(sys.argv) == 5 else None,
                      bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))

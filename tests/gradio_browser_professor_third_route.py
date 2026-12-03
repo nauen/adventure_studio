@@ -40,6 +40,8 @@ def run(evidence):
             return page.locator(f"#{control} input")
 
         def select(control, label):
+            if isinstance(label, str) and field(control).input_value() == label:
+                return
             field(control).click(no_wait_after=True)
             page.get_by_role("option", name=label, exact=isinstance(label, str)).click(no_wait_after=True)
 
@@ -94,7 +96,7 @@ def run(evidence):
         try:
             load(base_file)
             room_target("Cafe", "Witness")
-            select("native-use-source", "Office: Photo")
+            select("native-use-source", "Office: Foto")
             choose_sequence(base_labels["Cafe|Witness|Use"])
             click("native-bind-use")
             expect(field("native-condition-sequence")).to_have_value(
@@ -105,14 +107,14 @@ def run(evidence):
             fill_variable("LabLead", 1, "native-action-add-selected", existing=True)
 
             room_target("Cafe", "Witness")
-            select("native-use-source", "Office: Notebook")
+            select("native-use-source", "Office: Notizbuch")
             expect(response).to_have_value("", timeout=30000)
             response.fill("Ich zeige das Notizbuch.")
             click("native-use-save")
             expect(status).to_have_value("Use-Regel gespeichert", timeout=30000)
             report["steps"].append("saved-notebook-rule")
             room_target("Cafe", "Witness")
-            select("native-use-source", "Office: Notebook")
+            select("native-use-source", "Office: Notizbuch")
             select("native-action-verb", "Use")
             fill_variable("NotebookHint", 1, "native-action-add")
 
