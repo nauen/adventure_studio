@@ -161,14 +161,14 @@ jobs:
           PYTHONPATH: src
         run: |
           python tests/native_local_ending.py author /tmp/local-ending-stories
-          for variant in 0 1 2 passage-locked passage-return; do
+          for variant in 0 1 2 local-multiroom passage-locked passage-return; do
             python -m adventure_studio.scumm_toolchain "/tmp/local-ending-stories/$variant" /tmp/scummc-upstream "/tmp/local-ending-games/$variant"
           done
       - name: Prove native local endings and reject incomplete and wrong inventory
         env:
           PYTHONPATH: src
         run: |
-          for variant in 0 1 2 passage-locked passage-return; do
+          for variant in 0 1 2 local-multiroom passage-locked passage-return; do
             xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_local_ending.py "/tmp/local-ending-games/$variant" "/tmp/local-ending-stories/$variant/project.json" "/tmp/local-ending-evidence/$variant"
           done
       - name: Author and link maximum direct v6 room capacity
