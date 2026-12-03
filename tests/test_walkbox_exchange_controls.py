@@ -14,6 +14,11 @@ class WalkboxExchangeControlsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Datei wurde geändert"):
             apply_upload(raw, "Harbor", second, checked)
         self.assertNotEqual(apply_upload(raw, "Harbor", first, checked), raw)
+        with self.assertRaisesRegex(ValueError, "Vorschau"):
+            apply_upload(raw, "Cellar", first, checked)
+        altered = apply_upload(raw, "Harbor", first, checked)
+        with self.assertRaisesRegex(ValueError, "Vorschau"):
+            apply_upload(altered, "Harbor", first, checked)
 
     def test_new_file_without_review_and_missing_project_are_explicit(self):
         raw = source()

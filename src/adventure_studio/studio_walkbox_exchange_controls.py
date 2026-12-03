@@ -22,8 +22,9 @@ def preview_upload(raw, room, payload):
 
 
 def apply_upload(raw, room, payload, pending):
-    if (pending is None or not isinstance(payload, bytes)
-            or sha256(payload).hexdigest() != pending.file_sha256):
+    if pending is None:
+        raise ValueError("Keine geprüfte Datei. Bitte zuerst die Vorschau laden.")
+    if not isinstance(payload, bytes) or sha256(payload).hexdigest() != pending.file_sha256:
         raise ValueError("Die Datei wurde geändert. Bitte die Vorschau neu laden.")
     return apply_room_walkbox_exchange(raw, room, pending.preview)
 
@@ -43,7 +44,8 @@ def _summary(preview):
 def build_walkbox_exchange_controls(gr):
     with gr.Accordion("Laufzonen-Dateien austauschen", open=False):
         gr.Markdown("Lade eine ScummC-Boxdatei mit Routen und Skalierung oder nur eine "
-                    "SCAL-Datei. Prüfe, was sich im gewählten Raum ändert, bevor du übernimmst.")
+                    "SCAL-Datei. Prüfe, was sich im gewählten Raum ändert, bevor du übernimmst. "
+                    "Nach einer Datei-, Raum- oder Projektänderung erneut prüfen.")
         upload = gr.File(label="ScummC-Datei", type="binary",
                          file_types=[".box", ".boxd", ".scal"], elem_id="native-box-exchange-file")
         with gr.Row():
@@ -74,7 +76,8 @@ def build_walkbox_exchange_controls(gr):
                 changed = apply_upload(current, selected, data, checked)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
-            return changed, f"Laufzonen-Daten für {selected} im Projekt übernommen."
+            return (changed, f"Laufzonen-Daten für {selected} im Projekt übernommen.",
+                    None, "", gr.update(interactive=False))
 
         def download(current, selected, scale_only):
             if not current or not selected:
@@ -88,14 +91,15 @@ def build_walkbox_exchange_controls(gr):
                 raise gr.Error(str(error)) from error
             return str(path)
 
-        def clear(_one, _two, _three):
-            return None, "", gr.update(interactive=False), None
-
-        gr.on([raw.change, room.change, upload.change], clear, [raw, room, upload],
-              [pending, info, apply_button, result], trigger_mode="always_last",
-              show_progress="hidden", **group)
+        # Change events may arrive after an explicit preview, especially
+        # while the browser is still settling an upload. They must not
+        # erase its server-side confirmation. The apply operation checks
+        # the file, room and project again against that confirmation.
+        gr.on([raw.change, room.change], lambda: None, [], [result],
+              trigger_mode="always_last", show_progress="hidden", **group)
         preview_button.click(review, [raw, room, upload], [pending, info, apply_button], **group)
-        apply_button.click(adopt, [raw, room, upload, pending], [raw, report], **group)
+        apply_button.click(adopt, [raw, room, upload, pending],
+                           [raw, report, pending, info, apply_button], **group)
         download_box.click(lambda current, selected: download(current, selected, False),
                            [raw, room], [result], **group)
         download_scale.click(lambda current, selected: download(current, selected, True),
