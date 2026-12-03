@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+from struct import pack
 from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
@@ -16,9 +17,42 @@ from adventure_studio.studio_native_charset_assignment import NativeCharsetAssig
 from adventure_studio.studio_project import parse_studio_project
 
 
+def _slanted_test_font(template):
+    # This is the source asset the author chooses. Derive a visible, valid
+    # alternate by gently slanting printable Latin glyphs before upload.
+    # No project JSON or linked game is edited to construct the evidence.
+    records = bytearray()
+    offsets = []
+    depth = template.bits_per_pixel
+    offset_base = 4 + 4 * len(template.glyphs)
+    for code, glyph in enumerate(template.glyphs):
+        if glyph is None:
+            offsets.append(0)
+            continue
+        offsets.append(offset_base + len(records))
+        tilt = 2 if 33 <= code <= 126 and glyph.width <= 253 else 0
+        width = glyph.width + tilt
+        records.extend(pack("<BBbb", width, glyph.height, glyph.x_offset, glyph.y_offset))
+        tiles = bytearray(width * glyph.height)
+        for row in range(glyph.height):
+            shift = (tilt * (glyph.height - row - 1)) // max(1, glyph.height - 1)
+            offset = row * width + shift
+            tiles[offset:offset + glyph.width] = glyph.pixels[row * glyph.width:(row + 1) * glyph.width]
+        image = bytearray((len(tiles) * depth + 7) // 8)
+        for i, index in enumerate(tiles):
+            bit = i * depth
+            image[bit // 8] |= index << (8 - depth - bit % 8)
+        records.extend(image)
+    body = (bytes(template.palette) + pack("<BBH", depth, template.height, len(offsets))
+            + b"".join(pack("<I", off) for off in offsets) + records)
+    payload = pack("<IH", len(body) - 9, 0x0363) + body
+    return pack(">4sI", b"CHAR", 8 + len(payload)) + payload
+
+
 def source_font(linked):
-    # A true ScummC-generated 16-pixel font, distinct from the Lighthouse
-    # dialog font in the accepted baseline. Extract only a test input asset.
+    # The 16px stock font from the first fixture was already the live caption
+    # font, so the exact native comparison could not show any pixel change.
+    # Choose the true 10px alternate and make visibly distinct source glyphs.
     with ZipFile(linked) as bundle:
         linked_native = bytes(value ^ 0x69 for value in bundle.read("tentacle.001"))
     from adventure_studio.scumm_native_charset import parse_scummc_charset
@@ -29,13 +63,15 @@ def source_font(linked):
         pos += 4
         try:
             model = parse_scummc_charset(candidate)
-            verify_custom_charset_for_export(NativeCharsetAssignment(candidate, ()), CharsetPlan(()))
+            if model.height != 10:
+                continue
+            authored = _slanted_test_font(model)
+            verify_custom_charset_for_export(NativeCharsetAssignment(authored, ()), CharsetPlan(()))
         except ValueError:
             continue
-        if model.height == 16:
-            return candidate
-    raise AssertionError("The reference game must contain a distinct 16-pixel SCUMM font")
-
+        if authored not in linked_native:
+            return authored
+    raise AssertionError("The reference must contain a usable alternate SCUMM font")
 
 def run(source, font_reference, compiler, evidence):
     evidence.mkdir(parents=True, exist_ok=True)
