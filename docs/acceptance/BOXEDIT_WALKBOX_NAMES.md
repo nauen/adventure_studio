@@ -9,3 +9,7 @@ Abnahme: in der bestehenden Leuchtturm-Werkstatt die ausgewählte Box mit einem 
 ## Isolierter Compiler-Nachweis
 
 [Vergleich mit unverändertem ScummC](https://github.com/nauen/adventure_studio/actions/runs/47200613900/artifacts/15772921081) auf der typisierten Projekt- und Exportstufe: `Südgang` bleibt in der Autorenressource bytegleich als UTF-8 (`53c3bc6467616e67`). Der Link enthält unveränderte BOXD-, BOXM- und SCAL-Blöcke. Der Test ist noch keine Browserabnahme oder Freigabe zur Integration.
+
+## Abnahme im vorhandenen Leuchtturm
+
+[Chrome und der exakte native Export](https://github.com/nauen/adventure_studio/actions/runs/47202434045/artifacts/15772218376) weisen die Namensbytes `53c3bc6467616e67` nach dem Wiederöffnen und Download nach. Löschen und Rückgängig funktionieren im regulären Raumeditor; Original-BOXD blieb geschützt. `tentacle.000` und `tentacle.001` sind bytegleich zum bereits in ScummVM gespielten Leuchtturm, daher ist kein redundanter zweiter Endlauf für dieselben Spieldateien nötig. Der tägliche Leuchtturm-Regressionslauf führt denselben Browser-/Compiler-Vergleich weiter.
