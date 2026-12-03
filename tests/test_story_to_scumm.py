@@ -84,6 +84,30 @@ class StoryToScummTests(unittest.TestCase):
                     self.assertEqual(goal["condition"], "end_game")
                     self.assertEqual(goal["hotspot_id"], "DoorLocalFinish")
 
+    def test_local_final_in_second_room_preserves_return_and_authored_sequences(self):
+        from adventure_studio.scumm_project import DelayStep, InteractionSequence
+        from adventure_studio.story_document import canonical_story_json
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_sequences import sequence_choices
+
+        base = small_story()
+        story = replace(base, items=(*base.items, Item("Badge", "Badge", "Needed later", "Tavern")),
+                        puzzles=(*base.puzzles, Puzzle("Finish", "Rescue completed", "Shed", ("Badge",))),
+                        final_puzzle_id="Finish")
+        game = compile_story_to_scumm(story)
+        rooms = {r.name: r for r in game.rooms}
+        self.assertTrue(any(h.exit_destination == "Tavern" for h in rooms["Shed"].hotspots))
+        self.assertEqual(rooms["Shed"].use_rules[0].item_id, "Tavern::Badge")
+        self.assertTrue(all(r.goal_text is None for r in game.rooms))
+        authored = InteractionSequence("Tavern", "Pineapple", "Push", (DelayStep(1),))
+        native = canonical_json(replace(game, interaction_sequences=(*game.interaction_sequences, authored)))
+        raw = canonical_story_json(story)
+        saved = canonical_studio_project(raw, native)
+        self.assertEqual(len(json.loads(saved)["native"]["interaction_sequences"]), 1)
+        _, reopened = parse_studio_project(saved)
+        self.assertEqual(parse_document(reopened).interaction_sequences, (*game.interaction_sequences, authored))
+        self.assertEqual(len(sequence_choices(reopened)), 1)
+
     def test_default_provider_preserves_fixture_pixels_and_palette(self):
         game = compile_story_to_scumm(small_story())
         self.assertEqual(game.rooms[0].pixels[:2], bytes((0, 0)))
