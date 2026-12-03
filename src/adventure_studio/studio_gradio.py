@@ -24,7 +24,7 @@ from .studio_service import (accept_proposal, add_inventory_recipe, add_room_ite
                              report_text, scene_preview, translation_draft, validate_translation_draft)
 from .story_document import canonical_story_json, parse_story_document
 from .studio_export import export_playable, export_native_project
-from .studio_sequences import (actor_animations, append_sequence_step, append_selected_sequence_step,
+from .studio_sequences import (actor_animations, append_sequence_step, append_selected_sequence_step, bind_use_sequence,
                                modify_sequence_step,
                                replace_sequence_step, sequence_step_fields,
                                sequence_condition_fields, sequence_condition_operator, sequence_second_condition_fields, set_sequence_condition,
@@ -496,11 +496,13 @@ def make_app():
                 if verb in ("TalkTo", "WalkTo"):
                     identity = next(value for _, value in reversed(sequence_choices(updated))
                                     if value.startswith(identity + "|"))
+                elif verb == "Use" and len(args) > 14 and args[14] is not None:
+                    identity += f"|item:{args[14]}"
             else:
                 identity = args[0]
                 room = identity.split("|", 1)[0]
-                if action is set_sequence_condition:
-                    # Updating a guard changes its identity, not its position.
+                if action in (set_sequence_condition, bind_use_sequence):
+                    # Updating a guard or explicit binding changes identity, not position.
                     # Retain the edited variant instead of selecting the first sequence.
                     index = next(i for i, (_, value) in enumerate(sequence_choices(raw))
                                  if value == identity)
@@ -1526,6 +1528,8 @@ def make_app():
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
+            gr.Markdown("Bei Use gilt die oben gewählte Inventarquelle. Eine bestehende eindeutige Altsequenz kann vor Anlage einer weiteren Use-Regel explizit gebunden werden.")
+            native_bind_use = gr.Button("Vorhandene Use-Sequenz an ihre Quelle binden", elem_id="native-bind-use")
             with gr.Row():
                 native_condition_object = gr.Dropdown(
                     label="Interaktion nur bei Objektzustand oder Spielvariable (auch neues TalkTo/WalkTo)", choices=[("Immer ausführen", None)], allow_custom_value=True, elem_id="native-condition-object")
@@ -5558,11 +5562,30 @@ def make_app():
                 raise gr.Error(str(error)) from error
             return native_edit(action, raw, *args)
 
-        native_add.click(lambda *args: movement_guarded_edit(append_sequence_step, *args),
+        def add_with_use_source(draft, raw, *args):
+            source = args[-1]
+            args = args[:-1]
+            if raw and args[2] == "Use":
+                room = next(r for r in parse_document(raw).rooms if r.name == args[0])
+                rules = [r for r in room.use_rules if r.target_id == args[1]]
+                # Keep the existing unique-target authoring path compatible.
+                # Explicit bindings and multi-source targets use the chosen operand.
+                if len(rules) > 1 or any(seq.room == args[0] and seq.hotspot_id == args[1]
+                        and seq.verb == "Use" and seq.use_item_id is not None
+                        for seq in parse_document(raw).interaction_sequences):
+                    if source not in {r.item_id for r in rules}:
+                        raise gr.Error("Bitte eine vorhandene Use-Quelle wählen")
+                    args = (*args, source)
+            return movement_guarded_edit(append_sequence_step, draft, raw, *args)
+
+        native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
+                              [native_state, native_sequence, native_use_source],
+                              [native_state, *native_outputs, native_report])
+        native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
                           native_move_x, native_move_y, native_face_direction, native_subtitle,
-                          native_condition_object, native_condition_state],
+                          native_condition_object, native_condition_state, native_use_source],
                          [native_state, *native_outputs, native_report])
         native_add_selected.click(lambda *args: movement_guarded_edit(append_selected_sequence_step, *args),
                                   [native_movement_draft, native_state, native_sequence, native_kind, native_actor,

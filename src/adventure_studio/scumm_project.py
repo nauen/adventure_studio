@@ -304,6 +304,7 @@ class InteractionSequence:
     condition_join: str = "and"
     requires_inventory: tuple[str, ...] = ()
     story_generated: bool = False  # derived from the Story final puzzle, not an authored override
+    use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
 
 
 @dataclass(frozen=True)
@@ -434,6 +435,7 @@ def document_dict(document: GameDocument) -> dict:
                                            if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
                                         **({"story_generated": True} if sequence.story_generated else {}),
+                                        **({"use_item_id": sequence.use_item_id} if sequence.use_item_id is not None else {}),
                                         "steps": [({"type": "animate_actor", **vars(step)}
                                                    if isinstance(step, AnimateActorStep)
                                                    else {"type": "set_game_variable", "name": step.name, "value": step.value,
@@ -646,6 +648,15 @@ def _supported_object_state(room, hotspot_id, state):
     return (type(state) is int and (0 <= state <= 2 or
             (state == 3 and any(h.id == hotspot_id and h.third_sprite_pixels is not None
                                 for h in room.hotspots))))
+
+
+def resolve_sequence_use_rule(rules, sequence: InteractionSequence):
+    """Resolve the persisted operand, or an unambiguous legacy target."""
+    matches = [r for r in rules if r.target_id == sequence.hotspot_id
+               and (sequence.use_item_id is None or r.item_id == sequence.use_item_id)]
+    if len(matches) != 1:
+        raise ValueError("Use sequence requires an unambiguous existing inventory source")
+    return matches[0]
 
 
 def _validate_document(document: GameDocument) -> None:
@@ -1044,10 +1055,13 @@ def _validate_document(document: GameDocument) -> None:
             if (not target.talk_lines or sequence.condition_hotspot_id is None
                     and sequence.condition_variable is None):
                 raise ValueError("TalkTo alternative requires a linear dialogue and explicit condition")
+        if sequence.use_item_id is not None and (sequence.verb != "Use"
+                or not isinstance(sequence.use_item_id, str) or sequence.story_generated):
+            raise ValueError("Explicit Use source is only valid on an authored Use sequence")
         if sequence.verb == "Use":
-            rules = [r for r in room.use_rules if r.target_id == sequence.hotspot_id]
+            rule = resolve_sequence_use_rule(room.use_rules, sequence)
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
-            if len(rules) != 1 or rules[0].destination_room is not None or target.pickup:
+            if rule.destination_room is not None or target.pickup:
                 raise ValueError("Use sequence requires an unambiguous non-transition Use rule on a room object")
         if sequence.verb == "WalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
@@ -1337,8 +1351,12 @@ def _validate_document(document: GameDocument) -> None:
     for group in sequence_groups.values():
         if any(item.story_generated for item in group) and len(group) != 1:
             raise ValueError("Story-generated ending cannot be replaced by an authored variant")
-        if group[0].verb == "Use" and len(group) != 1:
-            raise ValueError("Use rule supports one ordered success sequence")
+        if group[0].verb == "Use":
+            room = rooms_by_name[group[0].room]
+            sources = [resolve_sequence_use_rule(room.use_rules, item).item_id for item in group]
+            if len(sources) != len(set(sources)):
+                raise ValueError("Use rule supports one ordered success sequence per inventory source")
+            continue
         if group[0].verb == "WalkTo" and len(group) != 1:
             raise ValueError("WalkTo supports one ordered success sequence per free exit")
         if len(group) < 2:
@@ -1471,7 +1489,7 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated"},
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id"},
                      {"room", "hotspot_id", "verb", "steps"})
         if not isinstance(item["steps"], list):
             raise ValueError("Interaction steps must be a list")
@@ -1592,7 +1610,8 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("condition_second_value"),
                                                          item.get("condition_second_operator", "=="),
                                                          item.get("condition_join", "and"), tuple(required),
-                                                         item.get("story_generated", False)))
+                                                         item.get("story_generated", False),
+                                                         item.get("use_item_id")))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "scale_slots", "scale_curves", "camera_cues",
@@ -1899,6 +1918,7 @@ def export_document(document: GameDocument, directory: Path) -> None:
     rooms, costumes = _align_costume_room_palettes(document)
     endings = tuple({"room_id": sequence.room, "hotspot_id": sequence.hotspot_id,
                      "verb": sequence.verb,
+                     **({"use_item_id": sequence.use_item_id} if sequence.use_item_id is not None else {}),
                      **({"condition_hotspot_id": sequence.condition_hotspot_id}
                         if sequence.condition_hotspot_id is not None else {}),
                      **({"condition_variable": sequence.condition_variable}

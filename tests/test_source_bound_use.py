@@ -41,8 +41,8 @@ class SourceBoundUseTests(unittest.TestCase):
             segment = source.split("    object Console {", 1)[1].split("\n    object ", 1)[0]
             self.assertEqual(segment.count("case Use:"), 1)
             first, second = segment.split("if(objB == TokenB", 1)
-            self.assertIn("ASVar_Enabled", first)
-            self.assertNotIn("ASVar_Enabled", second)
+            self.assertIn("ASGameVar_Enabled", first)
+            self.assertNotIn("ASGameVar_Enabled", second)
             self.assertIn("delaySeconds(1);", first)
             self.assertNotIn("delaySeconds(2);", first)
             self.assertIn("delaySeconds(2);", second)

@@ -17,7 +17,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate,
-                            canonical_json, parse_document)
+                            canonical_json, parse_document, resolve_sequence_use_rule)
 from .story_document import parse_story_document
 from .story_to_scumm import compile_story_to_scumm
 from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render_costume_frame,
@@ -793,6 +793,11 @@ def author_use_rule(raw: str, room_name: str, target_id: str,
         raise ValueError("Keine authorierte Use-Regel für den gewählten Inventargegenstand vorhanden")
     if existing is not None and not existing.authored:
         raise ValueError("Story-generierte Use-Regel kann hier nicht ersetzt werden")
+    if existing is not None and item_id != existing.item_id and any(
+            seq.room == room_name and seq.hotspot_id == target_id and seq.verb == "Use"
+            and (seq.use_item_id is None or seq.use_item_id == existing.item_id)
+            for seq in document.interaction_sequences):
+        raise ValueError("Use-Regel ist an eine Erfolgssequenz gebunden")
     if item_id is None:
         if existing is None:
             raise ValueError("Keine authorierte Use-Regel vorhanden")
@@ -4241,9 +4246,12 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                         raise ValueError(f"Story changed guarded exit: {room.name}/{sequence.hotspot_id}")
                 if sequence.verb != "Use":
                     continue
-                old_rule = next(r for r in previous.use_rules if r.target_id == sequence.hotspot_id)
-                new_rule = next((r for r in story_rules if r.target_id == sequence.hotspot_id), None)
-                if new_rule is None or (new_rule.item_id, new_rule.requires_inventory) != (
+                old_rule = resolve_sequence_use_rule(previous.use_rules, sequence)
+                try:
+                    new_rule = resolve_sequence_use_rule(story_rules, sequence)
+                except ValueError as error:
+                    raise ValueError(f"Story changed native Use sequence requirements: {room.name}/{sequence.hotspot_id}") from error
+                if (new_rule.item_id, new_rule.requires_inventory) != (
                         old_rule.item_id, old_rule.requires_inventory):
                     raise ValueError(f"Story changed native Use sequence requirements: {room.name}/{sequence.hotspot_id}")
         # A stationary existing room must not regain synthetic movement
@@ -4293,7 +4301,8 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
                      if item.condition_hotspot_id is not None else " [sonst/immer]")
                   + (f" {item.condition_join.upper()} {item.condition_second_target} {item.condition_second_operator} {item.condition_second_value}"
                      if item.condition_second_target is not None else "")
-                  + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else ""),
+                  + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
+                  + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""),
                   _identity(item))
                  for item in document.interaction_sequences if not item.story_generated)
 
@@ -4422,6 +4431,8 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
 
 def _identity(sequence: InteractionSequence) -> str:
     base = f"{sequence.room}|{sequence.hotspot_id}|{sequence.verb}"
+    if sequence.use_item_id is not None:
+        base += f"|item:{sequence.use_item_id}"
     if sequence.condition_second_target is not None:
         first = "var:" + sequence.condition_variable if sequence.condition_variable is not None else sequence.condition_hotspot_id
         return f"{base}|{first}|{sequence.condition_state}|{sequence.condition_operator}|{sequence.condition_join}|{sequence.condition_second_target}|{sequence.condition_second_operator}|{sequence.condition_second_value}"
@@ -4604,18 +4615,22 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          target_id: str | None, amount: int | float | None,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
-                         condition_target: str | None = None, condition_state: int | float | None = None) -> str:
+                         condition_target: str | None = None, condition_state: int | float | None = None,
+                         use_item_id: str | None = None) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
     if verb not in VERBS:
         raise ValueError("Unbekanntes Verb")
     if verb == "Use" and condition_target is not None:
         raise ValueError("Use-Zustandsbedingung nach Anlage über die Sequenzbedingung setzen")
+    if verb != "Use" and use_item_id is not None:
+        raise ValueError("Inventarquelle nur bei Use wählen")
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle)
     key = (room, hotspot_id, verb)
     sequences = list(document.interaction_sequences)
     index = next((index for index, item in enumerate(sequences)
                   if (item.room, item.hotspot_id, item.verb) == key
+                  and item.use_item_id == use_item_id
                   and item.condition_hotspot_id is None and item.condition_variable is None), None)
     if verb in ("TalkTo", "WalkTo"):
         if not condition_target or type(condition_state) not in (int, float) or int(condition_state) != condition_state:
@@ -4625,10 +4640,25 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          condition_hotspot_id=None if variable is not None else condition_target,
                          condition_variable=variable, condition_state=int(condition_state)))
     elif index is None:
-        sequences.append(InteractionSequence(room, hotspot_id, verb, (step,)))
+        sequences.append(InteractionSequence(room, hotspot_id, verb, (step,), use_item_id=use_item_id))
     else:
         sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
+
+
+def bind_use_sequence(raw: str, identity: str, item_id: str) -> str:
+    """Make an existing unique legacy Use binding explicit without changing its source."""
+    document = parse_document(raw)
+    sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
+    if sequence is None or sequence.verb != "Use" or sequence.story_generated:
+        raise ValueError("Bitte eine authorierte Use-Sequenz wählen")
+    room = next(r for r in document.rooms if r.name == sequence.room)
+    rule = resolve_sequence_use_rule(room.use_rules, sequence)
+    if item_id != rule.item_id:
+        raise ValueError("Die bestehende Use-Quelle darf nicht umgebunden werden")
+    sequences = tuple(replace(item, use_item_id=rule.item_id) if item == sequence else item
+                      for item in document.interaction_sequences)
+    return _checked(replace(document, interaction_sequences=sequences))
 
 
 def append_selected_sequence_step(raw: str, identity: str, kind: str,
