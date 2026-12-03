@@ -730,7 +730,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                     "option", name="LanternRoom / LightSwitch / Pull [sonst/immer]", exact=True).click()
                 expect(fade_steps).to_have_value(re.compile(
                     r"1\. Bild ausblenden: Effekt 129\n2\. Warten: 4 s\n"
-                    r"3\. Objekt LampCover: zu \(208, 112\) setzen\n4\. Bild einblenden: Effekt 128"), timeout=30000)
+                    r"3\. Objekt LampCover: zu \(208, 112\) setzen \(Bildzustand 1\)\n4\. Bild einblenden: Effekt 128"), timeout=30000)
 
             select_lamp_fade()
             fade_skip = page.get_by_role("checkbox", name="Mit Escape überspringbar")
