@@ -21,10 +21,12 @@ Dialogstimme. Die Raumzuordnung begrenzt die Interaktionsauswahl.
 Vorschau nennt Format, zugewiesene Datei und Datenlänge je Variante,
 ohne Playback für einen ungeprüften Treiber vorzugeben.
 
-Mit Station 7 zuerst eine neue, unabhängige Aktion am Evakuierungspanel
-benutzen; bestehende Push-Aktion und beide Endläufe bleiben unberührt.
+Mit Station 7 zuerst die neue Aktion Control → Door → Push am Eingang benutzen. Der gewöhnliche
+Laufweg zur Tür, Evakuierung und beide Endläufe bleiben unberührt.
 ADL/ROL/SPK-Probedaten aus einem reinen Containervergleich nicht als
 spielbare Gerätedaten ausgeben. Die native Abnahme muss zeigen, welche
 tatsächliche Variante ScummVM auf dem jeweiligen Zielgerät ausgewählt hat.
 
 Der vorbereitete Geräte-Probe erzeugt neue MIDI-Quellen mit zwei absichtlich nicht harmonisch verwandten Tönen (General MIDI um 659 Hz; PC-Lautsprecher um 440 Hz). Die Prüfung unterscheidet die Frequenzen und weist Stille sowie fremde Töne zurück. Ein lokaler Test synthetischer PCM-Daten ist keine Aussage darüber, welche Gerätevariante ScummVM tatsächlich abspielt.
+
+Der vorbereitete Browser-Test benutzt echte Auswahl, Vorschau, Speicherung, erneutes Öffnen und Export. Der native Test startet aus denselben Link-Dateien für General MIDI und PC-Lautsprecher, löst Push an der ursprünglichen Control-Tür aus und misst den jeweiligen Ton. Die bestehenden Station-Endläufe werden danach einmal mit dem regulären General-MIDI-Profil abgespielt. Diese beiden Tests warten auf den Anschluss im gemeinsamen Studio-Dokument.
