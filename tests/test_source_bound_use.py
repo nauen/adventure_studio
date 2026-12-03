@@ -13,6 +13,7 @@ from adventure_studio.studio_sequences import (
 )
 from adventure_studio import studio_sequences
 from adventure_studio.story_document import canonical_story_json
+from adventure_studio.story import Item, Placement
 from test_multiple_use_rules import authored_use_project, use_story
 
 
@@ -23,6 +24,29 @@ def source_bound_project():
                                    None, None, None, seconds, use_item_id=item)
     raw = author_use_consumption(raw, "Workshop", "Console", True, item_id="TokenB")
     return story, raw
+
+
+def source_bound_game():
+    base = use_story()
+    story = replace(base, items=(*base.items,
+                    Item("RewardA", "RewardA", "First result", "Workshop", keep_unreferenced=True),
+                    Item("RewardB", "RewardB", "Second result", "Workshop", keep_unreferenced=True)),
+                    placements=(*base.placements, Placement("RewardA", 264, 100),
+                                Placement("RewardB", 296, 100)))
+    raw_story = canonical_story_json(story)
+    raw = compose_story_project(raw_story)
+    for item, reward in (("TokenA", "RewardA"), ("TokenB", "RewardB")):
+        raw = author_use_rule(raw, "Workshop", "Console", item, f"{item} accepted.",
+                              source_item_id=item)
+        raw = author_use_consumption(raw, "Workshop", "Console", True, item_id=item)
+        raw = append_sequence_step(raw, "Workshop", "Console", "Use",
+                                   "Gegenstand aufnehmen", None, None, reward, None,
+                                   use_item_id=item)
+    raw = append_sequence_step(raw, "Workshop", "Console", "Use",
+                               "Spielvariable setzen", None, None, "var:Enabled", 1,
+                               use_item_id="TokenB")
+    raw = set_sequence_condition(raw, "Workshop|Console|Use|item:TokenA", "var:Enabled", 1)
+    return raw_story, raw
 
 
 class SourceBoundUseTests(unittest.TestCase):

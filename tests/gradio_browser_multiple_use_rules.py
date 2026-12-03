@@ -8,11 +8,11 @@ from playwright.sync_api import expect, sync_playwright
 from adventure_studio.story_document import canonical_story_json
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project, author_use_rule
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_project import parse_document, DelayStep
 from test_multiple_use_rules import use_story
 
 
-def run(evidence):
+def run(evidence, bound=False):
     evidence.mkdir(parents=True, exist_ok=True)
     story = canonical_story_json(use_story())
     initial = author_use_rule(compose_story_project(story), "Workshop", "Console",
@@ -55,6 +55,14 @@ def run(evidence):
             load(fixture)
             select("native-hotspot", "Console")
             expect(response).to_have_value("First token accepted.", timeout=30000)
+            if bound:
+                select("native-action-verb", "Use")
+                select("native-action-kind", "Warten")
+                page.locator("#native-action-amount input").fill("1")
+                page.locator("#native-action-add").click()
+                expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
+                page.locator("#native-bind-use").click()
+                expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
             select("native-use-source", "Workshop: TokenB")
             expect(response).to_have_value("", timeout=30000)
             response.fill("Second token accepted.")
@@ -66,18 +74,36 @@ def run(evidence):
             page.locator("#native-use-consume").click()
             expect(status).to_have_value(re.compile("TokenB.*verbrauchen"), timeout=30000)
             expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S), timeout=30000)
+            if bound:
+                select("native-use-source", "Workshop: TokenB")
+                select("native-action-verb", "Use")
+                select("native-action-kind", "Warten")
+                page.locator("#native-action-amount input").fill("2")
+                page.locator("#native-action-add").click()
+                expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
             saved = evidence / "multiple-use.studio.json"
             raw, native = save(saved)
             assert raw == story
             rules = [r for r in parse_document(native).rooms[0].use_rules if r.target_id == "Console"]
             assert [(r.item_id, r.consume_item) for r in rules] == [("TokenA", False), ("TokenB", True)]
             report["selective_consumption"] = True
+            if bound:
+                sequences = [s for s in parse_document(native).interaction_sequences
+                             if s.hotspot_id == "Console" and s.verb == "Use"]
+                assert [(s.use_item_id, s.steps) for s in sequences] == [
+                    ("TokenA", (DelayStep(1),)), ("TokenB", (DelayStep(2),))]
 
             load(saved)
             select("native-hotspot", "Console")
             select("native-use-source", "Workshop: TokenB")
             expect(response).to_have_value("Second token accepted.", timeout=30000)
             page.screenshot(path=str(evidence / "multiple-use-reopened.png"), full_page=True)
+            if bound:
+                select("native-condition-sequence", "Workshop / Console / Use [sonst/immer] [Quelle: TokenB]")
+                page.screenshot(path=str(evidence / "bound-sequence-reopened.png"), full_page=True)
+                assert save(evidence / "reopened.studio.json") == (raw, native)
+                report.update(passed=True, reopened=True, explicit_source_binding=True)
+                return
             page.locator("#native-use-remove").click()
             expect(status).to_have_value("Use-Regel entfernt", timeout=30000)
             _, removed = save(evidence / "removed.studio.json")
@@ -93,4 +119,5 @@ def run(evidence):
 
 
 if __name__ == "__main__":
-    run(Path(os.environ["ADVENTURE_STUDIO_USE_EVIDENCE"]))
+    run(Path(os.environ["ADVENTURE_STUDIO_USE_EVIDENCE"]),
+        bound=os.environ.get("ADVENTURE_STUDIO_BOUND_USE") == "1")

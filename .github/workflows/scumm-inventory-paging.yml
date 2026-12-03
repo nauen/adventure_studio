@@ -142,6 +142,17 @@ jobs:
           for order in forward reverse; do
             xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_multiple_use_rules.py /tmp/multiple-use-game /tmp/multiple-use-story/project.json "/tmp/multiple-use-evidence/$order" "$order"
           done
+      - name: Author and link source-bound Use sequences
+        env:
+          PYTHONPATH: src
+        run: |
+          python tests/native_multiple_use_rules.py author-bound /tmp/source-bound-story
+          python -m adventure_studio.scumm_toolchain /tmp/source-bound-story /tmp/scummc-upstream /tmp/source-bound-game
+      - name: Prove source-specific guard and reward in stock ScummVM
+        env:
+          PYTHONPATH: src
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_multiple_use_rules.py /tmp/source-bound-game /tmp/source-bound-story/project.json /tmp/source-bound-evidence bound
       - name: Build expanded authoring stories with ten objects and five dialogue choices
         env:
           PYTHONPATH: src
@@ -251,6 +262,10 @@ jobs:
             /tmp/multiple-use-story/project.json
             /tmp/multiple-use-game/tentacle.*
             /tmp/multiple-use-evidence
+            /tmp/source-bound-story/multiple-use.studio.json
+            /tmp/source-bound-story/project.json
+            /tmp/source-bound-game/tentacle.*
+            /tmp/source-bound-evidence
             /tmp/expanded-guards-evidence/*.png
             /tmp/expanded-guards-evidence/*.json
             /tmp/expanded-dialogue-evidence
