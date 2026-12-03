@@ -195,9 +195,9 @@
     "tool:char": {
       "status": "Teilbelegt",
       "bereich": "Text und Schrift",
-      "studio": "Automatische Katalog-Schrift, native CHAR-Datei in der Vorschau ansehen gewählte TTF/OTF-Quelle in eine direkt zuweisbare Spielschrift wandeln oder indizierte BMP-Glyphen als CHAR herunterladen.",
-      "export": "Selbst gewählte TTF wirkt im nativen Leuchtturm-Dialog, beide Endläufe bleiben. Der Katalogtest bestätigt Ä, Ö, ß und ö. Bei BMP sind Glyphenpixel und gewählte Slots im heruntergeladenen CHAR belegt; das Projekt bleibt unverändert.",
-      "offen": "Weitere OTF-/Sprach-/VOC-Kombinationen sowie übrige Bitmap-Quellen, NUT-Import, Bitmap-Ausgabe, frei wählbare Größe/DPI und übrige Konverteroptionen prüfen.",
+      "studio": "Automatische Katalog-Schrift erstellen; native CHAR prüfen und zuweisen; TTF/OTF als Spielschrift wandeln; indiziertes BMP als CHAR und native CHAR als BMP herunterladen.",
+      "export": "Selbst gewählte TTF wirkt im nativen Leuchtturm-Dialog, beide Endläufe bleiben. Der Katalogtest bestätigt Ä, Ö, ß und ö. Bei BMP sind Glyphenpixel und gewählte Slots im heruntergeladenen CHAR belegt. Der Gegenweg liefert ein indiziertes BMP mit erhaltenen Pixelwerten und Slots 0/255; das Projekt bleibt unverändert.",
+      "offen": "Weitere OTF-/Sprach-/VOC-Kombinationen sowie übrige Bitmap-Quellen, NUT-Import, frei wählbare Fontgröße/DPI und übrige Konverteroptionen prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/char.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247",
@@ -206,7 +206,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47220497827/artifacts/15782825093",
         "https://github.com/nauen/adventure_studio/actions/runs/47224580734/artifacts/15783645811",
         "https://github.com/nauen/adventure_studio/actions/runs/47225746636/artifacts/15783798189",
-        "https://github.com/nauen/adventure_studio/actions/runs/47227505302/artifacts/15784609755"
+        "https://github.com/nauen/adventure_studio/actions/runs/47227505302/artifacts/15784609755",
+        "https://github.com/nauen/adventure_studio/actions/runs/47231302570/artifacts/15787385880"
       ]
     }
   }
