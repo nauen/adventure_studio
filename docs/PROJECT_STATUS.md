@@ -47,6 +47,8 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 
 **03.12.2026 – ausdrücklicher Nutzerauftrag:** GitHub-Actions-API für cc78afe (#544), 3be6fea (#545) und 4012f49 (main) jeweils 0 Runs. `gh` lokal fehlt, GitHub-DNS nicht verfügbar, Connector kein Dispatch. Auf 4012f49 isolierter Diagnosecommit 08f7b73 (nur zwei branchgebundene Push-Trigger) mit [Core 47014574498](https://github.com/nauen/adventure_studio/actions/runs/47014574498) und [Inventory 47014574512](https://github.com/nauen/adventure_studio/actions/runs/47014574512), beide gestartet. Zusätzlich [gezielter Passagen-/Grenzlauf 47015205242](https://github.com/nauen/adventure_studio/actions/runs/47015205242) auf 370a6fa (Basis 12a5335, isolierter Workflow). L09 erst nach angeforderter Nachabnahme. Keine Diagnose-Trigger in main.
 
+**L07.3/L08 – gezielte native Nachabnahme GREEN:** [47015205242](https://github.com/nauen/adventure_studio/actions/runs/47015205242/job/143942844200) abgeschlossen erfolgreich auf 370a6fa (Basis 12a5335; nur isolierter Workflow abweichend). [Originalartefakt 15674524947](https://github.com/nauen/adventure_studio/actions/runs/47015205242/artifacts/15674524947) heruntergeladen und ausgewertet: `passage-locked` 24 Checks, `passage-return` 13 Checks, beide `passed:true`, `native_exit_code:0`; alternative Eingänge, falsches/unvollständiges Inventar, freigeschaltete Tür ohne Ende, authorierter Guard und Push-Schalter. `room-limit-report.json`: `passed:true`, 126 Autorenräume, alle 127 direkten LOFF-IDs 1..127, 4 Checks einschließlich tatsächlicher Ankunft im letzten Autorenraum. Keine zusätzliche Runtime. Core-Vollsuite 47014574498 und breiter Inventory-Lauf 47014574512 noch laufend; L09 bis Nutzerfreigabebedingung zurückgestellt.
+
 **Nativer Mehrraum-Replay der lokalen Endbedingung:** [#546](https://github.com/nauen/adventure_studio/pull/546) integriert, Squash [12a5335](https://github.com/nauen/adventure_studio/commit/12a533570ad0fcd3a66ddad5532288b7bc89c79c). [47014884811](https://github.com/nauen/adventure_studio/actions/runs/47014884811/job/143941755784) GREEN auf 8738596 (Testcommit 461e65d plus isolierter Workflow), [Originalartefakt 15674464541](https://github.com/nauen/adventure_studio/actions/runs/47014884811/artifacts/15674464541) heruntergeladen, Bericht `passed:true`, 13 Checks, tatsächlicher `native_exit_code:0`: unberechtigter Abschluss verweigert, Rückweg zum Schlüssel, erneute Ankunft mit fremdem Inventar, natives Ende. Nur Test/Workflow-Variantenliste geändert, keine Produktänderung.
 
 **L08 – integriert in [#545](https://github.com/nauen/adventure_studio/pull/545), Squash [3be6fea](https://github.com/nauen/adventure_studio/commit/3be6fea43b24a39783adc602fa762a14c7121038):** Quellcodegrenze im [Native-Primitives-Vertrag](scumm-v6-reference/NATIVE_PRIMITIVES.md): klassische v6-Direkt-IDs 1..127, davon eine für geladenen/gesperrten Road-Bootstrap ResRoom. 126 Autorenräume statt künstlicher 64; zentrale Zielgrenze für Story-Compiler, Preflight, JSON/Modell und Ressourcenwriter. Tests zuerst 5bc2d78, Implementierung 723830e, nativer Replay 0e97033, Quellen b3d10f1. Abnahme vorbereitet: 65/126 Räume, Ablehnung 127, Studio-Roundtrip, Link aller 127 direkten IDs (LOFF) und reale Autorenverbindung zum vorletzten/finalen Raum. Keine unabhängige Room-Name/ID-Zuordnung behauptet. **Implementiert und integriert, neue Tests noch nicht ausgeführt.** Kein zusätzlicher CI-Trigger; native Abnahme im täglichen Gate offen.
@@ -127,8 +129,8 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - L07.1 #539 und Messfix #540 integriert, Hub-Abnahme GREEN; L07.2 #541 integriert, beide Zyklus-/Save-Load-Replays GREEN.
 - Lokale Endrätsel und Ein-Raum-Story #543 integriert (5d7ef1d), Core/Ein-Raum-Native und gezielte Rückweg-Regression GREEN; Nachweise im Jetzt-Abschnitt.
-- Finale Passagen #544 integriert (cc78afe), Guard-/Vorschauvertrag geprüft, neue Core-/Native-Abnahme offen.
-- Native Raumgrenze #545 integriert (3be6fea): 126 statt 64 Autorenräume im aktuellen Adapter, Quellenbeleg und Grenztests vorbereitet, neue Core-/Native-Abnahme offen.
+- Finale Passagen #544 integriert (cc78afe), gezielte native Abnahme GREEN (24/13 Checks, Exit-Code 0); Mehrraum-Ende #546 GREEN (13 Checks, Exit-Code 0); Core-Vollsuite noch offen.
+- Native Raumgrenze #545 integriert (3be6fea): 126 statt 64 Autorenräume im aktuellen Adapter, gezielter LOFF-/ScummVM-Grenztest GREEN; Core-Vollsuite noch offen.
 - L02–L06 #538 integriert, kumulative Abnahme abgeschlossen.
 
 ### Historische Erledigt-Befunde
@@ -139,7 +141,7 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Offen
 
-- Angeforderte Nachabnahme L07.3 #544 und L08 #545: Core/Inventory/gezielte Native-Läufe gestartet, Ergebnis offen. Mehrraum-Replay #546 GREEN. L09–L19, allgemeines konfliktfreies Layout und Pagination bleiben offen; L09 bis zum Nachweis zurückgestellt.
+- Angeforderte Nachabnahme L07.3 #544 und L08 #545: gezielte Native-Läufe und Mehrraum-Replay #546 GREEN; Core-Vollsuite und breiter Inventory-Lauf noch offen. L09–L19, allgemeines konfliktfreies Layout und Pagination bleiben offen; L09 bis zum Nachweis zurückgestellt.
 
 ### Historische offene Befunde (keine aktiven Aufträge)
 
