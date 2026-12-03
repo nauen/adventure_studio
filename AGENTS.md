@@ -137,7 +137,9 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
 ## Vollständiger ScummC-Umfang (Nutzerpräzisierung 03.12.2026)
 
 - Jede ScummC-Funktion für das v6-Ziel über Adventure Studio nutzbar machen.
-  Referenzspiele bestimmen die Reihenfolge, nicht die Grenze. Maßgeblich sind
+  Referenzspiele bestimmen die Reihenfolge, nicht die Grenze. Ausschließlich
+  SCUMM v6; bewegte Szenen nativ im Spiel inszenieren, nicht von Video oder
+  v7 abhängig machen. Maßgeblich sind
   [ScummC-Inventur und Abnahmevertrag](docs/scumm-v6-reference/SCUMMC_COVERAGE.md).
 - Upstream-Zuordnung, Studio-Zugang, Persistenz und beobachtbaren Export- oder
   Laufzeittest getrennt führen. Kein externes Nachbearbeiten als fertige Lösung.

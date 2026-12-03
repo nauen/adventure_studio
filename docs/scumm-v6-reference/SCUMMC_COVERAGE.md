@@ -40,7 +40,7 @@ festgelegt. Sie unterscheidet:
 | Compiler-Builtins | 328 v6-Tabelleneinträge (325 unterschiedliche Namen), einschließlich expandierter Text-Befehlsfamilien. | Jeder Eintrag: konkrete Funktion und Varianten, Studio-Zugang, Export bzw. Laufzeitnachweis. Ein Name ist keine Schaltfläche und keine vollständige Semantik. |
 | Sprache und Ressourcen | 74 benannte Parserregeln als Quellenindex. | Syntax und Verhalten einzeln ableiten: Variablen, Verben und Scripts, Räume, Bilder/Masken, Costumes, Schriften, Stimmen und Audio. Eine Parserregel ist noch keine Produktfunktion. |
 | Werkzeuge | 9 Programme und 6 Dienstprogramme im Upstream-Build erfasst. | Optionen, Formate, Build-Konfiguration sowie Konvertierungs-, Vorschau- und Debug-Fähigkeiten pro Werkzeug gegen den normalen und den erweiterten Studio-Workflow prüfen. Build- und Plattformbedingungen trennen. |
-| SCUMM v7 | Die vom Compiler geführte v7-Tabelle ist getrennt erfasst; gemeinsame und versionsspezifische Einträge bleiben unterscheidbar. | ScummC beschreibt v7 als teilweise unterstützt. Das ist keine Aussage über Studio-Kompatibilität. Ob v7 zusätzlich Produktziel wird, ist gesondert zu klären. |
+| SCUMM v7 | Die v7-Tabelle bleibt zum Quellenvergleich erfasst. | **Außerhalb des Zielprofils** (Nutzerentscheidung 03.12.2026). V7-spezifische Einträge zählen weder zum Pflichtumfang noch als offene Studio-Lücken. Gemeinsame, für v6 verfügbare Einträge bleiben verpflichtend. |
 
 Beispiel für die Zuordnung: [`fadeOut`](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/fadeOut.xml)
 ist ein benannter Befehl für Übergangseffekte. Die
