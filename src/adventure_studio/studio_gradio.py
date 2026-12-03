@@ -15,10 +15,12 @@ from math import isfinite
 from pathlib import Path
 
 from .studio_catalog import relationship_svg, story_catalog
+from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_naming_controls import build_walkbox_naming_controls
 from .studio_raw_pcm_sound_controls import build_raw_pcm_controls
+from .studio_native_device_sound_controls import build_device_sound_controls
 from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
@@ -42,7 +44,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
                                ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
-                               room_sound_ids,
+                               room_sound_ids, room_action_sound_ids, assign_room_device_sound, room_device_sound_scope,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
                                dialogue_animation_lines, dialogue_animation_choices,
@@ -436,6 +438,19 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
+    def action_target_choices(raw, room, kind=None):
+        rooms, objects, _ = project_choices(raw, room)
+        if kind == "Gesprochene Zeile":
+            return [("Nur Untertitel", None),
+                    *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
+        document = parse_document(raw)
+        return [*[(f"Objekt: {name}", name) for name in objects],
+                *[(f"Inventar: {other.name} / {h.id}", f"{other.name}::{h.id}")
+                  for other in document.rooms if other.name != room for h in other.hotspots if h.pickup],
+                *[(f"Raum: {name}", name) for name in rooms],
+                *[(f"Sound: {name}", name) for name in room_action_sound_ids(raw, room)],
+                *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(document)]]
+
     def native_selectors(raw, selected_room=None, selected_sequence=None,
                          selected_costume=None, selected_actor=None, selected_hotspot=None):
         rooms, objects, actors = project_choices(raw, selected_room)
@@ -457,12 +472,7 @@ def make_app():
                 gr.update(choices=[("Ego (für gesprochene Zeile)", None),
                                    *[(item, item) for item in actors]], value=chosen_actor),
                 gr.update(choices=animations, value=animations[0] if animations else None),
-                gr.update(choices=[*[(f"Objekt: {name}", name) for name in objects],
-                                   *[(f"Inventar: {other.name} / {h.id}", f"{other.name}::{h.id}")
-                                     for other in parse_document(raw).rooms if other.name != room for h in other.hotspots if h.pickup],
-                                   *[(f"Raum: {name}", name) for name in rooms],
-                                   *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)],
-                                       *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(parse_document(raw))]],
+                gr.update(choices=action_target_choices(raw, room),
                           value=objects[0] if objects else room),
                 gr.update(choices=sequences, value=identity),
                 gr.update(choices=[(f"{i+1}. {text}", i) for i, text in enumerate(steps)],
@@ -1528,6 +1538,7 @@ def make_app():
                 native_sound_id = gr.Textbox(label="Sound-ID", value="EffectSound")
                 native_sound_add = gr.Button("VOC dem Raum zuweisen")
             bind_raw_pcm = build_raw_pcm_controls(gr)
+            bind_device_sound = build_device_sound_controls(gr)
             with gr.Row():
                 native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
@@ -2147,8 +2158,9 @@ def make_app():
                 native_json_download = gr.File(label="Native Projekt-JSON", elem_id="native-project-export-file")
             native_translation_file = gr.File(
                 label="Optional: vollständiger Story-Sprachkatalog (language-catalog.json)",
-                file_types=[".json"], type="filepath")
+                file_types=[".json"], type="filepath", elem_id="native-localization-catalog")
             gr.Markdown("Wird ein Sprachkatalog geladen, übersetzt der native Export Story-Texte und VOC-Untertitel gemeinsam. Die Quellsprache muss der VOC-Standardsprache entsprechen; jede VOC-Sprache muss im Katalog stehen.")
+            build_charset_preview_controls(gr, native_translation_file, native_state)
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
@@ -2515,6 +2527,8 @@ def make_app():
                                [native_state, native_room, native_sound_id, native_sound_file],
                                [native_state, *native_outputs, native_report])
         bind_raw_pcm(native_state, native_room, native_report, native_selectors, native_outputs)
+        bind_device_sound(native_state, native_room, native_report, room_device_sound_scope,
+                          assign_room_device_sound, native_selectors, native_outputs)
         native_connection_save.click(native_connection_author,
                                      [native_state, native_room, native_hotspot, native_connection_target],
                                      [native_state, native_report])
@@ -3156,7 +3170,7 @@ def make_app():
         native_profile_save.click(lambda raw, actor, room, plane, restore: native_asset_edit(set_actor_room_zclip, raw, actor, room, plane, restore),
                                   [native_state, native_profile_actor, native_profile_room, native_profile_plane, native_profile_restore],
                                   [native_state, *native_outputs, native_report])
-        def native_room_update(raw, room):
+        def native_room_update(raw, room, kind):
             if raw is None:
                 return gr.update(), gr.update(), gr.update(), gr.update(), gr.update()
             rooms, objects, actors = project_choices(raw, room)
@@ -3164,13 +3178,8 @@ def make_app():
             initial = next((actor.initial_animation for actor in parse_document(raw).actors
                             if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
-                    gr.update(choices=[*[(f"Objekt: {name}", name) for name in objects],
-                                   *[(f"Inventar: {other.name} / {h.id}", f"{other.name}::{h.id}")
-                                     for other in parse_document(raw).rooms if other.name != room for h in other.hotspots if h.pickup],
-                                       *[(f"Raum: {name}", name) for name in rooms],
-                                       *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)],
-                                       *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(parse_document(raw))]],
-                              value=objects[0] if objects else room),
+                    gr.update(choices=action_target_choices(raw, room, kind),
+                              value=None if kind == "Gesprochene Zeile" else objects[0] if objects else room),
                     gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(item, item) for item in actors]],
                               value=actors[0] if actors else None),
                     gr.update(choices=animations, value=animations[0] if animations else None),
@@ -3238,6 +3247,18 @@ def make_app():
         native_kind.change(transition_number_labels, [native_kind], [native_move_x, native_move_y],
                            trigger_mode="always_last", show_progress="hidden")
 
+        def refresh_action_target_options(raw, room, kind, current):
+            if raw is None:
+                return gr.skip()
+            choices = action_target_choices(raw, room, kind)
+            if kind == "Gesprochene Zeile" and current not in {value for _, value in choices}:
+                return gr.update(choices=choices, value=None)
+            return gr.update(choices=choices)
+
+        native_kind.input(refresh_action_target_options,
+                          [native_state, native_room, native_kind, native_target], [native_target],
+                          trigger_mode="always_last", show_progress="hidden")
+
         def refresh_action_actor_options(raw, room, kind):
             if raw is None:
                 return gr.skip()
@@ -3250,7 +3271,7 @@ def make_app():
                             [native_actor], preprocess=False, show_progress="hidden")
         # native_selectors already refreshes these fields on programmatic room changes.
         # A queued duplicate refresh can overwrite the next user hotspot selection.
-        native_room.input(native_room_update, [native_state, native_room],
+        native_room.input(native_room_update, [native_state, native_room, native_kind],
                            [native_hotspot, native_target, native_actor, native_animation,
                             native_actor_initial]).then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
@@ -3936,18 +3957,12 @@ def make_app():
         def native_step_update(raw, identity, number):
             fields = sequence_step_fields(raw, identity, number)
             sequence_room = identity.split("|", 1)[0] if identity else None
-            rooms, objects, actors = project_choices(raw, sequence_room)
             actors = native_action_actor_ids(raw, sequence_room, fields[0])
             animations = actor_animations(raw, fields[1]) if fields[1] else ()
             return (fields[0], gr.update(choices=[("Ego (für gesprochene Zeile)", None),
                                                  *[(item, item) for item in actors]], value=fields[1]),
                     gr.update(choices=animations, value=fields[2]),
-                    gr.update(choices=[*[(f"Objekt: {name}", name) for name in objects],
-                                   *[(f"Inventar: {other.name} / {h.id}", f"{other.name}::{h.id}")
-                                     for other in parse_document(raw).rooms if other.name != sequence_room for h in other.hotspots if h.pickup],
-                                       *[(f"Raum: {name}", name) for name in rooms],
-                                       *[(f"Sound: {name}", name) for name in room_sound_ids(raw, sequence_room)],
-                                       *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(parse_document(raw))]],
+                    gr.update(choices=action_target_choices(raw, sequence_room, fields[0]),
                               value=fields[3]),
                     fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None)
 

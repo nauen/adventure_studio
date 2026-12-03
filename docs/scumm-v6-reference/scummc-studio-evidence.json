@@ -195,12 +195,15 @@
     "tool:char": {
       "status": "Teilbelegt",
       "bereich": "Text und Schrift",
-      "studio": "Sprachkatalog und Unicode-Dialoguntertitel im Studio bearbeiten; der native Export erstellt die dafür benötigte Schrift automatisch.",
-      "export": "Studio rastert benötigte Zeichen nach Sprachkatalog und erzeugt aus dem BMP mit dem ScummC-Werkzeug eine CHAR-Ressource. Deutsches Objektlabel und VOC-Untertitel im unveränderten ScummVM im relevanten Job-Schritt nachgewiesen.",
-      "offen": "Eigene Schriftdatei oder Zeichentabelle importieren/zuweisen, exportierbares BMP und Konvertierungsoptionen bleiben offen. NUT als Eingabe zu v6-CHAR ist getrennt von einer nicht geforderten v7-Laufzeitressource.",
+      "studio": "Automatische Katalog-Schrift, native CHAR-Datei in der Vorschau mit Slot-Zuordnung ansehen und als Spielschrift übernehmen oder entfernen.",
+      "export": "Das gemeinsame Projekt speichert die Originalbytes. Die eigene CHAR-Datei ist im nativen Leuchtturm-Dialog sichtbar; beide Endläufe bestehen. Die Standarddateien bleiben ohne Zuweisung bytegleich.",
+      "offen": "Freie TTF-/BMP-/NUT-Konvertierung, BMP-Ausgabe, zusätzliche Werkzeugoptionen und weitere Kombinationen mit Sprachkatalogen/VOC getrennt abnehmen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/char.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247"
+        "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247",
+        "https://github.com/nauen/adventure_studio/actions/runs/47219219163/artifacts/15782165904",
+        "https://github.com/nauen/adventure_studio/actions/runs/47222137886/artifacts/15781208404",
+        "https://github.com/nauen/adventure_studio/actions/runs/47220497827/artifacts/15782825093"
       ]
     }
   }

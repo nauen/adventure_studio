@@ -1,7 +1,6 @@
 # Native Geräte-Tonvarianten für einen gemeinsamen Sound
 
-Die Autorenfunktion ist **nicht abgenommen**: Dieses Paket erstellt und liest
-kanonische native SOUN-Container, weist sie aber noch keinem Raum im Studio zu.
+Die Autorenfunktion ist **nicht abgenommen**: Das Studio kann kanonische SOUN-Container zusammensetzen, prüfen und einem Raumsound zuweisen. Die Abnahme der hörbaren Gerätewahl bleibt offen.
 Es behauptet auch nicht, eine MIDI-Datei automatisch in einen AdLib- oder
 MT-32-Titel zu konvertieren. Solche Quelldaten bleiben unverändert.
 
@@ -31,4 +30,4 @@ Gerätevarianten: [Audio- und Schriftvarianten](V6_SOUND_AND_FONT_VARIANTS.md).
 
 ## Belegter Containervergleich
 
-[Vergleich mit originalem ScummC](https://github.com/nauen/adventure_studio/actions/runs/47221450531/artifacts/15781602547): bytegleiche Ergebnisse für Einzel-MIDI, General MIDI, VOC sowie ADL/ROL/GMD/VOC gemeinsam. Bei VOC plus SPK schreibt die gepinnte Version die komplette VOC-Datei in den SPK-Block; der neue Packer hält den tatsächlich gewählten SPK-Eingang bytegleich. Das ist ausdrücklich keine Wiedergabeprüfung. Die separaten Vorschau- und Projektmodule sind vorbereitet, aber noch nicht am gemeinsamen Studio-Editor angeschlossen.
+[Vergleich mit originalem ScummC](https://github.com/nauen/adventure_studio/actions/runs/47221450531/artifacts/15781602547): bytegleiche Ergebnisse für Einzel-MIDI, General MIDI, VOC sowie ADL/ROL/GMD/VOC gemeinsam. Bei VOC plus SPK schreibt die gepinnte Version die komplette VOC-Datei in den SPK-Block; der neue Packer hält den tatsächlich gewählten SPK-Eingang bytegleich. Das ist ausdrücklich keine Wiedergabeprüfung. Die tatsächliche Gerätewahl wird jetzt im gemeinsamen Studio- und Station-Workflow geprüft.
