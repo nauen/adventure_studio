@@ -16,6 +16,7 @@ from pathlib import Path
 from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
+from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -560,6 +561,9 @@ def document_dict(document: GameDocument) -> dict:
                if room.box_routes else {}),
             **({"box_matrix_bytes": _encode_pixels(matrix)}
                if (matrix := _room_matrix_bytes(room)) is not None else {}),
+            **({"native_boxedit": {"reserved_zero": _encode_pixels(room.native_boxedit.reserved_zero),
+                                   "trailing_order": [tag.decode("ascii") for tag in room.native_boxedit.trailing_order]}}
+               if room.native_boxedit is not None else {}),
             **({"scale_slots": _encode_pixels(room.scale_slots)}
                if room.scale_slots is not None else {}),
             **({"scale_curves": [{"slot": c.slot, "scale1": c.scale1,
@@ -1690,7 +1694,7 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("use_item_id")))
     rooms = []
     for raw in data["rooms"]:
-        room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "scale_slots", "scale_curves", "camera_cues",
+        room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
                            "demo_walk_to_x", "demo_walk_to_y", "ego_start_x", "ego_start_y", "goal_text", "authored_background"},
                      {"name", "geometry", "pixels", "palette", "hotspots", "use_rules",
                       "demo_walk_to_x", "goal_text"})
@@ -1916,6 +1920,15 @@ def parse_document(source: str) -> GameDocument:
             rules.append(UseRule(**{**r, "requires_inventory": tuple(r["requires_inventory"])}))
         if not isinstance(room["palette"], list):
             raise ValueError("Palette must be a list")
+        native_boxedit = None
+        if "native_boxedit" in room:
+            layout = _only(room["native_boxedit"], {"reserved_zero", "trailing_order"},
+                           {"reserved_zero", "trailing_order"})
+            order = layout["trailing_order"]
+            if order not in (["BOXM", "SCAL"], ["SCAL", "BOXM"]):
+                raise ValueError("Ungültige Reihenfolge der nativen Walkbox-Ressourcen")
+            native_boxedit = NativeBoxeditLayout(_decode_pixels(layout["reserved_zero"]),
+                                                 tuple(tag.encode("ascii") for tag in order))
         rooms.append(RoomAsset(
             room["name"], RoomGeometry(g["width"], g["height"], g["viewport_width"], g["viewport_height"]),
             _decode_pixels(room["pixels"]), tuple(tuple(rgb) for rgb in room["palette"]),
@@ -1927,6 +1940,7 @@ def parse_document(source: str) -> GameDocument:
             room.get("ego_start_x", 60), room.get("ego_start_y", 100),
             room.get("authored_background", False),
             _decode_pixels(room["box_matrix_bytes"]) if "box_matrix_bytes" in room else None,
+            native_boxedit,
         ))
         if "box_matrix_bytes" in room and _room_matrix_bytes(rooms[-1]) is None:
             raise ValueError("Compressed BOXM bytes disagree with the saved room routes")
