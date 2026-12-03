@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '15 2 * * *'
   workflow_dispatch:
+  push:
+    branches:
+      - diagnostics/manual-full-20261203-2da960c
 
 permissions:
   contents: read
