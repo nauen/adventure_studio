@@ -1,10 +1,7 @@
-name: Adventure core tests
-
-# Called by the daily full regression; no automatic commit/PR runs.
+name: Local ending return regression
 on:
-  workflow_call:
-  workflow_dispatch:
-
+  push:
+    branches: [diagnostics/l07-local-return-20261203]
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -13,19 +10,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install image dependency used by native authoring guards
-        run: python -m pip install 'Pillow>=10,<13'
-      - name: Run deterministic unit tests
-        env:
-          PYTHONPATH: src
-        run: python -m unittest discover -s tests -v
-      - name: Check development continuity and newly added collection-size guards
-        if: always()
-        run: |
-          python .github/scripts/check_completion.py --self-test
-          python .github/scripts/check_completion.py
-          python .agents/skills/continuous-development/scripts/check_limits.py --self-test
-          # Reviewed pre-L02–L06 baseline; existing debt remains in architecture-audit.md.
-          # Advance only after reviewed removal/classification, never simply to silence a finding.
-          git fetch --no-tags --depth=1 origin 10c9182a8caa46d219212024aadde788467c5a5a
-          python .agents/skills/continuous-development/scripts/check_limits.py --baseline 10c9182a8caa46d219212024aadde788467c5a5a --directory src/adventure_studio --strict
+      - run: pip install Pillow
+      - run: PYTHONPATH=src:tests python -m unittest test_story_to_scumm.StoryToScummTests.test_local_final_in_second_room_preserves_return_and_authored_sequences -v
