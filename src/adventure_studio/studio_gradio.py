@@ -3111,13 +3111,18 @@ def make_app():
             if raw is None:
                 return gr.skip()
             actors = native_action_actor_ids(raw, room, kind)
+            # No Actor is a deliberate speaker choice: use Ego for a spoken
+            # line. Never replace it with the first Actor in the room.
+            fallback = actors[0] if actors and kind != "Gesprochene Zeile" else None
             return gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(a, a) for a in actors]],
-                             value=selected if selected in actors else (actors[0] if actors else None))
+                             value=selected if selected in actors else fallback)
 
         # A queued choice refresh may contain the old actor value after the
         # room's choices have changed. This read-only callback validates the
         # selection against the authoritative document instead of the stale UI.
-        gr.on([native_kind.change, native_state.change], native_transfer_actor_choices,
+        # Loading an authored step sets its Actor choices and value together.
+        # Only a manual action-kind change needs a separate refresh.
+        gr.on([native_kind.input, native_state.change], native_transfer_actor_choices,
               [native_state, native_room, native_kind, native_actor], [native_actor],
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         # native_selectors already refreshes these fields on programmatic room changes.

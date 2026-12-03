@@ -74,11 +74,12 @@ def run(evidence):
             expect(steps).to_have_value(re.compile(f"Spielvariable {name} = {value}"), timeout=30000)
             complete(f"{name}={value}")
 
-        def replace_inherited_line(previous, label):
+        def replace_inherited_line(previous, label, speaker):
             subtitle = page.locator("#native-action-subtitle textarea, #native-action-subtitle input")
             expect(subtitle).to_have_value(previous, timeout=30000)
             expect(field("native-action-kind")).to_have_value("Gesprochene Zeile")
             expect(field("native-action-target")).to_have_value("")
+            expect(field("native-action-actor")).to_have_value(speaker, timeout=30000)
             subtitle.fill(label)
             click("native-action-replace")
             expect(steps).to_have_value(re.compile(re.escape(label)), timeout=30000)
@@ -137,7 +138,7 @@ def run(evidence):
             expect(field("native-condition-sequence")).to_have_value(notebook_reply, timeout=30000)
             complete("duplicated-dialogue")
             replace_inherited_line("Das Labor ist sein Versteck. Mit dem Passierschein kommst du hinein.",
-                                   "Das Notizbuch weist mir den Weg ins Labor.")
+                                   "Das Notizbuch weist mir den Weg ins Labor.", "SpeakerWitness")
             fill_variable("LabLead", 2, "native-action-add-selected", existing=True)
 
             old_exit = "Cafe|Door3|WalkTo|var:ArchiveHint|1|==|or|var:WitnessHint|==|1"
@@ -161,7 +162,8 @@ def run(evidence):
             expect(field("native-condition-sequence")).to_have_value(
                 expected_labels["Cafe|Door3|WalkTo|var:LabLead|2"], timeout=30000)
             complete("added-notebook-gate")
-            replace_inherited_line("Ich kenne den Ort.", "Jetzt kenne ich den Zugang aus dem Notizbuch.")
+            replace_inherited_line("Ich kenne den Ort.", "Jetzt kenne ich den Zugang aus dem Notizbuch.",
+                                   re.compile(r"^(?:Ego \(für gesprochene Zeile\))?$"))
 
             saved = evidence / "professor-pf06-browser.studio.json"
             assert save(saved) == expected, "Browser-authored project differs from validated PF06 contract"
