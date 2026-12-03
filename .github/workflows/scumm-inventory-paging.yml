@@ -3,6 +3,8 @@ name: SCUMM inventory page gameplay smoke
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: ['diagnostics/l07-l08-requested-acceptance-20261203']
 
 jobs:
   inventory-pages:
