@@ -156,6 +156,21 @@ jobs:
           for order in forward reverse; do
             xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_room_graph.py /tmp/cycle-game /tmp/cycle-story/project.json "/tmp/cycle-evidence/$order" "cycle-$order"
           done
+      - name: Author and link one-room native endings with zero one and two inventory requirements
+        env:
+          PYTHONPATH: src
+        run: |
+          python tests/native_local_ending.py author /tmp/local-ending-stories
+          for variant in 0 1 2; do
+            python -m adventure_studio.scumm_toolchain "/tmp/local-ending-stories/$variant" /tmp/scummc-upstream "/tmp/local-ending-games/$variant"
+          done
+      - name: Prove native local endings and reject incomplete and wrong inventory
+        env:
+          PYTHONPATH: src
+        run: |
+          for variant in 0 1 2; do
+            xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_local_ending.py "/tmp/local-ending-games/$variant" "/tmp/local-ending-stories/$variant/project.json" "/tmp/local-ending-evidence/$variant"
+          done
       - name: Print inventory interaction diagnostics on failure
         if: failure()
         run: |
@@ -199,3 +214,7 @@ jobs:
             /tmp/cycle-story/project.json
             /tmp/cycle-game/tentacle.*
             /tmp/cycle-evidence
+            /tmp/local-ending-stories/*/local.studio.json
+            /tmp/local-ending-stories/*/project.json
+            /tmp/local-ending-games/*/tentacle.*
+            /tmp/local-ending-evidence
