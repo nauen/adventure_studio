@@ -1,0 +1,96 @@
+"""Real Chrome: add, selectively consume and reopen two Use rules on one target."""
+import json
+import os
+from pathlib import Path
+import re
+
+from playwright.sync_api import expect, sync_playwright
+from adventure_studio.story_document import canonical_story_json
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import compose_story_project, author_use_rule
+from adventure_studio.scumm_project import parse_document
+from test_multiple_use_rules import use_story
+
+
+def run(evidence):
+    evidence.mkdir(parents=True, exist_ok=True)
+    story = canonical_story_json(use_story())
+    initial = author_use_rule(compose_story_project(story), "Workshop", "Console",
+                              "TokenA", "First token accepted.")
+    fixture = evidence / "initial.studio.json"
+    fixture.write_text(canonical_studio_project(story, initial), encoding="utf-8")
+    report = {"passed": False}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        status = page.locator("#native-project-report textarea, #native-project-report input")
+        link = page.locator("#studio-project-download a[download]").first
+        response = page.locator("#native-use-response textarea, #native-use-response input")
+        summary = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
+
+        def load(path):
+            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
+            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
+            page.locator("#native-sync").click()
+            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+
+        def select(control, label):
+            page.locator(f"#{control} input").click(no_wait_after=True)
+            page.get_by_role("option", name=label, exact=True).click(no_wait_after=True)
+
+        def save(path):
+            previous = link.get_attribute("href") if link.count() else None
+            page.locator("#studio-project-save").click()
+            expect(link).to_be_visible(timeout=60000)
+            if previous:
+                expect(link).not_to_have_attribute("href", previous, timeout=60000)
+            with page.expect_download(timeout=60000) as download:
+                link.click()
+            download.value.save_as(str(path))
+            return parse_studio_project(path.read_text(encoding="utf-8"))
+
+        try:
+            load(fixture)
+            select("native-hotspot", "Console")
+            expect(response).to_have_value("First token accepted.", timeout=30000)
+            select("native-use-source", "Workshop: TokenB")
+            expect(response).to_have_value("", timeout=30000)
+            response.fill("Second token accepted.")
+            page.locator("#native-use-save").click()
+            expect(status).to_have_value("Use-Regel gespeichert", timeout=30000)
+            expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*behalten", re.S), timeout=30000)
+            select("native-use-source", "Workshop: TokenB")
+            expect(response).to_have_value("Second token accepted.", timeout=30000)
+            page.locator("#native-use-consume").click()
+            expect(status).to_have_value(re.compile("TokenB.*verbrauchen"), timeout=30000)
+            expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S), timeout=30000)
+            saved = evidence / "multiple-use.studio.json"
+            raw, native = save(saved)
+            assert raw == story
+            rules = [r for r in parse_document(native).rooms[0].use_rules if r.target_id == "Console"]
+            assert [(r.item_id, r.consume_item) for r in rules] == [("TokenA", False), ("TokenB", True)]
+            report["selective_consumption"] = True
+
+            load(saved)
+            select("native-hotspot", "Console")
+            select("native-use-source", "Workshop: TokenB")
+            expect(response).to_have_value("Second token accepted.", timeout=30000)
+            page.screenshot(path=str(evidence / "multiple-use-reopened.png"), full_page=True)
+            page.locator("#native-use-remove").click()
+            expect(status).to_have_value("Use-Regel entfernt", timeout=30000)
+            _, removed = save(evidence / "removed.studio.json")
+            remaining = [r for r in parse_document(removed).rooms[0].use_rules if r.target_id == "Console"]
+            assert [(r.item_id, r.response, r.consume_item) for r in remaining] == [
+                ("TokenA", "First token accepted.", False)]
+            report.update(passed=True, reopened=True, selective_removal=True)
+        finally:
+            (evidence / "browser-report.json").write_text(json.dumps(report, indent=2) + "\n")
+            if not report["passed"]:
+                page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+            browser.close()
+
+
+if __name__ == "__main__":
+    run(Path(os.environ["ADVENTURE_STUDIO_USE_EVIDENCE"]))

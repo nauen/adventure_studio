@@ -104,6 +104,18 @@ jobs:
           name: native-gradio-alternative-recipes-browser
           path: /tmp/studio-recipe-evidence
           if-no-files-found: ignore
+      - name: Author and reopen multiple Use sources in real Chrome
+        if: ${{ matrix.shard == 'objects' }}
+        env:
+          ADVENTURE_STUDIO_USE_EVIDENCE: /tmp/studio-multiple-use-evidence
+        run: python tests/gradio_browser_multiple_use_rules.py
+      - name: Retain multiple Use sources browser evidence
+        if: ${{ always() && matrix.shard == 'objects' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-gradio-multiple-use-browser
+          path: /tmp/studio-multiple-use-evidence
+          if-no-files-found: ignore
       - name: Click through native object-image Z-mask in real Chrome
         if: ${{ matrix.shard == 'objects' }}
         env:

@@ -1045,10 +1045,10 @@ def _validate_document(document: GameDocument) -> None:
                     and sequence.condition_variable is None):
                 raise ValueError("TalkTo alternative requires a linear dialogue and explicit condition")
         if sequence.verb == "Use":
-            rule = next((r for r in room.use_rules if r.target_id == sequence.hotspot_id), None)
+            rules = [r for r in room.use_rules if r.target_id == sequence.hotspot_id]
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
-            if rule is None or rule.destination_room is not None or target.pickup:
-                raise ValueError("Use sequence requires an existing non-transition Use rule on a room object")
+            if len(rules) != 1 or rules[0].destination_room is not None or target.pickup:
+                raise ValueError("Use sequence requires an unambiguous non-transition Use rule on a room object")
         if sequence.verb == "WalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
             if (target.exit_destination is None or not sequence.story_generated and (

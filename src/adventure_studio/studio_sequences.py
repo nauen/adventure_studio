@@ -777,13 +777,20 @@ def author_room_walkbox_gate(raw: str, room_name: str, door_id: str,
 
 
 def author_use_rule(raw: str, room_name: str, target_id: str,
-                    item_id: str | None, response: str = "") -> str:
-    """Create, edit or explicitly remove a Studio-owned non-state-mutating Use rule."""
+                    item_id: str | None, response: str = "", *,
+                    source_item_id: str | None = None) -> str:
+    """Edit a specific operand pair; an unqualified legacy edit needs a unique target."""
     document = parse_document(raw)
     room = next((r for r in document.rooms if r.name == room_name), None)
     if room is None or not any(h.id == target_id for h in room.hotspots):
         raise ValueError("Bitte ein vorhandenes Raumobjekt wählen")
-    existing = next((r for r in room.use_rules if r.target_id == target_id), None)
+    matching = [r for r in room.use_rules if r.target_id == target_id
+                and (source_item_id is None or r.item_id == source_item_id)]
+    if len(matching) > 1:
+        raise ValueError("Bitte einen eindeutigen Use-Inventargegenstand wählen")
+    existing = matching[0] if matching else None
+    if existing is None and source_item_id is not None and item_id != source_item_id:
+        raise ValueError("Keine authorierte Use-Regel für den gewählten Inventargegenstand vorhanden")
     if existing is not None and not existing.authored:
         raise ValueError("Story-generierte Use-Regel kann hier nicht ersetzt werden")
     if item_id is None:
@@ -800,17 +807,20 @@ def author_use_rule(raw: str, room_name: str, target_id: str,
         replace(r, use_rules=rules) if r.name == room_name else r for r in document.rooms)))
 
 
-def author_use_consumption(raw: str, room_name: str, target_id: str, consume: bool) -> str:
-    """Set or reset consumption on an existing, unique inventory Use rule."""
+def author_use_consumption(raw: str, room_name: str, target_id: str, consume: bool,
+                           *, item_id: str | None = None) -> str:
+    """Set or reset consumption on exactly the chosen inventory Use rule."""
     if type(consume) is not bool:
         raise ValueError("Inventarverbrauch muss ein Wahrheitswert sein")
     document = parse_document(raw)
     room = next((item for item in document.rooms if item.name == room_name), None)
     if room is None:
         raise ValueError("Bitte einen vorhandenen Raum wählen")
-    if not any(rule.target_id == target_id for rule in room.use_rules):
-        raise ValueError("Bitte ein Objekt mit vorhandener Inventar-Use-Regel wählen")
-    rules = tuple(replace(rule, consume_item=consume) if rule.target_id == target_id else rule
+    matching = [rule for rule in room.use_rules if rule.target_id == target_id
+                and (item_id is None or rule.item_id == item_id)]
+    if len(matching) != 1:
+        raise ValueError("Bitte einen eindeutigen Inventargegenstand einer vorhandenen Use-Regel wählen")
+    rules = tuple(replace(rule, consume_item=consume) if rule == matching[0] else rule
                   for rule in room.use_rules)
     return _checked(replace(document, rooms=tuple(
         replace(item, use_rules=rules) if item.name == room_name else item
