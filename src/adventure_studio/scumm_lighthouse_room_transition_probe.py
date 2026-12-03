@@ -12,7 +12,7 @@ from .scumm_project import ChangeRoomStep, DelayStep, ScreenTransitionStep, pars
 def run(evidence: Path) -> dict:
     browser = json.loads((evidence / "browser-room-transition.json").read_text())
     if (browser.get("passed") is not True or browser.get("incoming") != 128
-            or browser.get("outgoing") != 2 or browser.get("source_room") != "Workshop"
+            or browser.get("outgoing") != 135 or browser.get("source_room") != "Workshop"
             or browser.get("target_room") != "Harbor"):
         raise ValueError("The exact authored Workshop transition is missing.")
     game = evidence / "game"
@@ -29,7 +29,7 @@ def run(evidence: Path) -> dict:
     document = parse_document((game / "project.json").read_text())
     selected, = (seq for seq in document.interaction_sequences
                  if (seq.room, seq.hotspot_id, seq.verb) == ("Workshop", "Back2", "Pull"))
-    if not selected.skippable or selected.steps != (ScreenTransitionStep(128, 2), DelayStep(3), ChangeRoomStep("Harbor")):
+    if not selected.skippable or selected.steps != (ScreenTransitionStep(128, 135), DelayStep(3), ChangeRoomStep("Harbor")):
         raise ValueError("The saved native project does not carry the authored transition.")
     report = play_lighthouse(game, evidence / "gameplay", reward_rgb=(255, 220, 75),
                             bound_actor_rgb=(195, 40, 45),

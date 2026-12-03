@@ -12,6 +12,8 @@ def room_transition_argument(incoming: int, outgoing: int) -> int:
         raise ValueError("Unbekannter v6-Effekt für das Einblenden.")
     if type(outgoing) is not int or outgoing not in _OUTGOING:
         raise ValueError("Unbekannter v6-Effekt für das Ausblenden.")
+    if outgoing == 2:
+        raise ValueError("Ausblenden 2 bricht im getesteten v6-Laufzeitprofil ab. Wähle z. B. 135 für eine Spaltenblende.")
     value = outgoing << 8 | incoming
     if not value:
         raise ValueError("screenEffect(0) blendet sofort ein und setzt keinen neuen Übergang.")
@@ -31,4 +33,4 @@ _NAMES = {
 def room_transition_choices(*, incoming: bool) -> tuple[tuple[str, int], ...]:
     """Labels for the effect side; configuration still validates the pair."""
     return tuple((label, code) for code, label in _NAMES.items()
-                 if code in (_INCOMING if incoming else _OUTGOING))
+                 if code in (_INCOMING if incoming else _OUTGOING - {2}))

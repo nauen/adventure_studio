@@ -14,8 +14,8 @@ from adventure_studio.studio_project import parse_studio_project
 
 ACTION = "Raumwechsel-Effekte einstellen"
 IDENTITY = ("Workshop", "Back2", "Pull")
-EXPECTED = (ScreenTransitionStep(128, 2), DelayStep(3), ChangeRoomStep("Harbor"))
-LINES = ["1. Raumwechsel: einblenden 128, ausblenden 2", "2. Warten: 3 s", "3. Raumwechsel: Harbor"]
+EXPECTED = (ScreenTransitionStep(128, 135), DelayStep(3), ChangeRoomStep("Harbor"))
+LINES = ["1. Raumwechsel: einblenden 128, ausblenden 135", "2. Warten: 3 s", "3. Raumwechsel: Harbor"]
 
 
 def run(evidence: Path, source: Path, compiler: Path):
@@ -75,7 +75,7 @@ def run(evidence: Path, source: Path, compiler: Path):
             entry = page.get_by_role("spinbutton", name="Einblenden beim Raumwechsel")
             exit_effect = page.get_by_role("spinbutton", name="Ausblenden beim Raumwechsel")
             entry.fill("128")
-            exit_effect.fill("2")
+            exit_effect.fill("135")
             exit_effect.press("Tab")
             add(LINES[0])
             select("native-action-kind", "Warten")
@@ -109,7 +109,7 @@ def run(evidence: Path, source: Path, compiler: Path):
                           for name in ("tentacle.000", "tentacle.001")}
             (evidence / "browser-room-transition.json").write_text(json.dumps(
                 {"passed": True, "source_room": "Workshop", "target_room": "Harbor",
-                 "incoming": 128, "outgoing": 2, "linked_sha256": hashes}, indent=2) + "\n",
+                 "incoming": 128, "outgoing": 135, "linked_sha256": hashes}, indent=2) + "\n",
                 encoding="utf-8")
         except Exception:
             page.screenshot(path=str(evidence / "browser-room-transition-failure.png"), full_page=True)

@@ -4,7 +4,7 @@ Bereits abgenommen ist direktes Ein-/Ausblenden innerhalb eines Raums. Der Raumw
 
 ## Autoren- und Spieltest
 
-Am Leuchtturm den Übergang Werkstatt → Maschinenraum nutzen. Die bestehenden Koordinaten und Rätselbindungen nicht neu erstellen. Die Zielmaschine mit ihrer eigenen Palette macht die alte Raumfarbe und die neue Pixelblende im selben nativen Spiel eindeutig messbar. Die Oberfläche muss den Geltungsbereich der Einstellung erklären: Standardübergang, ausdrücklich so authorierter Durchgang oder der native globale Zustand sind unterschiedliche Wirkungen. Kein verstecktes Umsetzen zum Standard, das einen nachfolgenden Raumwechsel verfälscht.
+Am Leuchtturm den Übergang Werkstatt → Hafen nutzen. Die bestehenden Koordinaten und Rätselbindungen nicht neu erstellen. Der Zielraum mit ihrer eigenen Palette macht die alte Raumfarbe und die neue Pixelblende im selben nativen Spiel eindeutig messbar. Die Oberfläche muss den Geltungsbereich der Einstellung erklären: Standardübergang, ausdrücklich so authorierter Durchgang oder der native globale Zustand sind unterschiedliche Wirkungen. Kein verstecktes Umsetzen zum Standard, das einen nachfolgenden Raumwechsel verfälscht.
 
 - Vor dem Öffnen der Passage den alten Raum beobachten. Für den geprüften Paarwert sind alter Ausblendzustand (Palette-Farbe 0, nicht pauschal Schwarz), neue Zwischenframes und korrekt sichtbarer Zielraum nachzuweisen. Anderen Übergang und Rückweg separat testen; nicht beide aus derselben Probe ableiten.
 - Bei einer falschen Effektseite einen nutzbaren Fehler anzeigen, nicht still einen anderen Effekt exportieren. Weitere vorkommende native Modi im Test separat klassifizieren. Benutzung, Inventarregeln, Ankunft und Leuchtturm-Ende müssen unverändert funktionieren.
@@ -13,3 +13,7 @@ Am Leuchtturm den Übergang Werkstatt → Maschinenraum nutzen. Die bestehenden 
 ## Getrennter Studio-Schritt
 
 „Raumwechsel-Effekte einstellen“ ist ein explizit global gesetzter v6-Übergang, kein versteckter Wert an jeder Tür. Im Sequenzeditor tragen zwei getrennte Felder Ein- und Ausblenden ein; die Hinweise nennen die Engine-Modi und ihre Seite. Speicherung hält beide Werte einzeln. Im überspringbaren Ablauf übernimmt Escape das letzte beabsichtigte Übergangspaar vor dem abschließenden Raumwechsel, anstatt frühere Einstellungen oder Wartezeiten erneut abzuspielen. Das Anwenden auf genau einen Durchgang mit anschließender Wiederherstellung ist hiervon zu unterscheiden.
+
+## Nachweisgrenze des Stock-Profils
+
+Ausblendeffekt 2 ist in ScummC kodierbar, löste im Leuchtturm-Export aber einen Abbruch in ScummVMs `drawStripToScreen` aus ([nativer Lauf](https://github.com/nauen/adventure_studio/actions/runs/47209923848)). Studio weist genau diese Kombination aus Effektseite und v6-Profil mit einer Alternative zurück. Andere tabellenbasierte Übergänge sind getrennt zu prüfen. Die positive Abnahme nutzt ausgehend 135 (Spalten) und eingehend 128 (Standard-Pixelblende), einschließlich Escape und bestehenden Enden. Ein abgestürztes oder stehengebliebenes Bild gilt nicht als Übergangsnachweis.

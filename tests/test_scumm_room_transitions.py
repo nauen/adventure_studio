@@ -24,6 +24,12 @@ class RoomTransitionTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Ausblenden"):
                     m.room_transition_argument(1, code)
 
+    def test_known_bad_outgoing_wipe_is_rejected_for_the_stock_profile(self):
+        m = self.module()
+        with self.assertRaisesRegex(ValueError, "Ausblenden 2"):
+            m.room_transition_argument(128, 2)
+        self.assertEqual(m.room_transition_argument(128, 135), 0x8780)
+
     def test_zero_operand_has_its_own_meaning_and_not_a_configured_pair(self):
         m = self.module()
         with self.assertRaisesRegex(ValueError, "screenEffect"):
@@ -41,7 +47,7 @@ class RoomTransitionTests(unittest.TestCase):
         exit_effect = dict((code, label) for label, code in m.room_transition_choices(incoming=False))
         self.assertIn("rechts", entry[130])
         self.assertIn("oben", entry[133])
-        self.assertEqual(set(entry) - set(exit_effect), {130, 131, 132, 133})
+        self.assertEqual(set(entry) - set(exit_effect), {2, 130, 131, 132, 133})
         self.assertIn(129, exit_effect)
 
 
