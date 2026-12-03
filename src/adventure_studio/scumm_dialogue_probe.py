@@ -245,7 +245,7 @@ def _lighthouse_dialogue_actor_center(directory, label, rgb, region):
     return center if count >= 1200 else None
 
 
-def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
+def _fixed_room_ego_position(frame: Path, *, bottom: int = 470) -> tuple[float | None, float | None]:
     """Measure the silhouette's median X and lowest pixel in room coordinates."""
     from PIL import Image
     from statistics import median
@@ -254,7 +254,7 @@ def _fixed_room_ego_position(frame: Path) -> tuple[float | None, float | None]:
     # pixels. The authored workshop/machine backgrounds and object sprites do not.
     with Image.open(frame) as source:
         image = source.convert("RGB")
-        points = [(x, y) for y in range(288, 470) for x in range(192, 832)
+        points = [(x, y) for y in range(288, bottom) for x in range(192, 832)
                   if max(image.getpixel((x, y))) < 32]
     if len(points) < 80:
         return None, None
@@ -1690,14 +1690,17 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def verify_machine_foreground():
                     from .scumm_room_visual_probe import black_costume_pixels
 
+                    # This route walks at world Y=100. Ignore the floor band
+                    # from Y=136, where scene redraw/GUI edge pixels are not
+                    # part of Ego or the foreground-mask observation.
                     def costume_pixels(frame):
                         return black_costume_pixels(output / f"scummvm-{frame}.png",
-                                                    crop="640x182+192+288")
+                                                    crop="640x168+192+288")
 
                     def machine_actor_at(frame, expected):
-                        x = _fixed_room_ego_x(output / f"scummvm-{frame}.png")
+                        x, foot = _fixed_room_ego_position(output / f"scummvm-{frame}.png", bottom=456)
                         return (close_rgb(scene_pixel(output, frame), (80, 95, 115))
-                                and x is not None and abs(x - expected) <= 10
+                                and x is not None and abs(x - expected) <= 10 and abs(foot - 100) <= 8
                                 and costume_pixels(frame) >= 100)
 
                     _run(["xdotool", "mousemove", "10", "10"])
