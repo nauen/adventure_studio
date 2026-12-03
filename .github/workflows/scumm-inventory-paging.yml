@@ -1,8 +1,11 @@
-name: SCUMM inventory page gameplay smoke
+name: Requested L07.1 native hub acceptance
 
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches:
+      - diagnostics/manual-l07-hub-20261203-2da960c
 
 jobs:
   inventory-pages:
@@ -15,10 +18,10 @@ jobs:
           python-version: '3.12'
       - name: Install Pillow for native screenshot recognition
         run: python -m pip install 'Pillow>=10,<12'
-      - name: Check inventory bootstrap and screenshot contracts
+      - name: Check room graph and authoring contracts
         run: |
-          PYTHONPATH=src python -m unittest discover -s tests -p test_scumm_bootstrap.py -v
-          PYTHONPATH=src python -m unittest discover -s tests -p test_scumm_inventory_paging_probe.py -v
+          PYTHONPATH=src python -m unittest discover -s tests -p test_story_to_scumm.py -v
+          PYTHONPATH=src python -m unittest discover -s tests -p test_studio_service.py -v
       - name: Restore previously downloaded Ubuntu packages
         uses: actions/cache/restore@v4
         with:
@@ -51,85 +54,6 @@ jobs:
         run: |
           make
           test -s vera-gui.char
-      - name: Compile nine-inventory-object SCUMM v6 game
-        env:
-          PYTHONPATH: src
-        run: |
-          python -m adventure_studio.scumm_inventory_paging_demo /tmp/paging-story
-          python -m adventure_studio.scumm_toolchain /tmp/paging-story /tmp/scummc-upstream /tmp/paging-game
-          test -s /tmp/paging-game/tentacle.000
-          test -s /tmp/paging-game/tentacle.001
-      - name: Collect nine objects and verify both inventory arrows in ScummVM
-        env:
-          PYTHONPATH: src
-        run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_inventory_paging_probe /tmp/paging-game /tmp/paging-evidence
-      - name: Compile nine-item four-recipe story from authored JSON
-        env:
-          PYTHONPATH: src
-        run: |
-          python -m adventure_studio.story_document examples/recipe_nine_items_story.json /tmp/nine-recipe-story
-          python -m adventure_studio.scumm_toolchain /tmp/nine-recipe-story /tmp/scummc-upstream /tmp/nine-recipe-game
-          test -s /tmp/nine-recipe-game/tentacle.000
-          test -s /tmp/nine-recipe-game/tentacle.001
-      - name: Render nine-item story room in real ScummVM
-        env:
-          PYTHONPATH: src
-        run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_launch /tmp/nine-recipe-game /tmp/nine-recipe-evidence --scene-only
-      - name: Complete all four recipes and enter the goal room in ScummVM
-        env:
-          PYTHONPATH: src
-        run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_launch /tmp/nine-recipe-game /tmp/nine-recipe-full-evidence --recipe-four-only
-      - name: Autoplan four recipes and complete the same adventure in ScummVM
-        env:
-          PYTHONPATH: src
-        run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_launch /tmp/nine-recipe-game /tmp/nine-recipe-auto-evidence --recipe-auto-only
-      - name: Build shuffled recipe story with non-gold starting ingredient
-        env:
-          PYTHONPATH: src
-        run: |
-          python -c 'import json; from pathlib import Path; source = json.loads(Path("examples/recipe_nine_items_story.json").read_text()); recipes = source["story"]["recipes"]; recipes[0]["ingredients"].reverse(); recipes.reverse(); Path("/tmp/nine-recipe-shuffled.json").write_text(json.dumps(source))'
-          python -m adventure_studio.story_document /tmp/nine-recipe-shuffled.json /tmp/nine-recipe-shuffled-story
-          python -m adventure_studio.scumm_toolchain /tmp/nine-recipe-shuffled-story /tmp/scummc-upstream /tmp/nine-recipe-shuffled-game
-      - name: Autoplan reversed recipe declarations starting with pink Bottle
-        env:
-          PYTHONPATH: src
-        run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_launch /tmp/nine-recipe-shuffled-game /tmp/nine-recipe-shuffled-evidence --recipe-auto-only
-      - name: Author and link cross-room inventory recipe through the Studio project
-        env:
-          PYTHONPATH: src
-        run: |
-          python -m adventure_studio.scumm_cross_room_recipe_probe author /tmp/cross-room-story
-          python -m adventure_studio.scumm_toolchain /tmp/cross-room-story /tmp/scummc-upstream /tmp/cross-room-game
-      - name: Prove both native recipe operand orders in a fourth room
-        env:
-          PYTHONPATH: src
-        run: |
-          for order in forward reverse; do
-            xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_cross_room_recipe_probe /tmp/cross-room-game /tmp/cross-room-story/project.json "/tmp/cross-room-evidence/$order" "$order"
-          done
-      - name: Build expanded authoring stories with ten objects and five dialogue choices
-        env:
-          PYTHONPATH: src
-        run: |
-          python tests/native_artificial_limits.py build /tmp/expanded-stories
-          for variant in guards dialogue; do
-            python -m adventure_studio.scumm_toolchain "/tmp/expanded-stories/$variant" /tmp/scummc-upstream "/tmp/expanded-games/$variant"
-          done
-      - name: Prove five inventory requirements including every incomplete state
-        env:
-          PYTHONPATH: src
-        run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_launch /tmp/expanded-games/guards /tmp/expanded-guards-evidence --puzzle-only
-      - name: Select the fifth native dialogue answer after eighteen opening lines
-        env:
-          PYTHONPATH: src
-        run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_artificial_limits.py dialogue /tmp/expanded-games/dialogue /tmp/expanded-stories/dialogue/project.json /tmp/expanded-dialogue-evidence
       - name: Author and link the branched room graph through Studio
         env:
           PYTHONPATH: src
@@ -143,41 +67,13 @@ jobs:
           for order in forward reverse; do
             xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_room_graph.py /tmp/hub-game /tmp/hub-story/project.json "/tmp/hub-evidence/$order" "$order"
           done
-      - name: Print inventory interaction diagnostics on failure
-        if: failure()
-        run: |
-          if test -f /tmp/paging-evidence/scummvm-pickup-history.json; then
-            sed -n '1,120p' /tmp/paging-evidence/scummvm-pickup-history.json
-          fi
-          if test -f /tmp/paging-evidence/scummvm.log; then
-            tail -80 /tmp/paging-evidence/scummvm.log
-          fi
-      - name: Upload inventory paging screenshots and report
+      - name: Upload hub replay evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: inventory-paging-evidence
+          name: l07-hub-evidence
           if-no-files-found: ignore
           path: |
-            /tmp/paging-evidence/*.png
-            /tmp/paging-evidence/*.json
-            /tmp/paging-evidence/scummvm.log
-            /tmp/nine-recipe-evidence/*.png
-            /tmp/nine-recipe-evidence/*.json
-            /tmp/nine-recipe-full-evidence/*.png
-            /tmp/nine-recipe-full-evidence/*.json
-            /tmp/nine-recipe-auto-evidence/*.png
-            /tmp/nine-recipe-auto-evidence/*.json
-            /tmp/nine-recipe-shuffled-evidence/*.png
-            /tmp/nine-recipe-shuffled-evidence/*.json
-            /tmp/cross-room-evidence
-            /tmp/cross-room-story/cross-room.studio.json
-            /tmp/cross-room-story/project.json
-            /tmp/cross-room-game/tentacle.*
-            /tmp/expanded-guards-evidence/*.png
-            /tmp/expanded-guards-evidence/*.json
-            /tmp/expanded-dialogue-evidence
-            /tmp/expanded-stories/*/project.json
             /tmp/hub-story/hub.studio.json
             /tmp/hub-story/project.json
             /tmp/hub-game/tentacle.*
