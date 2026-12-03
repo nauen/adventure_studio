@@ -8,12 +8,13 @@ import sys
 import time
 
 from PIL import ImageGrab
-from adventure_studio.scumm_dialogue_probe import _fixed_room_ego_position, _run, _walk_click, color_mask
+from adventure_studio.scumm_dialogue_probe import _fixed_room_ego_position, _push_terminal, _run, _walk_click, color_mask
 from adventure_studio.scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 from adventure_studio.scumm_project import canonical_json, export_document, parse_document
 from adventure_studio.story import Chapter, Item, Placement, Puzzle, Scene, Story
 from adventure_studio.story_document import canonical_story_json
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step
 
 MARKERS = {"Rescue": (35, 75, 110), "Shelter": (100, 100, 120)}
 
@@ -37,19 +38,28 @@ def author(output):
                       scenes=(Scene("Rescue", "Intro", "Rescue", "Rescue room"),
                               Scene("Shelter", "Intro", "Shelter", "Shelter room")),
                       characters=(),
-                      items=tuple(Item(i, i, i, origin) for i in required),
+                      items=(*tuple(Item(i, i, i, origin) for i in required),
+                             *((Item("Switch", "Switch", "Enable the final passage", origin, "decoration"),)
+                               if returning else ())),
                       puzzles=(Puzzle("VisitShelter", "Visit shelter", "Rescue", (), "Shelter"),
                                Puzzle("VisitRescue", "Visit rescue", "Shelter", (), "Rescue"),
                                Puzzle("Finish", "Rescue completed", origin, required, destination)),
                       starting_scene_id="Rescue", final_puzzle_id="Finish",
                       placements=tuple(Placement(item, 200 + index * 26, 100)
                                        for index, item in enumerate(required)))
-        write_project(story, output / ("passage-return" if returning else "passage-locked"))
+        write_project(story, output / ("passage-return" if returning else "passage-locked"),
+                      guarded=returning)
 
 
-def write_project(story, directory):
+def write_project(story, directory, guarded=False):
     raw = canonical_story_json(story)
     _, native = parse_studio_project(canonical_studio_project(raw))
+    if guarded:
+        native = append_sequence_step(native, "Shelter", "Switch", "Push",
+                                      "Spielvariable setzen", None, None, "var:FinalReady", 1)
+        native = append_sequence_step(native, "Shelter", "DoorRouteFinish", "WalkTo",
+                                      "Warten", None, None, None, 1,
+                                      condition_target="var:FinalReady", condition_state=1)
     document = parse_document(native)
     backgrounds = tuple(replace(room, authored_background=True,
                                 palette=(MARKERS[room.name], *room.palette[1:]),
@@ -73,7 +83,9 @@ def write_project(story, directory):
 def replay(game, project_path, output):
     document = parse_document(project_path.read_text(encoding="utf-8"))
     rooms = {room.name: room for room in document.rooms}
-    ending, = document.interaction_sequences
+    ending, = (item for item in document.interaction_sequences if item.story_generated)
+    guarded = any(item.verb == "WalkTo" and not item.story_generated
+                  for item in document.interaction_sequences)
     room = rooms[ending.room]
     current = document.rooms[0].name
     passage = ending.verb == "WalkTo"
@@ -121,10 +133,10 @@ def replay(game, project_path, output):
             time.sleep(.25)
         raise RuntimeError(f"Local ending did not reach {label}")
 
-    def approach(label):
+    def approach(label, hotspot=target):
         def at_target(image):
             x, y = _fixed_room_ego_position(output / f"scummvm-{label}.png")
-            return matches(image) and x is not None and y is not None and abs(x-target.x)<=12 and abs(y-target.y)<=12
+            return matches(image) and x is not None and y is not None and abs(x-hotspot.x)<=12 and abs(y-hotspot.y)<=12
         wait(label, at_target)
 
     def use(key, label):
@@ -211,6 +223,16 @@ def replay(game, project_path, output):
                     wait("unlocked-without-ending")
                     walk_target()
             else:
+                if guarded:
+                    walk_target()
+                    approach("authored-guard-approached")
+                    time.sleep(3)
+                    wait("authored-guard-denied")
+                    switch = next(h for h in room.hotspots if h.id == "Switch")
+                    _push_terminal(*center(switch))
+                    approach("switch-approached", switch)
+                    time.sleep(2)
+                    wait("switch-operated")
                 (walk_target if passage else open_target)()
             # No host quit or terminate until the actual native shutdown.
             try:
