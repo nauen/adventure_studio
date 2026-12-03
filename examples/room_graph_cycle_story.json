@@ -1,0 +1,155 @@
+{
+  "format_version": 3,
+  "story": {
+    "chapters": [
+      {
+        "id": "intro",
+        "title": "Guarded cycle",
+        "synopsis": "Visit the two wings and return through the shared room."
+      }
+    ],
+    "scenes": [
+      {
+        "id": "Hub",
+        "chapter_id": "intro",
+        "title": "Hub",
+        "description": "Hub"
+      },
+      {
+        "id": "West",
+        "chapter_id": "intro",
+        "title": "West",
+        "description": "West"
+      },
+      {
+        "id": "East",
+        "chapter_id": "intro",
+        "title": "East",
+        "description": "East"
+      },
+      {
+        "id": "Shared",
+        "chapter_id": "intro",
+        "title": "Shared",
+        "description": "Shared"
+      },
+      {
+        "id": "Goal",
+        "chapter_id": "intro",
+        "title": "Goal",
+        "description": "Goal"
+      }
+    ],
+    "characters": [],
+    "items": [
+      {
+        "id": "HubKey",
+        "name": "Hub key",
+        "description": "Opens the wings",
+        "scene_id": "Hub",
+        "role": "pickup"
+      },
+      {
+        "id": "WestKey",
+        "name": "West key",
+        "description": "First final key",
+        "scene_id": "West",
+        "role": "pickup"
+      },
+      {
+        "id": "EastKey",
+        "name": "East key",
+        "description": "Second final key and join key",
+        "scene_id": "East",
+        "role": "pickup"
+      }
+    ],
+    "puzzles": [
+      {
+        "id": "WestGate",
+        "title": "West gate",
+        "scene_id": "Hub",
+        "requires": [
+          "HubKey"
+        ],
+        "opens_scene_id": "West"
+      },
+      {
+        "id": "EastGate",
+        "title": "East gate",
+        "scene_id": "Hub",
+        "requires": [
+          "HubKey"
+        ],
+        "opens_scene_id": "East"
+      },
+      {
+        "id": "SharedWay",
+        "title": "Shared way",
+        "scene_id": "Hub",
+        "requires": [],
+        "opens_scene_id": "Shared"
+      },
+      {
+        "id": "WestJoin",
+        "title": "West join",
+        "scene_id": "West",
+        "requires": [],
+        "opens_scene_id": "Shared"
+      },
+      {
+        "id": "EastJoin",
+        "title": "East join",
+        "scene_id": "East",
+        "requires": [
+          "EastKey"
+        ],
+        "opens_scene_id": "Shared"
+      },
+      {
+        "id": "EastCycle",
+        "title": "East cycle",
+        "scene_id": "East",
+        "requires": [],
+        "opens_scene_id": "Hub"
+      },
+      {
+        "id": "SharedCycle",
+        "title": "Shared cycle",
+        "scene_id": "Shared",
+        "requires": [],
+        "opens_scene_id": "Hub"
+      },
+      {
+        "id": "Finish",
+        "title": "Final gate",
+        "scene_id": "Hub",
+        "requires": [
+          "WestKey",
+          "EastKey"
+        ],
+        "opens_scene_id": "Goal"
+      }
+    ],
+    "starting_scene_id": "Hub",
+    "final_puzzle_id": "Finish",
+    "recipes": [],
+    "placements": [
+      {
+        "item_id": "HubKey",
+        "x": 200,
+        "y": 100
+      },
+      {
+        "item_id": "WestKey",
+        "x": 200,
+        "y": 100
+      },
+      {
+        "item_id": "EastKey",
+        "x": 200,
+        "y": 100
+      }
+    ]
+  }
+}
