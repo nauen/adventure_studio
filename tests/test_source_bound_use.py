@@ -7,9 +7,10 @@ import unittest
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    append_sequence_step, author_use_rule, author_use_consumption, bind_use_sequence,
+    append_sequence_step, author_use_rule, author_use_consumption,
     compose_story_project, sequence_choices, set_sequence_condition,
 )
+from adventure_studio import studio_sequences
 from adventure_studio.story_document import canonical_story_json
 from test_multiple_use_rules import authored_use_project, use_story
 
@@ -56,8 +57,8 @@ class SourceBoundUseTests(unittest.TestCase):
                                    None, None, 1)
         identity = "Workshop|Console|Use"
         with self.assertRaises(ValueError):
-            bind_use_sequence(raw, identity, "TokenB")
-        raw = bind_use_sequence(raw, identity, "TokenA")
+            studio_sequences.bind_use_sequence(raw, identity, "TokenB")
+        raw = studio_sequences.bind_use_sequence(raw, identity, "TokenA")
         raw = author_use_rule(raw, "Workshop", "Console", "TokenB", "Other token.",
                               source_item_id="TokenB")
         self.assertEqual(compose_story_project(story, raw), raw)
