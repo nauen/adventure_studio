@@ -49,7 +49,9 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: benannte Walkboxen im Raumeditor authorieren.** [PR #570](https://github.com/nauen/adventure_studio/pull/570): [Chrome und Compiler](https://github.com/nauen/adventure_studio/actions/runs/47202434045/artifacts/15772218376) bestätigen „Südgang“ nach Speichern, Wiederöffnen, Download sowie Rückgängig nach der Namenslöschung. Original-BOXD bleibt ohne Namensfeld und wird nicht still konvertiert. Die beiden verlinkten Spieldateien sind bytegleich zum bereits in Stock ScummVM abgenommenen Leuchtturm.
 
-**Aktiv: getrennte BOXD-, BOXM- und SCAL-Dateien im Raumeditor übernehmen.** Fehlende Begleitdateien präzise anzeigen, nur geprüfte Inhalte übernehmen und die verlinkten Native-Daten des Leuchtturms unverändert halten.
+**Abgenommen: getrennte BOXD-, BOXM- und SCAL-Dateien im Raumeditor übernehmen.** [PR #571](https://github.com/nauen/adventure_studio/pull/571): [Chrome und ScummC](https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821) weisen beide Fehlhinweise vor der Übernahme, bytegleichen Download der drei Blöcke nach Projekt-Roundtrip und identische Spieldateien zum bereits abgenommenen Original-BOXD-Leuchtturm nach. [Abnahme](acceptance/BOXEDIT_COMPANION_FILES.md).
+
+**Aktiv: getrennte Ein- und Ausblendeffekte für Raumwechsel.** Den v6-Schritt im nativen Sequenzeditor am Leuchtturm mit sichtbarem Übergang und Escape prüfen, ohne die ursprünglichen Rätsellösungen zu ändern.
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 

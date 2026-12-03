@@ -7,4 +7,8 @@
 - Native Originalreihenfolge und Box 0 erhalten, soweit bereits vorhanden; bei benanntem `boxd` die vorgeschriebene Compilerreihenfolge BOXM, SCAL erzeugen. Das ist eine sichtbare Zusammenstellung, keine Änderung an den Originaldateien.
 - Im Leuchtturm den zuvor verlinkten Raum als drei getrennte Dateien in Chrome öffnen, Auswirkung anzeigen und erst dann übernehmen. Dieselben Routen und SCAL bis in ScummVM prüfen. Fehlt ein Block, darf „Übernehmen“ die aktive Geometrie nicht ändern. Einzelnes SCAL ohne BOXD bleibt der bestehende separate Pfad.
 
-Der reine Zusammenführungsbaustein wurde mit getrennten und teilweise eingebetteten Dateien sowie fehlenden, widersprüchlichen und ungültigen Begleitblöcken getestet. Die Oberfläche und Spielabnahme sind offen.
+Der reine Zusammenführungsbaustein wurde mit getrennten und teilweise eingebetteten Dateien sowie fehlenden, widersprüchlichen und ungültigen Begleitblöcken getestet. Die Oberfläche und der verlinkte Vergleich sind nachstehend abgenommen.
+
+## Abnahme im vorhandenen Leuchtturm
+
+[Chrome und ScummC](https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821) übernahmen Geometrie, Routen und Perspektive aus drei eigenen Dateien. Solange BOXM und SCAL fehlten, benannte die Vorschau beide. Mit nur einer Routen-Datei fehlte SCAL weiterhin; ohne vollständige Vorschau war Übernehmen deaktiviert. Nach Speichern und Wiederöffnen enthielt der Download die drei geprüften Originalblöcke bytegleich. Die verlinkten `tentacle.000`- und `tentacle.001`-Dateien sind bytegleich zum bereits gespielten Original-BOXD-Export, inklusive reservierter Box 0. Die tägliche Leuchtturm-Regressionsprüfung vergleicht dieselben Arten von Artefakten und spielt nur bei unterschiedlichem Link erneut.
