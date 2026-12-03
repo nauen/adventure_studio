@@ -53,8 +53,11 @@ def run(evidence: Path, source: Path, compiler: Path | None = None) -> None:
                                          timeout=60000)
             selector = page.locator("#native-room input")
             if selector.input_value() != "Workshop":
-                selector.click()
-                page.locator("#native-room").get_by_role("option", name="Workshop", exact=True).click()
+                selector.press("ArrowDown")
+                option = page.locator("#native-room").get_by_role("option", name="Workshop", exact=True)
+                expect(option).to_be_visible(timeout=30000)
+                option.click()
+            expect(selector).to_have_value("Workshop", timeout=30000)
             await_walkbox_selection(page, "Workshop", 1)
             page.get_by_text("Maßstab der ausgewählten Walkbox", exact=True).click()
             expect(info).to_have_value(re.compile(
@@ -75,8 +78,10 @@ def run(evidence: Path, source: Path, compiler: Path | None = None) -> None:
                 amount.fill("132")
                 amount.press("Tab")
             else:
-                slot_control.locator("input").click()
-                slot_control.get_by_role("option", name="1", exact=True).click()
+                slot_control.locator("input").press("ArrowDown")
+                option = slot_control.get_by_role("option", name="1", exact=True)
+                expect(option).to_be_visible(timeout=30000)
+                option.click()
             page.locator("#native-box-scale-save").click()
             expect(status).to_have_value(re.compile("Walkbox 1: Maßstab gespeichert"), timeout=30000)
             expect(info).to_have_value(re.compile(
