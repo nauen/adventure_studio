@@ -74,7 +74,7 @@ def replay(game, project_path, output):
     document = parse_document(project_path.read_text(encoding="utf-8"))
     rooms = {room.name: room for room in document.rooms}
     ending, = document.interaction_sequences
-    room = rooms[ending.room_name]
+    room = rooms[ending.room]
     current = document.rooms[0].name
     passage = ending.verb == "WalkTo"
     target = next(h for h in room.hotspots if h.id == ending.hotspot_id)
