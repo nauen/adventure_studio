@@ -8,7 +8,8 @@ class NativeWalkboxFlagChecks(unittest.TestCase):
     def cases(self):
         return {
             name: {"flags": bit, "routes": [[0, None, None], [None, 1, 2], [None, 1, 2]],
-                   "frame_report": {"scroll_color_signature_passed": not bit},
+                   "linked": {"flags": bit, "other_boxd": "ab10", "boxm": "0ff0"},
+                   "frame_report": {"scroll_color_signature_passed": name != "invisible"},
                    "near_boundary_actor_pixels": 100}
             for name, bit in (("open", 0), ("locked", 64), ("invisible", 128), ("cleared", 0))
         }
@@ -18,7 +19,7 @@ class NativeWalkboxFlagChecks(unittest.TestCase):
 
     def test_no_actor_and_disconnected_matrix_fail(self):
         cases = self.cases()
-        cases["locked"]["near_boundary_actor_pixels"] = 0
+        cases["invisible"]["near_boundary_actor_pixels"] = 0
         with self.assertRaisesRegex(RuntimeError, "actor not visible"):
             verify_flag_reachability(cases)
         cases = self.cases()
@@ -30,4 +31,14 @@ class NativeWalkboxFlagChecks(unittest.TestCase):
         cases = self.cases()
         cases["cleared"]["frame_report"]["scroll_color_signature_passed"] = False
         with self.assertRaisesRegex(RuntimeError, "expected movement"):
+            verify_flag_reachability(cases)
+
+    def test_locked_bit_survives_linking_but_does_not_block_the_v6_path(self):
+        cases = self.cases()
+        cases["locked"]["frame_report"]["scroll_color_signature_passed"] = False
+        with self.assertRaisesRegex(RuntimeError, "expected movement"):
+            verify_flag_reachability(cases)
+        cases = self.cases()
+        cases["locked"]["linked"]["flags"] = 0
+        with self.assertRaisesRegex(RuntimeError, "linked BOXD"):
             verify_flag_reachability(cases)

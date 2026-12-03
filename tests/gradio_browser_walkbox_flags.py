@@ -20,7 +20,7 @@ from gradio_browser_lighthouse import await_walkbox_selection
 
 WORKSHOP = "Workshop"
 LABELS = ("X-Spiegelung", "Y-Spiegelung", "Nur Spieler / Skalierung ignorieren",
-          "Gesperrt", "Unsichtbar")
+          "Gesperrt (Originalbit)", "Unsichtbar")
 
 
 def run(evidence: Path, compiler: Path) -> None:
@@ -98,12 +98,15 @@ def run(evidence: Path, compiler: Path) -> None:
             for label in LABELS:
                 select_flag(label)
                 expect(enabled).not_to_be_checked(timeout=30000)
+                if label == "Gesperrt (Originalbit)":
+                    expect(page.locator("#native-walkbox-flag-info")).to_contain_text(
+                        "blockiert hier keinen Laufweg", timeout=30000)
                 set_flag(label, True)
                 expect(enabled).to_be_checked(timeout=30000)
             # Clear three selected settings without changing an unrelated X mirror or lock.
             for label in ("Y-Spiegelung", "Nur Spieler / Skalierung ignorieren", "Unsichtbar"):
                 set_flag(label, False)
-            select_flag("Gesperrt")
+            select_flag("Gesperrt (Originalbit)")
             expect(enabled).to_be_checked(timeout=30000)
             # Both box selections must display their own saved state rather than
             # retaining the last draft selection from whichever box was visible.
@@ -121,7 +124,7 @@ def run(evidence: Path, compiler: Path) -> None:
             open_workshop(saved)
             for label in LABELS:
                 select_flag(label)
-                if label in ("Gesperrt", "X-Spiegelung"):
+                if label in ("Gesperrt (Originalbit)", "X-Spiegelung"):
                     expect(enabled).to_be_checked(timeout=30000)
                 else:
                     expect(enabled).not_to_be_checked(timeout=30000)
