@@ -52,15 +52,19 @@ def run(linked: Path, evidence: Path):
             expect(status).to_have_value(re.compile(r"Vorschau: .*1 mit Prüfbedarf"), timeout=30000)
             expect(page.locator("#native-char-image img").first).to_be_visible(timeout=30000)
             coverage = page.locator("#native-char-coverage")
-            expect(coverage.get_by_text("Zuordnung fehlt", exact=True)).to_be_visible(timeout=30000)
+            def status_cell(row):
+                return coverage.get_by_test_id(f"cell-{row}-4").locator("span[data-editable]")
+
+            expect(status_cell(1)).to_have_text("Zuordnung fehlt", timeout=30000)
             mapping = page.locator("#native-char-mapping input, #native-char-mapping textarea")
             mapping.fill('{"ä": 228}')
             trigger.click()
-            expect(coverage.get_by_text("Slot stimmt nicht", exact=True)).to_be_visible(timeout=30000)
+            expect(status_cell(1)).to_have_text("Slot stimmt nicht", timeout=30000)
             mapping.fill('{"ä": 128}')
             trigger.click()
             expect(status).to_have_value(re.compile(r"Vorschau: .*0 mit Prüfbedarf"), timeout=30000)
-            expect(coverage.get_by_text("vorhanden", exact=True)).to_have_count(2)
+            expect(status_cell(0)).to_have_text("vorhanden")
+            expect(status_cell(1)).to_have_text("vorhanden")
             coverage.screenshot(path=str(evidence / "glyph-coverage.png"))
             page.locator("#native-char-image img").first.screenshot(path=str(evidence / "glyph-preview.png"))
             assert source.read_bytes() == candidates[0]
