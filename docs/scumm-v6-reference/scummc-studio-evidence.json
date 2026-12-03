@@ -82,14 +82,15 @@
     "tool:boxedit": {
       "status": "Teilbelegt",
       "bereich": "Räume und Laufwege",
-      "studio": "Bildgestützter Raumeditor: Walkbox-Ecken setzen oder verschieben und ausgewählte Box entfernen; getrennte Studio-Eingaben für Z-Ebene und Skalierung.",
-      "export": "Im Leuchtturm wurde eine zusätzlich verbundene Seitenbox angelegt, dann entfernt. Chrome-Speichern, Wiederöffnen und derselbe Export in ScummVM belegen Laufgrenze, Ankunft und beide Endläufe.",
-      "offen": "BOXD/SCAL-Dateiaustausch und die Flags (unsichtbar, gesperrt, nur Spieler/Skalierung ignorieren, X/Y-Spiegelung) einzeln gegen das Studio prüfen. Skaliermodus und Undo nicht pauschal als abgenommen werten.",
+      "studio": "Bildgestützter Raumeditor: Walkbox-Ecken setzen, verschieben und Boxen entfernen; Z-Ebene, Skalierung und fünf native Box-Eigenschaften an der gespeicherten Auswahl bearbeiten.",
+      "export": "Leuchtturm: Entfernen einer verbundenen Seitenbox und Bearbeiten der Originalbits getrennt über Chrome gespeichert, wieder geöffnet und nativ exportiert. Unsichtbare Seitenbox als Ziel ausgeschlossen; Hauptweg bleibt begehbar.",
+      "offen": "BOXD/BOXM/SCAL-Dateiaustausch, Skaliermodi, Undo sowie getrennte Laufzeitbelege für X-/Y-Spiegelung und spielprofilspezifische Effekte bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256",
         "https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635",
-        "https://github.com/nauen/adventure_studio/actions/runs/47143342918/artifacts/15748037406"
+        "https://github.com/nauen/adventure_studio/actions/runs/47143342918/artifacts/15748037406",
+        "https://github.com/nauen/adventure_studio/actions/runs/47173286197/artifacts/15759522913"
       ]
     },
     "tool:cost": {

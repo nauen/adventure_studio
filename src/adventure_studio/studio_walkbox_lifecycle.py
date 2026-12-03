@@ -1,4 +1,4 @@
-"""Remove native walkboxes without retargeting existing room rules."""
+"""Edit saved native walkboxes without retargeting existing room rules."""
 
 from dataclasses import replace
 
@@ -52,3 +52,38 @@ def remove_room_walkbox(raw: str, room_name: str, index: int) -> str:
         kept = ((number(first), number(second)) for first, second in links if index not in (first, second))
         raw = author_room_box_connections(raw, room_name, connection_text(kept))
     return raw
+
+
+# ScummC boxedit exposes precisely these five independent controls. Preserve
+# the directional low bits of the same byte, even on an imported box.
+WALKBOX_FLAGS = {
+    "x_flip": 0x08,
+    "y_flip": 0x10,
+    "player_or_scale": 0x20,
+    "locked": 0x40,
+    "invisible": 0x80,
+}
+
+
+def author_room_walkbox_flag(raw: str, room_name: str, index: int, flag: str, enabled: bool) -> str:
+    """Set one BOXD flag without rebuilding geometry, routes or scale data."""
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen")
+    if type(index) is not int or not 1 <= index <= len(room.walkboxes):
+        raise ValueError("Eine vorhandene Walkbox-Nummer wählen")
+    if not isinstance(flag, str) or flag not in WALKBOX_FLAGS or type(enabled) is not bool:
+        raise ValueError("Bitte eine gültige Walkbox-Eigenschaft und ihren Zustand wählen")
+    bit = WALKBOX_FLAGS[flag]
+    if enabled and bit & 0xC0:
+        gate = next((rule for rule in room.use_rules if rule.unlock_walkbox == index), None)
+        if gate is not None:
+            raise ValueError(f"Walkbox {index} wird durch {gate.target_id} geöffnet. "
+                             "Eine feste Sperre oder Unsichtbarkeit würde dabei bestehen bleiben.")
+    box = room.walkboxes[index - 1]
+    flags = (box.flags | bit) if enabled else (box.flags & ~bit)
+    boxes = room.walkboxes[:index - 1] + (replace(box, flags=flags),) + room.walkboxes[index:]
+    updated = replace(room, walkboxes=boxes)
+    return canonical_json(replace(document, rooms=tuple(
+        updated if item.name == room_name else item for item in document.rooms)))
