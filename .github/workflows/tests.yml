@@ -4,6 +4,8 @@ name: Adventure core tests
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: [diagnostics/manual-l07-graph-green-20261203]
 
 jobs:
   tests:
