@@ -47,7 +47,9 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: gespeicherte Laufzonen-Änderungen raumbezogen rückgängig machen und wiederholen.** [PR #569](https://github.com/nauen/adventure_studio/pull/569): Im [Leuchtturm-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47201430540) stellt der visuelle Raumeditor die gelöschte Seitenbox samt Unsichtbarkeitsbit und Routen wieder her. Wiederholen entfernt sie erneut; beim Öffnen einer anderen Projektdatei bleibt kein alter Verlauf aktiv. ScummVM bestätigt die endgültige Laufkante und beide bisherigen Endläufe. [Abnahme](acceptance/BOXEDIT_UNDO.md).
 
-**Aktiv: benannte Walkboxen im visuellen Raumeditor authorieren.** Bei einer benannten Boxdatei Unicode-Namen bearbeiten, speichern und bis zur Autorenressource belegen; Original-BOXD ohne Namensfeld nicht still konvertieren.
+**Abgenommen: benannte Walkboxen im Raumeditor authorieren.** [PR #570](https://github.com/nauen/adventure_studio/pull/570): [Chrome und Compiler](https://github.com/nauen/adventure_studio/actions/runs/47202434045/artifacts/15772218376) bestätigen „Südgang“ nach Speichern, Wiederöffnen, Download sowie Rückgängig nach der Namenslöschung. Original-BOXD bleibt ohne Namensfeld und wird nicht still konvertiert. Die beiden verlinkten Spieldateien sind bytegleich zum bereits in Stock ScummVM abgenommenen Leuchtturm.
+
+**Aktiv: getrennte BOXD-, BOXM- und SCAL-Dateien im Raumeditor übernehmen.** Fehlende Begleitdateien präzise anzeigen, nur geprüfte Inhalte übernehmen und die verlinkten Native-Daten des Leuchtturms unverändert halten.
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 

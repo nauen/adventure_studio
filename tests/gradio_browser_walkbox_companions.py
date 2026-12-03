@@ -1,4 +1,5 @@
 """Import the existing Lighthouse geometry, routing and scaling as separate files."""
+import hashlib
 from hashlib import sha256
 import json
 import os
