@@ -26,3 +26,5 @@ Positionen der beiden Sonderglyphen im Ergebnis nachweisen, ohne
 manuelle Reparatur oder Zuweisung einer unvollständigen Spielschrift.
 Konverter-Teilfunktionen und native Spielschrift-Zuweisung werden
 separat abgenommen.
+
+[Originaler CHAR-Konverter](https://github.com/nauen/adventure_studio/actions/runs/47226379358/artifacts/15783394256): zwei gezeichnete Glyphen wurden bei Startslot 33, 128 und 254 pixelgenau übernommen. Der vorbereitete Studio-Dialog zeigt die tatsächlichen Slotnummern und bietet das echte CHAR zum Download an. Seine Einbindung und der reale Browser-Durchlauf bleiben offen.
