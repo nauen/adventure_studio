@@ -2772,14 +2772,17 @@ def make_app():
         native_gate_remove.click(native_walkbox_gate_remove,
                                  [native_state, native_room, native_gate_door],
                                  [native_state, *native_outputs, native_report])
-        def native_use_fields(raw, room, target):
+        def native_use_fields(raw, room, target, source):
             document = parse_document(raw) if raw else None
             if document is None:
                 return gr.update(choices=[], value=None), ""
             sources = [(f"{r.name}: {h.label}", h.id if r.name == room else f"{r.name}::{h.id}")
                        for r in document.rooms for h in r.hotspots if h.pickup]
-            rule = next((rule for r in document.rooms if r.name == room
-                         for rule in r.use_rules if rule.target_id == target), None)
+            rules = [rule for r in document.rooms if r.name == room
+                     for rule in r.use_rules if rule.target_id == target]
+            # Project writes can refresh the same target. Keep the operand
+            # just edited rather than jumping back to its first Use rule.
+            rule = next((rule for rule in rules if rule.item_id == source), rules[0] if rules else None)
             return gr.update(choices=sources, value=rule.item_id if rule else None), rule.response if rule else ""
         def native_use_response_for_source(raw, room, target, source):
             if not raw:
@@ -2789,9 +2792,9 @@ def make_app():
         native_use_source.input(native_use_response_for_source,
                                 [native_state, native_room, native_hotspot, native_use_source],
                                 [native_use_response])
-        for control in (native_state, native_room, native_hotspot):
-            control.change(native_use_fields, [native_state, native_room, native_hotspot],
-                           [native_use_source, native_use_response])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_use_fields, [native_state, native_room, native_hotspot, native_use_source],
+              [native_use_source, native_use_response], trigger_mode="always_last")
         native_use_save.click(native_use_rule_author,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
                               [native_state, *native_outputs, native_report])

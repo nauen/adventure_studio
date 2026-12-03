@@ -115,8 +115,12 @@ def run(evidence):
             click("native-use-save")
             expect(status).to_have_value("Use-Regel gespeichert", timeout=30000)
             report["steps"].append("saved-notebook-rule")
-            room_target("Cafe", "Witness")
-            select("native-use-source", "Office: Notizbuch")
+            # Saving a second Use rule must keep its operand and response
+            # selected. The next click must not silently edit the photo rule.
+            expect(field("native-room")).to_have_value("Cafe", timeout=30000)
+            expect(field("native-hotspot")).to_have_value("Witness", timeout=30000)
+            expect(field("native-use-source")).to_have_value("Office: Notizbuch", timeout=30000)
+            expect(response).to_have_value("Ich zeige das Notizbuch.", timeout=30000)
             select("native-action-verb", "Use")
             fill_variable("NotebookHint", 1, "native-action-add")
 
