@@ -30,7 +30,8 @@ def run(evidence, compiler):
         after = parse_document(native)
         shake, = [item for item in after.interaction_sequences
                   if (item.room, item.hotspot_id, item.verb) == ("Airlock", "EvacuationPanel", "Pull")]
-        assert shake.skippable and shake.steps == EXPECTED
+        assert shake.skippable, shake
+        assert shake.steps == EXPECTED, shake.steps
         assert tuple(s for s in after.interaction_sequences if s is not shake) == before.interaction_sequences
 
     with sync_playwright() as pw:
@@ -67,16 +68,19 @@ def run(evidence, compiler):
             select("native-room", "Airlock")
             select("native-hotspot", "EvacuationPanel")
             select("native-action-verb", "Pull")
+            expected = []
             for label, expected_text in zip(LABELS, (LABELS[0], "Warten: 4 s", LABELS[2])):
                 select("native-action-kind", label)
                 if label == "Warten":
                     page.locator("#native-action-amount input").fill("4")
                 page.locator("#native-action-add").click()
-                expect(steps).to_have_value(re.compile(re.escape(expected_text)), timeout=30000)
+                expected.append(f"{len(expected) + 1}. {expected_text}")
+                expect(steps).to_have_value("\n".join(expected), timeout=30000)
+                expect(page.locator("#native-hotspot input")).to_have_value("EvacuationPanel")
             select("native-condition-sequence", "Airlock / EvacuationPanel / Pull [sonst/immer]")
             page.get_by_role("checkbox", name="Mit Escape überspringbar").check()
             page.get_by_role("button", name="Skip-Einstellung speichern").click()
-            expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
+            expect(status).to_have_value("Escape-Überspringen gespeichert", timeout=30000)
             edited = evidence / "station-shake.studio.json"
             page.locator("#studio-project-save").click()
             save_download("studio-project-download", edited)
@@ -86,7 +90,7 @@ def run(evidence, compiler):
 
             load(edited)
             select("native-condition-sequence", "Airlock / EvacuationPanel / Pull [sonst/immer]")
-            expect(steps).to_have_value(re.compile("starten[\\s\\S]*stoppen"), timeout=30000)
+            expect(steps).to_have_value("\n".join(expected), timeout=30000)
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
             steps.screenshot(path=str(evidence / "authored-sequence.png"))
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()

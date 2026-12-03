@@ -511,8 +511,12 @@ def make_app():
                     index = next(i for i, (_, value) in enumerate(sequence_choices(raw))
                                  if value == identity)
                     identity = sequence_choices(updated)[index][1]
-            return (updated, *native_selectors(updated, room, identity),
-                    "Interaktionsablauf geändert und validiert")
+            # Keep the actual interaction target selected when editing it.
+            # Otherwise a second Add could silently bind to the room's first object.
+            hotspot = identity.split("|", 2)[1]
+            report = ("Escape-Überspringen gespeichert" if action is set_sequence_skippable
+                      else "Interaktionsablauf geändert und validiert")
+            return (updated, *native_selectors(updated, room, identity, selected_hotspot=hotspot), report)
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
 
