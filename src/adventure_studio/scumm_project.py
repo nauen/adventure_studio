@@ -17,7 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
-                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, write_game_sources)
+                           TalkRule, UseRule, Walkbox, ZPlane, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import RoomGeometry
 
 
@@ -562,6 +562,7 @@ def document_dict(document: GameDocument) -> dict:
                           **({"third_object_zplane4_pixels": _encode_pixels(h.third_object_zplane4_pixels)}
                              if h.third_object_zplane4_pixels is not None else {}),
                           "exit_destination": h.exit_destination,
+                          **({"return_of": h.return_of} if h.return_of is not None else {}),
                           **({"authored_exit_position": True} if h.authored_exit_position else {}),
                           **({"authored_exit_connection": True} if h.authored_exit_connection else {}),
                           **({"arrival_position": list(h.arrival_position)} if h.arrival_position is not None else {}),
@@ -834,6 +835,7 @@ def _validate_document(document: GameDocument) -> None:
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
     validate_combination_references(document.rooms)
+    tracked_passages(document.rooms)
     explicit_ending = any(isinstance(step, EndGameStep)
                           for sequence in document.interaction_sequences
                           for step in sequence.steps)
@@ -1718,7 +1720,7 @@ def parse_document(source: str) -> GameDocument:
                              "open_object_zplane3_pixels", "object_zplane4_pixels",
                              "open_object_zplane4_pixels", "third_sprite_pixels",
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
-                             "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite"},
+                             "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
@@ -1764,6 +1766,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("authored_exit_connection", False),
                 tuple(talk_rewards),
                 h.get("authored_sprite", False),
+                h.get("return_of"),
             ))
         rules = []
         for item in room["use_rules"]:

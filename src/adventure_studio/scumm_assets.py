@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import struct
@@ -51,6 +52,7 @@ class RoomHotspot:
     authored_exit_connection: bool = False
     talk_rewards: tuple[str, ...] = ()  # hidden pickups granted once by TalkTo
     authored_sprite: bool = False  # explicit IM01 override of Story-generated artwork
+    return_of: str | None = None  # reciprocal Room::Object passage, traversed before return
 
 
 @dataclass(frozen=True)
@@ -423,6 +425,12 @@ def _validate(room: RoomAsset) -> None:
                     or hotspot.sprite_pixels is None or hotspot.open_sprite_pixels is not None
                     or hotspot.talk_lines or any(rule.target_id == hotspot.id for rule in room.use_rules))):
             raise ValueError("Free exit connection requires an ordinary visible object without puzzle or dialogue actions")
+        if hotspot.return_of is not None and (
+                not isinstance(hotspot.return_of, str)
+                or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::[A-Za-z][A-Za-z0-9_]*", hotspot.return_of)
+                or hotspot.exit_destination is None or hotspot.pickup
+                or hotspot.open_sprite_pixels is not None or hotspot.authored_exit_connection):
+            raise ValueError("Guarded return requires a free reciprocal exit and qualified passage ID")
         if hotspot.exit_destination is not None:
             if not _IDENTIFIER.fullmatch(hotspot.exit_destination) or hotspot.exit_destination == room.name:
                 raise ValueError("Invalid exit destination room")
@@ -683,6 +691,35 @@ def validate_exit_destination(hotspot: RoomHotspot, rooms_by_name: dict[str, Roo
             raise ValueError(f"Arrival position outside destination room: {hotspot.id}")
 
 
+def passage_symbol(reference: str) -> str:
+    """Stable native global, independent of room or passage declaration order."""
+    return "ASPassage_" + hashlib.sha256(reference.encode("ascii")).hexdigest()[:24]
+
+
+def tracked_passages(rooms: tuple[RoomAsset, ...]) -> frozenset[str]:
+    """Validate reciprocal references once before allocating native traversal state."""
+    by_ref = {f"{room.name}::{h.id}": (room.name, h)
+              for room in rooms for h in room.hotspots}
+    refs = set()
+    for room in rooms:
+        for back in room.hotspots:
+            if back.return_of is None:
+                continue
+            original = by_ref.get(back.return_of)
+            if (original is None or original[0] != back.exit_destination
+                    or original[1].exit_destination != room.name
+                    or original[1].return_of is not None):
+                raise ValueError(f"Invalid reciprocal passage: {room.name}/{back.id}")
+            refs.add(back.return_of)
+    if len({passage_symbol(ref) for ref in refs}) != len(refs):
+        raise ValueError("Native passage symbol collision")
+    return frozenset(refs)
+
+
+def return_guard_source(hotspot: RoomHotspot) -> str:
+    return f"            if(!{passage_symbol(hotspot.return_of)}) return;\n" if hotspot.return_of else ""
+
+
 def use_rule_guard(rule: UseRule) -> str:
     """The native successful-Use predicate shared by source and sequence injection."""
     return f"objB == {rule.item_id}" + "".join(
@@ -868,7 +905,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
                        authored_arrival: bool = False, use_source_ids=(),
-                       combination_bindings=None) -> str:
+                       combination_bindings=None, traversed_passages=frozenset()) -> str:
     _validate(room)
     _validate_stock_v6_zplanes(room)
     _validate_native_gate_routes(room)
@@ -1182,8 +1219,12 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             parts.append("            return;\n")
         if hotspot.exit_destination is not None:
             parts.append("        case WalkTo:\n")
+            parts.append(return_guard_source(hotspot))
             indent = "                " if hotspot.open_sprite_pixels is not None else "            "
             transition = []
+            reference = f"{room.name}::{hotspot.id}"
+            if reference in traversed_passages:
+                transition.append(f"{indent}{passage_symbol(reference)} = 1;\n")
             if hotspot.arrival_position is not None:
                 x, y = hotspot.arrival_position
                 # Zero means no pending arrival; x+1 also supports world X=0.
@@ -1332,11 +1373,12 @@ def scummc_room_source(room: RoomAsset, catalog=None,
 
 def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False,
                        use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None,
-                       combination_bindings=None) -> tuple[Path, Path]:
+                       combination_bindings=None, traversed_passages=frozenset()) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
     source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids,
-                                combination_bindings=combination_bindings)
+                                combination_bindings=combination_bindings,
+                                traversed_passages=traversed_passages)
     directory.mkdir(parents=True, exist_ok=True)
     bmp = directory / f"{room.name}.bmp"
     scc = directory / f"{room.name}.scc"
@@ -1525,6 +1567,7 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
     validate_combination_references(rooms)
+    traversed_passages = tracked_passages(rooms)
     goal_count = sum(room.goal_text is not None for room in rooms)
     if goal_count > 1 or (not endings and goal_count != 1):
         raise ValueError("A game needs exactly one goal room unless an explicit ending is authored")
@@ -1538,7 +1581,8 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
     generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms,
                                         use_source_ids={item for owner, item in sources if owner == room.name},
                                         inventory_icon_pixels=icons,
-                                        combination_bindings=room_combination_bindings(room.name, rooms))
+                                        combination_bindings=room_combination_bindings(room.name, rooms),
+                                        traversed_passages=traversed_passages)
                       for room in rooms)
     inventory = {(room.name, hotspot.id): (room, hotspot)
                  for room in rooms for hotspot in room.hotspots if hotspot.pickup}

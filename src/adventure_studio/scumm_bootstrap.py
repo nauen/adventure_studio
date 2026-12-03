@@ -1082,6 +1082,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk:
             insertion = segment.index(case_marker) + len(case_marker)
+            if extend_walk and target.return_of is not None:
+                from .scumm_assets import return_guard_source
+                guard = return_guard_source(target)
+                if not segment.startswith(guard, insertion):
+                    raise ValueError("Unexpected generated return guard")
+                insertion += len(guard)
         elif extend_use:
             # Extend the successful inventory branch, never the outer Use
             # case: failed ownership/operand checks still return unchanged.
