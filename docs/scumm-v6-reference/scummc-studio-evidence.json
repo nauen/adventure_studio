@@ -154,6 +154,30 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47166737242/artifacts/15759486595"
       ]
+    },
+    "tool:soun": {
+      "status": "Teilbelegt",
+      "bereich": "Ton und Musik",
+      "studio": "Raummusik als MIDI und VOC als Soundeffekt oder Dialogstimme importieren und im Projekt zuordnen.",
+      "export": "Der Studio-Export nutzt soun -gmd für General MIDI und -voc für digitalisierte Effekte/Stimme. In ScummVM sind MIDI-Start/Stopp, VOC-Effekt und gesprochener NPC-Dialog belegt.",
+      "offen": "Einzel-MIDI (-midi), AdLib-, Roland- und PC-Speaker-Eingaben und Gerätealternativen fehlen als geprüfter Studio-Weg. Alternative Tonspuren sind keine gleichzeitige Mischung.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/soun.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/42517572328",
+        "https://github.com/nauen/adventure_studio/actions/runs/42522610786",
+        "https://github.com/nauen/adventure_studio/actions/runs/42533774527/artifacts/13638656717"
+      ]
+    },
+    "tool:char": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Schrift",
+      "studio": "Sprachkatalog und Unicode-Dialoguntertitel im Studio bearbeiten; der native Export erstellt die dafür benötigte Schrift automatisch.",
+      "export": "Studio rastert benötigte Zeichen nach Sprachkatalog und erzeugt aus dem BMP mit dem ScummC-Werkzeug eine CHAR-Ressource. Deutsches Objektlabel und VOC-Untertitel im unveränderten ScummVM im relevanten Job-Schritt nachgewiesen.",
+      "offen": "Eigene Schriftdatei oder Zeichentabelle importieren/zuweisen, exportierbares BMP und Konvertierungsoptionen bleiben offen. NUT als Eingabe zu v6-CHAR ist getrennt von einer nicht geforderten v7-Laufzeitressource.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/char.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247"
+      ]
     }
   }
 }
