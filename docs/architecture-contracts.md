@@ -62,7 +62,7 @@ fremde Objekte werden als `Room::Object` referenziert. Derselbe Vertrag gilt
 für Haupt- und Zusatzanforderungen der Use-Regeln; Preposition und Icon
 bleiben am originalen Inventarobjekt im Ursprungsraum. Studio-authorierte
 Use-Regeln (`authored: true`) werden beim Story-Sync erhalten und dürfen
-keine generierten Regeln ersetzen. Actor-Talk-Proxys erlauben Use ohne
+keine generierten Regeln ersetzen. Seit L10.1 besitzt jedes eindeutige Paar aus Ziel und Inventarquelle eine eigene Use-Regel; der native Verbblock prüft alle Quellen unabhängig, selektiver Verbrauch/Entfernung betrifft genau das gewählte Paar. Alte zielbezogene Service-Aufrufe bleiben nur bei eindeutiger Regel zulässig. Eine noch nicht quellgebundene Use-Erfolgssequenz wird bei mehrdeutigem Ziel ausdrücklich abgelehnt (L10.2). Actor-Talk-Proxys erlauben Use ohne
 Änderung ihres Objektzustands, Raumwechsel oder Walkbox-Effekt. Eine
 `InteractionSequence` mit Verb `Use` erweitert genau einen bestehenden
 Nicht-Übergangs-Use-Erfolgszweig nach dessen Aktionen und `waitForMessage()`.
