@@ -167,6 +167,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                     "-o", str(target)], check=True)
             if not target.is_file() or target.stat().st_size == 0:
                 raise RuntimeError(f"ScummC did not produce native VOC sound: {asset.id}")
+    if document.device_sound_assets:
+        from .scumm_native_soun import scummvm_sound_resource
+        for asset in document.device_sound_assets:
+            (resources / f"{asset.id}.soun").write_bytes(scummvm_sound_resource(asset.soun))
     voice_variants = (any(isinstance(step, VoiceLineStep) and step.variants
                           for sequence in document.interaction_sequences for step in sequence.steps)
                       or any(cue.variants for cue in document.dialogue_voice_cues))

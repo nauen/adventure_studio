@@ -22,7 +22,11 @@ def _track(note: int, gm: bool) -> bytes:
         # event encodes the 30-byte native instrument as high/low nibbles.
         instrument = bytes.fromhex("2118f373002100f2730000") + bytes(19)
         nibbles = bytes(component for value in instrument for component in (value >> 4, value & 15))
-        sysex = b"\x7d\x10\x00\x00" + nibbles + b"\xf7"
+        # Enable the part before defining its AdLib instrument. These are
+        # the two part events used by the stock small-header conversion.
+        enable = bytes.fromhex("7d000000030000070f000008000000020000f7")
+        data += bytes((0x00, 0xF0, len(enable))) + enable
+        sysex = b"\x7d\x10\x00\x01" + nibbles + b"\xf7"
         data += bytes((0x00, 0xF0, len(sysex))) + sysex
     data += b"\x00\xb0\x07\x7f"  # explicit channel volume
     data += bytes((0x00, 0x90, note, 0x60))

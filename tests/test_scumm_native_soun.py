@@ -75,3 +75,37 @@ class ScummNativeSoundTests(unittest.TestCase):
         ):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 unpack_native_soun(raw)
+
+
+class StockInterpreterSizeContract(unittest.TestCase):
+    def test_device_reader_reaches_each_alternative_and_stops_before_next_resource(self):
+        from struct import unpack_from
+        from adventure_studio.scumm_native_soun import scummvm_sound_resource
+
+        authored = pack_native_soun((NativeSoundVariant("adl", b"AdLib music"),
+                                     NativeSoundVariant("gmd", SMF)))
+        linked = scummvm_sound_resource(authored)
+        self.assertEqual(len(linked), len(authored))
+        self.assertNotEqual(linked, authored)
+        outer, = unpack_from(">I", linked, 4)
+        section, = unpack_from(">I", linked, 12)
+        self.assertEqual(len(linked), outer)
+        self.assertEqual(len(linked) - 16, section)
+        index, chunks = 16, []
+        while index < 16 + section:
+            tag, length = unpack_from(">4sI", linked, index)
+            index += 8
+            chunks.append((tag, linked[index:index+length]))
+            index += length
+        self.assertEqual(index, len(linked))
+        self.assertEqual(chunks, [(b"ADL ", b"AdLib music"), (b"GMD ", SMF)])
+
+    def test_direct_midi_uses_length_without_its_header_only_at_link_time(self):
+        from struct import unpack_from
+        from adventure_studio.scumm_native_soun import scummvm_sound_resource
+
+        original = pack_native_soun((NativeSoundVariant("midi", SMF),))
+        linked = scummvm_sound_resource(original)
+        self.assertEqual(unpack_from(">I", linked, 12)[0], len(SMF))
+        self.assertEqual(linked[16:], SMF)
+        self.assertEqual(unpack_from(">I", original, 12)[0], len(SMF) + 8)

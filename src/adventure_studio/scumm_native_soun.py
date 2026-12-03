@@ -118,3 +118,33 @@ def unpack_native_soun(data: bytes) -> tuple[NativeSoundVariant, ...]:
     if pack_native_soun(result) != data:
         raise ValueError("SOUN-Varianten haben nicht die kanonische ScummC-Reihenfolge.")
     return result
+
+def scummvm_sound_resource(data: bytes) -> bytes:
+    """Adapt only size fields for the stock v6 resource reader at link time.
+
+    ScummC's standalone writer includes each eight-byte chunk header. Inside
+    SOUN the stock reader instead advances by the stored length plus eight.
+    With the literal ScummC lengths it skips the next alternative's tag.
+    The outer SOUN still includes its header; the authored samples stay exact.
+    """
+    variants = unpack_native_soun(data)
+
+    def sized_payload(tag, payload):
+        return pack(">4sI", tag, len(payload)) + payload
+
+    if variants[0].kind == "midi":
+        return _chunk(b"SOUN", sized_payload(b"MIDI", variants[0].data))
+    by_kind = dict(_DEVICE_TAGS)
+    children = []
+    for item in variants:
+        if item.kind == "voc":
+            audio = item.data[len(_VOC_110):]
+            # Stock SBL consumes a type-1, uncompressed PCM block directly.
+            if (len(audio) < 7 or audio[0] != 1 or audio[5] != 0
+                    or not 3 <= int.from_bytes(audio[1:4], "little") <= len(audio) - 4):
+                raise ValueError("Für v6-SBL wird ein unkomprimierter VOC-PCM-Block benötigt.")
+            payload = b"AUhd\0\0\0\x03\0\0\x80" + sized_payload(b"AUdt", audio)
+        else:
+            payload = item.data
+        children.append(sized_payload(by_kind[item.kind], payload))
+    return _chunk(b"SOUN", sized_payload(b"SOU ", b"".join(children)))

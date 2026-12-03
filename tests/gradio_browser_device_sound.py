@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_device_sound_probe import make_device_sound_probe_variants
-from adventure_studio.scumm_native_soun import pack_native_soun
+from adventure_studio.scumm_native_soun import pack_native_soun, scummvm_sound_resource
 from adventure_studio.scumm_project import SoundEffectStep, parse_document
 from adventure_studio.scumm_station_device_probe import ROOM, SOUND, TARGET, VERB
 from adventure_studio.studio_project import parse_studio_project
@@ -112,10 +112,12 @@ def run(evidence: Path, compiler: Path):
             download("#native-game-export-button", "#native-game-export-file", linked)
             with ZipFile(linked) as game:
                 assert verify(game.read("project.json").decode()) == checked
-                assert checked.soun in bytes(value ^ 0x69 for value in game.read("tentacle.001"))
+                runtime_sound = scummvm_sound_resource(checked.soun)
+                assert runtime_sound in bytes(value ^ 0x69 for value in game.read("tentacle.001"))
                 hashes = {name: sha256(game.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (evidence / "browser-device-sound.json").write_text(json.dumps({
                 "passed": True, "sound_id": SOUND, "native_soun_sha256": sha256(checked.soun).hexdigest(),
+                "linked_soun_sha256": sha256(runtime_sound).hexdigest(),
                 "linked_sha256": hashes}, indent=2) + "\n")
         except Exception:
             page.screenshot(path=str(evidence / "browser-device-sound-failure.png"), full_page=True)
