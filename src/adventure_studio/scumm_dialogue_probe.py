@@ -430,6 +430,55 @@ def _push_terminal(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", "10", "10"])
 
 
+def _observe_workshop_room_transition(output, prefix, *, skip):
+    from PIL import ImageGrab
+    from .scumm_room_transition_observation import room_transition_counts, room_transition_phase
+
+    def capture():
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    baseline = capture()
+    old_baseline, initial = room_transition_counts(baseline)
+    if old_baseline < 4000 or initial > 1500:
+        raise RuntimeError(f"{prefix}: invalid initial Workshop color signature: {old_baseline}, {initial}")
+    baseline.save(output / f"scummvm-{prefix}-before.png")
+    _click(399, 552)
+    time.sleep(0.25)
+    _click(448, 400)  # real Pull on the existing Back2 object
+    _run(["xdotool", "mousemove", "10", "10"])
+    start = time.monotonic()
+    hits = {}
+    evidence = []
+    skipped = False
+    stable_since = None
+    try:
+        while (now := time.monotonic() - start) < 16:
+            if skip and not skipped and now >= 0.75:
+                _run(["xdotool", "key", "Escape"])
+                skipped = True
+            frame = capture()
+            counts = room_transition_counts(frame)
+            phase = room_transition_phase(counts, old_baseline)
+            evidence.append([round(now, 3), phase, *counts])
+            if phase != "other" and phase not in hits:
+                hits[phase] = now
+                frame.save(output / f"scummvm-{prefix}-{phase}.png")
+            if phase == "arrived":
+                if stable_since is None:
+                    stable_since = now
+                if now - stable_since > 0.3:
+                    break
+            else:
+                stable_since = None
+            time.sleep(0.012)
+    finally:
+        (output / f"{prefix}-trace.json").write_text(json.dumps(evidence) + "\n", encoding="utf-8")
+    if (set(hits) != {"exit-partial", "entry-partial", "arrived"} or stable_since is None
+            or not hits["exit-partial"] < hits["entry-partial"] < hits["arrived"]):
+        raise RuntimeError(f"{prefix}: missing outgoing wipe, incoming dissolve, or settled Harbor: {hits}")
+    return hits
+
+
 def _observe_lantern_fade(output, prefix, target, *, skip, fill_rgb):
     from PIL import ImageGrab
     from .scumm_fade_observation import fade_sample, fade_phase
@@ -535,7 +584,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         professor: bool = False, professor_cafe_first: bool = False,
         professor_project_path: Path | None = None, professor_notebook: bool = False,
         professor_added_route: bool = False, workshop_exchange_scale: bool = False,
-        workshop_scale_profile: str = "perspective") -> dict:
+        workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -1658,6 +1707,27 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     near = exchange_pose(135)
                     report["native_workshop_exchange_scale"] = {"y95_pixels": far, "y135_pixels": near}
                     verify_workshop_scale_profile(far, near, workshop_scale_profile)
+                if workshop_room_transition:
+                    phases = {}
+                    for transition_mode in ("normal", "escape"):
+                        prefix = f"workshop-transition-{transition_mode}"
+                        _walk_click(192 + 2 * 116, 184 + 2 * 119)
+                        _run(["xdotool", "mousemove", "10", "10"])
+                        await_frame(prefix + "-at-door", lambda frame:
+                                    lighthouse_switch_arrived(output / f"scummvm-{frame}.png", (116, 119)))
+                        time.sleep(1.0)
+                        phases[transition_mode] = _observe_workshop_room_transition(
+                            output, prefix, skip=transition_mode == "escape")
+                        ready = prefix + "-harbor"
+                        await_frame(ready, lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
+                                    and door_state_pixels(output, f)[1] >= 40)
+                        _walk_click(*open_door_center(output, ready))
+                        await_frame(prefix + "-return", lambda f: close_rgb(scene_pixel(output, f), (120, 70, 180))
+                                    and door_pixels(output, f) >= 40)
+                        time.sleep(1.0)
+                    report["native_room_transition"] = phases
+                    if phases["normal"]["exit-partial"] - phases["escape"]["exit-partial"] < 1:
+                        raise RuntimeError("The Escape replay did not skip the authored 3-second hold.")
                 # Continue the same reference game with its authored local recipe.
                 if manifest.get("condition") != "end_game" or (
                         manifest.get("room_id"), manifest.get("hotspot_id"), manifest.get("verb")) != (
