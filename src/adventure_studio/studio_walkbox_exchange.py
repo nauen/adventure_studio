@@ -4,6 +4,7 @@ from hashlib import sha256
 
 from .scumm_assets import (RoomAsset, Walkbox, _native_box_file, _room_scale_bytes,
                            _validate_native_gate_routes)
+from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_boxedit_io import BoxEditResource, read_boxedit, write_boxedit
 from .scumm_project import GameDocument, canonical_json, parse_document
 
@@ -45,8 +46,12 @@ def _exchange_candidate(room: RoomAsset, resource: BoxEditResource) -> RoomAsset
                       if box.scale_slot is not None else box for box in room.walkboxes)
         return replace(room, walkboxes=boxes, scale_slots=resource.scale_bytes, scale_curves=())
 
-    if not resource.compiler_bundle or not resource.boxes:
-        raise ValueError("Zum Übernehmen wird eine boxd-Datei mit BOXM und SCAL benötigt")
+    layout = None
+    if (resource.variant == "BOXD" and resource.reserved_zero is not None
+            and resource.matrix is not None and resource.scale_bytes is not None):
+        layout = NativeBoxeditLayout(resource.reserved_zero, resource.trailing_order)
+    if (layout is None and not resource.compiler_bundle) or not resource.boxes:
+        raise ValueError("Zum Übernehmen wird eine boxd- oder BOXD-Datei mit BOXM und SCAL benötigt")
     boxes = tuple(Walkbox(box.corners, box.mask, box.flags, box.scale_word,
                           name_bytes=box.name) for box in resource.boxes)
     for rule in room.use_rules:
@@ -58,7 +63,7 @@ def _exchange_candidate(room: RoomAsset, resource: BoxEditResource) -> RoomAsset
             raise ValueError(f"Import würde die Walkbox der Rätselsperre {rule.target_id} ändern")
     updated = replace(room, walkboxes=boxes, box_routes=resource.matrix,
                       box_matrix_bytes=resource.matrix_bytes, scale_slots=resource.scale_bytes,
-                      scale_curves=())
+                      scale_curves=(), native_boxedit=layout)
     _validate_native_gate_routes(updated)
     return updated
 

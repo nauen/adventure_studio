@@ -5,6 +5,19 @@ from .scumm_boxedit_io import BoxEditResource, write_boxedit
 
 
 @dataclass(frozen=True)
+class NativeBoxeditLayout:
+    """Optional document metadata, not a second copy of active room geometry."""
+    reserved_zero: bytes
+    trailing_order: tuple[bytes, bytes]
+
+    def __post_init__(self):
+        if not isinstance(self.reserved_zero, bytes) or len(self.reserved_zero) != 20:
+            raise ValueError("Original-BOXD benötigt 20 Bytes für die reservierte Box 0")
+        if self.trailing_order not in ((b"BOXM", b"SCAL"), (b"SCAL", b"BOXM")):
+            raise ValueError("Original-BOXD benötigt BOXM und SCAL in der gespeicherten Reihenfolge")
+
+
+@dataclass(frozen=True)
 class NativeBoxeditCompilerFiles:
     boxd: bytes
     boxm: bytes

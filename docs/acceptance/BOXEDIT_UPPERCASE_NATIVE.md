@@ -9,3 +9,9 @@ Der [isolierte Compile/Link-Test](https://github.com/nauen/adventure_studio/acti
 - Projektseitig reservierte Box 0 und die Dateireihenfolge nur optional speichern; die geometrischen Daten, Routen und Skalierwerte bleiben die aktiven Raumdaten. Keine pauschale Migration benannter Altprojekte.
 - Separaten Compilerpfad aus dem Studio-Projekt erzeugen, ohne Quelldateien manuell zu bearbeiten. Der Testzwischenschritt in diesem isolierten Compilerbeleg ist kein Studio-Autorenpfad.
 - Großen Extrakt im Raumeditor prüfen, übernehmen, speichern, wieder öffnen, bytegleich herunterladen und sein tatsächliches Spielverhalten inklusive bestehender Rätselsperren prüfen. Unvollständige Extrakte separat behandeln und in der Vorschau nicht implizit als Löschung fehlender Ressourcen werten.
+
+## Umsetzung im Entwurf
+
+Die reguläre Dateivorschau übernimmt vollständige große BOXD-Dateien mitsamt BOXM und SCAL. Das Projekt merkt sich nur den reservierten Originaleintrag und die Blockreihenfolge zusätzlich zu den aktiven Raumdaten. Änderungen an einer Box bleiben beim Wiederausgeben sichtbar; eine benannte Boxdatei ersetzt das Extraktformat bewusst. Vorzeichenbehaftete Originalkoordinaten werden nicht abgeschnitten; die reguläre bildgestützte Punkteingabe behält ihren bestehenden Raumbezug. Fehlende Begleitblöcke führen noch nicht zur Übernahme. Beim Export leitet Studio die drei Compilerdateien aus dem Modell ab, ohne generierte Dateien nachzubearbeiten.
+
+Die gezielte Browser-/ScummVM-Prüfung übernimmt einen Extrakt aus der zuvor verlinkten Leuchtturm-Werkstatt, inklusive einem bewusst abweichenden Wort in Box 0 und SCAL vor BOXM. Die Chrome-Datei muss nach Speichern, Wiederöffnen und Download bytegleich bleiben. ScummVM prüft dieselben Spieldateien und die ursprünglichen Endläufe.

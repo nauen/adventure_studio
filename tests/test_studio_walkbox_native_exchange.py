@@ -1,4 +1,6 @@
 """Native uppercase BOXD assets must not create another reserved entry at link time."""
+from dataclasses import replace
+import json
 from pathlib import Path
 from struct import pack
 from tempfile import TemporaryDirectory
@@ -6,7 +8,7 @@ import unittest
 
 from adventure_studio.scumm_assets import scummc_room_source, write_room_sources
 from adventure_studio.scumm_boxedit_io import read_boxedit
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.studio_walkbox_exchange import (
     apply_room_walkbox_exchange, export_room_walkbox_exchange, preview_room_walkbox_exchange,
 )
@@ -59,3 +61,45 @@ class NativeWalkboxExchangeTests(unittest.TestCase):
             self.assertEqual(layout.reserved_zero, expected.reserved_zero)
             self.assertEqual(layout.scale_bytes, expected.scale_bytes)
             self.assertEqual(layout.matrix_bytes, expected.matrix_bytes)
+
+
+    def test_editing_room_data_reuses_reserved_bytes_not_old_geometry(self):
+        raw = self.adopt()
+        document = parse_document(raw)
+        harbor = document.rooms[0]
+        first, second = harbor.walkboxes
+        edited = replace(harbor, walkboxes=(replace(first, flags=0x08), second))
+        raw = canonical_json(replace(document, rooms=(edited, *document.rooms[1:])))
+        result = read_boxedit(export_room_walkbox_exchange(raw, "Harbor"))
+        self.assertEqual(result.boxes[0].flags, 0x08)
+        self.assertEqual(result.reserved_zero, read_boxedit(extracted()).reserved_zero)
+        self.assertEqual(result.trailing_order, (b"SCAL", b"BOXM"))
+
+    def test_original_negative_geometry_is_not_silently_clipped(self):
+        raw = source()
+        initial = read_boxedit(extracted())
+        first, second = initial.boxes
+        changed = replace(first, corners=((-8, 80), (100, 80), (100, 145), (-8, 145)))
+        from adventure_studio.scumm_boxedit_io import write_boxedit
+        payload = write_boxedit(replace(initial, boxes=(changed, second)))
+        preview = preview_room_walkbox_exchange(raw, "Harbor", payload)
+        adopted = apply_room_walkbox_exchange(raw, "Harbor", preview)
+        self.assertEqual(export_room_walkbox_exchange(adopted, "Harbor"), payload)
+
+    def test_invalid_layout_and_missing_route_block_are_rejected(self):
+        raw = self.adopt()
+        malformed = json.loads(raw)
+        malformed["rooms"][0]["native_boxedit"]["trailing_order"] = ["SCAL", "SCAL"]
+        with self.assertRaisesRegex(ValueError, "Reihenfolge"):
+            parse_document(json.dumps(malformed))
+        truncated = extracted().split(b"BOXM")[0]
+        with self.assertRaisesRegex(ValueError, "BOXM.*SCAL"):
+            preview_room_walkbox_exchange(raw, "Harbor", truncated)
+
+    def test_replacing_with_named_bundle_removes_original_only_metadata(self):
+        from test_studio_walkbox_exchange import payload
+        raw = self.adopt()
+        preview = preview_room_walkbox_exchange(raw, "Harbor", payload())
+        named = apply_room_walkbox_exchange(raw, "Harbor", preview)
+        self.assertNotIn('"native_boxedit":', named)
+        self.assertEqual(export_room_walkbox_exchange(named, "Harbor"), payload())
