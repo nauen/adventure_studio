@@ -27,10 +27,11 @@ jobs:
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
           make -j2
-          make -j2 utils
-          test -x soun
+          writer="$(find "$PWD" -type f -name soun -perm -u=x -print -quit)"
+          test -n "$writer" && test -x "$writer"
+          echo "SCUMMC_SOUN_DIR=$(dirname "$writer")" >> "$GITHUB_ENV"
       - name: Verify ordinary container parity and exact independent speaker data
-        run: PYTHONPATH=src:tests:. python tests/verify_native_soun_against_scummc.py /tmp/scummc-upstream /tmp/scumm-v6-soun
+        run: PYTHONPATH=src:tests:. python tests/verify_native_soun_against_scummc.py "$SCUMMC_SOUN_DIR" /tmp/scumm-v6-soun
       - uses: actions/upload-artifact@v4
         if: always()
         with:
