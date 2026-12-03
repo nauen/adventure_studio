@@ -154,6 +154,57 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47166737242/artifacts/15759486595"
       ]
+    },
+    "builtin:screenEffect": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Raumwechsel-Effekte einstellen. Ein-/Ausblenden getrennt speichern; Einstellung gilt bis zur nächsten Änderung.",
+      "export": "Ausblende (135, Spalten) und Einblende (128, Pixel) im unveränderten ScummVM sichtbar, mit kürzerer Wartezeit nach Escape und beiden bisherigen Endläufen.",
+      "offen": "Übrige Werte getrennt nach Effektseite und Spielprofil prüfen. Ausblende 2 scheitert im getesteten Profil nativ.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47217103841/artifacts/15779124062",
+        "https://github.com/nauen/adventure_studio/actions/runs/47209923848/artifacts/15776323362"
+      ]
+    },
+    "tool:raw2voc": {
+      "status": "Teilbelegt",
+      "bereich": "Ton und Musik",
+      "studio": "Rohes 8-Bit-Mono-PCM auswählen, konvertierte Rate prüfen, als Raumsound übernehmen und einer nativen Interaktion zuweisen.",
+      "export": "Bytegleich zu original raw2voc bei vier Raten; exakt dieses Studio-Spiel gibt den importierten Ton am Evakuierungspanel wieder und erreicht beide bisherigen Endläufe.",
+      "offen": "Eigenständigen VOC-Dateidownload ohne Projekt prüfen. Stereo, Header aus Fremdformaten und Resampling sind kein Teil von raw2voc.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/raw2voc.c",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488",
+        "https://github.com/nauen/adventure_studio/actions/runs/47207178489/artifacts/15776455707"
+      ]
+    },
+    "tool:soun": {
+      "status": "Teilbelegt",
+      "bereich": "Ton und Musik",
+      "studio": "Raummusik als MIDI und VOC als Soundeffekt oder Dialogstimme importieren und im Projekt zuordnen.",
+      "export": "Der Studio-Export nutzt soun -gmd für General MIDI und -voc für digitalisierte Effekte/Stimme. In ScummVM sind MIDI-Start/Stopp, VOC-Effekt und gesprochener NPC-Dialog belegt.",
+      "offen": "Einzel-MIDI (-midi), AdLib-, Roland- und PC-Speaker-Eingaben und Gerätealternativen fehlen als geprüfter Studio-Weg. Alternative Tonspuren sind keine gleichzeitige Mischung.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/soun.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/42517572328",
+        "https://github.com/nauen/adventure_studio/actions/runs/42522610786",
+        "https://github.com/nauen/adventure_studio/actions/runs/42533774527/artifacts/13638656717"
+      ]
+    },
+    "tool:char": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Schrift",
+      "studio": "Automatische Katalog-Schrift, native CHAR-Datei in der Vorschau mit Slot-Zuordnung ansehen und als Spielschrift übernehmen oder entfernen.",
+      "export": "Das gemeinsame Projekt speichert die Originalbytes. Die eigene CHAR-Datei ist im nativen Leuchtturm-Dialog sichtbar; beide Endläufe bestehen. Die Standarddateien bleiben ohne Zuweisung bytegleich.",
+      "offen": "Freie TTF-/BMP-/NUT-Konvertierung, BMP-Ausgabe, zusätzliche Werkzeugoptionen und weitere Kombinationen mit Sprachkatalogen/VOC getrennt abnehmen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/char.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247",
+        "https://github.com/nauen/adventure_studio/actions/runs/47219219163/artifacts/15782165904",
+        "https://github.com/nauen/adventure_studio/actions/runs/47222137886/artifacts/15781208404",
+        "https://github.com/nauen/adventure_studio/actions/runs/47220497827/artifacts/15782825093"
+      ]
     }
   }
 }

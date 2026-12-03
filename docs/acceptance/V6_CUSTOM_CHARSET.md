@@ -1,7 +1,6 @@
 # Eigene v6-Schrift: offene Autorenabnahme
 
-Dieses Paket bereitet die Vorschau eigenständiger ScummC-CHAR-Dateien vor,
-nicht den Import als bereits benutzbare Spielschrift. Die Struktur folgt
+Studio zeigt die Vorschau eigenständiger ScummC-CHAR-Dateien; die Zuweisung folgt dem [eigenen Abnahmevertrag](V6_CUSTOM_CHARSET_ASSIGNMENT.md). Die Struktur folgt
 [ScummC char](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/char.c#L470-L568);
 die Positionsbytes sind im
 [ScummVM-Renderer](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/charset.cpp#L1294-L1315)
@@ -20,9 +19,4 @@ Zuordnung ist nötig. Eine leere nicht druckende Glyphe zählt nicht als
 sprechender Buchstabe. Fehlende, leere und falsch zugeordnete Glyphen sind
 getrennte Hinweise.
 
-**Noch abzunehmen:** Browserdatei öffnen und Glyphen ansehen; eigene
-Schrift samt Zuordnung speichern, erneut öffnen und zuweisen; veränderte
-Glyphe in einem regulär exportierten Leuchtturm-Dialog mit Original-VOC
-und im unveränderten ScummVM sichtbar vergleichen. Ohne neue Schrift
-muss der bestehende Export unverändert bleiben. NUT-Import oder v7 ist
-nicht Teil dieses ersten CHAR-Autorenpakets.
+**Belegt:** [Chrome und ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47222137886/artifacts/15781208404) zeigen die zugewiesene Schrift im Leuchtturm-Dialog. Konvertierungen aus BMP, Freetype und NUT sowie alle Ausgabeoptionen bleiben eigenständig im Quellabgleich.
