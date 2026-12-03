@@ -53,3 +53,18 @@ class WalkboxNamingTests(unittest.TestCase):
         self.assertFalse(m.room_walkbox_name(native, "Harbor", 1).supports_name)
         with self.assertRaisesRegex(ValueError, "BOXD"):
             m.name_room_walkbox(native, "Harbor", 1, "Lower")
+
+
+    def test_ui_rejects_stale_geometry_even_when_both_selected_names_are_empty(self):
+        from adventure_studio.studio_walkbox_naming_controls import load_name_selection, apply_name_selection
+        from adventure_studio.scumm_project import canonical_json
+        raw = source()
+        loaded = load_name_selection(raw, "Harbor", 1.0)
+        doc = parse_document(raw)
+        room = doc.rooms[0]
+        changed = canonical_json(replace(doc, rooms=(replace(room,
+                    walkboxes=(room.walkboxes[1], room.walkboxes[0])), *doc.rooms[1:])))
+        with self.assertRaisesRegex(ValueError, "aktuelle Walkbox"):
+            apply_name_selection(changed, "Harbor", 1, "Vestibule", loaded)
+        renamed = apply_name_selection(raw, "Harbor", 1, "Vestibule", loaded)
+        self.assertEqual(load_name_selection(renamed, "Harbor", 1).text, "Vestibule")

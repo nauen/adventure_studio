@@ -1,0 +1,7 @@
+# Benannte Walkboxen
+
+Im [ScummC-boxedit](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/boxedit.c#L1766-L1779) schreibt der Name optionale Bytes in den benannten Boxeintrag. Der [Compiler](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L550-L564) meldet den Namen im Raum-Namensraum an. Original-BOXD-Einträge selbst haben kein Namensfeld. Studio darf das Originalformat nicht still ersetzen, nur um einen Namen anzunehmen.
+
+Im Gespräch mit der Oberfläche werden vorhandene UTF-8-Namen als Text angezeigt. Andere Originalbytes bleiben erhalten und werden als Hexwert angezeigt; nur bewusstes Überschreiben oder Löschen ändert sie. Maximal 255 UTF-8-Bytes und kein Nullzeichen wegen nativer Layoutgrenze; keine neue Längenquote für Zeichen. Eine alte Auswahl im selben Raum darf nach Austausch oder Löschen der Box keine andere Box umbenennen. Keine Geometrie, Routen, Flags oder SCAL-Daten durch Umbenennung verändern.
+
+Abnahme: in der bestehenden Leuchtturm-Werkstatt die ausgewählte Box mit einem UTF-8-Namen versehen, speichern, erneut öffnen und die Original-Namensbytes in der exportierten Boxdatei prüfen. Der native Raum bleibt abgesehen vom Namenseintrag in der Autorenressource unverändert; verlinkte BOXD-, BOXM- und SCAL-Blöcke und Endlauf prüfen. Namen löschen bzw. Rückgängig ausführen und ausdrücklich Original-BOXD nicht konvertieren. Reine Modelltests sind keine Browser- oder Spielabnahme.
