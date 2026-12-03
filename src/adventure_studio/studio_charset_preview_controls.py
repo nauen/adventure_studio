@@ -106,6 +106,9 @@ def _assignment_label(raw):
 
 
 def build_charset_preview_controls(gr, catalog_file, native_state, scummc_path=None):
+    from .studio_font_bitmap_export_controls import build_font_bitmap_export_controls
+
+    build_font_bitmap_export_controls(gr)
     if scummc_path is not None:
         from .studio_font_conversion_controls import build_scalable_font_controls
         from .studio_bitmap_font_controls import build_bitmap_font_controls
