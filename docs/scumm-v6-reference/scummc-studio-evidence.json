@@ -82,9 +82,9 @@
     "tool:boxedit": {
       "status": "Teilbelegt",
       "bereich": "Räume und Laufwege",
-      "studio": "Bildgestützter Raumeditor: Walkbox-Ecken, Entfernen, Masken, Skalierung, fünf Originalflags. Vorschau, Übernahme und Download: benannte Boxdatei, originales BOXD mit BOXM/SCAL oder separates SCAL.",
-      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe.",
-      "offen": "Unvollständige Extrakte separat behandeln. Fester Wert und Perspektiv-Slot pro Box, Undo/Namensbearbeitung und restliche Flag-Laufzeittests bleiben eigene Abnahmen.",
+      "studio": "Bildgestützter Raumeditor: Walkbox-Ecken, Entfernen, Masken, Skalierung, fünf Originalflags. Vorschau, Übernahme und Download: benannte Boxdatei, originales BOXD mit BOXM/SCAL oder separates SCAL. Fester Maßstab oder vorhandener Perspektiv-Slot pro ausgewählter Box.",
+      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen.",
+      "offen": "Unvollständige Extrakte separat behandeln. Rückgängig/Wiederholen, Namensbearbeitung und restliche Flag-Laufzeittests bleiben eigene Abnahmen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256",
@@ -93,7 +93,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47173286197/artifacts/15759522913",
         "https://github.com/nauen/adventure_studio/actions/runs/47190147021",
         "https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500",
-        "https://github.com/nauen/adventure_studio/actions/runs/47195071395"
+        "https://github.com/nauen/adventure_studio/actions/runs/47195071395",
+        "https://github.com/nauen/adventure_studio/actions/runs/47196304851/artifacts/15771891036"
       ]
     },
     "tool:cost": {

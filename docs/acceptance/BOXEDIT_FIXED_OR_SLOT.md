@@ -9,3 +9,7 @@ Vorhandenen Leuchtturm mit importiertem Perspektiv-Slot in Chrome öffnen. Feste
 ## Vorbereitungsstand
 
 Die bisherigen Tests reproduzieren das Fehlen des Schaltens pro Box und prüfen anschließend dass nur die gewählte Box geändert wird, importiertes SCAL bytegleich bleibt und eine veraltete Raumauswahl nichts überschreibt. Die Autorenabhängigkeit zu #567 ist ausgeschlossen: keine Änderung an dessen eingefrorenem Stand.
+
+## Abnahme
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47195371800/artifacts/15769747295) öffnete den gemeinsamen Leuchtturm, stellte in der Werkstatt einen festen Wert von 132 ein, speicherte und öffnete ihn erneut. Danach stellte derselbe Editor die ursprüngliche Perspektivkurve in Slot 1 wieder her. [ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47196304851/artifacts/15771891036) spielte genau die beiden Chrome-Exporte. Die verlinkten SCAL- und BOXM-Ressourcen blieben bytegleich. Die Figur zeigte in beiden Tiefen je 208 dunkle Pixel beim Festwert, beim Perspektiv-Slot 164 und 468. Beide Exportvarianten bestanden die unveränderten Endläufe ohne und mit Laden. Das ist keine Abnahme von unvollständigen Extrakten, Namensbearbeitung oder Undo.
