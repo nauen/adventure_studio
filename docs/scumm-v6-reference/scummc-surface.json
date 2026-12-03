@@ -1,0 +1,1860 @@
+{
+  "schema_version": 1,
+  "upstream_repository": "https://github.com/AlbanBedel/scummc",
+  "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
+  "source_files": {
+    "builtins": "scc_func.h",
+    "language_rules": "scc_parse.y",
+    "programs": "Makefile.defs"
+  },
+  "builtin_tables": {
+    "scc_func_v6_v7": [
+      {
+        "name": "abs",
+        "opcode": "0xC4",
+        "declared_args": 1
+      },
+      {
+        "name": "actorFace",
+        "opcode": "0x81",
+        "declared_args": 2
+      },
+      {
+        "name": "actorFreeze",
+        "opcode": "0x9DE9",
+        "declared_args": 0
+      },
+      {
+        "name": "actorNeverZClip",
+        "opcode": "0x9D5D",
+        "declared_args": 0
+      },
+      {
+        "name": "actorPrint",
+        "opcode": "0xB84B",
+        "declared_args": 1
+      },
+      {
+        "name": "actorPrintAt",
+        "opcode": "0xB841",
+        "declared_args": 2
+      },
+      {
+        "name": "actorPrintBegin",
+        "opcode": "0xB8FE",
+        "declared_args": 1
+      },
+      {
+        "name": "actorPrintCenter",
+        "opcode": "0xB845",
+        "declared_args": 0
+      },
+      {
+        "name": "actorPrintClipped",
+        "opcode": "0xB843",
+        "declared_args": 1
+      },
+      {
+        "name": "actorPrintColor",
+        "opcode": "0xB842",
+        "declared_args": 1
+      },
+      {
+        "name": "actorPrintEnd",
+        "opcode": "0xB8FF",
+        "declared_args": 0
+      },
+      {
+        "name": "actorPrintLeft",
+        "opcode": "0xB847",
+        "declared_args": 0
+      },
+      {
+        "name": "actorPrintMumble",
+        "opcode": "0xB84A",
+        "declared_args": 0
+      },
+      {
+        "name": "actorPrintOverhead",
+        "opcode": "0xB848",
+        "declared_args": 0
+      },
+      {
+        "name": "actorSay",
+        "opcode": "0xBA",
+        "declared_args": 2
+      },
+      {
+        "name": "actorTurnToDirection",
+        "opcode": "0x9DE7",
+        "declared_args": 1
+      },
+      {
+        "name": "actorUnfreeze",
+        "opcode": "0x9DEA",
+        "declared_args": 0
+      },
+      {
+        "name": "animateActor",
+        "opcode": "0x82",
+        "declared_args": 2
+      },
+      {
+        "name": "beginCutscene",
+        "opcode": "0x68",
+        "declared_args": 1
+      },
+      {
+        "name": "breakScript",
+        "opcode": "0x6C",
+        "declared_args": 0
+      },
+      {
+        "name": "breakXTimes",
+        "opcode": "0xCA",
+        "declared_args": 1
+      },
+      {
+        "name": "cameraFollowActor",
+        "opcode": "0x79",
+        "declared_args": 1
+      },
+      {
+        "name": "createBoxMatrix",
+        "opcode": "0x9A",
+        "declared_args": 0
+      },
+      {
+        "name": "cursorOff",
+        "opcode": "0x6B91",
+        "declared_args": 0
+      },
+      {
+        "name": "cursorOn",
+        "opcode": "0x6B90",
+        "declared_args": 0
+      },
+      {
+        "name": "cursorPrint",
+        "opcode": "0xB54B",
+        "declared_args": 1
+      },
+      {
+        "name": "cursorPrintAt",
+        "opcode": "0xB541",
+        "declared_args": 2
+      },
+      {
+        "name": "cursorPrintBegin",
+        "opcode": "0xB5FE",
+        "declared_args": 0
+      },
+      {
+        "name": "cursorPrintCenter",
+        "opcode": "0xB545",
+        "declared_args": 0
+      },
+      {
+        "name": "cursorPrintClipped",
+        "opcode": "0xB543",
+        "declared_args": 1
+      },
+      {
+        "name": "cursorPrintColor",
+        "opcode": "0xB542",
+        "declared_args": 1
+      },
+      {
+        "name": "cursorPrintEnd",
+        "opcode": "0xB5FF",
+        "declared_args": 0
+      },
+      {
+        "name": "cursorPrintLeft",
+        "opcode": "0xB547",
+        "declared_args": 0
+      },
+      {
+        "name": "cursorPrintMumble",
+        "opcode": "0xB54A",
+        "declared_args": 0
+      },
+      {
+        "name": "cursorPrintOverhead",
+        "opcode": "0xB548",
+        "declared_args": 0
+      },
+      {
+        "name": "dbgPrint",
+        "opcode": "0xB64B",
+        "declared_args": 1
+      },
+      {
+        "name": "dbgPrintAt",
+        "opcode": "0xB641",
+        "declared_args": 2
+      },
+      {
+        "name": "dbgPrintBegin",
+        "opcode": "0xB6FE",
+        "declared_args": 0
+      },
+      {
+        "name": "dbgPrintCenter",
+        "opcode": "0xB645",
+        "declared_args": 0
+      },
+      {
+        "name": "dbgPrintClipped",
+        "opcode": "0xB643",
+        "declared_args": 1
+      },
+      {
+        "name": "dbgPrintColor",
+        "opcode": "0xB642",
+        "declared_args": 1
+      },
+      {
+        "name": "dbgPrintEnd",
+        "opcode": "0xB6FF",
+        "declared_args": 0
+      },
+      {
+        "name": "dbgPrintLeft",
+        "opcode": "0xB647",
+        "declared_args": 0
+      },
+      {
+        "name": "dbgPrintMumble",
+        "opcode": "0xB64A",
+        "declared_args": 0
+      },
+      {
+        "name": "dbgPrintOverhead",
+        "opcode": "0xB648",
+        "declared_args": 0
+      },
+      {
+        "name": "delay",
+        "opcode": "0xB0",
+        "declared_args": 1
+      },
+      {
+        "name": "delayMinutes",
+        "opcode": "0xB2",
+        "declared_args": 1
+      },
+      {
+        "name": "delaySeconds",
+        "opcode": "0xB1",
+        "declared_args": 1
+      },
+      {
+        "name": "deleteVerbs",
+        "opcode": "0xA58F",
+        "declared_args": 3
+      },
+      {
+        "name": "dimBit",
+        "opcode": "0xBCC8",
+        "declared_args": 2
+      },
+      {
+        "name": "dimBit2",
+        "opcode": "0xC0C8",
+        "declared_args": 3
+      },
+      {
+        "name": "dimByte",
+        "opcode": "0xBCCA",
+        "declared_args": 2
+      },
+      {
+        "name": "dimByte2",
+        "opcode": "0xC0CA",
+        "declared_args": 3
+      },
+      {
+        "name": "dimChar",
+        "opcode": "0xBCCB",
+        "declared_args": 2
+      },
+      {
+        "name": "dimChar2",
+        "opcode": "0xC0CB",
+        "declared_args": 3
+      },
+      {
+        "name": "dimInt",
+        "opcode": "0xBCC7",
+        "declared_args": 2
+      },
+      {
+        "name": "dimInt2",
+        "opcode": "0xC0C7",
+        "declared_args": 3
+      },
+      {
+        "name": "dimNibble",
+        "opcode": "0xBCC9",
+        "declared_args": 2
+      },
+      {
+        "name": "dimNibble2",
+        "opcode": "0xC0C9",
+        "declared_args": 3
+      },
+      {
+        "name": "doSentence",
+        "opcode": "0x83",
+        "declared_args": 4
+      },
+      {
+        "name": "drawBox",
+        "opcode": "0xA6",
+        "declared_args": 5
+      },
+      {
+        "name": "drawObject",
+        "opcode": "0x61",
+        "declared_args": 2
+      },
+      {
+        "name": "drawObjectAt",
+        "opcode": "0x62",
+        "declared_args": 3
+      },
+      {
+        "name": "egoPrint",
+        "opcode": "0xB84B",
+        "declared_args": 1
+      },
+      {
+        "name": "egoPrintAt",
+        "opcode": "0xB841",
+        "declared_args": 2
+      },
+      {
+        "name": "egoPrintBegin",
+        "opcode": "0xB9FE",
+        "declared_args": 0
+      },
+      {
+        "name": "egoPrintCenter",
+        "opcode": "0xB845",
+        "declared_args": 0
+      },
+      {
+        "name": "egoPrintClipped",
+        "opcode": "0xB843",
+        "declared_args": 1
+      },
+      {
+        "name": "egoPrintColor",
+        "opcode": "0xB842",
+        "declared_args": 1
+      },
+      {
+        "name": "egoPrintEnd",
+        "opcode": "0xB8FF",
+        "declared_args": 0
+      },
+      {
+        "name": "egoPrintLeft",
+        "opcode": "0xB847",
+        "declared_args": 0
+      },
+      {
+        "name": "egoPrintMumble",
+        "opcode": "0xB84A",
+        "declared_args": 0
+      },
+      {
+        "name": "egoPrintOverhead",
+        "opcode": "0xB848",
+        "declared_args": 0
+      },
+      {
+        "name": "egoSay",
+        "opcode": "0xBB",
+        "declared_args": 1
+      },
+      {
+        "name": "endCutscene",
+        "opcode": "0x67",
+        "declared_args": 0
+      },
+      {
+        "name": "findInventory",
+        "opcode": "0x92",
+        "declared_args": 2
+      },
+      {
+        "name": "freezeUnfreeze",
+        "opcode": "0x6A",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorAnimCounter1",
+        "opcode": "0xAB",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorAnimVar",
+        "opcode": "0xD2",
+        "declared_args": 2
+      },
+      {
+        "name": "getActorAt",
+        "opcode": "0x9F",
+        "declared_args": 2
+      },
+      {
+        "name": "getActorCostume",
+        "opcode": "0x91",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorElevation",
+        "opcode": "0xA2",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorFrame",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorLayer",
+        "opcode": "0xEC",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorRoom",
+        "opcode": "0x8C",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorWalkBox",
+        "opcode": "0x90",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorWidth",
+        "opcode": "0xA8",
+        "declared_args": 1
+      },
+      {
+        "name": "getActorXScale",
+        "opcode": "0xAA",
+        "declared_args": 1
+      },
+      {
+        "name": "getBoxFlags",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "getColor",
+        "opcode": "0xC8",
+        "declared_args": 3
+      },
+      {
+        "name": "getDateTime",
+        "opcode": "0xD0",
+        "declared_args": 0
+      },
+      {
+        "name": "getDistObjObj",
+        "opcode": "0xC5",
+        "declared_args": 2
+      },
+      {
+        "name": "getDistObjPt",
+        "opcode": "0xC6",
+        "declared_args": 3
+      },
+      {
+        "name": "getDistPtPt",
+        "opcode": "0xC7",
+        "declared_args": 4
+      },
+      {
+        "name": "getInventoryCount",
+        "opcode": "0x93",
+        "declared_args": 1
+      },
+      {
+        "name": "getKeyState",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "getObjectAt",
+        "opcode": "0xA0",
+        "declared_args": 2
+      },
+      {
+        "name": "getObjectDir",
+        "opcode": "0x8F",
+        "declared_args": 1
+      },
+      {
+        "name": "getObjectNewDir",
+        "opcode": "0xED",
+        "declared_args": 1
+      },
+      {
+        "name": "getObjectOwner",
+        "opcode": "0x72",
+        "declared_args": 1
+      },
+      {
+        "name": "getObjectState",
+        "opcode": "0x6F",
+        "declared_args": 1
+      },
+      {
+        "name": "getObjectVerbEntrypoint",
+        "opcode": "0xA3",
+        "declared_args": 2
+      },
+      {
+        "name": "getObjectX",
+        "opcode": "0x8D",
+        "declared_args": 1
+      },
+      {
+        "name": "getObjectY",
+        "opcode": "0x8E",
+        "declared_args": 1
+      },
+      {
+        "name": "getPixel",
+        "opcode": "0xC8",
+        "declared_args": 2
+      },
+      {
+        "name": "getRandomNumber",
+        "opcode": "0x87",
+        "declared_args": 1
+      },
+      {
+        "name": "getRandomNumberRange",
+        "opcode": "0x88",
+        "declared_args": 2
+      },
+      {
+        "name": "getRoomObjectHeight",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "getRoomObjectWidth",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "getRoomObjectX",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "getRoomObjectY",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "getRoomObjects",
+        "opcode": "0xDD",
+        "declared_args": 1
+      },
+      {
+        "name": "getSpecialBox",
+        "opcode": "0xC8",
+        "declared_args": 2
+      },
+      {
+        "name": "getVerbAt",
+        "opcode": "0x94",
+        "declared_args": 2
+      },
+      {
+        "name": "getVerbX",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "getVerbY",
+        "opcode": "0xC8",
+        "declared_args": 1
+      },
+      {
+        "name": "imClearQueue",
+        "opcode": "0xAC",
+        "declared_args": 0
+      },
+      {
+        "name": "imClearTrigger",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imGetMasterVolume",
+        "opcode": "0xAC",
+        "declared_args": 0
+      },
+      {
+        "name": "imGetSoundStatus",
+        "opcode": "0xAC",
+        "declared_args": 1
+      },
+      {
+        "name": "imPlayerClearLoop",
+        "opcode": "0xAC",
+        "declared_args": 1
+      },
+      {
+        "name": "imPlayerFade",
+        "opcode": "0xAC",
+        "declared_args": 3
+      },
+      {
+        "name": "imPlayerGetParam",
+        "opcode": "0xAC",
+        "declared_args": 3
+      },
+      {
+        "name": "imPlayerGetParam",
+        "opcode": "0xAC",
+        "declared_args": 3
+      },
+      {
+        "name": "imPlayerJump",
+        "opcode": "0xAC",
+        "declared_args": 4
+      },
+      {
+        "name": "imPlayerScan",
+        "opcode": "0xAC",
+        "declared_args": 4
+      },
+      {
+        "name": "imPlayerSetDetune",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imPlayerSetHook",
+        "opcode": "0xAC",
+        "declared_args": 4
+      },
+      {
+        "name": "imPlayerSetLoop",
+        "opcode": "0xAC",
+        "declared_args": 6
+      },
+      {
+        "name": "imPlayerSetOnOff",
+        "opcode": "0xAC",
+        "declared_args": 3
+      },
+      {
+        "name": "imPlayerSetPan",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imPlayerSetPartVolume",
+        "opcode": "0xAC",
+        "declared_args": 3
+      },
+      {
+        "name": "imPlayerSetPriority",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imPlayerSetSpeed",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imPlayerSetTranspose",
+        "opcode": "0xAC",
+        "declared_args": 3
+      },
+      {
+        "name": "imPlayerSetVolume",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imQueryQueue",
+        "opcode": "0xAC",
+        "declared_args": 1
+      },
+      {
+        "name": "imQueueCommand",
+        "opcode": "0xAC",
+        "declared_args": 7
+      },
+      {
+        "name": "imQueueTrigger",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imSetChannelVolume",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imSetMasterVolume",
+        "opcode": "0xAC",
+        "declared_args": 1
+      },
+      {
+        "name": "imSetVolchan",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imSetVolchanEntry",
+        "opcode": "0xAC",
+        "declared_args": 2
+      },
+      {
+        "name": "imStartSound",
+        "opcode": "0xAC",
+        "declared_args": 1
+      },
+      {
+        "name": "imStopAllSounds",
+        "opcode": "0xAC",
+        "declared_args": 0
+      },
+      {
+        "name": "imStopSound",
+        "opcode": "0xAC",
+        "declared_args": 1
+      },
+      {
+        "name": "initActor",
+        "opcode": "0x9D53",
+        "declared_args": 0
+      },
+      {
+        "name": "initActorQuick",
+        "opcode": "0x9DD9",
+        "declared_args": 0
+      },
+      {
+        "name": "initCharset",
+        "opcode": "0x6B9C",
+        "declared_args": 1
+      },
+      {
+        "name": "initVerb",
+        "opcode": "0x9E84",
+        "declared_args": 0
+      },
+      {
+        "name": "isActorInBox",
+        "opcode": "0xAF",
+        "declared_args": 1
+      },
+      {
+        "name": "isActorMoving",
+        "opcode": "0x8A",
+        "declared_args": 1
+      },
+      {
+        "name": "isAnyOf",
+        "opcode": "0xAD",
+        "declared_args": 2
+      },
+      {
+        "name": "isInBox",
+        "opcode": "0xC8",
+        "declared_args": 3
+      },
+      {
+        "name": "isObjectOfClass",
+        "opcode": "0x6D",
+        "declared_args": 2
+      },
+      {
+        "name": "isRoomScriptRunning",
+        "opcode": "0xD8",
+        "declared_args": 1
+      },
+      {
+        "name": "isScriptRunning",
+        "opcode": "0x8B",
+        "declared_args": 1
+      },
+      {
+        "name": "isSoundRunning",
+        "opcode": "0x98",
+        "declared_args": 1
+      },
+      {
+        "name": "jumpToScript",
+        "opcode": "0xD5",
+        "declared_args": 3
+      },
+      {
+        "name": "killVerb",
+        "opcode": "0x9E83",
+        "declared_args": 0
+      },
+      {
+        "name": "loadCharset",
+        "opcode": "0x9B75",
+        "declared_args": 1
+      },
+      {
+        "name": "loadCostume",
+        "opcode": "0x9B66",
+        "declared_args": 1
+      },
+      {
+        "name": "loadFlObject",
+        "opcode": "0x9B77",
+        "declared_args": 2
+      },
+      {
+        "name": "loadRoom",
+        "opcode": "0x9B67",
+        "declared_args": 1
+      },
+      {
+        "name": "loadScript",
+        "opcode": "0x9B64",
+        "declared_args": 1
+      },
+      {
+        "name": "loadSound",
+        "opcode": "0x9B65",
+        "declared_args": 1
+      },
+      {
+        "name": "lockCostume",
+        "opcode": "0x9B6E",
+        "declared_args": 1
+      },
+      {
+        "name": "lockRoom",
+        "opcode": "0x9B6F",
+        "declared_args": 1
+      },
+      {
+        "name": "lockScript",
+        "opcode": "0x9B6C",
+        "declared_args": 1
+      },
+      {
+        "name": "lockSound",
+        "opcode": "0x9B6D",
+        "declared_args": 1
+      },
+      {
+        "name": "nukeCharset",
+        "opcode": "0x9B76",
+        "declared_args": 1
+      },
+      {
+        "name": "nukeCostume",
+        "opcode": "0x9B6A",
+        "declared_args": 1
+      },
+      {
+        "name": "nukeRoom",
+        "opcode": "0x9B6B",
+        "declared_args": 1
+      },
+      {
+        "name": "nukeScript",
+        "opcode": "0x9B68",
+        "declared_args": 1
+      },
+      {
+        "name": "nukeSound",
+        "opcode": "0x9B69",
+        "declared_args": 1
+      },
+      {
+        "name": "pauseGame",
+        "opcode": "0xAE9F",
+        "declared_args": 0
+      },
+      {
+        "name": "pickOneOf",
+        "opcode": "0xCB",
+        "declared_args": 2
+      },
+      {
+        "name": "pickOneOfDefault",
+        "opcode": "0xCC",
+        "declared_args": 3
+      },
+      {
+        "name": "print",
+        "opcode": "0xB44B",
+        "declared_args": 1
+      },
+      {
+        "name": "printAt",
+        "opcode": "0xB441",
+        "declared_args": 2
+      },
+      {
+        "name": "printBegin",
+        "opcode": "0xB4FE",
+        "declared_args": 0
+      },
+      {
+        "name": "printCenter",
+        "opcode": "0xB445",
+        "declared_args": 0
+      },
+      {
+        "name": "printClipped",
+        "opcode": "0xB443",
+        "declared_args": 1
+      },
+      {
+        "name": "printColor",
+        "opcode": "0xB442",
+        "declared_args": 1
+      },
+      {
+        "name": "printEnd",
+        "opcode": "0xB4FF",
+        "declared_args": 0
+      },
+      {
+        "name": "printLeft",
+        "opcode": "0xB447",
+        "declared_args": 0
+      },
+      {
+        "name": "printMumble",
+        "opcode": "0xB44A",
+        "declared_args": 0
+      },
+      {
+        "name": "printOverhead",
+        "opcode": "0xB448",
+        "declared_args": 0
+      },
+      {
+        "name": "putActorAt",
+        "opcode": "0x7F",
+        "declared_args": 4
+      },
+      {
+        "name": "redrawVerb",
+        "opcode": "0x9EFF",
+        "declared_args": 0
+      },
+      {
+        "name": "restartGame",
+        "opcode": "0xAE9E",
+        "declared_args": 0
+      },
+      {
+        "name": "restoreVerbs",
+        "opcode": "0xA58E",
+        "declared_args": 3
+      },
+      {
+        "name": "roomPalManipulate",
+        "opcode": "0x9CBA",
+        "declared_args": 4
+      },
+      {
+        "name": "saveLoadThing",
+        "opcode": "0x9CB4",
+        "declared_args": 2
+      },
+      {
+        "name": "saveVerbs",
+        "opcode": "0xA58D",
+        "declared_args": 3
+      },
+      {
+        "name": "screenEffect",
+        "opcode": "0x9CB5",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorAnimSpeed",
+        "opcode": "0x9D61",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorAnimVar",
+        "opcode": "0x9DC6",
+        "declared_args": 2
+      },
+      {
+        "name": "setActorCostume",
+        "opcode": "0x9D4C",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorDefaultFrames",
+        "opcode": "0x9D55",
+        "declared_args": 0
+      },
+      {
+        "name": "setActorDirection",
+        "opcode": "0x9DE6",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorElevation",
+        "opcode": "0x9D54",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorFollowBoxes",
+        "opcode": "0x9D60",
+        "declared_args": 0
+      },
+      {
+        "name": "setActorIgnoreBoxes",
+        "opcode": "0x9D5F",
+        "declared_args": 0
+      },
+      {
+        "name": "setActorIgnoreTurnsOff",
+        "opcode": "0x9DD8",
+        "declared_args": 0
+      },
+      {
+        "name": "setActorIgnoreTurnsOn",
+        "opcode": "0x9DD7",
+        "declared_args": 0
+      },
+      {
+        "name": "setActorInitFrame",
+        "opcode": "0x9D59",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorLayer",
+        "opcode": "0x9DE3",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorName",
+        "opcode": "0x9D58",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorPalette",
+        "opcode": "0x9D56",
+        "declared_args": 2
+      },
+      {
+        "name": "setActorScale",
+        "opcode": "0x9D5C",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorShadowMode",
+        "opcode": "0x9D62",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorSounds",
+        "opcode": "0x9D4E",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorStandFrame",
+        "opcode": "0x9D51",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorStanding",
+        "opcode": "0x9DE5",
+        "declared_args": 0
+      },
+      {
+        "name": "setActorTalkColor",
+        "opcode": "0x9D57",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorTalkFrame",
+        "opcode": "0x9D50",
+        "declared_args": 2
+      },
+      {
+        "name": "setActorTalkPos",
+        "opcode": "0x9D63",
+        "declared_args": 2
+      },
+      {
+        "name": "setActorTalkScript",
+        "opcode": "0x9DEB",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorWalkFrame",
+        "opcode": "0x9D4F",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorWalkScript",
+        "opcode": "0x9DE4",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorWalkSpeed",
+        "opcode": "0x9D4D",
+        "declared_args": 2
+      },
+      {
+        "name": "setActorWidth",
+        "opcode": "0x9D5B",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorZClip",
+        "opcode": "0x9DE1",
+        "declared_args": 1
+      },
+      {
+        "name": "setBoxFlags",
+        "opcode": "0x99",
+        "declared_args": 2
+      },
+      {
+        "name": "setCharsetColors",
+        "opcode": "0x6B9D",
+        "declared_args": 1
+      },
+      {
+        "name": "setCurrentActor",
+        "opcode": "0x9DC5",
+        "declared_args": 1
+      },
+      {
+        "name": "setCurrentVerb",
+        "opcode": "0x9EC4",
+        "declared_args": 1
+      },
+      {
+        "name": "setCursorHotspot",
+        "opcode": "0x6B9A",
+        "declared_args": 2
+      },
+      {
+        "name": "setCursorImage",
+        "opcode": "0x6B99",
+        "declared_args": 2
+      },
+      {
+        "name": "setCursorTransparency",
+        "opcode": "0x6BD6",
+        "declared_args": 1
+      },
+      {
+        "name": "setObjectClass",
+        "opcode": "0x6E",
+        "declared_args": 2
+      },
+      {
+        "name": "setObjectName",
+        "opcode": "0x97",
+        "declared_args": 2
+      },
+      {
+        "name": "setObjectOwner",
+        "opcode": "0x71",
+        "declared_args": 2
+      },
+      {
+        "name": "setObjectState",
+        "opcode": "0x70",
+        "declared_args": 2
+      },
+      {
+        "name": "setPseudoRooms",
+        "opcode": "0xA1",
+        "declared_args": 2
+      },
+      {
+        "name": "setRoomColor",
+        "opcode": "0x9CAF",
+        "declared_args": 4
+      },
+      {
+        "name": "setRoomCycleDelay",
+        "opcode": "0x9CBB",
+        "declared_args": 2
+      },
+      {
+        "name": "setRoomIntensity",
+        "opcode": "0x9CB3",
+        "declared_args": 3
+      },
+      {
+        "name": "setRoomPalette",
+        "opcode": "0x9CD5",
+        "declared_args": 1
+      },
+      {
+        "name": "setRoomRGBIntensity",
+        "opcode": "0x9CB6",
+        "declared_args": 5
+      },
+      {
+        "name": "setRoomScroll",
+        "opcode": "0x9CAC",
+        "declared_args": 2
+      },
+      {
+        "name": "setRoomShadow",
+        "opcode": "0x9CB7",
+        "declared_args": 5
+      },
+      {
+        "name": "setScreen",
+        "opcode": "0x9CAE",
+        "declared_args": 2
+      },
+      {
+        "name": "setShakeOff",
+        "opcode": "0x9CB1",
+        "declared_args": 0
+      },
+      {
+        "name": "setShakeOn",
+        "opcode": "0x9CB0",
+        "declared_args": 0
+      },
+      {
+        "name": "setVerbBackColor",
+        "opcode": "0x9E8C",
+        "declared_args": 1
+      },
+      {
+        "name": "setVerbColor",
+        "opcode": "0x9E7E",
+        "declared_args": 1
+      },
+      {
+        "name": "setVerbDimColor",
+        "opcode": "0x9E85",
+        "declared_args": 1
+      },
+      {
+        "name": "setVerbHiColor",
+        "opcode": "0x9E7F",
+        "declared_args": 1
+      },
+      {
+        "name": "setVerbImage",
+        "opcode": "0x9E7C",
+        "declared_args": 1
+      },
+      {
+        "name": "setVerbKey",
+        "opcode": "0x9E87",
+        "declared_args": 1
+      },
+      {
+        "name": "setVerbName",
+        "opcode": "0x9E7D",
+        "declared_args": 1
+      },
+      {
+        "name": "setVerbNameString",
+        "opcode": "0x9E89",
+        "declared_args": 1
+      },
+      {
+        "name": "setVerbObject",
+        "opcode": "0x9E8B",
+        "declared_args": 2
+      },
+      {
+        "name": "setVerbOff",
+        "opcode": "0x9E82",
+        "declared_args": 0
+      },
+      {
+        "name": "setVerbOn",
+        "opcode": "0x9E81",
+        "declared_args": 0
+      },
+      {
+        "name": "setVerbXY",
+        "opcode": "0x9E80",
+        "declared_args": 2
+      },
+      {
+        "name": "shuffle",
+        "opcode": "0xD4",
+        "declared_args": 3
+      },
+      {
+        "name": "shutdown",
+        "opcode": "0xAEA0",
+        "declared_args": 0
+      },
+      {
+        "name": "softCursorOff",
+        "opcode": "0x6B95",
+        "declared_args": 0
+      },
+      {
+        "name": "softCursorOn",
+        "opcode": "0x6B94",
+        "declared_args": 0
+      },
+      {
+        "name": "softUserPutOff",
+        "opcode": "0x6B97",
+        "declared_args": 0
+      },
+      {
+        "name": "softUserPutOn",
+        "opcode": "0x6B96",
+        "declared_args": 0
+      },
+      {
+        "name": "soundKludge",
+        "opcode": "0xAC",
+        "declared_args": 1
+      },
+      {
+        "name": "stampObject",
+        "opcode": "0xCD",
+        "declared_args": 4
+      },
+      {
+        "name": "startMusic",
+        "opcode": "0x76",
+        "declared_args": 1
+      },
+      {
+        "name": "startObject",
+        "opcode": "0x60",
+        "declared_args": 4
+      },
+      {
+        "name": "startObject2",
+        "opcode": "0xBE",
+        "declared_args": 3
+      },
+      {
+        "name": "startRoom",
+        "opcode": "0x7B",
+        "declared_args": 1
+      },
+      {
+        "name": "startScript",
+        "opcode": "0x5E",
+        "declared_args": 3
+      },
+      {
+        "name": "startScript0",
+        "opcode": "0x5F",
+        "declared_args": 2
+      },
+      {
+        "name": "startScript2",
+        "opcode": "0xBF",
+        "declared_args": 2
+      },
+      {
+        "name": "startSound",
+        "opcode": "0x74",
+        "declared_args": 1
+      },
+      {
+        "name": "stopMusic",
+        "opcode": "0x69",
+        "declared_args": 0
+      },
+      {
+        "name": "stopObjectScript",
+        "opcode": "0x77",
+        "declared_args": 1
+      },
+      {
+        "name": "stopScript",
+        "opcode": "0x7C",
+        "declared_args": 1
+      },
+      {
+        "name": "stopSentence",
+        "opcode": "0xB3",
+        "declared_args": 0
+      },
+      {
+        "name": "stopSound",
+        "opcode": "0x75",
+        "declared_args": 1
+      },
+      {
+        "name": "stopTalking",
+        "opcode": "0xD1",
+        "declared_args": 0
+      },
+      {
+        "name": "sysPrint",
+        "opcode": "0xB74B",
+        "declared_args": 1
+      },
+      {
+        "name": "sysPrintAt",
+        "opcode": "0xB741",
+        "declared_args": 2
+      },
+      {
+        "name": "sysPrintBegin",
+        "opcode": "0xB7FE",
+        "declared_args": 0
+      },
+      {
+        "name": "sysPrintCenter",
+        "opcode": "0xB745",
+        "declared_args": 0
+      },
+      {
+        "name": "sysPrintClipped",
+        "opcode": "0xB743",
+        "declared_args": 1
+      },
+      {
+        "name": "sysPrintColor",
+        "opcode": "0xB742",
+        "declared_args": 1
+      },
+      {
+        "name": "sysPrintEnd",
+        "opcode": "0xB7FF",
+        "declared_args": 0
+      },
+      {
+        "name": "sysPrintLeft",
+        "opcode": "0xB747",
+        "declared_args": 0
+      },
+      {
+        "name": "sysPrintMumble",
+        "opcode": "0xB74A",
+        "declared_args": 0
+      },
+      {
+        "name": "sysPrintOverhead",
+        "opcode": "0xB748",
+        "declared_args": 0
+      },
+      {
+        "name": "trace",
+        "opcode": "0xC1",
+        "declared_args": 2
+      },
+      {
+        "name": "undim",
+        "opcode": "0xBCCC",
+        "declared_args": 1
+      },
+      {
+        "name": "unknownE1",
+        "opcode": "0xE1",
+        "declared_args": 1
+      },
+      {
+        "name": "unlockCostume",
+        "opcode": "0x9B72",
+        "declared_args": 1
+      },
+      {
+        "name": "unlockRoom",
+        "opcode": "0x9B73",
+        "declared_args": 1
+      },
+      {
+        "name": "unlockScript",
+        "opcode": "0x9B70",
+        "declared_args": 1
+      },
+      {
+        "name": "unlockSound",
+        "opcode": "0x9B71",
+        "declared_args": 1
+      },
+      {
+        "name": "userPutOff",
+        "opcode": "0x6B93",
+        "declared_args": 0
+      },
+      {
+        "name": "userPutOn",
+        "opcode": "0x6B92",
+        "declared_args": 0
+      },
+      {
+        "name": "verbCenter",
+        "opcode": "0x9E88",
+        "declared_args": 0
+      },
+      {
+        "name": "verbDim",
+        "opcode": "0x9E86",
+        "declared_args": 0
+      },
+      {
+        "name": "waitForActor",
+        "opcode": "0xA9A8",
+        "declared_args": 1
+      },
+      {
+        "name": "waitForAnimation",
+        "opcode": "0xA9E2",
+        "declared_args": 1
+      },
+      {
+        "name": "waitForCamera",
+        "opcode": "0xA9AA",
+        "declared_args": 0
+      },
+      {
+        "name": "waitForMessage",
+        "opcode": "0xA9A9",
+        "declared_args": 0
+      },
+      {
+        "name": "waitForSentence",
+        "opcode": "0xA9AB",
+        "declared_args": 0
+      },
+      {
+        "name": "waitForTurn",
+        "opcode": "0xA9E8",
+        "declared_args": 1
+      },
+      {
+        "name": "walkActorTo",
+        "opcode": "0x7E",
+        "declared_args": 3
+      },
+      {
+        "name": "walkActorToObj",
+        "opcode": "0x7D",
+        "declared_args": 3
+      }
+    ],
+    "scc_func_v6_only": [
+      {
+        "name": "clearCharsetMask",
+        "opcode": "0xC9",
+        "declared_args": 0
+      },
+      {
+        "name": "copyColor",
+        "opcode": "0xC9",
+        "declared_args": 2
+      },
+      {
+        "name": "enqueueObject",
+        "opcode": "0xC9",
+        "declared_args": 8
+      },
+      {
+        "name": "fadeIn",
+        "opcode": "0xC9",
+        "declared_args": 1
+      },
+      {
+        "name": "fadeOut",
+        "opcode": "0xC9",
+        "declared_args": 1
+      },
+      {
+        "name": "grabCursor",
+        "opcode": "0xC9",
+        "declared_args": 4
+      },
+      {
+        "name": "killAllScriptsExceptCurrent",
+        "opcode": "0xC9",
+        "declared_args": 0
+      },
+      {
+        "name": "nukeFlObjects",
+        "opcode": "0xC9",
+        "declared_args": 3
+      },
+      {
+        "name": "panCameraTo",
+        "opcode": "0x78",
+        "declared_args": 1
+      },
+      {
+        "name": "pickupObject",
+        "opcode": "0x84",
+        "declared_args": 2
+      },
+      {
+        "name": "putActorAtObject",
+        "opcode": "0x80",
+        "declared_args": 3
+      },
+      {
+        "name": "saveSound",
+        "opcode": "0xC9",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorScale",
+        "opcode": "0xC9",
+        "declared_args": 2
+      },
+      {
+        "name": "setActorShadowMode",
+        "opcode": "0xC9",
+        "declared_args": 3
+      },
+      {
+        "name": "setCameraAt",
+        "opcode": "0x7A",
+        "declared_args": 1
+      },
+      {
+        "name": "setShadowPalette",
+        "opcode": "0xC9",
+        "declared_args": 5
+      },
+      {
+        "name": "shiftShadowPalette",
+        "opcode": "0xC9",
+        "declared_args": 7
+      },
+      {
+        "name": "startRoomWithEgo",
+        "opcode": "0x85",
+        "declared_args": 4
+      },
+      {
+        "name": "swapColors",
+        "opcode": "0xC9",
+        "declared_args": 2
+      }
+    ],
+    "scc_func_v7_only": [
+      {
+        "name": "-freezeScripts2",
+        "opcode": "0xC9",
+        "declared_args": 0
+      },
+      {
+        "name": "enableSubtitles",
+        "opcode": "0xC9",
+        "declared_args": 1
+      },
+      {
+        "name": "enqueueObject",
+        "opcode": "0xC9",
+        "declared_args": 8
+      },
+      {
+        "name": "enqueueObject2",
+        "opcode": "0xC9",
+        "declared_args": 8
+      },
+      {
+        "name": "enqueueText",
+        "opcode": "0xC9",
+        "declared_args": 4
+      },
+      {
+        "name": "enqueueText2",
+        "opcode": "0xC9",
+        "declared_args": 4
+      },
+      {
+        "name": "grabCursor",
+        "opcode": "0xC9",
+        "declared_args": 4
+      },
+      {
+        "name": "panCameraTo",
+        "opcode": "0x78",
+        "declared_args": 2
+      },
+      {
+        "name": "pickupObject",
+        "opcode": "0x84",
+        "declared_args": 1
+      },
+      {
+        "name": "putActorAtObject",
+        "opcode": "0x80",
+        "declared_args": 2
+      },
+      {
+        "name": "remapActorPalette",
+        "opcode": "0xC9",
+        "declared_args": 4
+      },
+      {
+        "name": "remapActorPalette2",
+        "opcode": "0xC9",
+        "declared_args": 5
+      },
+      {
+        "name": "saveSound",
+        "opcode": "0xC9",
+        "declared_args": 1
+      },
+      {
+        "name": "setActorScale",
+        "opcode": "0xC9",
+        "declared_args": 2
+      },
+      {
+        "name": "setCameraAt",
+        "opcode": "0x7A",
+        "declared_args": 2
+      },
+      {
+        "name": "setCursorFromImage",
+        "opcode": "0xC9",
+        "declared_args": 2
+      },
+      {
+        "name": "setShadowPalette",
+        "opcode": "0xC9",
+        "declared_args": 6
+      },
+      {
+        "name": "setShadowPalette2",
+        "opcode": "0xC9",
+        "declared_args": 6
+      },
+      {
+        "name": "setSmushFrameRate",
+        "opcode": "0xC9",
+        "declared_args": 1
+      },
+      {
+        "name": "smushPlay",
+        "opcode": "0xC9",
+        "declared_args": 0
+      },
+      {
+        "name": "startRoomWithEgo",
+        "opcode": "0x85",
+        "declared_args": 3
+      }
+    ]
+  },
+  "compiler_grammar_rule_index": [
+    "srcfile",
+    "srcs",
+    "src",
+    "gdecl",
+    "gvardecl",
+    "typemod",
+    "groomdecl",
+    "gresdecl",
+    "globalres",
+    "groomresdecl",
+    "roomres",
+    "roombdecl",
+    "room",
+    "roombody",
+    "roombodyentries",
+    "roombodyentry",
+    "roomscrdecl",
+    "roomobjdecl",
+    "roomdecls",
+    "roomdecl",
+    "cycledef",
+    "cycledecl",
+    "voicedef",
+    "voicedecl",
+    "synclist",
+    "resdecl",
+    "resdef",
+    "objectparams",
+    "objectparam",
+    "classlist",
+    "imgdecls",
+    "imgdecl",
+    "zbufs",
+    "objectverbs",
+    "verbentrydecl",
+    "verbsblock",
+    "verbcode",
+    "verbentry",
+    "scripttype",
+    "scriptargs",
+    "location",
+    "scriptbody",
+    "vardecl",
+    "vardec",
+    "vdecl",
+    "body",
+    "instructions",
+    "instruct",
+    "oneinstruct",
+    "dobody",
+    "block",
+    "loopblock",
+    "loophead",
+    "dohead",
+    "switchhead",
+    "label",
+    "cutsceneblock",
+    "switchblock",
+    "caseblock",
+    "caseval",
+    "ifblock",
+    "statements",
+    "opt_statements",
+    "statement",
+    "var",
+    "call",
+    "cargs",
+    "isargs",
+    "isarglist",
+    "isarg",
+    "dval",
+    "string",
+    "str",
+    "natural"
+  ],
+  "tool_groups": {
+    "progs": [
+      "scc",
+      "sld",
+      "boxedit",
+      "cost",
+      "char",
+      "midi",
+      "soun",
+      "costview",
+      "scvm"
+    ],
+    "utils": [
+      "zpnn2bmp",
+      "rd",
+      "imgsplit",
+      "imgremap",
+      "raw2voc",
+      "palcat"
+    ]
+  }
+}

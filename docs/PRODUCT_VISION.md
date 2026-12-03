@@ -27,6 +27,21 @@ ScummC dient als Compiler-/Ressourcen-Referenz und Integrationswerkzeug;
 ScummVM als offene Implementierung der Laufzeit. Kompatibilität mit
 LucasArts-Originalinterpretern ist ein gesondertes, zu beweisendes Ziel.
 
+**Nutzerpräzisierung 03.12.2026: vollständiger ScummC-Umfang im Studio.**
+Jede Funktion, die ScummC für das SCUMM-v6-Ziel bereitstellt, muss im Studio
+nutzbar sein, nicht nur der in Referenzspielen benötigte Teil. Für spezielle
+Funktionen ist ein integrierter Expertenzugang möglich. Externe Handarbeit
+zählt nicht. Maßgeblich sind [Quellinventur und Abnahmevertrag](scumm-v6-reference/SCUMMC_COVERAGE.md)
+zusammen mit den belegten Studio-Funktionen in der Matrix.
+
+**Zielprofilentscheidung 03.12.2026: ausschließlich SCUMM v6.** SCUMM v7
+wird nicht als Produkt- oder Exportziel verfolgt. Bewegte Szenen bleiben
+verbindlich: wie als Stilreferenz in *Indiana Jones and the Fate of Atlantis*
+entstehen sie aus Bewegungen von Figuren und Objekten, Kamera, Animation,
+Spielskripten und Audio im laufenden Spiel. Vorgerenderte Videos sind dafür
+keine Voraussetzung. Das Stilbeispiel begründet keinen v5-Export und keinen
+Nachbau seiner Spielinhalte.
+
 Ein einfaches Test-Adventure ist nur ein Entwicklungsmittel. Der Anspruch
 ist **nicht**, lediglich Türen, Schlüssel und einige Dialoge zu beherrschen,
 sondern typische vollständige Adventures gestalten zu können. Auch alle drei
@@ -126,7 +141,7 @@ Adventure Studio gilt erst als fertig, wenn **alle fünf Produktphasen** der
 - Vollständige Adventures können im regulären Studio-Workflow erstellt,
   bearbeitet, gespeichert, erneut geladen, getestet, exportiert und verteilt
   werden; Referenzszenarien belegen den zusammenhängenden Workflow.
-- Der vereinbarte native SCUMM-v6-Funktionsumfang ist implementiert,
+- Der vollständige [ScummC-Umfang für SCUMM v6](scumm-v6-reference/SCUMMC_COVERAGE.md) ist implementiert,
   authorierbar und gemäß [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) belegt;
   echte Target-Grenzen sind nachvollziehbar, künstliche Modell-, Editor-
   und Exportgrenzen sind beseitigt. Kein eigener Spielinterpreter.

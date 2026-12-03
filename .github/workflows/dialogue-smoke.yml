@@ -401,7 +401,7 @@ jobs:
             /tmp/recipe-graph-auto-evidence/*.json
 
   lighthouse:
-    name: Lighthouse LH01–LH05 browser to native ending
+    name: Lighthouse LH01–LH06 browser to native ending
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
@@ -484,7 +484,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-lh01-lh05-browser-native
+          name: lighthouse-lh06-browser-native
           path: |
             /tmp/lighthouse-evidence
             /tmp/lighthouse-story/lighthouse.studio.json

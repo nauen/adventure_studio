@@ -1,6 +1,6 @@
 # LH06: Zusammenhängender Raumworkflow am Leuchtturm
 
-Dieser Abnahmeplan beschreibt den nächsten Autorenfluss, nicht eine bereits ausgelieferte Funktion. Grundlage ist das bestehende Leuchtturmprojekt.
+LH06 ist am bestehenden Leuchtturmprojekt abgenommen. [Durchgehender Nachweis in Chrome und unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635): vier visuelle Bearbeitungen, Wiederöffnen, Browserexport, Prüfung der Originalrätsel und beide Endläufe.
 
 ## Autorenaufgabe
 

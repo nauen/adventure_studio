@@ -62,7 +62,9 @@ Autoren-/Spielerblocker bearbeiten; Teilnachweise sind kein Phasenabschluss.
 
 Keine isolierte Actor-Komfortarbeit oder zusätzliche Kombinationsprobe
 ohne konkreten Produktblocker. ZP05+ bleibt für stock-v6 fail-closed.
-Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
+Nicht im Referenzspiel benötigte Funktionen bleiben Teil des Abdeckungsziels.
+Die [ScummC-Quellinventur](scumm-v6-reference/SCUMMC_COVERAGE.md) steuert
+zusammen mit der Studio-Funktionsmatrix die offene Vollständigkeitsprüfung.
 
 ## Verbindliche Produktphasen und Abnahme
 
@@ -70,7 +72,7 @@ Nicht benötigte Matrixlücken werden im späteren Abdeckungsziel bearbeitet.
 | --- | --- | --- |
 | 1 | Durchgängiger Autorenworkflow und native Referenzadventures | Alle drei Referenzspiele über den regulären Studio-/Exportpfad abgenommen; Save/Load, alternative Wege und Enden nachgewiesen. |
 | 2 | Vollständige native SCUMM-v6-Abdeckung und visueller Editor | Visuelle Autorenpfade anhand konkreter Referenz-Erweiterungen liefern, dabei blockierende künstliche Grenzen und Daten-/Kompatibilitätsrisiken zuerst lösen. Alle vereinbarten nativen Funktionslücken und die zugehörigen Autoren-, Persistenz- und Exportpfade schließen; übrige [Auditbefunde](architecture-audit.md) bis zur Gesamtabnahme nachhalten und tatsächliche native Grenzen belegen. Die Funktionsmatrix und konkrete Spielszenarien liefern die Abnahme, nicht nur eine grüne Auditliste. |
-| 3 | Cineastischer Shot-/Cutscene-Editor | Geplante Kamera-, Actor-, Timing-, Audio- und Sequenzfunktionen über den regulären visuellen Workflow authorierbar, speicherbar und im unveränderten Interpreter einschließlich Skip-/Endzuständen abgenommen. |
+| 3 | Cineastischer Shot-/Cutscene-Editor | Bewegte Szenen aus Kamera, Figuren, Objekten, Animationen und Audio direkt im laufenden v6-Spiel inszenieren. Regulär authorieren, speichern und einschließlich Skip-/Endzuständen im unveränderten ScummVM abnehmen. Keine vorgerenderten Videos als Voraussetzung; kein v7-Exportziel. |
 | 4 | KI-gestützte, überprüfbare Spielentwicklung | Nutzerwünsche führen zu nachvollziehbaren, validierten und editierbaren Modell-/Ressourcenänderungen; vollständiger Workflow mit menschlicher Kontrolle und nativem Export belegt. |
 | 5 | Produktreife und komfortable Distribution | Dokumentierter, zuverlässig nutzbarer Gesamtworkflow einschließlich Projektverwaltung, Reproduzierbarkeit, Fehlerdiagnostik, Distribution und Release-Abnahme; alle vereinbarten Produktfähigkeiten integriert, keine offenen Produktblocker. |
 
