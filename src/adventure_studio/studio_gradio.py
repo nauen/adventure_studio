@@ -1182,6 +1182,7 @@ def make_app():
                         "Inventargegenstand (auch aus anderem Raum) und Antwort festlegen. "
                         "Jedes Gegenstandspaar hat eine eigene Regel; zum Anlegen eine andere Quelle wählen. "
                         "Story-generierte Rätselregeln werden nicht überschrieben.")
+            native_use_context = gr.State()
             native_use_source = gr.Dropdown(label="Inventargegenstand für Use", elem_id="native-use-source")
             native_use_response = gr.Textbox(label="Antwort bei erfolgreichem Use", elem_id="native-use-response")
             with gr.Row():
@@ -2772,18 +2773,29 @@ def make_app():
         native_gate_remove.click(native_walkbox_gate_remove,
                                  [native_state, native_room, native_gate_door],
                                  [native_state, *native_outputs, native_report])
-        def native_use_fields(raw, room, target, source):
+        def native_use_fields(raw, room, target, source, previous):
             document = parse_document(raw) if raw else None
             if document is None:
-                return gr.update(choices=[], value=None), ""
-            sources = [(f"{r.name}: {h.label}", h.id if r.name == room else f"{r.name}::{h.id}")
-                       for r in document.rooms for h in r.hotspots if h.pickup]
-            rules = [rule for r in document.rooms if r.name == room
+                return gr.update(choices=[], value=None), "", None
+            sources = tuple((f"{r.name}: {h.label}", h.id if r.name == room else f"{r.name}::{h.id}")
+                            for r in document.rooms for h in r.hotspots if h.pickup)
+            rules = [(rule.item_id, rule.response) for r in document.rooms if r.name == room
                      for rule in r.use_rules if rule.target_id == target]
-            # Project writes can refresh the same target. Keep the operand
-            # just edited rather than jumping back to its first Use rule.
-            rule = next((rule for rule in rules if rule.item_id == source), rules[0] if rules else None)
-            return gr.update(choices=sources, value=rule.item_id if rule else None), rule.response if rule else ""
+            context = (room, target, sources, tuple(rules))
+            if previous == context:
+                # A queued refresh of the context the editor already shows
+                # must not overwrite the chosen source or an unsaved answer.
+                return gr.skip(), gr.skip(), gr.skip()
+            selected, response = next((rule for rule in rules if rule[0] == source),
+                                      rules[0] if rules else (None, ""))
+            return gr.update(choices=list(sources), value=selected), response, context
+
+        def native_use_rule_edit(raw, room, target, source, response, remove=False):
+            result = native_use_rule_author(raw, room, target, None if remove else source, response, source)
+            # Publish the rule, the edited operand and its answer together.
+            # State refreshes then see the same context and leave the form alone.
+            return (*result, *native_use_fields(result[0], room, target,
+                                               None if remove else source, None))
         def native_use_response_for_source(raw, room, target, source):
             if not raw:
                 return ""
@@ -2792,15 +2804,16 @@ def make_app():
         native_use_source.input(native_use_response_for_source,
                                 [native_state, native_room, native_hotspot, native_use_source],
                                 [native_use_response])
+        native_use_form = [native_use_source, native_use_response, native_use_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
-              native_use_fields, [native_state, native_room, native_hotspot, native_use_source],
-              [native_use_source, native_use_response], trigger_mode="always_last")
-        native_use_save.click(native_use_rule_author,
+              native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],
+              native_use_form, preprocess=False, trigger_mode="always_last")
+        native_use_save.click(native_use_rule_edit,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
-                              [native_state, *native_outputs, native_report])
-        native_use_remove.click(lambda raw, room, target, source: native_use_rule_author(raw, room, target, None, "", source),
+                              [native_state, *native_outputs, native_report, *native_use_form])
+        native_use_remove.click(lambda raw, room, target, source: native_use_rule_edit(raw, room, target, source, "", True),
                                 [native_state, native_room, native_hotspot, native_use_source],
-                                [native_state, *native_outputs, native_report])
+                                [native_state, *native_outputs, native_report, *native_use_form])
         native_use_consume.click(
             lambda raw, room, target, source: native_use_consumption_author(raw, room, target, True, source),
             [native_state, native_room, native_hotspot, native_use_source],
