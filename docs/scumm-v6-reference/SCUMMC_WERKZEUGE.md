@@ -1,0 +1,38 @@
+# ScummC v6: Was die Werkzeuge liefern
+
+Die Tabelle ist der Einstieg für Autoren. Sie trennt **was ScummC kann**
+von **was im Studio belegt ist**. Der [vollständige Optionsindex](scummc-tool-options.json)
+liest die Deklarationen aus der festgelegten Revision
+`2f61ce0f7b5051e920876dc4b71935dc99f38fff`: 15 Programme, 83
+deklarierte Schalter einschließlich Hilfe. Ein Kommandozeilenschalter
+ist nicht automatisch eine eigene Studio-Funktion. Positionale Eingaben,
+grafische Bedienung und feste Pfade haben ihre eigenen Quellverträge.
+
+| Autorenaufgabe | ScummC | Im Studio belegt | Noch abgleichen oder belegen |
+| --- | --- | --- | --- |
+| Bilder und Walkboxen | `boxedit` | Im Raum bearbeiten; BOXD, BOXM und SCAL in belegten Varianten importieren, bearbeiten und exportieren. | Welche übrigen grafischen Editoroperationen zu einem v6-Autorenweg gehören. Flags sind nicht die ganze GTK-Oberfläche. |
+| Tiefenmaske als Bild erschließen | `zpnn2bmp` | Studio exportiert belegte Masken als native Z-Ebenen ins Spiel. | Umgekehrter Pfad: native Z-Ebene als editierbares Bild herunterladen; Quell- und Zielgröße wählen. |
+| Sprites aus einem Bild schneiden | `imgsplit` | Costume-Frames als Studio-Bilder verwenden. | Raster nach Zielbreite/-höhe schneiden, Ausgabebasis und Bildformat wählen. |
+| Indizierte Farben bearbeiten | `imgremap`, `palcat` | Raum- und Ressourcenpaletten im Export belegt. | Einen Quellindex einem Zielindex zuordnen; mehrere Paletten zusammenfassen und als Datei weiterverwenden. |
+| Figuren und Animationen bauen | `cost`, `costview` | Costumes und ausgewählte Animationen erstellen; native COST-Ressourcen exportieren. | Weitere COST-Writer-Einstellungen sowie vorhandene Kostüme mit separater Palette ansehen und Bitmap ausgeben. AKOS nur soweit für das vereinbarte v6-Profil nachgewiesen. |
+| Schriften gestalten | `char` | Nativen CHAR ansehen/zuweisen, skalierbare Schrift verarbeiten und gezeichnete, indizierte BMP-Glyphen ab einem Startslot als CHAR herunterladen; native CHAR als editierbares, indiziertes BMP ausgeben. | NUT-Quelle, feste Breite/Höhe, horizontale/vertikale DPI, Zeilenabstand und weitere Fontformate gesondert prüfen. |
+| MIDI für ein Spiel aufbereiten | `midi` | Vorhandene MIDI-Musik importieren und im Spiel abspielen. | MIDI-Typ setzen, Spuren entfernen/zusammenführen, Spuren und Ereignisse ausgeben. |
+| Rohes Audio und Gerätesounds | `raw2voc`, `soun` | 8-Bit-Mono-PCM als Raumsound übernehmen, VOC-Effekte und Stimmen sowie normale General-MIDI-Musik verwenden. | Einen VOC-Download unabhängig vom Projekt belegen. Gerätealternativen und Einzel-MIDI getrennt prüfen; Dateiverpackung ersetzt keine gerätespezifische Wiedergabe. |
+| Kompilieren und verlinken | `scc`, `sld` | Regulärer Studio-Export kompiliert und verlinkt v6 direkt. | Abhängigkeiten, Diagnose-/Ausgabewahl, Room-Namen-Export, Ressourcengrenzen und sonstige Linkeroptionen einzeln einordnen. Das interne v6-Ziel muss nicht als v7-Auswahl erscheinen. |
+| Vorhandene Ressourcen prüfen | `rd`, `scvm` | Spielbares ZIP in unverändertem ScummVM als Ziel nachgewiesen. | `rd` ist ein Ressourcendump für fest benannte Dateien, kein allgemeiner Importer; benötigte Inspektion als Studio-Funktion bestimmen. `scvm` ist der Interpreter/Debugger von ScummC, nicht ScummVM. Gewünschte v6-Diagnosemöglichkeiten separat prüfen. |
+
+Der [ScummC-Abgleich](SCUMMC_ABGLEICH.md) enthält die zugeordneten Studio-
+Zugänge und Belege. Ein fehlender Einzelnachweis ist kein automatischer
+Beweis, dass eine Funktion fehlt. Nicht bereits aufgrund des Tabelleneintrags
+als abgenommen werten. v7 bleibt außerhalb des Zielprofils.
+
+Quellen: [Build-Gruppen](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/Makefile.defs),
+[Quellverzeichnis der Werkzeughandbücher](https://github.com/AlbanBedel/scummc/tree/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools)
+und [rd-Einstieg](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/rd.c#L62-L85).
+
+Den Index aus der Originalrevision aktualisieren, ohne die Tools zu bauen:
+
+```sh
+python scripts/audit_scummc_tool_options.py /pfad/zu/scummc \
+  2f61ce0f7b5051e920876dc4b71935dc99f38fff docs/scumm-v6-reference/scummc-tool-options.json
+```
