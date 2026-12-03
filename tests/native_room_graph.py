@@ -22,14 +22,18 @@ MARKERS = {
 }
 
 
-def author(output):
-    story, native = parse_studio_project(canonical_studio_project(EXAMPLE.read_text(encoding="utf-8")))
+CYCLE_EXAMPLE = EXAMPLE.with_name("room_graph_cycle_story.json")
+CYCLE_MARKERS = {**MARKERS, "West": (100, 100, 120), "East": (125, 55, 90), "Shared": (70, 95, 135)}
+
+
+def author(output, cycle=False):
+    story, native = parse_studio_project(canonical_studio_project((CYCLE_EXAMPLE if cycle else EXAMPLE).read_text(encoding="utf-8")))
     generated = parse_document(native)
     # Distinct, uniform authored backdrops identify the actual loaded rooms.
     # No generated passage or item position, rule or script is overridden.
     rooms = tuple(replace(
         room, authored_background=True,
-        palette=(MARKERS[room.name], *room.palette[1:]),
+        palette=((CYCLE_MARKERS if cycle else MARKERS)[room.name], *room.palette[1:]),
         pixels=bytes(1 if y >= 150 else 0
                      for y in range(room.geometry.room_height)
                      for _ in range(room.geometry.room_width)),
@@ -44,12 +48,12 @@ def author(output):
         if before.hotspots != after.hotspots or before.use_rules != after.use_rules:
             raise RuntimeError("Replay must use unmodified generated interactions")
     output.mkdir(parents=True, exist_ok=True)
-    (output / "hub.studio.json").write_text(saved, encoding="utf-8")
+    (output / ("cycle.studio.json" if cycle else "hub.studio.json")).write_text(saved, encoding="utf-8")
     (output / "project.json").write_text(native, encoding="utf-8")
     export_document(project, output / "resources")
 
 
-def replay(game, project_path, output, reverse):
+def replay(game, project_path, output, reverse, cycle=False):
     project = parse_document(project_path.read_text(encoding="utf-8"))
     rooms = {r.name: r for r in project.rooms}
     pickups = {h.id: (r, h) for r in project.rooms for h in r.hotspots if h.pickup}
@@ -57,7 +61,7 @@ def replay(game, project_path, output, reverse):
     door = next(h for h in rooms["Hub"].hotspots if h.exit_destination == "Goal")
     closed_rgb = rooms["Hub"].palette[door.sprite_pixels[0]]
     open_rgb = rooms["Hub"].palette[door.open_sprite_pixels[0]]
-    order = ("RightKey", "LeftKey") if reverse else ("LeftKey", "RightKey")
+    order = (("East", "West") if reverse else ("West", "East")) if cycle else (("RightKey", "LeftKey") if reverse else ("LeftKey", "RightKey"))
     output.mkdir(parents=True, exist_ok=True)
     saves = output / "saves"
     saves.mkdir(exist_ok=True)
@@ -100,7 +104,7 @@ def replay(game, project_path, output, reverse):
         raise RuntimeError(f"Native hub did not reach {label}")
 
     def in_room(image, name):
-        return all(close_rgb(image.getpixel(point), MARKERS[name], 8)
+        return all(close_rgb(image.getpixel(point), (CYCLE_MARKERS if cycle else MARKERS)[name], 8)
                    for point in ((208, 224), (400, 224), (600, 224)))
 
     def pixels(image, area, rgb):
@@ -125,8 +129,9 @@ def replay(game, project_path, output, reverse):
         return (pixels(image, region(door), present) >= 50
                 and pixels(image, region(door), absent) < 10)
 
-    def enter(room, target, label, owned):
-        passage, = [h for h in rooms[room].hotspots if h.exit_destination == target]
+    def enter(room, target, label, owned, passage_id=None):
+        passage, = [h for h in rooms[room].hotspots if h.exit_destination == target
+                    and (passage_id is None or h.id == passage_id)]
         walk_click(*center(passage))
         wait(label, lambda f: in_room(f, target) and inventory_matches(f, owned))
         time.sleep(1)
@@ -142,15 +147,84 @@ def replay(game, project_path, output, reverse):
         wait(label, lambda f: in_room(f, "Hub") and door_state(f, False)
              and inventory_matches(f, owned))
 
-    def use_key(key, label, owned):
-        wait(label, lambda f: in_room(f, "Hub") and inventory_matches(f, owned))
+    def use_key(key, label, owned, room="Hub", target=None):
+        wait(label, lambda f: in_room(f, room) and inventory_matches(f, owned))
         icon = authored_item_center(output, label, colors[key], inventory=True)
         click(408, 506)
         time.sleep(.3)
         click(*icon)
         time.sleep(.3)
-        click(*center(door))
+        click(*center(target if target is not None else door))
         park_cursor()
+
+    def cycle_replay(owned):
+        def hotspot(room, identifier):
+            return next(h for h in rooms[room].hotspots if h.id == identifier)
+
+        def travel(room, target, identifier, label):
+            enter(room, target, label, owned, identifier)
+
+        def blocked(room, identifier, label):
+            passage = hotspot(room, identifier)
+            walk_click(*center(passage))
+            approached = label + "-approached"
+            wait(approached, lambda f: in_room(f, room)
+                 and ego_at(approached, passage.x, passage.y))
+            time.sleep(3)
+            wait(label, lambda f: in_room(f, room) and inventory_matches(f, owned))
+
+        def pickup(key):
+            room, item = pickups[key]
+            wait(key + "-visible", lambda f: in_room(f, room.name)
+                 and pixels(f, region(item), colors[key]) >= 50)
+            click(328, 506)
+            time.sleep(.3)
+            click(*center(item))
+            park_cursor()
+            owned.add(key)
+            wait(key + "-picked", lambda f: inventory_matches(f, owned))
+            clear_foreground(room.name, key + "-cleared")
+            wait(key + "-hidden", lambda f: pixels(f, region(item), colors[key]) < 10)
+
+        def unlock(room, identifier, key, label):
+            target = hotspot(room, identifier)
+            use_key(key, label + "-use", owned, room, target)
+            time.sleep(8)
+            clear_foreground(room, label + "-cleared")
+            palette = rooms[room].palette
+            wait(label, lambda f: in_room(f, room) and inventory_matches(f, owned)
+                 and pixels(f, region(target), palette[target.open_sprite_pixels[0]]) >= 50
+                 and pixels(f, region(target), palette[target.sprite_pixels[0]]) < 10)
+
+        travel("Hub", "Shared", "DoorRouteSharedWay", "shared-first")
+        blocked("Shared", "BackRouteWestJoin", "unvisited-west-denied")
+        blocked("Shared", "BackRouteEastJoin", "unvisited-east-denied")
+        travel("Shared", "Hub", "BackRouteSharedWay", "initial-return")
+        pickup("HubKey")
+        for index, wing in enumerate(order):
+            unlock("Hub", "DoorRoute" + wing + "Gate", "HubKey", wing + "-gate-open")
+            travel("Hub", wing, "DoorRoute" + wing + "Gate", wing + "-entered")
+            pickup(wing + "Key")
+            if wing == "East":
+                unlock("East", "DoorRouteEastJoin", "EastKey", "east-join-open")
+            travel(wing, "Shared", "DoorRoute" + wing + "Join", wing + "-shared")
+            if index == 0:
+                other = order[1]
+                blocked("Shared", "BackRoute" + other + "Join", other + "-still-denied")
+            travel("Shared", wing, "BackRoute" + wing + "Join", wing + "-authorized-return")
+            travel(wing, "Shared", "DoorRoute" + wing + "Join", wing + "-shared-again")
+            travel("Shared", "Hub", "DoorRouteSharedCycle", wing + "-explicit-cycle")
+            travel("Hub", "Shared", "BackRouteSharedCycle", wing + "-reverse-cycle")
+            travel("Shared", wing, "BackRoute" + wing + "Join", wing + "-persistent-return")
+            travel(wing, "Hub", "BackRoute" + wing + "Gate", wing + "-hub-return")
+        # A reverse traversal must remain available after visiting the other wing.
+        travel("Hub", "Shared", "DoorRouteSharedWay", "shared-revisit")
+        for wing in order:
+            travel("Shared", wing, "BackRoute" + wing + "Join", wing + "-later-return")
+            travel(wing, "Shared", "DoorRoute" + wing + "Join", wing + "-later-shared")
+        travel("Shared", "Hub", "BackRouteSharedWay", "final-hub")
+        unlock("Hub", "DoorRouteFinish", "WestKey", "final-open")
+        travel("Hub", "Goal", "DoorRouteFinish", "goal")
 
     with (output / "scummvm.log").open("w", encoding="utf-8") as log:
         process = subprocess.Popen(
@@ -161,6 +235,10 @@ def replay(game, project_path, output, reverse):
             wait("start", lambda f: in_room(f, "Hub") and door_state(f, False)
                  and inventory_matches(f, owned), 60)
             time.sleep(3)
+            if cycle:
+                cycle_replay(owned)
+                report["passed"] = True
+                return
             deny("no-keys", owned)
             for key in order:
                 room, item = pickups[key]
@@ -202,7 +280,7 @@ def replay(game, project_path, output, reverse):
             enter("Hub", "Goal", "goal", owned)
             report["passed"] = True
         finally:
-            (output / "hub-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            (output / ("cycle-report.json" if cycle else "hub-report.json")).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             if process.poll() is None:
                 process.terminate()
                 try:
@@ -213,9 +291,10 @@ def replay(game, project_path, output, reverse):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "author":
-        author(Path(sys.argv[2]))
-    elif len(sys.argv) == 5 and sys.argv[4] in ("forward", "reverse"):
-        replay(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4] == "reverse")
+    if len(sys.argv) == 3 and sys.argv[1] in ("author", "author-cycle"):
+        author(Path(sys.argv[2]), sys.argv[1] == "author-cycle")
+    elif len(sys.argv) == 5 and sys.argv[4] in ("forward", "reverse", "cycle-forward", "cycle-reverse"):
+        replay(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]),
+               sys.argv[4].endswith("reverse"), sys.argv[4].startswith("cycle-"))
     else:
-        raise SystemExit("Usage: author OUTPUT | GAME PROJECT.json EVIDENCE forward|reverse")
+        raise SystemExit("Usage: author|author-cycle OUTPUT | GAME PROJECT.json EVIDENCE forward|reverse|cycle-forward|cycle-reverse")
