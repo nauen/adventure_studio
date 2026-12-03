@@ -24,6 +24,41 @@ def small_story() -> Story:
 
 
 class StoryToScummTests(unittest.TestCase):
+    def test_native_room_capacity_replaces_artificial_sixty_four_room_quota(self):
+        from adventure_studio.export_compatibility import assess_export
+        from adventure_studio.scumm_project import MAX_PROJECT_ROOMS
+        from adventure_studio.story_document import canonical_story_json
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from room_limit_story import room_limit_story
+
+        # ScummVM v6 direct IDs 1..127, one additional ScummC ResRoom.
+        self.assertEqual(MAX_PROJECT_ROOMS, 126)
+        for count in (65, 126):
+            with self.subTest(count=count):
+                story = room_limit_story(count)
+                self.assertTrue(assess_export(story).exportable)
+                game = compile_story_to_scumm(story)
+                self.assertEqual(len(game.rooms), count)
+                self.assertEqual(game.rooms[0].name, "Room001")
+                self.assertEqual(game.rooms[-1].name, f"Room{count:03d}")
+                self.assertEqual(parse_document(canonical_json(game)), game)
+                if count == 126:
+                    saved = canonical_studio_project(canonical_story_json(story))
+                    _, reopened = parse_studio_project(saved)
+                    self.assertEqual(parse_document(reopened), game)
+        too_many = room_limit_story(127)
+        assessment = assess_export(too_many)
+        self.assertFalse(assessment.exportable)
+        self.assertEqual(assessment.blockers[0].code, "ROOM_GRAPH_EXPORT_UNSUPPORTED")
+        self.assertIn("126", assessment.blockers[0].reason)
+        with self.assertRaisesRegex(ValueError, "126"):
+            compile_story_to_scumm(too_many)
+        document = json.loads(canonical_json(compile_story_to_scumm(room_limit_story(65))))
+        # Reject the count before processing invalid or duplicated room entries.
+        document["rooms"] = [document["rooms"][0]] * 127
+        with self.assertRaisesRegex(ValueError, "126"):
+            parse_document(json.dumps(document))
+
     def test_local_final_puzzle_supports_one_room_and_native_end_game(self):
         from adventure_studio.export_compatibility import assess_export
         from adventure_studio.scumm_bootstrap import inject_interaction_sequences
