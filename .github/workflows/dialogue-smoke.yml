@@ -491,6 +491,23 @@ jobs:
             /tmp/lighthouse-story/*.png
           if-no-files-found: ignore
 
+      - name: Open, edit flags, save, reopen and export the same Lighthouse project in Chrome
+        env:
+          ADVENTURE_STUDIO_WALKBOX_FLAGS_EVIDENCE: /tmp/lighthouse-flags
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_walkbox_flags.py
+      - name: Use the exact Chrome-linked native game to check the side strip and ordinary path
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_walkbox_flags_probe /tmp/lighthouse-flags
+      - name: Retain the Chrome export and native walking proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-walkbox-flags
+          path: /tmp/lighthouse-flags/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04

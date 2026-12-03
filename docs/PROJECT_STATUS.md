@@ -37,7 +37,9 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: Walkboxen am Leuchtturm entfernen.** [PR #563](https://github.com/nauen/adventure_studio/pull/563): Eine zusätzliche, verbundene Seitenbox im visuellen Raumeditor entfernt, das Projekt gespeichert und erneut geöffnet. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47143342918/artifacts/15748037406) bestätigt neue Laufgrenze, erhaltene Ankunft, Sicherungsrätsel, Rückweg und beide Endläufe. [Modelltests](https://github.com/nauen/adventure_studio/actions/runs/47137180211) prüfen auch Verbindungen und Rätselbindungen. [Abnahme und Restumfang](acceptance/BOXEDIT_WALKBOX_LIFECYCLE.md).
 
-**Aktiv: begehbare Flächen mit nativen Eigenschaften versehen.** [PR #565](https://github.com/nauen/adventure_studio/pull/565) bindet Originalflags an die gespeicherte Boxauswahl an. Der [verlinkte Lighthouse-Workflow](https://github.com/nauen/adventure_studio/actions/runs/47171824857) prüft den realen Autorenweg und ob die unsichtbare Seitenfläche bei benutzbarem Hauptweg als Ziel entfällt.
+**Abgenommen: Eigenschaften von Walkboxen bearbeiten.** [PR #565](https://github.com/nauen/adventure_studio/pull/565) bietet alle fünf Originalbits an der gespeicherten Boxauswahl an. Der [Chrome-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47173286197/artifacts/15759522913) bestätigt Projekt-Roundtrip, identischen Export, unsichtbare Seitenbox als ausgeschlossenes Ziel und einen begehbaren Hauptweg. Das Originalbit „Gesperrt“ bleibt editierbar, ersetzt aber im DOTT-Profil keine Rätselsperre. [Abnahme und Restumfang](acceptance/BOXEDIT_WALKBOX_FLAGS.md).
+
+**Aktiv: Laufzonen und Skalierdaten im ScummC-Format austauschen.** Bestehenden Laufzonen-Editor für BOXD/BOXM/SCAL-Dateien erweitern; importierte Daten vor Übernahme anzeigen, Rätselsperren schützen, Speichern/Wiederöffnen und erneuten Export im vorhandenen Leuchtturm nachweisen.
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 
