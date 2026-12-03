@@ -12,8 +12,10 @@ from .scumm_boxedit_io import read_boxedit
 
 def verify_linked_room(raw: bytes, downloaded: bytes) -> dict:
     resource = read_boxedit(downloaded)
-    if not resource.compiler_bundle:
-        raise ValueError("A named boxd/BOXM/SCAL resource is required")
+    uppercase = resource.variant == "BOXD" and resource.reserved_zero is not None
+    if (not resource.compiler_bundle and not uppercase
+            or resource.matrix_bytes is None or resource.scale_bytes is None):
+        raise ValueError("A complete boxd or BOXD room resource with BOXM and SCAL is required")
     expected = tuple(replace(box, name=b"") for box in resource.boxes)
     decoded = bytes(byte ^ 0x69 for byte in raw)
     candidates = []
@@ -32,13 +34,16 @@ def verify_linked_room(raw: bytes, downloaded: bytes) -> dict:
     if len(candidates) != 1:
         raise ValueError("Expected one linked room with the downloaded walkbox geometry and values")
     linked, = candidates
+    if uppercase and linked.reserved_zero != resource.reserved_zero:
+        raise ValueError("Linked BOXD did not keep the original reserved box zero")
     if linked.matrix_bytes != resource.matrix_bytes:
         raise ValueError("Linked BOXM is not byte-identical to the downloaded room routes")
     if linked.scale_bytes != resource.scale_bytes:
         raise ValueError("Linked SCAL is not byte-identical to the downloaded scale")
     return {"first_box": [list(point) for point in linked.boxes[0].corners],
             "scale_word": linked.boxes[0].scale_word,
-            "matrix_bytes": linked.matrix_bytes.hex(), "scale_bytes": linked.scale_bytes.hex()}
+            "matrix_bytes": linked.matrix_bytes.hex(), "scale_bytes": linked.scale_bytes.hex(),
+            **({"reserved_zero": linked.reserved_zero.hex()} if uppercase else {})}
 
 
 def run(evidence: Path) -> dict:

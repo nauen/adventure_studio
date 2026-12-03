@@ -43,7 +43,7 @@ def _summary(preview):
 
 def build_walkbox_exchange_controls(gr):
     with gr.Accordion("Laufzonen-Dateien austauschen", open=False):
-        gr.Markdown("Lade eine ScummC-Boxdatei mit Routen und Skalierung oder nur eine "
+        gr.Markdown("Lade eine ScummC-Boxdatei oder einen BOXD-Extrakt mit Routen und Skalierung oder nur eine "
                     "SCAL-Datei. Prüfe, was sich im gewählten Raum ändert, bevor du übernimmst. "
                     "Nach einer Datei-, Raum- oder Projektänderung erneut prüfen.")
         upload = gr.File(label="ScummC-Datei", type="binary",
