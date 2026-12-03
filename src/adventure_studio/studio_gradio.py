@@ -1527,7 +1527,7 @@ def make_app():
                 native_sound_id = gr.Textbox(label="Sound-ID", value="EffectSound")
                 native_sound_add = gr.Button("VOC dem Raum zuweisen")
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -3208,6 +3208,13 @@ def make_app():
                           preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def screen_fade_help(kind):
+            if kind == "Raumwechsel-Effekte einstellen":
+                from .scumm_room_transitions import room_transition_choices
+                entry = "; ".join(f"{number} = {label}" for label, number in room_transition_choices(incoming=True))
+                exit_choice = "; ".join(f"{number} = {label}" for label, number in room_transition_choices(incoming=False))
+                return gr.update(value=f"**Gilt für folgende Raumwechsel**, bis eine andere Einstellung gesetzt wird. "
+                                        f"\n\n**Einblenden:** {entry}.\n\n**Ausblenden:** {exit_choice}. "
+                                        "0 und 0 setzen keinen Übergang.", visible=True)
             if kind not in ("Bild ausblenden", "Bild einblenden"):
                 return gr.update(visible=False)
             direction = ("129 = sofort in Raumfarbe 0 ausblenden; nur mit schwarzer Raumfarbe 0 wird das Bild schwarz. 0 blendet nicht sichtbar aus."
@@ -3217,6 +3224,15 @@ def make_app():
                              visible=True)
 
         native_kind.change(screen_fade_help, [native_kind], [native_fade_help],
+                           trigger_mode="always_last", show_progress="hidden")
+
+        def transition_number_labels(kind):
+            if kind == "Raumwechsel-Effekte einstellen":
+                return gr.update(label="Einblenden beim Raumwechsel"), gr.update(label="Ausblenden beim Raumwechsel")
+            return (gr.update(label="Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv"),
+                    gr.update(label="Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen"))
+
+        native_kind.change(transition_number_labels, [native_kind], [native_move_x, native_move_y],
                            trigger_mode="always_last", show_progress="hidden")
 
         def refresh_action_actor_options(raw, room, kind):
@@ -3861,10 +3877,13 @@ def make_app():
             steps = sequence_steps(raw, identity) if raw is not None and identity else ()
             return (gr.update(choices=[(f"{i+1}. {text}", i) for i, text in enumerate(steps)],
                               value=0 if steps else None),
-                    "\n".join(f"{i+1}. {text}" for i, text in enumerate(steps)) or "Noch keine Schritte")
+                    "\n".join(f"{i+1}. {text}" for i, text in enumerate(steps)) or "Noch keine Schritte",
+                    sequence_skip_enabled(raw, identity) if raw is not None and identity else False)
 
+        # Refresh the Escape setting in the same response as the selected
+        # interaction's steps, so a separate queued handler cannot leave stale UI.
         native_sequence.change(native_sequence_update, [native_state, native_sequence],
-                               [native_step, native_steps])
+                               [native_step, native_steps, native_skippable], trigger_mode="always_last")
         def native_condition_update(raw, identity):
             if raw is None:
                 return (gr.update(choices=[("Immer ausführen", None)], value=None), 0, "==",
@@ -3903,9 +3922,6 @@ def make_app():
         native_exit_inventory_save.click(lambda *args: native_edit(set_sequence_inventory_requirements, *args),
                                          [native_state, native_sequence, native_exit_inventory],
                                          [native_state, *native_outputs, native_report])
-        native_sequence.change(lambda raw, identity: sequence_skip_enabled(raw, identity)
-                               if raw is not None else False,
-                               [native_state, native_sequence], [native_skippable])
         native_skip_save.click(lambda *args: native_edit(set_sequence_skippable, *args),
                                [native_state, native_sequence, native_skippable],
                                [native_state, *native_outputs, native_report])
