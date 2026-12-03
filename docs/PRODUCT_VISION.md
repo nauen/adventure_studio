@@ -34,6 +34,14 @@ Funktionen ist ein integrierter Expertenzugang möglich. Externe Handarbeit
 zählt nicht. Maßgeblich sind [Quellinventur und Abnahmevertrag](scumm-v6-reference/SCUMMC_COVERAGE.md)
 zusammen mit den belegten Studio-Funktionen in der Matrix.
 
+**Zielprofilentscheidung 03.12.2026: ausschließlich SCUMM v6.** SCUMM v7
+wird nicht als Produkt- oder Exportziel verfolgt. Bewegte Szenen bleiben
+verbindlich: wie als Stilreferenz in *Indiana Jones and the Fate of Atlantis*
+entstehen sie aus Bewegungen von Figuren und Objekten, Kamera, Animation,
+Spielskripten und Audio im laufenden Spiel. Vorgerenderte Videos sind dafür
+keine Voraussetzung. Das Stilbeispiel begründet keinen v5-Export und keinen
+Nachbau seiner Spielinhalte.
+
 Ein einfaches Test-Adventure ist nur ein Entwicklungsmittel. Der Anspruch
 ist **nicht**, lediglich Türen, Schlüssel und einige Dialoge zu beherrschen,
 sondern typische vollständige Adventures gestalten zu können. Auch alle drei
