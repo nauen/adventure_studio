@@ -13,12 +13,16 @@ from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import author_use_consumption
 from test_multiple_use_rules import authored_use_project
+from test_source_bound_use import source_bound_game
 
 
-def author(output):
-    story, raw = authored_use_project()
-    for item in ("TokenA", "TokenB"):
-        raw = author_use_consumption(raw, "Workshop", "Console", True, item_id=item)
+def author(output, bound=False):
+    if bound:
+        story, raw = source_bound_game()
+    else:
+        story, raw = authored_use_project()
+        for item in ("TokenA", "TokenB"):
+            raw = author_use_consumption(raw, "Workshop", "Console", True, item_id=item)
     saved = canonical_studio_project(story, raw)
     reopened_story, reopened_native = parse_studio_project(saved)
     if reopened_story != story or reopened_native != raw:
@@ -29,7 +33,9 @@ def author(output):
     export_document(parse_document(raw), output / "resources")
 
 
-def replay(game, project_path, output, reverse):
+def replay(game, project_path, output, mode):
+    reverse = mode == "reverse"
+    bound = mode == "bound"
     room, = parse_document(project_path.read_text(encoding="utf-8")).rooms
     hotspots = {h.id: h for h in room.hotspots}
     colors = {h.id: room.palette[h.sprite_pixels[0]] for h in room.hotspots if h.pickup}
@@ -72,7 +78,7 @@ def replay(game, project_path, output, reverse):
         owned.add(item)
         wait(item + "-picked")
 
-    def use(item, target, label, consume=False):
+    def use(item, target, label, consume=False, reward=None):
         wait(label + "-before")
         icon = authored_item_center(output, label + "-before", colors[item], inventory=True)
         click(408, 506)
@@ -85,6 +91,8 @@ def replay(game, project_path, output, reverse):
             owned.remove(item)
         else:
             time.sleep(5)
+        if reward:
+            owned.add(reward)
         wait(label + "-after")
         time.sleep(5)
 
@@ -99,9 +107,15 @@ def replay(game, project_path, output, reverse):
             for item in ("TokenA", "TokenB", "WrongToken", "FinishKey"):
                 pickup(item)
             use("WrongToken", "Console", "wrong")
-            order = ("TokenB", "TokenA") if reverse else ("TokenA", "TokenB")
-            for item in order:
-                use(item, "Console", item, consume=True)
+            if bound:
+                use("TokenA", "Console", "guard-blocked")
+                order = ("TokenB", "TokenA")
+                use("TokenB", "Console", "TokenB", consume=True, reward="RewardB")
+                use("TokenA", "Console", "TokenA", consume=True, reward="RewardA")
+            else:
+                order = ("TokenB", "TokenA") if reverse else ("TokenA", "TokenB")
+                for item in order:
+                    use(item, "Console", item, consume=True)
             wait("ready-to-end")
             icon = authored_item_center(output, "ready-to-end", colors["FinishKey"], inventory=True)
             click(408, 506)
@@ -126,9 +140,9 @@ def replay(game, project_path, output, reverse):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "author":
-        author(Path(sys.argv[2]))
-    elif len(sys.argv) == 5:
-        replay(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4] == "reverse")
+    if len(sys.argv) == 3 and sys.argv[1] in ("author", "author-bound"):
+        author(Path(sys.argv[2]), bound=sys.argv[1] == "author-bound")
+    elif len(sys.argv) == 5 and sys.argv[4] in ("forward", "reverse", "bound"):
+        replay(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])
     else:
-        raise SystemExit("Usage: author OUTPUT | GAME PROJECT.json EVIDENCE forward|reverse")
+        raise SystemExit("Usage: author|author-bound OUTPUT | GAME PROJECT.json EVIDENCE forward|reverse|bound")

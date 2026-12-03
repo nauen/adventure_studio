@@ -583,7 +583,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, WaitCameraStep,
                                 PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep,
-                                SoundEffectStep, VoiceLineStep)
+                                SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
 
     passage_endings = tuple(item for item in sequences
                             if item.story_generated and item.verb == "WalkTo")
@@ -1054,13 +1054,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 for ref in sequence.requires_inventory)
             native = f"            if(!({condition})) return;\n" + ownership + playable_sequence(sequence)
         elif sequence.verb == "Use":
-            rules = [r for r in room_asset.use_rules if r.target_id == sequence.hotspot_id] if room_asset else []
-            if (not extend_use or len(rules) != 1 or rules[0].destination_room is not None
-                    or len(group) != 1):
-                raise ValueError("Use sequence requires one unambiguous guarded Use branch")
-            rule = rules[0]
-            native = ("                waitForMessage();\n"
-                      + "".join("    " + line for line in playable_sequence(sequence).splitlines(True)))
+            if not extend_use or room_asset is None:
+                raise ValueError("Use sequence requires an existing guarded Use branch")
+            native = ""  # Insert each sequence into its own operand branch below.
         elif extend_talk:
             # A matching alternative returns before the original generated
             # dialogue. With no match, continue the original case unchanged.
@@ -1110,24 +1106,35 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     raise ValueError("Unexpected generated return guard")
                 insertion += len(guard)
         elif extend_use:
-            # Extend the successful inventory branch, never the outer Use
-            # case: failed ownership/operand checks still return unchanged.
             from .scumm_assets import use_rule_guard
-            guard = f"            if({use_rule_guard(rule)}) {{\n"
-            success_return = "                return;\n            }\n            return;\n"
             case_start = segment.index(case_marker) + len(case_marker)
-            if not segment.startswith(guard, case_start):
-                raise ValueError("Unexpected native Use guard")
-            condition = full_condition(sequence)
-            if condition is not None:
-                # The additional state guard must run before any original
-                # Use response, consumption, object mutation or success step.
-                prefix = f"            if(!({condition})) return;\n"
-                segment = segment[:case_start] + prefix + segment[case_start:]
-                case_start += len(prefix)
-            insertion = segment.find(success_return, case_start + len(guard))
-            if insertion < 0:
-                raise ValueError("Missing native Use success return")
+            for branch in group:
+                rule = resolve_sequence_use_rule(room_asset.use_rules, branch)
+                if rule.destination_room is not None:
+                    raise ValueError("Use sequence cannot replace a native room transition")
+                guard = f"            if({use_rule_guard(rule)}) {{\n"
+                branch_start = segment.find(guard, case_start)
+                if branch_start < 0:
+                    raise ValueError("Missing native Use operand guard")
+                body = branch_start + len(guard)
+                condition = full_condition(branch)
+                if condition is not None:
+                    # Preserve the old single-rule source shape. Qualified guards
+                    # must not suppress effects of a different inventory operand.
+                    position = case_start if branch.use_item_id is None else body
+                    indent = "            " if branch.use_item_id is None else "                "
+                    prefix = f"{indent}if(!({condition})) return;\n"
+                    segment = segment[:position] + prefix + segment[position:]
+                    body += len(prefix)
+                success_return = "                return;\n            }\n"
+                success = segment.find(success_return, body)
+                if success < 0:
+                    raise ValueError("Missing native Use success return")
+                actions = ("                waitForMessage();\n"
+                           + "".join("    " + line for line in playable_sequence(branch).splitlines(True)))
+                segment = segment[:success] + actions + segment[success:]
+            source = source[:start] + segment + source[end:]
+            continue
         segment = segment[:insertion] + native + segment[insertion:]
         source = source[:start] + segment + source[end:]
     return source

@@ -62,12 +62,16 @@ fremde Objekte werden als `Room::Object` referenziert. Derselbe Vertrag gilt
 für Haupt- und Zusatzanforderungen der Use-Regeln; Preposition und Icon
 bleiben am originalen Inventarobjekt im Ursprungsraum. Studio-authorierte
 Use-Regeln (`authored: true`) werden beim Story-Sync erhalten und dürfen
-keine generierten Regeln ersetzen. Seit L10.1 besitzt jedes eindeutige Paar aus Ziel und Inventarquelle eine eigene Use-Regel; der native Verbblock prüft alle Quellen unabhängig, selektiver Verbrauch/Entfernung betrifft genau das gewählte Paar. Alte zielbezogene Service-Aufrufe bleiben nur bei eindeutiger Regel zulässig. Eine noch nicht quellgebundene Use-Erfolgssequenz wird bei mehrdeutigem Ziel ausdrücklich abgelehnt (L10.2). Actor-Talk-Proxys erlauben Use ohne
-Änderung ihres Objektzustands, Raumwechsel oder Walkbox-Effekt. Eine
-`InteractionSequence` mit Verb `Use` erweitert genau einen bestehenden
-Nicht-Übergangs-Use-Erfolgszweig nach dessen Aktionen und `waitForMessage()`.
-Sie erbt dessen Inventarbedingungen, benötigt keine zweite Bedingung und
-verwendet dieselbe native Aktions-/Override-Logik. EndGame über einen Actor-Talk-Proxy und direkte
+keine generierten Regeln ersetzen. Seit L10.1 besitzt jedes eindeutige Paar aus Ziel und Inventarquelle eine eigene Use-Regel; der native Verbblock prüft alle Quellen unabhängig, selektiver Verbrauch/Entfernung betrifft genau das gewählte Paar. Alte zielbezogene Service-Aufrufe bleiben nur bei eindeutiger Regel zulässig. Eine nicht quellgebundene Use-Erfolgssequenz bleibt bei eindeutigem Ziel
+kompatibel und wird bei mehrdeutigem Ziel ausdrücklich abgelehnt. Seit L10.2a
+kann eine authorierte Sequenz mit `use_item_id` genau einen bestehenden
+Nicht-Übergangs-Use-Zweig binden; je Quelle ist eine Sequenz zulässig. Die
+Inventarbedingungen der Regel bleiben erhalten. Ein zusätzlicher Zustandsguard
+wird vor Antwort und Verbrauch dieser Quelle ausgewertet und blockiert die
+anderen Quellen nicht. Nach den regulären Aktionen und `waitForMessage()`
+folgen die Sequenzschritte mit derselben nativen Aktions-/Override-Logik.
+Actor-Talk-Proxys erlauben Use ohne Änderung ihres Objektzustands, Raumwechsel
+oder Walkbox-Effekt. EndGame über einen Actor-Talk-Proxy und direkte
 Mutation eines Actor-Talk-Proxys bleiben dort abgelehnt. Story-generierte lokale
 Endbedingungen nutzen dieselbe erfolgreiche Use-Regel bzw. Open ohne Inventar.
 Bei einem mehrfach erreichbaren Story-Zielraum oder Start-Rückkehr ist der

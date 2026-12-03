@@ -116,6 +116,19 @@ jobs:
           name: native-gradio-multiple-use-browser
           path: /tmp/studio-multiple-use-evidence
           if-no-files-found: ignore
+      - name: Bind and reopen separate Use success sequences in real Chrome
+        if: ${{ matrix.shard == 'objects' }}
+        env:
+          ADVENTURE_STUDIO_USE_EVIDENCE: /tmp/studio-source-bound-use-evidence
+          ADVENTURE_STUDIO_BOUND_USE: '1'
+        run: python tests/gradio_browser_multiple_use_rules.py
+      - name: Retain source-bound Use sequence browser evidence
+        if: ${{ always() && matrix.shard == 'objects' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-gradio-source-bound-use-browser
+          path: /tmp/studio-source-bound-use-evidence
+          if-no-files-found: ignore
       - name: Click through native object-image Z-mask in real Chrome
         if: ${{ matrix.shard == 'objects' }}
         env:
