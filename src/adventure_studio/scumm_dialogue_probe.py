@@ -2060,10 +2060,22 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if bound_actor_rgb is None:
                     raise RuntimeError("Lighthouse NPC requires authored actor evidence")
 
+                transition_harbor_reference = None
+                if workshop_room_transition:
+                    from PIL import Image
+                    with Image.open(output / "scummvm-opened.png") as original:
+                        transition_harbor_reference = original.convert("RGB")
+
                 def return_dialogue_ready(frame, harbor_ready):
-                    # Backdrop and inventory can already match during the room wipe.
-                    return (harbor_ready(frame) and _lighthouse_dialogue_actor_center(
-                        output, frame, bound_actor_rgb, bound_actor_region) is not None)
+                    if not harbor_ready(frame) or _lighthouse_dialogue_actor_center(
+                            output, frame, bound_actor_rgb, bound_actor_region) is None:
+                        return False
+                    if transition_harbor_reference is None:
+                        return True
+                    from .scumm_room_transition_observation import harbor_dialogue_backdrop_settled
+                    with Image.open(output / f"scummvm-{frame}.png") as screenshot:
+                        return harbor_dialogue_backdrop_settled(screenshot.convert("RGB"),
+                                                               transition_harbor_reference)
 
                 _walk_click(*return_click)
                 await_frame("harbor-return", lambda f: return_dialogue_ready(f, prepower_harbor))
