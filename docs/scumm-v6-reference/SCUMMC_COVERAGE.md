@@ -29,6 +29,14 @@ Werkzeugs als Voraussetzung.
   Reproduktionsnachweis dokumentieren. „In keinem Referenzspiel verwendet“
   ist **kein** Grund, etwas aus der Pflichtabdeckung zu streichen.
 
+## Praktischer Abgleich
+
+In der [Übersicht](SCUMMC_ABGLEICH.md) stehen die Prüfstufen und bisherigen
+Nachweise. Die [vollständige filterbare Liste](scummc-studio-abgleich.csv)
+führt alle hier erfassten v6-Builtins und Werkzeuge mit Quelle, Studio-Zugang,
+Speichern/Export, Prüfbeleg und Restlücke. Die Grammatikregeln stehen darin
+als Quellenindex getrennt. Ungeprüft bedeutet nicht automatisch fehlend.
+
 ## Bestandsaufnahme (noch keine Studio-Abnahme)
 
 Die [Quellinventur](scummc-surface.json) ist auf
