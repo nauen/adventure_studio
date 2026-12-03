@@ -1,4 +1,4 @@
-# Offener Autorenweg: gezeichnete BMP-Glyphen nach SCUMM v6
+# Abgenommener Autorenweg: gezeichnete BMP-Glyphen nach SCUMM v6
 
 Der vorhandene native CHAR-Import ist abgenommen. Hier geht es um die
 ursprüngliche ScummC-Option `char -ibmp`: Eine indizierte Zeichentabelle
@@ -20,11 +20,6 @@ dieses ersten überprüfbaren Autorenpfads.
 [Versionsgebundener Bitmap-Leser](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_img.c#L144-L278)
 · [Rahmen und Startslot](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/char.c#L250-L328)
 
-Offen: tatsächlichen nativen Konverter mit einer gezeichneten kleinen
-Glyphentabelle und generischem Studio-Upload durchtesten; Pixel und
-Positionen der beiden Sonderglyphen im Ergebnis nachweisen, ohne
-manuelle Reparatur oder Zuweisung einer unvollständigen Spielschrift.
-Konverter-Teilfunktionen und native Spielschrift-Zuweisung werden
-separat abgenommen.
+[Originaler CHAR-Konverter](https://github.com/nauen/adventure_studio/actions/runs/47226379358/artifacts/15783394256): zwei gezeichnete Glyphen wurden bei Startslot 33, 128 und 254 pixelgenau übernommen.
 
-[Originaler CHAR-Konverter](https://github.com/nauen/adventure_studio/actions/runs/47226379358/artifacts/15783394256): zwei gezeichnete Glyphen wurden bei Startslot 33, 128 und 254 pixelgenau übernommen. Der vorbereitete Studio-Dialog zeigt die tatsächlichen Slotnummern und bietet das echte CHAR zum Download an. Seine Einbindung und der reale Browser-Durchlauf bleiben offen.
+[Studio im echten Browser](https://github.com/nauen/adventure_studio/actions/runs/47227505302/artifacts/15784609755): eigenes BMP hochladen, Slots 128/129 und 254/255 konvertieren, beide Glyphen pixelgenau in der heruntergeladenen CHAR-Datei prüfen. Der ungültige Startslot 255 wird bei zwei Glyphen abgelehnt; das gespeicherte Leuchtturm-Projekt bleibt unverändert. Die separate Zuweisung einer vollständigen Spielschrift wird hiervon nicht ersetzt.
