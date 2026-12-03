@@ -9,7 +9,7 @@ import sys
 import time
 from zipfile import ZipFile
 
-from PIL import ImageGrab
+from PIL import ImageChops, ImageGrab
 
 from .scumm_device_sound_probe import classify_device_tone, make_device_sound_probe_variants
 from .scumm_dialogue_probe import _click
@@ -25,7 +25,8 @@ TARGET = "Door"
 VERB = "Push"
 RATE = 44100
 _DOOR_CLICK = (768, 400)
-_PUSH_VERB = (392, 524)
+_PUSH_VERB = (410, 534)
+_SENTENCE_BOX = (365, 472, 642, 494)
 
 
 def _tones_between(path, start, end):
@@ -57,7 +58,8 @@ def _profile(game, output, driver, expected):
     stream = work / "audio.raw"
     config = ["scummvm", f"--path={game.resolve()}", f"--savepath={work.resolve()}",
               f"--config={work.resolve() / 'scummvm.ini'}", f"--music-driver={driver}",
-              "--music-volume=255", f"--output-rate={RATE}"]
+              "--music-volume=255", f"--output-rate={RATE}", "--debuglevel=3",
+              "--debugflags=resource,sound,imuse"]
     if driver == "fluidsynth":
         font = next(iter(sorted(Path("/usr/share/sounds").rglob("*.sf2"))), None)
         if font is None:
@@ -78,23 +80,48 @@ def _profile(game, output, driver, expected):
                 time.sleep(0.25)
             else:
                 raise RuntimeError(f"{driver}: the existing Station Control room did not appear.")
+            def capture():
+                return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+            # The room color appears before the verb panel is ready. Click
+            # inside the visible Push label, not at the top edge of its row.
+            time.sleep(1.0)
+            capture().save(work / "control-ready.png")
             baseline_a = stream.stat().st_size if stream.exists() else 0
             time.sleep(0.7)
             baseline_b = stream.stat().st_size if stream.exists() else 0
             if _tones_between(stream, baseline_a, baseline_b):
                 raise RuntimeError(f"{driver}: a device-test tone was already present before interaction.")
-            _click(*_PUSH_VERB)
-            time.sleep(0.25)
-            _click(*_DOOR_CLICK)
-            after = time.monotonic() + 10
             observed = set()
-            while time.monotonic() < after and proc.poll() is None:
-                if stream.exists():
-                    observed |= _tones_between(stream, baseline_b, stream.stat().st_size)
-                if observed:
+            trace = []
+            for attempt in range(1, 3):
+                before = capture()
+                _click(*_PUSH_VERB)
+                time.sleep(0.4)
+                selected = capture()
+                selected.save(work / f"control-selected-{attempt}.png")
+                sentence_changed = ImageChops.difference(
+                    before.crop(_SENTENCE_BOX), selected.crop(_SENTENCE_BOX)
+                ).getbbox() is not None
+                if not sentence_changed:
+                    trace.append({"attempt": attempt, "sentence_changed": False})
+                    continue
+                start = stream.stat().st_size if stream.exists() else 0
+                _click(*_DOOR_CLICK)
+                after = time.monotonic() + 6
+                while time.monotonic() < after and proc.poll() is None:
+                    if stream.exists():
+                        observed |= _tones_between(stream, start, stream.stat().st_size)
+                    if observed:
+                        break
+                    time.sleep(0.22)
+                frame = capture()
+                frame.save(work / f"control-after-{attempt}.png")
+                trace.append({"attempt": attempt, "sentence_changed": True, "heard": sorted(observed)})
+                if observed or not close_rgb(frame.getpixel((208, 224)), (65, 88, 120), 8):
                     break
-                time.sleep(0.22)
-            frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+            (work / "input-trace.json").write_text(json.dumps(trace, indent=2) + "\n")
+            frame = capture()
             frame.save(work / "control-after.png")
             if observed != {expected}:
                 raise RuntimeError(f"{driver}: expected {expected}, heard {sorted(observed)}.")
@@ -132,8 +159,19 @@ def run(evidence: Path):
     cue, = [s for s in doc.interaction_sequences if (s.room, s.hotspot_id, s.verb) == (ROOM, TARGET, VERB)]
     assert cue.steps == (SoundEffectStep(SOUND, "start"),)
 
-    profiles = [_profile(game, evidence / "profiles", "fluidsynth", "gmd"),
-                _profile(game, evidence / "profiles", "adlib", "adl")]
+    profiles = []
+    failures = {}
+    for driver, expected in (("fluidsynth", "gmd"), ("adlib", "adl")):
+        try:
+            profiles.append(_profile(game, evidence / "profiles", driver, expected))
+        except RuntimeError as err:
+            failures[driver] = str(err)
+    if failures:
+        (evidence / "native-device-sound.json").write_text(json.dumps(
+            {"passed": False, "linked_sha256": hashes, "profiles": profiles, "failures": failures},
+            indent=2,
+        ) + "\n")
+        raise RuntimeError(f"Native device comparison failed: {failures}")
     regression = play_station(game, evidence / "gameplay", game / "project.json")
     if not regression["passed"]:
         raise RuntimeError("The existing Station 7 playthroughs no longer pass.")

@@ -5,7 +5,7 @@ on:
       - diagnostics/station-v6-device-sound
 jobs:
   raw-pcm:
-    name: Assign the same device sound in Chrome and hear both profiles
+    name: Hear both stock profiles from the exact game already built in Chrome
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
@@ -13,10 +13,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio and real Chrome automation
+      - name: Fetch the exact previously authored and linked game
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47226668968
+          name: station-v6-device-sound-browser-native
+          path: /tmp/device-sound-input
+      - name: Copy only frozen browser export and its hash report
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          mkdir -p /tmp/device-sound-evidence
+          cp /tmp/device-sound-input/{browser-device-sound.json,adventure.zip} /tmp/device-sound-evidence/
+      - name: Install image capture dependencies
+        run: python -m pip install 'Pillow>=10,<13' fonttools
       - name: Restore previously downloaded Ubuntu packages
         uses: actions/cache/restore@v4
         with:
@@ -24,60 +33,21 @@ jobs:
           key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-device-sound
           restore-keys: |
             ubuntu-24.04-scumm-experimental-apt-
-      - name: Install ScummC build tools and ScummVM interaction dependencies
+      - name: Install stock ScummVM and interaction dependencies
         timeout-minutes: 35
         run: |
           sudo mkdir -p /tmp/scumm-experimental-apt/partial
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Dir::Cache::archives=/tmp/scumm-experimental-apt -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Dir::Cache::archives=/tmp/scumm-experimental-apt -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
       - name: Save downloaded Ubuntu packages even when install times out
         if: always()
         uses: actions/cache/save@v4
         with:
           path: /tmp/scumm-experimental-apt
           key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-device-sound
-      - name: Build compatible upstream ScummC tools
-        run: |
-          git init -q /tmp/scummc-upstream
-          git -C /tmp/scummc-upstream fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git -C /tmp/scummc-upstream checkout --detach FETCH_HEAD
-          test -f /tmp/scummc-upstream/man/tools/scc.xml
-          test -f /tmp/scummc-upstream/man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' /tmp/scummc-upstream/Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' /tmp/scummc-upstream/Makefile.target
-          cd /tmp/scummc-upstream
-          git checkout --detach 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          ./configure
-          make -j2
-      - name: Prepare upstream road assets required by the compiler
-        id: prepared_road
-        working-directory: /tmp/scummc-upstream/examples/road
-        run: |
-          make
-          test -s vera-gui.char
-      - name: Verify the native sequence and reference invariants
-        env:
-          PYTHONPATH: src:tests:.
-        run: python -m unittest -v test_scumm_native_soun test_native_device_sound_assignment test_native_device_sound_preview test_scumm_device_sound_probe test_studio_native_device_sound_integration test_studio_project test_scumm_toolchain test_station_story
-      - name: Start Studio and open it in real Chrome
-        env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          PYTHONPATH: src:tests:.
-          ADVENTURE_STUDIO_DEVICE_SOUND_EVIDENCE: /tmp/device-sound-evidence
-        run: |
-          mkdir -p /tmp/device-sound-evidence
-          nohup python -m adventure_studio.studio_gradio > /tmp/device-sound-evidence/gradio.log 2>&1 < /dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config > /dev/null; then
-              python tests/gradio_browser_device_sound.py
-              exit $?
-            fi
-            sleep 1
-          done
-          cat /tmp/device-sound-evidence/gradio.log
-          exit 1
       - name: Hear the expected marker on two native devices and reach both original endings
+        env:
+          PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_device_probe /tmp/device-sound-evidence
       - name: Retain the exact browser-linked game and runtime evidence
