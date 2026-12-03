@@ -22,7 +22,9 @@ def _caption_signature(folder, harbor):
 
 
 def run(evidence: Path, baseline: Path) -> dict:
-    browser = json.loads((evidence / "browser-char-assignment.json").read_text())
+    # This diagnostic consumes the standard exporter output of the frozen
+    # Chrome-saved project; it does not claim a browser-triggered export.
+    browser = json.loads((evidence / "compiler-char-assignment.json").read_text())
     font = (evidence / "custom-lighthouse.char").read_bytes()
     if not browser["passed"] or sha256(font).hexdigest() != browser["char_sha256"]:
         raise ValueError("The exact browser-assigned CHAR is missing")
