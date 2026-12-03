@@ -72,13 +72,18 @@ class BoxEditIOTests(unittest.TestCase):
         self.assertEqual(result.scale_bytes, SCALES)
         self.assertFalse(result.compiler_bundle)
 
-    def test_bad_lengths_invalid_routes_conflicting_rows_and_extra_blocks_rejected(self):
+    def test_bad_lengths_invalid_routes_and_extra_blocks_rejected(self):
         parser = self.parser()
         for bad in (NAMED[:-1], block(b"BOXD", pack("<H", 8) + ZERO + LEFT),
                     NAMED + block(b"BOXM", bytes((0, 0, 40)) + ROUTES),
-                    NAMED + block(b"BOXM", bytes((0, 0, 0)) + ROUTES),
                     NAMED + block(b"SCAL", SCALES[:-1]),
                     NAMED + block(b"SCAL", SCALES) + block(b"SCAL", SCALES),
                     NAMED + block(b"JUNK", b"aa")):
             with self.subTest(data=bad[:12]), self.assertRaises(ValueError):
                 parser.read_boxedit(bad)
+
+    def test_overlapping_native_ranges_keep_last_match_and_source_bytes(self):
+        suffix = bytes((0, 0, 1)) + ROUTES
+        result = self.parser().read_boxedit(NAMED + block(b"BOXM", suffix))
+        self.assertEqual(result.matrix[0][0], 0)
+        self.assertEqual(result.matrix_bytes, suffix)
