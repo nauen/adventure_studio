@@ -4,6 +4,8 @@ name: Adventure core tests
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: [diagnostics/manual-l07-local-core-20261203]
 
 jobs:
   tests:
@@ -15,6 +17,10 @@ jobs:
           python-version: '3.12'
       - name: Install image dependency used by native authoring guards
         run: python -m pip install 'Pillow>=10,<13'
+      - name: Check newly added local end contract first
+        env:
+          PYTHONPATH: src:tests
+        run: python -m unittest test_story_to_scumm.StoryToScummTests.test_local_final_puzzle_supports_one_room_and_native_end_game -v
       - name: Run deterministic unit tests
         env:
           PYTHONPATH: src
