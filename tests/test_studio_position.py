@@ -76,8 +76,9 @@ class StudioPositionTests(unittest.TestCase):
         moved = author_hotspot_position(raw, "Harbor", "Key", 360, 120)
         before = parse_document(raw)
         self.assertEqual(parse_document(moved), replace(before, rooms=(
-            replace(room, hotspots=tuple(replace(h, x=360, y=120) if h.id == "Key" else h
-                                         for h in room.hotspots)), before.rooms[1])))
+            replace(room, hotspots=tuple(
+                replace(h, x=360, y=120, authored_hotspot_position=True) if h.id == "Key" else h
+                for h in room.hotspots)), before.rooms[1])))
         door = author_hotspot_position(raw, "Harbor", "Door", 480, 80)
         updated = parse_document(door).rooms[0]
         self.assertEqual(updated, replace(room, hotspots=tuple(
@@ -88,13 +89,15 @@ class StudioPositionTests(unittest.TestCase):
             author_hotspot_position(raw, "Cellar", "Door", 80, 80)
 
     def test_linked_position_uses_story_proposal_and_keeps_native_exit(self):
-        from adventure_studio.studio_sequences import compose_story_project, author_exit_position
+        from adventure_studio.studio_sequences import (
+            author_exit_position, author_hotspot_position, compose_story_project)
         from adventure_studio.studio_service import accept_proposal
         from adventure_studio.studio_gradio import prepare_native_story_position
         from adventure_studio.scumm_project import parse_document
 
         raw = compose_story_project(SAMPLE)
         native = author_exit_position(raw, "Harbor", "Door", 480, 80, arrival_position=(180, 112))
+        native = author_hotspot_position(native, "Harbor", "Key", 340, 122)
         proposal = prepare_native_story_position(SAMPLE, native, "Harbor", "Key", 270, 130)
         story = accept_proposal(SAMPLE, proposal)
         self.assertEqual(item_position(story, "Key"), (270, 130))

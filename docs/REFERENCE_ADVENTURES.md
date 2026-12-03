@@ -84,6 +84,8 @@ nicht die bereits belegten PF01–PF05, LH01–LH05 und ST01–ST05.
 | LH06 | Am bestehenden Leuchtturmprojekt Raumgrafik, Hotspot, begehbare Flächen und Übergang visuell ändern, speichern und erneut öffnen. | Die bearbeitete Route ist sichtbar und begehbar, Rückweg und vorhandenes Rätsel bleiben intakt. |
 | ST06 | In Station 7 die bestehende Alarm-/Evakuierungssequenz über eine visuelle Timeline mit Kamera, Actor-Bewegung und Audio bearbeiten. | Normaler und übersprungener Ablauf erreichen denselben nötigen Spielzustand und das vorhandene Ende. |
 
+**PF06 abgenommen (03.12.2026):** Im echten Browser erstellt, gespeichert und wieder geöffnet; [Browser- und Projektdateien](https://github.com/nauen/adventure_studio/actions/runs/47106427441/artifacts/15721057498) sind exakt gleich zum [nativ geprüften Projekt](https://github.com/nauen/adventure_studio/actions/runs/47086010195/artifacts/15709256052). Die bisherigen Foto- und Archivwege und beide Enden sind [ebenfalls in stock ScummVM geprüft](https://github.com/nauen/adventure_studio/actions/runs/47087311962).
+
 ## Gemeinsamer Abnahmevertrag
 
 - Je Spiel echtes Projekt mit eigenen Assets über denselben produktiven

@@ -368,14 +368,14 @@ def native_hotspot_click_position(raw: str, room_name: str, hotspot_id: str,
 
 
 def author_hotspot_position(raw: str, room_name: str, hotspot_id: str, x: int, y: int) -> str:
-    """Move a native-only hotspot or delegate exit placement to the existing author."""
+    """Move a native hotspot or delegate exit placement to the existing author."""
     x, y = native_hotspot_click_position(raw, room_name, hotspot_id, (x, y))
     document = parse_document(raw)
     room = next(r for r in document.rooms if r.name == room_name)
     hotspot = next(h for h in room.hotspots if h.id == hotspot_id)
     if hotspot.exit_destination is not None:
         return author_exit_position(raw, room_name, hotspot_id, x, y)
-    updated = replace(hotspot, x=x, y=y)
+    updated = replace(hotspot, x=x, y=y, authored_hotspot_position=True)
     return _checked(replace(document, rooms=tuple(
         replace(r, hotspots=tuple(updated if h.id == hotspot_id else h for h in r.hotspots))
         if r.name == room_name else r for r in document.rooms)))
@@ -4054,12 +4054,14 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     backgrounds and supported native assets/actions are carried across; all references are validated
     against the freshly compiled Story rooms before a project is returned.
     """
-    project = compile_story_to_scumm(parse_story_document(story_raw))
+    story = parse_story_document(story_raw)
+    project = compile_story_to_scumm(story)
     if native_raw is None:
         return canonical_json(project)
     native = parse_document(native_raw)
     music_by_room = {room.name: room.music_id for room in native.rooms}
     native_by_room = {room.name: room for room in native.rooms}
+    story_items = {(item.scene_id, item.id) for item in story.items if item.role != "crafted"}
     if any(r.music_id is not None and r.name not in {item.name for item in project.rooms}
            for r in native.rooms):
         raise ValueError("Story removed room with authored music")
@@ -4084,6 +4086,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     def reject_removed_hotspot(room, removed):
         if removed.authored_exit_position or removed.arrival_position is not None or removed.authored_exit_connection:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
+        if removed.authored_hotspot_position:
+            raise ValueError(f"Story removed positioned native hotspot: {room.name}/{removed.id}")
         if removed.authored_sprite:
             raise ValueError(f"Story removed native IM01 target: {room.name}/{removed.id}")
         if removed.third_sprite_pixels is not None:
@@ -4152,6 +4156,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 except KeyError as error:
                     raise ValueError(f"Story removed native IM01 palette color: {room.name}/{hotspot.id}") from error
                 hotspot = replace(hotspot, sprite_pixels=sprite, authored_sprite=True)
+            if (old_hotspot.authored_hotspot_position
+                    and (room.name, hotspot.id) not in story_items):
+                hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y, authored_hotspot_position=True)
             if old_hotspot.authored_exit_connection:
                 if hotspot.exit_destination is not None:
                     raise ValueError(f"Story replaced free exit object: {room.name}/{hotspot.id}")

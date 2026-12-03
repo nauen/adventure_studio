@@ -426,7 +426,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         bound_actor_region: tuple[int, int, int, int] | None = None,
         reward_rgb: tuple[int, int, int] | None = None,
         professor: bool = False, professor_cafe_first: bool = False,
-        professor_project_path: Path | None = None) -> dict:
+        professor_project_path: Path | None = None, professor_notebook: bool = False,
+        professor_added_route: bool = False) -> dict:
     if reward_rgb is not None:
         # Preflight and process startup can fail before the report-writing
         # finally block. Never leave a previous Lighthouse success visible.
@@ -960,19 +961,20 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         raise RuntimeError("Laboratory Actors did not have distinct greetings")
                     first, second = (("assistant", "professor") if professor_cafe_first
                                      else ("professor", "assistant"))
-                    # The photo has a real native Use preposition (Witness),
-                    # unlike the pass; it can therefore exercise the wrong
-                    # two-object sentence against either laboratory Actor.
-                    show(first, "wrong-item", photo_rgb)
-                    deadline = time.monotonic() + 6
-                    while time.monotonic() < deadline:
-                        frame = prefix + "-lab-wrong-item"
-                        _capture(output, frame)
-                        if not laboratory_ready(frame) or len(ink(frame)) >= 40:
-                            raise RuntimeError("Wrong laboratory item changed dialogue or inventory")
-                        time.sleep(0.35)
-                    if not same(lab_greetings[first], talk(first, "wrong-item-followup")):
-                        raise RuntimeError("Wrong laboratory item changed knowledge")
+                    if not professor_notebook:
+                        # The photo has a real native Use preposition (Witness),
+                        # unlike the pass; it can therefore exercise the wrong
+                        # two-object sentence against either laboratory Actor.
+                        show(first, "wrong-item", photo_rgb)
+                        deadline = time.monotonic() + 6
+                        while time.monotonic() < deadline:
+                            frame = prefix + "-lab-wrong-item"
+                            _capture(output, frame)
+                            if not laboratory_ready(frame) or len(ink(frame)) >= 40:
+                                raise RuntimeError("Wrong laboratory item changed dialogue or inventory")
+                            time.sleep(0.35)
+                        if not same(lab_greetings[first], talk(first, "wrong-item-followup")):
+                            raise RuntimeError("Wrong laboratory item changed knowledge")
 
                     for npc in (first, second):
                         show(npc, "notebook", notebook_rgb)
@@ -996,7 +998,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         raise RuntimeError("Laboratory learned dialogues are not distinct")
                     report["laboratory_npc_order"] = [first, second]
                     report["laboratory_both_visible_and_independently_addressable"] = True
-                    report["laboratory_wrong_item_preserved_knowledge"] = True
+                    report["laboratory_wrong_item_preserved_knowledge"] = not professor_notebook
                     report["laboratory_notebook_preserved_after_both_use_actions"] = True
                     report["laboratory_independent_knowledge"] = True
 
@@ -1068,22 +1070,46 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         _click(*authored_item_center(output, frame, rgb, inventory=True))
                         time.sleep(0.3)
                         _click(*witness_center)
-                    show("cafe-before-show-done", notebook_rgb)
-                    deadline = time.monotonic() + 6
-                    peak = 0
-                    while time.monotonic() < deadline:
-                        _capture(output, "cafe-wrong-item")
-                        peak = max(peak, len(speech("cafe-wrong-item")))
-                        time.sleep(0.3)
-                    if (not witness_ready("cafe-wrong-item") or peak >= 40
-                            or colored_item_pixels(output, "cafe-wrong-item", notebook_rgb, inventory=True) != owned
-                            or colored_item_pixels(output, "cafe-wrong-item", photo_rgb, inventory=True) != photo_owned):
-                        raise RuntimeError("Wrong item produced an NPC Use response or changed inventory")
-                    report["wrong_npc_item_caption_peak"] = peak
-                    if not same_caption(greeting, witness_talk("cafe-after-wrong-item")):
-                        raise RuntimeError("Wrong item changed the Witness knowledge dialogue")
-                    report["witness_knowledge_not_granted_by_possession_or_wrong_use"] = True
-                    show("cafe-after-wrong-item-done", photo_rgb)
+                    if professor_notebook:
+                        show("cafe-before-show-done", notebook_rgb)
+                        wait_for("cafe-notebook-shown", lambda f: witness_ready(f) and len(speech(f)) >= 40)
+                        wait_for("cafe-notebook-shown-done", lambda f: witness_ready(f)
+                                 and len(speech(f)) < 10 and inventory_preserved(f))
+                        lab_roundtrip("notebook-before-dialogue", False)
+                        learned = witness_talk("cafe-notebook-dialogue")
+                        wait_for("cafe-notebook-pass-owned", lambda f: witness_ready(f)
+                                 and colored_item_pixels(output, f, pass_rgb, inventory=True) >= 40)
+                        if same_caption(learned, greeting):
+                            raise RuntimeError("The notebook did not unlock a distinct Witness reply")
+                        pass_owned = colored_item_pixels(output, "cafe-notebook-pass-owned", pass_rgb,
+                                                         inventory=True)
+                        if not inventory_preserved("cafe-notebook-pass-owned"):
+                            raise RuntimeError("Third route changed the notebook or used the original clues")
+                        witness_learned = learned
+                        report["notebook_only_witness_reply_preserved_inventory"] = True
+                        lab_roundtrip("notebook-only", True)
+                        return
+                    photo_frame = "cafe-before-show-done"
+                    # Notebook is deliberately a valid new route in PF06;
+                    # keep the baseline wrong-item check on the original project.
+                    if not professor_added_route:
+                        show("cafe-before-show-done", notebook_rgb)
+                        deadline = time.monotonic() + 6
+                        peak = 0
+                        while time.monotonic() < deadline:
+                            _capture(output, "cafe-wrong-item")
+                            peak = max(peak, len(speech("cafe-wrong-item")))
+                            time.sleep(0.3)
+                        if (not witness_ready("cafe-wrong-item") or peak >= 40
+                                or colored_item_pixels(output, "cafe-wrong-item", notebook_rgb, inventory=True) != owned
+                                or colored_item_pixels(output, "cafe-wrong-item", photo_rgb, inventory=True) != photo_owned):
+                            raise RuntimeError("Wrong item produced an NPC Use response or changed inventory")
+                        report["wrong_npc_item_caption_peak"] = peak
+                        if not same_caption(greeting, witness_talk("cafe-after-wrong-item")):
+                            raise RuntimeError("Wrong item changed the Witness knowledge dialogue")
+                        report["witness_knowledge_not_granted_by_possession_or_wrong_use"] = True
+                        photo_frame = "cafe-after-wrong-item-done"
+                    show(photo_frame, photo_rgb)
                     wait_for("cafe-photo-shown", lambda f: witness_ready(f) and len(speech(f)) >= 40)
                     shown_caption = caption_shape("cafe-photo-shown")
                     wait_for("cafe-witness-hint", lambda f: witness_ready(f) and len(speech(f)) >= 40
@@ -1125,63 +1151,71 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     report["native_witness_talk_preserved"] = True
                     report["native_witness_knowledge_persisted"] = True
 
-                report["professor_hint_order"] = "witness-first" if professor_cafe_first else "archive-first"
-                if professor_cafe_first:
-                    take_photo("professor-hint-finished")
+                if professor_notebook:
+                    report["professor_hint_order"] = "notebook-only"
                     go_to_archive()
-                    wait_for("archive-before-witness", comparison_state)
+                    wait_for("archive-transit-without-clue", comparison_state)
                     enter_cafe()
                     learn_witness(False)
-                    _walk_click(448, 400)
+                    lab_roundtrip("notebook-reentry", True)
                 else:
+                    report["professor_hint_order"] = "witness-first" if professor_cafe_first else "archive-first"
+                    if professor_cafe_first:
+                        take_photo("professor-hint-finished")
+                        go_to_archive()
+                        wait_for("archive-before-witness", comparison_state)
+                        enter_cafe()
+                        learn_witness(False)
+                        _walk_click(448, 400)
+                    else:
+                        go_to_archive()
+                        wait_for("archive-before-pass", comparison_state)
+                        time.sleep(3)
+                        take_archive_pass("archive-before-pass")
+                        time.sleep(3)
+                        enter_cafe()
+                        wait_for("cafe-pass-without-hint", witness_ready)
+                        time.sleep(3)
+                        lab_roundtrip("pass-without-hint", False)
+                        _walk_click(448, 400)
+                    wait_for("archive-pass-return", comparison_state)
+                    if (_bound_actor_measure(output, "archive-pass-return", pass_rgb, pass_region)[0] >= 10
+                            or not inventory_preserved("archive-pass-return")):
+                        raise RuntimeError("Pass duplicated in its original room or inventory lost")
+                    report["pass_original_room_empty"] = True
+                    archive_hint = learn_archive()
+                    _walk_click(448, 400)
+                    wait_for("archive-office-return", lambda f:
+                             close_rgb(scene_pixel(output, f), (70, 130, 190))
+                             and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10
+                             and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
+                             and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
+                             and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
+                    if professor_cafe_first:
+                        if not inventory_preserved("archive-office-return"):
+                            raise RuntimeError("Inventory changed after the alternate clue order")
+                    else:
+                        take_photo("archive-office-return")
                     go_to_archive()
-                    wait_for("archive-before-pass", comparison_state)
+                    wait_for("archive-comparison-persisted", lambda f: comparison_state(f, solved=True)
+                             and _bound_actor_measure(output, f, fragment_rgb, fragment_region)[0] < 10
+                             and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
+                             and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
+                    report["archive_comparison_persisted"] = True
                     time.sleep(3)
-                    take_archive_pass("archive-before-pass")
-                    time.sleep(3)
-                    enter_cafe()
-                    wait_for("cafe-pass-without-hint", witness_ready)
-                    time.sleep(3)
-                    lab_roundtrip("pass-without-hint", False)
-                    _walk_click(448, 400)
-                wait_for("archive-pass-return", comparison_state)
-                if (_bound_actor_measure(output, "archive-pass-return", pass_rgb, pass_region)[0] >= 10
-                        or not inventory_preserved("archive-pass-return")):
-                    raise RuntimeError("Pass duplicated in its original room or inventory lost")
-                report["pass_original_room_empty"] = True
-                archive_hint = learn_archive()
-                _walk_click(448, 400)
-                wait_for("archive-office-return", lambda f:
-                         close_rgb(scene_pixel(output, f), (70, 130, 190))
-                         and _bound_actor_measure(output, f, notebook_rgb, notebook_region)[0] < 10
-                         and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
-                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned
-                         and colored_item_pixels(output, f, card_rgb, inventory=True) == card_owned)
-                if professor_cafe_first:
-                    if not inventory_preserved("archive-office-return"):
-                        raise RuntimeError("Inventory changed after the alternate clue order")
-                else:
-                    take_photo("archive-office-return")
-                go_to_archive()
-                wait_for("archive-comparison-persisted", lambda f: comparison_state(f, solved=True)
-                         and _bound_actor_measure(output, f, fragment_rgb, fragment_region)[0] < 10
-                         and colored_item_pixels(output, f, notebook_rgb, inventory=True) == owned
-                         and colored_item_pixels(output, f, fragment_rgb, inventory=True) == fragment_owned)
-                report["archive_comparison_persisted"] = True
-                time.sleep(3)
-                restored_hint = talk_to_archivist("archive-revisit-hint")
-                if (len(archive_hint & restored_hint) / len(archive_hint | restored_hint) < 0.85
-                        or colored_item_pixels(output, "archive-revisit-hint-done", card_rgb, inventory=True) != card_owned):
-                    raise RuntimeError("Archive knowledge or card lost on room return")
-                report["native_archive_knowledge_persisted"] = True
+                    restored_hint = talk_to_archivist("archive-revisit-hint")
+                    if (len(archive_hint & restored_hint) / len(archive_hint | restored_hint) < 0.85
+                            or colored_item_pixels(output, "archive-revisit-hint-done", card_rgb, inventory=True) != card_owned):
+                        raise RuntimeError("Archive knowledge or card lost on room return")
+                    report["native_archive_knowledge_persisted"] = True
 
-                enter_cafe()
-                if professor_cafe_first:
-                    wait_for("cafe-after-archive", witness_ready)
-                    time.sleep(3)
-                    lab_roundtrip("both-hints", True)
-                else:
-                    learn_witness(True)
+                    enter_cafe()
+                    if professor_cafe_first:
+                        wait_for("cafe-after-archive", witness_ready)
+                        time.sleep(3)
+                        lab_roundtrip("both-hints", True)
+                    else:
+                        learn_witness(True)
                 if not report.get("laboratory_both_dialogues_persisted"):
                     raise RuntimeError("Laboratory knowledge was not verified after room return")
 
@@ -1289,41 +1323,42 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 laboratory_conversations("loaded")
                 report["loaded_both_lab_knowledge_and_inventory_restored"] = True
 
-                # Verify the original archive clue after load and prove the
-                # saved pass still authorizes the ordinary return route.
-                _walk_click(448, 400)
-                wait_for("loaded-cafe", lambda f: witness_ready(f) and inventory_preserved(f))
-                time.sleep(3)
-                _capture(output, "loaded-witness-ready")
-                _, center = _actor_body_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
-                if center is None:
-                    raise RuntimeError("Witness missing after loading")
-                witness_baseline = professor_ink(output / "scummvm-loaded-witness-ready.png")
-                def loaded_witness_ink(frame):
-                    return professor_ink(output / f"scummvm-{frame}.png") - witness_baseline
-                _click(330, 560)
-                _click(*center)
-                wait_for("loaded-witness-hint", lambda f: witness_ready(f) and inventory_preserved(f)
-                         and len(loaded_witness_ink(f)) >= 40)
-                points = loaded_witness_ink("loaded-witness-hint")
-                left, top = min(x for x, _ in points), min(y for _, y in points)
-                loaded_witness_hint = {(x - left, y - top) for x, y in points}
-                if len(witness_learned & loaded_witness_hint) / len(witness_learned | loaded_witness_hint) < 0.85:
-                    raise RuntimeError("Witness knowledge lost in native save")
-                wait_for("loaded-witness-done", lambda f: witness_ready(f) and inventory_preserved(f)
-                         and len(loaded_witness_ink(f)) < 10)
-                report["loaded_witness_knowledge_restored"] = True
-                _walk_click(448, 400)
-                wait_for("loaded-archive", lambda f: comparison_state(f, solved=True)
-                         and inventory_preserved(f))
-                time.sleep(3)
-                loaded_archive_hint = talk_to_archivist("loaded-archive-hint")
-                if len(archive_hint & loaded_archive_hint) / len(archive_hint | loaded_archive_hint) < 0.85:
-                    raise RuntimeError("Archive knowledge lost in native save")
-                report["loaded_archive_knowledge_restored"] = True
-                enter_cafe()
-                wait_for("loaded-cafe-reentry", lambda f: witness_ready(f) and inventory_preserved(f))
-                time.sleep(3)
+                if not professor_notebook:
+                    # Verify the original archive clue after load and prove the
+                    # saved pass still authorizes the ordinary return route.
+                    _walk_click(448, 400)
+                    wait_for("loaded-cafe", lambda f: witness_ready(f) and inventory_preserved(f))
+                    time.sleep(3)
+                    _capture(output, "loaded-witness-ready")
+                    _, center = _actor_body_measure(output, "loaded-witness-ready", witness_rgb, witness_region)
+                    if center is None:
+                        raise RuntimeError("Witness missing after loading")
+                    witness_baseline = professor_ink(output / "scummvm-loaded-witness-ready.png")
+                    def loaded_witness_ink(frame):
+                        return professor_ink(output / f"scummvm-{frame}.png") - witness_baseline
+                    _click(330, 560)
+                    _click(*center)
+                    wait_for("loaded-witness-hint", lambda f: witness_ready(f) and inventory_preserved(f)
+                             and len(loaded_witness_ink(f)) >= 40)
+                    points = loaded_witness_ink("loaded-witness-hint")
+                    left, top = min(x for x, _ in points), min(y for _, y in points)
+                    loaded_witness_hint = {(x - left, y - top) for x, y in points}
+                    if len(witness_learned & loaded_witness_hint) / len(witness_learned | loaded_witness_hint) < 0.85:
+                        raise RuntimeError("Witness knowledge lost in native save")
+                    wait_for("loaded-witness-done", lambda f: witness_ready(f) and inventory_preserved(f)
+                             and len(loaded_witness_ink(f)) < 10)
+                    report["loaded_witness_knowledge_restored"] = True
+                    _walk_click(448, 400)
+                    wait_for("loaded-archive", lambda f: comparison_state(f, solved=True)
+                             and inventory_preserved(f))
+                    time.sleep(3)
+                    loaded_archive_hint = talk_to_archivist("loaded-archive-hint")
+                    if len(archive_hint & loaded_archive_hint) / len(archive_hint | loaded_archive_hint) < 0.85:
+                        raise RuntimeError("Archive knowledge lost in native save")
+                    report["loaded_archive_knowledge_restored"] = True
+                    enter_cafe()
+                    wait_for("loaded-cafe-reentry", lambda f: witness_ready(f) and inventory_preserved(f))
+                    time.sleep(3)
                 _walk_click(768, 400)
                 wait_for("loaded-lab-return", terminal_state)
                 time.sleep(4)
@@ -2284,9 +2319,13 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
 
 def main() -> int:
-    if len(sys.argv) in (4, 5) and sys.argv[1] in ("--professor", "--professor-cafe-first"):
+    if len(sys.argv) in (4, 5) and sys.argv[1] in (
+            "--professor", "--professor-cafe-first", "--professor-notebook",
+            "--professor-pf06-archive", "--professor-pf06-photo"):
         report = run(Path(sys.argv[2]), Path(sys.argv[3]), professor=True,
-                     professor_cafe_first=sys.argv[1] == "--professor-cafe-first",
+                     professor_cafe_first=sys.argv[1] in ("--professor-cafe-first", "--professor-pf06-photo"),
+                     professor_added_route=sys.argv[1].startswith("--professor-pf06-"),
+                     professor_notebook=sys.argv[1] == "--professor-notebook",
                      professor_project_path=Path(sys.argv[4]) if len(sys.argv) == 5 else None,
                      bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
         print(json.dumps(report, sort_keys=True))
