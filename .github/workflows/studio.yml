@@ -92,6 +92,18 @@ jobs:
             /tmp/studio-zplanes-evidence/*.png
             /tmp/studio-zplanes-evidence/*.json
           if-no-files-found: ignore
+      - name: Create and reopen an alternative inventory recipe in real Chrome
+        if: ${{ matrix.shard == 'objects' }}
+        env:
+          ADVENTURE_STUDIO_RECIPE_EVIDENCE: /tmp/studio-recipe-evidence
+        run: python tests/gradio_browser_alternative_recipes.py
+      - name: Retain alternative inventory recipe browser evidence
+        if: ${{ always() && matrix.shard == 'objects' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-gradio-alternative-recipes-browser
+          path: /tmp/studio-recipe-evidence
+          if-no-files-found: ignore
       - name: Click through native object-image Z-mask in real Chrome
         if: ${{ matrix.shard == 'objects' }}
         env:

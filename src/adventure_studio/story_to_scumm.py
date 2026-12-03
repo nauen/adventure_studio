@@ -270,8 +270,6 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
 
     inputs = [i for recipe in story.recipes for i in recipe.ingredients]
     produced = {recipe.result_item_id for recipe in story.recipes}
-    if len(inputs) != len(set(inputs)):
-        raise ValueError("A recipe ingredient cannot be consumed by multiple recipes")
     used_inventory = referenced | set(inputs) | produced | {
         item for choice in story.dialogue_choices for item in choice.requires_inventory}
     if any(i.role in ("pickup", "crafted") and i.id not in used_inventory

@@ -573,41 +573,18 @@ def _validate(room: RoomAsset) -> None:
             raise ValueError("Duplicate inventory requirements")
         if rule.item_id in rule.requires_inventory:
             raise ValueError("Use rule inventory requirements must reference distinct pickup items")
-    results: set[str] = set()
-    combination_inputs: set[str] = set()
+    pairs = set()
     for rule in room.combine_rules:
         if (len({rule.first_id, rule.second_id, rule.result_id}) != 3
                 or rule.result_id not in pickups
                 or any(not _valid_inventory_reference(item, pickups)
                        for item in (rule.first_id, rule.second_id))):
             raise ValueError("Combination requires distinct inventory ingredients and a local result resource")
-        if (rule.result_id in results
-                or rule.first_id in targets or rule.second_id in targets
-                or rule.first_id in combination_inputs or rule.second_id in combination_inputs):
-            raise ValueError("Ambiguous combination result or target")
-        results.add(rule.result_id)
-        combination_inputs.update((rule.first_id, rule.second_id))
+        pair = frozenset((rule.first_id, rule.second_id))
+        if pair in pairs or any(item in targets for item in pair):
+            raise ValueError("Ambiguous combination ingredient pair or Use target")
+        pairs.add(pair)
         _scumm_string(rule.response)
-    # Produced objects may be consumed by later recipes. Reject cycles even
-    # when the input order is not the order in which recipes were declared.
-    producers = {rule.result_id: rule for rule in room.combine_rules}
-    visiting: set[str] = set()
-    visited: set[str] = set()
-
-    def visit(item_id: str) -> None:
-        if item_id in visiting:
-            raise ValueError("Cyclic inventory combinations are not supported")
-        if item_id in visited or item_id not in producers:
-            return
-        visiting.add(item_id)
-        recipe = producers[item_id]
-        visit(recipe.first_id)
-        visit(recipe.second_id)
-        visiting.remove(item_id)
-        visited.add(item_id)
-
-    for output_id in producers:
-        visit(output_id)
 
 
 def _indexed_bmp(width: int, height: int, pixels: bytes, palette: tuple[tuple[int, int, int], ...]) -> bytes:
@@ -752,36 +729,23 @@ def validate_inventory_references(room: RoomAsset, rooms_by_name: dict[str, Room
 
 
 def validate_combination_references(rooms: tuple[RoomAsset, ...]) -> None:
-    """Check the existing unique-producer, consumption and acyclic contracts globally."""
-    inputs = set()
-    producers = {}
+    """Check globally unique unordered operand pairs, not exclusive ingredients."""
+    pairs = set()
     use_targets = {(room.name, rule.target_id) for room in rooms for rule in room.use_rules}
     for room in rooms:
         for rule in room.combine_rules:
             first, second = (_inventory_origin(room.name, item)
                              for item in (rule.first_id, rule.second_id))
             result = (room.name, rule.result_id)
-            if (len({first, second, result}) != 3 or result in producers
-                    or any(item in inputs or item in use_targets for item in (first, second))):
-                raise ValueError("Ambiguous combination result or target across rooms")
-            inputs.update((first, second))
-            producers[result] = (first, second)
-    visiting = set()
-    visited = set()
-
-    def visit(item):
-        if item in visiting:
-            raise ValueError("Cyclic inventory combinations are not supported")
-        if item in visited or item not in producers:
-            return
-        visiting.add(item)
-        for ingredient in producers[item]:
-            visit(ingredient)
-        visiting.remove(item)
-        visited.add(item)
-
-    for result in producers:
-        visit(result)
+            pair = frozenset((first, second))
+            if (len({first, second, result}) != 3 or pair in pairs
+                    or any(item in use_targets for item in pair)):
+                raise ValueError("Ambiguous combination ingredient pair or Use target across rooms")
+            pairs.add(pair)
+    # A dependency cycle is not by itself a softlock. Each successful binary
+    # recipe consumes two owned objects and creates one unowned result.
+    # Story reachability is checked by verify_story; native authored scripts
+    # may provide additional inventory sources beyond the recipe graph.
 
 
 def room_combination_bindings(room_name: str, rooms: tuple[RoomAsset, ...]):
@@ -1287,18 +1251,22 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 if rule.destination_room:
                     parts.append(f"                startRoom({rule.destination_room});\n")
                 parts.extend(["                return;\n", "            }\n", "            return;\n"])
-        for index, (_, _, rule) in enumerate(bindings):
-            if hotspot.id in (rule.first_id, rule.second_id):
+        combination_cases = [(index, rule) for index, (_, _, rule) in enumerate(bindings)
+                             if hotspot.id in (rule.first_id, rule.second_id)]
+        if combination_cases:
+            parts.append("        case Use:\n")
+            for index, rule in combination_cases:
                 other_id = (rule.first_id if hotspot.id == rule.second_id
                             else rule.second_id)
                 parts.extend([
-                    "        case Use:\n",
                     f"            if(objB == {other_id} && getObjectOwner({rule.first_id}) == VAR_EGO",
-                    f" && getObjectOwner({rule.second_id}) == VAR_EGO) {{\n",
+                    f" && getObjectOwner({rule.second_id}) == VAR_EGO",
+                    f" && getObjectOwner({rule.result_id}) != VAR_EGO) {{\n",
                     f"                combine_{index}();\n",
                     "                return;\n",
-                    "            }\n            return;\n",
+                    "            }\n",
                 ])
+            parts.append("            return;\n")
         parts.append("        }\n    }\n")
     if graphical_language_buttons:
         parts.append(button_room_source(room.name, catalog))

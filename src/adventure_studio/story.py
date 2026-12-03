@@ -185,20 +185,25 @@ def validate_story(story: Story) -> None:
             if item_id not in items or items[item_id].role not in ("pickup", "crafted"):
                 raise ValueError(f"Missing pickup requirement: {item_id}")
     produced = set()
+    ingredient_pairs = set()
     for recipe in recipes.values():
         if len(recipe.ingredients) != 2 or len(set(recipe.ingredients)) != 2:
             raise ValueError(f"Recipe needs two distinct ingredients: {recipe.id}")
         if recipe.result_item_id not in items or items[recipe.result_item_id].role != "crafted":
             raise ValueError(f"Recipe result must be a crafted item: {recipe.result_item_id}")
-        if recipe.result_item_id in produced or recipe.result_item_id in recipe.ingredients:
-            raise ValueError(f"Duplicate or self-referential recipe result: {recipe.id}")
+        if recipe.result_item_id in recipe.ingredients:
+            raise ValueError(f"Self-referential recipe result: {recipe.id}")
+        pair = frozenset(recipe.ingredients)
+        if pair in ingredient_pairs:
+            raise ValueError(f"Ambiguous duplicate ingredient pair: {recipe.id}")
+        ingredient_pairs.add(pair)
         produced.add(recipe.result_item_id)
         for ingredient in recipe.ingredients:
             if ingredient not in items or items[ingredient].role == "decoration":
                 raise ValueError(f"Unknown or non-inventory recipe ingredient: {ingredient}")
     crafted = {item.id for item in items.values() if item.role == "crafted"}
     if crafted != produced:
-        raise ValueError(f"Every crafted item needs exactly one producing recipe: {sorted(crafted ^ produced)}")
+        raise ValueError(f"Every crafted item needs at least one producing recipe: {sorted(crafted ^ produced)}")
     used = {item_id for puzzle in puzzles.values() for item_id in puzzle.requires}
     used.update(ingredient for recipe in recipes.values() for ingredient in recipe.ingredients)
     for choice in dialogue_choices.values():
@@ -308,7 +313,6 @@ def compile_story(story: Story) -> Project:
     state.update({f"item.{i.id}": False for i in story.items if i.role in ("pickup", "crafted")})
     state.update({f"picked.{i.id}": False for i in story.items if i.role == "pickup"})
     state.update({f"puzzle.{p.id}": False for p in story.puzzles})
-    state.update({f"recipe.{r.id}": False for r in story.recipes})
     actions = []
     for item in story.items:
         if item.role == "pickup" and item.given_by is None:
@@ -327,11 +331,10 @@ def compile_story(story: Story) -> Project:
         actions.append(Action(f"combine:{recipe.id}", recipe.title,
                               (Condition(f"item.{recipe.ingredients[0]}"),
                                Condition(f"item.{recipe.ingredients[1]}"),
-                               Condition(f"recipe.{recipe.id}", False)),
+                               Condition(f"item.{recipe.result_item_id}", False)),
                               (Effect(f"item.{recipe.ingredients[0]}", False),
                                Effect(f"item.{recipe.ingredients[1]}", False),
-                               Effect(f"item.{recipe.result_item_id}", True),
-                               Effect(f"recipe.{recipe.id}", True))))
+                               Effect(f"item.{recipe.result_item_id}", True))))
     for puzzle in story.puzzles:
         effects = [Effect(f"puzzle.{puzzle.id}", True)]
         if puzzle.opens_scene_id is not None:
