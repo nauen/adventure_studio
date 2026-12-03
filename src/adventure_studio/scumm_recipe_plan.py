@@ -38,18 +38,22 @@ def plan_recipes(combinations: list[dict], required_item_id: str) -> tuple[dict,
 
     if required_item_id not in producers:
         raise ValueError("Final puzzle item is not produced by a recipe")
-    relevant = set()
-    pending = [required_item_id]
+    # Retain the old dependency-first and declared ingredient ordering for
+    # unambiguous graphs; search alternative orders only when necessary.
+    order = []
     seen = set()
-    while pending:
-        item = pending.pop()
+
+    def visit(item):
         if item in seen:
-            continue
+            return
         seen.add(item)
         for index in producers.get(item, ()):
-            relevant.add(index)
-            pending.extend(rules[index][0])
-    if len(relevant) != len(rules):
+            for ingredient in combinations[index]["ingredients"]:
+                visit(ingredient["item_id"])
+            order.append(index)
+
+    visit(required_item_id)
+    if len(order) != len(rules):
         raise ValueError("Unreachable recipe is not part of a potential final solution")
 
     initial = frozenset(item for ingredients, _ in rules for item in ingredients
@@ -60,7 +64,8 @@ def plan_recipes(combinations: list[dict], required_item_id: str) -> tuple[dict,
         owned, path = queue.popleft()
         if required_item_id in owned:
             return tuple(combinations[index] for index in path)
-        for index, (ingredients, result) in enumerate(rules):
+        for index in order:
+            ingredients, result = rules[index]
             if ingredients <= owned and result not in owned:
                 state = (owned - ingredients) | {result}
                 if state not in visited:
