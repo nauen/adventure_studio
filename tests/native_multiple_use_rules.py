@@ -1,4 +1,4 @@
-"""L10.1: both distinct Use operands reach the same native room object."""
+"""Replay distinct native Use operands and state alternatives in stock ScummVM."""
 import json
 import os
 from pathlib import Path
@@ -11,13 +11,40 @@ from adventure_studio.scumm_dialogue_probe import _run, color_mask
 from adventure_studio.scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import author_use_consumption
+from adventure_studio.studio_sequences import (
+    author_use_consumption, duplicate_sequence_variant, replace_sequence_step,
+    sequence_choices, set_sequence_condition,
+)
 from test_multiple_use_rules import authored_use_project
 from test_source_bound_use import source_bound_game
 
 
-def author(output, bound=False):
-    if bound:
+ALTERNATIVE_MODES = {"positive": 1, "negative": -1}
+
+
+def alternatives_game(mode):
+    story, raw = source_bound_game()
+    a = "Workshop|Console|Use|item:TokenA"
+    b = "Workshop|Console|Use|item:TokenB"
+    # B independently unlocks the game state without giving either of A's rewards.
+    raw = replace_sequence_step(raw, b, 0, "Spielvariable setzen", None, None,
+                                "var:Mode", ALTERNATIVE_MODES[mode])
+    raw = set_sequence_condition(raw, a + "|var:Enabled|1", "var:Enabled", 1,
+                                 second_target="var:Mode", second_value=1, second_operator=">=")
+    positive = next(identity for _, identity in sequence_choices(raw) if identity.startswith(a + "|"))
+    raw = duplicate_sequence_variant(raw, positive, "var:Enabled", 1,
+                                     second_target="var:Mode", second_value=-1, second_operator="<=")
+    negative = next(identity for _, identity in sequence_choices(raw)
+                    if identity.startswith(a + "|") and identity != positive)
+    raw = replace_sequence_step(raw, negative, 0, "Gegenstand aufnehmen",
+                                None, None, "RewardB", None)
+    return story, raw
+
+
+def author(output, bound=False, variant=None):
+    if variant is not None:
+        story, raw = alternatives_game(variant)
+    elif bound:
         story, raw = source_bound_game()
     else:
         story, raw = authored_use_project()
@@ -35,6 +62,7 @@ def author(output, bound=False):
 
 def replay(game, project_path, output, mode):
     reverse = mode == "reverse"
+    alternative = mode in ALTERNATIVE_MODES
     bound = mode == "bound"
     room, = parse_document(project_path.read_text(encoding="utf-8")).rooms
     hotspots = {h.id: h for h in room.hotspots}
@@ -43,7 +71,7 @@ def replay(game, project_path, output, mode):
     output.mkdir(parents=True, exist_ok=True)
     saves = output / "saves"
     saves.mkdir(exist_ok=True)
-    report = {"reverse": reverse, "passed": False, "checks": []}
+    report = {"mode": mode, "reverse": reverse, "passed": False, "checks": []}
 
     def click(x, y):
         _run(["xdotool", "mousemove", str(x), str(y), "sleep", "0.15", "click", "1"], timeout=5)
@@ -107,7 +135,14 @@ def replay(game, project_path, output, mode):
             for item in ("TokenA", "TokenB", "WrongToken", "FinishKey"):
                 pickup(item)
             use("WrongToken", "Console", "wrong")
-            if bound:
+            if alternative:
+                use("TokenA", "Console", "no-matching-guard")
+                order = ("TokenB", "TokenA")
+                use("TokenB", "Console", "other-source", consume=True)
+                reward = "RewardA" if mode == "positive" else "RewardB"
+                use("TokenA", "Console", mode + "-guard", consume=True, reward=reward)
+                report["selected_reward"] = reward
+            elif bound:
                 use("TokenA", "Console", "guard-blocked")
                 order = ("TokenB", "TokenA")
                 use("TokenB", "Console", "TokenB", consume=True, reward="RewardB")
@@ -142,7 +177,9 @@ def replay(game, project_path, output, mode):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] in ("author", "author-bound"):
         author(Path(sys.argv[2]), bound=sys.argv[1] == "author-bound")
-    elif len(sys.argv) == 5 and sys.argv[4] in ("forward", "reverse", "bound"):
+    elif len(sys.argv) == 4 and sys.argv[1] == "author-alternatives" and sys.argv[3] in ALTERNATIVE_MODES:
+        author(Path(sys.argv[2]), variant=sys.argv[3])
+    elif len(sys.argv) == 5 and sys.argv[4] in ("forward", "reverse", "bound", *ALTERNATIVE_MODES):
         replay(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])
     else:
-        raise SystemExit("Usage: author|author-bound OUTPUT | GAME PROJECT.json EVIDENCE forward|reverse|bound")
+        raise SystemExit("Usage: author|author-bound OUTPUT | author-alternatives OUTPUT positive|negative | GAME PROJECT.json EVIDENCE forward|reverse|bound|positive|negative")
