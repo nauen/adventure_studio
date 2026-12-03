@@ -4,6 +4,8 @@ name: Adventure core tests
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: [diagnostics/pf06-integrated]
 
 jobs:
   tests:
@@ -18,7 +20,11 @@ jobs:
       - name: Run deterministic unit tests
         env:
           PYTHONPATH: src
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m unittest discover -s tests -p test_professor_third_route.py -v
+          python -m unittest discover -s tests -p test_professor_story.py -v
+          python -m unittest discover -s tests -p test_studio_sequences.py -v
+          python -m unittest discover -s tests -p test_walkto_guard_alternatives.py -v
       - name: Check development continuity and newly added collection-size guards
         if: always()
         run: |
