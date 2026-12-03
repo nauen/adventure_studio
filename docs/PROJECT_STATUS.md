@@ -41,7 +41,9 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: benannte ScummC-Laufzonen und separates SCAL im Raumeditor austauschen.** [PR #566](https://github.com/nauen/adventure_studio/pull/566): [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47190147021) prüft vor der Übernahme, speichert, öffnet erneut und lädt Box- und SCAL-Dateien bytegleich herunter. Der [exakt verlinkte Leuchtturm in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500) bestätigt die Werkstattkante X=55 bei Sollkante X=56, Perspektive (164 gegenüber 468 dunklen Figurenpixeln) und beide bestehenden Endläufe. Bei Konflikten bleibt die vorhandene Rätselsperre geschützt. [Abnahme und Restumfang](acceptance/BOXEDIT_RESOURCE_EXCHANGE.md).
 
-**Aktiv: extrahierte native BOXD-Dateien mit originaler Box 0 ins Studio übernehmen.** [Der separate ScummC-Compilerbeleg](https://github.com/nauen/adventure_studio/actions/runs/47188907494/artifacts/15766423987) erhält alle drei Originalblöcke bytegleich. Als Nächstes Übernahme, Persistenz und nativen Export ohne Handarbeit im regulären Raumeditor verbinden.
+**Abgenommen: originale BOXD-Extrakte mit Routen und Perspektive im Raumeditor übernehmen.** [PR #567](https://github.com/nauen/adventure_studio/pull/567): [Der Leuchtturm-Durchlauf](https://github.com/nauen/adventure_studio/actions/runs/47195071395) prüft den bytegleichen Projekt-/Datei-Roundtrip und den exakt verlinkten ScummVM-Export, inklusive reservierter Box 0 und beider Endläufe. [Abnahme und Restumfang](acceptance/BOXEDIT_UPPERCASE_NATIVE.md).
+
+**Aktiv: festen Maßstab und Perspektiv-Slot an einer einzelnen Walkbox umschalten.** Bestehenden Werkstattpfad nutzen; beide Modi im Raumeditor speichern und im nativen Spiel an identischen Y-Positionen vergleichen.
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 

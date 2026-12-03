@@ -530,6 +530,23 @@ jobs:
           path: /tmp/lighthouse-exchange/
           if-no-files-found: ignore
 
+      - name: Save and reopen the extracted original BOXD of the Lighthouse Workshop
+        env:
+          ADVENTURE_STUDIO_WALKBOX_EXCHANGE_EVIDENCE: /tmp/lighthouse-uppercase-boxd
+          ADVENTURE_STUDIO_BOX_REFERENCE_ZIP: /tmp/lighthouse-exchange/adventure.zip
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_walkbox_exchange.py
+      - name: Play the original-BOXD game and verify that the reserved record survived the link
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_walkbox_exchange_probe /tmp/lighthouse-uppercase-boxd
+      - name: Retain the original resources and ScummVM evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-uppercase-boxd
+          path: /tmp/lighthouse-uppercase-boxd/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04
