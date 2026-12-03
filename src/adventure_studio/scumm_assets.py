@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .palette_animation import PaletteCycle, validate_cycles
 from .scumm_direction import actor_facing_angle
-from .targets import RoomGeometry, validate_geometry
+from .targets import RoomGeometry, validate_geometry, validate_project_room_count
 
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
@@ -1551,8 +1551,7 @@ def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]) -> tuple[tuple[
 def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
                        *, endings: tuple[dict, ...] = ()) -> tuple[tuple[Path, Path], ...]:
     """Validate all destinations before writing any linked-room source files."""
-    if not rooms:
-        raise ValueError("A game must contain at least one room")
+    validate_project_room_count(len(rooms))
     names = [room.name for room in rooms]
     if len(names) != len(set(names)):
         raise ValueError("Duplicate room name")

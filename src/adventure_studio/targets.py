@@ -20,6 +20,19 @@ SCUMMVM_TARGET = Target("scummvm-scumm6", "scumm-v6", "scummvm", 320, 200)
 DOS_TARGET = Target("dos-scumm6", "scumm-v6", "dos", 320, 200)
 DEFAULT_TARGET = SCUMMVM_TARGET
 
+# Stock classic v6 maps room IDs >= 0x80 through the pseudo-room table
+# (ScummVM 2.8.1 room.cpp:startScene and resource.cpp:ensureResourceLoaded).
+# ScummC's current bootstrap adds ResRoom to the authored rooms.
+MAX_NATIVE_DIRECT_ROOM_ID = 0x7F
+MAX_PROJECT_ROOMS = MAX_NATIVE_DIRECT_ROOM_ID - 1
+ROOM_COUNT_REASON = (f"SCUMM v6 export supports 1 to {MAX_PROJECT_ROOMS} authored rooms "
+                     "(one additional bootstrap resource room)")
+
+
+def validate_project_room_count(count: int) -> None:
+    if not 1 <= count <= MAX_PROJECT_ROOMS:
+        raise ValueError(ROOM_COUNT_REASON)
+
 
 @dataclass(frozen=True)
 class RoomGeometry:

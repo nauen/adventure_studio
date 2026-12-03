@@ -10,10 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .story import Story
-from .scumm_project import MAX_PROJECT_ROOMS
 from .story_to_scumm import compile_story_to_scumm
 from .studio_preview import preview_room_width
-from .targets import DEFAULT_TARGET
+from .targets import DEFAULT_TARGET, MAX_PROJECT_ROOMS, ROOM_COUNT_REASON
 
 
 @dataclass(frozen=True)
@@ -53,7 +52,7 @@ def assess_export(story: Story) -> ExportCompatibility:
 
     if not 1 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
         block("ROOM_GRAPH_EXPORT_UNSUPPORTED", "story", story.starting_scene_id,
-              "Current adapter needs one to 64 rooms")
+              ROOM_COUNT_REASON)
 
     # The fixture layout is shared with the authoring preview and compiler.
     placements = {p.item_id: p for p in story.placements}
