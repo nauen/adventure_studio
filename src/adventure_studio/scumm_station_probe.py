@@ -402,7 +402,71 @@ def station_ending_caption_ink(frame: Path, airlock, baseline: set[tuple[int, in
                                   baseline, (LAUNCH_REGION,))
 
 
-def run(game: Path, output: Path, project_path: Path) -> dict:
+def shake_wall_edge(image: Image.Image) -> int | None:
+    """Locate a real horizontal Airlock wall seam, away from moving Actors."""
+    ceiling, wall = (39, 49, 62), (90, 90, 105)
+    columns = (230, 290, 370)
+    return next((y for y in range(196, 241) if all(
+        close_rgb(image.getpixel((x, y - 2)), ceiling, 8)
+        and close_rgb(image.getpixel((x, y)), wall, 8)
+        for x in columns)), None)
+
+
+def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
+    """Measure native wall displacement, including clean stop or Escape."""
+    def sample():
+        frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+        return shake_wall_edge(frame), frame
+
+    baseline, frame = sample()
+    if baseline is None or any(sample()[0] != baseline for _ in range(4)):
+        raise RuntimeError(f"{prefix}: stationary Airlock wall not visible")
+    frame.save(output / f"scummvm-{prefix}-before.png")
+    # ScummC common.scc places Pull at (100,184); the 2x viewport starts
+    # at (192,184). Give the native mouse watcher time after selecting it.
+    _click(399, 552)
+    time.sleep(0.25)
+    _click(*EVACUATION_CLICK)
+    _run(["xdotool", "mousemove", "10", "10"])
+
+    start = time.monotonic()
+    shifted = {}
+    escaped = None
+    samples = []
+    stable_since = None
+    while (elapsed := time.monotonic() - start) < 14:
+        edge, frame = sample()
+        samples.append((round(elapsed, 3), edge))
+        if edge is not None and edge != baseline:
+            stable_since = None
+            if edge not in shifted:
+                shifted[edge] = elapsed
+                frame.save(output / f"scummvm-{prefix}-shift-{edge}.png")
+            if skip and escaped is None:
+                _run(["xdotool", "key", "Escape"])
+                escaped = time.monotonic() - start
+        elif edge == baseline and shifted:
+            if stable_since is None:
+                stable_since = elapsed
+            elif elapsed - stable_since >= 0.6:
+                frame.save(output / f"scummvm-{prefix}-after.png")
+                break
+        else:
+            stable_since = None
+        time.sleep(0.035)
+    (output / f"{prefix}-wall-trace.json").write_text(json.dumps(samples) + "\n", encoding="utf-8")
+    if not shifted or stable_since is None or elapsed - stable_since < 0.6:
+        raise RuntimeError(f"{prefix}: could not observe displacement and a stable return")
+    first = min(shifted.values())
+    if skip and (escaped is None or stable_since - escaped > 1.0 or escaped - first > 0.5):
+        raise RuntimeError(f"{prefix}: Escape did not stop the visible shake promptly")
+    if not skip and stable_since - first < 2.5:
+        raise RuntimeError(f"{prefix}: did not observe the authored full-duration pulse")
+    return {"baseline_y": baseline, "shifted_y": sorted(shifted), "restored_y": baseline,
+            "first_motion_s": first, "escape_s": escaped, "stable_from_s": stable_since}
+
+
+def run(game: Path, output: Path, project_path: Path, *, shake: bool = False) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -832,6 +896,9 @@ def run(game: Path, output: Path, project_path: Path) -> dict:
                 _walk_click(306, 400)
                 wait_for(prefix + "-launch-denied-cleared", evacuation_ready)
                 report[prefix + "_native_launch_requires_preparation"] = True
+                if shake:
+                    report[prefix + "_shake"] = measure_airlock_shake(output, prefix + "-shake", skip=skip)
+                    wait_for(prefix + "-shake-preserved-state", evacuation_ready)
                 # The room's entry theme is finite. Wait for it to finish to
                 # obtain a silent baseline before the authored audio phases.
                 time.sleep(9)
@@ -1031,9 +1098,9 @@ def run(game: Path, output: Path, project_path: Path) -> dict:
 
 
 def main():
-    if len(sys.argv) != 4:
-        raise SystemExit("Usage: python -m adventure_studio.scumm_station_probe GAME OUTPUT PROJECT_JSON")
-    run(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))
+    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] != "--shake"):
+        raise SystemExit("Usage: python -m adventure_studio.scumm_station_probe GAME OUTPUT PROJECT_JSON [--shake]")
+    run(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), shake=len(sys.argv) == 5)
 
 
 if __name__ == "__main__":
