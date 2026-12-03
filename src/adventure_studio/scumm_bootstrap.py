@@ -1045,14 +1045,29 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             raise ValueError("TalkTo alternative requires existing dialogue and explicit condition")
         if sequence.verb == "WalkTo":
             target = next((h for h in room_asset.hotspots if h.id == sequence.hotspot_id), None) if room_asset else None
-            condition = full_condition(sequence)
             if (not extend_walk or target is None or target.exit_destination is None
-                    or target.open_sprite_pixels is not None or len(group) != 1 or condition is None
-                    or any(isinstance(step, (ChangeRoomStep, EndGameStep)) for step in sequence.steps)):
-                raise ValueError("WalkTo sequence requires one explicitly guarded free exit")
-            ownership = "".join(f"            if(getObjectOwner({ref}) != VAR_EGO) return;\n"
-                                for ref in sequence.requires_inventory)
-            native = f"            if(!({condition})) return;\n" + ownership + playable_sequence(sequence)
+                    or target.open_sprite_pixels is not None
+                    or any(full_condition(item) is None for item in group)
+                    or any(isinstance(step, (ChangeRoomStep, EndGameStep))
+                           for item in group for step in item.steps)):
+                raise ValueError("WalkTo sequence requires an explicitly guarded free exit")
+
+            def walk_actions(item):
+                ownership = "".join(f"            if(getObjectOwner({ref}) != VAR_EGO) return;\n"
+                                    for ref in item.requires_inventory)
+                return ownership + playable_sequence(item)
+
+            if len(group) == 1:
+                native = f"            if(!({full_condition(sequence)})) return;\n" + walk_actions(sequence)
+            else:
+                native = ""
+                for index, variant in enumerate(group):
+                    conditional = "else if" if index else "if"
+                    native += (f"            {conditional}({full_condition(variant)}) {{\n"
+                               + "".join("    " + line for line in walk_actions(variant).splitlines(True))
+                               + "            }\n")
+                # Only a matched variant can reach the original traversal below.
+                native += "            else { return; }\n"
         elif sequence.verb == "Use":
             if not extend_use or room_asset is None:
                 raise ValueError("Use sequence requires an existing guarded Use branch")
