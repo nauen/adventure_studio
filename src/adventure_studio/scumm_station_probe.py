@@ -466,7 +466,8 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
             "first_motion_s": first, "escape_s": escaped, "stable_from_s": stable_since}
 
 
-def run(game: Path, output: Path, project_path: Path, *, shake: bool = False) -> dict:
+def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
+        raw_pcm: bool = False) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -906,6 +907,29 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False) ->
                 time.sleep(2)
                 baseline_end = capture(prefix + "-baseline-end")["pcm_offset"]
                 baseline_peak = peak_activity(baseline_start, baseline_end)
+                if raw_pcm and not skip:
+                    # Use Open for the new raw sample. Push remains the
+                    # existing playable evacuation cutscene.
+                    _click(232, 535)
+                    time.sleep(0.25)
+                    _click(*EVACUATION_CLICK)
+                    _run(["xdotool", "mousemove", "10", "10"])
+                    deadline = time.monotonic() + 16
+                    peak = 0.0
+                    while time.monotonic() < deadline:
+                        frame = capture(prefix + "-raw-pcm")
+                        peak = max(peak, peak_activity(baseline_end, frame["pcm_offset"]))
+                        if peak > baseline_peak + 0.08:
+                            break
+                        time.sleep(0.12)
+                    if peak <= baseline_peak + 0.08:
+                        raise RuntimeError("The raw 8-bit PCM cue did not produce native audio.")
+                    quiet_trace = []
+                    settled = wait_for_evacuation_quiet(capture, peak_activity, evacuation_ready,
+                                                        prefix + "-raw-pcm", baseline_peak, quiet_trace)
+                    report["raw_pcm_native"] = {"baseline_peak": baseline_peak, "sample_peak": peak,
+                                                "settled_peak": settled, "quiet": quiet_trace}
+                    baseline_end = capture(prefix + "-after-raw-pcm")["pcm_offset"]
                 push(EVACUATION_CLICK)
                 samples = []
                 evacuation_traces[prefix] = samples
