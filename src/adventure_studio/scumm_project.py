@@ -226,6 +226,17 @@ class EndGameStep:
     """Terminal native game completion."""
 
 
+# Stock v6 accepts scrolling effects (130–133) only when revealing the image.
+FADE_OUT_EFFECTS = frozenset((0, 1, 2, 3, 4, 5, 6, 128, 129, 134, 135))
+FADE_IN_EFFECTS = FADE_OUT_EFFECTS | frozenset(range(130, 134))
+
+
+@dataclass(frozen=True)
+class ScreenFadeStep:
+    direction: str
+    effect: int
+
+
 @dataclass(frozen=True)
 class ScreenShakeStep:
     operation: str  # start or stop native screen shake
@@ -297,7 +308,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenShakeStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenShakeStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -484,6 +495,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, ChangeRoomStep)
                                                    else {"type": "end_game"}
                                                    if isinstance(step, EndGameStep)
+                                                   else {"type": "screen_fade", **vars(step)}
+                                                   if isinstance(step, ScreenFadeStep)
                                                    else {"type": "screen_shake", **vars(step)}
                                                    if isinstance(step, ScreenShakeStep)
                                                    else {"type": "music_cue", **vars(step)}
@@ -1205,6 +1218,11 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, EndGameStep):
                 if step_index != len(sequence.steps) - 1:
                     raise ValueError("Interaction game completion must be the final step")
+            elif isinstance(step, ScreenFadeStep):
+                allowed = FADE_IN_EFFECTS if step.direction == "in" else FADE_OUT_EFFECTS
+                if (step.direction not in ("in", "out") or type(step.effect) is not int
+                        or step.effect not in allowed):
+                    raise ValueError("Invalid SCUMM-v6 fade direction or effect")
             elif isinstance(step, ScreenShakeStep):
                 if step.operation not in ("start", "stop"):
                     raise ValueError("Invalid interaction shake operation")
@@ -1622,6 +1640,10 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "end_game":
                 _only(raw_step, {"type"}, {"type"})
                 steps.append(EndGameStep())
+            elif kind == "screen_fade":
+                step = _only(raw_step, {"type", "direction", "effect"},
+                             {"type", "direction", "effect"})
+                steps.append(ScreenFadeStep(step["direction"], step["effect"]))
             elif kind == "screen_shake":
                 step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
                 steps.append(ScreenShakeStep(step["operation"]))

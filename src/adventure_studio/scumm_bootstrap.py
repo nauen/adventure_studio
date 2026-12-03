@@ -582,7 +582,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, WaitCameraStep,
-                                PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenShakeStep,
+                                PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
 
     passage_endings = tuple(item for item in sequences
@@ -792,6 +792,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"                setActorDirection({direction});\n",
                                      "                setCurrentActor(VAR_EGO);\n",
                                      "            }\n"))
+            elif isinstance(step, ScreenFadeStep):
+                command = "fadeIn" if step.direction == "in" else "fadeOut"
+                instructions.append(f"            {command}({step.effect});\n")
             elif isinstance(step, ScreenShakeStep):
                 instructions.append("            setShakeOn();\n" if step.operation == "start"
                                     else "            setShakeOff();\n")
@@ -855,6 +858,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_camera_wait = False
         inventory_steps = []
         final_shake = None
+        final_fade = None
+        clear_fade_flag = False
         final_music = None
         final_sounds = {}
         for step in sequence.steps:
@@ -904,6 +909,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_states[step.hotspot_id] = 0
             elif isinstance(step, CombineInventoryStep):
                 inventory_steps.append(step)
+            elif isinstance(step, ScreenFadeStep):
+                # Out(0) changes the interpreter's fade flag, not its visible image.
+                # Keep the last visual target as well as a trailing explicit reset.
+                clear_fade_flag = step.direction == "out" and step.effect == 0
+                if not clear_fade_flag:
+                    final_fade = step.direction
             elif isinstance(step, ScreenShakeStep):
                 final_shake = step.operation
             elif isinstance(step, MusicCueStep):
@@ -991,6 +1002,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        f"                    cameraFollowActor({actor});\n"
                        + ("                    waitForCamera();\n" if final_camera_wait else "")
                        + "                }\n")
+        if final_fade == "out":
+            commit += "                fadeOut(129);\n"
+        elif final_fade == "in":
+            commit += "                fadeIn(0);\n"
+        if clear_fade_flag:
+            commit += "                fadeOut(0);\n"
         if final_shake is not None:
             commit += ("                setShakeOn();\n" if final_shake == "start"
                        else "                setShakeOff();\n")

@@ -21,7 +21,8 @@ from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (author_exit_position, author_room_scale_curve, author_room_walkbox,
     author_hotspot_position, import_room_background, author_room_walkbox_zplane,
     compose_story_project, new_room_zplane_draft,
-    paint_room_zplane_draft, commit_room_zplane_draft, author_room_camera_plan, append_sequence_step, append_selected_sequence_step)
+    paint_room_zplane_draft, commit_room_zplane_draft, author_room_camera_plan, append_sequence_step,
+    append_selected_sequence_step, set_sequence_skippable)
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_actors import move_actor
 from adventure_studio.studio_service import change_inventory_recipe
@@ -127,8 +128,15 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_room_walkbox_zplane(expected_native, "MachineRoom", 1, 1)
     expected_native = append_sequence_step(expected_native, "Harbor", "HarborNote", "Pull",
         "Actor-Raumtransfer mit Z-Clipping", "SpeakerHarborMaster", None, "MachineRoom", 1, 200, 120)
+    fade_identity = "LanternRoom|LightSwitch|Pull"
+    for label, amount in (("Bild ausblenden", 129), ("Warten", 4)):
+        expected_native = append_sequence_step(expected_native, "LanternRoom", "LightSwitch", "Pull",
+            label, None, None, None, amount)
     expected_native = append_sequence_step(expected_native, "LanternRoom", "LightSwitch", "Pull",
         "Objekt versetzen", None, None, "LampCover", None, 208, 112)
+    expected_native = append_selected_sequence_step(expected_native, fade_identity,
+        "Bild einblenden", None, None, None, 128)
+    expected_native = set_sequence_skippable(expected_native, fade_identity, True)
     expected_native = append_sequence_step(expected_native, "Harbor", "HarborNote", "Close",
         "Kamera schwenken", None, None, None, None, 460, None)
     from adventure_studio.studio_sequences import author_room_box_connections
@@ -671,6 +679,21 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.get_by_role("option", name="LightSwitch", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Pull", exact=True).click()
+            fade_steps = page.locator("#native-action-steps textarea")
+            fade_help = page.locator("#native-action-fade-help")
+
+            def add_timed_fade_step(label, amount, description, help_text=None):
+                page.locator("#native-action-kind input").click()
+                page.get_by_role("option", name=label, exact=True).click()
+                if help_text:
+                    expect(fade_help).to_contain_text(help_text, timeout=30000)
+                page.locator("#native-action-amount input").fill(str(amount))
+                page.locator("#native-action-add").click()
+                expect(fade_steps).to_have_value(re.compile(description), timeout=30000)
+                expect(page.locator("#native-hotspot input")).to_have_value("LightSwitch")
+
+            add_timed_fade_step("Bild ausblenden", 129, r"1\. Bild ausblenden: Effekt 129", "129 = sofort in Raumfarbe 0 ausblenden")
+            add_timed_fade_step("Warten", 4, r"2\. Warten: 4 s")
             page.locator("#native-action-kind input").click()
             page.get_by_role("option", name="Objekt versetzen", exact=True).click()
             page.locator("#native-action-target input").click()
@@ -698,6 +721,24 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-action-add").click()
             expect(page.locator("#native-action-steps textarea")).to_have_value(
                 re.compile(r"Objekt LampCover: zu \(208, 112\) setzen"), timeout=30000)
+            add_timed_fade_step("Bild einblenden", 128, r"4\. Bild einblenden: Effekt 128", "128 = Pixelblende")
+
+            def select_lamp_fade():
+                selector = page.locator("#native-condition-sequence input")
+                selector.click()
+                page.locator("#native-condition-sequence").get_by_role(
+                    "option", name="LanternRoom / LightSwitch / Pull [sonst/immer]", exact=True).click()
+                expect(fade_steps).to_have_value(re.compile(
+                    r"1\. Bild ausblenden: Effekt 129\n2\. Warten: 4 s\n"
+                    r"3\. Objekt LampCover: zu \(208, 112\) setzen \(Bildzustand 1\)\n4\. Bild einblenden: Effekt 128"), timeout=30000)
+
+            select_lamp_fade()
+            fade_skip = page.get_by_role("checkbox", name="Mit Escape überspringbar")
+            fade_skip.check()
+            page.get_by_role("button", name="Skip-Einstellung speichern").click()
+            expect(status).to_have_value("Escape-Überspringen gespeichert", timeout=30000)
+            fade_steps.screenshot(path=str(evidence / "authored-fade-steps.png"))
+            report["visual_fade_authored"] = True
             select_room("Harbor")
             page.locator("#native-hotspot input").click()
             page.get_by_role("option", name="HarborNote", exact=True).click()
@@ -882,6 +923,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             select_guard(switch_guard, 2, "Workshop: DoorLocalRestorePower")
             select_guard(ending_guard, 0, "LanternRoom: LampCover")
             report["light_guards_edited_and_reopened"] = True
+            select_lamp_fade()
+            expect(fade_skip).to_be_checked(timeout=30000)
+            report["visual_fade_reopened"] = True
             reopened = evidence / "reopened.studio.json"
             save(reopened)
             assert parse_studio_project(reopened.read_text(encoding="utf-8")) == (story, native)
@@ -941,11 +985,14 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                             if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Pull"))
             assert transfer.steps == (TransferActorZClipStep("SpeakerHarborMaster", "MachineRoom", 200, 120, 1),)
             report["visual_transfer_exported"] = True
-            from adventure_studio.scumm_project import MoveObjectStep
+            from adventure_studio.scumm_project import DelayStep, MoveObjectStep, ScreenFadeStep
             object_move = next(s for s in document.interaction_sequences
                                if (s.room, s.hotspot_id, s.verb) == ("LanternRoom", "LightSwitch", "Pull"))
-            assert object_move.steps == (MoveObjectStep("LampCover", 208, 112),)
+            assert object_move.skippable
+            assert object_move.steps == (ScreenFadeStep("out", 129), DelayStep(4),
+                                        MoveObjectStep("LampCover", 208, 112), ScreenFadeStep("in", 128))
             report["visual_object_move_exported"] = True
+            report["visual_fade_exported"] = True
             from adventure_studio.scumm_project import PanCameraStep
             camera_pan = next(s for s in document.interaction_sequences
                               if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Close"))
