@@ -51,11 +51,11 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: getrennte BOXD-, BOXM- und SCAL-Dateien im Raumeditor übernehmen.** [PR #571](https://github.com/nauen/adventure_studio/pull/571): [Chrome und ScummC](https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821) weisen beide Fehlhinweise vor der Übernahme, bytegleichen Download der drei Blöcke nach Projekt-Roundtrip und identische Spieldateien zum bereits abgenommenen Original-BOXD-Leuchtturm nach. [Abnahme](acceptance/BOXEDIT_COMPANION_FILES.md).
 
-**Aktiv: getrennte Ein- und Ausblendeffekte für Raumwechsel.** Den v6-Schritt im nativen Sequenzeditor am Leuchtturm mit sichtbarem Übergang und Escape prüfen, ohne die ursprünglichen Rätsellösungen zu ändern.
+**Abgenommen: getrennte Ein- und Ausblendeffekte für Raumwechsel.** [PR #572](https://github.com/nauen/adventure_studio/pull/572): Ein-/Ausblenden als eigenen nativen Schritt authorieren, speichern und öffnen. [Chrome und Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47217103841/artifacts/15779124062) zeigt Werkstatt → Hafen mit Spalten-Ausblende (135), Pixel-Einblende (128) und beiden bestehenden Endläufen. Beginn der Ausblende normal nach 4,38 s, mit Escape nach 1,85 s. Die Einstellung gilt bis zur nächsten Änderung. Ausblende 2 löst im geprüften ScummVM-Profil einen nativen Abbruch aus und wird mit verständlichem Fehler abgelehnt. [Abnahme und Restumfang](acceptance/R14_ROOM_TRANSITIONS.md).
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 
-[PR #564](https://github.com/nauen/adventure_studio/pull/564): Ausblenden in Raumfarbe 0 (Effekt 129), vier Sekunden warten, Lampenabdeckung versetzen und mit Pixelblende (128) einblenden. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47166737242/artifacts/15759486595) zeigt Zwischenframes, den gleichen Endzustand nach Escape und beide unbeschädigten ursprünglichen Endläufe. Der vorhandene Leuchtturm-Regressionslauf prüft den Pfad weiterhin. Übrige Effektvarianten und die Einstellung für Raumwechsel bleiben separat offen.
+[PR #564](https://github.com/nauen/adventure_studio/pull/564): Ausblenden in Raumfarbe 0 (Effekt 129), vier Sekunden warten, Lampenabdeckung versetzen und mit Pixelblende (128) einblenden. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47166737242/artifacts/15759486595) zeigt Zwischenframes, den gleichen Endzustand nach Escape und beide unbeschädigten ursprünglichen Endläufe. Der vorhandene Leuchtturm-Regressionslauf prüft den Pfad weiterhin. Für Raumwechsel gilt der getrennte Nachweis oben; weitere Effektvarianten bleiben offen.
 
 ### R14: Bildschirmwackeln abgenommen
 

@@ -617,6 +617,23 @@ jobs:
           path: /tmp/lighthouse-companions/
           if-no-files-found: ignore
 
+      - name: Save separate room transition effects and export the exact Chrome project
+        env:
+          ADVENTURE_STUDIO_ROOM_TRANSITION_EVIDENCE: /tmp/lighthouse-transitions
+          ADVENTURE_STUDIO_ROOM_TRANSITION_PROJECT: /tmp/lighthouse-exchange/lighthouse-exchange-edited.studio.json
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_room_transition.py
+      - name: Prove the two native fade phases, Escape and both original endings
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_room_transition_probe /tmp/lighthouse-transitions
+      - name: Retain the authored room transition and exact replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-v6-room-transitions
+          path: /tmp/lighthouse-transitions/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04

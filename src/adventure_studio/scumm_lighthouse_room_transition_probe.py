@@ -37,8 +37,8 @@ def run(evidence: Path) -> dict:
                             workshop_room_transition=True)
     result = {"passed": report["passed"], "linked_sha256": hashes,
               "native_room_transition": report.get("native_room_transition"),
-              "native_ending_exit_code": report.get("native_ending_exit_code"),
-              "loaded_ending_exit_code": report.get("loaded_ending_exit_code")}
+              "native_ending_exit_code": report.get("uninterrupted_native_ending_exit_code"),
+              "loaded_ending_exit_code": report.get("loaded_native_ending_exit_code")}
     (evidence / "native-room-transition.json").write_text(json.dumps(result, indent=2) + "\n",
                                                           encoding="utf-8")
     return result

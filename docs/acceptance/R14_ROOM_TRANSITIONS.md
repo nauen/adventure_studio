@@ -17,3 +17,5 @@ Am Leuchtturm den Übergang Werkstatt → Hafen nutzen. Die bestehenden Koordina
 ## Nachweisgrenze des Stock-Profils
 
 Ausblendeffekt 2 ist in ScummC kodierbar, löste im Leuchtturm-Export aber einen Abbruch in ScummVMs `drawStripToScreen` aus ([nativer Lauf](https://github.com/nauen/adventure_studio/actions/runs/47209923848)). Studio weist genau diese Kombination aus Effektseite und v6-Profil mit einer Alternative zurück. Andere tabellenbasierte Übergänge sind getrennt zu prüfen. Die positive Abnahme nutzt ausgehend 135 (Spalten) und eingehend 128 (Standard-Pixelblende), einschließlich Escape und bestehenden Enden. Ein abgestürztes oder stehengebliebenes Bild gilt nicht als Übergangsnachweis.
+
+[Chrome und Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47217103841/artifacts/15779124062) verwenden bytegleiche `.000` und `.001`. Das geprüfte Paar bleibt im Spiel nach Escape aktiv. Beide bisherigen Endläufe (normal und nach Laden) melden Exit-Code 0. Das Ausblenden wird getrennt von Dock-Pixeln und stabiler Hafenkulisse beobachtet.
