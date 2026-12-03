@@ -37,3 +37,40 @@ def preview_catalog_charset(catalog: LanguageCatalog, charset: NativeCharset,
             status = "vorhanden"
         rows.append(GlyphCoverageRow(character, slot, declared, status))
     return tuple(rows)
+
+
+def render_charset_contact_sheet(charset: NativeCharset, slots=None, *, columns: int = 12):
+    """Render indexed glyph shapes; preview shades aren't the in-game palette."""
+    from PIL import Image, ImageDraw
+
+    slots = tuple(range(len(charset.glyphs))) if slots is None else tuple(slots)
+    if type(columns) is not int or not 1 <= columns <= 16:
+        raise ValueError("Die Vorschau benötigt 1 bis 16 Spalten.")
+    if (not slots or len(slots) > len(charset.glyphs)
+            or any(type(slot) is not int or not 0 <= slot < len(charset.glyphs) for slot in slots)
+            or len(slots) != len(set(slots))):
+        raise ValueError("Ungültige Glyphenauswahl für die CHAR-Vorschau.")
+
+    columns = min(columns, len(slots))
+    rows = (len(slots) + columns - 1) // columns
+    width, height = 72, 72
+    sheet = Image.new("RGB", (columns * width, rows * height), (19, 26, 30))
+    labels = ImageDraw.Draw(sheet)
+    for i, slot in enumerate(slots):
+        x, y = (i % columns) * width, (i // columns) * height
+        glyph = charset.glyphs[slot]
+        labels.rectangle((x, y, x + width - 1, y + height - 1), outline=(55, 66, 73))
+        labels.text((x + 5, y + 4), f"{slot:02X}", fill=(155, 175, 184))
+        if glyph is None:
+            labels.text((x + 29, y + 41), "-", fill=(92, 107, 114))
+            continue
+        labeled = Image.new("RGBA", (glyph.width, glyph.height))
+        labeled.putdata([(0, 0, 0, 0) if index == 0 else
+                         (221, 231, 234, 255) if index == 1 else
+                         (max(79, 205 - 8 * index), max(94, 213 - 8 * index), 164, 255)
+                         for index in glyph.pixels])
+        scale = min(3, 58 / glyph.width, 47 / glyph.height)
+        w, h = max(1, round(glyph.width * scale)), max(1, round(glyph.height * scale))
+        enlarged = labeled.resize((w, h), Image.Resampling.NEAREST)
+        sheet.paste(enlarged, (x + (width - w) // 2, y + 20 + (48 - h) // 2), enlarged)
+    return sheet
