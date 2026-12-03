@@ -3135,9 +3135,20 @@ def make_app():
         # selection against the authoritative document instead of the stale UI.
         # Loading an authored step sets its Actor choices and value together.
         # Only a manual action-kind change needs a separate refresh.
-        gr.on([native_kind.input, native_state.change], native_transfer_actor_choices,
-              [native_state, native_room, native_kind, native_actor], [native_actor],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+        native_kind.input(native_transfer_actor_choices,
+                          [native_state, native_room, native_kind, native_actor], [native_actor],
+                          preprocess=False, trigger_mode="always_last", show_progress="hidden")
+
+        def refresh_action_actor_options(raw, room, kind):
+            if raw is None:
+                return gr.skip()
+            return gr.update(choices=[("Ego (für gesprochene Zeile)", None),
+                                      *[(actor, actor) for actor in native_action_actor_ids(raw, room, kind)]])
+
+        # A document refresh may update which actors are available, but a
+        # queued refresh must never restore the actor from the previous step.
+        native_state.change(refresh_action_actor_options, [native_state, native_room, native_kind],
+                            [native_actor], preprocess=False, show_progress="hidden")
         # native_selectors already refreshes these fields on programmatic room changes.
         # A queued duplicate refresh can overwrite the next user hotspot selection.
         native_room.input(native_room_update, [native_state, native_room],
@@ -3788,11 +3799,6 @@ def make_app():
                                      native_condition_state, native_condition_operator,
                                      native_second_target, native_second_value, native_second_operator, native_condition_join],
                                     [native_state, *native_outputs, native_report])
-        variant_created = native_variant_add.click(lambda *args: native_edit(duplicate_sequence_variant, *args),
-                                 [native_state, native_sequence, native_condition_object,
-                                  native_condition_state, native_condition_operator,
-                                  native_second_target, native_second_value, native_second_operator, native_condition_join],
-                                 [native_state, *native_outputs, native_report])
         def native_step_update(raw, identity, number):
             fields = sequence_step_fields(raw, identity, number)
             sequence_room = identity.split("|", 1)[0] if identity else None
@@ -3815,10 +3821,21 @@ def make_app():
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft]
         native_step.change(native_step_update, [native_state, native_sequence, native_step], step_form)
-        # A new variant already selects step zero; Gradio does not fire another
-        # step change when that number stays the same as in the original.
-        variant_created.success(lambda raw, identity: native_step_update(raw, identity, 0),
-                                [native_state, native_sequence], step_form)
+        variant_outputs = [native_state, *native_outputs, native_report]
+
+        def native_duplicate_variant(*args):
+            result = dict(zip(variant_outputs, native_edit(duplicate_sequence_variant, *args)))
+            identity = result[native_sequence]["value"]
+            # Publish the selected variant and its inherited step together.
+            # The generic room selectors must not supply a default speaker.
+            result.update(zip(step_form, native_step_update(result[native_state], identity, 0)))
+            return result
+
+        native_variant_add.click(native_duplicate_variant,
+                                 [native_state, native_sequence, native_condition_object,
+                                  native_condition_state, native_condition_operator,
+                                  native_second_target, native_second_value, native_second_operator, native_condition_join],
+                                 list(dict.fromkeys([*variant_outputs, *step_form])))
         native_room.change(
             lambda raw, room: gr.update(choices=room_sound_ids(raw, room) if raw else (),
                                         value=None),
