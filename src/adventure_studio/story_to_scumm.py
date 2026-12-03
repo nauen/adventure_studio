@@ -14,13 +14,13 @@ from .image_pipeline import ImageProvider, ImageRequest, IndexedImage
 from .story_fixture_image import DeterministicStoryImageProvider, _PALETTE
 from .scumm_assets import CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkRule, TalkStage, UseRule
 from .scumm_project import (ActorAsset, EndGameStep, GameDocument, InteractionSequence,
-                            MAX_PROJECT_ROOMS, VoiceLineStep)
+                            VoiceLineStep)
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
 from .story import Story, verify_story
 from .studio_preview import (automatic_position, dialogue_answer_position, preview_room_width,
                              ordered_room_inventory, primary_route, room_exit_layout,
                              room_return_layout, rooted_room_tree, legacy_goal_room_id)
-from .targets import RoomGeometry
+from .targets import RoomGeometry, validate_project_room_count
 
 
 _ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
@@ -214,8 +214,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     provider = image_provider if image_provider is not None else DeterministicStoryImageProvider()
     route_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is not None)
     local_puzzles = tuple(p for p in story.puzzles if p.opens_scene_id is None)
-    if not 1 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
-        raise ValueError("Exporter currently supports one to 64 rooms")
+    validate_project_room_count(len(story.scenes))
     if any(p.scene_id == p.opens_scene_id for p in route_puzzles):
         raise ValueError("A passage must connect distinct rooms")
     final = next(p for p in story.puzzles if p.id == story.final_puzzle_id)
