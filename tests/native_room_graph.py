@@ -1,5 +1,6 @@
 """L07 acceptance: a single Studio-authored hub, both native solution orders."""
 from dataclasses import replace
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,14 @@ import sys
 import time
 
 from PIL import ImageGrab
-from adventure_studio.scumm_dialogue_probe import _fixed_room_ego_position, _run, _walk_click, color_mask
+from adventure_studio.scumm_dialogue_probe import (
+    _fixed_room_ego_position, _run, _walk_click, color_mask,
+    _manual_save_paths, _new_manual_save,
+)
+from adventure_studio.scumm_save_load_probe import (
+    open_native_global_menu, verify_global_menu_ready, verify_save_menu_open,
+    verify_no_original_menu_behind_gmm,
+)
 from adventure_studio.scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
 from adventure_studio.scumm_project import canonical_json, export_document, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
@@ -157,6 +165,53 @@ def replay(game, project_path, output, reverse, cycle=False):
         click(*center(target if target is not None else door))
         park_cursor()
 
+    def stop():
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+
+    def save_reload(owned):
+        nonlocal process
+        before = _manual_save_paths(saves)
+        time.sleep(3)
+        ready = lambda f: in_room(f, "Shared") and inventory_matches(f, owned)
+        wait("cycle-save-ready", ready)
+        open_native_global_menu()
+        time.sleep(2)
+        capture("cycle-save-menu")
+        menu = output / "scummvm-cycle-save-menu.png"
+        verify_global_menu_ready(menu)
+        verify_no_original_menu_behind_gmm(menu)
+        verify_save_menu_open(output / "scummvm-cycle-save-ready.png", menu)
+        click(512, 367)
+        time.sleep(2)
+        capture("cycle-save-picker")
+        verify_save_menu_open(menu, output / "scummvm-cycle-save-picker.png")
+        click(298, 285)
+        time.sleep(2)
+        _run(["xdotool", "type", "--clearmodifiers", "--delay", "60", "Cycle partial route"], timeout=15)
+        click(618, 414)
+        park_cursor()
+        wait("cycle-saved", lambda f: _new_manual_save(saves, before) is not None and ready(f))
+        slot = _new_manual_save(saves, before)
+        if slot is None:
+            raise RuntimeError("Missing new native cycle save")
+        digest = hashlib.sha256(slot.read_bytes()).hexdigest()
+        stop()
+        process = subprocess.Popen([*args, f"--save-slot={int(slot.suffix[2:])}", "tentacle"],
+                                   stdout=log, stderr=subprocess.STDOUT, env=environment)
+        wait("cycle-loaded", ready, 75)
+        time.sleep(2)
+        if hashlib.sha256(slot.read_bytes()).hexdigest() != digest:
+            raise RuntimeError("Native cycle save changed during reload")
+        report["save_slot"] = slot.name
+        report["save_sha256"] = digest
+        report["fresh_interpreter_reload"] = True
+
     def cycle_replay(owned):
         def hotspot(room, identifier):
             return next(h for h in rooms[room].hotspots if h.id == identifier)
@@ -211,6 +266,8 @@ def replay(game, project_path, output, reverse, cycle=False):
             if index == 0:
                 other = order[1]
                 blocked("Shared", "BackRoute" + other + "Join", other + "-still-denied")
+                save_reload(owned)
+                blocked("Shared", "BackRoute" + other + "Join", other + "-denied-after-load")
             travel("Shared", wing, "BackRoute" + wing + "Join", wing + "-authorized-return")
             travel(wing, "Shared", "DoorRoute" + wing + "Join", wing + "-shared-again")
             travel("Shared", "Hub", "DoorRouteSharedCycle", wing + "-explicit-cycle")
@@ -226,10 +283,12 @@ def replay(game, project_path, output, reverse, cycle=False):
         unlock("Hub", "DoorRouteFinish", "WestKey", "final-open")
         travel("Hub", "Goal", "DoorRouteFinish", "goal")
 
+    args = ["scummvm", f"--path={game.resolve()}", f"--savepath={saves.resolve()}",
+            f"--config={(output / 'scummvm.ini').resolve()}"]
+    environment = {**os.environ, "SDL_AUDIODRIVER": "dummy"}
     with (output / "scummvm.log").open("w", encoding="utf-8") as log:
-        process = subprocess.Popen(
-            ["scummvm", f"--path={game.resolve()}", f"--savepath={saves.resolve()}", "tentacle"],
-            stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "SDL_AUDIODRIVER": "dummy"})
+        process = subprocess.Popen([*args, "tentacle"], stdout=log,
+                                   stderr=subprocess.STDOUT, env=environment)
         try:
             owned = set()
             wait("start", lambda f: in_room(f, "Hub") and door_state(f, False)
@@ -281,13 +340,7 @@ def replay(game, project_path, output, reverse, cycle=False):
             report["passed"] = True
         finally:
             (output / ("cycle-report.json" if cycle else "hub-report.json")).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
+            stop()
 
 
 if __name__ == "__main__":
