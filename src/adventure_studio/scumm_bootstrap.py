@@ -1058,6 +1058,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if (not extend_use or len(rules) != 1 or rules[0].destination_room is not None
                     or len(group) != 1):
                 raise ValueError("Use sequence requires one unambiguous guarded Use branch")
+            rule = rules[0]
             native = ("                waitForMessage();\n"
                       + "".join("    " + line for line in playable_sequence(sequence).splitlines(True)))
         elif extend_talk:
