@@ -1095,7 +1095,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
         insertion = segment.index(verb_marker) + len(verb_marker)
-        while segment.startswith("            int ASBefore_", insertion):
+        while segment.startswith(("            int ASBefore_", "            int ASUseVariant;"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk:
             insertion = segment.index(case_marker) + len(case_marker)
@@ -1108,8 +1108,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         elif extend_use:
             from .scumm_assets import use_rule_guard
             case_start = segment.index(case_marker) + len(case_marker)
-            for branch in group:
-                rule = resolve_sequence_use_rule(room_asset.use_rules, branch)
+            by_source = {}
+            for variant in group:
+                rule = resolve_sequence_use_rule(room_asset.use_rules, variant)
+                by_source.setdefault(rule.item_id, (rule, []))[1].append(variant)
+            for rule, variants in by_source.values():
+                branch = variants[0]
                 if rule.destination_room is not None:
                     raise ValueError("Use sequence cannot replace a native room transition")
                 guard = f"            if({use_rule_guard(rule)}) {{\n"
@@ -1118,7 +1122,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     raise ValueError("Missing native Use operand guard")
                 body = branch_start + len(guard)
                 condition = full_condition(branch)
-                if condition is not None:
+                if len(variants) == 1 and condition is not None:
                     # Preserve the old single-rule source shape. Qualified guards
                     # must not suppress effects of a different inventory operand.
                     position = case_start if branch.use_item_id is None else body
@@ -1130,9 +1134,29 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 success = segment.find(success_return, body)
                 if success < 0:
                     raise ValueError("Missing native Use success return")
-                actions = ("                waitForMessage();\n"
-                           + "".join("    " + line for line in playable_sequence(branch).splitlines(True)))
-                segment = segment[:success] + actions + segment[success:]
+                if len(variants) == 1:
+                    actions = ("                waitForMessage();\n"
+                               + "".join("    " + line for line in playable_sequence(branch).splitlines(True)))
+                    segment = segment[:success] + actions + segment[success:]
+                    continue
+                # Snapshot the selected alternative before the original effects.
+                # A guard can read state that the Use rule itself changes.
+                choices = [full_condition(item) for item in variants]
+                fallback = next((i for i, cond in enumerate(choices, 1) if cond is None), 0)
+                select = f"                ASUseVariant = {fallback};\n"
+                for i, cond in enumerate(choices, 1):
+                    if cond is not None:
+                        select += f"                if({cond}) ASUseVariant = {i};\n"
+                if not fallback:
+                    select += "                if(ASUseVariant == 0) return;\n"
+                actions = "                waitForMessage();\n"
+                for i, item in enumerate(variants, 1):
+                    actions += (f"                if(ASUseVariant == {i}) {{\n"
+                                + "".join("        " + line for line in playable_sequence(item).splitlines(True))
+                                + "                    return;\n                }\n")
+                segment = segment[:body] + select + segment[body:success] + actions + segment[success:]
+            if any(len(variants) > 1 for _, variants in by_source.values()):
+                segment = segment.replace(verb_marker, verb_marker + "            int ASUseVariant;\n", 1)
             source = source[:start] + segment + source[end:]
             continue
         segment = segment[:insertion] + native + segment[insertion:]

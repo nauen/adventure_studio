@@ -1340,6 +1340,37 @@ def _validate_document(document: GameDocument) -> None:
                 "<": ((low, value-1),), "<=": ((low, value),),
                 ">": ((value+1, high),), ">=": ((value, high),)}[operator]
 
+    def condition_regions(item):
+        def regions(target, operator, value):
+            return [{target: (lo, hi)} for lo, hi in comparison_ranges(operator, value) if lo <= hi]
+
+        first = (("variable", item.condition_variable) if item.condition_variable is not None
+                 else ("object", item.condition_hotspot_id))
+        left = regions(first, item.condition_operator, item.condition_state)
+        second = item.condition_second_target
+        if second is None:
+            return left
+        target = ("variable", second[4:]) if second.startswith("var:") else ("object", second)
+        right = regions(target, item.condition_second_operator, item.condition_second_value)
+        if item.condition_join == "or":
+            return left + right
+        if target != first:
+            return [{**a, **b} for a in left for b in right]
+        return [{first: (lo, hi)} for a in left for b in right
+                if (lo := max(a[first][0], b[first][0])) <= (hi := min(a[first][1], b[first][1]))]
+
+    def validate_use_alternatives(variants):
+        guarded = [item for item in variants
+                   if item.condition_hotspot_id is not None or item.condition_variable is not None]
+        if len(variants) - len(guarded) > 1:
+            raise ValueError("Use alternatives allow at most one unconditional fallback per source")
+        predicates = [condition_regions(item) for item in guarded]
+        if any(all(max(a[key][0], b[key][0]) <= min(a[key][1], b[key][1])
+                   for key in a.keys() & b.keys())
+               for i, first in enumerate(predicates) for second in predicates[i+1:]
+               for a in first for b in second):
+            raise ValueError("Use alternatives for the same source have overlapping conditions")
+
     snapshots = {}
     for sequence in document.interaction_sequences:
         if sequence.skippable:
@@ -1353,9 +1384,13 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Story-generated ending cannot be replaced by an authored variant")
         if group[0].verb == "Use":
             room = rooms_by_name[group[0].room]
-            sources = [resolve_sequence_use_rule(room.use_rules, item).item_id for item in group]
-            if len(sources) != len(set(sources)):
-                raise ValueError("Use rule supports one ordered success sequence per inventory source")
+            by_source = {}
+            for item in group:
+                rule = resolve_sequence_use_rule(room.use_rules, item)
+                by_source.setdefault(rule.item_id, []).append(item)
+            for variants in by_source.values():
+                if len(variants) > 1:
+                    validate_use_alternatives(variants)
             continue
         if group[0].verb == "WalkTo" and len(group) != 1:
             raise ValueError("WalkTo supports one ordered success sequence per free exit")
