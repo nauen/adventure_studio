@@ -133,7 +133,7 @@ def run(evidence: Path):
     assert cue.steps == (SoundEffectStep(SOUND, "start"),)
 
     profiles = [_profile(game, evidence / "profiles", "fluidsynth", "gmd"),
-                _profile(game, evidence / "profiles", "pcspk", "spk")]
+                _profile(game, evidence / "profiles", "adlib", "adl")]
     regression = play_station(game, evidence / "gameplay", game / "project.json")
     if not regression["passed"]:
         raise RuntimeError("The existing Station 7 playthroughs no longer pass.")
