@@ -28,3 +28,7 @@ Gerätevarianten: [Audio- und Schriftvarianten](V6_SOUND_AND_FONT_VARIANTS.md).
 
 [Versionierter ScummC-Writer](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/soun.c#L116-L220)
 · [ScummVM-Auswahl](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/sound.cpp#L1625-L1740)
+
+## Belegter Containervergleich
+
+[Vergleich mit originalem ScummC](https://github.com/nauen/adventure_studio/actions/runs/47221450531/artifacts/15781602547): bytegleiche Ergebnisse für Einzel-MIDI, General MIDI, VOC sowie ADL/ROL/GMD/VOC gemeinsam. Bei VOC plus SPK schreibt die gepinnte Version die komplette VOC-Datei in den SPK-Block; der neue Packer hält den tatsächlich gewählten SPK-Eingang bytegleich. Das ist ausdrücklich keine Wiedergabeprüfung. Die separaten Vorschau- und Projektmodule sind vorbereitet, aber noch nicht am gemeinsamen Studio-Editor angeschlossen.
