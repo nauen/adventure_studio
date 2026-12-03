@@ -13,6 +13,11 @@ und [Room/Export](../room-and-export-contract.md).
 
 ## Verbindlicher Scope
 
+[ScummC-Abdeckung und Quellinventur](SCUMMC_COVERAGE.md) legen den Upstream-
+Nenner fest. Die Matrix bleibt der Studio-Statuskatalog. Referenzszenarien
+priorisieren und belegen den Einsatz, ersetzen aber keinen Abgleich des
+vollständigen ScummC-Umfangs für v6.
+
 Adventure Studio erzeugt vollständige klassische Point-and-Click-Adventures
 mit **nativen SCUMM-v6-Ressourcen und -Skripten** für die vorhandene
 ScummVM-SCUMM-Engine, ohne zusätzliche Adventure-Studio-Runtime.
