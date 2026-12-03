@@ -109,7 +109,12 @@ def run(evidence):
             choose_sequence(base_labels["Archive|DoorLocalCompareArchive|Use"])
             fill_variable("LabLead", 1, "native-action-add-selected", existing=True)
 
+            # Confirm a different target is displayed before switching back.
+            # Opening the source menu before the response refresh closes it.
+            room_target("Archive", "DoorLocalCompareArchive")
+            expect(response).to_have_value("Die Spur zum Labor", timeout=30000)
             room_target("Cafe", "Witness")
+            expect(response).to_have_value("Ich zeige das Foto.", timeout=30000)
             select("native-use-source", "Office: Notizbuch")
             expect(response).to_have_value("", timeout=30000)
             response.fill("Ich zeige das Notizbuch.")
