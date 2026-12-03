@@ -107,3 +107,19 @@ class WalkboxHistoryTests(unittest.TestCase):
         history = h.record_walkbox_edit(h.WalkboxHistory(), imported, changed, "Harbor")
         restored, _ = h.undo_walkbox_edit(history, changed, "Harbor")
         self.assertEqual(export_room_walkbox_exchange(restored, "Harbor"), file)
+
+
+    def test_undo_of_original_boxd_keeps_reserved_record_and_chunk_order(self):
+        h = self.module()
+        from adventure_studio.studio_walkbox_exchange import (
+            apply_room_walkbox_exchange, export_room_walkbox_exchange, preview_room_walkbox_exchange,
+        )
+        from test_studio_walkbox_native_exchange import extracted
+        old = source()
+        file = extracted()
+        imported = apply_room_walkbox_exchange(old, "Harbor",
+                    preview_room_walkbox_exchange(old, "Harbor", file))
+        flagged = set_flags(imported, 0x80)
+        history = h.record_walkbox_edit(h.WalkboxHistory(), imported, flagged, "Harbor")
+        restored, _ = h.undo_walkbox_edit(history, flagged, "Harbor")
+        self.assertEqual(export_room_walkbox_exchange(restored, "Harbor"), file)

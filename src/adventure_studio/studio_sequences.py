@@ -4273,6 +4273,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                              walkboxes=previous.walkboxes if previous is not None else (),
                              box_routes=previous.box_routes if previous is not None else (),
                              box_matrix_bytes=previous.box_matrix_bytes if previous is not None else None,
+                             native_boxedit=previous.native_boxedit if previous is not None else None,
                              scale_slots=previous.scale_slots if previous is not None else None,
                              scale_curves=previous.scale_curves if previous is not None else (),
                              camera_cues=previous.camera_cues if previous is not None else (),

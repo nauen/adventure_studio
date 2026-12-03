@@ -11,6 +11,9 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_assets import _native_box_file
+from adventure_studio.scumm_binary import _descendants, parse_chunks
+from adventure_studio.scumm_boxedit_compiler import NativeBoxeditLayout
+from adventure_studio.scumm_boxedit_io import read_boxedit, write_boxedit
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
 from examples.build_lighthouse import EXAMPLE, author_project
@@ -20,7 +23,34 @@ from gradio_browser_lighthouse import await_walkbox_selection
 WORKSHOP = "Workshop"
 
 
-def run(evidence: Path, compiler: Path) -> None:
+def extracted_workshop(reference_zip: Path, expected_corners) -> bytes:
+    """Start from the linked Lighthouse ROOM resources, not a Studio-made box file."""
+    with ZipFile(reference_zip) as archive:
+        raw = archive.read("tentacle.001")
+    plain = bytes(byte ^ 0x69 for byte in raw)
+    candidates = []
+    for room in _descendants(parse_chunks(raw, xor_key=0x69)):
+        if room.tag != "ROOM":
+            continue
+        chunks = [room.find(tag) for tag in ("BOXD", "BOXM", "SCAL")]
+        if not all(len(matches) == 1 for matches in chunks):
+            continue
+        box, = chunks[0]
+        if box.size != 50:
+            continue
+        original = read_boxedit(plain[box.offset:box.end])
+        if original.boxes[0].corners == expected_corners:
+            candidates.append(read_boxedit(b"".join(plain[c.offset:c.end] for (c,) in chunks)))
+    if len(candidates) != 1:
+        raise AssertionError(f"Expected one matching Workshop in reference link, got {len(candidates)}")
+    resource, = candidates
+    # Deliberately non-default reserved field and non-canonical chunk order.
+    # An importer that switches to lowercase boxd would replace these bytes.
+    return write_boxedit(replace(resource, reserved_zero=resource.reserved_zero[:18] + pack("<H", 177),
+                                 trailing_order=(b"SCAL", b"BOXM")))
+
+
+def run(evidence: Path, compiler: Path, reference_zip: Path | None = None) -> None:
     evidence.mkdir(parents=True, exist_ok=True)
     source = evidence / "lighthouse-exchange-baseline.studio.json"
     baseline = author_project(EXAMPLE.read_text(encoding="utf-8"), evidence / "assets")
@@ -34,7 +64,15 @@ def run(evidence: Path, compiler: Path) -> None:
     scale = pack("<16H", 80, 80, 240, 145, *([0] * 12))
     expected = replace(room, walkboxes=(box,), scale_curves=(), scale_slots=scale)
     resource = evidence / "workshop-authored.box"
-    resource.write_bytes(_native_box_file(expected))
+    if reference_zip is None:
+        resource.write_bytes(_native_box_file(expected))
+    else:
+        resource.write_bytes(extracted_workshop(reference_zip, box.corners))
+        extracted = read_boxedit(resource.read_bytes())
+        assert extracted.boxes[0].scale_word == box.scale and extracted.scale_bytes == scale
+        box = replace(box, name_bytes=b"")
+        expected = replace(expected, walkboxes=(box,), native_boxedit=NativeBoxeditLayout(
+            extracted.reserved_zero, extracted.trailing_order))
 
     def validate(native):
         after = parse_document(native)
@@ -126,4 +164,6 @@ def run(evidence: Path, compiler: Path) -> None:
 
 if __name__ == "__main__":
     run(Path(os.environ["ADVENTURE_STUDIO_WALKBOX_EXCHANGE_EVIDENCE"]),
-        Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]))
+        Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]),
+        Path(os.environ["ADVENTURE_STUDIO_BOX_REFERENCE_ZIP"])
+        if os.environ.get("ADVENTURE_STUDIO_BOX_REFERENCE_ZIP") else None)

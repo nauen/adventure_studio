@@ -37,3 +37,19 @@ class LinkedWalkboxExchangeTests(unittest.TestCase):
         ):
             with self.subTest(expected=expected), self.assertRaisesRegex(ValueError, expected):
                 verify_linked_room(game, self.resource)
+
+
+    def test_uppercase_reserved_box_is_not_recreated_by_compiler(self):
+        from adventure_studio.scumm_boxedit_io import read_boxedit, write_boxedit
+        from dataclasses import replace
+        from test_scumm_boxedit_io import NATIVE
+        source = read_boxedit(NATIVE + block(b"SCAL", SCALES) + block(b"BOXM", ROUTES))
+        original = source.reserved_zero[:18] + pack("<H", 177)
+        custom = replace(source, reserved_zero=original)
+        blob = write_boxedit(custom)
+        changed_zero = encoded(linked_room((LEFT, RIGHT), ROUTES, SCALES))
+        with self.assertRaisesRegex(ValueError, "reserved box zero"):
+            verify_linked_room(changed_zero, blob)
+        compiler_input = write_boxedit(replace(custom, trailing_order=(b"BOXM", b"SCAL")))
+        result = verify_linked_room(encoded(block(b"ROOM", compiler_input)), blob)
+        self.assertEqual(result["reserved_zero"], original.hex())

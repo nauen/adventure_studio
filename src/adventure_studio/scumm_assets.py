@@ -11,7 +11,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .palette_animation import PaletteCycle, validate_cycles
-from .scumm_boxedit_io import decode_box_routes
+from .scumm_boxedit_compiler import NativeBoxeditLayout, native_boxedit_compiler_files
+from .scumm_boxedit_io import BoxEditEntry, BoxEditResource, decode_box_routes, write_boxedit
 from .scumm_direction import actor_facing_angle
 from .targets import RoomGeometry, validate_geometry, validate_project_room_count
 
@@ -182,6 +183,7 @@ class RoomAsset:
     ego_start_y: int = 100
     authored_background: bool = False
     box_matrix_bytes: bytes | None = None
+    native_boxedit: NativeBoxeditLayout | None = None
 
 
 def _scumm_string(value: str) -> str:
@@ -225,13 +227,19 @@ def _validate(room: RoomAsset) -> None:
             raise ValueError("Z-plane must contain one binary pixel per room pixel")
     if len(room.walkboxes) > 254:
         raise ValueError("SCUMM supports at most 254 authored walkboxes plus reserved box zero")
+    if room.native_boxedit is not None and (not isinstance(room.native_boxedit, NativeBoxeditLayout)
+                                             or not room.walkboxes):
+        raise ValueError("Original-BOXD-Metadaten benötigen gespeicherte Walkboxen")
     for box in room.walkboxes:
         if not isinstance(box.name_bytes, bytes) or len(box.name_bytes) > 255:
             raise ValueError("Invalid native walkbox name bytes")
         if len(box.corners) != 4 or any(len(point) != 2 or any(type(v) is not int for v in point) for point in box.corners):
             raise ValueError("Walkbox requires four integer coordinate pairs")
-        if any(not 0 <= x < width or not 0 <= y < height for x, y in box.corners):
-            raise ValueError("Walkbox corners outside room bounds")
+        if room.native_boxedit is None:
+            if any(not 0 <= x < width or not 0 <= y < height for x, y in box.corners):
+                raise ValueError("Walkbox corners outside room bounds")
+        elif box.name_bytes or any(not -32768 <= n <= 32767 for point in box.corners for n in point):
+            raise ValueError("Original-BOXD-Walkbox erwartet vorzeichenbehaftete Koordinaten ohne Namen")
         if any(type(value) is not int or not 0 <= value <= limit
                for value, limit in ((box.mask, 255), (box.flags, 255), (box.scale, 65535))):
             raise ValueError("Invalid native walkbox mask, flags or scale")
@@ -1048,6 +1056,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         parts.append(f"    zplane = {{ {planes} }};\n")
     if room.walkboxes:
         parts.append(f'    boxd = "{room.name}.box";\n')
+        if room.native_boxedit is not None:
+            parts.append(f'    boxm = "{room.name}.boxm";\n    scal = "{room.name}.scal";\n')
     if room.music_id is not None:
         parts.append(f'    sound {room.music_id} = "{room.music_id}.soun";\n')
     for sound_id in sorted({sid for cue in cues.values()
@@ -1374,7 +1384,13 @@ def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bo
                          plane.pixels)
         )
     if room.walkboxes:
-        (directory / f"{room.name}.box").write_bytes(_native_box_file(room))
+        if room.native_boxedit is None:
+            (directory / f"{room.name}.box").write_bytes(_native_box_file(room))
+        else:
+            files = native_boxedit_compiler_files(_native_extracted_resource(room))
+            (directory / f"{room.name}.box").write_bytes(files.boxd)
+            (directory / f"{room.name}.boxm").write_bytes(files.boxm)
+            (directory / f"{room.name}.scal").write_bytes(files.scal)
     for hotspot in room.hotspots:
         if hotspot.sprite_pixels is not None:
             if hotspot.object_zplane_pixels is not None:
@@ -1455,6 +1471,8 @@ def _native_box_file(room: RoomAsset) -> bytes:
     """
     _validate(room)
     _validate_stock_v6_zplanes(room)
+    if room.native_boxedit is not None:
+        return write_boxedit(_native_extracted_resource(room))
     boxes = bytearray()
     for box in room.walkboxes:
         coordinates = [number for point in box.corners for number in point]
@@ -1463,16 +1481,30 @@ def _native_box_file(room: RoomAsset) -> bytes:
         native_scale = (0x8000 | (box.scale_slot - 1)) if box.scale_slot is not None else box.scale
         boxes.extend(struct.pack("<8hBBH", *coordinates, box.mask, box.flags, native_scale))
     boxd = _chunk(b"boxd", bytes(boxes))
-    if room.box_routes:
-        routes = room.box_routes
-    else:
-        # Default is conservative: each box may stay within itself, with no
-        # inferred connection to any other geometry.
-        count = len(room.walkboxes) + 1
-        routes = tuple(tuple(i if i == j else None for j in range(count)) for i in range(count))
-    matrix = _room_matrix_bytes(room) or _encode_box_routes(routes)
+    matrix = _room_matrix_bytes(room) or _encode_box_routes(_effective_box_routes(room))
     scal = _room_scale_bytes(room)
     return boxd + _chunk(b"BOXM", matrix) + _chunk(b"SCAL", scal)
+
+
+def _effective_box_routes(room: RoomAsset) -> tuple[tuple[int | None, ...], ...]:
+    if room.box_routes:
+        return room.box_routes
+    # Default is conservative: no inferred connection to any other geometry.
+    count = len(room.walkboxes) + 1
+    return tuple(tuple(i if i == j else None for j in range(count)) for i in range(count))
+
+
+def _native_extracted_resource(room: RoomAsset) -> BoxEditResource:
+    layout = room.native_boxedit
+    if layout is None:
+        raise ValueError("Keine Original-BOXD-Darstellung für diesen Raum gespeichert")
+    boxes = tuple(BoxEditEntry(box.name_bytes, box.corners, box.mask, box.flags,
+                              (0x8000 | (box.scale_slot - 1)) if box.scale_slot is not None else box.scale)
+                  for box in room.walkboxes)
+    routes = _effective_box_routes(room)
+    matrix = _room_matrix_bytes(room) or _encode_box_routes(routes)
+    return BoxEditResource("BOXD", boxes, layout.reserved_zero, routes, matrix,
+                           _room_scale_bytes(room), False, layout.trailing_order)
 
 
 def _encode_box_routes(routes: tuple[tuple[int | None, ...], ...]) -> bytes:
