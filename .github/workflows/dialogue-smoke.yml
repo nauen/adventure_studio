@@ -508,6 +508,28 @@ jobs:
           path: /tmp/lighthouse-flags/
           if-no-files-found: ignore
 
+      - name: Preview, adopt, save, reopen and export the Lighthouse Workshop in Chrome
+        env:
+          ADVENTURE_STUDIO_WALKBOX_EXCHANGE_EVIDENCE: /tmp/lighthouse-exchange
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_walkbox_exchange.py
+      - name: Preview and re-export standalone SCAL from the named-exchange project
+        env:
+          ADVENTURE_STUDIO_STANDALONE_SCAL_EVIDENCE: /tmp/lighthouse-exchange/standalone
+          ADVENTURE_STUDIO_SCAL_PROJECT: /tmp/lighthouse-exchange/lighthouse-exchange-edited.studio.json
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_standalone_scal.py
+      - name: Play the exact exchanged-room export through the Lighthouse endings
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_walkbox_exchange_probe /tmp/lighthouse-exchange
+      - name: Retain the walkbox exchange, native perspective and ending evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-walkbox-exchange
+          path: /tmp/lighthouse-exchange/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04
