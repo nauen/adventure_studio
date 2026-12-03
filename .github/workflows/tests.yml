@@ -1,9 +1,11 @@
-name: Adventure core tests
+name: L09 alternative recipes core regression
 
 # Called by the daily full regression; no automatic commit/PR runs.
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: ['diagnostics/l09-core-20261203']
 
 jobs:
   tests:
