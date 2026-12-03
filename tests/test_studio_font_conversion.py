@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from adventure_studio.localization import charset_plan, parse_catalog
-from adventure_studio.studio_font_conversion import prepare_scalable_font
+from adventure_studio.studio_font_conversion import prepare_scalable_font, preview_scalable_font, accept_scalable_font_preview
 from test_studio_native_charset_assignment import valid_charset
 
 
@@ -61,3 +61,17 @@ class StudioFontConversionTest(unittest.TestCase):
             prepared = prepare_scalable_font(source, executable, builder=self.builder)
             self.assertEqual(prepared.assignment.special_mapping, ())
             self.assertEqual(charset_plan(parse_catalog(self.received[0])).extra_glyphs, ())
+
+    def test_only_the_reviewed_source_catalog_and_project_can_be_adopted(self):
+        with TemporaryDirectory() as work:
+            font, tool = self.sources(work)
+            raw = '{"game":"Lighthouse"}'
+            preview = preview_scalable_font(raw, font, tool, self.catalog, builder=self.builder)
+            accepted = accept_scalable_font_preview(raw, font, self.catalog, preview)
+            self.assertEqual(accepted, preview.prepared.assignment)
+            for changed_raw, catalog in ((raw + "\n", self.catalog), (raw, None)):
+                with self.subTest(catalog=catalog), self.assertRaisesRegex(ValueError, "nochmals prüfen"):
+                    accept_scalable_font_preview(changed_raw, font, catalog, preview)
+            font.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "nochmals prüfen"):
+                accept_scalable_font_preview(raw, font, self.catalog, preview)

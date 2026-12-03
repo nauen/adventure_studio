@@ -26,6 +26,11 @@ def _digest(path: Path) -> str:
     return hasher.hexdigest()
 
 
+def _font_catalog(source: str | None) -> LanguageCatalog:
+    return (parse_catalog(source) if source else
+            LanguageCatalog("en", ("en",), (LocalizedLine("font.sample", (("en", "ABC"),)),)))
+
+
 def prepare_scalable_font(latin_font: Path, char_executable: Path,
                           catalog_source: str | None = None, fallback_font: Path | None = None,
                           *, builder=None) -> PreparedScalableFont:
@@ -38,8 +43,7 @@ def prepare_scalable_font(latin_font: Path, char_executable: Path,
         raise ValueError("Für die Spielschrift eine gültige TTF- oder OTF-Datei auswählen.")
     if not char_tool.is_file():
         raise ValueError("Das gebaute ScummC-Werkzeug char fehlt.")
-    catalog = (parse_catalog(catalog_source) if catalog_source else
-               LanguageCatalog("en", ("en",), (LocalizedLine("font.sample", (("en", "ABC"),)),)))
+    catalog = _font_catalog(catalog_source)
     canonical = canonical_catalog_json(catalog)
     plan = charset_plan(catalog)
     catalog_hash = sha256(canonical.encode("utf-8")).hexdigest()
@@ -64,3 +68,42 @@ def prepare_scalable_font(latin_font: Path, char_executable: Path,
     assignment = NativeCharsetAssignment(native, plan.extra_glyphs)
     verify_custom_charset_for_export(assignment, plan)
     return PreparedScalableFont(assignment, bitmap, primary_hash, fallback_hash, catalog_hash)
+
+@dataclass(frozen=True)
+class ScalableFontPreview:
+    prepared: PreparedScalableFont
+    project_sha256: str
+
+
+def _project_fingerprint(raw: str) -> str:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("Bitte zuerst ein natives Studio-Projekt öffnen.")
+    return sha256(raw.encode("utf-8")).hexdigest()
+
+
+def preview_scalable_font(raw: str, latin_font: Path, char_executable: Path,
+                          catalog_source: str | None = None, fallback_font: Path | None = None,
+                          *, builder=None) -> ScalableFontPreview:
+    project_hash = _project_fingerprint(raw)
+    prepared = prepare_scalable_font(latin_font, char_executable, catalog_source, fallback_font,
+                                     builder=builder)
+    return ScalableFontPreview(prepared, project_hash)
+
+
+def accept_scalable_font_preview(raw: str, latin_font: Path, catalog_source: str | None,
+                                  preview: ScalableFontPreview | None,
+                                  fallback_font: Path | None = None) -> NativeCharsetAssignment:
+    """Check that the just-rendered resources are still the ones on screen."""
+    if preview is None or preview.project_sha256 != _project_fingerprint(raw):
+        raise ValueError("Projekt geändert. Die Spielschrift nochmals prüfen.")
+    latin = Path(latin_font)
+    fallback = Path(fallback_font) if fallback_font else latin
+    catalog = _font_catalog(catalog_source)
+    catalog_hash = sha256(canonical_catalog_json(catalog).encode("utf-8")).hexdigest()
+    prepared = preview.prepared
+    if (prepared.font_sha256 != _digest(latin)
+            or prepared.fallback_sha256 != _digest(fallback)
+            or prepared.catalog_sha256 != catalog_hash):
+        raise ValueError("Schriftquelle oder Sprachkatalog geändert. Die Spielschrift nochmals prüfen.")
+    verify_custom_charset_for_export(prepared.assignment, charset_plan(catalog))
+    return prepared.assignment
