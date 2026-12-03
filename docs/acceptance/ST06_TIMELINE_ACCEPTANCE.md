@@ -1,0 +1,55 @@
+# ST06: Schnitt der vorhandenen Evakuierung als Autor abnehmen
+
+Vorbereitung für Phase 3. Beginnt erst nach Abnahme von Phase 2;
+dieses Dokument und der Prüfhelfer sind **keine** ST06-Abnahme.
+
+**Ausgangspunkt.** Das vorhandene, über `examples/build_station.py`
+erzeugte Studio-Projekt öffnen. Im Raum Schleuse die Aktion
+`Airlock | EvacuationPanel | Push` in der visuellen Timeline wählen.
+Der Typ der Aktion, ihre Zustandsbedingungen und ihr existierender
+Skip-/Aufräumpfad bleiben erhalten. Keine neue Testszene, kein
+spielbezogener Editorcode und keine manuelle Projekt- oder ZIP-Änderung.
+
+| In der Timeline bearbeiten | Ursprünglich | Neuer Schnitt |
+| --- | --- | --- |
+| Pilotin: Ziel im rechten Schott | X=504, Y=132 | X=496, Y=132 |
+| Signal: Zeitfenster vor Sound-Stopp | 3 s | 2 s |
+| Kamera: Halt an der rechten Bucht | X=480 | X=472 |
+| Geste/Musik: Dauer bis zur Rückkehr | 6 s | 4 s |
+
+Die Zeitskala unterscheidet feste Dauer, parallel laufende Aktionen und
+Warten auf ein tatsächlich erreichtes Ziel. Sie darf insbesondere aus
+`wait_actor` und `wait_camera` weder pauschale Zeitschritte berechnen
+noch bei Drag/Drop eine Wartebedingung entfernen. Die Referenzsequenz
+startet den Pilotinnenlauf während des Signaltons und beendet erst
+danach die Bewegung, bevor die Kamera ihre Zielposition erhält.
+
+**Browserabnahme.** Oben genannte Änderungen ausschließlich im
+regulären Studio durchführen. Absichtliche Neuanordnung und Undo
+prüfen; beim abschließenden Speichern muss der erwartete Schnitt wieder
+vorliegen. Projekt schließen, im selben Studio erneut öffnen, die vier
+Werte an den richtigen Spuren vorfinden, exportieren. Der
+[Prüfhelfer](../../tests/check_station_timeline_contract.py) prüft
+maschinenlesbar den nativen Projektstand vor und nach der Bearbeitung
+und den Projektstand im tatsächlich verlinkten ZIP. Story und Assets
+außerhalb der vier Änderungen ebenfalls byteweise bzw. semantisch
+vergleichen. Audio- und Kameravorschau ersetzen den Spieltest nicht.
+
+**Laufzeitabnahme.** Die Hashes der aus dem Browser geladenen
+`.000/.001` mit den Dateien im unveränderten ScummVM vergleichen.
+Bestehenden [Station-Replay](../../src/adventure_studio/scumm_station_probe.py)
+für Sperre vor der Vorbereitung, sichtbare Geste, getrennte VOC-/MIDI-
+Intervalle, ruhiges Audio danach, erneute gesperrte Vorbereitung und
+echtes Spielende erhalten. Seine bestehenden 504/480-Zielpunkte sind
+für die neue Variante Referenzwerte, keine Toleranzreserve: Die
+Beobachter müssen den neuen Kamerastrip und die geänderte Weltposition
+von den alten Kontrollen unterscheiden. Belege die verkürzte Geste bis
+zur beobachteten Rückbewegung gegen den unveränderten Schnitt. Escape
+erst während der bereits sichtbaren Geste auslösen. Normaler und
+übersprungener Ablauf müssen beide die Pilotin und Kamera in die
+bisherige Ausgangsposition zurückbringen, Sound und Musik stoppen,
+Reparaturzustand erhalten, den Start freigeben und mit Exitcode 0 enden.
+Die beiden ursprünglichen Wege bleiben Kontrollfälle.
+
+Keine Änderung am Exportvertrag: native Actors, Costumes, Kamera,
+Scripts und Audio in SCUMM v6; kein Renderfilm und kein v7.
