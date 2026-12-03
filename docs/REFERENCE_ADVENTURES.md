@@ -73,6 +73,17 @@ Kühlmittel. Zustände: Hauptstrom, Kühlung, Alarm, Schleuse, Countdown.
 R3 wird nach R1/R2 ausgebaut. Keine isolierte Kamera-/Masken-/Actor-Variante
 ohne konkreten ST-Akzeptanzbedarf; keine unbelegte volle Engine-Kompatibilität.
 
+## Erweiterungen als Autorenabnahme
+
+Diese Erweiterungen sind neue Abnahmepunkte späterer Phasen; sie ändern
+nicht die bereits belegten PF01–PF05, LH01–LH05 und ST01–ST05.
+
+| ID | Änderung im regulären Studio | Erfolg im unveränderten ScummVM |
+| --- | --- | --- |
+| PF06 | Vorhandenes Professor-Projekt öffnen. Im Café der Zeugin zusätzlich zum Foto das Notizbuch als unabhängigen Hinweisweg geben, eine passende zustandsabhängige Antwort bearbeiten und den Laborzugang für diesen Weg freigeben. Speichern und erneut öffnen. | Ohne den neuen Hinweis kein Zutritt über den neuen Weg. Mit Notizbuch, ohne Foto- oder Archivhinweis, wird der passende Dialog erreichbar; derselbe Passierschein öffnet das Labor. Ein bestehendes Ende ist erreichbar. Beide früheren Wege und vorhandenen Enden bleiben erhalten. |
+| LH06 | Am bestehenden Leuchtturmprojekt Raumgrafik, Hotspot, begehbare Flächen und Übergang visuell ändern, speichern und erneut öffnen. | Die bearbeitete Route ist sichtbar und begehbar, Rückweg und vorhandenes Rätsel bleiben intakt. |
+| ST06 | In Station 7 die bestehende Alarm-/Evakuierungssequenz über eine visuelle Timeline mit Kamera, Actor-Bewegung und Audio bearbeiten. | Normaler und übersprungener Ablauf erreichen denselben nötigen Spielzustand und das vorhandene Ende. |
+
 ## Gemeinsamer Abnahmevertrag
 
 - Je Spiel echtes Projekt mit eigenen Assets über denselben produktiven

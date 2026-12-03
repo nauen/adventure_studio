@@ -164,8 +164,10 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
 
 - Das eine aktive Paket aus `PROJECT_STATUS.md` abschließen; erst dann
   die nächste konkrete Nutzerfunktion aus der Produktreihenfolge auswählen.
-  Nach der Limit-Bereinigung die übrige native Abdeckung und den visuellen
-  Editor abschließen, danach cineastischen Editor, KI-Authoring und
+  In Phase 2 den nächsten durchgängigen Autorenpfad aus der Roadmap umsetzen;
+  künstliche Grenzen nach konkretem Produktblocker oder Daten-/Kompatibilitätsrisiko
+  priorisieren und alle verbleibenden vor Gesamtabnahme klären. Danach
+  cineastischen Editor, KI-Authoring und
   Produktreife/Distribution gemäß Roadmap. Nur bei erfüllter Definition der
   Gesamtfertigstellung oder ausdrücklich geänderter Nutzerentscheidung
   endet der Entwicklungsauftrag. Ausstehende tägliche Testevidenz allein
