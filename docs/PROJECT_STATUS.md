@@ -19,9 +19,13 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
 | 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
 
-## Jetzt – Phase 2: Dritter Lösungsweg im Professor-Spiel (PF06)
+## Jetzt – Phase 2: Visueller Leuchtturm-Raumworkflow (LH06)
 
-**Produktpriorität 03.12.2026:** [PF06](REFERENCE_ADVENTURES.md#erweiterungen-als-autorenabnahme) ist das aktive Autorenpaket. Im vorhandenen Professor-Projekt den Notizbuch-Weg über die Zeugin, den Dialog und den Zugang zum Labor über reguläre Studio-Bedienung authorieren, speichern, erneut öffnen und nativ bis zum vorhandenen Ende prüfen. Alte Wege und Enden nicht verändern. [#552](https://github.com/nauen/adventure_studio/pull/552) bleibt ein offener Baustein für bedingte Ausgänge, nicht ein eigener Meilenstein. Sonstige Auditbefunde nur vorziehen, wenn sie den Pfad blockieren oder Daten/Kompatibilität gefährden.
+[Der visuelle Raumworkflow](REFERENCE_ADVENTURES.md#erweiterungen-als-autorenabnahme) ist das nächste Produktpaket: im vorhandenen Leuchtturm-Projekt Hintergrund, Sicherungskasten, begehbare Flächen und Übergänge zusammenhängend authorieren, speichern, erneut öffnen und nativ spielen. Eine gemeinsame Vorschau wurde auf `feature/lighthouse-room-workspace` vorbereitet. Ein Regressionstest dort belegt, dass die verschobene Position eines generierten Sicherungskastens bei der Story-Komposition wieder verloren geht. Das ist der erste zu schließende Datenvertrag; Rückweg und bisheriges Rätsel bleiben unverändert.
+
+### PF06 – abgenommen
+
+[PR #555](https://github.com/nauen/adventure_studio/pull/555): Chrome hat im bestehenden Professor-Projekt den neuen Notizbuch-Dialog und den passgeschützten Laborzugang erstellt, gespeichert und erneut geöffnet. Browser-Download, Wiederöffnen und das in unverändertem ScummVM gespielte Projekt sind bytegleich (SHA-256 `4e12a2831e05d35e85225f65fc23b05a448048ed44dc681b7f9c84c40fb56ee2`). [Chrome-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47106427441/artifacts/15721057498), [Notizbuch-ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47086010195/artifacts/15709256052), [Foto/Archiv und alte Enden](https://github.com/nauen/adventure_studio/actions/runs/47087311962), [gezielter Core](https://github.com/nauen/adventure_studio/actions/runs/47085554970/job/144180526559). Die täglichen Browser- und nativen Jobs übernehmen die gezielten Prüfungen. Kein Diagnose-Trigger auf `main`, keine Gesamtphasenfreigabe. #552 ist durch #555 ersetzt.
 
 ### Technischer Vorlauf L10.2
 
@@ -2233,7 +2237,7 @@ L07.1 integriert, kumulative Nachabnahme 20/20 GREEN. L07.2 #541 Core, Hub, Zykl
 
 ### Danach
 
-PF06 durchgängig abnehmen; WalkTo in #552 im Professor-Szenario nativ prüfen und nur die dafür nötigen Dialog-/Ausgangslücken schließen. Danach den visuellen Leuchtturm-Raumworkflow (LH06) angehen. Gemeinsame Walkbox-Gates und übrige Auditbefunde bleiben erfasst.
+Nach abgeschlossenem PF06 den visuellen Leuchtturm-Raumworkflow (LH06) umsetzen und durchgängig abnehmen. Gemeinsame Walkbox-Gates und übrige Auditbefunde bleiben erfasst.
 
 ## Zuletzt integrierte Teilnachweise
 

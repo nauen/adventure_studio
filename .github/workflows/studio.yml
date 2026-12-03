@@ -191,3 +191,17 @@ jobs:
             /tmp/studio-browser-evidence/*.json
             /tmp/adventure-studio/gradio.log
           if-no-files-found: ignore
+      - name: Author and reopen Professor PF06 in real Chrome
+        if: ${{ matrix.shard == 'dialogue' }}
+        env:
+          ADVENTURE_STUDIO_PROFESSOR_EVIDENCE: /tmp/studio-professor-pf06-evidence
+          PYTHONPATH: src:.
+        run: python tests/gradio_browser_professor_third_route.py
+      - name: Upload the authoring evidence and server log
+        if: ${{ always() && matrix.shard == 'dialogue' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: professor-pf06-browser-authoring
+          path: |
+            /tmp/studio-professor-pf06-evidence
+            /tmp/adventure-studio/gradio.log

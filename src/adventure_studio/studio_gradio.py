@@ -501,7 +501,10 @@ def make_app():
             else:
                 identity = args[0]
                 room = identity.split("|", 1)[0]
-                if action in (set_sequence_condition, bind_use_sequence):
+                if action is duplicate_sequence_variant:
+                    previous = {value for _, value in sequence_choices(raw)}
+                    identity = next(value for _, value in sequence_choices(updated) if value not in previous)
+                elif action in (set_sequence_condition, bind_use_sequence):
                     # Updating a guard or explicit binding changes identity, not position.
                     # Retain the edited variant instead of selecting the first sequence.
                     index = next(i for i, (_, value) in enumerate(sequence_choices(raw))
@@ -1179,6 +1182,7 @@ def make_app():
                         "Inventargegenstand (auch aus anderem Raum) und Antwort festlegen. "
                         "Jedes Gegenstandspaar hat eine eigene Regel; zum Anlegen eine andere Quelle wählen. "
                         "Story-generierte Rätselregeln werden nicht überschrieben.")
+            native_use_context = gr.State()
             native_use_source = gr.Dropdown(label="Inventargegenstand für Use", elem_id="native-use-source")
             native_use_response = gr.Textbox(label="Antwort bei erfolgreichem Use", elem_id="native-use-response")
             with gr.Row():
@@ -1512,7 +1516,7 @@ def make_app():
             native_camera_pan_info = gr.Textbox(label="Kameraausschnitt (geometrische Vorschau)", interactive=False, visible=False,
                                                 elem_id="native-action-camera-pan-info")
             native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
-                                         placeholder="Text, den die Spielfigur spricht")
+                                         placeholder="Text, den die Spielfigur spricht", elem_id="native-action-subtitle")
             gr.Markdown("**Actor laufen lassen** startet den nativen Weg zum Ziel. Mit **Auf Actor warten** kannst du die nachfolgenden Schritte bis zum Ende seiner Laufbewegung anhalten. Beide Aktionen wirken nur auf anwesende Actors, auch nach authoriertem Raumtransfer.")
             gr.Markdown("**Actor-Raumtransfer mit Z-Clipping:** Actor, Zielraum, X/Y und Ziel-Z-Ebene wählen. Transfer am Ende der Sequenz, optional gefolgt von einem Raumwechsel.")
             gr.Markdown("**Actor Z-Clipping:** 1–4 erzwingt eine vorhandene Raum-Z-Maske; 0 stellt die automatische Walkbox-Verdeckung wieder her. -1 stellt das authorierte Z-Clipping-Profil des aktuellen Raums wieder her. Die Aktion wirkt nur auf einen im aktuellen Raum anwesenden Actor, auch nach authoriertem Raumtransfer.")
@@ -1538,13 +1542,13 @@ def make_app():
                 native_condition_state = gr.Number(label="Erforderlicher Zustand (0–3, 3 mit IM03) / Variablenwert",
                                                    value=0, precision=0, elem_id="native-condition-state")
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
-                native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren")
+                native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
             with gr.Row():
-                native_second_target = gr.Dropdown(label="Zweite Bedingung (optional)", choices=[("Keine", None)])
-                native_second_value = gr.Number(label="Zweiter Wert (Objektzustand 0–3, 3 mit IM03)", value=0, precision=0)
-                native_second_operator = gr.Dropdown(label="Zweiter Vergleich", choices=["==", "!=", "<", "<=", ">", ">="], value="==")
-                native_condition_join = gr.Dropdown(label="Verknüpfung", choices=[("UND", "and"), ("ODER", "or")], value="and")
-            gr.Markdown("Einzelbedingungen können mehrere überschneidungsfreie Varianten haben. Zwei Bedingungen per UND/ODER lassen sich mit einer optionalen unbedingten Fallback-Variante kombinieren.")
+                native_second_target = gr.Dropdown(label="Zweite Bedingung (optional)", choices=[("Keine", None)], elem_id="native-second-target")
+                native_second_value = gr.Number(label="Zweiter Wert (Objektzustand 0–3, 3 mit IM03)", value=0, precision=0, elem_id="native-second-value")
+                native_second_operator = gr.Dropdown(label="Zweiter Vergleich", choices=["==", "!=", "<", "<=", ">", ">="], value="==", elem_id="native-second-operator")
+                native_condition_join = gr.Dropdown(label="Verknüpfung", choices=[("UND", "and"), ("ODER", "or")], value="and", elem_id="native-condition-join")
+            gr.Markdown("Bei TalkTo, Use und WalkTo sind mehrere eindeutige Varianten möglich, auch mit UND/ODER. Wenn zwei Varianten gleichzeitig passen könnten, lehnt das Studio die Änderung ab.")
             with gr.Row():
                 native_exit_inventory = gr.Dropdown(label="WalkTo: zusätzlich benötigtes Inventar", multiselect=True, choices=[])
                 native_exit_inventory_save = gr.Button("Inventarbedingung speichern")
@@ -2097,7 +2101,7 @@ def make_app():
                 native_dialogue_animation_save = gr.Button("Sprechanimation zuweisen")
                 native_dialogue_animation_remove = gr.Button("Sprechanimation entfernen")
             with gr.Row():
-                native_replace = gr.Button("Ausgewählten Schritt mit Formularwerten ersetzen")
+                native_replace = gr.Button("Ausgewählten Schritt mit Formularwerten ersetzen", elem_id="native-action-replace")
                 native_up = gr.Button("Schritt nach oben")
                 native_down = gr.Button("Schritt nach unten")
                 native_remove = gr.Button("Schritt entfernen")
@@ -2769,15 +2773,29 @@ def make_app():
         native_gate_remove.click(native_walkbox_gate_remove,
                                  [native_state, native_room, native_gate_door],
                                  [native_state, *native_outputs, native_report])
-        def native_use_fields(raw, room, target):
+        def native_use_fields(raw, room, target, source, previous):
             document = parse_document(raw) if raw else None
             if document is None:
-                return gr.update(choices=[], value=None), ""
-            sources = [(f"{r.name}: {h.label}", h.id if r.name == room else f"{r.name}::{h.id}")
-                       for r in document.rooms for h in r.hotspots if h.pickup]
-            rule = next((rule for r in document.rooms if r.name == room
-                         for rule in r.use_rules if rule.target_id == target), None)
-            return gr.update(choices=sources, value=rule.item_id if rule else None), rule.response if rule else ""
+                return gr.update(choices=[], value=None), "", None
+            sources = tuple((f"{r.name}: {h.label}", h.id if r.name == room else f"{r.name}::{h.id}")
+                            for r in document.rooms for h in r.hotspots if h.pickup)
+            rules = [(rule.item_id, rule.response) for r in document.rooms if r.name == room
+                     for rule in r.use_rules if rule.target_id == target]
+            context = (room, target, sources, tuple(rules))
+            if previous == context:
+                # A queued refresh of the context the editor already shows
+                # must not overwrite the chosen source or an unsaved answer.
+                return gr.skip(), gr.skip(), gr.skip()
+            selected, response = next((rule for rule in rules if rule[0] == source),
+                                      rules[0] if rules else (None, ""))
+            return gr.update(choices=list(sources), value=selected), response, context
+
+        def native_use_rule_edit(raw, room, target, source, response, remove=False):
+            result = native_use_rule_author(raw, room, target, None if remove else source, response, source)
+            # Publish the rule, the edited operand and its answer together.
+            # State refreshes then see the same context and leave the form alone.
+            return (*result, *native_use_fields(result[0], room, target,
+                                               None if remove else source, None))
         def native_use_response_for_source(raw, room, target, source):
             if not raw:
                 return ""
@@ -2786,15 +2804,16 @@ def make_app():
         native_use_source.input(native_use_response_for_source,
                                 [native_state, native_room, native_hotspot, native_use_source],
                                 [native_use_response])
-        for control in (native_state, native_room, native_hotspot):
-            control.change(native_use_fields, [native_state, native_room, native_hotspot],
-                           [native_use_source, native_use_response])
-        native_use_save.click(native_use_rule_author,
+        native_use_form = [native_use_source, native_use_response, native_use_context]
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],
+              native_use_form, preprocess=False, trigger_mode="always_last")
+        native_use_save.click(native_use_rule_edit,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
-                              [native_state, *native_outputs, native_report])
-        native_use_remove.click(lambda raw, room, target, source: native_use_rule_author(raw, room, target, None, "", source),
+                              [native_state, *native_outputs, native_report, *native_use_form])
+        native_use_remove.click(lambda raw, room, target, source: native_use_rule_edit(raw, room, target, source, "", True),
                                 [native_state, native_room, native_hotspot, native_use_source],
-                                [native_state, *native_outputs, native_report])
+                                [native_state, *native_outputs, native_report, *native_use_form])
         native_use_consume.click(
             lambda raw, room, target, source: native_use_consumption_author(raw, room, target, True, source),
             [native_state, native_room, native_hotspot, native_use_source],
@@ -3105,15 +3124,31 @@ def make_app():
             if raw is None:
                 return gr.skip()
             actors = native_action_actor_ids(raw, room, kind)
+            # No Actor is a deliberate speaker choice: use Ego for a spoken
+            # line. Never replace it with the first Actor in the room.
+            fallback = actors[0] if actors and kind != "Gesprochene Zeile" else None
             return gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(a, a) for a in actors]],
-                             value=selected if selected in actors else (actors[0] if actors else None))
+                             value=selected if selected in actors else fallback)
 
         # A queued choice refresh may contain the old actor value after the
         # room's choices have changed. This read-only callback validates the
         # selection against the authoritative document instead of the stale UI.
-        gr.on([native_kind.change, native_state.change], native_transfer_actor_choices,
-              [native_state, native_room, native_kind, native_actor], [native_actor],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+        # Loading an authored step sets its Actor choices and value together.
+        # Only a manual action-kind change needs a separate refresh.
+        native_kind.input(native_transfer_actor_choices,
+                          [native_state, native_room, native_kind, native_actor], [native_actor],
+                          preprocess=False, trigger_mode="always_last", show_progress="hidden")
+
+        def refresh_action_actor_options(raw, room, kind):
+            if raw is None:
+                return gr.skip()
+            return gr.update(choices=[("Ego (für gesprochene Zeile)", None),
+                                      *[(actor, actor) for actor in native_action_actor_ids(raw, room, kind)]])
+
+        # A document refresh may update which actors are available, but a
+        # queued refresh must never restore the actor from the previous step.
+        native_state.change(refresh_action_actor_options, [native_state, native_room, native_kind],
+                            [native_actor], preprocess=False, show_progress="hidden")
         # native_selectors already refreshes these fields on programmatic room changes.
         # A queued duplicate refresh can overwrite the next user hotspot selection.
         native_room.input(native_room_update, [native_state, native_room],
@@ -3764,11 +3799,6 @@ def make_app():
                                      native_condition_state, native_condition_operator,
                                      native_second_target, native_second_value, native_second_operator, native_condition_join],
                                     [native_state, *native_outputs, native_report])
-        native_variant_add.click(lambda *args: native_edit(duplicate_sequence_variant, *args),
-                                 [native_state, native_sequence, native_condition_object,
-                                  native_condition_state, native_condition_operator,
-                                  native_second_target, native_second_value, native_second_operator, native_condition_join],
-                                 [native_state, *native_outputs, native_report])
         def native_step_update(raw, identity, number):
             fields = sequence_step_fields(raw, identity, number)
             sequence_room = identity.split("|", 1)[0] if identity else None
@@ -3787,10 +3817,25 @@ def make_app():
                               value=fields[3]),
                     fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None)
 
-        native_step.change(native_step_update, [native_state, native_sequence, native_step],
-                           [native_kind, native_actor, native_animation, native_target,
-                            native_amount, native_move_x, native_move_y, native_face_direction,
-                            native_subtitle, native_movement_draft])
+        step_form = [native_kind, native_actor, native_animation, native_target,
+                     native_amount, native_move_x, native_move_y, native_face_direction,
+                     native_subtitle, native_movement_draft]
+        native_step.change(native_step_update, [native_state, native_sequence, native_step], step_form)
+        variant_outputs = [native_state, *native_outputs, native_report]
+
+        def native_duplicate_variant(*args):
+            result = dict(zip(variant_outputs, native_edit(duplicate_sequence_variant, *args)))
+            identity = result[native_sequence]["value"]
+            # Publish the selected variant and its inherited step together.
+            # The generic room selectors must not supply a default speaker.
+            result.update(zip(step_form, native_step_update(result[native_state], identity, 0)))
+            return result
+
+        native_variant_add.click(native_duplicate_variant,
+                                 [native_state, native_sequence, native_condition_object,
+                                  native_condition_state, native_condition_operator,
+                                  native_second_target, native_second_value, native_second_operator, native_condition_join],
+                                 list(dict.fromkeys([*variant_outputs, *step_form])))
         native_room.change(
             lambda raw, room: gr.update(choices=room_sound_ids(raw, room) if raw else (),
                                         value=None),
