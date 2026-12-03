@@ -430,7 +430,7 @@ def _push_terminal(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", "10", "10"])
 
 
-def _observe_workshop_room_transition(output, prefix, *, skip):
+def _observe_workshop_room_transition(output, prefix, *, skip, process):
     from PIL import ImageGrab
     from .scumm_room_transition_observation import room_transition_counts, room_transition_phase
 
@@ -453,6 +453,8 @@ def _observe_workshop_room_transition(output, prefix, *, skip):
     stable_since = None
     try:
         while (now := time.monotonic() - start) < 16:
+            if process.poll() is not None:
+                raise RuntimeError(f"{prefix}: ScummVM exited during the transition: {process.returncode}")
             if skip and not skipped and now >= 0.75:
                 _run(["xdotool", "key", "Escape"])
                 skipped = True
@@ -1717,7 +1719,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                     lighthouse_switch_arrived(output / f"scummvm-{frame}.png", (116, 119)))
                         time.sleep(1.0)
                         phases[transition_mode] = _observe_workshop_room_transition(
-                            output, prefix, skip=transition_mode == "escape")
+                            output, prefix, skip=transition_mode == "escape", process=process)
                         ready = prefix + "-harbor"
                         await_frame(ready, lambda f: close_rgb(scene_pixel(output, f), (70, 130, 190))
                                     and door_state_pixels(output, f)[1] >= 40)

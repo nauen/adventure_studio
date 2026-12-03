@@ -79,7 +79,7 @@ jobs:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           PYTHONPATH: src:tests:.
         run: python tests/gradio_browser_room_transition.py
-      - name: Observe the exact Chrome export's outgoing wipe and incoming dissolve using real input
+      - name: Observe the exact Chrome export's outgoing column dissolve and incoming pixel dissolve using real input
         run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_room_transition_probe /tmp/lighthouse-transitions
       - name: Retain Chrome, Skippable room transition frames and native endings
         if: always()

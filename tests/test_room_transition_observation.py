@@ -15,6 +15,6 @@ class RoomTransitionFrameTests(unittest.TestCase):
         self.assertEqual(room_transition_phase((2000, 0), 10000), "exit-partial")
         image.paste((65, 129, 189), (x + 25, y, x + 125, y + 130))
         self.assertEqual(room_transition_phase(room_transition_counts(image), 10000), "entry-partial")
-        image.paste((65, 129, 189), (x, y, x + 600, y + 140))
+        image.paste((65, 129, 189), (x, y, x + 600, y + 155))
         self.assertEqual(room_transition_phase(room_transition_counts(image), 10000), "arrived")
         self.assertEqual(room_transition_phase((10000, 0), 10000), "other")

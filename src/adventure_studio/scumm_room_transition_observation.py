@@ -22,9 +22,9 @@ def room_transition_counts(frame) -> tuple[int, int]:
 
 def room_transition_phase(sample: tuple[int, int], old_baseline: int) -> str:
     old, incoming = sample
-    if incoming >= 55000:
+    if incoming >= 88000:
         return "arrived"
-    if 4500 <= incoming < 55000 and old < old_baseline * 0.3:
+    if 4500 <= incoming < 88000 and old < old_baseline * 0.55:
         return "entry-partial"
     if incoming < 4500 and old_baseline * 0.12 <= old <= old_baseline * 0.86:
         return "exit-partial"
