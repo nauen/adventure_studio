@@ -145,7 +145,14 @@ def run(evidence):
             expect(field("native-condition-sequence")).to_have_value(
                 expected_labels["Cafe|Door3|WalkTo|var:LabLead|1"], timeout=30000)
             complete("preserved-original-gate")
-            field("native-condition-state").fill("2")
+            # Saving changes the sequence identity. Wait for its dependent
+            # condition form to reload (the old second value was 1) before
+            # entering the next branch, otherwise Gradio can overwrite the edit.
+            expect(field("native-second-value")).to_have_value("0", timeout=30000)
+            condition_value = field("native-condition-state")
+            condition_value.fill("2")
+            condition_value.press("Tab")  # commit the numeric input before clicking
+            expect(condition_value).to_have_value("2")
             click("native-variant-add")
             expect(field("native-condition-sequence")).to_have_value(
                 expected_labels["Cafe|Door3|WalkTo|var:LabLead|2"], timeout=30000)
