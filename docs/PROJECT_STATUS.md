@@ -25,7 +25,9 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 
 **L07 – erste vertikale Abnahme:** Hub mit zwei unabhängig erreichbaren Nebenräumen, Rückkehr mit beiden Gegenständen und erst dann finaler gesperrter Ausgang. Story → Studio-Vorschau → persistiertes natives Projekt → Stock-ScummVM; stabile Legacy-Raum-/Objekt-IDs und bisherige lineare Exporte erhalten. Mehrfache Eingänge/Zyklen dürfen durch automatisch erzeugte Rückwege keine unerfüllten Sperren umgehen; die Endbedingung muss am finalen Rätsel hängen. Keine künstliche Ersatzquote, keine Zusatzruntime.
 
-**L07 – aktiver Entwurf [#539](https://github.com/nauen/adventure_studio/pull/539):** Test zuerst [aa844a1](https://github.com/nauen/adventure_studio/commit/aa844a1c684afb802251431465c9ffc582a78a3b), Implementierung [a842e84](https://github.com/nauen/adventure_studio/commit/a842e84fb5eb88adbcc0902d95bc58af2f72a535). Erstes Teilpaket: verwurzelte Raumverzweigung, eindeutige Elternbeziehung, stabile Legacy-IDs und deterministische Reihenfolge, gemeinsame Vorschau-/Exportpositionierung und raumübergreifende native Inventarbedingungen. Testdatei enthält Hub-Szenario, Studio-JSON-Roundtrip, Quellenexport und Ablehnung mehrdeutiger Rückwege; kein Testlauf dieses Stands, kein belegtes RED/GREEN. Draft bleibt offen. Nächster konkreter Schritt: Stock-ScummVM-Abnahmepfad für beide Besuchsreihenfolgen, Rückkehr mit Inventar, gesperrte Tür bei null/einem Schlüssel, erfolgreiche Freigabe mit beiden und Zielraum; Layout und Kompatibilität der bestehenden linearen Referenzpfade prüfen. Mehrere Eingänge, Zyklen, einzelne Räume und lokale finale Rätsel weiterhin offen; keine neue Quote/Triggeränderung. L07 nicht abgeschlossen.
+**L07.1 – integriert am 03.12.2026:** [PR #539](https://github.com/nauen/adventure_studio/pull/539), Squash [0d9bb74](https://github.com/nauen/adventure_studio/commit/0d9bb7461badf7d49532afdc4d3bd76c32b27482), letzter PR-Head 52834ef. Baumvergleich: alle Produkt-/Testdateien identisch zum PR; nur die zwischenzeitlich auf main fortgeschriebenen Status-/Auditdokumente unterscheiden sich. Test zuerst aa844a1, erster Compiler a842e84. Hub-Autorenbeispiel [room_graph_hub_story.json](../examples/room_graph_hub_story.json), Layouttest 8f51f9e/Fix d4ee94c, nativer Replay ca3abf6, freie Passagen und Erhalt ehemaliger Schlüssel/Platzierungen 2aa611e/18a814b, zusätzliche Passagen reservieren vorhandene Item-/Actor-/Dialog-/lokale Gate-/Rückweg-Footprints 95dd74f/52834ef. Vorschau und Export nutzen dieselbe Inventarreihenfolge und Passagepositionen; unveränderte lineare Hauptpfade behalten Legacy-IDs. Native Abnahme im vorhandenen täglichen Inventory-Workflow: beide Besuchsreihenfolgen, beobachtete Annäherung bei verweigertem Eintritt und Use, null/ein/zwei Schlüssel, Rückbesuche und offene Sperre/Zielraum. Kein neuer Trigger. **Implementiert und integriert, Laufnachweis offen**; keine RED/GREEN- oder Runtimebehauptung. Lokale Umgebung ohne ScummVM/ScummC und ohne direkten GitHub-Netzzugriff; normale Teilintegration nach Diff-/Vertragsreview gemäß täglicher CI-Regel. L07 insgesamt weiterhin offen.
+
+**L07.2 – jetzt:** Allgemeine gerichtete Raumgraphen mit mehreren Eingängen und Zyklen. Rückkehr nur in einen bereits tatsächlich erreichten Ursprungsraum bzw. über eine freigegebene Passage, kein Umgehen einer gesperrten Route durch alternative Eingänge. Vorhandene native globale Objekt-/Variablenzustände und bewachte WalkTo-Verträge wiederverwenden, kanonische IDs und Story-Sync erhalten. Abnahme: verzweigter Graph mit einem mehrfach erreichbaren Raum; vor Erstfreigabe bleibt ein gesperrter Rückweg unbenutzbar, nach regulärer Freigabe funktionieren Zyklus und Rückweg bei beiden Besuchsreihenfolgen. Danach lokale Endrätsel und Ein-Raum-Adventures über bestehende explizite EndGame-Semantik; L08 erst nach L07. Keine zusätzliche CI-Wartephase.
 
 ### Historische Abnahmebefunde zu L02–L06 (vor Integration)
 
@@ -95,11 +97,20 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Erledigt
 
+- L07.1 #539 integriert (0d9bb74), Implementierung und Abnahmespezifikation siehe aktueller Jetzt-Abschnitt; Laufnachweis noch offen.
+- L02–L06 #538 integriert, kumulative Abnahme abgeschlossen.
+
+### Historische Erledigt-Befunde
+
 - O05/O06 [#400](https://github.com/nauen/adventure_studio/pull/400) integriert und nativ nachgewiesen; frühere [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46504930222) grün.
 - CI-/Dokumentationspaket [#402](https://github.com/nauen/adventure_studio/pull/402) enthält sechs Geometry- und drei Chrome-Gruppen, tägliche Vollprüfung ohne Push-/PR-Trigger, drei Referenzspiele und aktualisierte Arbeitsregeln. Scope-Selector entfällt; alle Gameplay-Prüfungen bleiben enthalten.
 - Frühere ZP01-Messung fehlgeschlagen: [Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46509308875/artifacts/15422132084), Korrektur [e77ecb0](https://github.com/nauen/adventure_studio/commit/e77ecb0475bb7cf903712f102feeff26bbcae17d) richtet unabhängige Aufnahmen am sichtbaren Raumeintritt aus. Native Bestätigung noch offen; keine Behauptung grüner Gesamt-CI. Historische Befunde bleiben erhalten.
 
 ### Offen
+
+- L07.2: mehrere Eingänge/Zyklen mit sicheren Rückwegen; anschließend lokales Endrätsel und einzelner Raum. Täglicher Lauf für L07.1 ausstehend, keine Wartebedingung. L08–L19, allgemeines konfliktfreies Layout und Pagination bleiben offen.
+
+### Historische offene Befunde (keine aktiven Aufträge)
 
 - Erste tägliche Vollregression und native Bestätigung des Messfixes. Keine Wartebedingung.
 - LH01: [#404](https://github.com/nauen/adventure_studio/pull/404) allgemeine NPC-Inventarquelle implementiert: optionales Story-Item
@@ -2171,11 +2182,11 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 ### Blocker
 
-L02–L06 kumulativ GREEN und integriert; keine aktive Freigabesperre mehr für #538. Allgemeiner Raumgraph L07 noch nicht implementiert/abgenommen. Kein Release und keine vollständige Entfernung künstlicher Grenzen behauptet.
+L07.1 implementiert und integriert, native und Core-/Browser-Laufevidenz noch offen. Keine aktive Freigabesperre oder künstliche CI-Wartephase. Allgemeine gerichtete Raumgraphen und explizite lokale Endbedingungen fehlen weiterhin; bis zum sicheren Vertrag fail-closed. Kein Release.
 
 ### Danach
 
-L07 zuerst: verzweigtes Hub-Abenteuer über regulären Story-/Studio-Pfad mit Rückkehr, persistenten Sperren und nativem Endnachweis; anschließend Zyklen/alternative Eingänge und lokales Endrätsel ohne falschen Zielraumabschluss innerhalb desselben Pakets. Danach L08: unbelegte 64-Raum-Quota gegen echte native Formatgrenzen prüfen. Übrige L09–L19 sowie native/visuelle Abdeckung und Produktphasen 3–5 bleiben verbindlich.
+L07.2: alternativer Eingang und Zyklus ohne Umgehung einer geschlossenen Passage; sichere Rückkehr und persistierte native Zustände über regulären Studio-/Exportpfad nachweisen. Danach lokale Endrätsel und Ein-Raum-Story über EndGame, dann L08 echte Room-ID-/Ressourcengrenzen statt 64. Übrige L09–L19, native/visuelle Abdeckung und Produktphasen 3–5 bleiben verbindlich.
 
 ## Zuletzt integrierte Teilnachweise
 
