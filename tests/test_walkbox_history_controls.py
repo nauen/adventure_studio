@@ -48,7 +48,8 @@ class WalkboxHistoryControlsTests(unittest.TestCase):
         control = self.controller()
         event = Event()
         project = object()
-        control.reset_on_load(event, lambda accept: ("report", source() if accept else GradioStub.SKIP),
-                              ["accepted"], ["public report", project], project)
-        self.assertIs(event.fn(False)[-1], GradioStub.SKIP)
-        self.assertEqual(event.fn(True)[-1], WalkboxHistory())
+        control.reset_on_load(event, lambda path: ("report", source() if path == "accepted" else GradioStub.SKIP),
+                              ["file"], ["public report", project], project)
+        self.assertEqual(event.fn(None), (GradioStub.SKIP,) * 3)
+        self.assertIs(event.fn("needs-confirmation")[-1], GradioStub.SKIP)
+        self.assertEqual(event.fn("accepted")[-1], WalkboxHistory())
