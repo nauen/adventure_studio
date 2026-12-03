@@ -129,6 +129,19 @@ jobs:
             if [ "$variant" = cycle ]; then game=cycle; fi
             xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_alternative_recipes.py "/tmp/alternative-games/$game" "/tmp/alternative-recipes/$game/project.json" "/tmp/alternative-evidence/$variant" "$variant"
           done
+      - name: Author and link multiple Use sources on the same object
+        env:
+          PYTHONPATH: src
+        run: |
+          python tests/native_multiple_use_rules.py author /tmp/multiple-use-story
+          python -m adventure_studio.scumm_toolchain /tmp/multiple-use-story /tmp/scummc-upstream /tmp/multiple-use-game
+      - name: Prove both native Use paths and wrong-item rejection
+        env:
+          PYTHONPATH: src
+        run: |
+          for order in forward reverse; do
+            xvfb-run -a -s '-screen 0 1024x768x24' python tests/native_multiple_use_rules.py /tmp/multiple-use-game /tmp/multiple-use-story/project.json "/tmp/multiple-use-evidence/$order" "$order"
+          done
       - name: Build expanded authoring stories with ten objects and five dialogue choices
         env:
           PYTHONPATH: src
@@ -234,6 +247,10 @@ jobs:
             /tmp/alternative-recipes/*/project.json
             /tmp/alternative-games/*/tentacle.*
             /tmp/alternative-evidence
+            /tmp/multiple-use-story/multiple-use.studio.json
+            /tmp/multiple-use-story/project.json
+            /tmp/multiple-use-game/tentacle.*
+            /tmp/multiple-use-evidence
             /tmp/expanded-guards-evidence/*.png
             /tmp/expanded-guards-evidence/*.json
             /tmp/expanded-dialogue-evidence

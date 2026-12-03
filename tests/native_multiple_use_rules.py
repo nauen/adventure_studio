@@ -1,0 +1,134 @@
+"""L10.1: both distinct Use operands reach the same native room object."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from PIL import ImageGrab
+from adventure_studio.scumm_dialogue_probe import _run, color_mask
+from adventure_studio.scumm_launch import INVENTORY_REGION, authored_item_center, close_rgb
+from adventure_studio.scumm_project import export_document, parse_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import author_use_consumption
+from test_multiple_use_rules import authored_use_project
+
+
+def author(output):
+    story, raw = authored_use_project()
+    for item in ("TokenA", "TokenB"):
+        raw = author_use_consumption(raw, "Workshop", "Console", True, item_id=item)
+    saved = canonical_studio_project(story, raw)
+    reopened_story, reopened_native = parse_studio_project(saved)
+    if reopened_story != story or reopened_native != raw:
+        raise RuntimeError("Shared Use target did not roundtrip through Studio")
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "multiple-use.studio.json").write_text(saved, encoding="utf-8")
+    (output / "project.json").write_text(raw, encoding="utf-8")
+    export_document(parse_document(raw), output / "resources")
+
+
+def replay(game, project_path, output, reverse):
+    room, = parse_document(project_path.read_text(encoding="utf-8")).rooms
+    hotspots = {h.id: h for h in room.hotspots}
+    colors = {h.id: room.palette[h.sprite_pixels[0]] for h in room.hotspots if h.pickup}
+    owned = set()
+    output.mkdir(parents=True, exist_ok=True)
+    saves = output / "saves"
+    saves.mkdir(exist_ok=True)
+    report = {"reverse": reverse, "passed": False, "checks": []}
+
+    def click(x, y):
+        _run(["xdotool", "mousemove", str(x), str(y), "sleep", "0.15", "click", "1"], timeout=5)
+
+    def center(item):
+        h = hotspots[item]
+        return 192 + 2*h.x + h.width, 184 + 2*h.y + h.height
+
+    def park():
+        _run(["xdotool", "mousemove", "900", "650"])
+
+    def wait(label, seconds=45):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise RuntimeError(f"Interpreter quit before {label}: {process.returncode}")
+            image = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+            image.save(output / f"scummvm-{label}.png")
+            if (close_rgb(image.getpixel((208,224)), room.palette[0], 8)
+                    and all((color_mask(image, INVENTORY_REGION, rgb, 15).histogram()[255] >= 40)
+                            == (key in owned) for key, rgb in colors.items())):
+                report["checks"].append(label)
+                return
+            time.sleep(.25)
+        raise RuntimeError(f"Shared Use target inventory did not reach {label}: {sorted(owned)}")
+
+    def pickup(item):
+        click(328, 506)
+        time.sleep(.3)
+        click(*center(item))
+        park()
+        owned.add(item)
+        wait(item + "-picked")
+
+    def use(item, target, label, consume=False):
+        wait(label + "-before")
+        icon = authored_item_center(output, label + "-before", colors[item], inventory=True)
+        click(408, 506)
+        time.sleep(.3)
+        click(*icon)
+        time.sleep(.3)
+        click(*center(target))
+        park()
+        if consume:
+            owned.remove(item)
+        else:
+            time.sleep(5)
+        wait(label + "-after")
+        time.sleep(5)
+
+    with (output / "scummvm.log").open("w", encoding="utf-8") as log:
+        process = subprocess.Popen(
+            ["scummvm", f"--path={game.resolve()}", f"--savepath={saves.resolve()}",
+             f"--config={(output / 'scummvm.ini').resolve()}", "tentacle"],
+            stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "SDL_AUDIODRIVER": "dummy"})
+        try:
+            wait("start", seconds=60)
+            time.sleep(3)
+            for item in ("TokenA", "TokenB", "WrongToken", "FinishKey"):
+                pickup(item)
+            use("WrongToken", "Console", "wrong")
+            order = ("TokenB", "TokenA") if reverse else ("TokenA", "TokenB")
+            for item in order:
+                use(item, "Console", item, consume=True)
+            wait("ready-to-end")
+            icon = authored_item_center(output, "ready-to-end", colors["FinishKey"], inventory=True)
+            click(408, 506)
+            time.sleep(.3)
+            click(*icon)
+            time.sleep(.3)
+            click(*center("DoorLocalFinish"))
+            park()
+            code = process.wait(timeout=45)
+            if code != 0:
+                raise RuntimeError(f"Native ending exited with {code}")
+            report.update(passed=True, order=order, native_exit_code=code, remaining=sorted(owned))
+        finally:
+            (output / "multiple-use-report.json").write_text(json.dumps(report, indent=2) + "\n")
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "author":
+        author(Path(sys.argv[2]))
+    elif len(sys.argv) == 5:
+        replay(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4] == "reverse")
+    else:
+        raise SystemExit("Usage: author OUTPUT | GAME PROJECT.json EVIDENCE forward|reverse")
