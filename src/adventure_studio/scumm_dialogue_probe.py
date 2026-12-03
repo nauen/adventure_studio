@@ -438,9 +438,9 @@ def _observe_workshop_room_transition(output, prefix, *, skip, process):
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
     baseline = capture()
-    old_baseline, initial = room_transition_counts(baseline)
-    if old_baseline < 4000 or initial > 1500:
-        raise RuntimeError(f"{prefix}: invalid initial Workshop color signature: {old_baseline}, {initial}")
+    old_baseline, initial_fill, initial_dock = room_transition_counts(baseline)
+    if old_baseline < 4000 or initial_fill > 1500 or initial_dock > 1000:
+        raise RuntimeError(f"{prefix}: invalid Workshop signature: {old_baseline}, {initial_fill}, {initial_dock}")
     baseline.save(output / f"scummvm-{prefix}-before.png")
     _click(399, 552)
     time.sleep(0.25)
@@ -455,7 +455,7 @@ def _observe_workshop_room_transition(output, prefix, *, skip, process):
         while (now := time.monotonic() - start) < 16:
             if process.poll() is not None:
                 raise RuntimeError(f"{prefix}: ScummVM exited during the transition: {process.returncode}")
-            if skip and not skipped and now >= 0.75:
+            if skip and not skipped and now >= 1.65:
                 _run(["xdotool", "key", "Escape"])
                 skipped = True
             frame = capture()
@@ -477,7 +477,7 @@ def _observe_workshop_room_transition(output, prefix, *, skip, process):
         (output / f"{prefix}-trace.json").write_text(json.dumps(evidence) + "\n", encoding="utf-8")
     if (set(hits) != {"exit-partial", "entry-partial", "arrived"} or stable_since is None
             or not hits["exit-partial"] < hits["entry-partial"] < hits["arrived"]):
-        raise RuntimeError(f"{prefix}: missing outgoing wipe, incoming dissolve, or settled Harbor: {hits}")
+        raise RuntimeError(f"{prefix}: missing outgoing column dissolve, incoming pixel dissolve, or settled Harbor: {hits}")
     return hits
 
 

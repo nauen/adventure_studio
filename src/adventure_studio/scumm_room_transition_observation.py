@@ -1,31 +1,35 @@
-"""Measure two distinct native room-transition phases using stable color regions."""
+"""Measure source, palette-index-zero fill, and destination independently."""
 from collections import Counter
 
 
-# A static band from the 2x Lighthouse viewport, excluding the native verb bar,
-# the clicked object and most of Ego. Colors are measured from the real fixtures.
+# Two bands from the same Lighthouse viewport. The Workshop fill happens
+# to share Harbor's sky color, so sky is deliberately NOT arrival evidence.
 ROOM_BAND = (200, 195, 824, 360)
+HARBOR_DOCK_BAND = (200, 346, 824, 466)
 _WORKSHOP_DETAILS = ((90, 64, 57), (82, 64, 57), (49, 40, 49), (164, 133, 106))
-_HARBOR_BACKGROUND = (65, 129, 189)
+_PALETTE_ZERO = (65, 129, 189)
+_HARBOR_DOCK = (32, 76, 106)
 
 
 def _near(color, reference, tolerance=7):
     return max(abs(a - b) for a, b in zip(color, reference)) <= tolerance
 
 
-def room_transition_counts(frame) -> tuple[int, int]:
+def room_transition_counts(frame) -> tuple[int, int, int]:
     colors = Counter(frame.crop(ROOM_BAND).getdata())
+    dock_colors = Counter(frame.crop(HARBOR_DOCK_BAND).getdata())
     old = sum(n for rgb, n in colors.items() if any(_near(rgb, choice, 3) for choice in _WORKSHOP_DETAILS))
-    incoming = sum(n for rgb, n in colors.items() if _near(rgb, _HARBOR_BACKGROUND))
-    return old, incoming
+    fill = sum(n for rgb, n in colors.items() if _near(rgb, _PALETTE_ZERO))
+    dock = sum(n for rgb, n in dock_colors.items() if _near(rgb, _HARBOR_DOCK, 3))
+    return old, fill, dock
 
 
-def room_transition_phase(sample: tuple[int, int], old_baseline: int) -> str:
-    old, incoming = sample
-    if incoming >= 88000:
+def room_transition_phase(sample: tuple[int, int, int], old_baseline: int) -> str:
+    old, fill, dock = sample
+    if dock >= 48000 and old <= 1500:
         return "arrived"
-    if 4500 <= incoming < 88000 and old < old_baseline * 0.55:
+    if 2500 <= dock < 48000 and old < old_baseline * 0.3:
         return "entry-partial"
-    if incoming < 4500 and old_baseline * 0.12 <= old <= old_baseline * 0.86:
+    if dock < 1000 and 9000 <= fill <= 85000 and old_baseline * 0.12 <= old <= old_baseline * 0.9:
         return "exit-partial"
     return "other"
