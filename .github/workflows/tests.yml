@@ -4,6 +4,8 @@ name: Adventure core tests
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: [diagnostics/l10-2b-use-guards-core]
 
 jobs:
   tests:
