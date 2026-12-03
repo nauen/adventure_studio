@@ -460,6 +460,47 @@ class StoryToScummTests(unittest.TestCase):
                         self.assertIn(f"if({symbol}) shutdown();", entry)
                         self.assertEqual(rendered[destination].count("shutdown();"), 1)
 
+    def test_final_passage_preserves_authored_walk_guard_and_preview(self):
+        from adventure_studio.scumm_assets import passage_symbol
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.story_document import canonical_story_json
+        from adventure_studio.studio_preview import authoring_scene_preview
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_sequences import append_sequence_step, sequence_choices
+
+        base = small_story()
+        story = replace(base, items=(base.items[1],),
+                        puzzles=(Puzzle("Visit", "Visit", "Tavern", (), "Shed"),
+                                 Puzzle("Finish", "Finish", "Tavern", (), "Shed")),
+                        final_puzzle_id="Finish")
+        raw = canonical_story_json(story)
+        game = compile_story_to_scumm(story)
+        for room in game.rooms:
+            width, height, pixels, palette, _ = authoring_scene_preview(story, room.name)
+            self.assertEqual((width, height, pixels, palette),
+                             (room.geometry.room_width, room.geometry.room_height, room.pixels, room.palette))
+        guarded = append_sequence_step(canonical_json(game), "Tavern", "DoorRouteFinish",
+                                       "WalkTo", "Warten", None, None, None, 1,
+                                       condition_target="var:Ready", condition_state=1)
+        saved = canonical_studio_project(raw, guarded)
+        _, reopened = parse_studio_project(saved)
+        document = parse_document(reopened)
+        self.assertEqual(len(document.interaction_sequences), 2)
+        self.assertEqual(len(sequence_choices(reopened)), 1)
+        self.assertTrue(document.interaction_sequences[0].story_generated)
+        self.assertEqual(document.interaction_sequences[1].condition_variable, "Ready")
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            export_document(document, directory)
+            rendered = inject_interaction_sequences((directory / "Tavern.scc").read_text(),
+                         "Tavern", document.interaction_sequences, (), (), document.rooms[0])
+            walk = rendered.split("object DoorRouteFinish {", 1)[1].split("case WalkTo:", 1)[1]
+            from adventure_studio.scumm_project import game_variable_symbol
+            guard = game_variable_symbol("Ready")
+            flag = passage_symbol("Tavern::DoorRouteFinish")
+            self.assertLess(walk.index(guard), walk.index(f"{flag} = 1;"))
+            self.assertLess(walk.index(f"{flag} = 1;"), walk.index("startRoom(Shed);"))
+
     def test_unreachable_room_fails_closed_but_same_pickup_can_open_two_rooms(self):
         story = small_story()
         with self.assertRaisesRegex(ValueError, "All rooms must be reachable"):
