@@ -53,6 +53,7 @@ class RoomHotspot:
     talk_rewards: tuple[str, ...] = ()  # hidden pickups granted once by TalkTo
     authored_sprite: bool = False  # explicit IM01 override of Story-generated artwork
     return_of: str | None = None  # reciprocal Room::Object passage, traversed before return
+    authored_hotspot_position: bool = False  # explicit native placement of a generated hotspot
 
 
 @dataclass(frozen=True)
@@ -312,6 +313,8 @@ def _validate(room: RoomAsset) -> None:
         if (hotspot.x < 0 or hotspot.y < 0 or hotspot.width <= 0 or hotspot.height <= 0
                 or hotspot.x + hotspot.width > width or hotspot.y + hotspot.height > height):
             raise ValueError("Hotspot outside room bounds")
+        if type(hotspot.authored_hotspot_position) is not bool:
+            raise ValueError("Authored hotspot position must be a Boolean")
         if (type(hotspot.authored_sprite) is not bool
                 or hotspot.authored_sprite and hotspot.sprite_pixels is None):
             raise ValueError("Authored IM01 requires an existing sprite")

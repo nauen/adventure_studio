@@ -584,6 +584,16 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
     prelight_overlap = caption_overlap("prelight_reload", "native_loaded_prelight_caption_overlap")
     ending_overlap = caption_overlap("ending_reload", "native_ending_caption_overlap")
 
+    if "workspace_fuse_position_exported" in browser:
+        fuse_position = browser["workspace_fuse_position_exported"]
+        marker = gameplay.get("native_workspace_background_marker")
+        if (fuse_position != [48, 100] or gameplay.get("native_workspace_fuse_position") != fuse_position
+                or browser.get("workspace_background_marker_exported") != [39, 197, 173]
+                or not isinstance(marker, list) or len(marker) != 3
+                or any(type(channel) is not int or abs(channel - expected) > 8
+                       for channel, expected in zip(marker, (39, 197, 173)))):
+            raise ValueError("LH06 fuse position or background mismatch in the browser-linked game")
+
     expected_x = browser.get("workshop_arrival_x")
     observed_x = gameplay.get("native_workshop_arrival_x")
     if (type(expected_x) is not int or type(observed_x) not in (int, float)

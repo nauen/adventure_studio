@@ -31,9 +31,13 @@ Autorenschritten und Nachweisen. Erst danach gilt: belegte und im Studio
 nutzbare Pflichtfähigkeiten geteilt durch alle Pflichtfähigkeiten des
 v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
-## Jetzt – Phase 2: Visueller Leuchtturm-Raumworkflow (LH06)
+## Jetzt – Phase 2: ScummC-v6-Lücken entlang von Autorenabläufen schließen
 
-[Der visuelle Raumworkflow](REFERENCE_ADVENTURES.md#erweiterungen-als-autorenabnahme) ist das nächste Produktpaket: im vorhandenen Leuchtturm-Projekt Hintergrund, Sicherungskasten, begehbare Flächen und Übergänge zusammenhängend authorieren, speichern, erneut öffnen und nativ spielen. Der Persistenzfehler für generierte Hotspots ist in [PR #556](https://github.com/nauen/adventure_studio/pull/556) gezielt behoben. Der [Chrome-Test](https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256) hat Hintergrund, verschobenen Sicherungskasten, Laufwege und Zielankunft über die gemeinsame Oberfläche erstellt, gespeichert und erneut geöffnet. Der Export und das erneute Spielen dieses bearbeiteten Projekts in stock ScummVM stehen noch aus; keine LH06- oder Phasenabnahme.
+[Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
+
+### LH06 – abgenommen
+
+[PR #556](https://github.com/nauen/adventure_studio/pull/556): In Chrome die Werkstattgrafik, den Sicherungskasten, die begehbare Fläche und die Ankunft vom Hafen auf der gemeinsamen Vorschau bearbeitet, gespeichert, erneut geöffnet und exportiert. [Der durchgehende Browser-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635) verifiziert genau die heruntergeladenen Spieldateien und bestätigt den Kulissenmarker, den verschobenen Sicherungskasten, die neue Ankunft und Laufgrenze sowie beide Endläufe (durchgehend und mit Speichern/Laden). Der bestehende tägliche Workflow führt die Prüfungen weiter. Keine Phase-2-Gesamtabnahme.
 
 ### PF06 – abgenommen
 
