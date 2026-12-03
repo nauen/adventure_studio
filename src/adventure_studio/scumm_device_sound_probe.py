@@ -10,13 +10,20 @@ from .scumm_native_soun import NativeSoundVariant
 
 # Different pitches, neither a harmonic of the other. The future stock VM
 # probe must classify the heard tone, not just detect a non-silent recording.
-_MARKERS = (("gmd", 76, 659.25), ("spk", 69, 440.0))
+_MARKERS = (("gmd", 76, 659.25), ("adl", 69, 440.0))
 
 
 def _track(note: int, gm: bool) -> bytes:
     data = b"\x00\xff\x51\x03\x07\xa1\x20"  # 120 beats per minute
     if gm:
         data += b"\x00\xc0\x50"  # GM square lead
+    else:
+        # Author a simple two-operator OPL voice. iMUSE's part instrument
+        # event encodes the 30-byte native instrument as high/low nibbles.
+        instrument = bytes.fromhex("2118f373002100f2730000") + bytes(19)
+        nibbles = bytes(component for value in instrument for component in (value >> 4, value & 15))
+        sysex = b"\x7d\x10\x00\x00" + nibbles + b"\xf7"
+        data += bytes((0x00, 0xF0, len(sysex))) + sysex
     data += b"\x00\xb0\x07\x7f"  # explicit channel volume
     data += bytes((0x00, 0x90, note, 0x60))
     data += bytes((0x87, 0x40, 0x80, note, 0x00))  # 960 ticks, one second
