@@ -325,8 +325,9 @@ class StationStoryTests(unittest.TestCase):
         self.assertIn("if(!((ASGameVar_MainPower == 1) && (getObjectState(DoorLocalRepairPower) == 2))) return;", combined_code)
         self.assertLess(combined_code.index("if(!("), combined_code.index("setObjectOwner(Coolant, 0);"))
         from adventure_studio.studio_sequences import duplicate_sequence_variant
-        with self.assertRaises(ValueError):
-            duplicate_sequence_variant(composed, identity, "var:MainPower", 0)
+        # A second branch is valid only if it cannot match alongside MainPower == 1.
+        with self.assertRaisesRegex(ValueError, "overlapping conditions"):
+            duplicate_sequence_variant(composed, identity, "var:MainPower", 1, operator=">=")
 
 
     def test_native_timed_window_has_retry_and_success_without_blocking_verb(self):
