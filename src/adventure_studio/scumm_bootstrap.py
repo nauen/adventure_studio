@@ -582,7 +582,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, WaitCameraStep,
-                                PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep,
+                                PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
 
     passage_endings = tuple(item for item in sequences
@@ -792,6 +792,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"                setActorDirection({direction});\n",
                                      "                setCurrentActor(VAR_EGO);\n",
                                      "            }\n"))
+            elif isinstance(step, ScreenShakeStep):
+                instructions.append("            setShakeOn();\n" if step.operation == "start"
+                                    else "            setShakeOff();\n")
             elif isinstance(step, MusicCueStep):
                 instructions.append(f"            startMusic({room_asset.music_id});\n"
                                     if step.operation == "start" else "            stopMusic();\n")
@@ -851,6 +854,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_camera = None
         final_camera_wait = False
         inventory_steps = []
+        final_shake = None
         final_music = None
         final_sounds = {}
         for step in sequence.steps:
@@ -900,6 +904,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_states[step.hotspot_id] = 0
             elif isinstance(step, CombineInventoryStep):
                 inventory_steps.append(step)
+            elif isinstance(step, ScreenShakeStep):
+                final_shake = step.operation
             elif isinstance(step, MusicCueStep):
                 final_music = step.operation
             elif isinstance(step, SoundEffectStep):
@@ -985,6 +991,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        f"                    cameraFollowActor({actor});\n"
                        + ("                    waitForCamera();\n" if final_camera_wait else "")
                        + "                }\n")
+        if final_shake is not None:
+            commit += ("                setShakeOn();\n" if final_shake == "start"
+                       else "                setShakeOff();\n")
         if final_music is not None:
             commit += (f"                startMusic({room_asset.music_id});\n"
                        if final_music == "start" else "                stopMusic();\n")

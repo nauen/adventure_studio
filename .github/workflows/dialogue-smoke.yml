@@ -502,7 +502,7 @@ jobs:
           - reference: professor
             title: Professor PF01–PF05
           - reference: station
-            title: Station 7 ST01–ST05
+            title: Station 7 ST01–ST05 and native screen shake
     env:
       PYTHONPATH: src
       REFERENCE: ${{ matrix.reference }}
@@ -514,6 +514,11 @@ jobs:
       - name: Install multilingual native font renderer
         run: |
           python -m pip install 'Pillow>=10,<12' 'fonttools>=4,<5'
+      - name: Install Studio and real Chrome for Station authoring
+        if: ${{ matrix.reference == 'station' }}
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
       - name: Restore previously downloaded Ubuntu packages
         uses: actions/cache/restore@v4
         with:
@@ -551,13 +556,30 @@ jobs:
           test -s vera-gui.char
       - name: Build the selected complete reference adventure
         id: reference_build
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          ADVENTURE_STUDIO_SHAKE_EVIDENCE: /tmp/reference-evidence
+          PYTHONPATH: src:tests:.
         run: |
           case "$REFERENCE" in
-            professor|station) ;;
+            professor)
+              python examples/build_professor.py /tmp/reference-story
+              python -m adventure_studio.scumm_toolchain /tmp/reference-story /tmp/scummc-upstream /tmp/reference-game
+              ;;
+            station)
+              mkdir -p /tmp/reference-evidence
+              nohup python -m adventure_studio.studio_gradio > /tmp/reference-evidence/gradio.log 2>&1 < /dev/null &
+              for attempt in $(seq 1 60); do
+                if curl -sf http://127.0.0.1:7860/config > /dev/null; then break; fi
+                sleep 1
+              done
+              curl -sf http://127.0.0.1:7860/config > /dev/null
+              python tests/gradio_browser_room_shake.py
+              mv /tmp/reference-evidence/game /tmp/reference-game
+              ;;
             *) exit 2 ;;
           esac
-          python "examples/build_${REFERENCE}.py" /tmp/reference-story
-          python -m adventure_studio.scumm_toolchain /tmp/reference-story /tmp/scummc-upstream /tmp/reference-game
           echo "ADVENTURE_STUDIO_SCUMMC_REVISION=$(git -C /tmp/scummc-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
           ADVENTURE_STUDIO_SCUMMC_REVISION="$(git -C /tmp/scummc-upstream rev-parse HEAD)" python -m adventure_studio.reference_acceptance record "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
       - name: Professor archive-first path through both native endings
@@ -568,10 +590,10 @@ jobs:
         if: ${{ !cancelled() && matrix.reference == 'professor' && steps.reference_build.outcome == 'success' }}
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --professor-cafe-first /tmp/reference-game /tmp/reference-evidence/witness-first /tmp/reference-story/project.json
-      - name: Station repair, timeout, save/load and both evacuation ending paths
+      - name: Station repair, timeout, save/load, screen shake and both evacuation ending paths
         if: ${{ matrix.reference == 'station' && steps.reference_build.outcome == 'success' }}
         run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/reference-game /tmp/reference-evidence /tmp/reference-story/project.json
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/reference-game /tmp/reference-evidence /tmp/reference-game/project.json --shake
       - name: Require all reference replay reports and unchanged linked resources
         if: ${{ !cancelled() && steps.reference_build.outcome == 'success' }}
         run: python -m adventure_studio.reference_acceptance verify "$REFERENCE" /tmp/reference-game /tmp/reference-evidence

@@ -67,13 +67,15 @@
       "belege": []
     },
     "builtin:setShakeOn": {
-      "status": "Prüfbedarf",
+      "status": "Abgenommen",
       "bereich": "Kamera und Szenen",
-      "studio": "PR #561: Native Interaktionsabläufe → Bildschirmwackeln starten (noch nicht integriert).",
-      "export": "",
-      "offen": "Chrome-Wiederöffnung, Browserexport und sichtbare Verschiebung in unverändertem ScummVM nachweisen (Matrix R14).",
+      "studio": "Native Interaktionsabläufe → Bildschirmwackeln starten; im gemeinsamen Projekt speichern und erneut öffnen.",
+      "export": "V6-Browserexport: Eine unbewegte Kulissenkante verlagert sich sichtbar in ScummVM.",
+      "offen": "",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setShakeOn.xml",
-      "belege": []
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728"
+      ]
     },
     "tool:boxedit": {
       "status": "Teilbelegt",
@@ -121,13 +123,15 @@
       ]
     },
     "builtin:setShakeOff": {
-      "status": "Prüfbedarf",
+      "status": "Abgenommen",
       "bereich": "Kamera und Szenen",
-      "studio": "PR #561: Native Interaktionsabläufe → Bildschirmwackeln stoppen (noch nicht integriert).",
-      "export": "",
-      "offen": "Stabilen Bildstand nach regulärem Stopp und nach Escape im Browserexport nativ nachweisen (Matrix R14).",
+      "studio": "Native Interaktionsabläufe → Bildschirmwackeln stoppen; im gemeinsamen Projekt speichern und erneut öffnen.",
+      "export": "V6-Browserexport: Dieselbe Kulissenkante kehrt nach dem normalen Stopp und nach Escape zur Ausgangshöhe zurück.",
+      "offen": "",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setShakeOn.xml",
-      "belege": []
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728"
+      ]
     }
   }
 }

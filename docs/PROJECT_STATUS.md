@@ -35,7 +35,11 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktives Paket R14, Bildschirmwackeln:** [Entwurf #561](https://github.com/nauen/adventure_studio/pull/561) bietet Start und Stopp im bestehenden Interaktionseditor. Die reguläre Sequenz und Escape übernehmen denselben letzten Zustand. [Gezielter Chrome-/Compiler-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47131302724); die native Prüfung misst die tatsächliche Bildverschiebung und stabile Rückkehr im unveränderten ScummVM. Fade und andere Übergänge bleiben offen.
+**Aktiv: Walkboxen am Leuchtturm entfernen.** Das getrennte [Modellpaket](https://github.com/nauen/adventure_studio/tree/plan/boxedit-walkbox-lifecycle) und der [gezielte Testlauf](https://github.com/nauen/adventure_studio/actions/runs/47137180211) belegen Neuindizierung, erhaltene Verbindungen und Rätselbindungen sowie gemeinsames Speichern und Wiederöffnen. Bedienelement und native Abnahme fehlen noch.
+
+### R14: Bildschirmwackeln abgenommen
+
+[PR #561](https://github.com/nauen/adventure_studio/pull/561) bietet Start und Stopp in nativen Interaktionen und hält beim wiederholten Bearbeiten das richtige Objekt ausgewählt. [Der Chrome-Export lief unverändert in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728): Die Kulissenkante bewegte sich von Y=214 bis Y=208 und kehrte nach normalem Stopp sowie nach Escape zu Y=214 zurück. Beide ursprünglichen Endläufe bestanden. Die tägliche Station-Regression prüft weiter denselben Browser- und nativen Spielpfad. Fade und übrige Übergangseffekte bleiben als separate R14-Fälle offen.
 
 ### LH06 – abgenommen
 
