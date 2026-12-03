@@ -76,7 +76,9 @@ def run(evidence: Path, compiler: Path):
         try:
             open_project(source)
             select("native-room", ROOM)
-            page.get_by_text("Gerätevarianten für einen Raumsound", exact=True).click()
+            panel = page.get_by_text("Gerätevarianten für einen Raumsound", exact=True)
+            panel.click(no_wait_after=True)
+            expect(page.locator("#native-soun-id")).to_be_visible(timeout=30000)
             page.locator("#native-soun-id textarea, #native-soun-id input").fill(SOUND)
             for kind, path in paths.items():
                 page.locator(f"#native-soun-{kind} input[type=file]").set_input_files(str(path))
