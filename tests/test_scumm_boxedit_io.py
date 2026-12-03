@@ -1,8 +1,7 @@
 """Read the distinct boxedit/linked-room layouts without altering source data."""
+from dataclasses import replace
 from struct import pack
 import unittest
-
-from adventure_studio import scumm_assets
 
 
 def block(tag, payload):
@@ -87,3 +86,43 @@ class BoxEditIOTests(unittest.TestCase):
         result = self.parser().read_boxedit(NAMED + block(b"BOXM", suffix))
         self.assertEqual(result.matrix[0][0], 0)
         self.assertEqual(result.matrix_bytes, suffix)
+
+
+    def test_writer_roundtrips_original_variants_and_block_order(self):
+        parser = self.parser()
+        if not hasattr(parser, "write_boxedit"):
+            self.fail("Studio cannot write boxedit resource files")
+        scal = block(b"SCAL", SCALES)
+        marked = block(b"BOXM", b"\xff" + ROUTES)
+        unmarked = block(b"BOXM", bytes((0, 0, 1)) + ROUTES)
+        for payload in (scal, NAMED, NATIVE, NAMED + marked + scal,
+                        NAMED + scal + marked, NATIVE + scal + unmarked,
+                        NATIVE + unmarked):
+            with self.subTest(payload=payload):
+                self.assertEqual(parser.write_boxedit(parser.read_boxedit(payload)), payload)
+
+    def test_writer_preserves_other_bytes_after_editing_one_flag(self):
+        parser = self.parser()
+        payload = NAMED + block(b"BOXM", b"\xff" + ROUTES) + block(b"SCAL", SCALES)
+        resource = parser.read_boxedit(payload)
+        first, second = resource.boxes
+        edited = replace(resource, boxes=(replace(first, flags=0x08), second))
+        expected = bytearray(payload)
+        expected[8 + 1 + len(first.name) + 17] = 0x08
+        self.assertEqual(parser.write_boxedit(edited), bytes(expected))
+
+    def test_writer_rejects_mismatched_metadata_or_invalid_boxes(self):
+        parser = self.parser()
+        resource = parser.read_boxedit(NATIVE + block(b"BOXM", ROUTES) + block(b"SCAL", SCALES))
+        first, second = resource.boxes
+        for invalid in (
+            replace(resource, trailing_order=(b"BOXM",)),
+            replace(resource, trailing_order=(b"SCAL", b"SCAL")),
+            replace(resource, reserved_zero=b"bad"),
+            replace(resource, matrix=((0,),)),
+            replace(resource, boxes=(replace(first, name=b"native has no names"), second)),
+            replace(resource, boxes=(replace(first, flags=256), second)),
+            replace(resource, boxes=(replace(first, corners=((1, 2),)), second)),
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                parser.write_boxedit(invalid)

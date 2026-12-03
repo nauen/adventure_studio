@@ -1,4 +1,4 @@
-name: ScummC boxedit resource exchange parser
+name: ScummC boxedit resource exchange writer
 on:
   push:
     branches: [diagnostics/boxedit-resource-exchange]
@@ -16,19 +16,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Confirm the missing reader on the prepared RED commit
+      - name: Confirm the missing writer on the prepared RED commit
+        env:
+          PYTHONPATH: src
         run: |
-          git show 78e55536784eb20ab9941e633f47820104001831:tests/test_scumm_boxedit_io.py > /tmp/test_scumm_boxedit_io.py
-          git rm -- src/adventure_studio/scumm_boxedit_io.py
-          if python -m unittest discover -s /tmp -p test_scumm_boxedit_io.py > /tmp/red-results.log 2>&1; then
+          git worktree add --detach /tmp/boxedit-writer-red 5e14375e03ee90d9808923fff67870ce7a0c5609
+          cd /tmp/boxedit-writer-red
+          if python -m unittest discover -s tests -p test_scumm_boxedit_io.py -k test_writer_roundtrips_original_variants_and_block_order > /tmp/red-results.log 2>&1; then
             cat /tmp/red-results.log
             exit 1
           fi
-          grep -F 'Studio cannot read boxedit resource files' /tmp/red-results.log
-          git restore --source=HEAD --staged --worktree -- src/adventure_studio/scumm_boxedit_io.py
-        env:
-          PYTHONPATH: src
-      - name: Verify the parser and boundary fixtures
+          grep -F 'Studio cannot write boxedit resource files' /tmp/red-results.log
+      - name: Verify reading, writing and boundary fixtures
         run: PYTHONPATH=src:tests:. python -m unittest -q test_scumm_boxedit_io
       - uses: actions/download-artifact@v4
         with:
@@ -42,9 +41,11 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          from adventure_studio.scumm_boxedit_io import read_boxedit
+          from adventure_studio.scumm_boxedit_io import read_boxedit, write_boxedit
           for variant, expected in (('open', 0), ('locked', 64), ('invisible', 128), ('cleared', 0)):
-              result = read_boxedit((Path('/tmp/boxedit-recorded') / variant / 'Harbor.box').read_bytes())
+              source = (Path('/tmp/boxedit-recorded') / variant / 'Harbor.box').read_bytes()
+              result = read_boxedit(source)
+              assert write_boxedit(result) == source, variant
               assert result.compiler_bundle and result.boxes[1].flags == expected, variant
               assert result.matrix == ((0, None, None), (None, 1, 2), (None, 1, 2)), variant
               assert len(result.scale_bytes) == 32, variant

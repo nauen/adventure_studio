@@ -1,7 +1,7 @@
-"""Read ScummC boxedit files and extracted SCUMM v6 walkbox resources."""
+"""Read and write ScummC boxedit files and extracted v6 walkbox resources."""
 
 from dataclasses import dataclass
-from struct import Struct
+from struct import Struct, error as StructError
 
 
 _WALKBOX = Struct("<8hBBH")
@@ -25,6 +25,7 @@ class BoxEditResource:
     matrix_bytes: bytes | None = None
     scale_bytes: bytes | None = None
     compiler_bundle: bool = False
+    trailing_order: tuple[bytes, ...] = ()
 
 
 def _block(raw: bytes, offset: int) -> tuple[bytes, bytes, int]:
@@ -118,4 +119,55 @@ def read_boxedit(raw: bytes) -> BoxEditResource:
             raise ValueError("SCAL benötigt genau 32 Nutzdatenbytes")
     matrix = _routes(route_bytes, len(entries) + 1) if route_bytes is not None else None
     return BoxEditResource(kind.decode("ascii"), entries, reserved, matrix, route_bytes,
-                           scale_bytes, kind == b"boxd" and order == [b"BOXM", b"SCAL"])
+                           scale_bytes, kind == b"boxd" and order == [b"BOXM", b"SCAL"],
+                           tuple(order))
+
+
+def _encode_block(kind: bytes, payload: bytes) -> bytes:
+    return kind + (8 + len(payload)).to_bytes(4, "big") + payload
+
+
+def write_boxedit(resource: BoxEditResource) -> bytes:
+    """Serialize a resource without inventing routes or changing its original layout."""
+    if resource.variant == "SCAL":
+        if not isinstance(resource.scale_bytes, bytes):
+            raise ValueError("Eigenständiges SCAL benötigt seine Originalbytes")
+        encoded = _encode_block(b"SCAL", resource.scale_bytes)
+    elif resource.variant in ("BOXD", "boxd"):
+        kind = resource.variant.encode("ascii")
+        if len(resource.boxes) > 254:
+            raise ValueError("Walkbox-Indizes überschreiten den v6-Bereich mit reservierter Box 0")
+        payload = bytearray()
+        if kind == b"BOXD":
+            if not isinstance(resource.reserved_zero, bytes) or len(resource.reserved_zero) != _WALKBOX.size:
+                raise ValueError("Natives BOXD benötigt den 20-Byte-Eintrag der reservierten Box 0")
+            payload.extend((len(resource.boxes) + 1).to_bytes(2, "little"))
+            payload.extend(resource.reserved_zero)
+        for box in resource.boxes:
+            if not isinstance(box.name, bytes) or len(box.name) > 255 or (kind == b"BOXD" and box.name):
+                raise ValueError("Walkbox-Name passt nicht zum Dateiformat")
+            if kind == b"boxd":
+                payload.append(len(box.name))
+                payload.extend(box.name)
+            if len(box.corners) != 4 or any(len(corner) != 2 for corner in box.corners):
+                raise ValueError("Walkbox benötigt vier Koordinatenpaare")
+            try:
+                payload.extend(_WALKBOX.pack(*(v for corner in box.corners for v in corner),
+                                             box.mask, box.flags, box.scale_word))
+            except StructError as exc:
+                raise ValueError("Walkbox-Wert passt nicht in den v6-Eintrag") from exc
+        blocks = {b"BOXM": resource.matrix_bytes, b"SCAL": resource.scale_bytes}
+        suffix = []
+        for tag in resource.trailing_order:
+            body = blocks.get(tag)
+            if not isinstance(body, bytes):
+                raise ValueError("Fehlende Bytes für einen angegebenen BOXM-/SCAL-Block")
+            suffix.append(_encode_block(tag, body))
+        encoded = b"".join((_encode_block(kind, bytes(payload)), *suffix))
+    else:
+        raise ValueError("Unbekanntes Walkbox-Dateiformat")
+    # Verify both the raw layout and the typed view. In particular, never
+    # silently discard a named box, a route matrix, or a standalone SCAL.
+    if read_boxedit(encoded) != resource:
+        raise ValueError("Walkbox-Daten und angegebenes Dateilayout widersprechen sich")
+    return encoded
