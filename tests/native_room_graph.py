@@ -66,6 +66,15 @@ def replay(game, project_path, output, reverse):
     def click(x, y):
         _run(["xdotool", "mousemove", str(x), str(y), "sleep", "0.15", "click", "1"], timeout=5)
 
+    def park_cursor():
+        # The black native crosshair must not be counted as Ego's silhouette
+        # or obscure the door-state marker after an actual click.
+        _run(["xdotool", "mousemove", "900", "650"])
+
+    def walk_click(x, y):
+        _walk_click(x, y)
+        park_cursor()
+
     def center(h):
         return 192 + 2*h.x + h.width, 184 + 2*h.y + h.height
 
@@ -108,7 +117,7 @@ def replay(game, project_path, output, reverse):
                 and abs(actual_x - x) <= 12 and abs(actual_y - y) <= 12)
 
     def clear_foreground(room, label):
-        _walk_click(192 + 2*72, 184 + 2*112)
+        walk_click(192 + 2*72, 184 + 2*112)
         wait(label, lambda f: in_room(f, room) and ego_at(label, 72, 112))
 
     def door_state(image, opened):
@@ -118,12 +127,12 @@ def replay(game, project_path, output, reverse):
 
     def enter(room, target, label, owned):
         passage, = [h for h in rooms[room].hotspots if h.exit_destination == target]
-        _walk_click(*center(passage))
+        walk_click(*center(passage))
         wait(label, lambda f: in_room(f, target) and inventory_matches(f, owned))
         time.sleep(1)
 
     def deny(label, owned):
-        _walk_click(*center(door))
+        walk_click(*center(door))
         approached = label + "-approached"
         wait(approached, lambda f: in_room(f, "Hub") and ego_at(approached, door.x, door.y))
         time.sleep(3)
@@ -141,6 +150,7 @@ def replay(game, project_path, output, reverse):
         click(*icon)
         time.sleep(.3)
         click(*center(door))
+        park_cursor()
 
     with (output / "scummvm.log").open("w", encoding="utf-8") as log:
         process = subprocess.Popen(
