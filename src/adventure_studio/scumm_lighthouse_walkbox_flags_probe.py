@@ -86,11 +86,13 @@ def run(evidence: Path) -> dict:
         time.sleep(0.25)
         _click(*npc)
         wait("harbor-key", lambda label: colored_item_pixels(output, label, _REWARD, inventory=True) >= 40)
-        # Ensure closing the displayed caption does not consume any click intended for Use.
-        from .scumm_dialogue_probe import lighthouse_caption_ink
-        wait("harbor-caption-done", lambda label: harbor_ready(label) and len(lighthouse_caption_ink(
-            output / f"scummvm-{label}.png", harbor)) < 10)
-        _capture(output, "harbor-use")
+        # This Lighthouse path grants a key without a blocking subtitle.
+        # Scene colors and moving actors can match the general caption mask;
+        # use the actual closed passage and visible inventory instead.
+        _run(["xdotool", "mousemove", "10", "10"])
+        wait("harbor-use", lambda label: harbor_ready(label)
+             and colored_item_pixels(output, label, _REWARD, inventory=True) >= 40
+             and door_state_pixels(output, label)[0] >= 40)
         for point in ((408, 506),
                       authored_item_center(output, "harbor-use", _REWARD, inventory=True),
                       door_center(output, "harbor-use")):

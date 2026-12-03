@@ -37,11 +37,15 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: Walkboxen am Leuchtturm entfernen.** [PR #563](https://github.com/nauen/adventure_studio/pull/563): Eine zusätzliche, verbundene Seitenbox im visuellen Raumeditor entfernt, das Projekt gespeichert und erneut geöffnet. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47143342918/artifacts/15748037406) bestätigt neue Laufgrenze, erhaltene Ankunft, Sicherungsrätsel, Rückweg und beide Endläufe. [Modelltests](https://github.com/nauen/adventure_studio/actions/runs/47137180211) prüfen auch Verbindungen und Rätselbindungen. [Abnahme und Restumfang](acceptance/BOXEDIT_WALKBOX_LIFECYCLE.md).
 
-**Aktiv: R14, natives Ein-/Ausblenden.** Eigene Schritte für bestehende Interaktionsabläufe; der [gezielte Modell- und Exporttest](https://github.com/nauen/adventure_studio/actions/runs/47148452137) ist grün. Als Nächstes Effektwahl im Studio, Wiederöffnen und sichtbare Wirkung inklusive Escape im unveränderten ScummVM nachweisen. Raumwechsel-Effekte bleiben separat.
+**Aktiv: begehbare Flächen mit nativen Eigenschaften versehen.** [PR #565](https://github.com/nauen/adventure_studio/pull/565) bindet Originalflags an die gespeicherte Boxauswahl an. Der [verlinkte Lighthouse-Workflow](https://github.com/nauen/adventure_studio/actions/runs/47171824857) prüft den realen Autorenweg und ob die unsichtbare Seitenfläche bei benutzbarem Hauptweg als Ziel entfällt.
+
+### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
+
+[PR #564](https://github.com/nauen/adventure_studio/pull/564): Ausblenden in Raumfarbe 0 (Effekt 129), vier Sekunden warten, Lampenabdeckung versetzen und mit Pixelblende (128) einblenden. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47166737242/artifacts/15759486595) zeigt Zwischenframes, den gleichen Endzustand nach Escape und beide unbeschädigten ursprünglichen Endläufe. Der vorhandene Leuchtturm-Regressionslauf prüft den Pfad weiterhin. Übrige Effektvarianten und die Einstellung für Raumwechsel bleiben separat offen.
 
 ### R14: Bildschirmwackeln abgenommen
 
-[PR #561](https://github.com/nauen/adventure_studio/pull/561) bietet Start und Stopp in nativen Interaktionen und hält beim wiederholten Bearbeiten das richtige Objekt ausgewählt. [Der Chrome-Export lief unverändert in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728): Die Kulissenkante bewegte sich von Y=214 bis Y=208 und kehrte nach normalem Stopp sowie nach Escape zu Y=214 zurück. Beide ursprünglichen Endläufe bestanden. Die tägliche Station-Regression prüft weiter denselben Browser- und nativen Spielpfad. Fade und übrige Übergangseffekte bleiben als separate R14-Fälle offen.
+[PR #561](https://github.com/nauen/adventure_studio/pull/561) bietet Start und Stopp in nativen Interaktionen und hält beim wiederholten Bearbeiten das richtige Objekt ausgewählt. [Der Chrome-Export lief unverändert in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728): Die Kulissenkante bewegte sich von Y=214 bis Y=208 und kehrte nach normalem Stopp sowie nach Escape zu Y=214 zurück. Beide ursprünglichen Endläufe bestanden. Die tägliche Station-Regression prüft weiter denselben Browser- und nativen Spielpfad. Übrige Übergangseffekte bleiben als separate R14-Fälle offen.
 
 ### LH06 – abgenommen
 
