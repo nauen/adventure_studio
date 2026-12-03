@@ -634,6 +634,24 @@ jobs:
           path: /tmp/lighthouse-transitions/
           if-no-files-found: ignore
 
+      - name: Save and apply a visibly different game font in the Studio
+        env:
+          ADVENTURE_STUDIO_CHAR_PROJECT: /tmp/lighthouse-exchange/lighthouse-exchange-edited.studio.json
+          ADVENTURE_STUDIO_CHAR_REFERENCE: /tmp/lighthouse-exchange/adventure.zip
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          ADVENTURE_STUDIO_CHAR_EVIDENCE: /tmp/lighthouse-custom-font
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_charset_assignment.py
+      - name: Prove the assigned native glyphs and both original endings from the same Chrome ZIP
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_charset_probe /tmp/lighthouse-custom-font /tmp/lighthouse-exchange/gameplay
+      - name: Retain the assigned font and exactly linked native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-v6-custom-charset-proof
+          path: /tmp/lighthouse-custom-font/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04

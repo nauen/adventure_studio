@@ -121,6 +121,22 @@ def dialogue_animation_bindings(document, room) -> tuple[tuple[str, str, int, in
     return tuple(result)
 
 
+def _stage_assigned_charset(assignment, resources: Path, road: Path, catalog) -> None:
+    from .localization import CharsetPlan, charset_plan
+    from .studio_native_charset_assignment import verify_custom_charset_for_export
+
+    plan = charset_plan(catalog) if catalog is not None else CharsetPlan(())
+    native = verify_custom_charset_for_export(assignment, plan)
+    manifest_path = resources / "language-package.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
+    (resources / "multilingual-font.char").write_bytes(native)
+    (road / "multilingual-font.char").write_bytes(native)
+    if manifest is not None:
+        manifest["char_sha256"] = hashlib.sha256(native).hexdigest()
+        manifest_path.write_text(json.dumps(manifest, sort_keys=True, ensure_ascii=True) + "\n",
+                                 encoding="utf-8")
+
+
 def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        runner: Callable = subprocess.run,
                        language_room_probe: bool = False,
@@ -257,6 +273,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not stock_fonts_probe:
             bootstrap = inject_multilingual_charset(bootstrap)
         shutil.copyfile(resources / "multilingual-font.char", road / "multilingual-font.char")
+    if document.custom_charset is not None:
+        if stock_fonts_probe:
+            raise ValueError("Der Standard-Schrifttest darf keine zugewiesene Projektschrift ignorieren.")
+        if not custom_font.exists():
+            bootstrap = inject_multilingual_charset(bootstrap)
+        _stage_assigned_charset(document.custom_charset, resources, road, language_catalog)
     if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues:
         from .scumm_assets import inventory_use_sources, room_combination_bindings, scummc_room_source
         sources = inventory_use_sources(document.rooms)
