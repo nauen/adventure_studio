@@ -27,9 +27,8 @@ jobs:
           git checkout --detach 2f61ce0f7b5051e920876dc4b71935dc99f38fff
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
+          make -j2 utils
+          test -n "$(find . -type f -executable -name raw2voc -print -quit)"
       - name: Compare a real ScummC raw2voc file at each selected rate
         run: PYTHONPATH=src:tests:. python tests/verify_scummc_raw2voc.py /tmp/scummc-upstream /tmp/raw-voc-compiler
       - uses: actions/upload-artifact@v4
