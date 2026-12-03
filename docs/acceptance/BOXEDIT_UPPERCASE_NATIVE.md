@@ -1,0 +1,11 @@
+# Original-BOXD: nativer Compilervertrag vor dem Studio-Autorenpfad
+
+[ScummC-Quellstand `2f61ce0`](https://github.com/AlbanBedel/scummc/tree/2f61ce0f7b5051e920876dc4b71935dc99f38fff): Klein geschriebenes `boxd` setzt Box 0 automatisch ein. Der große Extrakt enthält Box 0 bereits. ScummC lädt bei diesem Pfad Routen und Perspektive nicht aus angehängten Blöcken, sondern benötigt eigene Raumparameter `boxm` und `scal`.
+
+Der [isolierte Compile/Link-Test](https://github.com/nauen/adventure_studio/actions/runs/47188907494/artifacts/15766423987) hat die unmodifizierten Tools verwendet, die drei Dateien separat übergeben und im fertigen XOR-kodierten Spiel in genau einem Raum wiedergefunden. BOXD, BOXM und SCAL stimmen vollständig mit den Eingaben überein. Das absichtlich von der Compiler-Vorgabe abweichende Skalierwort 177 der reservierten Box 0 bleibt erhalten. Der Testkonverter verwendet jeweils nur die Originalbytes für BOXD, BOXM und SCAL; er erfindet keine fehlenden Blöcke.
+
+## Noch offen
+
+- Projektseitig reservierte Box 0 und die Dateireihenfolge nur optional speichern; die geometrischen Daten, Routen und Skalierwerte bleiben die aktiven Raumdaten. Keine pauschale Migration benannter Altprojekte.
+- Separaten Compilerpfad aus dem Studio-Projekt erzeugen, ohne Quelldateien manuell zu bearbeiten. Der Testzwischenschritt in diesem isolierten Compilerbeleg ist kein Studio-Autorenpfad.
+- Großen Extrakt im Raumeditor prüfen, übernehmen, speichern, wieder öffnen, bytegleich herunterladen und sein tatsächliches Spielverhalten inklusive bestehender Rätselsperren prüfen. Unvollständige Extrakte separat behandeln und in der Vorschau nicht implizit als Löschung fehlender Ressourcen werten.
