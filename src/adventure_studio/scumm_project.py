@@ -1359,17 +1359,17 @@ def _validate_document(document: GameDocument) -> None:
         return [{first: (lo, hi)} for a in left for b in right
                 if (lo := max(a[first][0], b[first][0])) <= (hi := min(a[first][1], b[first][1]))]
 
-    def validate_use_alternatives(variants):
+    def validate_guard_alternatives(variants):
         guarded = [item for item in variants
                    if item.condition_hotspot_id is not None or item.condition_variable is not None]
         if len(variants) - len(guarded) > 1:
-            raise ValueError("Use alternatives allow at most one unconditional fallback per source")
+            raise ValueError("Interaction alternatives allow at most one unconditional fallback")
         predicates = [condition_regions(item) for item in guarded]
         if any(all(max(a[key][0], b[key][0]) <= min(a[key][1], b[key][1])
                    for key in a.keys() & b.keys())
                for i, first in enumerate(predicates) for second in predicates[i+1:]
                for a in first for b in second):
-            raise ValueError("Use alternatives for the same source have overlapping conditions")
+            raise ValueError("Interaction alternatives have overlapping conditions")
 
     snapshots = {}
     for sequence in document.interaction_sequences:
@@ -1390,10 +1390,12 @@ def _validate_document(document: GameDocument) -> None:
                 by_source.setdefault(rule.item_id, []).append(item)
             for variants in by_source.values():
                 if len(variants) > 1:
-                    validate_use_alternatives(variants)
+                    validate_guard_alternatives(variants)
             continue
-        if group[0].verb == "WalkTo" and len(group) != 1:
-            raise ValueError("WalkTo supports one ordered success sequence per free exit")
+        if group[0].verb in ("TalkTo", "WalkTo"):
+            if len(group) > 1:
+                validate_guard_alternatives(group)
+            continue
         if len(group) < 2:
             continue
         guards = [item for item in group if item.condition_hotspot_id is not None or item.condition_variable is not None]
