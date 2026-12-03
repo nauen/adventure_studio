@@ -135,7 +135,6 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     expected_native = author_room_walkbox(expected_native, "Harbor", 2,
                                           "616,80; 639,80; 639,145; 616,145")
     expected_native = author_room_box_connections(expected_native, "Harbor", "1-2")
-    from PIL import Image, ImageDraw
     from adventure_studio.studio_sequences import import_object_base_image
 
     lantern = next(r for r in parse_document(expected_native).rooms if r.name == "LanternRoom")
