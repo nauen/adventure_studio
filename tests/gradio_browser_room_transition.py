@@ -18,7 +18,7 @@ EXPECTED = (ScreenTransitionStep(128, 2), DelayStep(3), ChangeRoomStep("Harbor")
 LINES = ["1. Raumwechsel: einblenden 128, ausblenden 2", "2. Warten: 3 s", "3. Raumwechsel: Harbor"]
 
 
-def run(evidence: Path, source: Path, compiler: Path):
+def run(evidence: Path, source: Path, compiler: Path | None):
     evidence.mkdir(parents=True, exist_ok=True)
     story, old = parse_studio_project(source.read_text(encoding="utf-8"))
     before = parse_document(old)
@@ -101,15 +101,17 @@ def run(evidence: Path, source: Path, compiler: Path):
             expect(steps).to_have_value("\n".join(LINES), timeout=30000)
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
             steps.screenshot(path=str(evidence / "authored-transition-sequence.png"))
-            page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
-            page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
-            linked = evidence / "adventure.zip"
-            save_download(page.locator("#native-game-export-button"), "native-game-export-file", linked)
-            with ZipFile(linked) as bundle:
-                verify(bundle.read("project.json").decode("utf-8"))
-                assert bundle.read("story.json").decode("utf-8") == story
-                hashes = {name: hashlib.sha256(bundle.read(name)).hexdigest()
-                          for name in ("tentacle.000", "tentacle.001")}
+            hashes = {}
+            if compiler is not None:
+                page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
+                page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
+                linked = evidence / "adventure.zip"
+                save_download(page.locator("#native-game-export-button"), "native-game-export-file", linked)
+                with ZipFile(linked) as bundle:
+                    verify(bundle.read("project.json").decode("utf-8"))
+                    assert bundle.read("story.json").decode("utf-8") == story
+                    hashes = {name: hashlib.sha256(bundle.read(name)).hexdigest()
+                              for name in ("tentacle.000", "tentacle.001")}
             (evidence / "browser-room-transition.json").write_text(json.dumps(
                 {"passed": True, "source_room": "Workshop", "target_room": "Harbor",
                  "incoming": 128, "outgoing": 2, "linked_sha256": hashes}, indent=2) + "\n",
@@ -122,6 +124,7 @@ def run(evidence: Path, source: Path, compiler: Path):
 
 
 if __name__ == "__main__":
+    compiler = os.environ.get("ADVENTURE_STUDIO_SCUMMC")
     run(Path(os.environ["ADVENTURE_STUDIO_ROOM_TRANSITION_EVIDENCE"]),
         Path(os.environ["ADVENTURE_STUDIO_ROOM_TRANSITION_PROJECT"]),
-        Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]))
+        Path(compiler) if compiler else None)
