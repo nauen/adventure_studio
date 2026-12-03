@@ -34,3 +34,7 @@ Rätsel testen; das normale Ende bleibt erreichbar.
    dokumentieren. Eine grüne Referenzszene belegt nicht jeden Effektwert,
    und ein abgeschlossener Fade ist nicht die Abnahme der konfigurierbaren
    Raumwechsel-Übergänge.
+
+## Prüfszene im vorhandenen Leuchtturm
+
+Alternative Aktion **Ziehen** am Lichtschalter: sofort ausblenden (129), vier Sekunden warten, Lampenabdeckung verschieben und per Pixelblende (128) wieder einblenden. Die reguläre Aktion **Drücken** und beide ursprünglichen Endläufe bleiben unverändert. Zwei zusätzliche native Prüfungen laden denselben zuvor im normalen Spiel erzeugten Spielstand, beobachten entweder die Pixelblende oder Escape nach erreichtem Schwarz und bestätigen die verschobene Abdeckung. Die rätselkritische Abdeckung bleibt auf den normalen Endläufen unangetastet.
