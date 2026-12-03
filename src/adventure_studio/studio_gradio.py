@@ -103,6 +103,7 @@ from .studio_sequences import (dialogue_ending_animation_selection,
                                isolate_dialogue_speaker_costume)
 from .scumm_project import canonical_json as canonical_project_json, parse_document
 from .scumm_project import game_variable_names
+from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project
 from .studio_actors import (add_actor, actor_summary, costume_names, costume_summary,
                             create_costume, add_costume_frame, set_costume_animation,
@@ -1196,46 +1197,80 @@ def make_app():
                 native_use_keep = gr.Button("Use-Gegenstand behalten", elem_id="native-use-keep")
             native_use_consumptions = gr.Textbox(label="Inventarübergaben: alle Use-Regeln", interactive=False,
                                                   elem_id="native-use-consumptions")
-            gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
-            with gr.Row():
-                native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
-                native_connection_save = gr.Button("Raumverbindung speichern", elem_id="native-connection-save")
-                native_connection_remove = gr.Button("Raumverbindung entfernen", elem_id="native-connection-remove")
-            gr.Markdown("**Hotspots positionieren:** Objekt oben auswählen. Blau: gespeicherte Hotspots "
-                        "(auch unsichtbare), orange: Auswahl, weiß: Klick-Entwurf. X/Y bezeichnen die "
-                        "linke obere Ecke in Weltpixeln. Die Bildgröße bleibt unverändert. "
-                        "Normale verknüpfte Story-Objekte werden über eine Story-Prüfung verschoben; "
-                        "danach die Änderung bestätigen und Story-Räume erneut übernehmen. "
-                        "Raumausgänge und eigenständige native Projekte lassen sich direkt speichern.")
-            native_hotspot_preview = gr.Image(label="Hotspots über Raumhintergrund", height=300,
-                interactive=False, format="png", elem_id="native-hotspot-preview")
-            native_hotspot_size = gr.Textbox(label="Ausgewählte Objektgröße", interactive=False,
-                elem_id="native-hotspot-size")
-            with gr.Row():
-                native_exit_x = gr.Number(label="Objekt X", precision=0, elem_id="native-exit-x")
-                native_exit_y = gr.Number(label="Objekt Y", precision=0, elem_id="native-exit-y")
-                native_hotspot_save = gr.Button("Objektposition übernehmen / prüfen", elem_id="native-hotspot-save")
-                native_exit_save = gr.Button("Raumausgang platzieren", elem_id="native-exit-save")
-            gr.Markdown("**Ego-Ankunft im Zielraum:** Bildklick setzt den Ankunftsentwurf in Weltpixeln. "
-                        "Hellblau: normaler Raumstart; orange: gespeicherte Ankunft; weiß: Entwurf. "
-                        "Laufbereiche dienen der Orientierung; ScummVM kann Positionen außerhalb "
-                        "begehbarer Flächen anpassen. Beide Felder leer lassen für den normalen "
-                        "Raumstart. Erst Raumausgang platzieren speichert die Ankunft.")
-            native_arrival_target = gr.Textbox(label="Zielraum und gespeicherte Ankunft", interactive=False,
-                elem_id="native-arrival-target")
-            native_arrival_preview = gr.Image(label="Ankunft im Zielraum", height=300,
-                interactive=False, format="png", elem_id="native-arrival-preview")
-            with gr.Row():
-                native_arrival_x = gr.Number(label="Ankunft X", precision=0, elem_id="native-arrival-x")
-                native_arrival_y = gr.Number(label="Ankunft Y", precision=0, elem_id="native-arrival-y")
-                native_arrival_reset = gr.Button("Normalen Raumstart verwenden (Entwurf)", elem_id="native-arrival-reset")
+            with gr.Accordion("Visueller Raumeditor", open=True, elem_id="native-room-workspace"):
+                gr.Markdown("Raum und Objekt oben auswählen. Auf der gemeinsamen Vorschau platzieren; "
+                            "die passende Übernehmen-Schaltfläche speichert die Änderung.")
+                native_workspace_mode = gr.Radio(
+                    [("Hintergrund", "background"), ("Hotspots", "hotspots"),
+                     ("Laufwege", "walkboxes"), ("Zielankunft", "arrival")],
+                    value="background", label="Raumwerkzeug", elem_id="native-workspace-mode")
+                native_workspace_context = gr.Textbox(label="Raum der Vorschau", interactive=False,
+                                                     elem_id="native-workspace-context")
+                native_workspace_image = gr.Image(label="Gemeinsame Raumvorschau", height=330,
+                                                  format="png", interactive=False, elem_id="native-workspace-image")
+                gr.Markdown("**R01 Raumhintergrund:** Statisches, deckendes PNG in exakter Raumgröße (maximal 8 Bit pro Kanal). Optional nach rechts erweitern: gleiche Höhe, Breite in 8-Pixel-Schritten bis 3280 Pixel. Bestehende Objekte und Walkboxes bleiben an ihrem Ort; neue Spalten vorhandener Z-Masken sind transparent. Vorhandene Paletteneinträge bleiben erhalten; zusammen höchstens 256 Farben. Im gemeinsamen Studio-Projekt speichern.")
+                with gr.Row():
+                    native_background_file = gr.File(label="Raumhintergrund (PNG)", file_types=[".png"], type="filepath", elem_id="native-background-file")
+                    native_background_expand = gr.Checkbox(label="Raum nach rechts erweitern", value=False, elem_id="native-background-expand")
+                    native_background_add = gr.Button("Raumhintergrund übernehmen", elem_id="native-background-add")
+                native_background_image = gr.Image(label="Aktueller Raumhintergrund", height=200, interactive=False, elem_id="native-background-preview")
+                gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
+                with gr.Row():
+                    native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
+                    native_connection_save = gr.Button("Raumverbindung speichern", elem_id="native-connection-save")
+                    native_connection_remove = gr.Button("Raumverbindung entfernen", elem_id="native-connection-remove")
+                gr.Markdown("**Hotspots positionieren:** Objekt oben auswählen. Blau: gespeicherte Hotspots "
+                            "(auch unsichtbare), orange: Auswahl, weiß: Klick-Entwurf. X/Y bezeichnen die "
+                            "linke obere Ecke in Weltpixeln. Die Bildgröße bleibt unverändert. "
+                            "Normale verknüpfte Story-Objekte werden über eine Story-Prüfung verschoben; "
+                            "danach die Änderung bestätigen und Story-Räume erneut übernehmen. "
+                            "Raumausgänge und eigenständige native Projekte lassen sich direkt speichern.")
+                native_hotspot_preview = gr.Image(label="Hotspots über Raumhintergrund", height=300,
+                    interactive=False, format="png", elem_id="native-hotspot-preview")
+                native_hotspot_size = gr.Textbox(label="Ausgewählte Objektgröße", interactive=False,
+                    elem_id="native-hotspot-size")
+                with gr.Row():
+                    native_exit_x = gr.Number(label="Objekt X", precision=0, elem_id="native-exit-x")
+                    native_exit_y = gr.Number(label="Objekt Y", precision=0, elem_id="native-exit-y")
+                    native_hotspot_save = gr.Button("Objektposition übernehmen / prüfen", elem_id="native-hotspot-save")
+                    native_exit_save = gr.Button("Raumausgang platzieren", elem_id="native-exit-save")
+                gr.Markdown("**Ego-Ankunft im Zielraum:** Bildklick setzt den Ankunftsentwurf in Weltpixeln. "
+                            "Hellblau: normaler Raumstart; orange: gespeicherte Ankunft; weiß: Entwurf. "
+                            "Laufbereiche dienen der Orientierung; ScummVM kann Positionen außerhalb "
+                            "begehbarer Flächen anpassen. Beide Felder leer lassen für den normalen "
+                            "Raumstart. Erst Raumausgang platzieren speichert die Ankunft.")
+                native_arrival_target = gr.Textbox(label="Zielraum und gespeicherte Ankunft", interactive=False,
+                    elem_id="native-arrival-target")
+                native_arrival_preview = gr.Image(label="Ankunft im Zielraum", height=300,
+                    interactive=False, format="png", elem_id="native-arrival-preview")
+                with gr.Row():
+                    native_arrival_x = gr.Number(label="Ankunft X", precision=0, elem_id="native-arrival-x")
+                    native_arrival_y = gr.Number(label="Ankunft Y", precision=0, elem_id="native-arrival-y")
+                    native_arrival_reset = gr.Button("Normalen Raumstart verwenden (Entwurf)", elem_id="native-arrival-reset")
+                gr.Markdown("**Native Laufbereiche (BOXD):** Drei (Dreieck) oder vier (Viereck) Eckpunkte im Uhrzeigersinn eingeben, z. B. `0,70; 120,70; 120,150; 0,150`. Vorhandene Walkboxen bleiben inklusive ihrer Wege/Skalierung erhalten. Verliert eine bestehende BOXM-Verbindung ihre gemeinsame Kante, muss diese Verbindung vor der Geometrieänderung ausdrücklich entfernt werden. Neue Boxen benötigen später eine gesonderte BOXM-Verbindung, wenn bereits Routen existieren.")
+                with gr.Row():
+                    native_walkbox_index = gr.Number(label="Walkbox-Nummer (1–254)", value=1, precision=0, elem_id="native-walkbox-index")
+                    native_walkbox_corners = gr.Textbox(label="3 oder 4 Eckpunkte im Uhrzeigersinn", value="", elem_id="native-walkbox-corners")
+                    native_walkbox_add = gr.Button("Walkbox ins native Projekt übernehmen", elem_id="native-walkbox-add")
+                gr.Markdown("**Laufbereichsvorschau:** Gespeicherte Weltkoordinaten, grüne Boxen, "
+                            "orange ausgewählte Box, hellblaue direkte BOXM-Verbindungen, "
+                            "magenta die Z-Maske der ausgewählten Box. Nummer / Z-Ebene pro Box. "
+                            "Weiß: ungesicherte Eckpunkte. Für neue Geometrie zuerst Eckpunkte leeren, "
+                            "dann im Uhrzeigersinn in das Bild klicken. Zum Verschieben einen vorhandenen "
+                            "Eckpunkt (1–4, Reihenfolge im Textfeld) auswählen und seine neue Position anklicken. "
+                            "Erst Übernehmen ändert das Projekt.")
+                native_walkbox_geometry_context = gr.State(None)
+                native_walkbox_geometry_selection = gr.Textbox(label="Geladener Walkbox-Entwurf", interactive=False,
+                                                               elem_id="native-walkbox-selection")
+                native_walkbox_preview = gr.Image(label="Walkboxes über Raumhintergrund", height=300,
+                                                  interactive=False, format="png", elem_id="native-walkbox-preview")
+                with gr.Row():
+                    native_walkbox_corner = gr.Dropdown(label="Bildklick", choices=[("Eckpunkt hinzufügen", 0),
+                        *[(f"Eckpunkt {i} verschieben", i) for i in range(1, 5)]], value=0,
+                        elem_id="native-walkbox-corner")
+                    native_walkbox_clear = gr.Button("Eckpunkte leeren (Entwurf)", elem_id="native-walkbox-clear")
+                    native_walkbox_undo = gr.Button("Letzten Eckpunkt entfernen", elem_id="native-walkbox-undo")
             gr.Markdown("**Native Raumverdeckung (ZPxx):** Eine PNG-Maske in exakter Raumgröße importieren. Weiß verdeckt Actors, Schwarz lässt sie sichtbar; transparente Pixel sind frei. Ebene 1 zuerst anlegen, bestehende Ebenen können ersetzt werden. Die Änderung wird erst durch den Projekt-JSON-Export dauerhaft gesichert.")
-            gr.Markdown("**R01 Raumhintergrund:** Statisches, deckendes PNG in exakter Raumgröße (maximal 8 Bit pro Kanal). Optional nach rechts erweitern: gleiche Höhe, Breite in 8-Pixel-Schritten bis 3280 Pixel. Bestehende Objekte und Walkboxes bleiben an ihrem Ort; neue Spalten vorhandener Z-Masken sind transparent. Vorhandene Paletteneinträge bleiben erhalten; zusammen höchstens 256 Farben. Im gemeinsamen Studio-Projekt speichern.")
-            with gr.Row():
-                native_background_file = gr.File(label="Raumhintergrund (PNG)", file_types=[".png"], type="filepath", elem_id="native-background-file")
-                native_background_expand = gr.Checkbox(label="Raum nach rechts erweitern", value=False, elem_id="native-background-expand")
-                native_background_add = gr.Button("Raumhintergrund übernehmen", elem_id="native-background-add")
-            native_background_image = gr.Image(label="Aktueller Raumhintergrund", height=200, interactive=False, elem_id="native-background-preview")
             with gr.Row():
                 native_zplane_file = gr.File(label="Raum-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-zplane-file")
                 native_zplane_index = gr.Number(label="Z-Ebene (1–9)", value=1, precision=0, elem_id="native-zplane-index")
@@ -1301,29 +1336,6 @@ def make_app():
             with gr.Row():
                 native_object_third_file = gr.File(label="Drittes Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
                 native_object_third_add = gr.Button("IM03 übernehmen", elem_id="native-object-third-add")
-            gr.Markdown("**Native Laufbereiche (BOXD):** Drei (Dreieck) oder vier (Viereck) Eckpunkte im Uhrzeigersinn eingeben, z. B. `0,70; 120,70; 120,150; 0,150`. Vorhandene Walkboxen bleiben inklusive ihrer Wege/Skalierung erhalten. Verliert eine bestehende BOXM-Verbindung ihre gemeinsame Kante, muss diese Verbindung vor der Geometrieänderung ausdrücklich entfernt werden. Neue Boxen benötigen später eine gesonderte BOXM-Verbindung, wenn bereits Routen existieren.")
-            with gr.Row():
-                native_walkbox_index = gr.Number(label="Walkbox-Nummer (1–254)", value=1, precision=0, elem_id="native-walkbox-index")
-                native_walkbox_corners = gr.Textbox(label="3 oder 4 Eckpunkte im Uhrzeigersinn", value="", elem_id="native-walkbox-corners")
-                native_walkbox_add = gr.Button("Walkbox ins native Projekt übernehmen", elem_id="native-walkbox-add")
-            gr.Markdown("**Laufbereichsvorschau:** Gespeicherte Weltkoordinaten, grüne Boxen, "
-                        "orange ausgewählte Box, hellblaue direkte BOXM-Verbindungen, "
-                        "magenta die Z-Maske der ausgewählten Box. Nummer / Z-Ebene pro Box. "
-                        "Weiß: ungesicherte Eckpunkte. Für neue Geometrie zuerst Eckpunkte leeren, "
-                        "dann im Uhrzeigersinn in das Bild klicken. Zum Verschieben einen vorhandenen "
-                        "Eckpunkt (1–4, Reihenfolge im Textfeld) auswählen und seine neue Position anklicken. "
-                        "Erst Übernehmen ändert das Projekt.")
-            native_walkbox_geometry_context = gr.State(None)
-            native_walkbox_geometry_selection = gr.Textbox(label="Geladener Walkbox-Entwurf", interactive=False,
-                                                           elem_id="native-walkbox-selection")
-            native_walkbox_preview = gr.Image(label="Walkboxes über Raumhintergrund", height=300,
-                                              interactive=False, format="png", elem_id="native-walkbox-preview")
-            with gr.Row():
-                native_walkbox_corner = gr.Dropdown(label="Bildklick", choices=[("Eckpunkt hinzufügen", 0),
-                    *[(f"Eckpunkt {i} verschieben", i) for i in range(1, 5)]], value=0,
-                    elem_id="native-walkbox-corner")
-                native_walkbox_clear = gr.Button("Eckpunkte leeren (Entwurf)", elem_id="native-walkbox-clear")
-                native_walkbox_undo = gr.Button("Letzten Eckpunkt entfernen", elem_id="native-walkbox-undo")
             gr.Markdown("**Z-Ebene pro Walkbox:** Nach dem PNG-Import eine vorhandene Z-Ebene "
                         "1–9 einer Walkbox zuweisen. Wert 0 deaktiviert die Verdeckung für "
                         "diese Box. Mehrere Masken werden als native ZP01/ZP02/... ausgegeben.")
@@ -3339,6 +3351,41 @@ def make_app():
             if not isinstance(evt.index, (tuple, list)) or len(evt.index) != 2:
                 raise gr.Error("Keine Pixelkoordinate ermittelt")
             return native_walkbox_draft(raw, room, index, text, evt.index, corner or None)
+
+        def native_workspace_show(raw, room, mode, hotspot, index):
+            selected = int(index) if (type(index) in (int, float) and isfinite(index)
+                                      and index == int(index)) else None
+            image, shown = room_workspace_preview(raw, room, mode, hotspot=hotspot, walkbox=selected)
+            if not shown:
+                return None, ("Bitte einen Ausgang wählen" if mode == "arrival" and room else "")
+            if mode == "arrival":
+                return image, f"{room} → {shown} (Zielankunft)"
+            return image, shown
+
+        def native_workspace_click(raw, room, mode, hotspot, index, text, corner, evt: gr.SelectData):
+            if mode == "hotspots":
+                x, y, image = native_hotspot_pick(raw, room, hotspot, evt)
+                return image, x, y, gr.skip(), gr.skip(), gr.skip()
+            if mode == "arrival":
+                x, y, image = native_arrival_pick(raw, room, hotspot, evt)
+                return image, gr.skip(), gr.skip(), x, y, gr.skip()
+            if mode == "walkboxes":
+                draft, image = native_walkbox_click(raw, room, index, text, corner, evt)
+                return image, gr.skip(), gr.skip(), gr.skip(), gr.skip(), draft
+            return (gr.skip(),) * 6
+
+        gr.on([native_state.change, native_room.change, native_workspace_mode.input,
+               native_hotspot.change, native_walkbox_index.change],
+              native_workspace_show,
+              [native_state, native_room, native_workspace_mode, native_hotspot, native_walkbox_index],
+              [native_workspace_image, native_workspace_context], preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
+        native_workspace_click.__annotations__["evt"] = gr.SelectData
+        native_workspace_image.select(native_workspace_click,
+            [native_state, native_room, native_workspace_mode, native_hotspot, native_walkbox_index,
+             native_walkbox_corners, native_walkbox_corner],
+            [native_workspace_image, native_exit_x, native_exit_y, native_arrival_x, native_arrival_y,
+             native_walkbox_corners], concurrency_id="box-routes-editor", concurrency_limit=1)
 
         native_walkbox_click.__annotations__["evt"] = gr.SelectData
         native_walkbox_preview.select(native_walkbox_click,
