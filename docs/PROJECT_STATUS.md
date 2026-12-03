@@ -35,6 +35,8 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
+**Aktives Paket R14, Bildschirmwackeln:** [Entwurf #561](https://github.com/nauen/adventure_studio/pull/561) bietet Start und Stopp im bestehenden Interaktionseditor. Die reguläre Sequenz und Escape übernehmen denselben letzten Zustand. [Gezielter Chrome-/Compiler-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47131302724); die native Prüfung misst die tatsächliche Bildverschiebung und stabile Rückkehr im unveränderten ScummVM. Fade und andere Übergänge bleiben offen.
+
 ### LH06 – abgenommen
 
 [PR #556](https://github.com/nauen/adventure_studio/pull/556): In Chrome die Werkstattgrafik, den Sicherungskasten, die begehbare Fläche und die Ankunft vom Hafen auf der gemeinsamen Vorschau bearbeitet, gespeichert, erneut geöffnet und exportiert. [Der durchgehende Browser-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635) verifiziert genau die heruntergeladenen Spieldateien und bestätigt den Kulissenmarker, den verschobenen Sicherungskasten, die neue Ankunft und Laufgrenze sowie beide Endläufe (durchgehend und mit Speichern/Laden). Der bestehende tägliche Workflow führt die Prüfungen weiter. Keine Phase-2-Gesamtabnahme.

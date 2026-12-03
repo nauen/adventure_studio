@@ -69,21 +69,22 @@
     "builtin:setShakeOn": {
       "status": "Prüfbedarf",
       "bereich": "Kamera und Szenen",
-      "studio": "",
+      "studio": "PR #561: Native Interaktionsabläufe → Bildschirmwackeln starten (noch nicht integriert).",
       "export": "",
-      "offen": "Bildschirmwackeln ein- und ausschalten und den Endzustand im nativen Export prüfen (Matrix R14).",
+      "offen": "Chrome-Wiederöffnung, Browserexport und sichtbare Verschiebung in unverändertem ScummVM nachweisen (Matrix R14).",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setShakeOn.xml",
       "belege": []
     },
     "tool:boxedit": {
       "status": "Teilbelegt",
       "bereich": "Räume und Laufwege",
-      "studio": "Im visuellen Raumeditor Eckpunkte auf der Vorschau verschieben.",
-      "export": "Bearbeitete Walkbox im Leuchtturm gespeichert und in Chrome erneut geöffnet.",
-      "offen": "Den gesamten Funktionsumfang von boxedit auf Studio-Aktionen abbilden; den neuen Browserexport nativ abnehmen.",
+      "studio": "Bildgestützter Raumeditor: Walkbox-Ecken setzen oder verschieben; getrennte Studio-Eingaben für Z-Ebene und Skalierung.",
+      "export": "Der in Chrome bearbeitete Leuchtturm wurde gespeichert, wieder geöffnet und bytegetreu in ScummVM gespielt; neue Laufgrenze, Ankunft und beide Endläufe sind belegt.",
+      "offen": "Boxen löschen, BOXD/SCAL-Dateiaustausch und die Flags (unsichtbar, gesperrt, nur Spieler/Skalierung ignorieren, X/Y-Spiegelung) einzeln gegen das Studio prüfen. Skaliermodus und Undo nicht pauschal als abgenommen werten.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256"
+        "https://github.com/nauen/adventure_studio/actions/runs/47116545226/artifacts/15727122256",
+        "https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635"
       ]
     },
     "tool:cost": {
@@ -118,6 +119,15 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360"
       ]
+    },
+    "builtin:setShakeOff": {
+      "status": "Prüfbedarf",
+      "bereich": "Kamera und Szenen",
+      "studio": "PR #561: Native Interaktionsabläufe → Bildschirmwackeln stoppen (noch nicht integriert).",
+      "export": "",
+      "offen": "Stabilen Bildstand nach regulärem Stopp und nach Escape im Browserexport nativ nachweisen (Matrix R14).",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setShakeOn.xml",
+      "belege": []
     }
   }
 }
