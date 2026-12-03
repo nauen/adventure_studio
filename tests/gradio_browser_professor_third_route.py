@@ -43,7 +43,8 @@ def run(evidence):
             if isinstance(label, str) and field(control).input_value() == label:
                 return
             field(control).click(no_wait_after=True)
-            page.get_by_role("option", name=label, exact=isinstance(label, str)).click(no_wait_after=True)
+            page.locator(f"#{control}").get_by_role(
+                "option", name=label, exact=isinstance(label, str)).click(no_wait_after=True)
 
         def choose_sequence(label):
             select("native-condition-sequence", label)
