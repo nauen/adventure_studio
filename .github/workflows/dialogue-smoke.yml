@@ -617,6 +617,23 @@ jobs:
           path: /tmp/lighthouse-companions/
           if-no-files-found: ignore
 
+      - name: Save separate room transition effects and export the exact Chrome project
+        env:
+          ADVENTURE_STUDIO_ROOM_TRANSITION_EVIDENCE: /tmp/lighthouse-transitions
+          ADVENTURE_STUDIO_ROOM_TRANSITION_PROJECT: /tmp/lighthouse-exchange/lighthouse-exchange-edited.studio.json
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_room_transition.py
+      - name: Prove the two native fade phases, Escape and both original endings
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_room_transition_probe /tmp/lighthouse-transitions
+      - name: Retain the authored room transition and exact replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-v6-room-transitions
+          path: /tmp/lighthouse-transitions/
+          if-no-files-found: ignore
+
   reference-native:
     name: ${{ matrix.title }} independent native acceptance
     runs-on: ubuntu-24.04
@@ -720,6 +737,24 @@ jobs:
         if: ${{ matrix.reference == 'station' && steps.reference_build.outcome == 'success' }}
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe /tmp/reference-game /tmp/reference-evidence /tmp/reference-game/project.json --shake
+      - name: Import a raw room sound in the existing Station Studio
+        id: station_raw_link
+        if: ${{ !cancelled() && matrix.reference == 'station' && steps.reference_build.outcome == 'success' }}
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          ADVENTURE_STUDIO_RAW_PCM_EVIDENCE: /tmp/raw-pcm-evidence
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_raw_pcm_sound.py
+      - name: Play the exact Studio-linked raw PCM sound and both original endings
+        if: ${{ !cancelled() && matrix.reference == 'station' && steps.station_raw_link.outcome == 'success' }}
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_raw_pcm_probe /tmp/raw-pcm-evidence
+      - name: Retain the native Station sound import evidence
+        if: ${{ always() && matrix.reference == 'station' && steps.station_raw_link.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: station-raw-pcm-browser-native
+          path: /tmp/raw-pcm-evidence
+          if-no-files-found: ignore
       - name: Require all reference replay reports and unchanged linked resources
         if: ${{ !cancelled() && steps.reference_build.outcome == 'success' }}
         run: python -m adventure_studio.reference_acceptance verify "$REFERENCE" /tmp/reference-game /tmp/reference-evidence
