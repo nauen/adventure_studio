@@ -403,7 +403,7 @@ jobs:
   lighthouse:
     name: Lighthouse LH01–LH06 browser to native ending
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -579,6 +579,24 @@ jobs:
         with:
           name: lighthouse-walkbox-history
           path: /tmp/lighthouse-history/
+          if-no-files-found: ignore
+
+      - name: Save and reopen a named Walkbox without converting original BOXD
+        env:
+          ADVENTURE_STUDIO_WALKBOX_NAME_EVIDENCE: /tmp/lighthouse-name
+          ADVENTURE_STUDIO_NAME_PROJECT: /tmp/lighthouse-exchange/lighthouse-exchange-edited.studio.json
+          ADVENTURE_STUDIO_UPPERCASE_PROJECT: /tmp/lighthouse-uppercase-boxd/lighthouse-exchange-edited.studio.json
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_walkbox_name.py
+      - name: Compare exact linked resources with the accepted native Lighthouse game
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_lighthouse_walkbox_name_probe /tmp/lighthouse-name /tmp/lighthouse-exchange/adventure.zip
+      - name: Retain the authored walkbox name and exact native comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-walkbox-name
+          path: /tmp/lighthouse-name/
           if-no-files-found: ignore
 
   reference-native:
