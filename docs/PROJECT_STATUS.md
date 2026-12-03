@@ -43,7 +43,9 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 **Abgenommen: originale BOXD-Extrakte mit Routen und Perspektive im Raumeditor übernehmen.** [PR #567](https://github.com/nauen/adventure_studio/pull/567): [Der Leuchtturm-Durchlauf](https://github.com/nauen/adventure_studio/actions/runs/47195071395) prüft den bytegleichen Projekt-/Datei-Roundtrip und den exakt verlinkten ScummVM-Export, inklusive reservierter Box 0 und beider Endläufe. [Abnahme und Restumfang](acceptance/BOXEDIT_UPPERCASE_NATIVE.md).
 
-**Aktiv: festen Maßstab und Perspektiv-Slot an einer einzelnen Walkbox umschalten.** Bestehenden Werkstattpfad nutzen; beide Modi im Raumeditor speichern und im nativen Spiel an identischen Y-Positionen vergleichen.
+**Abgenommen: fester Maßstab oder Perspektiv-Slot je Laufzone.** [PR #568](https://github.com/nauen/adventure_studio/pull/568): In [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47195371800/artifacts/15769747295) wurden beide Varianten gespeichert und erneut geöffnet. Der [Stock-ScummVM-Vergleich](https://github.com/nauen/adventure_studio/actions/runs/47196304851/artifacts/15771891036) ergibt bei Y=95/Y=135 einen konstanten Figurenumfang mit Wert 132 (208/208 dunkle Pixel) und Tiefenskalierung mit Slot 1 (164/468). Routen und SCAL sind bytegleich; bei beiden Varianten bestanden die ursprünglichen Endläufe normal und nach Laden. [Abnahme](acceptance/BOXEDIT_FIXED_OR_SLOT.md).
+
+**Aktiv: übernommene Laufzonen-Änderungen rückgängig machen und wiederholen.** Im visuellen Raumeditor Löschung, Eigenschaften und Verbindungen als raumbezogene Aktionen prüfen; außerhalb der Aktion geänderte Inhalte und Rätselsperren erhalten.
 
 ### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
 
