@@ -1054,10 +1054,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 for ref in sequence.requires_inventory)
             native = f"            if(!({condition})) return;\n" + ownership + playable_sequence(sequence)
         elif sequence.verb == "Use":
-            rule = next((r for r in room_asset.use_rules if r.target_id == sequence.hotspot_id), None) if room_asset else None
-            if (not extend_use or rule is None or rule.destination_room is not None
+            rules = [r for r in room_asset.use_rules if r.target_id == sequence.hotspot_id] if room_asset else []
+            if (not extend_use or len(rules) != 1 or rules[0].destination_room is not None
                     or len(group) != 1):
-                raise ValueError("Use sequence requires one existing guarded Use branch")
+                raise ValueError("Use sequence requires one unambiguous guarded Use branch")
             native = ("                waitForMessage();\n"
                       + "".join("    " + line for line in playable_sequence(sequence).splitlines(True)))
         elif extend_talk:

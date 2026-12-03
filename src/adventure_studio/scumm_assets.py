@@ -523,13 +523,16 @@ def _validate(room: RoomAsset) -> None:
                                       or not _IDENTIFIER.fullmatch(room.music_id)):
         raise ValueError("Invalid SCUMM music resource ID")
     targets: set[str] = set()
+    use_pairs = set()
     gated_walkboxes: set[int] = set()
     for rule in room.use_rules:
         if (not _valid_inventory_reference(rule.item_id, pickups)
                 or rule.target_id not in ids or rule.item_id == rule.target_id):
             raise ValueError("Use rule must connect an inventory pickup to another room hotspot")
-        if rule.target_id in targets:
-            raise ValueError("Multiple use rules for the same target are not yet supported")
+        pair = (rule.target_id, rule.item_id)
+        if pair in use_pairs:
+            raise ValueError("Ambiguous duplicate Use operand pair")
+        use_pairs.add(pair)
         targets.add(rule.target_id)
         if type(rule.authored) is not bool:
             raise ValueError("Use authoring flag must be boolean")
@@ -559,6 +562,9 @@ def _validate(room: RoomAsset) -> None:
                 raise ValueError("Walkbox unlock must reference an authored native walkbox")
             if rule.unlock_walkbox in gated_walkboxes:
                 raise ValueError("Each native walkbox gate must have a distinct target box")
+            if any(other.target_id == rule.target_id and other.open_target
+                   and other != rule for other in room.use_rules):
+                raise ValueError("Alternative open-state Use rules need a shared walkbox gate contract")
             gated_walkboxes.add(rule.unlock_walkbox)
             if not rule.open_target or rule.destination_room is not None or rule.hide_target:
                 raise ValueError("Walkbox unlock needs a local open-state door Use action")
@@ -1220,10 +1226,11 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 parts.extend(["        case Icon:\n",
                               f"            startScript2(vrb,[ResRoom::{hotspot.id}Icon,objA,objB]);\n",
                               "            return;\n"])
-        for rule in room.use_rules:
-            if rule.target_id == hotspot.id:
+        matching_use = [rule for rule in room.use_rules if rule.target_id == hotspot.id]
+        if matching_use:
+            parts.append("        case Use:\n")
+            for rule in matching_use:
                 parts.extend([
-                    "        case Use:\n",
                     f"            if({use_rule_guard(rule)}) {{\n",
                     say(f"room.{room.name.lower()}.use.{room.use_rules.index(rule)}.response", rule.response, 16),
                 ])
@@ -1250,7 +1257,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                         parts.append("                createBoxMatrix();\n")
                 if rule.destination_room:
                     parts.append(f"                startRoom({rule.destination_room});\n")
-                parts.extend(["                return;\n", "            }\n", "            return;\n"])
+                parts.extend(["                return;\n", "            }\n"])
+            parts.append("            return;\n")
         combination_cases = [(index, rule) for index, (_, _, rule) in enumerate(bindings)
                              if hotspot.id in (rule.first_id, rule.second_id)]
         if combination_cases:

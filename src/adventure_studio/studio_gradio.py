@@ -785,23 +785,25 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_use_rule_author(raw, room, target, item, response):
+    def native_use_rule_author(raw, room, target, item, response, source=None):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
-            updated = author_use_rule(raw, room, target, item, response)
-            return (updated, *native_selectors(updated, selected_room=room),
+            updated = author_use_rule(raw, room, target, item, response,
+                                      source_item_id=source if source is not None else item)
+            return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=target),
                     "Use-Regel gespeichert" if item is not None else "Use-Regel entfernt")
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_use_consumption_author(raw, room, target, consume):
+    def native_use_consumption_author(raw, room, target, consume, source=None):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
-            updated = author_use_consumption(raw, room, target, consume)
+            updated = author_use_consumption(raw, room, target, consume, item_id=source)
             rule = next(rule for item in parse_document(updated).rooms if item.name == room
-                        for rule in item.use_rules if rule.target_id == target)
+                        for rule in item.use_rules if rule.target_id == target
+                        and (source is None or rule.item_id == source))
             return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=target),
                     f"{rule.item_id} bei erfolgreichem Use mit {target}: "
                     + ("verbrauchen" if consume else "behalten"))
@@ -1173,12 +1175,13 @@ def make_app():
                 native_actor_talk_reset = gr.Button("NPC-Dialogbindung entfernen", elem_id="native-actor-talk-reset")
             gr.Markdown("**Inventar zeigen:** Vorhandenes Objekt oder NPC als Auslöser wählen. "
                         "Inventargegenstand (auch aus anderem Raum) und Antwort festlegen. "
+                        "Jedes Gegenstandspaar hat eine eigene Regel; zum Anlegen eine andere Quelle wählen. "
                         "Story-generierte Rätselregeln werden nicht überschrieben.")
-            native_use_source = gr.Dropdown(label="Inventargegenstand für Use")
-            native_use_response = gr.Textbox(label="Antwort bei erfolgreichem Use")
+            native_use_source = gr.Dropdown(label="Inventargegenstand für Use", elem_id="native-use-source")
+            native_use_response = gr.Textbox(label="Antwort bei erfolgreichem Use", elem_id="native-use-response")
             with gr.Row():
-                native_use_save = gr.Button("Use-Regel speichern")
-                native_use_remove = gr.Button("Authorierte Use-Regel entfernen")
+                native_use_save = gr.Button("Use-Regel speichern", elem_id="native-use-save")
+                native_use_remove = gr.Button("Authorierte Use-Regel entfernen", elem_id="native-use-remove")
             gr.Markdown("**Inventarübergabe:** Ein vorhandenes Use-Ziel im gewählten Raum auswählen. "
                         "Bei erfolgreichem Use kann der verwendete Gegenstand verbraucht werden; "
                         "weitere benötigte Gegenstände bleiben erhalten.")
@@ -2769,24 +2772,32 @@ def make_app():
             sources = [(f"{r.name}: {h.label}", h.id if r.name == room else f"{r.name}::{h.id}")
                        for r in document.rooms for h in r.hotspots if h.pickup]
             rule = next((rule for r in document.rooms if r.name == room
-                         for rule in r.use_rules if rule.target_id == target and rule.authored), None)
+                         for rule in r.use_rules if rule.target_id == target), None)
             return gr.update(choices=sources, value=rule.item_id if rule else None), rule.response if rule else ""
+        def native_use_response_for_source(raw, room, target, source):
+            if not raw:
+                return ""
+            return next((rule.response for r in parse_document(raw).rooms if r.name == room
+                         for rule in r.use_rules if rule.target_id == target and rule.item_id == source), "")
+        native_use_source.input(native_use_response_for_source,
+                                [native_state, native_room, native_hotspot, native_use_source],
+                                [native_use_response])
         for control in (native_state, native_room, native_hotspot):
             control.change(native_use_fields, [native_state, native_room, native_hotspot],
                            [native_use_source, native_use_response])
         native_use_save.click(native_use_rule_author,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
                               [native_state, *native_outputs, native_report])
-        native_use_remove.click(lambda raw, room, target: native_use_rule_author(raw, room, target, None, ""),
-                                [native_state, native_room, native_hotspot],
+        native_use_remove.click(lambda raw, room, target, source: native_use_rule_author(raw, room, target, None, "", source),
+                                [native_state, native_room, native_hotspot, native_use_source],
                                 [native_state, *native_outputs, native_report])
         native_use_consume.click(
-            lambda raw, room, target: native_use_consumption_author(raw, room, target, True),
-            [native_state, native_room, native_hotspot],
+            lambda raw, room, target, source: native_use_consumption_author(raw, room, target, True, source),
+            [native_state, native_room, native_hotspot, native_use_source],
             [native_state, *native_outputs, native_report])
         native_use_keep.click(
-            lambda raw, room, target: native_use_consumption_author(raw, room, target, False),
-            [native_state, native_room, native_hotspot],
+            lambda raw, room, target, source: native_use_consumption_author(raw, room, target, False, source),
+            [native_state, native_room, native_hotspot, native_use_source],
             [native_state, *native_outputs, native_report])
         native_state.change(inventory_handover_summary,
                             [native_state], [native_use_consumptions])
