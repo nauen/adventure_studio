@@ -3877,10 +3877,13 @@ def make_app():
             steps = sequence_steps(raw, identity) if raw is not None and identity else ()
             return (gr.update(choices=[(f"{i+1}. {text}", i) for i, text in enumerate(steps)],
                               value=0 if steps else None),
-                    "\n".join(f"{i+1}. {text}" for i, text in enumerate(steps)) or "Noch keine Schritte")
+                    "\n".join(f"{i+1}. {text}" for i, text in enumerate(steps)) or "Noch keine Schritte",
+                    sequence_skip_enabled(raw, identity) if raw is not None and identity else False)
 
+        # Refresh the Escape setting in the same response as the selected
+        # interaction's steps, so a separate queued handler cannot leave stale UI.
         native_sequence.change(native_sequence_update, [native_state, native_sequence],
-                               [native_step, native_steps])
+                               [native_step, native_steps, native_skippable], trigger_mode="always_last")
         def native_condition_update(raw, identity):
             if raw is None:
                 return (gr.update(choices=[("Immer ausführen", None)], value=None), 0, "==",
@@ -3919,9 +3922,6 @@ def make_app():
         native_exit_inventory_save.click(lambda *args: native_edit(set_sequence_inventory_requirements, *args),
                                          [native_state, native_sequence, native_exit_inventory],
                                          [native_state, *native_outputs, native_report])
-        native_sequence.change(lambda raw, identity: sequence_skip_enabled(raw, identity)
-                               if raw is not None else False,
-                               [native_state, native_sequence], [native_skippable])
         native_skip_save.click(lambda *args: native_edit(set_sequence_skippable, *args),
                                [native_state, native_sequence, native_skippable],
                                [native_state, *native_outputs, native_report])

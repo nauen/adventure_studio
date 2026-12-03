@@ -96,7 +96,7 @@ def run(evidence: Path, source: Path, compiler: Path):
             open_project(output)
             select("native-condition-sequence", "Workshop / Back2 / Pull [sonst/immer]")
             expect(steps).to_have_value("\n".join(LINES), timeout=30000)
-            expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
+            expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked(timeout=30000)
             steps.screenshot(path=str(evidence / "authored-transition-sequence.png"))
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
