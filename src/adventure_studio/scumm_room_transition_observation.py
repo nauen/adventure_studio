@@ -33,3 +33,13 @@ def room_transition_phase(sample: tuple[int, int, int], old_baseline: int) -> st
     if dock < 1000 and 9000 <= fill <= 85000 and old_baseline * 0.12 <= old <= old_baseline * 0.9:
         return "exit-partial"
     return "other"
+
+
+# Three stationary features (lighthouse, cloud edge, quay), away from Ego and
+# the NPC. Matching only the general palette or actor can succeed mid-blend.
+_HARBOR_STILL_REGIONS = ((228, 202, 331, 335), (434, 274, 476, 306), (722, 424, 764, 456))
+
+
+def harbor_dialogue_backdrop_settled(frame, reference) -> bool:
+    return all(frame.crop(bounds).tobytes() == reference.crop(bounds).tobytes()
+               for bounds in _HARBOR_STILL_REGIONS)
