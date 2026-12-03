@@ -15,6 +15,7 @@ from math import isfinite
 from pathlib import Path
 
 from .studio_catalog import relationship_svg, story_catalog
+from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_naming_controls import build_walkbox_naming_controls
@@ -2145,8 +2146,9 @@ def make_app():
                 native_json_download = gr.File(label="Native Projekt-JSON", elem_id="native-project-export-file")
             native_translation_file = gr.File(
                 label="Optional: vollständiger Story-Sprachkatalog (language-catalog.json)",
-                file_types=[".json"], type="filepath")
+                file_types=[".json"], type="filepath", elem_id="native-localization-catalog")
             gr.Markdown("Wird ein Sprachkatalog geladen, übersetzt der native Export Story-Texte und VOC-Untertitel gemeinsam. Die Quellsprache muss der VOC-Standardsprache entsprechen; jede VOC-Sprache muss im Katalog stehen.")
+            build_charset_preview_controls(gr, native_translation_file)
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
