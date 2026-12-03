@@ -57,6 +57,18 @@ aus der Liste entfernt. Fortschritt und Reihenfolge stehen in
 Die bisherige 64er-Matrix ist der Studio-Evidenzkatalog, nicht der Nenner
 für die Vollständigkeit des Upstream-Umfangs.
 
+### Nachweisstruktur statt eines Allzweck-Referenzspiels
+
+Die drei vorhandenen Referenzspiele prüfen vollständige Autoren- und
+Spielabläufe. Lücken, die sie nicht abdecken, erhalten kleine gezielte
+Testprojekte oder reproduzierbare Werkzeugproben. Ein Nachweis darf mehrere
+klar benannte Funktionen abdecken; die Zuordnung zur Quelle und zum
+Studio-Ablauf bleibt pro Funktion sichtbar. Build- und Konvertierungs-
+funktionen werden am jeweiligen Werkzeugergebnis geprüft, nicht künstlich
+in ein Spiel eingebaut. Ein zusätzliches Referenzspiel ist erst sinnvoll,
+wenn ein wichtiger zusammenhängender Ablauf mit den bestehenden Spielen
+nicht belegt werden kann.
+
 ### Inventur reproduzieren
 
 Mit lokalem ScummC-Checkout, Git und einem C-Präprozessor:
