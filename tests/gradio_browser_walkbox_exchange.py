@@ -50,7 +50,8 @@ def extracted_workshop(reference_zip: Path, expected_corners) -> bytes:
                                  trailing_order=(b"SCAL", b"BOXM")))
 
 
-def run(evidence: Path, compiler: Path, reference_zip: Path | None = None) -> None:
+def run(evidence: Path, compiler: Path, reference_zip: Path | None = None,
+        original_boxd_hex: Path | None = None) -> None:
     evidence.mkdir(parents=True, exist_ok=True)
     source = evidence / "lighthouse-exchange-baseline.studio.json"
     baseline = author_project(EXAMPLE.read_text(encoding="utf-8"), evidence / "assets")
@@ -64,10 +65,13 @@ def run(evidence: Path, compiler: Path, reference_zip: Path | None = None) -> No
     scale = pack("<16H", 80, 80, 240, 145, *([0] * 12))
     expected = replace(room, walkboxes=(box,), scale_curves=(), scale_slots=scale)
     resource = evidence / "workshop-authored.box"
-    if reference_zip is None:
+    if reference_zip is None and original_boxd_hex is None:
         resource.write_bytes(_native_box_file(expected))
     else:
-        resource.write_bytes(extracted_workshop(reference_zip, box.corners))
+        if original_boxd_hex is not None:
+            resource.write_bytes(bytes.fromhex(original_boxd_hex.read_text(encoding="ascii")))
+        else:
+            resource.write_bytes(extracted_workshop(reference_zip, box.corners))
         extracted = read_boxedit(resource.read_bytes())
         assert extracted.boxes[0].scale_word == box.scale and extracted.scale_bytes == scale
         box = replace(box, name_bytes=b"")
@@ -166,4 +170,6 @@ if __name__ == "__main__":
     run(Path(os.environ["ADVENTURE_STUDIO_WALKBOX_EXCHANGE_EVIDENCE"]),
         Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]),
         Path(os.environ["ADVENTURE_STUDIO_BOX_REFERENCE_ZIP"])
-        if os.environ.get("ADVENTURE_STUDIO_BOX_REFERENCE_ZIP") else None)
+        if os.environ.get("ADVENTURE_STUDIO_BOX_REFERENCE_ZIP") else None,
+        Path(os.environ["ADVENTURE_STUDIO_ORIGINAL_BOXD_HEX"])
+        if os.environ.get("ADVENTURE_STUDIO_ORIGINAL_BOXD_HEX") else None)
