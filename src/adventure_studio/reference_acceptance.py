@@ -650,13 +650,16 @@ def _verify_lighthouse(game: Path, evidence: Path, after: dict) -> dict:
         if not isinstance(fade, dict) or set(fade) != {"normal", "escape"}:
             raise ValueError("Lighthouse fade requires both native replays")
         for mode, observed in fade.items():
-            keys = ("black_s", "clear_s", "escape_s" if mode == "escape" else "partial_s")
+            keys = ("covered_s", "clear_s", "escape_s" if mode == "escape" else "partial_s")
             if not isinstance(observed, dict) or any(type(observed.get(key)) not in (int, float) for key in keys):
                 raise ValueError(f"Lighthouse fade timing missing: {mode}")
-            black, clear, middle = (observed[key] for key in keys)
-            if not 0 <= black <= middle < clear or (
-                    mode == "escape" and (middle - black > 0.8 or clear - middle > 2.0)
-                    or mode == "normal" and (middle - black < 2.5 or observed.get("escape_s") is not None)):
+            lantern = next(room for room in project.rooms if room.name == "LanternRoom")
+            if observed.get("fill_rgb") != list(lantern.palette[0]):
+                raise ValueError(f"Lighthouse fade fill differs from palette index zero: {mode}")
+            covered, clear, middle = (observed[key] for key in keys)
+            if not 0 <= covered <= middle < clear or (
+                    mode == "escape" and (middle - covered > 0.8 or clear - middle > 2.0)
+                    or mode == "normal" and (middle - covered < 2.5 or observed.get("escape_s") is not None)):
                 raise ValueError(f"Lighthouse fade sequence invalid: {mode}")
             for field, hidden in (("lamp_before", 1), ("lamp_after", 0)):
                 counts = observed.get(field)

@@ -3193,7 +3193,7 @@ def make_app():
         def screen_fade_help(kind):
             if kind not in ("Bild ausblenden", "Bild einblenden"):
                 return gr.update(visible=False)
-            direction = ("129 = sofort schwarz; 0 blendet nicht sichtbar aus."
+            direction = ("129 = sofort in Raumfarbe 0 ausblenden; nur mit schwarzer Raumfarbe 0 wird das Bild schwarz. 0 blendet nicht sichtbar aus."
                          if kind == "Bild ausblenden"
                          else "0 oder 129 = sofort sichtbar; 130–133 sind zusätzlich als Scroll-Effekte möglich.")
             return gr.update(value=f"**Blendeffekt:** 128 = Pixelblende; 1–6, 134 und 135 = weitere Muster. {direction}",
