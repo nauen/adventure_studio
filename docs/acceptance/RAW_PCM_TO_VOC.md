@@ -7,3 +7,7 @@ Den vorhandenen VOC-Effekt-/Dialogpfad verwenden: Mono-PCM im Leuchtturm oder in
 ## Getrennter Codec-Nachweis
 
 [Original-ScummC raw2voc](https://github.com/nauen/adventure_studio/actions/runs/47207178489/artifacts/15776455707) und Studio erzeugten für 8000, 11025, 22050 und 44100 Hz bytegleiche VOCs. Kodierte Raten können abweichen; 22050 Hz werden als 22222,22 Hz gespeichert. Der Modellpfad hält diese Unterscheidung im Vorschautext fest und übernimmt nur die geprüften Eingabebytes und das aktive Projekt. Der vorhandene VOC-Pfad schreibt die Ressource in das gemeinsame Projekt; Browser und Stock-ScummVM bleiben separate Pflichtnachweise.
+
+## Abnahme
+
+[Station 7 in Chrome und ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488) verifiziert die selben .000/.001-Dateien. Das 731-Hz-Testsignal des tatsächlichen Browserimports ist knapp zwei Sekunden im nativen Audiomitschnitt enthalten; beide normalen Endpfade (ungeladen und geladen) melden Exit-Code 0. Die Bedienung benötigt keine externe Konvertierung. Ein separater VOC-Download außerhalb eines Studio-Projekts ist noch nicht geprüft.
