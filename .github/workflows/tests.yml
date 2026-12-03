@@ -1,9 +1,11 @@
-name: Adventure core tests
+name: L10.2a source-bound sequences core
 
 # Called by the daily full regression; no automatic commit/PR runs.
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: ['diagnostics/l10-source-sequence-core-20261203']
 
 jobs:
   tests:
@@ -18,7 +20,9 @@ jobs:
       - name: Run deterministic unit tests
         env:
           PYTHONPATH: src
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m unittest discover -s tests -p test_source_bound_use.py -v
+          python -m unittest discover -s tests -v
       - name: Check development continuity and newly added collection-size guards
         if: always()
         run: |
