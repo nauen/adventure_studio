@@ -20,3 +20,35 @@ Beim nächsten Schritt zuerst Modellvertrag für Namen und importierte reservier
 ### Verlustfreier Ressourcen-Roundtrip
 
 Der Schreiber erhält die originale Blockreihenfolge, rohe Boxnamen, die reservierten nativen 20 Bytes, unveränderte komprimierte BOXM-Rohdaten einschließlich Marker und eigenständiges SCAL. Ein Widerspruch zwischen Dateilayout, Matrix und Rohdaten wird abgelehnt. RED reproduzierte den fehlenden Schreiber; anschließend bestanden zehn gezielte Modelltests. Die vier vorhandenen [nativen Harbor.box-Eingaben](https://github.com/nauen/adventure_studio/actions/runs/47160558579/artifacts/15752408399) ergeben für Lesen → Schreiben jeweils identische Bytes. Das ist noch kein Import in ein gespeichertes Studio-Projekt.
+
+### Vertrag für Projektübernahme und native Abnahme
+
+1. **Vorschau:** Raum, Dateityp, vorhandene und importierte Boxzahlen,
+   Routen, Skalierung und betroffene Rätselsperren vor „Übernehmen“ zeigen.
+   Eine neue Raumauswahl oder Änderung seit der Vorschau entwertet die
+   Bestätigung. Nicht angegebene Blöcke sind keine Löschanweisung.
+2. **Übernahme:** An gebundenen Boxnummern gleiche Eckpunkte, gleichen
+   Laufkontext und keinen neuen statischen 0xC0-Konflikt verlangen; bei
+   Unsicherheit die betroffene Rätselsperre nennen statt Nummern umzuhängen.
+   Eigenständiges SCAL ändert weder Boxen noch Routing. Vorhandene typisierte
+   Kurven in die Vorschau einbeziehen; niemals still zwei Skalierquellen halten.
+3. **Projekt und Datei:** optionale, byteerhaltende Boxnamen und die
+   tatsächlich importierte Ressourcenrepräsentation speichern, ohne die
+   Ausgabe älterer Projekte zu ändern. Keine zweite unveränderliche Kopie der
+   aktiven Geometrie beim Export verwenden. Komprimierte BOXM-Rohbytes nur
+   dann erneut ausgeben, wenn ihr dekodierter Inhalt der aktuellen Matrix
+   entspricht; nach einer Routenbearbeitung aus der aktiven Matrix erzeugen.
+   Formatgrenzen (z. B. Originalnamen nur im kleinen `boxd`) anzeigen, statt
+   bei der Konvertierung still Bytes zu verlieren.
+4. **Compiler-Vertrag:** [ScummC setzt beim kleinen `boxd` Box 0 selbst ein
+   und liest anschließend BOXM und SCAL](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L586-L633).
+   Ein großer `BOXD`-Extrakt für exakt erhaltene Box 0 benötigt dagegen
+   [separate `boxm`- und `scal`-Raumparameter](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L641-L646).
+   Studio darf keine erfolgreiche Dateiübernahme als native Abnahme ausgeben.
+5. **Negativ- und Spieltest:** realen Austausch am Leuchtturm in Chrome
+   durchführen, abbrechen und Unverändertheit prüfen; bei Änderung im
+   betroffenen Raum nochmals öffnen, gespeichert wiederöffnen, Datei
+   herunterladen und mit dem Link-Ergebnis vergleichen. Eine Variante mit
+   geänderter Laufgrenze und sichtbar anders skalierter Figur spielen,
+   anschließend Rätselsperre, Rückweg und bisheriges Ende prüfen. Testfälle
+   für nicht umhängbare Bindung und unveränderte Altprojektdateien ergänzen.
