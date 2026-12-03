@@ -22,3 +22,5 @@ ScummVM bis zu beiden bisherigen Endläufen prüfen. Das normale Schrift-
 und VOC-Verhalten bleibt Regression. Unabhängige NUT/BMP-Konvertierungen,
 dynamische Größen/DPI und separate GUI-Font-Zuweisung bleiben außerhalb
 dieses ersten TTF/OTF-Abschnitts.
+
+[Konvertierungsnachweis mit originalem ScummC](https://github.com/nauen/adventure_studio/actions/runs/47224580734/artifacts/15783645811): DejaVu Sans Bold wurde tatsächlich gerastert und als native CHAR-Datei geschrieben; Ä, Ö, ß und ö wurden den Slots 128–131 zugeordnet und enthalten sichtbare Pixel. Das Prüf-/Übernahmeformular ist getrennt vorbereitet. Der Anschluss an der vorhandenen Studio-Oberfläche und die eigentliche Browser-/ScummVM-Abnahme stehen noch aus.
