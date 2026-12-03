@@ -502,7 +502,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         reward_rgb: tuple[int, int, int] | None = None,
         professor: bool = False, professor_cafe_first: bool = False,
         professor_project_path: Path | None = None, professor_notebook: bool = False,
-        professor_added_route: bool = False) -> dict:
+        professor_added_route: bool = False, workshop_exchange_scale: bool = False) -> dict:
     if reward_rgb is not None:
         # Preflight and process startup can fail before the report-writing
         # finally block. Never leave a previous Lighthouse success visible.
@@ -1595,6 +1595,37 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Ego did not stop at the authored workshop walking edge")
                 report["native_workshop_boundary_x"] = _fixed_room_ego_x(
                     output / "scummvm-workshop-boundary-settled.png")
+                if workshop_exchange_scale:
+                    # Sample the same costume and direction at one X, walking
+                    # down toward both Y positions in the imported perspective.
+                    def exchange_pose(y):
+                        label = f"workshop-scale-y{y}"
+                        _walk_click(192 + 2 * 80, 184 + 2 * y)
+                        _run(["xdotool", "mousemove", "10", "10"])
+
+                        def at_pose(frame):
+                            x, foot = _fixed_room_ego_position(output / f"scummvm-{frame}.png")
+                            return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
+                                    and x is not None and abs(x - 80) <= 8 and abs(foot - y) <= 7)
+
+                        await_frame(label, at_pose)
+                        time.sleep(1.3)
+                        _capture(output, label)
+                        if not at_pose(label):
+                            raise RuntimeError(f"Imported perspective sample did not settle: {label}")
+                        from PIL import Image
+                        with Image.open(output / f"scummvm-{label}.png") as source:
+                            image = source.convert("RGB")
+                            region = image.crop((192 + 2 * 50, 288, 192 + 2 * 110, 470))
+                            count = sum(max(rgb) < 32 for rgb in region.getdata())
+                        return count
+
+                    exchange_pose(85)
+                    far = exchange_pose(95)
+                    near = exchange_pose(135)
+                    report["native_workshop_exchange_scale"] = {"y95_pixels": far, "y135_pixels": near}
+                    if far < 80 or near < far * 1.65:
+                        raise RuntimeError(f"Imported SCAL did not visibly grow Ego: far={far}, near={near}")
                 # Continue the same reference game with its authored local recipe.
                 if manifest.get("condition") != "end_game" or (
                         manifest.get("room_id"), manifest.get("hotspot_id"), manifest.get("verb")) != (
