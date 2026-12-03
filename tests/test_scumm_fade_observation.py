@@ -20,7 +20,7 @@ class FadeObservationTests(unittest.TestCase):
         draw.rectangle((0, 0, 80, 60), fill=(0, 0, 0))
         self.assertEqual(self.phase(frame), "partial")
         image = Image.new("RGB", frame.size)
-        self.assertEqual(self.phase(image), "black")
+        self.assertEqual(self.phase(image), "covered")
         self.assertEqual(self.phase(self.baseline), "clear")
 
     def test_moving_sprite_or_a_different_room_cannot_prove_a_fade(self):
@@ -29,7 +29,23 @@ class FadeObservationTests(unittest.TestCase):
         self.assertEqual(self.phase(frame), "clear")
         self.assertEqual(self.phase(Image.new("RGB", frame.size, (35, 185, 240))), "unrelated")
 
-    def test_a_black_starting_region_is_not_evidence(self):
+    def test_a_baseline_matching_the_fill_is_not_evidence(self):
         black = Image.new("RGB", self.baseline.size)
-        with self.assertRaisesRegex(ValueError, "clearly lit"):
+        with self.assertRaisesRegex(ValueError, "contrast with"):
             fade_sample(black, self.baseline, self.areas)
+
+    def test_native_fade_uses_palette_zero_even_when_it_is_not_black(self):
+        fill_rgb = (70, 130, 190)
+        before = Image.new("RGB", self.baseline.size, (41, 44, 74))
+        # Observed Sierra-era color quantization need not preserve exact bytes.
+        after = Image.new("RGB", before.size, (65, 129, 189))
+        black = Image.new("RGB", before.size)
+        self.assertEqual(fade_phase(fade_sample(before, after, self.areas, fill_rgb=fill_rgb)), "covered")
+        self.assertEqual(fade_phase(fade_sample(before, black, self.areas, fill_rgb=fill_rgb)), "unrelated")
+        ImageDraw.Draw(after).rectangle((0, 0, 80, 60), fill=(41, 44, 74))
+        self.assertEqual(fade_phase(fade_sample(before, after, self.areas, fill_rgb=fill_rgb)), "partial")
+
+    def test_tolerances_cannot_overlap_between_baseline_and_fill(self):
+        gray = Image.new("RGB", self.baseline.size, (100, 100, 100))
+        with self.assertRaisesRegex(ValueError, "contrast with"):
+            fade_sample(gray, gray, self.areas, fill_rgb=(116, 100, 100))

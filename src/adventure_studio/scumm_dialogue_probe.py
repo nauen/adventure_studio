@@ -398,7 +398,7 @@ def _push_terminal(x: int, y: int) -> None:
     _run(["xdotool", "mousemove", "10", "10"])
 
 
-def _observe_lantern_fade(output, prefix, target, *, skip):
+def _observe_lantern_fade(output, prefix, target, *, skip, fill_rgb):
     from PIL import ImageGrab
     from .scumm_fade_observation import fade_sample, fade_phase
 
@@ -428,22 +428,24 @@ def _observe_lantern_fade(output, prefix, target, *, skip):
     first = {}
     escaped = stable_since = None
     after = None
+    last_measurement = None
     try:
         while (now := time.monotonic() - start) < 18:
             frame = capture()
-            sample = fade_sample(baseline, frame, regions)
+            sample = fade_sample(baseline, frame, regions, fill_rgb=fill_rgb)
             phase = fade_phase(sample)
             evidence.append([round(now, 3), phase, sample])
-            if phase == "black" or (phase == "partial" and "black" in first):
+            if phase == "covered" or (phase == "partial" and "covered" in first):
                 stable_since = None
                 if phase not in first:
                     first[phase] = now
                     frame.save(output / f"scummvm-{prefix}-{phase}.png")
-                if skip and phase == "black" and escaped is None:
+                if skip and phase == "covered" and escaped is None:
                     _run(["xdotool", "key", "Escape"])
                     escaped = time.monotonic() - start
-            elif phase == "clear" and "black" in first:
+            elif phase == "clear" and "covered" in first:
                 measured = [lamp_count(frame, region) for region in (origin, destination)]
+                last_measurement = measured
                 if measured[0] < 10 and measured[1] >= 40:
                     if stable_since is None:
                         stable_since = now
@@ -459,14 +461,16 @@ def _observe_lantern_fade(output, prefix, target, *, skip):
     finally:
         (output / f"{prefix}-trace.json").write_text(json.dumps(evidence) + "\n", encoding="utf-8")
     if after is None:
-        raise RuntimeError(f"{prefix}: expected blackout and restored room with moved lamp; observed {first}")
+        frame.save(output / f"scummvm-{prefix}-unverified.png")
+        raise RuntimeError(f"{prefix}: expected fill {fill_rgb} and restored room with moved lamp; "
+                           f"observed phases {first}, lamp pixel counts {last_measurement}")
     if skip:
-        if escaped is None or escaped - first["black"] > 0.8 or stable_since - escaped > 2.0:
+        if escaped is None or escaped - first["covered"] > 0.8 or stable_since - escaped > 2.0:
             raise RuntimeError(f"{prefix}: Escape did not reveal the authored end state promptly")
-    elif "partial" not in first or first["partial"] - first["black"] < 2.5:
-        raise RuntimeError(f"{prefix}: no observed dissolve after the authored black hold: {first}")
-    return {"black_s": first["black"], "partial_s": first.get("partial"), "escape_s": escaped,
-            "clear_s": stable_since, "lamp_before": before, "lamp_after": after}
+    elif "partial" not in first or first["partial"] - first["covered"] < 2.5:
+        raise RuntimeError(f"{prefix}: no observed dissolve after the authored covered hold: {first}")
+    return {"covered_s": first["covered"], "partial_s": first.get("partial"), "escape_s": escaped,
+            "fill_rgb": list(fill_rgb), "clear_s": stable_since, "lamp_before": before, "lamp_after": after}
 
 
 def professor_terminal_visible(selected: bool, ending_pixels: int, closed_pixels: int) -> bool:
@@ -2133,6 +2137,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     and any(isinstance(step, ScreenFadeStep) for step in seq.steps)
                     for seq in exported.interaction_sequences)
                 if fade_authored:
+                    lantern = next(room for room in exported.rooms if room.name == "LanternRoom")
                     fade_results = {}
                     for mode in ("normal", "escape"):
                         prefix = f"lantern-fade-{mode}"
@@ -2145,7 +2150,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                             fade_results[mode] = _observe_lantern_fade(
                                 output, prefix, (192 + 2 * switch.x + switch.width,
                                                  184 + 2 * switch.y + switch.height),
-                                skip=mode == "escape")
+                                skip=mode == "escape", fill_rgb=lantern.palette[0])
                         finally:
                             if process.poll() is None:
                                 process.terminate()

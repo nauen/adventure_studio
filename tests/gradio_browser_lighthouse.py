@@ -692,7 +692,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 expect(fade_steps).to_have_value(re.compile(description), timeout=30000)
                 expect(page.locator("#native-hotspot input")).to_have_value("LightSwitch")
 
-            add_timed_fade_step("Bild ausblenden", 129, r"1\. Bild ausblenden: Effekt 129", "129 = sofort schwarz")
+            add_timed_fade_step("Bild ausblenden", 129, r"1\. Bild ausblenden: Effekt 129", "129 = sofort in Raumfarbe 0 ausblenden")
             add_timed_fade_step("Warten", 4, r"2\. Warten: 4 s")
             page.locator("#native-action-kind input").click()
             page.get_by_role("option", name="Objekt versetzen", exact=True).click()
