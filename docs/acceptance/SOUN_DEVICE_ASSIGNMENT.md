@@ -26,3 +26,5 @@ benutzen; bestehende Push-Aktion und beide Endläufe bleiben unberührt.
 ADL/ROL/SPK-Probedaten aus einem reinen Containervergleich nicht als
 spielbare Gerätedaten ausgeben. Die native Abnahme muss zeigen, welche
 tatsächliche Variante ScummVM auf dem jeweiligen Zielgerät ausgewählt hat.
+
+Der vorbereitete Geräte-Probe erzeugt neue MIDI-Quellen mit zwei absichtlich nicht harmonisch verwandten Tönen (General MIDI um 659 Hz; PC-Lautsprecher um 440 Hz). Die Prüfung unterscheidet die Frequenzen und weist Stille sowie fremde Töne zurück. Ein lokaler Test synthetischer PCM-Daten ist keine Aussage darüber, welche Gerätevariante ScummVM tatsächlich abspielt.
