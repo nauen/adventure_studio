@@ -20,7 +20,9 @@ def _track(note: int, gm: bool) -> bytes:
     else:
         # Author a simple two-operator OPL voice. iMUSE's part instrument
         # event encodes the 30-byte native instrument as high/low nibbles.
-        instrument = bytes.fromhex("2118f373002100f2730000") + bytes(19)
+        # iMUSE stores attenuation as level and inverts the two envelope
+        # register bytes. Use full carrier level and a fast nonzero attack.
+        instrument = bytes.fromhex("21000ff200213f0ff20001") + bytes(19)
         nibbles = bytes(component for value in instrument for component in (value >> 4, value & 15))
         # Enable the part before defining its AdLib instrument. These are
         # the two part events used by the stock small-header conversion.
