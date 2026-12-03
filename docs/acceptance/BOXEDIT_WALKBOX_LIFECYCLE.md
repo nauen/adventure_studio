@@ -20,3 +20,7 @@ Im vorhandenen Leuchtturm den Hauptweg durch die Werkstatt erhalten und eine zus
 3. In Chrome entfernen, herunterladen, erneut öffnen, und den exakt aus Chrome erzeugten Link-Export wiedergeben. Native Negativ- **und** Positivkontrolle getrennt nachweisen, damit ein komplett unlaufbarer Raum nicht fälschlich besteht.
 
 Erster Einstieg: `author_room_walkbox`, `author_room_box_connections`, `_direct_box_links`, `author_room_walkbox_gate`; native Gate-Validierung in `scumm_assets.py`; Vorschau und Wiederöffnung aus [LH06](LH06_ROOM_WORKSPACE.md).
+
+## Ergebnis (03.12.2026)
+
+[Chrome → ScummVM, Artefakt 15748037406](https://github.com/nauen/adventure_studio/actions/runs/47143342918/artifacts/15748037406): Die zweite Werkstattbox und ihre Verbindung wurden vor dem Entfernen gespeichert; nach Entfernen und erneutem Öffnen exportierte das Studio nur den behaltenen Laufbereich. ScummVM maß beim Klick in den ehemaligen Seitenbereich X=38,25 bei einer entworfenen Grenze X=40. Die Ankunft X=102,25 entsprach der Vorlage X=104 innerhalb der nativen Messtoleranz. Die Sicherung und der Rückweg blieben verwendbar, beide Endläufe (durchgehend und mit Speichern/Laden) endeten regulär; die beiden Spieldateien waren bytegleich zum Browserexport. Die vorhandene tägliche Leuchtturm-Regression verwendet denselben Testpfad. BOXD-/SCAL-Dateiaustausch, Flags, Skaliermodus und Undo bleiben separat offen.
