@@ -588,7 +588,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         professor_added_route: bool = False, workshop_exchange_scale: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
         workshop_observer=None, harbor_observer=None, professor_office_observer=None,
-        lantern_observer=None, workshop_inventory_observer=None) -> dict:
+        lantern_observer=None, workshop_inventory_observer=None,
+        workshop_handoff_observer=None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -1903,6 +1904,58 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     return inventory_marker_pixels(
                         output, frame, (*ingredient_rgbs, result_rgb, reward_rgb, note_rgb))
 
+                from .scumm_save_load_probe import (
+                    open_native_global_menu, verify_global_menu_ready,
+                    verify_no_original_menu_behind_gmm, verify_save_menu_open,
+                )
+
+                def save_checkpoint(prefix, name, predicate):
+                    before = _manual_save_paths(saves)
+                    time.sleep(3)
+                    await_frame(prefix + "save-ready", predicate)
+                    open_native_global_menu()
+                    time.sleep(2)
+                    _capture(output, prefix + "save-menu")
+                    menu = output / f"scummvm-{prefix}save-menu.png"
+                    report[prefix.replace("-", "_") + "native_save_menu"] = verify_global_menu_ready(menu)
+                    verify_no_original_menu_behind_gmm(menu)
+                    verify_save_menu_open(output / f"scummvm-{prefix}save-ready.png", menu)
+                    _click(512, 367)
+                    time.sleep(2)
+                    _capture(output, prefix + "save-picker")
+                    verify_save_menu_open(menu, output / f"scummvm-{prefix}save-picker.png")
+                    _click(298, 285)  # New Save
+                    time.sleep(2)
+                    _run(["xdotool", "type", "--clearmodifiers", "--delay", "60", name], timeout=15)
+                    _click(618, 414)
+                    await_frame(prefix + "saved-checkpoint", lambda f:
+                                _new_manual_save(saves, before) is not None and predicate(f))
+                    saved = _new_manual_save(saves, before)
+                    if saved is None:
+                        raise RuntimeError("New native manual save disappeared")
+                    return saved
+
+                def reload_checkpoint(slot):
+                    nonlocal process
+                    # Intentional probe restart, not a game ending.
+                    process.terminate()
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=5)
+                    process = subprocess.Popen([*args, f"--save-slot={int(slot.suffix[2:])}", "tentacle"],
+                                               stdout=log, stderr=subprocess.STDOUT, env=environment)
+
+                def observe_handoff(stage):
+                    if workshop_handoff_observer is None:
+                        return
+                    observations = workshop_handoff_observer(
+                        output, stage, await_frame, save_checkpoint, reload_checkpoint,
+                        (ingredient_rgbs, reward_rgb, note_rgb), return_click,
+                        (bound_actor_rgb, bound_actor_region))
+                    report.setdefault("workshop_handoff_observation", {}).update(observations or {})
+
                 _capture(output, "recipe-ready")
                 wrong_fuse_before = recipe_inventory("recipe-ready")
                 report["wrong_fuse_before_inventory"] = wrong_fuse_before
@@ -1936,6 +1989,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         "before": workshop_inventory_observer(output, process, "before"),
                     }
                     _capture(output, "recipe-pickup-ready")
+                if workshop_handoff_observer is not None:
+                    observe_handoff("before-pickup")
+                    _capture(output, "recipe-pickup-ready")
                 frame = "recipe-pickup-ready"
                 for index, rgb in enumerate(ingredient_rgbs):
                     center = authored_item_center(output, frame, rgb)
@@ -1948,6 +2004,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if workshop_inventory_observer is not None:
                     report["workshop_inventory_observation"]["held"] = workshop_inventory_observer(
                         output, process, "held")
+                observe_handoff("after-pickup")
                 _capture(output, "recipe-before-combination")
                 frame = "recipe-before-combination"
                 before_recipe = recipe_inventory(frame)
@@ -1971,37 +2028,6 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         or wrong_recipe_after != before_recipe):
                     raise RuntimeError("Wrong combination modified the Workshop or inventory")
                 report["wrong_recipe_preserved"] = True
-
-                from .scumm_save_load_probe import (
-                    open_native_global_menu, verify_global_menu_ready,
-                    verify_no_original_menu_behind_gmm, verify_save_menu_open,
-                )
-
-                def save_checkpoint(prefix, name, predicate):
-                    before = _manual_save_paths(saves)
-                    time.sleep(3)
-                    await_frame(prefix + "save-ready", predicate)
-                    open_native_global_menu()
-                    time.sleep(2)
-                    _capture(output, prefix + "save-menu")
-                    menu = output / f"scummvm-{prefix}save-menu.png"
-                    report[prefix.replace("-", "_") + "native_save_menu"] = verify_global_menu_ready(menu)
-                    verify_no_original_menu_behind_gmm(menu)
-                    verify_save_menu_open(output / f"scummvm-{prefix}save-ready.png", menu)
-                    _click(512, 367)
-                    time.sleep(2)
-                    _capture(output, prefix + "save-picker")
-                    verify_save_menu_open(menu, output / f"scummvm-{prefix}save-picker.png")
-                    _click(298, 285)  # New Save
-                    time.sleep(2)
-                    _run(["xdotool", "type", "--clearmodifiers", "--delay", "60", name], timeout=15)
-                    _click(618, 414)
-                    await_frame(prefix + "saved-checkpoint", lambda f:
-                                _new_manual_save(saves, before) is not None and predicate(f))
-                    saved = _new_manual_save(saves, before)
-                    if saved is None:
-                        raise RuntimeError("New native manual save disappeared")
-                    return saved
 
                 def recipe_ready(frame):
                     return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
@@ -2039,15 +2065,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 forward = combine_recipe("recipe-saved-checkpoint", (0, 1), "recipe-forward")
                 if hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
                     raise RuntimeError("Recipe changed its saved checkpoint")
-                # This is an intentional probe restart, not a game ending.
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
-                process = subprocess.Popen([*args, f"--save-slot={int(recipe_slot.suffix[2:])}", "tentacle"],
-                                           stdout=log, stderr=subprocess.STDOUT, env=environment)
+                reload_checkpoint(recipe_slot)
                 await_frame("recipe-loaded", recipe_ready, timeout=75)
                 report["recipe_loaded_inventory"] = recipe_inventory("recipe-loaded")
                 reverse = combine_recipe("recipe-loaded", (1, 0), "repaired-fuse")
