@@ -39,3 +39,17 @@ Zahl, Liste und Zustand wiederverwenden. Parser- und Opcode-Felder
 ersetzen diese Domänenregeln nicht; unbeschriebene Eingaben bleiben
 als Prüfbedarf sichtbar. Das verhindert sowohl Hunderte Einzelknöpfe
 als auch eine angeblich vollständige, aber nicht nutzbare Opcode-Liste.
+
+## Compilerdeklarationen: ein belegter Widerspruch
+
+Der ergänzende [Prüfer](../../scripts/review_scummc_v6_argument_counts.py)
+liest alle 328 gepinnten v6-Zeilen und vergleicht die Zahl ihrer
+Operandendeskriptoren mit normaler und versteckter Argumentzahl.
+Die drei Wait-Varianten zählen ihren versteckten Selbst-Offset korrekt.
+Einzige Abweichung dieses Strukturvergleichs: isActorInBox, zwei
+Wertdeskriptoren bei argc=1 und hidden_args=0. Die
+[separate Compilerprobe](https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052)
+bestätigt die Ablehnung der korrekt zweistelligen Schreibweise.
+[ScummVM 2.8.1](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp)
+liest für den geometrischen Opcode zwei Werte. Der Strukturvergleich
+bescheinigt den übrigen Namen keine funktionale oder Studio-Abdeckung.
