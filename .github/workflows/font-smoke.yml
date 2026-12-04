@@ -1,58 +1,68 @@
-name: SCUMM v6 multilingual CHAR resource probe
-
+name: Studio indexed sprite tiles match native ScummC
 on:
-  workflow_call:
-  workflow_dispatch:
-
+  push:
+    branches:
+      - diagnostics/lighthouse-v6-indexed-tiles
 jobs:
-  font:
+  tiles:
+    name: Open the visual room editor and match native indexed tiles
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Validate language catalogue and glyph constraints
+      - run: python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+      - name: Validate indexed frames, partial borders, and existing palette operations
         env:
-          PYTHONPATH: src:tests
+          PYTHONPATH: src:tests:.
+        run: python -m unittest -v test_studio_indexed_tiles test_studio_indexed_palette
+      - name: Install only missing ScummC command-line build tools
+        timeout-minutes: 5
         run: |
-          python -m unittest discover -s tests -p test_localization.py -v
-      - name: Install compiler and licensed system fonts
-        timeout-minutes: 18
+          if ! command -v bison || ! command -v xsltproc; then
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 install bison xsltproc
+          fi
+      - name: Build only the pinned original imgsplit command
         run: |
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=45 update
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev fonts-dejavu-core fonts-ipafont-gothic
-          python -m pip install 'Pillow>=10,<13' 'fonttools>=4,<6'
-      - name: Build upstream ScummC charset tool
-        run: |
-          git clone --depth 1 https://github.com/AlbanBedel/scummc.git /tmp/scummc-font-source
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' /tmp/scummc-font-source/Makefile.target
-          cd /tmp/scummc-font-source
+          git init -q /tmp/scummc-palette-source
+          git -C /tmp/scummc-palette-source fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          cd /tmp/scummc-palette-source
+          git checkout --detach FETCH_HEAD
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
-          make -j2
-          find . -type f -name char -executable -print
-      - name: Generate and verify all five languages as real CHAR resource
-        env:
-          PYTHONPATH: src
-        run: |
-          CHAR_BIN=$(find /tmp/scummc-font-source -type f -name char -executable -print -quit)
-          test -n "$CHAR_BIN"
-          LATIN_FONT=$(find /usr/share/fonts -type f -name DejaVuSans.ttf -print -quit)
-          CJK_FONT=$(find /usr/share/fonts -type f \( -iname 'ipag.ttf' -o -iname 'ipagp.ttf' \) -print -quit)
-          test -n "$LATIN_FONT" && test -n "$CJK_FONT"
-          python -m adventure_studio.scumm_language_package examples/language_probe.json "$LATIN_FONT" "$CJK_FONT" "$CHAR_BIN" /tmp/multilingual-font-proof
-          test -s /tmp/multilingual-font-proof/multilingual-font.char
-          test -s /tmp/multilingual-font-proof/language-package.json
-      - name: Upload CHAR, source bitmap and glyph coverage report
-        if: always()
-        uses: actions/upload-artifact@v4
+          make -j2 imgsplit
+          TOOL=$(find . -type f -name imgsplit -executable -print -quit)
+          test -n "$TOOL"
+          echo "ADVENTURE_STUDIO_IMGSPLIT=$(realpath "$TOOL")" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
         with:
-          name: multilingual-char-resource
-          if-no-files-found: ignore
-          path: |
-            /tmp/multilingual-font-proof/multilingual-font.bmp
-            /tmp/multilingual-font-proof/multilingual-font.char
-            /tmp/multilingual-font-proof/font-probe-report.json
-            /tmp/multilingual-font-proof/language-catalog.json
-            /tmp/multilingual-font-proof/language-package.json
+          github-token: ${{ github.token }}
+          run-id: 47235854392
+          name: lighthouse-v6-indexed-palette-proof
+          path: /tmp/indexed-tiles-input
+      - name: Compare the exact author ZIP with the output of the original tool
+        env:
+          CODESPACES: 'true'
+          PYTHONPATH: src:tests:.
+          ADVENTURE_STUDIO_TILES_PROJECT: /tmp/indexed-tiles-input/unchanged-lighthouse.studio.json
+          ADVENTURE_STUDIO_TILES_EVIDENCE: /tmp/indexed-tiles-evidence
+        run: |
+          mkdir -p /tmp/indexed-tiles-evidence
+          nohup python -m adventure_studio.studio_gradio > /tmp/indexed-tiles-evidence/gradio.log 2>&1 < /dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then
+              python tests/gradio_browser_indexed_tiles.py
+              exit $?
+            fi
+            sleep 1
+          done
+          cat /tmp/indexed-tiles-evidence/gradio.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-v6-indexed-tiles-proof
+          path: /tmp/indexed-tiles-evidence
