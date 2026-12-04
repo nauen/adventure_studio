@@ -1,0 +1,54 @@
+"""Keep used indices and block stale or incompatible exact object previews."""
+
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from examples.build_lighthouse import EXAMPLE, author_project
+from adventure_studio.studio_indexed_room_background import prepare_indexed_background
+from adventure_studio.studio_indexed_object_review import review_indexed_object, verify_indexed_object_review
+from adventure_studio.studio_project import parse_studio_project
+from indexed_object_slot_fixture import ROOM, OBJECT, create
+
+
+class IndexedObjectReviewTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with TemporaryDirectory() as work:
+            _, cls.base = parse_studio_project(author_project(EXAMPLE.read_text(),Path(work)))
+        cls.f = create(cls.base)
+        cls.raw = prepare_indexed_background(cls.base,ROOM,cls.f.background.bmp()).project
+
+    def test_equal_looking_distinct_slots_are_both_preserved(self):
+        a,b = [review_indexed_object(self.raw,v.bmp(),ROOM,OBJECT,1) for v in (self.f.note_a,self.f.note_b)]
+        self.assertIn(self.f.original_index,a.used_indices)
+        self.assertIn(self.f.alias_index,a.used_indices)
+        self.assertEqual(a.artwork.indices,self.f.note_a.indices)
+        self.assertEqual(b.artwork.indices,self.f.note_b.indices)
+        self.assertEqual(verify_indexed_object_review(self.raw,self.f.note_a.bmp(),ROOM,OBJECT,1,a.ticket),a)
+        for args in ((self.raw,self.f.note_b.bmp(),ROOM,OBJECT,1),
+                     (self.base,self.f.note_a.bmp(),ROOM,OBJECT,1),
+                     (self.raw,self.f.note_a.bmp(),ROOM,OBJECT,2),
+                     (self.raw,self.f.note_a.bmp(),ROOM,"WorkshopKey",1)):
+            with self.subTest(args=args[2:]),self.assertRaisesRegex(ValueError,"erneut prüfen"):
+                verify_indexed_object_review(*args,a.ticket)
+
+    def test_used_slots_must_match_indexes_but_unused_colors_need_not_match(self):
+        with self.assertRaisesRegex(ValueError,rf"Palettenplätze.*{self.f.alias_index}"):
+            review_indexed_object(self.raw,self.f.bad_note.bmp(),ROOM,OBJECT,1)
+        with self.assertRaisesRegex(ValueError,rf"Palettenplätze.*{self.f.alias_index}"):
+            review_indexed_object(self.base,self.f.note_a.bmp(),ROOM,OBJECT,1)
+        original=self.f.note_a
+        palette=list(original.palette)
+        unused=next(i for i in range(len(palette)) if i not in set(original.indices))
+        palette[unused]=tuple(255-v for v in palette[unused])
+        changed=replace(original,palette=tuple(palette))
+        self.assertEqual(review_indexed_object(self.raw,changed.bmp(),ROOM,OBJECT,1).artwork.indices,original.indices)
+
+    def test_protects_the_selected_object_state_and_size(self):
+        for state,message in ((2,"Dekorationsobjekt"),(3,"offenem Bild"),(True,"Objektbild-Zustand")):
+            with self.subTest(state=state),self.assertRaisesRegex(ValueError,message):
+                review_indexed_object(self.raw,self.f.note_a.bmp(),ROOM,OBJECT,state)
+        with self.assertRaisesRegex(ValueError,"16 × 16"):
+            review_indexed_object(self.raw,self.f.background.bmp(),ROOM,OBJECT,1)

@@ -33,3 +33,18 @@ vergleicht den Palettenindex, nicht RGB-Farbgleichheit.
 Der vorbereitete Test sichert die reale Fixture und das Unterscheidungs-
 kriterium. Er behauptet keinen vorhandenen Import für indizierte
 Objektzustände oder eine neue native Abnahme.
+
+## Gemessene Modelllücke vor der Implementierung
+
+Im exakten vorhandenen Hafen sind die getrennten Indizes 2 und 24
+zunächst mit 98/98 Pixeln im Modell erhalten. Die bestehende
+Story-Zusammensetzung für ein authoriertes RGB-Grundbild führt die beiden
+visuell gleichen Plätze anschließend zu 196/0 zusammen. Das ist bei
+RGB-Import erwartbar, aber für den neuen Index-Import Datenverlust.
+Der neue Autorenweg braucht deshalb eine ausdrückliche Kennzeichnung
+pro Bildzustand und muss die verwendeten Plätze bei der
+Story-Zusammensetzung bewahren, auch solange kein Hintergrundschlüssel
+gesetzt ist. Ohne diesen Schutz genügt ein grüner reiner Datei-Importtest
+nicht. Bei einer tatsächlich inkompatiblen Raum-Palette gezielt am
+betroffenen Objekt und Palettenplatz stoppen, nicht andere Zustände
+still umcodieren.
