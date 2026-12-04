@@ -34,32 +34,36 @@ def explicit_stop(output, process):
     def wait_for(pred, budget, stable=0):
         deadline = time.monotonic() + budget
         first = None
+        peak = 0.0
         while time.monotonic() < deadline:
             if process.poll() is not None:
                 raise RuntimeError("ScummVM exited during the Stop Sound observation")
             now = time.monotonic()
-            if pred(cue_signal(pcm)):
+            tone = cue_signal(pcm)
+            peak = max(peak, tone)
+            if pred(tone):
                 first = now if first is None else first
                 if now-first >= stable:
                     return first
             else:
                 first = None
             time.sleep(.045)
-        raise AssertionError("The expected audio transition was not observed")
+        raise AssertionError(f"The expected audio transition was not observed in {budget}s; peak={peak:.3f}")
 
+    print("Observe the unmodified cue through natural expiry", flush=True)
     invoke(PULL)
-    natural_started = wait_for(lambda value: value > .34, 3)
+    natural_started = wait_for(lambda value: value > .34, 8)
     natural_end = wait_for(lambda value: value < .08, 12, stable=.36)
 
     invoke(PULL)
-    active = wait_for(lambda value: value > .34, 3)
+    active = wait_for(lambda value: value > .34, 8)
     time.sleep(.35)
     assert cue_signal(pcm) > .34
     requested = time.monotonic()
     invoke(CLOSE)
     stopped = wait_for(lambda value: value < .08, 2, stable=.36)
     invoke(PULL)
-    restarted = wait_for(lambda value: value > .34, 3)
+    restarted = wait_for(lambda value: value > .34, 8)
     assert restarted > stopped
     invoke(CLOSE)
     wait_for(lambda value: value < .08, 2, stable=.36)

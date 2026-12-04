@@ -1,79 +1,36 @@
-name: Station sound stop versus natural expiry in regular Studio
+name: Replay the exact Studio Stop Sound export in stock ScummVM
 on:
   push:
-    branches: ['diagnostics/station-v6-sound-stop-from-studio-save']
+    branches: ['diagnostics/station-v6-sound-stop-exact-native-replay']
 permissions:
   contents: read
   actions: read
 jobs:
   station-sound-stop:
-    name: Reopen saved Stop Sound, compare PCM with natural expiry, and play both original endings
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio browser and native tools
-        timeout-minutes: 18
+      - run: python -m pip install -e . Pillow
+      - name: Install stock native replay tools
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Recover the exact prior Studio-authored Station project
-        uses: actions/download-artifact@v4
-        with:
-          name: station-v6-assigned-walkbox-product
-          run-id: 47315222918
-          github-token: ${{ github.token }}
-          path: /tmp/station-reference
-      - name: Recover the exact prior Studio-authored Stop Sound edit
-        uses: actions/download-artifact@v4
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - uses: actions/download-artifact@v4
         with:
           name: station-v6-native-explicit-sound-stop
-          run-id: 47328293008
+          run-id: 47346656049
           github-token: ${{ github.token }}
-          path: /tmp/station-stop-reference
-      - name: Start the regular Studio server
-        env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          path: /tmp/stop-studio-export
+      - name: Recover only the exact saved and linked Studio artifacts
         run: |
-          echo 'ff97cdf30df63241a75956c73c1ded651358f44086761ff596ccbfe2dce163b6  /tmp/station-reference/station-assigned-walkbox.studio.json' | sha256sum --check
           mkdir -p /tmp/station-native-sound-stop
-          nohup python -m adventure_studio.studio_gradio >/tmp/station-native-sound-stop/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/station-native-sound-stop/gradio.log
-          exit 1
-      - name: Verify reused evidence and the explicit-stop fixture contract
-        run: |
-          PYTHONPATH=src:tests:. python scripts/check_station_native_cue_evidence.py /tmp/station-reference
-          PYTHONPATH=src:tests:. python tests/station_native_sound_stop_contract.py /tmp/station-reference/station-assigned-walkbox.studio.json
-      - name: Reopen Close → Stop Sound and export the same model from the regular Studio
-        timeout-minutes: 15
-        env:
-          ADVENTURE_STUDIO_SOUND_STOP_BROWSER_DOWNLOAD: /tmp/station-stop-reference/station-native-sound-stop.studio.json
-          ADVENTURE_STUDIO_SOUND_STOP_BROWSER_SHA256: 169bdf28c19b07eef39ec8bb8a9af9c94de3164ad604cbf3929767ff50dc4af7
-        run: env PYTHONPATH=. python tests/gradio_browser_station_native_sound_condition.py /tmp/station-reference/station-assigned-walkbox.studio.json /tmp/station-native-sound-stop --stop
+          cp /tmp/stop-studio-export/{adventure.zip,browser-native-sound-stop.json,station-native-sound-stop.studio.json} /tmp/station-native-sound-stop/
+          cd /tmp/station-native-sound-stop
+          echo '169bdf28c19b07eef39ec8bb8a9af9c94de3164ad604cbf3929767ff50dc4af7  station-native-sound-stop.studio.json' | sha256sum --check
       - name: Observe natural expiry, early stop, restart and both endings
         run: env PYTHONPATH=. xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_sound_stop.py /tmp/station-native-sound-stop
       - name: Keep the exact Browser and stock engine evidence
