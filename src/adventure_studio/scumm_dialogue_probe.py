@@ -587,7 +587,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         professor_project_path: Path | None = None, professor_notebook: bool = False,
         professor_added_route: bool = False, workshop_exchange_scale: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
-        workshop_observer=None, harbor_observer=None) -> dict:
+        workshop_observer=None, harbor_observer=None, professor_office_observer=None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -623,14 +623,17 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         report["native_run_context"] = run_context()
     pcm_path = output / "dialogue-voice.raw"
     args = ["scummvm", f"--path={game_directory.resolve()}"]
+    if professor_office_observer is not None:
+        args += ["--subtitles", "--speech-volume=255"]
+    capture_speech = voice or professor_office_observer is not None
     saves = None
     if reward_rgb is not None or professor:
         saves = Path(tempfile.mkdtemp(prefix="professor-saves-" if professor else "lighthouse-saves-", dir=output))
         args += [f"--config={saves.resolve() / 'scummvm.ini'}",
                  f"--savepath={saves.resolve()}"]
     with (output / "scummvm.log").open("w", encoding="utf-8") as log:
-        environment = {**os.environ, "SDL_AUDIODRIVER": "disk" if voice else "dummy",
-                       **({"SDL_DISKAUDIOFILE": str(pcm_path)} if voice else {})}
+        environment = {**os.environ, "SDL_AUDIODRIVER": "disk" if capture_speech else "dummy",
+                       **({"SDL_DISKAUDIOFILE": str(pcm_path)} if capture_speech else {})}
         process = subprocess.Popen([*args, "tentacle"], stdout=log,
                                    stderr=subprocess.STDOUT, env=environment)
         epoch = time.monotonic()
@@ -735,6 +738,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if not report["locked_before_reward"]:
                     raise RuntimeError(f"Door allowed entry without the key: {report}")
                 click_frame = "locked"
+            if professor_office_observer is not None:
+                report["office_native_voice"] = professor_office_observer(output, process, pcm_path)
             # The inherited DOTT verb GUI is in fixed 1024x768 Xvfb coords.
             _click(330, 560)  # Talk to
             if bound_actor_rgb is not None:

@@ -192,7 +192,9 @@ def _scumm_string(value: str) -> str:
     """Return a deliberately restricted ScummC string literal."""
     if not value or len(value) > 160 or any(ord(c) < 32 or ord(c) > 126 or c in '\\"' for c in value):
         raise ValueError("Unsupported SCUMM text character")
-    return f'"{value}"'
+    # In a ScummC string '%' introduces a compiler substitution. A plain
+    # author-facing label or subtitle never opts into that syntax.
+    return '"' + value.replace("%", "%%") + '"'
 
 
 def _valid_inventory_reference(reference: str, pickups: set[str]) -> bool:

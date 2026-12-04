@@ -1106,8 +1106,8 @@ def make_app():
             with gr.Accordion("Actors und Costumes erstellen", open=True):
                 gr.Markdown("Ein PNG wird in eine native 32-Farben-Costume mit Transparenzfarbe umgewandelt. Bilder mit mehr als 31 sichtbaren Farben werden auf 31 Farben reduziert. Weitere Frames behalten die vorhandenen Farben; ist die Palette voll, wird der Import mit einer klaren Meldung abgelehnt.")
                 with gr.Row():
-                    native_costume_file = gr.File(label="Costume-PNG", file_types=[".png"], type="filepath")
-                    native_costume_name = gr.Textbox(label="Neue Costume-ID")
+                    native_costume_file = gr.File(label="Costume-PNG", file_types=[".png"], type="filepath", elem_id="native-costume-file")
+                    native_costume_name = gr.Textbox(label="Neue Costume-ID", elem_id="native-costume-name")
                     native_costume_playable = gr.Checkbox(label="Spielfigur vorbereiten (Init und Laufpose)", value=False, elem_id="native-costume-playable")
                     native_costume_button = gr.Button("Costume aus PNG erstellen")
                 native_costume_select = gr.Dropdown(label="Vorhandene Costume", elem_id="native-costume-select")
@@ -1117,12 +1117,12 @@ def make_app():
                     native_ego_save = gr.Button("Gewählte Costume als Spielfigur", elem_id="native-ego-save")
                     native_ego_reset = gr.Button("Standard-Spielfigur wiederherstellen", elem_id="native-ego-reset")
                 with gr.Row():
-                    native_frame_file = gr.File(label="Weiteres Frame-PNG", file_types=[".png"], type="filepath")
-                    native_frame_id = gr.Textbox(label="Neue Frame-ID")
+                    native_frame_file = gr.File(label="Weiteres Frame-PNG", file_types=[".png"], type="filepath", elem_id="native-frame-file")
+                    native_frame_id = gr.Textbox(label="Neue Frame-ID", elem_id="native-frame-id")
                     native_frame_button = gr.Button("Frame zur Costume hinzufügen")
                 gr.Markdown("**Sprechpose aus PNG:** Importiere oben ein zweites Frame und wähle es hier. Ein Klick setzt `gesture` (Index 24) und den nativen Sprechbeginn `talk_start` (Index 16) für alle vier Blickrichtungen. `talk_stop` (Index 20) verwendet die erhaltene Standpose.")
                 with gr.Row():
-                    native_speaking_frame = gr.Dropdown(label="Frame für die Sprechpose")
+                    native_speaking_frame = gr.Dropdown(label="Frame für die Sprechpose", elem_id="native-speaking-frame")
                     native_speaking_save = gr.Button("Frame als Sprechpose verwenden")
                 gr.Markdown("**Richtungsspezifische Sprechpose:** Eine eigene PNG-Pose für Nord/Ost/Süd/West setzen. Die anderen Richtungen und die Standpose bleiben unverändert. Zuerst muss die Sprechpose oben angelegt sein.")
                 with gr.Row():
@@ -1555,8 +1555,8 @@ def make_app():
                 native_music_id = gr.Textbox(label="Musik-ID", value="RoomTheme")
                 native_music_add = gr.Button("MIDI dem Raum zuweisen")
             with gr.Row():
-                native_sound_file = gr.File(label="Soundeffekt als VOC importieren", file_types=[".voc"], type="filepath")
-                native_sound_id = gr.Textbox(label="Sound-ID", value="EffectSound")
+                native_sound_file = gr.File(label="Soundeffekt als VOC importieren", file_types=[".voc"], type="filepath", elem_id="native-voc-file")
+                native_sound_id = gr.Textbox(label="Sound-ID", value="EffectSound", elem_id="native-voc-id")
                 native_sound_add = gr.Button("VOC dem Raum zuweisen")
             bind_raw_pcm = build_raw_pcm_controls(gr)
             bind_device_sound = build_device_sound_controls(gr)
@@ -1655,6 +1655,8 @@ def make_app():
             with gr.Row():
                 native_voice_add = gr.Button("Sprachvariante hinzufügen / aktualisieren")
                 native_voice_remove = gr.Button("Sprachvariante entfernen")
+            from .studio_classic_voice_controls import build_classic_voice_controls
+            bind_classic_voice = build_classic_voice_controls(gr)
             gr.Markdown("**Dialog-Stimmen:** Ordne einer NPC-Gesprächszeile eine zuvor importierte VOC-Aufnahme zu. Zuerst die Standardsprache, danach weitere Sprachen auswählen. Der gesprochene Text stammt aus der Story-Übersetzung.")
             native_dialogue_line = gr.Dropdown(label="NPC-Dialogzeile (Öffnung oder Antwort)")
             with gr.Row():
@@ -4159,6 +4161,7 @@ def make_app():
             lambda *args: native_edit(set_default_voice_language, *args),
             [native_state, native_default_voice],
             [native_state, *native_outputs, native_report])
+        bind_classic_voice(native_state, native_sequence, native_step, native_edit, native_outputs, native_report)
         native_voice_add.click(
             lambda raw, identity, number, language, sound, subtitle:
             native_edit(edit_voice_variant, raw, identity, number, language, sound, subtitle),

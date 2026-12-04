@@ -577,7 +577,7 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
-                                 default_voice_language="en") -> str:
+                                 default_voice_language="en", classic_voices=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
@@ -644,6 +644,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     source = "".join(f"room {target};\n" for target in sorted(destinations)
                      if f"room {target};\n" not in source) + source
     room_sounds = tuple(asset for asset in sound_assets if asset.room == room_name)
+    from .scumm_classic_voice_source import emit_classic_voice_line
+    room_voices = {(entry.sound_id,entry.resource.marks):entry.resource
+                   for entry in classic_voices if entry.room == room_name}
     actors_by_id = {actor.id: actor for actor in actors}
     costumes_by_name = {costume.name: costume for costume in costumes}
     recipes = {rule.result_id: rule for rule in room_asset.combine_rules} if room_asset else {}
@@ -682,6 +685,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     if first < 0 or any(source.find(f"    object {sequence.hotspot_id} {{\n") < 0
                         for sequence in active):
         raise ValueError(f"Missing native interaction hotspot in {room_name}")
+    declarations += [f"    {resource.declaration()}\n" for resource in room_voices.values()]
     if room_sounds:
         # ScummC parses room parameters (image/boxd/zplanes) before resource
         # declarations: sound resources therefore belong before the objects.
@@ -843,13 +847,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, VoiceLineStep):
                 # The dialogue message owns the subtitle lifetime; the VOC
                 # plays alongside it and is stopped once the message ends.
-                def line(sound_id, value, indent):
+                def line(sound_id, value, indent, native_mouth_ticks=None):
                     if voice_charset is None:
                         from .scumm_assets import _scumm_string
                         literal = _scumm_string(value)
                     else:
                         from .localization import encode_scumm_literal
                         literal = encode_scumm_literal(value, voice_charset)
+                    if native_mouth_ticks is not None:
+                        resource = room_voices.get((sound_id,native_mouth_ticks))
+                        if resource is None:
+                            raise ValueError(f"{room_name}: Native Sprachressource ist nicht geplant.")
+                        return emit_classic_voice_line(resource,step.actor_id,literal,indent)
                     say = (f"actorSay({step.actor_id},{literal})" if step.actor_id
                            else f"egoSay({literal})")
                     return ((f"{indent}startSound({sound_id});\n" if sound_id is not None else "")
@@ -861,12 +870,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     for variant in step.variants:
                         code = int.from_bytes(variant.language.encode("ascii"), "big")
                         instructions.append(f"            if(GameLanguage == {code}) {{\n"
-                                            + line(variant.sound_id, variant.text, "                ")
+                                            + line(variant.sound_id, variant.text, "                ",
+                                                   variant.native_mouth_ticks)
                                             + "            } else ")
-                    instructions.append("{\n" + line(step.sound_id, step.text, "                ")
+                    instructions.append("{\n" + line(step.sound_id, step.text, "                ",
+                                                        step.native_mouth_ticks)
                                         + "            }\n")
                 else:
-                    instructions.append(line(step.sound_id, step.text, "            "))
+                    instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
         return "".join(instructions)
@@ -904,6 +915,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         clear_fade_flag = False
         final_music = None
         final_sounds = {}
+        stop_native_talk = False
         for step in sequence.steps:
             if isinstance(step, SetGameVariableStep):
                 end_game_variables.setdefault(step.name, []).append(step)
@@ -977,11 +989,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, SoundEffectStep):
                 final_sounds[step.sound_id] = step.operation
             elif isinstance(step, VoiceLineStep):
-                if step.sound_id is not None:
-                    final_sounds[step.sound_id] = "stop"
-                for variant in step.variants:
-                    final_sounds[variant.sound_id] = "stop"
-        commit = ""
+                for voice in (step,*step.variants):
+                    if voice.native_mouth_ticks is not None:
+                        stop_native_talk = True
+                    elif voice.sound_id is not None:
+                        final_sounds[voice.sound_id] = "stop"
+        commit = "                stopTalking();\n" if stop_native_talk else ""
         for step in inventory_steps:
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():

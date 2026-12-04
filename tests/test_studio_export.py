@@ -38,6 +38,21 @@ class StudioExportTests(unittest.TestCase):
                 self.assertEqual(parse_story_document(archive.read("story.json").decode("utf-8")),
                                  parse_story_document(SAMPLE))
 
+    def test_packaging_keeps_the_exact_optional_voice_bytes(self):
+        from adventure_studio.studio_export import _publish_game_zip
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            out = path / "playable.zip"
+            for name in ("tentacle.000", "tentacle.001"):
+                (path / name).write_bytes(name.encode("ascii"))
+            # The compiler/staging validation owns VCTL validation; the ZIP
+            # publisher must preserve the already validated native bytes.
+            voice = bytes.fromhex("534f5520000000005643544c0000000e002a005e008f")
+            (path / "tentacle.sou").write_bytes(voice)
+            _publish_game_zip(path, "project.json", "{}", "Studio", out)
+            with ZipFile(out) as result:
+                self.assertEqual(result.read("tentacle.sou"), voice)
+
     def test_native_zip_keeps_compiler_goal_manifest_with_exported_project(self):
         import json
         from adventure_studio.studio_export import export_native_project
