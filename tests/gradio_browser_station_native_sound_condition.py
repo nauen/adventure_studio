@@ -40,12 +40,15 @@ def run(source, output, author_only=False):
             if page is not None:
                 page.close()
             page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            # Browser acceptance needs the local app, not third-party font downloads.
+            page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+            page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(page.locator("#story-change-report textarea")).to_have_value(
                 "Gemeinsames Studio-Projekt geladen", timeout=60000)
             tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
-            tab.press("Enter", no_wait_after=True, timeout=60000)
+            tab.click(timeout=90000)
             expect(tab).to_have_attribute("aria-selected", "true", timeout=60000)
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=90000)
@@ -55,10 +58,11 @@ def run(source, output, author_only=False):
             wrapper = page.locator(f"#{control}")
             field = wrapper.locator("input").first
             if field.input_value(timeout=60000) != label:
-                field.press("ArrowDown", no_wait_after=True)
                 option = wrapper.get_by_role("option", name=label, exact=True)
-                expect(option).to_be_visible(timeout=30000)
-                option.click(no_wait_after=True)
+                if field.get_attribute("aria-expanded") != "true":
+                    field.click(timeout=90000, no_wait_after=True)
+                expect(option).to_be_visible(timeout=60000)
+                option.click(timeout=90000, no_wait_after=True)
             expect(field).to_have_value(label, timeout=60000)
 
         def number(control, value):
@@ -67,7 +71,7 @@ def run(source, output, author_only=False):
             field.press("Tab")
 
         def button(control):
-            page.locator(f"#{control}").press("Enter", no_wait_after=True)
+            page.locator(f"#{control}").click(timeout=90000, no_wait_after=True)
 
         def download(control, file_box, target):
             button(control)
@@ -141,7 +145,7 @@ def run(source, output, author_only=False):
         except Exception:
             if page is not None:
                 with suppress(BrowserError):
-                    page.screenshot(path=str(output / "station-native-sound-browser-last.png"), timeout=5000)
+                    page.screenshot(path=str(output / "station-native-sound-browser-last.png"), timeout=20000)
             raise
         finally:
             browser.close()
