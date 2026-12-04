@@ -35,7 +35,11 @@ In der [Übersicht](SCUMMC_ABGLEICH.md) stehen die Prüfstufen und bisherigen
 Nachweise. Die [vollständige filterbare Liste](scummc-studio-abgleich.csv)
 führt alle hier erfassten v6-Builtins und Werkzeuge mit Quelle, Studio-Zugang,
 Speichern/Export, Prüfbeleg und Restlücke. Die Grammatikregeln stehen darin
-als Quellenindex getrennt. Ungeprüft bedeutet nicht automatisch fehlend.
+als Quellenindex getrennt. Konkrete Ressourcen stehen zusätzlich unter
+`Art = Ressource` mit eigener Studio-Zuordnung. Die ersten Raumressourcen
+sind erfasst; das ist weder ein vollständiger Ressourcenbestand noch
+Teil der Anzahl der Compiler-Builtins. Ungeprüft bedeutet nicht
+automatisch fehlend.
 
 ## Bestandsaufnahme (noch keine Studio-Abnahme)
 
