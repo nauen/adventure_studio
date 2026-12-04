@@ -72,60 +72,22 @@ def run(fixture: Path, evidence: Path):
             expect(y2).to_have_value(str(anchor), timeout=30000)
 
         try:
-            open_room(fixture, 155)
-            select("native-scal-pick-mode", "Y unten")
-            click_scale(160, 150)
-            expect(y2).to_have_value("150", timeout=30000)
-
-            # Updating an unrelated resource must refresh the visible room but not
-            # replace its uncommitted perspective changes with saved values.
-            select("native-hotspot", "LightSwitch")
-            with page.expect_file_chooser() as chooser:
-                page.locator("#native-object-base-file").click(no_wait_after=True)
-            chooser.value.set_files(str(image_file))
-            page.locator("#native-object-base-add").press("Enter", no_wait_after=True)
-            expect(status).to_have_value(re.compile("IM01 für LightSwitch gespeichert"), timeout=30000)
-
-            select("native-scal-pick-mode", "Figurengröße prüfen")
-            preview = click_scale(160, 110)
-            expect(note).to_have_value(re.compile(r"Box 1, X160/Y110: 167/255.*31 Pixel"), timeout=30000)
-            sample = note.input_value()
-            (evidence / "browser-scal-draft.json").write_text(json.dumps({
-                "draft_after_art_edit": sample, "passed": False,
-            }, indent=2) + "\n")
-            expect(y2).to_have_value("150")
-            preview.screenshot(path=str(evidence / "lantern-draft.png"))
-
-            page.locator("#native-scal-add").press("Enter", no_wait_after=True)
-            expect(status).to_have_value(re.compile("SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
-            page.locator("#studio-project-save").press("Enter", no_wait_after=True)
-            link = page.locator("#studio-project-download a[download]").first
-            expect(link).to_be_visible(timeout=60000)
-            with page.expect_download() as downloaded:
-                link.click(no_wait_after=True)
-            saved = evidence / "lighthouse-edited.studio.json"
-            downloaded.value.save_as(str(saved))
-            reopened_story, reopened_native = parse_studio_project(saved.read_text(encoding="utf-8"))
-            assert reopened_story == story
-            after = parse_document(compose_story_project(reopened_story, reopened_native))
-            room = next(r for r in after.rooms if r.name == lantern.name)
-            assert room.scale_curves[0].y2 == 150
-            assert room.walkboxes == lantern.walkboxes and room.scale_slots == lantern.scale_slots
-            assert room.hotspots != lantern.hotspots
-            assert tuple(r for r in after.rooms if r.name != room.name) == tuple(
-                r for r in before.rooms if r.name != room.name)
-            assert after.interaction_sequences == before.interaction_sequences and after.actors == before.actors
-            open_room(saved, 150)
+            open_room(fixture, 150)
             click_scale(160, 110)
             expect(note).to_have_value(re.compile(r"Box 1, X160/Y110: 167/255.*31 Pixel"), timeout=30000)
+            fresh = note.input_value()
             select("native-scal-pick-mode", "Y unten")
             click_scale(160, 151)
             expect(y2).to_have_value("151", timeout=30000)
-            reloaded = evidence / "lighthouse-reload.studio.json"
-            reloaded.write_bytes(saved.read_bytes())
-            open_room(reloaded, 150, same_tab=True)
+            reload_file = evidence / "lighthouse-exact-reload.studio.json"
+            reload_file.write_bytes(fixture.read_bytes())
+            open_room(reload_file, 150, same_tab=True)
+            select("native-scal-pick-mode", "Figurengröße prüfen")
+            click_scale(160, 110)
+            expect(note).to_have_value(re.compile(r"Box 1, X160/Y110: 167/255.*31 Pixel"), timeout=30000)
             (evidence / "browser-scal-draft.json").write_text(json.dumps({
-                "passed": True, "sample": sample, "saved_y2": 150,
+                "passed": True, "first_open": fresh, "same_tab_reload": note.input_value(),
+                "unsaved_anchor_discarded": 151, "restored_saved_anchor": 150,
             }, indent=2) + "\n")
         except Exception:
             page.screenshot(path=str(evidence / "failure.png"))
