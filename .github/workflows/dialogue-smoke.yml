@@ -42,6 +42,7 @@ jobs:
             sleep 1
           done
           curl -fsS -o /dev/null http://127.0.0.1:7860/config
+          export STUDIO_TEST_EVIDENCE=/tmp/editor-short
           python tests/gradio_browser_interaction_step_roundtrip.py /tmp/sound-reference/station-native-sound-stop.studio.json "$chrome" --reopen-sound
           python tests/gradio_browser_interaction_step_roundtrip.py /tmp/station-reference/station-assigned-walkbox.studio.json "$chrome"
       - name: Keep the server logs

@@ -1,5 +1,6 @@
 """Small Chrome regression for action drafts and reopened interaction selection."""
 from pathlib import Path
+import os
 import re
 import sys
 import tempfile
@@ -14,26 +15,39 @@ ACTION = "Service|StatusPanel|Close"
 def verify(source, chromium, reopen_sound=False):
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chromium, headless=True, args=["--no-sandbox"])
-        page = browser.new_page(accept_downloads=True)
-        page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
-        page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
+        page = None
 
         def field(id):
             return page.locator(f"#{id} input, #{id} textarea").first
 
         def pick(id, label):
+            print(f"Select {id}: {label}", flush=True)
             value = field(id)
             if value.input_value(timeout=60000) != label:
-                value.click()
-                page.locator(f"#{id}").get_by_role("option", name=label, exact=True).click(timeout=60000)
+                try:
+                    value.click(timeout=90000, no_wait_after=True)
+                except Exception:
+                    if evidence := os.environ.get("STUDIO_TEST_EVIDENCE"):
+                        page.screenshot(path=str(Path(evidence) / f"{id}.png"), timeout=8000)
+                    raise
+                page.locator(f"#{id}").get_by_role("option", name=label, exact=True).click(
+                    timeout=60000, no_wait_after=True)
             expect(value).to_have_value(label, timeout=60000)
 
         def open_studio(path):
+            nonlocal page
+            if page is not None:
+                page.close()
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+            page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(field("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen",
                                                               timeout=90000)
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click(timeout=90000)
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
+            tab.click(timeout=90000)
+            expect(tab).to_have_attribute("aria-selected", "true", timeout=60000)
             expect(field("native-project-report")).to_have_value(
                 re.compile("Interaktionen gemeinsam geladen"), timeout=90000)
 
