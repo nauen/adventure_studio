@@ -48,7 +48,7 @@ def run(evidence: Path, source: Path):
             expect(page.locator("#story-change-report textarea")).to_have_value(
                 "Gemeinsames Studio-Projekt geladen", timeout=60000)
             tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
-            tab.press("Enter", no_wait_after=True)
+            tab.click(timeout=60000)
             expect(tab).to_have_attribute("aria-selected", "true", timeout=30000)
             expect(status()).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                           timeout=60000)
@@ -92,6 +92,7 @@ def run(evidence: Path, source: Path):
                     if i == 0:
                         expect(page.get_by_text("Native Figurengröße (0–255)", exact=True)).to_be_visible(timeout=30000)
                         expect(help_box).to_contain_text("ignoriert Walkboxen", timeout=30000)
+                        expect(amount).to_have_value("255", timeout=30000)
                         amount.fill("117")
                     else:
                         expect(amount).to_be_hidden(timeout=30000)
