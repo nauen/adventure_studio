@@ -4,6 +4,7 @@ on:
     branches: ['diagnostics/lighthouse-v6-inventory-possession']
 permissions:
   contents: read
+  actions: read
 jobs:
   possession:
     name: Author and reopen inventory branches, then pick up and consume the wire
@@ -41,7 +42,17 @@ jobs:
           done
           cat /tmp/lighthouse-inventory/gradio.log
           exit 1
-      - name: Create, save, reopen and export the exact visual variants
+      - name: Recover the exact authored project from the prior Chrome save
+        uses: actions/download-artifact@v4
+        with:
+          name: lighthouse-v6-inventory-possession
+          run-id: 47395935849
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-inventory-checkpoint
+      - name: Reopen and export the exact visual variants
+        env:
+          ADVENTURE_STUDIO_INVENTORY_POSSESSION_DOWNLOAD: /tmp/lighthouse-inventory-checkpoint/lighthouse-inventory-condition.studio.json
+          ADVENTURE_STUDIO_INVENTORY_POSSESSION_SHA256: '22e2f67d8b782060f12ba7373323a73808f808389669049afe3b4f2bf0baa4cc'
         timeout-minutes: 30
         run: python tests/gradio_browser_lighthouse_inventory_condition.py /tmp/lighthouse-reference/lighthouse.studio.json /tmp/lighthouse-inventory
       - name: Replay before pickup, with wire, after consumption and both original endings

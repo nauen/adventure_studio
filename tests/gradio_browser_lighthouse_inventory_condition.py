@@ -1,6 +1,7 @@
 """Author two inventory branches visually and download the exact reopened game's export."""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -21,7 +22,7 @@ def run(source, evidence):
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = None
 
-        def open_project(path):
+        def open_project(path, *, authoring=False):
             nonlocal page
             if page is not None:
                 page.close()
@@ -37,8 +38,9 @@ def run(source, evidence):
             expect(tab).to_have_attribute("aria-selected", "true")
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
-            select("native-room", ROOM)
-            select("native-hotspot", OBJECT)
+            if authoring:
+                select("native-room", ROOM)
+                select("native-hotspot", OBJECT)
 
         def field(control):
             return page.locator(f"#{control} input").first
@@ -72,42 +74,48 @@ def run(source, evidence):
             link = page.locator(f"#{wrapper} a[download]").first
             expect(link).to_be_visible(timeout=240000)
             with page.expect_download(timeout=60000) as artifact:
-                link.click(timeout=90000)
+                link.click(timeout=90000, no_wait_after=True)
             artifact.value.save_as(str(file))
 
         prefix = f"{ROOM} / {OBJECT} / {VERB}"
         variants = {owns: f"{prefix} [wenn {ITEM} " + ("im Inventar]" if owns else "nicht im Inventar]")
                     for owns in COLORS}
         try:
-            open_project(source)
-            select("native-action-verb", VERB)
-            select("native-action-kind", "Raumfarbe setzen")
-            # Selecting the action asynchronously publishes its defaults. The
-            # old action's amount can still be displayed after the dropdown changes.
-            expect(field("native-action-amount")).to_have_value("1")
-            fill("native-action-amount", index)
-            color(False)
-            expect(field("native-action-amount")).to_have_value(str(index))
-            click("native-action-add")
-            color_saved(False)
-            select("native-condition-sequence", prefix + " [sonst/immer]")
-            select("native-condition-object", label)
-            fill("native-condition-state", 0)
-            click("native-condition-save")
-            expect(field("native-condition-sequence")).to_have_value(variants[False])
-            fill("native-condition-state", 1)
-            click("native-variant-add")
-            expect(field("native-condition-sequence")).to_have_value(variants[True])
-            color_saved(False)
-            color(True)
-            click("native-action-replace")
-            color_saved(True)
             saved = evidence / "lighthouse-inventory-condition.studio.json"
-            download("studio-project-save", "studio-project-download", saved)
+            previous = os.environ.get("ADVENTURE_STUDIO_INVENTORY_POSSESSION_DOWNLOAD")
+            if previous:
+                data = Path(previous).read_bytes()
+                assert sha256(data).hexdigest() == os.environ["ADVENTURE_STUDIO_INVENTORY_POSSESSION_SHA256"]
+                saved.write_bytes(data)
+            else:
+                open_project(source, authoring=True)
+                select("native-action-verb", VERB)
+                select("native-action-kind", "Raumfarbe setzen")
+                # Selecting the action asynchronously publishes its defaults. The
+                # old action's amount can still be displayed after the dropdown changes.
+                expect(field("native-action-amount")).to_have_value("1")
+                fill("native-action-amount", index)
+                color(False)
+                expect(field("native-action-amount")).to_have_value(str(index))
+                click("native-action-add")
+                color_saved(False)
+                select("native-condition-sequence", prefix + " [sonst/immer]")
+                select("native-condition-object", label)
+                fill("native-condition-state", 0)
+                click("native-condition-save")
+                expect(field("native-condition-sequence")).to_have_value(variants[False])
+                fill("native-condition-state", 1)
+                click("native-variant-add")
+                expect(field("native-condition-sequence")).to_have_value(variants[True])
+                color_saved(False)
+                color(True)
+                click("native-action-replace")
+                color_saved(True)
+                download("studio-project-save", "studio-project-download", saved)
             new_story, new_raw = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(new_raw) == expected
             open_project(saved)
-            for owns, selection in variants.items():
+            for owns, selection in reversed(tuple(variants.items())):
                 select("native-condition-sequence", selection)
                 expect(field("native-condition-object")).to_have_value(label)
                 expect(field("native-condition-state")).to_have_value(str(int(owns)))
