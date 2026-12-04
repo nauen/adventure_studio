@@ -911,7 +911,7 @@ def make_app():
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_selectors(native_raw),
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
-                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None))
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None)
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
@@ -2330,6 +2330,7 @@ def make_app():
                           native_actor_initial]
         def native_load_with_drafts(path):
             return (*native_load(path), {"target": None, "drafts": {}, "file": path},
+                    None,  # Reset the SCAL draft when a project load is accepted.
                     None, "", gr.update(value="", visible=False),
                     gr.update(choices=[], value=None, visible=False),
                     gr.update(visible=False),
@@ -2337,7 +2338,7 @@ def make_app():
 
         native_file_outputs = [native_state, native_linked, *native_outputs,
                                native_report, native_dialogue_template_select, native_dialogue_draft_session,
-                               native_pending_file, native_file_switch_status,
+                               native_scal_loaded, native_pending_file, native_file_switch_status,
                                native_file_switch_drafts,
                                native_file_switch_target, native_file_switch_open,
                                native_file_switch_confirm, native_file_switch_cancel]
@@ -3750,7 +3751,7 @@ def make_app():
                 return (gr.skip(),) * 7
             return (*room_scale_form_values(raw, selected.name, int(slot)), identity, None)
 
-        gr.on([c.change for c in (native_room, native_state, native_scal_slot)], native_scal_fields,
+        gr.on([c.change for c in (native_room, native_state, native_scal_slot, native_scal_loaded)], native_scal_fields,
               [native_state, native_room, native_scal_slot, native_scal_loaded],
               [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
                native_scal_loaded, native_scal_sample], trigger_mode="always_last")
@@ -3954,7 +3955,7 @@ def make_app():
         scal_preview_outputs = [native_scal_preview, native_scal_view, native_scal_preview_note]
         gr.on(
             [c.input for c in (native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes)]
-            + [c.change for c in (native_state, native_scal_loaded, native_scal_actor, native_scal_direction,
+            + [c.change for c in (native_scal_loaded, native_scal_actor, native_scal_direction,
                                   native_scal_zclip, native_scal_object, native_scal_object_state,
                                   native_scal_stack, native_scal_actor_stack, native_scal_animation,
                                   native_scal_frame, native_scal_show_geometry)],
@@ -5915,7 +5916,7 @@ def make_app():
         walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
                                       [state, pending, *refreshed, report,
                                        native_state, native_linked, *native_outputs, native_report,
-                                       native_dialogue_template_select], native_state)
+                                       native_dialogue_template_select, native_scal_loaded], native_state)
         studio_save_button.click(studio_download, [state, native_state], [studio_download_file])
     return app
 

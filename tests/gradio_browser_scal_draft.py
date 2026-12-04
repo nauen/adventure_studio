@@ -36,9 +36,9 @@ def run(fixture: Path, evidence: Path):
         def select(control, label):
             field = page.locator(f"#{control} input")
             if field.input_value() != label:
-                field.press("ArrowDown")
+                field.press("ArrowDown", no_wait_after=True)
                 option = page.locator(f"#{control}").get_by_role("option", name=label, exact=True)
-                option.click()
+                option.click(no_wait_after=True)
             expect(field).to_have_value(label, timeout=30000)
 
         def click_scale(x, y):
@@ -50,12 +50,14 @@ def run(fixture: Path, evidence: Path):
             click_image_pixel(page, current, x, y)
             return current
 
-        def open_room(file, anchor):
-            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+        def open_room(file, anchor, *, same_tab=False):
+            if not same_tab:
+                page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(file))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                          timeout=60000)
+            expect(page.locator("#native-room input")).to_have_value(before.rooms[0].name, timeout=30000)
             select("native-room", "LanternRoom")
             expect(page.locator("#native-scal-boxes textarea")).to_have_value("1", timeout=30000)
             expect(y2).to_have_value(str(anchor), timeout=30000)
@@ -70,9 +72,9 @@ def run(fixture: Path, evidence: Path):
             # replace its uncommitted perspective changes with saved values.
             select("native-hotspot", "LightSwitch")
             with page.expect_file_chooser() as chooser:
-                page.locator("#native-object-base-file").click()
+                page.locator("#native-object-base-file").click(no_wait_after=True)
             chooser.value.set_files(str(image_file))
-            page.locator("#native-object-base-add").press("Enter")
+            page.locator("#native-object-base-add").press("Enter", no_wait_after=True)
             expect(status).to_have_value(re.compile("IM01 für LightSwitch gespeichert"), timeout=30000)
 
             select("native-scal-pick-mode", "Figurengröße prüfen")
@@ -82,13 +84,13 @@ def run(fixture: Path, evidence: Path):
             expect(y2).to_have_value("150")
             preview.screenshot(path=str(evidence / "lantern-draft.png"))
 
-            page.locator("#native-scal-add").press("Enter")
+            page.locator("#native-scal-add").press("Enter", no_wait_after=True)
             expect(status).to_have_value(re.compile("SCAL-Kurve 1 für LanternRoom gespeichert"), timeout=30000)
-            page.locator("#studio-project-save").press("Enter")
+            page.locator("#studio-project-save").press("Enter", no_wait_after=True)
             link = page.locator("#studio-project-download a[download]").first
             expect(link).to_be_visible(timeout=60000)
             with page.expect_download() as downloaded:
-                link.click()
+                link.click(no_wait_after=True)
             saved = evidence / "lighthouse-edited.studio.json"
             downloaded.value.save_as(str(saved))
             reopened_story, reopened_native = parse_studio_project(saved.read_text(encoding="utf-8"))
@@ -102,6 +104,12 @@ def run(fixture: Path, evidence: Path):
                 r for r in before.rooms if r.name != room.name)
             assert after.interaction_sequences == before.interaction_sequences and after.actors == before.actors
             open_room(saved, 150)
+            select("native-scal-pick-mode", "Y unten")
+            click_scale(160, 151)
+            expect(y2).to_have_value("151", timeout=30000)
+            reloaded = evidence / "lighthouse-reload.studio.json"
+            reloaded.write_bytes(saved.read_bytes())
+            open_room(reloaded, 150, same_tab=True)
             (evidence / "browser-scal-draft.json").write_text(json.dumps({
                 "passed": True, "sample": sample, "saved_y2": 150,
             }, indent=2) + "\n")
