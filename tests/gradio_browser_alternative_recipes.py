@@ -36,7 +36,12 @@ def run(evidence):
 
         def save(path):
             previous = link.get_attribute("href") if link.count() else None
-            page.locator("#studio-project-save").click()
+            button = page.locator("#studio-project-save")
+            expect(button).to_be_visible(timeout=30000)
+            expect(button).to_be_enabled()
+            button.focus()
+            # Saving updates the download link, not the top-level page.
+            page.keyboard.press("Enter")
             expect(link).to_be_visible(timeout=60000)
             if previous:
                 expect(link).not_to_have_attribute("href", previous, timeout=60000)
