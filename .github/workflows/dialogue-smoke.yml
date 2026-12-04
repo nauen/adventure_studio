@@ -1,70 +1,40 @@
-name: Lighthouse exact object background key in Chrome and stock ScummVM
+name: Diagnose only the Lighthouse object-key browser authoring
 on:
   push:
-    branches: ['diagnostics/lighthouse-v6-object-background-key']
+    branches: ['diagnostics/lighthouse-v6-object-key-author-only']
 permissions:
   contents: read
   actions: read
 jobs:
-  lighthouse-object-key:
-    name: Author the Harbor note palette key and verify both endings
+  browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio browser and native tools
-        timeout-minutes: 18
-        run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
-          bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Download the exact accepted Lighthouse editor project
-        uses: actions/download-artifact@v4
+      - run: python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+      - uses: actions/download-artifact@v4
         with:
           name: lighthouse-lh06-browser-native
           run-id: 47120175207
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-reference
-      - name: Start the regular Studio server
+      - name: Test authoring in the real Chrome frontend without compiler setup
         env:
           CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'false'
         run: |
-          echo 'ffd309a8aff9b73a2499d63ff2bc5b7b341ca87bb306904447fe73074884af37  /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json' | sha256sum --check
           mkdir -p /tmp/lighthouse-object-key
-          nohup python -m adventure_studio.studio_gradio >/tmp/lighthouse-object-key/gradio.log 2>&1 </dev/null &
+          nohup python -u -m adventure_studio.studio_gradio >/tmp/lighthouse-object-key/gradio.log 2>&1 </dev/null &
           for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then break; fi
             sleep 1
           done
-          cat /tmp/lighthouse-object-key/gradio.log
-          exit 1
-      - name: Preview, apply, save, reopen and export the same Lighthouse project in Chrome
-        run: python tests/gradio_browser_lighthouse_object_key.py /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json /tmp/lighthouse-object-key
-      - name: Verify the exact Harbor pixels and both original endings in stock ScummVM
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_lighthouse_object_key.py /tmp/lighthouse-object-key
-      - name: Retain the exact source, image and native gameplay proof
+          python tests/gradio_browser_lighthouse_object_key.py /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json /tmp/lighthouse-object-key --author-only
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-v6-object-background-key
+          name: author-only-object-key
           path: /tmp/lighthouse-object-key/
-          if-no-files-found: ignore

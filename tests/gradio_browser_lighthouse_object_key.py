@@ -1,6 +1,8 @@
 """Use the existing Lighthouse note and exact palette slot in the regular editor."""
 
+from contextlib import suppress
 from dataclasses import replace
+import traceback
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -47,6 +49,7 @@ def run(source, output, author_only=False):
                                       **({"executable_path":binary} if binary else {"channel":"chrome"}))
 
         def select(element, text):
+            print("select", element, text, flush=True)
             field = page.locator(f"#{element} input")
             if field.input_value() != text:
                 field.press("ArrowDown", no_wait_after=True)
@@ -80,10 +83,22 @@ def run(source, output, author_only=False):
 
         page = chromium.new_page(viewport={"width":1440,"height":900},accept_downloads=True)
         try:
+            page.on("pageerror", lambda error: print("Page JS error:", error, flush=True))
             pane = open_project(source)
+            config=page.request.get("http://127.0.0.1:7860/config").json()
+            key=next(x["id"] for x in config["components"] if (x["props"].get("elem_id") or "")=="object-key-index")
+            chosen={dep["id"] for dep in config["dependencies"] if key in dep["inputs"]}
+            def trace(request):
+                if request.method == "POST" and request.url.endswith("/queue/join"):
+                    with suppress(Exception):
+                        payload=request.post_data_json
+                        if payload.get("fn_index") in chosen:
+                            print("Object callback", payload["fn_index"], payload["data"][-3:], flush=True)
+            page.on("request",trace)
             report = pane.locator("#object-key-status textarea, #object-key-status input")
             expect(report).to_have_value("Kein Hintergrundschlüssel gespeichert.", timeout=30000)
             select("object-key-index", f"Platz {KEY}")
+            print("Click preview", flush=True)
             pane.locator("#object-key-check").click()
             expect(report).to_have_value(re.compile(r"196 ersetzte Pixel.*Noch nicht gespeichert"),
                                         timeout=30000)
@@ -123,7 +138,9 @@ def run(source, output, author_only=False):
                 "state":1, "key":KEY, "room":ROOM, "object":OBJECT, "changed":changed,
             },indent=2)+"\n")
         except Exception:
-            page.screenshot(path=str(output / "object-key-browser-last.png"),timeout=5000)
+            traceback.print_exc()
+            with suppress(Exception):
+                page.screenshot(path=str(output / "object-key-browser-last.png"),timeout=5000)
             raise
         finally:
             chromium.close()
