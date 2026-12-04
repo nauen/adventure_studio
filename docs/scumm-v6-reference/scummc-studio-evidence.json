@@ -372,13 +372,14 @@
       ]
     },
     "builtin:setActorScale": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "SCAL für Räume ist vorhanden; eine eigenständige Actor-Aktion ist nicht abgenommen.",
-      "export": "Die erreichbare Ein-Argument-Form setzt X und Y. Die verdeckte Kernel-Form 107 setzt nur X.",
-      "offen": "Actor-Größe und Rückkehr zur Walkbox-Perspektive prüfen. Die Kernel-Form ist im unveränderten Compiler nicht per gleichnamigem Aufruf erreichbar.",
+      "studio": "Native Interaktionsabläufe → Actor Größe festlegen. Danach Actor Walkbox-Perspektive wählen, um wieder dem Raummaßstab zu folgen.",
+      "export": "Im verlinkten Leuchtturm wird nur die Hafenmeisterin kleiner und wieder normal groß. Escape erreicht dieselbe Ausgangsgröße.",
+      "offen": "Die verdeckte Kernel-Form 107 setzt nur X und ist im unveränderten Compiler nicht per gleichnamigem Aufruf erreichbar. Andere Kostüm-/Verdeckungsprofile separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L461-L465",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47269816878/artifacts/15811316386",
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L129-L157",
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2099-L2102",
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L3012-L3015"
@@ -454,6 +455,30 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47266273158/artifacts/15809497978",
         "https://github.com/nauen/adventure_studio/actions/runs/47265716453/artifacts/15808887401"
+      ]
+    },
+    "builtin:setActorIgnoreBoxes": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Actor Größe festlegen setzt für die einzelne Figur den festen Modus.",
+      "export": "Die Hafenmeisterin erhält eine feste kleinere Größe statt der bisherigen Walkbox-Größe.",
+      "offen": "Freies Laufen außerhalb der Walkboxen bei ignorierten Boxen separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L473-L475",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47269816878/artifacts/15811316386",
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2108-L2122"
+      ]
+    },
+    "builtin:setActorFollowBoxes": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Actor Walkbox-Perspektive stellt den normalen Raummaßstab wieder her.",
+      "export": "Die unveränderte Raum-Perspektive gilt im Leuchtturm wieder, auch nach Escape.",
+      "offen": "Rückkehr von einer Position außerhalb der Walkbox sowie gezielte Z-Verdeckung separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L476-L478",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47269816878/artifacts/15811316386",
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2108-L2122"
       ]
     }
   },

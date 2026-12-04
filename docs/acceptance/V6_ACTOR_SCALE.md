@@ -1,6 +1,6 @@
 # Nächster visueller Autorenpfad: Figurengröße statt Raumkurve
 
-Diese Vorbereitung ersetzt keine Abnahme. Ausgangspunkt ist
+Ausgangspunkt ist
 [der bereits gespielte Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635).
 `edited.studio.json` und `reopened.studio.json` sind identisch
 (SHA-256 `ffd309a8aff9b73a2499d63ff2bc5b7b341ca87bb306904447fe73074884af37`).
@@ -53,14 +53,27 @@ unverändert.
   Der erste gleichnamige Eintrag gewinnt im unveränderten ScummC.
   Keine v7-Annahme, kein neues Zusatztool als Voraussetzung.
 
-## Sicherung vor der Spielabnahme
+## Abnahme auf dem unveränderten Leuchtturm-Projekt
 
 Das Interaktionsformular bietet „Actor Größe festlegen“ und separat
 „Actor Walkbox-Perspektive“. Beide Schritte werden in derselben Projektdatei
 gespeichert und aus dem normalen Export als native Befehle ausgegeben.
 Das Formular nennt die Auswirkungen auf Walkboxen und Z-Verdeckung vor
-dem Hinzufügen. Der lokale Test prüft Autorenweg, Wiederöffnung, die
-Befehlsreihenfolge und den Escape-Endzustand: Der spätere Box-Moduswechsel
-löscht vorher gesetztes Force-Clip; eine danach gesetzte Z-Verdeckung
-bleibt maßgeblich. Eine sichtbare Größenänderung und beide vorhandenen
-Endläufe sind erst mit dem gezielten Chrome-/ScummVM-Lauf abgenommen.
+dem Hinzufügen.
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47269816878/artifacts/15811316386)
+bestätigen die Änderung im bestehenden Projekt, Speichern und frisches
+Öffnen sowie den nativen Export ohne Handarbeit. Die wieder geöffnete
+Autorenfassung hat SHA-256
+`b2ec583519afee8366c1bf748f9a36746c5b031c424da666fd8e523bc5ac14a1`.
+Im Spiel mit identischen Linker-Dateien hatte der rote Torso der
+Hafenmeisterin 1.924 Pixel, bei Größe 117/255 noch 512, danach wieder
+dieselben 1.924 Pixel in derselben Silhouette. Normal dauerte der
+sichtbare Wechsel 3,049 s; Escape stellte die ursprüngliche Größe
+nach 0,216 s wieder her. Drei unbeeinflusste Hintergrundstichproben
+blieben exakt gleich. Beide bisherigen Endläufe endeten mit Status 0.
+
+Weitere Actor- und Kostümprofile, Bewegung bei ignorierten Walkboxen
+sowie die aktive Verdeckung nach einem Box-Moduswechsel bleiben getrennte
+Spielnachweise. Die Reihenfolge mit explizitem Z-Clipping ist lokal auf
+Script-Ebene geprüft, nicht als zusätzlicher visueller Fall abgenommen.
