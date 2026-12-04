@@ -29,10 +29,24 @@ ROBOT_REGION = (584, 374, 685, 455)
 
 def observe(output, process):
     def action(verb, target):
-        subprocess.run(["xdotool", "key", verb], check=True, timeout=5)
-        time.sleep(.25)
+        # Select the actual stock Open/Close labels before clicking the object.
+        _click(*{"o": (236, 534), "c": (240, 562)}[verb])
+        time.sleep(.35)
         _click(*target)
         subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+
+    def await_robot(present):
+        end = time.monotonic() + 8
+        while time.monotonic() < end:
+            assert process.poll() is None
+            frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+            count, _ = actor_color_component(frame, ROBOT_REGION, ROBOT_RGB, 18)
+            if (count >= 32 if present else count < 10):
+                frame.save(output / f"native-actor-presence-transfer-{present}.png")
+                return
+            time.sleep(.125)
+        frame.save(output / f"native-actor-presence-transfer-{present}-last.png")
+        raise AssertionError(f"Native transfer did not change Robot visibility to {present}: {count}")
 
     def visit(label, present):
         end = time.monotonic() + 8
@@ -53,9 +67,11 @@ def observe(output, process):
     action("o", HATCH_CLICK)
     before = visit("before", False)
     action("o", WINDOW_CLICK)
+    await_robot(True)
     action("o", HATCH_CLICK)
     during = visit("during", True)
     action("c", WINDOW_CLICK)
+    await_robot(False)
     action("o", HATCH_CLICK)
     after = visit("after", False)
     return [before, during, after]
