@@ -785,6 +785,7 @@ class NativeSequenceEditorTests(unittest.TestCase):
             doc.interaction_sequences, doc.actors, doc.costumes, room)
         for code in native.split("} override {", 1):
             self.assertIn("drawObjectAt(Door,52,14);", code)
+            self.assertRegex(code, r"setObjectState\(Door,0\);\n\s*drawObjectAt\(Door,52,14\);")
             self.assertLess(code.index("drawObjectAt(Door,52,14);"),
                             code.rindex("setObjectState(Door,2);"))
             self.assertNotIn("drawObjectAt(Door,50,13);", code)

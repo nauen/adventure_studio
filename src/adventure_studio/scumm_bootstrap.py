@@ -733,6 +733,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    setObjectState({recipe.result_id},0);\n"
                 f"{indent}}}\n")
 
+    def move_object_code(hotspot, x, y, indent):
+        # Mark the old strips for redraw before drawObjectAt changes the position.
+        return (f"{indent}setObjectState({hotspot},0);\n"
+                f"{indent}drawObjectAt({hotspot},{x // 8},{y // 8});\n")
+
     def instructions_for(sequence):
         instructions = []
         for step in sequence.steps:
@@ -753,7 +758,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 value = step.class_id | (128 if step.enabled else 0)
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
             elif isinstance(step, MoveObjectStep):
-                instructions.append(f"            drawObjectAt({step.hotspot_id},{step.x // 8},{step.y // 8});\n")
+                instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
             elif isinstance(step, ObjectStateStep):
                 instructions.append(f"            setObjectState({step.hotspot_id},{step.state});\n")
             elif isinstance(step, (PickupObjectStep, CombineInventoryStep)):
@@ -1003,7 +1008,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for step in inventory_steps:
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():
-            commit += f"                drawObjectAt({hotspot},{x // 8},{y // 8});\n"
+            commit += move_object_code(hotspot, x, y, "                ")
         snapshot = ""
         for name, operations in end_game_variables.items():
             symbol = game_variable_symbol(name)
