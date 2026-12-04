@@ -20,8 +20,8 @@ jobs:
       - name: Install only missing ScummC writer build dependencies
         timeout-minutes: 8
         run: |
-          if ! command -v bison || ! command -v xsltproc || ! pkg-config --exists glib-2.0; then
-            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 install bison xsltproc libglib2.0-dev
+          if ! command -v bison || ! command -v xsltproc; then
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 install bison xsltproc
           fi
       - name: Build compatible upstream ScummC tools
         run: |
@@ -35,7 +35,7 @@ jobs:
           cd /tmp/scummc-upstream
           git checkout --detach 2f61ce0f7b5051e920876dc4b71935dc99f38fff
           ./configure
-          make -j2
+          make -j2 scc sld char cost soun
       - name: Prepare upstream road assets required by the compiler
         id: prepared_road
         working-directory: /tmp/scummc-upstream/examples/road
