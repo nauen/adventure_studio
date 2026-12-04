@@ -11,8 +11,8 @@ ACTOR = "SpeakerRobot"
 CASES = {
     "Service": {
         "StatusPanel": (
-            "            if (getObjectState(StatusPanel) == 2) { setObjectState(StatusPanel, 1); return; }\n"
-            f"            if (getActorRoom({ACTOR}) == VAR_ROOM) setObjectState(StatusPanel, 2);\n"
+            "            if (getObjectState(StatusPanel) == 0) { setObjectState(StatusPanel, 1); return; }\n"
+            f"            if (getActorRoom({ACTOR}) == VAR_ROOM) setObjectState(StatusPanel, 0);\n"
         ),
     },
     "Airlock": {
