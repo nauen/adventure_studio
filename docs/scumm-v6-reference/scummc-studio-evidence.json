@@ -553,13 +553,14 @@
       ]
     },
     "builtin:getActorWalkBox": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Direkte Bedingung für die zugewiesene Box noch offen.",
-      "export": "Ein Actor-Argument kompiliert im gepinnten v6-Profil. Der Interpreter liest die zugewiesene Box; bei ignorierten Boxen liefert er 0.",
-      "offen": "Raum und Box im Studio nutzbar machen, gespeicherte Zuordnung beim Ändern der Boxen erhalten und im Spiel prüfen.",
+      "studio": "Interaktionseditor → Nativer Actor auf Laufbox → Figur, Box des aktuellen Raums und 0 (nicht zugewiesen) oder 1 (zugewiesen).",
+      "export": "Regulär gespeichert, frisch geöffnet und exakt so in Stock ScummVM gespielt. Alarmbewegung schaltet dieselbe Interaktion zwischen zwei verbundenen Boxen um. Sound, Figurenanwesenheit und alte Endläufe bleiben.",
+      "offen": "Numerische Box-ID außerhalb der Bedingung und der separate geometrische Test bleiben offen. Bei ignorierten Boxen liefert der Interpreter 0.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024",
         "https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052",
         "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp"
       ]
@@ -568,10 +569,12 @@
       "status": "Prüfbedarf",
       "bereich": "Figuren und Animation",
       "studio": "Geometrische Bedingung noch offen.",
-      "export": "Die gepinnte v6-Kompilierung lehnt die zwei für 0xAF benötigten Argumente ab. Die Ein-Argument-Form kompiliert, wurde nicht ausgeführt und ersetzt die korrekte Abfrage nicht.",
-      "offen": "Korrektes Compilerprofil mit zwei Argumenten und einen Boxgrenzen-Test im unveränderten Interpreter nachweisen.",
+      "export": "Der gepinnte ScummC lehnt zwei Argumente ab. Ein korrigiertes Probeprofil erzeugt zwei Operanden für 0xAF. In unverändertem ScummVM schaltet die Geometrie auch ohne zugewiesene Box richtig. Noch kein Studio-Export.",
+      "offen": "Regulär nutzbares Compilerprofil verifizieren und positive wie negative Geometrie-Regeln im Studio speichern, neu öffnen und exportieren.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47312459429/artifacts/15830410510",
+        "https://github.com/nauen/adventure_studio/actions/runs/47314623251/artifacts/15829298944",
         "https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052",
         "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp"
       ]
