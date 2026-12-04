@@ -66,6 +66,30 @@ def plan_classic_voice(clips, reserved_symbols=()) -> tuple[PlannedClassicVoice,
     return tuple(result)
 
 
+def project_classic_voice_plan(document) -> tuple[PlannedClassicVoice, ...]:
+    """Collect marked base or translated recordings from the typed project."""
+    from .scumm_project import VoiceLineStep
+
+    assets = {(item.room,item.id):item.voc for item in document.sound_assets}
+    clips = []
+    for sequence in document.interaction_sequences:
+        for step in sequence.steps:
+            if isinstance(step, VoiceLineStep):
+                for voice in (step,*step.variants):
+                    if voice.native_mouth_ticks is not None:
+                        key = sequence.room,voice.sound_id
+                        voc = assets.get(key)
+                        if voc is None:
+                            raise ValueError(f"{sequence.room}: Native Sprachzeilen benötigen eine VOC-Ressource.")
+                        clips.append(ClassicClip(sequence.room, voice.sound_id, voice.native_mouth_ticks, voc))
+    reserved = ({room.name for room in document.rooms} |
+                {item.id for room in document.rooms for item in room.hotspots} |
+                {item.id for item in (*document.actors,*document.sound_assets,*document.music_assets,
+                                      *document.device_sound_assets)} |
+                {item.name for item in document.costumes})
+    return plan_classic_voice(clips,reserved)
+
+
 def validate_classic_sou(data: bytes | None, expected) -> tuple[LinkedClassicVoice, ...]:
     """Reject missing, incomplete or stale staged voice output before publishing a game."""
     pending = defaultdict(list)

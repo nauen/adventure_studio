@@ -147,6 +147,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        stock_fonts_probe: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
+    from .scumm_classic_voice_link import project_classic_voice_plan, validate_classic_sou
+    classic_voices = project_classic_voice_plan(document)
     resources = build_directory / "resources"
     icon_ids = tuple(sorted(h.id for room in document.rooms for h in room.hotspots if h.pickup))
     manifest = (resources / "inventory-ids.txt").read_text(encoding="ascii").strip()
@@ -355,7 +357,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 sequences,
                                                 document.actors, document.costumes, room,
                                                 (*document.sound_assets, *document.device_sound_assets), voice_charset,
-                                                document.default_voice_language)
+                                                document.default_voice_language, classic_voices)
         room_source.write_text(rendered, encoding="utf-8")
         compiler_source = room_source
         if room.palette_cycles:
@@ -399,10 +401,16 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             binary = target.with_suffix(suffix)
             if not binary.is_file() or binary.stat().st_size == 0:
                 raise RuntimeError(f"Linker did not produce {binary.name}")
+        sou = target.with_suffix(".sou")
+        validate_classic_sou(sou.read_bytes() if sou.is_file() else None, classic_voices)
         shutil.copyfile(resources / "game-goal.json", staged / "game-goal.json")
         output.mkdir(parents=True, exist_ok=True)
         for name in ("tentacle.000", "tentacle.001", "game-goal.json"):
             (staged / name).replace(output / name)
+        if classic_voices:
+            sou.replace(output / sou.name)
+        else:
+            (output / sou.name).unlink(missing_ok=True)
     return output
 
 
