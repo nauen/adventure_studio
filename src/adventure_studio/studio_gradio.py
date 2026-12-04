@@ -1633,9 +1633,9 @@ def make_app():
             with gr.Row():
                 native_condition_object = gr.Dropdown(
                     label="Interaktion nur bei Objektzustand, Spielvariable oder nativer Bedingung", choices=[("Immer ausführen", None)], allow_custom_value=True, elem_id="native-condition-object")
-                native_condition_operator = gr.Dropdown(label="Vergleich (Spielvariable)",
-                    choices=["==", "!=", "<", "<=", ">", ">="], value="==")
-                native_condition_state = gr.Number(label="Wert: Objekt 0–3, Spielvariable oder native Bedingung (0 nein, 1 ja)",
+                native_condition_operator = gr.Dropdown(label="Vergleich (Spielvariable oder Inventaranzahl)",
+                    choices=["==", "!=", "<", "<=", ">", ">="], value="==", elem_id="native-condition-operator")
+                native_condition_state = gr.Number(label="Wert (bei Ja/Nein-Bedingungen: 0 oder 1)",
                                                    value=0, precision=0, elem_id="native-condition-state")
                 native_condition_box = gr.Dropdown(label="Laufbox (für Actor auf Laufbox)", choices=[],
                                                    elem_id="native-condition-box")
@@ -4133,7 +4133,7 @@ def make_app():
                 return next((token for _, token in choices if token.startswith(prefix)), None)
             return None
 
-        from .scumm_native_predicates import INVENTORY_POSSESSED
+        from .scumm_native_predicates import INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED
         def native_condition_update(raw, identity, action_room, loaded, current_box):
             if raw is None:
                 return (gr.update(choices=[("Immer ausführen", None)], value=None), 0, "==",
@@ -4161,7 +4161,8 @@ def make_app():
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
-            primary_choices = [("Immer ausführen", None), *choices, *inventory, *sounds,
+            primary_choices = [("Immer ausführen", None), *choices,
+                               ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
                                *actor_rooms, *actor_walkboxes, *actor_regions]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), tuple(boxes))
