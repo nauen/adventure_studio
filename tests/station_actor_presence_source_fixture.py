@@ -15,7 +15,9 @@ CASES = (
 
 
 def trial(source):
-    edited = source
+    # The Actor's original room is not otherwise referenced by the Airlock.
+    declaration = "room Service;\n" if "room Service;\n" not in source else ""
+    edited = declaration + source
     changes = []
     for object_id, verb, operations in CASES:
         marker = f"    object {object_id} {{\n"
@@ -36,5 +38,5 @@ def trial(source):
     for addition in changes:
         assert restored.count(addition) == 1
         restored = restored.replace(addition, "", 1)
-    assert restored == source
+    assert restored == declaration + source
     return edited
