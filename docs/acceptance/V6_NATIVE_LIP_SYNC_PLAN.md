@@ -70,9 +70,6 @@ aus zwei unterschiedlichen Animationsnamen herleiten.
   `stopTalking()`-Befehl mitsamt tatsächlichem Spieltest vorsehen.
   Nicht das alte SFX-`stopSound(id)` mit der Sprecherstimme verwechseln.
 
-Diese Vorbereitung verändert weder die aktive Projektdatei noch einen
-bereits geprüften Produktionszweig und ist keine fertige Studio-Funktion.
-
 [Unveränderter ScummC-Compiler und Linker](https://github.com/nauen/adventure_studio/actions/runs/47274214566/artifacts/15812337435)
 haben im ursprünglichen Road-Beispiel die drei exakten Werte 42, 94 und
 143 in einem 14-Byte-VCTL-Block ausgegeben. Der nachfolgende VOC-Inhalt
@@ -86,7 +83,7 @@ Mundpixel wechseln zu einer bestehenden Kostümfarbe, keine Palette
 wird ergänzt. Den Frame regulär im Studio importieren. Die separate
 Vorbereitung für eine eigene synthetische englische Testzeile nutzt den
 bestehenden VOC-Encoder; die Sprachdatei selbst und ihr nativer Abspieler
-sind noch im Zielworkflow zu prüfen. Den generierten %V-Verweis von
+sind im Abschnitt unten belegt. Den generierten %V-Verweis von
 normalem Untertiteltext trennen. Literal gemeinte Prozentzeichen müssen
 als ScummCs dokumentiertes %% ausgegeben werden, nicht als
 Skript-Platzhalter aus dem Autorenfeld.
@@ -106,6 +103,35 @@ Die native Office-Baseline
 X506–517/Y382–385. Im künftigen Spieltest unveränderten Kontrollbereich
 über dem Mund und den Mantel derselben Assistentin mitprüfen. So zählen
 weder Kamera-/Raumwechsel noch der Mauszeiger als Mundbewegung.
-Der Testhelfer unterscheidet geschlossen, offen und nicht auswertbar;
-bis zum neuen Studio-Export ist nur die echte geschlossene Baseline
-gemessen.
+Der Testhelfer unterscheidet geschlossen, offen und nicht auswertbar.
+
+## Abgenommen am 04.12.2026
+
+[Im regulären Studio](https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904) wurde eine gesprochene Zeile
+für `Office / Door / Pull` angelegt, mit eigenen Sprechrollen der
+Assistentin, derselben Aufnahme und genau drei gespeicherten Mundmarken.
+Der neue Dialogschritt, das Kostüm und die Ressourcendatei wurden in
+frischer Sitzung geöffnet und direkt exportiert. Unverändertes
+[ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47280428806/artifacts/15815536646) spielte bytegenau diese drei verlinkten Dateien:
+Stimme mit Untertitel, mehrfach sichtbar geöffneter und geschlossener
+Mund und hörbare Stille nach Escape. Der sichtbare Wechsel zurück zur
+geschlossenen Pose folgte nach rund 0,10 s. Beide früheren Endläufe
+endeten mit Status 0.
+
+[Eigenständige Zeitkontrolle](https://github.com/nauen/adventure_studio/actions/runs/47282618324/artifacts/15816014625): Die Browser-Kopie änderte ausschließlich
+die drei gespeicherten Marken von 42/94/143 auf 68/120/169. Die VOC-Daten
+blieben exakt bytegleich. Die Zeiten sind ab dem ersten sichtbaren
+Untertitel gemessen, nicht ab dem Klick oder Prozessstart. Das erste
+Öffnen bei Sprechbeginn gehört zur [nativen Initialisierung](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/actor.cpp#L3053-L3070). Erst die folgenden Kanten werden
+über die [Marken](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/sound.cpp#L1018-L1042) gesteuert.
+
+| Sichtbarer Wechsel | Ursprünglich | Später gesetzt | Unterschied |
+| --- | ---: | ---: | ---: |
+| Erstes Schließen | 0,584 s | 1,069 s | 0,485 s |
+| Erneutes Öffnen | 1,494 s | 1,895 s | 0,401 s |
+| Abschließendes Schließen | 2,323 s | 2,719 s | 0,396 s |
+
+**Restumfang:** Der Nachweis gilt für die eigene native Interaktionszeile
+und die hier verwendete Classic-v6-Stimme. Sprachwechsel und die Form ohne
+Marker sind modellseitig geprüft, aber keine eigene native Spielabnahme.
+Eigene Marker an verzweigten NPC-Dialogantworten sind separat zu prüfen.
