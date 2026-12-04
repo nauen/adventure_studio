@@ -66,7 +66,7 @@ def run(lighthouse, compiler, output):
         upload = page.locator("#native-indexed-background-file input[type=file]")
         accept = page.locator("#native-indexed-background-apply")
 
-        def open_project(path):
+        def open_project(path, editor=True):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()
@@ -77,8 +77,12 @@ def run(lighthouse, compiler, output):
                 room_field.press("ArrowDown")
                 page.locator("#native-room").get_by_role("option", name=ROOM, exact=True).click(no_wait_after=True)
             expect(room_field).to_have_value(ROOM, timeout=30000)
-            page.get_by_text("Indizierten Raumhintergrund mit festen Palettenplätzen übernehmen",
-                             exact=True).click(no_wait_after=True)
+            if editor:
+                open_editor()
+
+        def open_editor():
+            if not page.locator("#native-indexed-background-file").is_visible():
+                page.locator("#native-indexed-background").locator("button").first.press("Enter")
             expect(page.locator("#native-indexed-background-file")).to_be_visible(timeout=30000)
 
         def download(button, widget, path):
@@ -91,12 +95,6 @@ def run(lighthouse, compiler, output):
 
         try:
             open_project(lighthouse)
-            upload.set_input_files(str(invalid))
-            page.locator("#native-indexed-background-preview").click()
-            expect(preview_status).to_have_value(re.compile("Kein gültiger Hintergrund: .*Objektfarben ändern: 0"),
-                                                timeout=30000)
-            expect(accept).to_be_disabled()
-            open_project(lighthouse)
             upload.set_input_files(str(source))
             page.locator("#native-indexed-background-preview").click()
             expect(preview_status).to_have_value(re.compile("Geänderte RGB-Plätze: 18, 19. Noch nicht übernommen."),
@@ -108,7 +106,7 @@ def run(lighthouse, compiler, output):
             download("#studio-project-save", "#studio-project-download", saved)
             new_story, native = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(native) == expected
-            open_project(saved)
+            open_project(saved, editor=False)
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click(no_wait_after=True)
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
             linked = output / "adventure.zip"
@@ -119,6 +117,12 @@ def run(lighthouse, compiler, output):
                 expected_bytes = bytes(value for row in good.palette for value in row)
                 assert entries.startswith(expected_bytes)
                 hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
+            open_editor()
+            upload.set_input_files(str(invalid))
+            page.locator("#native-indexed-background-preview").click()
+            expect(preview_status).to_have_value(re.compile("Kein gültiger Hintergrund: .*Objektfarben ändern: 0"),
+                                                timeout=30000)
+            expect(accept).to_be_disabled()
             (output / "browser-indexed-background.json").write_text(json.dumps({
                 "passed": True, "room": ROOM, "native_palette_slots": list(SLOTS),
                 "linked_sha256": hashes, "marker_world": MARKER_WORLD, "marker_rgb": good.palette[MARKER_SLOT],
