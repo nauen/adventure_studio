@@ -96,3 +96,6 @@ def build_indexed_palette_controls(gr):
     sources.change(refresh_choices, sources, [picture, *out_join], show_progress="hidden")
     picture.input(clear, None, out_join, show_progress="hidden")
     join.click(checked(review_palette_join), [sources, picture], out_join)
+
+    from .studio_indexed_tile_controls import build_indexed_tile_controls
+    build_indexed_tile_controls(gr)
