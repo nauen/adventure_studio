@@ -11,12 +11,13 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
-from lighthouse_inventory_condition_contract import COLORS, ITEM, OBJECT, ROOM, VERB, contract
+from lighthouse_inventory_condition_contract import (COLORS, COUNT_COMPARISONS, ITEM, OBJECT,
+                                                       ROOM, VERB, contract)
 
 
-def run(source, evidence):
+def run(source, evidence, *, count=False):
     evidence.mkdir(parents=True, exist_ok=True)
-    story, expected, index, label = contract(source)
+    story, expected, index, label = contract(source, count=count)
     expect.set_options(timeout=90000)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -80,6 +81,19 @@ def run(source, evidence):
         prefix = f"{ROOM} / {OBJECT} / {VERB}"
         variants = {owns: f"{prefix} [wenn {ITEM} " + ("im Inventar]" if owns else "nicht im Inventar]")
                     for owns in COLORS}
+        if count:
+            variants = {owns: f"{prefix} [wenn Inventaranzahl {operator} {value}]"
+                        for owns, (operator, value) in COUNT_COMPARISONS.items()}
+
+        def values(owns):
+            return COUNT_COMPARISONS[owns] if count else ("==", int(owns))
+
+        def condition(owns):
+            operator, value = values(owns)
+            if count:
+                select("native-condition-operator", operator)
+            fill("native-condition-state", value)
+
         try:
             saved = evidence / "lighthouse-inventory-condition.studio.json"
             previous = os.environ.get("ADVENTURE_STUDIO_INVENTORY_POSSESSION_DOWNLOAD")
@@ -101,10 +115,10 @@ def run(source, evidence):
                 color_saved(False)
                 select("native-condition-sequence", prefix + " [sonst/immer]")
                 select("native-condition-object", label)
-                fill("native-condition-state", 0)
+                condition(False)
                 click("native-condition-save")
                 expect(field("native-condition-sequence")).to_have_value(variants[False])
-                fill("native-condition-state", 1)
+                condition(True)
                 click("native-variant-add")
                 expect(field("native-condition-sequence")).to_have_value(variants[True])
                 color_saved(False)
@@ -118,7 +132,9 @@ def run(source, evidence):
             for owns, selection in reversed(tuple(variants.items())):
                 select("native-condition-sequence", selection)
                 expect(field("native-condition-object")).to_have_value(label)
-                expect(field("native-condition-state")).to_have_value(str(int(owns)))
+                operator, value = values(owns)
+                expect(field("native-condition-operator")).to_have_value(operator)
+                expect(field("native-condition-state")).to_have_value(str(value))
                 color_saved(owns)
             linked = evidence / "adventure.zip"
             download("native-game-export-button", "native-game-export-file", linked)
@@ -138,4 +154,4 @@ def run(source, evidence):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]), count="--count" in sys.argv[3:])

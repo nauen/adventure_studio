@@ -26,7 +26,8 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
-from .scumm_native_predicates import (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, NativePredicate,
+from .scumm_native_predicates import (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT,
+                                     InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
@@ -362,7 +363,7 @@ class InteractionSequence:
     requires_inventory: tuple[str, ...] = ()
     story_generated: bool = False  # derived from the Story final puzzle, not an authored override
     use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
-    condition_native: NativePredicate | None = None
+    condition_native: RuntimePredicate | None = None
 
     @property
     def has_condition(self) -> bool:
@@ -1510,7 +1511,11 @@ def _validate_document(document: GameDocument) -> None:
         if item.condition_native is not None:
             predicate = item.condition_native
             first = (predicate.kind, predicate.subject)
-            if predicate.kind == ASSIGNED_WALKBOX:
+            if isinstance(predicate, InventoryCountPredicate):
+                left = [{first: (max(0, lo), hi)}
+                        for lo, hi in comparison_ranges(predicate.operator, predicate.value)
+                        if max(0, lo) <= hi]
+            elif predicate.kind == ASSIGNED_WALKBOX:
                 # Assigned boxes share one numeric domain and imply current-room presence.
                 present = ("actor-in-current-room", predicate.subject)
                 operator = "==" if predicate.want else "!="
@@ -1875,8 +1880,14 @@ def parse_document(source: str) -> GameDocument:
             raise ValueError("Interaction inventory requirements must be a list of IDs")
         condition_native = None
         if "condition_native" in item:
-            fields = {"kind", "subject", "want"}
-            condition_native = NativePredicate(**_only(item["condition_native"], fields | {"box_index"}, fields))
+            native = item["condition_native"]
+            if isinstance(native, dict) and native.get("kind") == INVENTORY_COUNT:
+                fields = {"kind", "operator", "value"}
+                comparison = _only(native, fields, fields)
+                condition_native = InventoryCountPredicate(comparison["operator"], comparison["value"])
+            else:
+                fields = {"kind", "subject", "want"}
+                condition_native = NativePredicate(**_only(native, fields | {"box_index"}, fields))
         interaction_sequences.append(InteractionSequence(item["room"], item["hotspot_id"],
                                                          item["verb"], tuple(steps),
                                                          item.get("condition_hotspot_id"),
