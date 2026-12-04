@@ -24,6 +24,13 @@ def observe(output, process):
     def capture():
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
+    def park_cursor():
+        # A move outside the ScummVM canvas can leave its software crosshair
+        # at the old game coordinate. Park inside the room, away from both actors.
+        subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+
+    park_cursor()
+    time.sleep(0.25)
     frame = capture()
     robot = frame.crop(ROBOT_REGION)
     if color_mask(frame, ROBOT_REGION, ACTORS["robot"][0], 8).histogram()[255] < 900:
@@ -38,7 +45,7 @@ def observe(output, process):
         _click(399, 552)
         time.sleep(0.25)
         _click(*PANELS["status"][2])
-        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+        park_cursor()
         start = time.monotonic()
         observed = []
         streak = 0
