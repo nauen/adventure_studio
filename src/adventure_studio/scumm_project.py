@@ -19,6 +19,7 @@ from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
 from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_room_palette_actions import RoomColor, RoomLight
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
+from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
@@ -322,7 +323,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -527,6 +528,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, RoomLight)
                                                    else {"type": "room_cycle_speed", **vars(step)}
                                                    if isinstance(step, RoomCycleSpeed)
+                                                   else {"type": "room_palette_switch", **vars(step)}
+                                                   if isinstance(step, RoomPaletteSwitch)
                                                    else {"type": "music_cue", **vars(step)}
                                                    if isinstance(step, MusicCueStep)
                                                    else {"type": "sound_effect", **vars(step)}
@@ -665,6 +668,9 @@ def document_dict(document: GameDocument) -> dict:
                                      "last": cycle.last, "period_ticks": cycle.period_ticks,
                                      "reverse": cycle.reverse}
                                     for cycle in room.palette_cycles]} if room.palette_cycles else {}),
+            **({"palette_sets": [{"name": variant.name, "changes": [
+                {"index": index, "rgb": list(color)} for index, color in variant.changes]}
+                for variant in room.palette_sets]} if room.palette_sets else {}),
             **({"music_id": room.music_id} if room.music_id is not None else {}),
             **({"talk_rules": [{"speaker_id": rule.speaker_id,
                                  "opening_lines": list(rule.opening_lines),
@@ -1264,6 +1270,8 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, ScreenShakeStep):
                 if step.operation not in ("start", "stop"):
                     raise ValueError("Invalid interaction shake operation")
+            elif isinstance(step, RoomPaletteSwitch):
+                room_palette_set_index(step.name, room.palette_sets)
             elif isinstance(step, RoomCycleSpeed):
                 cycle_speed_scummc(step, room.palette_cycles)
             elif isinstance(step, (RoomColor, RoomLight)):
@@ -1704,6 +1712,9 @@ def parse_document(source: str) -> GameDocument:
                 keys = {"type", "name", "speed"}
                 step = _only(raw_step, keys, keys)
                 steps.append(RoomCycleSpeed(step["name"], step["speed"]))
+            elif kind == "room_palette_switch":
+                step = _only(raw_step, {"type", "name"}, {"type", "name"})
+                steps.append(RoomPaletteSwitch(step["name"]))
             elif kind == "music_cue":
                 step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
                 steps.append(MusicCueStep(step["operation"]))
@@ -1744,7 +1755,7 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("use_item_id")))
     rooms = []
     for raw in data["rooms"]:
-        room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
+        room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
                            "demo_walk_to_x", "demo_walk_to_y", "ego_start_x", "ego_start_y", "goal_text", "authored_background"},
                      {"name", "geometry", "pixels", "palette", "hotspots", "use_rules",
                       "demo_walk_to_x", "goal_text"})
@@ -1883,6 +1894,21 @@ def parse_document(source: str) -> GameDocument:
             if not isinstance(cycle["name"], str) or type(cycle["reverse"]) is not bool:
                 raise ValueError("Invalid palette cycle fields")
             cycles.append(PaletteCycle(**cycle))
+        raw_sets = room.get("palette_sets", [])
+        if not isinstance(raw_sets, list):
+            raise ValueError("Ungültige Raum-Palettensätze.")
+        palette_sets = []
+        for raw_set in raw_sets:
+            entry = _only(raw_set, {"name", "changes"}, {"name", "changes"})
+            if not isinstance(entry["changes"], list):
+                raise ValueError("Palettenänderungen brauchen eine Liste.")
+            changes = []
+            for item in entry["changes"]:
+                change = _only(item, {"index", "rgb"}, {"index", "rgb"})
+                if not isinstance(change["rgb"], list):
+                    raise ValueError("Die Palettenfarbe braucht eine RGB-Liste.")
+                changes.append((change["index"], tuple(change["rgb"])))
+            palette_sets.append(RoomPaletteSet(entry["name"], tuple(changes)))
         for raw_rule in raw_combinations:
             rule = _only(raw_rule, {"first_id", "second_id", "result_id", "response"},
                          {"first_id", "second_id", "result_id", "response"})
@@ -1991,6 +2017,7 @@ def parse_document(source: str) -> GameDocument:
             room.get("authored_background", False),
             _decode_pixels(room["box_matrix_bytes"]) if "box_matrix_bytes" in room else None,
             native_boxedit,
+            tuple(palette_sets),
         ))
         if "box_matrix_bytes" in room and _room_matrix_bytes(rooms[-1]) is None:
             raise ValueError("Compressed BOXM bytes disagree with the saved room routes")
@@ -2113,6 +2140,8 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
     reserved = set()
     for room in document.rooms:
         reserved.update(value for value in room.pixels if 16 <= value <= 47)
+        reserved.update(index for variant in room.palette_sets for index, _ in variant.changes
+                        if 16 <= index <= 47)
         for hotspot in room.hotspots:
             for pixels in (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels):
                 if pixels is not None:

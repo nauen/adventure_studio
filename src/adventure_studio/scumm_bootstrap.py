@@ -586,6 +586,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
+    from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
+
+    def palette_command(step):
+        if isinstance(step, RoomPaletteSwitch):
+            if room_asset is None:
+                raise ValueError("Palette switching requires the native room context.")
+            return f"setRoomPalette({room_palette_set_index(step.name, room_asset.palette_sets)});"
+        return palette_action_scummc(step)
     from .scumm_room_transitions import room_transition_argument
 
     passage_endings = tuple(item for item in sequences
@@ -808,8 +816,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if room_asset is None:
                     raise ValueError("Cycle control requires the native room context.")
                 instructions.append(f"            {cycle_speed_scummc(step, room_asset.palette_cycles)}\n")
-            elif isinstance(step, (RoomColor, RoomLight)):
-                instructions.append(f"            {palette_action_scummc(step)}\n")
+            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch)):
+                instructions.append(f"            {palette_command(step)}\n")
             elif isinstance(step, MusicCueStep):
                 instructions.append(f"            startMusic({room_asset.music_id});\n"
                                     if step.operation == "start" else "            stopMusic();\n")
@@ -936,7 +944,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_shake = step.operation
             elif isinstance(step, RoomCycleSpeed):
                 final_cycle_speeds[step.name] = step
-            elif isinstance(step, (RoomColor, RoomLight)):
+            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch)):
                 palette_actions.append(step)
             elif isinstance(step, MusicCueStep):
                 final_music = step.operation
@@ -1026,7 +1034,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Native lighting reads the original palette, so applying the same
         # ordered writes without waits also establishes the Escape end state.
         for action in palette_actions:
-            commit += f"                {palette_action_scummc(action)}\n"
+            commit += f"                {palette_command(action)}\n"
         for cycle_speed in final_cycle_speeds.values():
             commit += f"                {cycle_speed_scummc(cycle_speed, room_asset.palette_cycles)}\n"
         if final_fade == "out":

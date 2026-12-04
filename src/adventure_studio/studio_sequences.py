@@ -26,11 +26,13 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
 from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
+from .scumm_room_palette_sets import RoomPaletteSwitch
 from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
 
 
 VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo")
 ROOM_CYCLE_SPEED_KIND = "Farbzyklus steuern"
+ROOM_PALETTE_SWITCH_KIND = "Raumpalette wechseln"
 ROOM_COLOR_KIND = "Raumfarbe setzen"
 ROOM_BRIGHTNESS_KIND = "Raumhelligkeit ändern"
 ROOM_TINT_KIND = "Raumlicht färben"
@@ -4127,7 +4129,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         if room.name not in room_names and (
                 room.walkboxes or room.zplanes or room.box_routes
                 or room.scale_slots is not None or room.scale_curves
-                or room.camera_cues or room.palette_cycles or (room.ego_start_x, room.ego_start_y) != (60, 100)):
+                or room.camera_cues or room.palette_cycles or room.palette_sets or (room.ego_start_x, room.ego_start_y) != (60, 100)):
             raise ValueError(f"Story removed room with authored layout: {room.name}")
         if room.name not in room_names:
             for removed in room.hotspots:
@@ -4158,6 +4160,11 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                    for cycle in previous.palette_cycles):
                 raise ValueError(f"Story änderte Palettenplätze eines vorhandenen Farbzyklus: {room.name}")
             room = replace(room, palette_cycles=previous.palette_cycles)
+        if previous is not None and previous.palette_sets:
+            if any(index >= len(room.palette) or room.palette[index] != previous.palette[index]
+                   for variant in previous.palette_sets for index, _ in variant.changes):
+                raise ValueError(f"Story änderte Farbplätze eines vorhandenen Palettensatzes: {room.name}")
+            room = replace(room, palette_sets=previous.palette_sets)
         zplanes = previous.zplanes if previous is not None else ()
         if previous is not None and (zplanes or previous.walkboxes) and (
                 room.geometry.room_width != previous.geometry.room_width or
@@ -4482,7 +4489,7 @@ def _identity(sequence: InteractionSequence) -> str:
             f"{base}|{sequence.condition_hotspot_id}|{sequence.condition_state}")
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4525,6 +4532,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Raumwechsel: einblenden {step.incoming}, ausblenden {step.outgoing}"
     if isinstance(step, ScreenShakeStep):
         return "Bildschirmwackeln starten" if step.operation == "start" else "Bildschirmwackeln stoppen"
+    if isinstance(step, RoomPaletteSwitch):
+        return f"Raumpalette: {step.name or 'Grundpalette'}"
     if isinstance(step, RoomCycleSpeed):
         ticks = native_cycle_ticks(step.speed)
         label = f"{ticks} Ticks (Wert {step.speed})" if ticks else "anhalten"
@@ -4616,6 +4625,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 direction: str | None, subtitle: str | None = None):
     if kind == "Actor animieren":
         step = AnimateActorStep(actor_id, animation)
+    elif kind == ROOM_PALETTE_SWITCH_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("palette:"):
+            raise ValueError("Einen Palettensatz oder die Grundpalette als Ziel auswählen.")
+        step = RoomPaletteSwitch(target_id[8:] or None)
     elif kind == ROOM_CYCLE_SPEED_KIND:
         if not isinstance(target_id, str) or not target_id.startswith("cycle:"):
             raise ValueError("Vorhandenen Farbzyklus als Ziel auswählen.")
@@ -4868,6 +4881,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Raumwechsel-Effekte einstellen", None, None, None, 1, step.incoming, step.outgoing, "S")
     if isinstance(step, ScreenShakeStep):
         return (_describe(step), None, None, None, 1, 320, 100, "S")
+    if isinstance(step, RoomPaletteSwitch):
+        return (ROOM_PALETTE_SWITCH_KIND, None, None, "palette:" + (step.name or ""), 1, 0, 0, "S", "")
     if isinstance(step, RoomCycleSpeed):
         return (ROOM_CYCLE_SPEED_KIND, None, None, "cycle:" + step.name, step.speed, 0, 0, "S", "")
     if isinstance(step, RoomColor):
