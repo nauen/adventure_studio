@@ -1,6 +1,6 @@
 # Leuchtturm: Exakte Palettenplätze eines Objektbildes erhalten
 
-**Vorbereitung für eine getrennte Abnahme.** Das vorhandene RGB-PNG-
+**Abgenommen für die IM01-Hafennotiz.** Das vorhandene RGB-PNG-
 Formular für Objektbilder bleibt ein eigener Weg. Es kann gleichfarbige
 Einträge nicht auseinanderhalten. Ein indiziertes BMP/PNG muss dagegen
 die tatsächlich gespeicherten Plätze unverändert transportieren. Das ist
@@ -30,9 +30,8 @@ vergleicht den Palettenindex, nicht RGB-Farbgleichheit.
    und Datei B die anderen 98. Beide lassen denselben Rahmen stehen.
    Der vorhandene Leuchtturm-Weg und beide Endläufe bleiben erreichbar.
 
-Der vorbereitete Test sichert die reale Fixture und das Unterscheidungs-
-kriterium. Er behauptet keinen vorhandenen Import für indizierte
-Objektzustände oder eine neue native Abnahme.
+Die Vorbereitung sicherte das reale Ausgangsprojekt und das unabhängige
+Unterscheidungskriterium. Der Nachweis für weitere Zustände bleibt offen.
 
 ## Gemessene Modelllücke vor der Implementierung
 
@@ -71,3 +70,15 @@ sind kein Nachweis nativer Unmöglichkeit weiterer Objektvarianten.
 Zustände an Dekorationen, Rätselobjekten, Ausgängen und eigenen Masken
 getrennt nachweisen, statt ungetestete Fälle als nicht zum Scope
 gehörig einzustufen.
+
+## Tatsächliche Abnahme
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47287135318/artifacts/15819841967) bestätigten die originalen
+Palettenplätze nach Speichern und Wiederöffnen. In den realen
+verlinkten Spielen wurden bei BMP und PNG jeweils 98 Pixel mit
+dem Hintergrund gefüllt, während die anderen 98 gleichfarbigen Pixel
+und derselbe 60-Pixel-Rahmen unverändert blieben. Die beiden
+geänderten Mengen sind disjunkt; zusammen umfassen sie exakt die
+196 Innenpixel. Beide ursprünglichen Endläufe im BMP-Export liefen
+mit Exit-Code 0 durch. Die PNG-Kopie belegt das native Bild, nicht
+einen zweiten vollständigen Endlauf.
