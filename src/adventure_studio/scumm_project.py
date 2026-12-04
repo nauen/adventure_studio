@@ -17,6 +17,8 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
+from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
+                                          resolve_actor_palette_operands)
 from .scumm_room_palette_actions import RoomColor, RoomLight
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
@@ -323,7 +325,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -502,6 +504,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, WaitActorStep)
                                                    else {"type": "actor_zclip", **vars(step)}
                                                    if isinstance(step, ActorZClipStep)
+                                                   else {"type": "actor_palette", **vars(step)}
+                                                   if isinstance(step, ActorPaletteStep)
                                                    else {"type": "actor_talk_color", **vars(step)}
                                                    if isinstance(step, ActorTalkColorStep)
                                                    else {"type": "actor_talk_position", **vars(step)}
@@ -1394,6 +1398,17 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Actor Z-clip requires a room Actor and -1, 0 or an existing native room Z-plane (1–4)")
                 if step.plane == -1 and actor.room != room.name and room.name not in dict(actor.room_zclips):
                     raise ValueError("Actor Z-clip profile restoration requires an authored destination profile")
+            elif isinstance(step, ActorPaletteStep):
+                actor = actors_by_id.get(step.actor_id)
+                if actor is None or (actor.room != room.name and
+                        (actor.id, room.name) not in transfer_destinations):
+                    raise ValueError("Kostümfarbe erfordert einen Actor im gewählten Raum.")
+                costume = costumes_by_name[actor.costume]
+                if not any(step.slot in frame.pixels for frame in costume.frames):
+                    raise ValueError("Der gewählte Kostümfarbplatz ist ungenutzt.")
+                if (step.color is not None and step.color != CLASSIC_ACTOR_SHADOW_COLOR
+                        and step.color >= len(room.palette)):
+                    raise ValueError("Der gewählte Raumfarbplatz ist nicht vorhanden.")
             elif isinstance(step, (ActorTalkColorStep, ActorTalkPositionStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
@@ -1668,6 +1683,10 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "actor_zclip":
                 step = _only(raw_step, {"type", "actor_id", "plane"}, {"type", "actor_id", "plane"})
                 steps.append(ActorZClipStep(step["actor_id"], step["plane"]))
+            elif kind == "actor_palette":
+                fields = {"type", "actor_id", "slot", "color"}
+                step = _only(raw_step, fields, fields)
+                steps.append(ActorPaletteStep(step["actor_id"], step["slot"], step["color"]))
             elif kind == "actor_talk_color":
                 step = _only(raw_step, {"type", "actor_id", "color"}, {"type", "actor_id", "color"})
                 steps.append(ActorTalkColorStep(step["actor_id"], step["color"]))
@@ -2123,6 +2142,30 @@ def export_document(document: GameDocument, directory: Path) -> None:
         write_costume_sources(costume, directory)
 
 
+
+def actor_palette_export_sequences(document: GameDocument) -> tuple[InteractionSequence, ...]:
+    """Resolve saved local COST indices using the same palette packing as export_document."""
+    sequences = document.interaction_sequences
+    if not any(isinstance(step, ActorPaletteStep) for sequence in sequences for step in sequence.steps):
+        return sequences
+    rooms, costumes = _align_costume_room_palettes(document)
+    original_rooms = {room.name: room.palette for room in document.rooms}
+    packed_rooms = {room.name: room.palette for room in rooms}
+    original_costumes = {costume.name: costume for costume in document.costumes}
+    packed_costumes = {costume.name: costume for costume in costumes}
+    actors = {actor.id: actor.costume for actor in document.actors}
+
+    def resolve(step, room):
+        if not isinstance(step, ActorPaletteStep):
+            return step
+        name = actors[step.actor_id]
+        native_slot, room_color = resolve_actor_palette_operands(
+            step, original_costumes[name], packed_costumes[name], original_rooms[room], packed_rooms[room])
+        return replace(step, slot=native_slot, color=None if room_color == 255 else room_color)
+
+    return tuple(replace(sequence, steps=tuple(resolve(step, sequence.room) for step in sequence.steps))
+                 for sequence in sequences)
+
 def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsset, ...], tuple[CostumeAsset, ...]]:
     """Give linked COSTs a shared 16..47 color map in the exported room resources.
 
@@ -2137,7 +2180,8 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
     linked = [costume for costume in document.costumes if costume.name in used_costumes]
     if any(costume.palette_first != 16 or costume.palette_last != 47 for costume in linked):
         raise ValueError("Native Actor palette composition requires 16..47 COST slots")
-    reserved = set()
+    reserved = {step.color for sequence in document.interaction_sequences for step in sequence.steps
+                if isinstance(step, ActorPaletteStep) and step.color is not None and 16 <= step.color <= 47}
     for room in document.rooms:
         reserved.update(value for value in room.pixels if 16 <= value <= 47)
         reserved.update(index for variant in room.palette_sets for index, _ in variant.changes

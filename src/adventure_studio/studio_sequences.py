@@ -24,6 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
+from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
@@ -32,6 +33,7 @@ from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule
 
 VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo")
 ROOM_CYCLE_SPEED_KIND = "Farbzyklus steuern"
+ACTOR_PALETTE_KIND = "Actor Kostümfarbe"
 ROOM_PALETTE_SWITCH_KIND = "Raumpalette wechseln"
 ROOM_COLOR_KIND = "Raumfarbe setzen"
 ROOM_BRIGHTNESS_KIND = "Raumhelligkeit ändern"
@@ -4489,7 +4491,7 @@ def _identity(sequence: InteractionSequence) -> str:
             f"{base}|{sequence.condition_hotspot_id}|{sequence.condition_state}")
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4512,6 +4514,11 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return "Auf Kamera warten"
     if isinstance(step, ActorZClipStep):
         return f"Actor {step.actor_id}: Z-Clipping {'Raumprofil' if step.plane == -1 else step.plane or 'automatisch'}"
+    if isinstance(step, ActorPaletteStep):
+        color = f"→ Raumfarbe {step.color}" if step.color is not None else "wiederherstellen"
+        if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
+            color = "→ nativer Schatten (13)"
+        return f"Actor {step.actor_id}: Kostümfarbe {step.slot} {color}"
     if isinstance(step, ActorTalkColorStep):
         return f"Actor {step.actor_id}: Sprechfarbe {step.color}"
     if isinstance(step, ActorTalkPositionStep):
@@ -4579,6 +4586,40 @@ def actor_animations(raw: str, actor_id: str | None) -> tuple[str, ...]:
                  if animation.index is not None
                  and actor.direction in {direction.direction for direction in animation.directions})
 
+
+
+def actor_palette_form_summary(raw, room_name, actor_id, costume_slot, room_slot):
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    actor = next((a for a in document.actors if a.id == actor_id), None)
+    if room is None or actor is None:
+        return "Wähle zuerst den Raum und einen Actor."
+    costume = next(c for c in document.costumes if c.name == actor.costume)
+    used = sorted({slot for frame in costume.frames for slot in frame.pixels} - {0})
+    colors = {slot: costume.palette[costume.palette_first + slot] for slot in used}
+
+    def hex_color(rgb):
+        return "#" + "".join(f"{channel:02X}" for channel in rgb)
+
+    if costume_slot not in colors:
+        if not used:
+            return "Dieses Kostüm enthält keine sichtbare Farbe."
+        available = ", ".join(f"{slot} ({hex_color(colors[slot])})" for slot in used)
+        return f"Benutzte Kostümplätze: {available}."
+    rgb = colors[costume_slot]
+    original = f"Kostümplatz {int(costume_slot)} ({hex_color(rgb)})"
+    aliases = [str(slot) for slot, color in colors.items() if slot != costume_slot and color == rgb]
+    if room_slot == -1:
+        target = "Originalfarbe wiederherstellen"
+    elif room_slot == CLASSIC_ACTOR_SHADOW_COLOR:
+        target = "nativer Schatten (13), nicht die RGB-Farbe des Raumplatzes"
+    elif type(room_slot) in (int, float) and isfinite(room_slot) and room_slot == int(room_slot) \
+            and 0 <= room_slot < min(255, len(room.palette)):
+        target = f"Raumplatz {int(room_slot)} ({hex_color(room.palette[int(room_slot)])} in der Grundpalette)"
+    else:
+        target = "Wähle einen vorhandenen Raumplatz oder −1 zum Wiederherstellen."
+    note = f" Gleiche Farbplätze ändern sich mit: {', '.join(aliases)}." if aliases else ""
+    return f"{original} → {target.rstrip('.')}.{note}"
 
 def palette_action_from_form(kind, amount, x, y, value):
     def integer(number, label):
@@ -4719,6 +4760,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Z-Ebene muss eine ganze Zahl sein")
         step = ActorZClipStep(actor_id, int(amount))
+    elif kind == ACTOR_PALETTE_KIND:
+        if any(type(n) not in (int, float) or not isfinite(n) or n != int(n) for n in (amount, x)):
+            raise ValueError("Kostüm- und Raumfarbe brauchen ganzzahlige Palettenplätze.")
+        step = ActorPaletteStep(actor_id, int(amount), None if x == -1 else int(x))
     elif kind == "Actor Sprechfarbe":
         if type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Sprechfarbe muss ein ganzzahliger Palettenindex sein")
@@ -4855,6 +4900,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")
     if isinstance(step, ActorZClipStep):
         return ("Actor Z-Clipping", step.actor_id, None, None, step.plane, 320, 100, "S")
+    if isinstance(step, ActorPaletteStep):
+        return (ACTOR_PALETTE_KIND, step.actor_id, None, None, step.slot,
+                -1 if step.color is None else step.color, 0, "S")
     if isinstance(step, ActorTalkColorStep):
         return ("Actor Sprechfarbe", step.actor_id, None, None, step.color, 0, 0, "S")
     if isinstance(step, ActorTalkPositionStep):

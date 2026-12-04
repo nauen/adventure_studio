@@ -467,7 +467,7 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
-        raw_pcm: bool = False) -> dict:
+        raw_pcm: bool = False, service_observer=None) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -575,6 +575,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                         and all(pixels < 10 for pixels in f["panels"].values()))
             wait_for("service-ready", service_ready)
             time.sleep(2)
+            if service_observer is not None:
+                report["service_observation"] = service_observer(output, process)
             baseline_start = capture("before-alarm")["pcm_offset"]
             # Before the alarm the acknowledgement must be rejected.
             _click(392, 524)
