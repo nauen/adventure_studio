@@ -35,7 +35,12 @@ erwartete 16×16-Bild im Hafen, die ursprünglichen Rätselschritte und
 beide Abschlussläufe bleiben nutzbar. Es gibt keine nachträgliche
 Bild-, Byte- oder Exportreparatur.
 
-Bis zur bestätigten Browser- und nativen Spielabnahme bleibt dieses
-Paket ein Kandidat. Andere Bildzustände, gleichfarbige Palettenplätze,
-verschobener Objektausschnitt und Grenzwerte haben separate
-lokale Strukturtests, aber noch keinen eigenen Stock-ScummVM-Bildlauf.
+[Beim Browser-Authoring](https://github.com/nauen/adventure_studio/actions/runs/47284210354/artifacts/15816923215) blieben Prüfen und Anwenden getrennt.
+Die bestätigte Studio-Datei wurde [frisch in Chrome geöffnet und genau
+so in Stock ScummVM gespielt](https://github.com/nauen/adventure_studio/actions/runs/47285083194/artifacts/15817347891); keine JSON- oder Spielreparatur.
+Beide verlinkten Dateien stammen bytegenau aus demselben Export. Die 196
+geänderten und 60 unveränderten Pixel des originalen 16×16-Objektbildes
+wurden sichtbar verifiziert. Beide ursprünglichen Endläufe endeten mit
+Status 0. Andere Bildzustände, gleichfarbige Palettenplätze, verschobener
+Objektausschnitt und Grenzwerte haben separate lokale Strukturtests, aber
+noch keinen eigenen Stock-ScummVM-Bildlauf.

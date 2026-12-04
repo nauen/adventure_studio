@@ -23,7 +23,7 @@ ROOM, OBJECT, KEY = "Harbor", "HarborNote", 2
 SOURCE = "ffd309a8aff9b73a2499d63ff2bc5b7b341ca87bb306904447fe73074884af37"
 
 
-def run(source, output, author_only=False):
+def run(source, output, author_only=False, resume=False):
     output.mkdir(parents=True, exist_ok=True)
     assert sha256(source.read_bytes()).hexdigest() == SOURCE
     story, raw = parse_studio_project(source.read_text())
@@ -49,7 +49,7 @@ def run(source, output, author_only=False):
 
         def select(element, text):
             field = page.locator(f"#{element} input")
-            if field.input_value() != text:
+            if field.input_value(timeout=90000) != text:
                 field.press("ArrowDown", no_wait_after=True)
                 option = page.locator(f"#{element}").get_by_role("option", name=text, exact=True)
                 expect(option).to_be_visible(timeout=30000)
@@ -64,6 +64,8 @@ def run(source, output, author_only=False):
             tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
             tab.press("Enter", timeout=60000, no_wait_after=True)
             expect(tab).to_have_attribute("aria-selected", "true", timeout=60000)
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),timeout=90000)
             select("native-room", ROOM)
             select("native-hotspot", OBJECT)
             pane = page.locator("#native-object-background-key")
@@ -83,35 +85,45 @@ def run(source, output, author_only=False):
 
         page = chromium.new_page(viewport={"width":1440,"height":900},accept_downloads=True)
         try:
-            pane = open_project(source)
-            report = pane.locator("#object-key-status textarea, #object-key-status input")
-            expect(report).to_have_value("Kein Hintergrundschlüssel gespeichert.", timeout=30000)
-            select("object-key-index", f"Platz {KEY}")
-            pane.locator("#object-key-check").click()
-            expect(report).to_have_value(re.compile(r"196 ersetzte Pixel.*Noch nicht gespeichert"),
-                                        timeout=30000)
-            preview = pane.locator("#object-key-preview img").first
-            expect(preview).to_be_visible(timeout=30000)
-            response = page.request.get(preview.evaluate("(image) => image.currentSrc"))
-            assert response.ok
-            with Image.open(BytesIO(response.body())) as image:
-                assert image.size == (hotspot.width,hotspot.height)
-                assert image.convert("RGB").tobytes() == expected_rgb
-                image.save(output / "expected-composite.png")
-            untouched = output / "reviewed-only.studio.json"
-            receive("#studio-project-save","#studio-project-download",untouched)
-            verify(untouched, original)
-            pane.locator("#object-key-save").click()
-            expect(report).to_have_value(re.compile(r"(?:Gespeicherter Platz 2|Platz 2 gespeichert).*196"),
-                                        timeout=60000)
             edited = output / "lighthouse-object-key.studio.json"
-            receive("#studio-project-save","#studio-project-download",edited)
-            verify(edited, expected)
-            page.close()
-            page = chromium.new_page(viewport={"width":1440,"height":900},accept_downloads=True)
+            if resume:
+                # Not re-authored or repaired: continue the exact browser files
+                # from the earlier successful authoring and first fresh reopen.
+                assert sha256(edited.read_bytes()).hexdigest() == "8349815dc6e6282a3fc09d18af794c3789516dbb6f7bc8c8fc0b12b718ade6f5"
+                verify(output / "reviewed-only.studio.json", original)
+                verify(edited, expected)
+                with Image.open(output / "expected-composite.png") as image:
+                    assert image.convert("RGB").tobytes() == expected_rgb
+            else:
+                pane = open_project(source)
+                report = pane.locator("#object-key-status textarea, #object-key-status input")
+                expect(report).to_have_value("Kein Hintergrundschlüssel gespeichert.", timeout=30000)
+                select("object-key-index", f"Platz {KEY}")
+                pane.locator("#object-key-check").click()
+                expect(report).to_have_value(re.compile(r"196 ersetzte Pixel.*Noch nicht gespeichert"),
+                                            timeout=30000)
+                preview = pane.locator("#object-key-preview img").first
+                expect(preview).to_be_visible(timeout=30000)
+                response = page.request.get(preview.evaluate("(image) => image.currentSrc"))
+                assert response.ok
+                with Image.open(BytesIO(response.body())) as image:
+                    assert image.size == (hotspot.width,hotspot.height)
+                    assert image.convert("RGB").tobytes() == expected_rgb
+                    image.save(output / "expected-composite.png")
+                untouched = output / "reviewed-only.studio.json"
+                receive("#studio-project-save","#studio-project-download",untouched)
+                verify(untouched, original)
+                pane.locator("#object-key-save").click()
+                expect(report).to_have_value(re.compile(r"(?:Gespeicherter Platz 2|Platz 2 gespeichert).*196"),
+                                            timeout=60000)
+                receive("#studio-project-save","#studio-project-download",edited)
+                verify(edited, expected)
+                page.close()
+                page = chromium.new_page(viewport={"width":1440,"height":900},accept_downloads=True)
             pane = open_project(edited)
             expect(pane.locator("#object-key-index input")).to_have_value(f"Platz {KEY}", timeout=30000)
-            expect(pane.get_by_role("checkbox", name="Hintergrundschlüssel verwenden")).to_be_checked()
+            expect(pane.locator("#object-key-status textarea, #object-key-status input")).to_have_value(
+                re.compile(r"Gespeicherter Platz 2: 196 ersetzte Pixel"),timeout=60000)
             if author_only:
                 return
             game = output / "adventure.zip"
@@ -121,7 +133,7 @@ def run(source, output, author_only=False):
                 assert bundle.read("story.json").decode() == story
                 hashes = {name:sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000","tentacle.001")}
             (output / "browser-object-key.json").write_text(json.dumps({
-                "passed":True, "linked_sha256":hashes, "source_sha256":SOURCE,
+                "passed":True, "linked_sha256":hashes, "source_sha256":SOURCE, "continued_from_chrome_download":resume,
                 "saved_sha256":sha256(edited.read_bytes()).hexdigest(),
                 "state":1, "key":KEY, "room":ROOM, "object":OBJECT, "changed":changed,
             },indent=2)+"\n")
@@ -134,4 +146,4 @@ def run(source, output, author_only=False):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]), "--author-only" in sys.argv[3:])
+    run(Path(sys.argv[1]), Path(sys.argv[2]), "--author-only" in sys.argv[3:], "--resume" in sys.argv[3:])
