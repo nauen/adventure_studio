@@ -4,6 +4,8 @@ from dataclasses import dataclass
 import re
 
 
+INVENTORY_COUNT = "inventory-count"
+INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
 INVENTORY_POSSESSED = "inventory-possessed"
 ASSIGNED_WALKBOX = "actor-on-walkbox"
 GEOMETRIC_WALKBOX = "actor-geometrically-in-walkbox"
@@ -18,26 +20,51 @@ class NativePredicate:
     box_index: int | None = None
 
 
+@dataclass(frozen=True)
+class InventoryCountPredicate:
+    operator: str
+    value: int
+
+    kind = INVENTORY_COUNT
+    subject = "Ego"
+
+    def __post_init__(self):
+        if self.operator not in ("==", "!=", "<", "<=", ">", ">="):
+            raise ValueError("Bitte einen Vergleich für die Inventaranzahl wählen.")
+        # limit: native: stock SCUMM v6's signed comparison operands.
+        if type(self.value) is not int or not 0 <= self.value <= 32767:
+            raise ValueError("Inventaranzahl benötigt eine ganze Zahl zwischen 0 und 32767.")
+
+
+RuntimePredicate = NativePredicate | InventoryCountPredicate
+
+
 def has_walkbox_reference(sequence, room):
     predicate = sequence.condition_native
     return (sequence.room == room and predicate is not None
             and predicate.kind in WALKBOX_PREDICATES)
 
 
-def native_predicate_target(predicate: NativePredicate) -> str:
+def native_predicate_target(predicate: RuntimePredicate) -> str:
+    if isinstance(predicate, InventoryCountPredicate):
+        return INVENTORY_COUNT_TARGET
     base = f"native:{predicate.kind}:{predicate.subject}"
     return f"{base}:{predicate.box_index}" if predicate.box_index is not None else base
 
 
-def native_predicate_dict(predicate: NativePredicate) -> dict:
+def native_predicate_dict(predicate: RuntimePredicate) -> dict:
+    if isinstance(predicate, InventoryCountPredicate):
+        return {"kind": predicate.kind, "operator": predicate.operator, "value": predicate.value}
     fields = {"kind": predicate.kind, "subject": predicate.subject, "want": predicate.want}
     if predicate.box_index is not None:
         fields["box_index"] = predicate.box_index
     return fields
 
 
-def native_predicate_source(predicate: NativePredicate, sound_ids, *, actor_ids=(), walkbox_count=0,
+def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids=(), walkbox_count=0,
                             inventory_rooms=(), room_name=None) -> str:
+    if isinstance(predicate, InventoryCountPredicate):
+        return f"getInventoryCount(VAR_EGO) {predicate.operator} {predicate.value}"
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
                 "sound-active", "actor-in-current-room", INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
             or type(predicate.want) is not bool):

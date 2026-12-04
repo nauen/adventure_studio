@@ -25,7 +25,8 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_native_predicates import (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
-                                     NativePredicate, native_predicate_target)
+                                     INVENTORY_COUNT_TARGET, InventoryCountPredicate, NativePredicate,
+                                     RuntimePredicate, native_predicate_target)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
@@ -4390,7 +4391,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     return canonical_json(composed)
 
 
-def _native_condition_label(predicate: NativePredicate) -> str:
+def _native_condition_label(predicate: RuntimePredicate) -> str:
+    if isinstance(predicate, InventoryCountPredicate):
+        return f"Inventaranzahl {predicate.operator} {predicate.value}"
     if predicate.kind == INVENTORY_POSSESSED:
         return f"{predicate.subject} {'im Inventar' if predicate.want else 'nicht im Inventar'}"
     if predicate.kind == GEOMETRIC_WALKBOX:
@@ -4432,14 +4435,18 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
     if sequence is None:
         return (None, 0, "==", None, 0, "==", "and")
-    if sequence.condition_native is not None:
+    operator = sequence.condition_operator
+    if isinstance(sequence.condition_native, InventoryCountPredicate):
+        target, state, operator = (INVENTORY_COUNT_TARGET, sequence.condition_native.value,
+                                   sequence.condition_native.operator)
+    elif sequence.condition_native is not None:
         target = native_predicate_target(sequence.condition_native)
         state = int(sequence.condition_native.want)
     elif sequence.condition_variable is not None:
         target, state = "var:" + sequence.condition_variable, sequence.condition_state
     else:
         target, state = sequence.condition_hotspot_id, sequence.condition_state or 0
-    return (target, state, sequence.condition_operator, sequence.condition_second_target,
+    return (target, state, operator, sequence.condition_second_target,
             sequence.condition_second_value or 0, sequence.condition_second_operator, sequence.condition_join)
 
 
@@ -4511,6 +4518,9 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
     if not isinstance(target, str):
         raise ValueError("Bedingung benötigt eine gültige Ressourcen-ID")
+    if target == INVENTORY_COUNT_TARGET:
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=InventoryCountPredicate(operator, int(state)))
     if target.startswith("native:"):
         fields = target.split(":", 2)
         if len(fields) != 3 or state not in (0, 1) or operator != "==":
@@ -4570,7 +4580,10 @@ def _identity(sequence: InteractionSequence) -> str:
         base += f"|item:{sequence.use_item_id}"
     if sequence.condition_native is not None:
         predicate = sequence.condition_native
-        base += f"|{native_predicate_target(predicate)}|{int(predicate.want)}"
+        if isinstance(predicate, InventoryCountPredicate):
+            base += f"|{INVENTORY_COUNT_TARGET}|{predicate.value}|{predicate.operator}"
+        else:
+            base += f"|{native_predicate_target(predicate)}|{int(predicate.want)}"
         if sequence.condition_second_target is not None:
             base += f"|{sequence.condition_join}|{sequence.condition_second_target}|{sequence.condition_second_operator}|{sequence.condition_second_value}"
         return base
