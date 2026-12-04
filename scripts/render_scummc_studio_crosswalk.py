@@ -13,6 +13,14 @@ REFERENCE = ROOT / "docs" / "scumm-v6-reference"
 COLUMNS = ("ID", "Art", "Bereich", "ScummC-Name", "Tabellenvarianten",
            "Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Quelle", "Nachweise")
 REVIEWED = ("Abgenommen", "Teilbelegt", "Prüfbedarf")
+AUTHOR_TASKS = (
+    ("Räume, Grafik und Laufwege", ("Räume und Grafik", "Räume und Laufwege", "Grafik und Palette")),
+    ("Figuren, Kamera und Szenen", ("Figuren und Animation", "Kamera und Szenen")),
+    ("Objekte, Rätsel und Spielablauf", ("Objekte und Inventar", "Spielablauf")),
+    ("Dialog, Schrift und Ton", ("Dialog und Sprache", "Text und Schrift", "Text und Ton",
+                                 "Ton und Musik", "Musik und Stimme")),
+    ("Kompilieren und Exportieren", ("Kompilieren und Export", "Werkzeugkette")),
+)
 
 
 def area(name):
@@ -113,18 +121,29 @@ def markdown_text(all_rows):
         "Nachweis für den gesamten ausgewiesenen v6-Umfang. **Teilbelegt:** ein konkreter "
         "Teil funktioniert. **Prüfbedarf:** bekannte unbelegte Stelle. **Nicht geprüft:** "
         "noch keine Aussage, ob sie fehlt.",
-        "", "## Bereits zugeordnet",
-        "", "| ScummC | Stand | Studio-Zugang | Speichern/Export und Nachweis | Noch offen |",
-        "| --- | --- | --- | --- | --- |",
+        "", "## Funktionen nach Autorenaufgabe",
+        "", "Jede Zeile zeigt die ursprüngliche ScummC-Funktion, den Weg im Studio und die konkrete Restlücke. "
+        "Noch nicht geprüfte Einträge stehen in der vollständigen CSV oben.",
     ])
+    tasks = {area: title for title, areas in AUTHOR_TASKS for area in areas}
+    groups = {title: [] for title, _ in AUTHOR_TASKS}
     for row in all_rows:
-        if row["Stand"] not in REVIEWED:
+        if row["Stand"] in REVIEWED:
+            groups.setdefault(tasks.get(row["Bereich"], "Weitere Funktionen"), []).append(row)
+    for title, group in groups.items():
+        if not group:
             continue
-        name = f'[{row["ScummC-Name"]}]({row["Quelle"]})'
-        links = " ".join(f"[{i}]({link})" for i, link in enumerate(row["Nachweise"].split(), 1))
-        outcome = " ".join(x for x in (row["Speichern/Export"], links) if x)
-        lines.append("| " + " | ".join([name, row["Stand"], row["Studio-Zugang"] or "—",
-                                        outcome or "—", row["Noch offen"] or "—"]) + " |")
+        lines.extend([
+            "", f"### {title}",
+            "", "| ScummC | Stand | Studio-Zugang | Speichern/Export und Nachweis | Noch offen |",
+            "| --- | --- | --- | --- | --- |",
+        ])
+        for row in group:
+            name = f'[{row["ScummC-Name"]}]({row["Quelle"]})'
+            links = " ".join(f"[{i}]({link})" for i, link in enumerate(row["Nachweise"].split(), 1))
+            outcome = " ".join(x for x in (row["Speichern/Export"], links) if x)
+            lines.append("| " + " | ".join([name, row["Stand"], row["Studio-Zugang"] or "—",
+                                            outcome or "—", row["Noch offen"] or "—"]) + " |")
     lines.extend([
         "", "## Wie wir damit fertig werden",
         "", "Die [Roadmap](../roadmap.md) liefert zuerst durchgehende Autorenabläufe. "

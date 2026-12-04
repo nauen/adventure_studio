@@ -40,6 +40,18 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Quellrevision"):
             rows(self.inventory, self.evidence)
 
+    def test_readable_view_groups_every_mapped_row_once_by_authors_task(self):
+        markdown = render()["SCUMMC_ABGLEICH.md"]
+        rooms = markdown.index("### Räume, Grafik und Laufwege")
+        sound = markdown.index("### Dialog, Schrift und Ton")
+        tools = markdown.index("### Kompilieren und Exportieren")
+        self.assertIn("| [setRoomColor]", markdown[rooms:sound])
+        self.assertIn("| [startSound]", markdown[sound:tools])
+        self.assertIn("| [sld]", markdown[tools:])
+        for row in rows(self.inventory, self.evidence):
+            count = markdown.count("| [" + row["ScummC-Name"] + "](")
+            self.assertEqual(count, int(row["Stand"] in ("Abgenommen", "Teilbelegt", "Prüfbedarf")))
+
     def test_views_are_current(self):
         for name, content in render().items():
             self.assertEqual((REFERENCE / name).read_bytes(), content.encode("utf-8"))
