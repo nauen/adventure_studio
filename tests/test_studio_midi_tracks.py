@@ -1,0 +1,55 @@
+from struct import pack
+import unittest
+
+from adventure_studio.studio_midi_tracks import edit_midi_tracks, midi_track_overview, read_midi
+
+
+def midi(*tracks, kind=1, division=480):
+    return (b"MThd\x00\x00\x00\x06" + pack(">HHH", kind, len(tracks), division)
+            + b"".join(b"MTrk" + pack(">I", len(t)) + t for t in tracks))
+
+
+EOT = b"\xff\x2f\x00"
+TRACK_0 = b"\x81\x70\x90\x3c\x60\x78\x3c\x00\x00" + EOT
+TRACK_1 = b"\x00\xff\x51\x03\x07\xa1\x20\x78\x91\x40\x60\x81\x70\x81\x40\x00\x3c" + EOT
+TRACK_2 = b"\x05" + EOT
+
+
+class MidiTrackPreparationTest(unittest.TestCase):
+    def test_reads_running_status_and_source_ticks_without_editing(self):
+        source = midi(TRACK_0, TRACK_1, TRACK_2)
+        self.assertEqual(edit_midi_tracks(source), source)
+        self.assertEqual(midi_track_overview(source), (
+            {"index": 0, "events": 2, "channels": [1], "duration_ticks": 360},
+            {"index": 1, "events": 3, "channels": [2], "duration_ticks": 420},
+            {"index": 2, "events": 0, "channels": [], "duration_ticks": 5},
+        ))
+
+    def test_merge_orders_later_target_initial_note_after_earlier_donor_events(self):
+        source = midi(TRACK_0, TRACK_1, TRACK_2)
+        out = read_midi(edit_midi_tracks(source, merge=(0, 1), strip=(2,), output_type=0))
+        self.assertEqual((out.kind, out.division, len(out.tracks)), (0, 480, 1))
+        events = out.tracks[0].events
+        self.assertEqual([e.tick for e in events], [0, 120, 240, 360, 360, 420])
+        self.assertEqual(events[3].message, b"\x90\x3c\x00")
+        self.assertEqual(events[4].message, b"\x81\x40\x00")
+        self.assertTrue(events[-1].end_of_track)
+
+    def test_strip_keeps_every_byte_of_unselected_tracks_in_original_order(self):
+        out = read_midi(edit_midi_tracks(midi(TRACK_0, TRACK_1, TRACK_2), strip=(1,)))
+        self.assertEqual(tuple(t.payload for t in out.tracks), (TRACK_0, TRACK_2))
+
+    def test_requires_consistent_native_structure(self):
+        for source in (midi(b"\x00\x3c\x60\x00" + EOT),
+                       midi(b"\x00\x90\xff\x60\x00" + EOT),
+                       midi(b"\x80\x80\x80\x80\x00" + EOT),
+                       midi(b"\x00" + EOT + b"\x00"),
+                       midi(TRACK_0)[:-1]):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                read_midi(source)
+        with self.assertRaisesRegex(ValueError, "gleichzeitig"):
+            edit_midi_tracks(midi(TRACK_0, TRACK_1), merge=(0, 1), strip=(1,))
+        with self.assertRaisesRegex(ValueError, "unabhängige"):
+            edit_midi_tracks(midi(TRACK_0, TRACK_1, kind=2), merge=(0, 1))
+        with self.assertRaisesRegex(ValueError, "genau eine Spur"):
+            edit_midi_tracks(midi(TRACK_0, TRACK_1), output_type=0)
