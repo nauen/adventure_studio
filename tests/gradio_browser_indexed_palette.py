@@ -13,18 +13,23 @@ from adventure_studio.studio_project import parse_studio_project
 from test_studio_indexed_palette import PHOTO, SWATCHES
 
 
-def run(lighthouse, out, imgremap, palcat):
+def run(lighthouse, out, imgremap, palcat, reference=None):
     out.mkdir(parents=True, exist_ok=True)
     photo, swatch = out / "bild.bmp", out / "farben.bmp"
     photo.write_bytes(PHOTO.bmp())
     swatch.write_bytes(SWATCHES.bmp())
-    subprocess.run([imgremap, "-from", "1", "-to", "2", photo], check=True)
     combined = out / "scummc-verbunden.bmp"
-    # The picture is second. Original palcat prepends the first palette and
-    # moves the selected picture indices, then would append any later ones.
-    subprocess.run([palcat, "-o", combined, "-i", photo, swatch, photo], check=True)
-    expected_swap = read_indexed_artwork(photo.with_suffix(".bmp.map").read_bytes())
-    expected_join = read_indexed_artwork(combined.read_bytes())
+    if reference is None:
+        subprocess.run([imgremap, "-from", "1", "-to", "2", photo], check=True)
+        # Native palcat shifts the indices of the selected second picture.
+        subprocess.run([palcat, "-o", combined, "-i", photo, swatch, photo], check=True)
+        expected_swap = read_indexed_artwork(photo.with_suffix(".bmp.map").read_bytes())
+        expected_join = read_indexed_artwork(combined.read_bytes())
+    else:
+        assert (reference / photo.name).read_bytes() == photo.read_bytes()
+        assert (reference / swatch.name).read_bytes() == swatch.read_bytes()
+        expected_swap = read_indexed_artwork((reference / "bild.bmp.map").read_bytes())
+        expected_join = read_indexed_artwork((reference / combined.name).read_bytes())
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -66,8 +71,10 @@ def run(lighthouse, out, imgremap, palcat):
                 [str(swatch), str(photo)])
             picture = page.locator("#native-palette-join-picture input").first
             expect(picture).to_have_value("1: farben.bmp", timeout=30000)
-            picture.click()
-            page.get_by_text("2: bild.bmp", exact=True).click()
+            picture.click(no_wait_after=True)
+            selected = page.locator("#native-palette-join-picture").get_by_role("option", name=re.compile(r"2:\s*bild\.bmp"))
+            expect(selected).to_be_visible(timeout=12000)
+            selected.click(no_wait_after=True)
             expect(picture).to_have_value("2: bild.bmp", timeout=30000)
             page.locator("#native-palette-join-button").click()
             join_caption = page.locator("#native-palette-join-status textarea, #native-palette-join-status input")
@@ -108,4 +115,6 @@ def run(lighthouse, out, imgremap, palcat):
 if __name__ == "__main__":
     run(Path(os.environ["ADVENTURE_STUDIO_PALETTE_PROJECT"]),
         Path(os.environ["ADVENTURE_STUDIO_PALETTE_EVIDENCE"]),
-        os.environ["ADVENTURE_STUDIO_IMGREMAP"], os.environ["ADVENTURE_STUDIO_PALCAT"])
+        os.environ.get("ADVENTURE_STUDIO_IMGREMAP"), os.environ.get("ADVENTURE_STUDIO_PALCAT"),
+        Path(os.environ["ADVENTURE_STUDIO_PALETTE_NATIVE_REFERENCE"])
+        if "ADVENTURE_STUDIO_PALETTE_NATIVE_REFERENCE" in os.environ else None)
