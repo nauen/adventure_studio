@@ -53,3 +53,20 @@ class MidiTrackPreparationTest(unittest.TestCase):
             edit_midi_tracks(midi(TRACK_0, TRACK_1, kind=2), merge=(0, 1))
         with self.assertRaisesRegex(ValueError, "genau eine Spur"):
             edit_midi_tracks(midi(TRACK_0, TRACK_1), output_type=0)
+
+
+class StationCueContractTest(unittest.TestCase):
+    def test_builds_authored_motion_free_tones_for_native_music_check(self):
+        from studio_midi_track_fixture import NOTES, TICKS, station_track_source
+
+        raw = station_track_source()
+        expected = [(TICKS[key], note) for key, note in NOTES.items()]
+        original = read_midi(raw)
+        self.assertEqual(len(original.tracks), 3)
+        notes = lambda tracks: [(e.tick, e.message[1]) for t in tracks for e in t.events
+                                if e.message[0] >> 4 == 9]
+        self.assertEqual(notes(original.tracks), expected)
+        edited = read_midi(edit_midi_tracks(raw, merge=(0, 1), strip=(2,), output_type=0))
+        self.assertEqual(notes(edited.tracks), expected[:2])
+        tempos = [e for e in edited.tracks[0].events if e.message.startswith(b"\xff\x51")]
+        self.assertEqual([(e.tick, e.message) for e in tempos], [(0, b"\xff\x51\x03\x07\xa1\x20")])
