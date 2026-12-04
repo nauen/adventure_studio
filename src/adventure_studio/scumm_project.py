@@ -17,6 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
+from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
                                           resolve_actor_palette_operands)
@@ -326,7 +327,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -505,6 +506,10 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, WaitActorStep)
                                                    else {"type": "actor_zclip", **vars(step)}
                                                    if isinstance(step, ActorZClipStep)
+                                                   else {"type": "actor_walk_pace", **vars(step)}
+                                                   if isinstance(step, ActorWalkPaceStep)
+                                                   else {"type": "actor_animation_cadence", **vars(step)}
+                                                   if isinstance(step, ActorAnimationCadenceStep)
                                                    else {"type": "actor_scale", **vars(step)}
                                                    if isinstance(step, ActorScaleStep)
                                                    else {"type": "actor_palette", **vars(step)}
@@ -1401,6 +1406,11 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Actor Z-clip requires a room Actor and -1, 0 or an existing native room Z-plane (1–4)")
                 if step.plane == -1 and actor.room != room.name and room.name not in dict(actor.room_zclips):
                     raise ValueError("Actor Z-clip profile restoration requires an authored destination profile")
+            elif isinstance(step, (ActorWalkPaceStep, ActorAnimationCadenceStep)):
+                actor = actors_by_id.get(step.actor_id)
+                if actor is None or (actor.room != room.name and
+                        (actor.id, room.name) not in transfer_destinations):
+                    raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
             elif isinstance(step, ActorScaleStep):
                 actor = actors_by_id.get(step.actor_id)
                 if actor is None or (actor.room != room.name and
@@ -1691,6 +1701,14 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "actor_zclip":
                 step = _only(raw_step, {"type", "actor_id", "plane"}, {"type", "actor_id", "plane"})
                 steps.append(ActorZClipStep(step["actor_id"], step["plane"]))
+            elif kind == "actor_walk_pace":
+                fields = {"type", "actor_id", "x", "y"}
+                step = _only(raw_step, fields, fields)
+                steps.append(ActorWalkPaceStep(step["actor_id"], step["x"], step["y"]))
+            elif kind == "actor_animation_cadence":
+                fields = {"type", "actor_id", "ticks"}
+                step = _only(raw_step, fields, fields)
+                steps.append(ActorAnimationCadenceStep(step["actor_id"], step["ticks"]))
             elif kind == "actor_scale":
                 fields = {"type", "actor_id", "scale"}
                 step = _only(raw_step, fields, fields)

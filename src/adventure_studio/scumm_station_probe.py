@@ -467,7 +467,7 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
-        raw_pcm: bool = False, service_observer=None) -> dict:
+        raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -768,6 +768,10 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             # A real ScummVM slot before starting any timer, not a crafted
             # checkpoint or an already completed evacuation.
             wait_for("checkpoint-ready", checkpoint_ready)
+            if airlock_pacing_observer is not None:
+                report["airlock_pacing_observation"] = airlock_pacing_observer(output, process)
+                _walk_click(306, 400)
+                wait_for("pacing-returned", checkpoint_ready)
             from .scumm_save_load_probe import (
                 open_native_global_menu, verify_global_menu_ready,
                 verify_no_original_menu_behind_gmm, verify_save_menu_open,
