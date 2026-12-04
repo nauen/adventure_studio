@@ -586,7 +586,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         professor: bool = False, professor_cafe_first: bool = False,
         professor_project_path: Path | None = None, professor_notebook: bool = False,
         professor_added_route: bool = False, workshop_exchange_scale: bool = False,
-        workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False) -> dict:
+        workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
+        workshop_observer=None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -1730,6 +1731,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     report["native_room_transition"] = phases
                     if phases["normal"]["exit-partial"] - phases["escape"]["exit-partial"] < 1:
                         raise RuntimeError("The Escape replay did not skip the authored 3-second hold.")
+                if workshop_observer is not None:
+                    _walk_click(192 + 2 * 116, 184 + 2 * 119)
+                    _run(["xdotool", "mousemove", "10", "10"])
+                    await_frame("workshop-observation-ready", lambda frame:
+                                lighthouse_switch_arrived(output / f"scummvm-{frame}.png", (116, 119)))
+                    report["workshop_action_observation"] = workshop_observer(output, process)
                 # Continue the same reference game with its authored local recipe.
                 if manifest.get("condition") != "end_game" or (
                         manifest.get("room_id"), manifest.get("hotspot_id"), manifest.get("verb")) != (

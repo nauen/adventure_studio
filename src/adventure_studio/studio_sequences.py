@@ -24,10 +24,15 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
+from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
 from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
 
 
 VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo")
+ROOM_COLOR_KIND = "Raumfarbe setzen"
+ROOM_BRIGHTNESS_KIND = "Raumhelligkeit ändern"
+ROOM_TINT_KIND = "Raumlicht färben"
+ROOM_PALETTE_ACTION_KINDS = (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
 
 
 def room_camera_form_values(raw: str, room_name: str) -> tuple[int, int, str, bool]:
@@ -4470,7 +4475,7 @@ def _identity(sequence: InteractionSequence) -> str:
             f"{base}|{sequence.condition_hotspot_id}|{sequence.condition_state}")
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4513,6 +4518,10 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Raumwechsel: einblenden {step.incoming}, ausblenden {step.outgoing}"
     if isinstance(step, ScreenShakeStep):
         return "Bildschirmwackeln starten" if step.operation == "start" else "Bildschirmwackeln stoppen"
+    if isinstance(step, RoomColor):
+        return f"Raumfarbe: Platz {step.index} → #{bytes(step.rgb).hex()}"
+    if isinstance(step, RoomLight):
+        return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
     if isinstance(step, MusicCueStep):
         return "Musik starten" if step.operation == "start" else "Musik stoppen"
     if isinstance(step, SoundEffectStep):
@@ -4551,12 +4560,53 @@ def actor_animations(raw: str, actor_id: str | None) -> tuple[str, ...]:
                  and actor.direction in {direction.direction for direction in animation.directions})
 
 
+def palette_action_from_form(kind, amount, x, y, value):
+    def integer(number, label):
+        if type(number) is int:
+            return number
+        if type(number) is float and number.is_integer():
+            return int(number)
+        raise ValueError(f"{label} muss eine ganze Zahl sein.")
+
+    if kind == ROOM_COLOR_KIND:
+        if not isinstance(value, str) or not re.fullmatch(r"#?[0-9a-fA-F]{6}", value.strip()):
+            raise ValueError("Raumfarbe als Hexwert eingeben, z. B. #c81efa.")
+        return RoomColor(integer(amount, "Palettenplatz"), *bytes.fromhex(value.strip().lstrip("#")))
+    if kind == ROOM_BRIGHTNESS_KIND:
+        factors = (integer(amount, "Lichtfaktor"),) * 3
+    elif kind == ROOM_TINT_KIND:
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]+\s*,\s*[0-9]+\s*,\s*[0-9]+", value.strip()):
+            raise ValueError("Drei ganze Rot-, Grün- und Blaufaktoren eingeben, z. B. 128, 64, 255.")
+        factors = tuple(int(part) for part in value.split(","))
+    else:
+        raise ValueError("Unbekannte Aktion für die Raumpalette.")
+    return RoomLight(integer(x, "Erster Palettenplatz"), integer(y, "Letzter Palettenplatz"), *factors)
+
+
+def render_room_palette_action_preview(raw, room_name, kind, amount, x, y, value):
+    """Compare background pixels on the original palette, without saving a change."""
+    from PIL import Image
+
+    action = palette_action_from_form(kind, amount, x, y, value)
+    room = next((item for item in parse_document(raw).rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen.")
+    art = Image.frombytes("P", (room.geometry.room_width, room.geometry.room_height), room.pixels)
+    art.putpalette([channel for rgb in room.palette for channel in rgb])
+    before = art.convert("RGB")
+    changed = apply_palette_action(room.palette, room.palette, action)
+    art.putpalette([channel for rgb in changed for channel in rgb])
+    return before, art.convert("RGB")
+
+
 def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
                 direction: str | None, subtitle: str | None = None):
     if kind == "Actor animieren":
         step = AnimateActorStep(actor_id, animation)
+    elif kind in ROOM_PALETTE_ACTION_KINDS:
+        step = palette_action_from_form(kind, amount, x, y, subtitle)
     elif kind in ("Spielvariable setzen", "Spielvariable ändern"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
@@ -4801,6 +4851,13 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Raumwechsel-Effekte einstellen", None, None, None, 1, step.incoming, step.outgoing, "S")
     if isinstance(step, ScreenShakeStep):
         return (_describe(step), None, None, None, 1, 320, 100, "S")
+    if isinstance(step, RoomColor):
+        return (ROOM_COLOR_KIND, None, None, None, step.index, 0, 0, "S", "#" + bytes(step.rgb).hex())
+    if isinstance(step, RoomLight):
+        if step.red == step.green == step.blue:
+            return (ROOM_BRIGHTNESS_KIND, None, None, None, step.red, step.first, step.last, "S", "")
+        return (ROOM_TINT_KIND, None, None, None, 255, step.first, step.last, "S",
+                ", ".join(map(str, step.rgb)))
     if isinstance(step, MusicCueStep):
         return ("Musik starten" if step.operation == "start" else "Musik stoppen",
                 None, None, None, 1, 320, 100, "S")

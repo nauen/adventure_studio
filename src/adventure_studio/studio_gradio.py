@@ -1547,8 +1547,10 @@ def make_app():
                 native_sound_add = gr.Button("VOC dem Raum zuweisen")
             bind_raw_pcm = build_raw_pcm_controls(gr)
             bind_device_sound = build_device_sound_controls(gr)
+            from .studio_sequences import (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
+                                            ROOM_PALETTE_ACTION_KINDS, render_room_palette_action_preview)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, "Actor drehen", "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -1571,6 +1573,15 @@ def make_app():
                                                 elem_id="native-action-camera-pan-info")
             native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
                                          placeholder="Text, den die Spielfigur spricht", elem_id="native-action-subtitle")
+            with gr.Group(visible=False) as native_room_light:
+                gr.Markdown("Ändert die Raumpalette im Spiel. Vorschau auf dem Hintergrund; "
+                            "Objekte mit demselben Palettenplatz können sich ebenfalls ändern.")
+                native_light_review = gr.Button("Raumlicht ansehen", elem_id="native-light-preview")
+                with gr.Row():
+                    native_light_before = gr.Image(label="Originaler Hintergrund", interactive=False,
+                                                   format="png", elem_id="native-light-before")
+                    native_light_after = gr.Image(label="Hintergrund mit Änderung", interactive=False,
+                                                  format="png", elem_id="native-light-after")
             gr.Markdown("**Actor laufen lassen** startet den nativen Weg zum Ziel. Mit **Auf Actor warten** kannst du die nachfolgenden Schritte bis zum Ende seiner Laufbewegung anhalten. Beide Aktionen wirken nur auf anwesende Actors, auch nach authoriertem Raumtransfer.")
             gr.Markdown("**Actor-Raumtransfer mit Z-Clipping:** Actor, Zielraum, X/Y und Ziel-Z-Ebene wählen. Transfer am Ende der Sequenz, optional gefolgt von einem Raumwechsel.")
             gr.Markdown("**Actor Z-Clipping:** 1–4 erzwingt eine vorhandene Raum-Z-Maske; 0 stellt die automatische Walkbox-Verdeckung wieder her. -1 stellt das authorierte Z-Clipping-Profil des aktuellen Raums wieder her. Die Aktion wirkt nur auf einen im aktuellen Raum anwesenden Actor, auch nach authoriertem Raumtransfer.")
@@ -3250,14 +3261,52 @@ def make_app():
         native_kind.change(screen_fade_help, [native_kind], [native_fade_help],
                            trigger_mode="always_last", show_progress="hidden")
 
-        def transition_number_labels(kind):
+        def native_action_labels(kind):
+            amount = "Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt"
+            x = "Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv"
+            y = "Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen"
+            text, placeholder = ("Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
+                                 "Text, den die Spielfigur spricht")
             if kind == "Raumwechsel-Effekte einstellen":
-                return gr.update(label="Einblenden beim Raumwechsel"), gr.update(label="Ausblenden beim Raumwechsel")
-            return (gr.update(label="Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv"),
-                    gr.update(label="Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen"))
+                x, y = "Einblenden beim Raumwechsel", "Ausblenden beim Raumwechsel"
+            elif kind in ROOM_PALETTE_ACTION_KINDS:
+                x, y = "Erster Palettenplatz (0–255)", "Letzter Palettenplatz (0–255)"
+                amount = "Palettenplatz (0–255)" if kind == ROOM_COLOR_KIND else "Helligkeitsfaktor (255 = normal)"
+                if kind == ROOM_COLOR_KIND:
+                    text, placeholder = "Neue Farbe als Hexwert", "#c81efa"
+                else:
+                    text, placeholder = "Rot-, Grün- und Blaufaktor (255 = normal)", "128, 64, 255"
+            return (gr.update(label=amount, visible=kind != ROOM_TINT_KIND),
+                    gr.update(label=x, visible=kind != ROOM_COLOR_KIND),
+                    gr.update(label=y, visible=kind != ROOM_COLOR_KIND),
+                    gr.update(label=text, placeholder=placeholder, visible=kind != ROOM_BRIGHTNESS_KIND),
+                    gr.update(visible=kind in ROOM_PALETTE_ACTION_KINDS))
 
-        native_kind.change(transition_number_labels, [native_kind], [native_move_x, native_move_y],
+        native_kind.change(native_action_labels, [native_kind],
+                           [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light],
                            trigger_mode="always_last", show_progress="hidden")
+
+        def room_light_initial_values(kind):
+            if kind == ROOM_COLOR_KIND:
+                return 1, 0, 0, "#ffffff"
+            if kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND):
+                return 255, 0, 255, "128, 64, 255" if kind == ROOM_TINT_KIND else ""
+            return (gr.skip(),) * 4
+
+        native_kind.input(room_light_initial_values, [native_kind],
+                          [native_amount, native_move_x, native_move_y, native_subtitle],
+                          show_progress="hidden")
+
+        def preview_room_light(*args):
+            try:
+                return render_room_palette_action_preview(*args)
+            except ValueError as exc:
+                raise gr.Error(str(exc)) from exc
+
+        native_light_review.click(preview_room_light,
+                                  [native_state, native_room, native_kind, native_amount,
+                                   native_move_x, native_move_y, native_subtitle],
+                                  [native_light_before, native_light_after])
 
         def refresh_action_target_options(raw, room, kind, current):
             if raw is None:

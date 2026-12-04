@@ -17,6 +17,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
+from .scumm_room_palette_actions import RoomColor, RoomLight
 from .scumm_room_transitions import room_transition_argument
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
@@ -320,7 +321,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -519,6 +520,10 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, ScreenTransitionStep)
                                                    else {"type": "screen_shake", **vars(step)}
                                                    if isinstance(step, ScreenShakeStep)
+                                                   else {"type": "room_color", **vars(step)}
+                                                   if isinstance(step, RoomColor)
+                                                   else {"type": "room_light", **vars(step)}
+                                                   if isinstance(step, RoomLight)
                                                    else {"type": "music_cue", **vars(step)}
                                                    if isinstance(step, MusicCueStep)
                                                    else {"type": "sound_effect", **vars(step)}
@@ -1256,6 +1261,8 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, ScreenShakeStep):
                 if step.operation not in ("start", "stop"):
                     raise ValueError("Invalid interaction shake operation")
+            elif isinstance(step, (RoomColor, RoomLight)):
+                pass  # The immutable actions validate their native operands on creation.
             elif isinstance(step, MusicCueStep):
                 if step.operation not in ("start", "stop"):
                     raise ValueError("Invalid interaction music operation")
@@ -1680,6 +1687,14 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "screen_shake":
                 step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
                 steps.append(ScreenShakeStep(step["operation"]))
+            elif kind == "room_color":
+                keys = {"type", "index", "red", "green", "blue"}
+                step = _only(raw_step, keys, keys)
+                steps.append(RoomColor(step["index"], step["red"], step["green"], step["blue"]))
+            elif kind == "room_light":
+                keys = {"type", "first", "last", "red", "green", "blue"}
+                step = _only(raw_step, keys, keys)
+                steps.append(RoomLight(step["first"], step["last"], step["red"], step["green"], step["blue"]))
             elif kind == "music_cue":
                 step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
                 steps.append(MusicCueStep(step["operation"]))

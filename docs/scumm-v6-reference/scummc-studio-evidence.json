@@ -310,6 +310,42 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675",
         "https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488"
       ]
+    },
+    "builtin:setRoomColor": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raumfarbe setzen; Vorschau und Speicherung.",
+      "export": "Palettenplatz 6 in der Werkstatt färben und wiederherstellen; derselbe Endzustand nach Escape.",
+      "offen": "Weitere Raum-/Plattformprofile und Kombinationen mit Farbzyklen prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setRoomColor.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47248935169/artifacts/15798206258",
+        "https://github.com/nauen/adventure_studio/actions/runs/47249980051/artifacts/15800050630"
+      ]
+    },
+    "builtin:setRoomIntensity": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raumhelligkeit ändern; Vorschau und Speicherung.",
+      "export": "Gewählten Palettenbereich gleichmäßig abdunkeln; unveränderter Kontrollpixel außerhalb des Bereichs.",
+      "offen": "Weitere Skalen, Palettenprofile und Kombinationen mit Schatten prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setRoomIntensity.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47248935169/artifacts/15798206258",
+        "https://github.com/nauen/adventure_studio/actions/runs/47249980051/artifacts/15800050630"
+      ]
+    },
+    "builtin:setRoomRGBIntensity": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raumlicht färben; Vorschau und Speicherung.",
+      "export": "Den Bereich mit drei unterschiedlichen RGB-Faktoren aus der Originalpalette färben; Test vor anschließender Dimmung.",
+      "offen": "Weitere Palettenprofile und Kombinationen mit Farbzyklen prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setRoomRGBIntensity.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47248935169/artifacts/15798206258",
+        "https://github.com/nauen/adventure_studio/actions/runs/47249980051/artifacts/15800050630"
+      ]
     }
   }
 }
