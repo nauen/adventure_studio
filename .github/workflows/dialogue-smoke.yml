@@ -44,7 +44,7 @@ jobs:
           exit 1
       - name: Author and reopen both costume branches, then export
         timeout-minutes: 30
-        run: python tests/gradio_browser_station_runtime_costume.py /tmp/station-reference/station.studio.json /tmp/station-costume
+        run: PYTHONPATH=tests:. python tests/gradio_browser_station_runtime_costume.py /tmp/station-reference/station.studio.json /tmp/station-costume
       - name: Keep exact browser and linked proof
         if: always()
         uses: actions/upload-artifact@v4
