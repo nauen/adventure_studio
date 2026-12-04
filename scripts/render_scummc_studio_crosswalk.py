@@ -54,14 +54,24 @@ def rows(inventory, evidence):
         seeds.append(("builtin", name, area(name), " / ".join(variants[name]), root + "/scc_func.h"))
     for name in sorted({n for group in inventory["tool_groups"].values() for n in group}):
         seeds.append(("tool", name, "Werkzeugkette", "", root + "/Makefile.defs"))
-    for name in sorted(set(inventory["compiler_grammar_rule_index"])):
+    grammar = set(inventory["compiler_grammar_rule_index"])
+    for name in sorted(grammar):
         seeds.append(("grammar", name, "Sprache und Ressourcen", "", root + "/scc_parse.y"))
 
-    audited = evidence["eintraege"]
+    audited = dict(evidence["eintraege"])
+    for key, entry in sorted(evidence.get("ressourcen", {}).items()):
+        if not entry.get("anzeige") or not entry.get("regeln") or set(entry["regeln"]) - grammar:
+            raise ValueError(f"Ressource {key} braucht eine belegte Grammatikregel und eine Bezeichnung")
+        identifier = "resource:" + key
+        if identifier in audited:
+            raise ValueError(f"Doppelte Ressourcenkennzeichnung: {identifier}")
+        audited[identifier] = entry
+        seeds.append(("resource", key, "Sprache und Ressourcen", ", ".join(entry["regeln"]), root + "/scc_parse.y"))
     unknown = audited.keys() - {f"{kind}:{name}" for kind, name, *_ in seeds if kind != "grammar"}
     if unknown:
         raise ValueError("Unbekannte oder nicht direkt prüfbare Studio-Zeilen: " + ", ".join(sorted(unknown)))
-    kinds = {"builtin": "Compiler-Builtin", "tool": "Werkzeug", "grammar": "Grammatik-Index"}
+    kinds = {"builtin": "Compiler-Builtin", "tool": "Werkzeug", "grammar": "Grammatik-Index",
+             "resource": "Ressource"}
     result = []
     for kind, name, default_area, signatures, default_source in seeds:
         key = f"{kind}:{name}"
@@ -81,7 +91,7 @@ def rows(inventory, evidence):
             if state != "Abgenommen" and not gap:
                 raise ValueError(f"Restlücke oder Prüfauftrag fehlt: {key}")
         result.append(dict(zip(COLUMNS, (
-            key, kinds[kind], entry.get("bereich", default_area), name, signatures, state,
+            key, kinds[kind], entry.get("bereich", default_area), entry.get("anzeige", name), signatures, state,
             studio, export, gap, entry.get("quelle", default_source), " ".join(links),
         ))))
     return result
@@ -96,7 +106,7 @@ def csv_text(all_rows):
 
 
 def markdown_text(all_rows):
-    types = ("Compiler-Builtin", "Werkzeug", "Grammatik-Index")
+    types = ("Compiler-Builtin", "Werkzeug", "Ressource", "Grammatik-Index")
     states = ("Abgenommen", "Teilbelegt", "Prüfbedarf", "Nicht geprüft", "Quellenindex")
     lines = [
         "# ScummC v6 im Studio: Abgleich",
@@ -116,7 +126,7 @@ def markdown_text(all_rows):
     lines.extend([
         "", "Das sind **Zuordnungen**, keine Produktprozente. Eine Zeile kann Varianten haben; "
         "ein Werkzeug steht für mehrere Optionen. Parserregeln sind ein Quellenindex, keine "
-        "einzeln abnehmbaren Funktionen. SCUMM v7 ist nicht Teil dieses Abgleichs.",
+        "einzeln abnehmbaren Funktionen. Die konkreten Ressourcenzeilen ergänzen ihn schrittweise; sie sind noch kein vollständiges Ressourceninventar. SCUMM v7 ist nicht Teil dieses Abgleichs.",
         "", "**Abgenommen:** Studio-Zugang, gespeichertes/exportiertes Ergebnis und "
         "Nachweis für den gesamten ausgewiesenen v6-Umfang. **Teilbelegt:** ein konkreter "
         "Teil funktioniert. **Prüfbedarf:** bekannte unbelegte Stelle. **Nicht geprüft:** "

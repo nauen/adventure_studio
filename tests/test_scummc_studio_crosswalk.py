@@ -52,6 +52,17 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
             count = markdown.count("| [" + row["ScummC-Name"] + "](")
             self.assertEqual(count, int(row["Stand"] in ("Abgenommen", "Teilbelegt", "Prüfbedarf")))
 
+    def test_room_resource_rows_link_to_pinned_rules_without_counting_them_as_builtins(self):
+        data = rows(self.inventory, self.evidence)
+        resources = {row["ID"]: row for row in data if row["Art"] == "Ressource"}
+        self.assertIn("resource:room-boxm", resources)
+        self.assertEqual(resources["resource:room-trans"]["Stand"], "Prüfbedarf")
+        self.assertIn("roomdecl", resources["resource:room-image"]["Tabellenvarianten"])
+        self.assertEqual(sum(row["Art"] == "Compiler-Builtin" for row in data), 325)
+        self.evidence["ressourcen"]["room-image"]["regeln"] = ["not_pinned"]
+        with self.assertRaisesRegex(ValueError, "Grammatikregel"):
+            rows(self.inventory, self.evidence)
+
     def test_views_are_current(self):
         for name, content in render().items():
             self.assertEqual((REFERENCE / name).read_bytes(), content.encode("utf-8"))
