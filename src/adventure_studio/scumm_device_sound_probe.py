@@ -8,9 +8,10 @@ import sys
 from .scumm_native_soun import NativeSoundVariant
 
 
-# Different pitches, neither a harmonic of the other. The future stock VM
-# probe must classify the heard tone, not just detect a non-silent recording.
-_MARKERS = (("gmd", 76, 659.25), ("adl", 69, 440.0))
+# Both pitches come from the stock runtime replay. Note 69 through the
+# authored iMUSE/OPL voice produced 217 Hz twice in ScummVM 2.8.0
+# (run 47239209267), not the nominal General MIDI note frequency.
+_MARKERS = (("gmd", 76, 659.25), ("adl", 69, 217.0))
 
 
 def _track(note: int, gm: bool) -> bytes:

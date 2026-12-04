@@ -25,7 +25,8 @@ class DeviceSoundProbeTest(unittest.TestCase):
 
     def test_detects_the_selected_track_and_does_not_count_silence_as_proof(self):
         self.assertEqual(classify_device_tone(signal(659.25), 8000), "gmd")
-        self.assertEqual(classify_device_tone(signal(440), 8000), "adl")
+        self.assertEqual(classify_device_tone(signal(217), 8000), "adl")
         self.assertIsNone(classify_device_tone(signal(731), 8000))
+        self.assertIsNone(classify_device_tone(signal(440), 8000))
         self.assertIsNone(classify_device_tone(b"\0" * 8000, 8000))
         self.assertIsNone(classify_device_tone(signal(440)[:5], 8000))
