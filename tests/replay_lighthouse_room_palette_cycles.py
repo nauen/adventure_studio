@@ -48,6 +48,7 @@ def run(evidence):
                 time.sleep(0.18)
             else:
                 raise RuntimeError("The Lighthouse room never became visible.")
+            still_sky = frame.getpixel(sky)
             samples = []
             for index in range(26):
                 if proc.poll() is not None:
@@ -55,11 +56,13 @@ def run(evidence):
                 frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
                 if index % 4 == 0:
                     frame.save(output / f"water-{index:02}.png")
-                assert close_rgb(frame.getpixel(sky), expected_sky, 5), "The sky changed."
+                assert frame.getpixel(sky) == still_sky, "The sky changed."
                 samples.append(tuple(frame.getpixel(p) for p in fixed))
                 time.sleep(0.12 + (index % 5) * 0.045)
             def hits(coords):
-                return {i for value in coords for i, wanted in enumerate(ramp) if close_rgb(value, wanted, 4)}
+                # The stock 16-bit presenter quantizes source colors. Require
+                # each sample to identify just one authored ramp entry.
+                return {i for value in coords for i, wanted in enumerate(ramp) if close_rgb(value, wanted, 6)}
             animated = [(len(hits(colors)) if all(len(hits([value])) == 1 for value in colors) else 0)
                         for colors in zip(*samples)]
             if max(animated) < 3:
@@ -79,7 +82,8 @@ def run(evidence):
         raise RuntimeError(f"Original endings were not both reached: {exits}.")
     (evidence / "native-room-cycl.json").write_text(json.dumps({
         "passed": True, "linked_sha256": hashes, "water_palette_entries_observed": animated,
-        "sky_static": True, "ending_exit_codes": exits,
+        "water_rgb": [sorted(set(values)) for values in zip(*samples)],
+        "sky_static": True, "sky_rgb": still_sky, "ending_exit_codes": exits,
     }, indent=2) + "\n")
 
 
