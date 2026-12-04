@@ -1,6 +1,7 @@
 # V6-Autorenpfad: Lauftempo und Kostümrhythmus einer Figur
 
-Diese Vorbereitung ist isoliert und ersetzt keine Abnahme. Ziel ist eine
+Die folgende Abnahme belegt einen konkreten Studio-Pfad, nicht den gesamten
+nativen Wertebereich. Ziel ist eine
 sichtbare Regieentscheidung: dieselbe Figur läuft die gleiche Strecke
 unterschiedlich schnell und kann ihre Schrittanimation unabhängig davon
 langsamer oder schneller abspielen. Die unveränderte Evakuierung bleibt
@@ -85,5 +86,27 @@ langsame Hinbewegung nutzt 4 statt 24 Ticks pro Frame. Danach werden
 die in Station 7 üblichen (8,2) und 2 Ticks pro Frame sowie die
 Anfangsposition wiederhergestellt. Die Probe auf Escape bricht eine
 tatsächlich sichtbare Bewegung ab; Animation, Tempo und endgültige
-Position sind getrennte Script-Endzustände. Lokale Modell- und
-Compiler-Tests ersetzen nicht den laufenden Chrome-/ScummVM-Nachweis.
+Position sind getrennte Script-Endzustände.
+
+## Abgenommen am 04.12.2026
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47277848842/artifacts/15813384887) prüften denselben
+aus dem normalen Studio heruntergeladenen und wieder geöffneten Stand.
+Die beiden tatsächlich gespielten Spieldateien stimmen bytegenau mit
+dem Browserexport überein.
+
+| Gleiches 81-Pixel-Messfenster | Zeit | Sichtbare Posenwechsel |
+| --- | ---: | ---: |
+| X-Schritt 2, 24 Ticks pro Kostümframe | 1,355 s | 1 |
+| X-Schritt 8, 24 Ticks pro Kostümframe | 0,372 s | 0 |
+| X-Schritt 2, 4 Ticks pro Kostümframe | 1,344 s | 10 |
+
+Nach Escape hatte der Pilot nach 0,278 s dieselbe sichtbare Position
+und denselben Raumzustand wie nach dem regulären Ablauf. Der ursprüngliche
+und der nach Save/Load fortgesetzte Endlauf bestanden (je Exit-Code 0).
+Der Setter für die Laufgeschwindigkeit wird nach der Rückpositionierung
+und vor dem erneuten Drehen aufgerufen: native Richtungseinstellung kann
+sonst den abgebrochenen Lauf wieder anstoßen.
+
+**Noch offen:** Sichtproben für Y und Diagonalen, Grenzwerte sowie weitere
+Kostümabläufe. Die akzeptierten Werte bedeuten keine universelle Freigabe.
