@@ -53,6 +53,10 @@ def run(fixture: Path, evidence: Path):
         def open_room(file, anchor, *, same_tab=False):
             if not same_tab:
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+            if same_tab:
+                # A populated Gradio File shows a Clear button, not an upload input.
+                page.locator('#studio-project-file button[aria-label="Clear"]').press(
+                    "Enter", no_wait_after=True)
             page.locator("#studio-project-file input[type=file]").set_input_files(str(file))
             expect(page.locator("#story-change-report textarea")).to_have_value(
                 "Gemeinsames Studio-Projekt geladen", timeout=60000)
