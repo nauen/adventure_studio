@@ -34,7 +34,7 @@ jobs:
           grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
-          make -j2
+          make -j2 utils
       - name: Compare original indexed pixels and both Studio downloads
         run: |
           mkdir -p /tmp/mask-proof
