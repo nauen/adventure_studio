@@ -48,3 +48,10 @@ Station-7-Export. `WindowPanel / Pull` startet das vorhandene
 Hatch-Aktion über die passende Antwort. Beide Pull-Verben sind in
 diesem Stand frei; Window-, Hatch-, Evacuation- und Launch-**Push**
 bleiben nachweislich vorhanden. Die Fixture ändert am Spiel noch nichts.
+
+Der native Soundstatus ist nicht ausschließlich gleichbedeutend mit
+„hörbar“: [Stock ScummVM](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/sound.cpp#L1046-L1068)
+wertet auch einen noch eingereihten Start als aktiv. Die Oberfläche
+sollte „Signal aktiv“ bzw. „Signal ist aus“ sagen. Die Abnahme erfasst
+zusätzlich die tatsächliche hörbare Phase und einen Zeitpunkt nach
+dem akustischen Ende, ohne eine neue Laufzeitvariable einzuführen.

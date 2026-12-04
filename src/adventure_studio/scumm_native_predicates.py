@@ -18,7 +18,7 @@ class NativePredicateSpec:
 
 # An allow-list of reviewed native operands, not a declaration of full coverage.
 NATIVE_PREDICATES = {
-    "sound-playing": NativePredicateSpec("isSoundRunning","sound","!=","0","0x98"),
+    "sound-active": NativePredicateSpec("isSoundRunning","sound","!=","0","0x98"),
     "actor-in-current-room": NativePredicateSpec("getActorRoom","actor","==","VAR_ROOM","0x8C"),
 }
 

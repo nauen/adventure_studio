@@ -25,7 +25,7 @@ def station_live_predicate_fixture(studio):
         assert (ROOM,target,"Push") in verbs
     sounds={item.id for item in doc.sound_assets if item.room==ROOM}
     assert SOUND in sounds
-    positive=native_predicate_source(NativePredicate("sound-playing",SOUND,True),{"sound":sounds})
-    negative=native_predicate_source(NativePredicate("sound-playing",SOUND,False),{"sound":sounds})
+    positive=native_predicate_source(NativePredicate("sound-active",SOUND,True),{"sound":sounds})
+    negative=native_predicate_source(NativePredicate("sound-active",SOUND,False),{"sound":sounds})
     # This fixture does not instantiate a native sequence or repair any compiled output.
     return story,doc,positive,negative

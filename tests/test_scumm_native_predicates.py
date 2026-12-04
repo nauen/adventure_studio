@@ -10,17 +10,17 @@ from adventure_studio.scumm_native_predicates import (
 class NativePredicateTest(unittest.TestCase):
     def test_selected_symbols_resolve_in_the_typed_room_context(self):
         scope={"sound":{"EvacuationSignal"},"actor":{"SpeakerPilot"}}
-        self.assertEqual(native_predicate_source(NativePredicate("sound-playing","EvacuationSignal",True),scope),
+        self.assertEqual(native_predicate_source(NativePredicate("sound-active","EvacuationSignal",True),scope),
                          "isSoundRunning(EvacuationSignal) != 0")
-        self.assertEqual(native_predicate_source(NativePredicate("sound-playing","EvacuationSignal",False),scope),
+        self.assertEqual(native_predicate_source(NativePredicate("sound-active","EvacuationSignal",False),scope),
                          "isSoundRunning(EvacuationSignal) == 0")
         self.assertEqual(native_predicate_source(NativePredicate("actor-in-current-room","SpeakerPilot",True),scope),
                          "getActorRoom(SpeakerPilot) == VAR_ROOM")
         for kind,name,want in (("actor-in-current-room","EvacuationSignal",True),
-                               ("sound-playing","OtherRoomSound",True),
-                               ("sound-playing","EvacuationSignal",1),
+                               ("sound-active","OtherRoomSound",True),
+                               ("sound-active","EvacuationSignal",1),
                                ("room", "SpeakerPilot",True),
-                               ("sound-playing","EvacuationSignal); stopMusic();",True)):
+                               ("sound-active","EvacuationSignal); stopMusic();",True)):
             with self.subTest(kind=kind,subject=name,want=want),self.assertRaises(ValueError):
                 native_predicate_source(NativePredicate(kind,name,want),scope)
 
