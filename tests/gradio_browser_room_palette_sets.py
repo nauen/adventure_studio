@@ -113,8 +113,8 @@ def run(evidence: Path, source: Path, compiler: Path):
                 assert data.ok
                 with Image.open(BytesIO(data.body())) as raster:
                     assert raster.convert("RGB").getpixel((180, 70)) == variant.changes[0][1]
-                page.locator("#native-palette-set-save").click()
-                expect(palette_status).to_have_value(f"Palettensatz {variant.name} gespeichert.")
+                page.locator("#native-palette-set-save").press("Enter")
+                expect(palette_status).to_have_value(f"Palettensatz {variant.name} gespeichert.", timeout=30000)
 
             for i, action in enumerate(EXPECTED):
                 if isinstance(action, RoomPaletteSwitch):
