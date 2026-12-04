@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import re
 
 
+INVENTORY_POSSESSED = "inventory-possessed"
 ASSIGNED_WALKBOX = "actor-on-walkbox"
 GEOMETRIC_WALKBOX = "actor-geometrically-in-walkbox"
 WALKBOX_PREDICATES = (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX)
@@ -35,9 +36,10 @@ def native_predicate_dict(predicate: NativePredicate) -> dict:
     return fields
 
 
-def native_predicate_source(predicate: NativePredicate, sound_ids, *, actor_ids=(), walkbox_count=0) -> str:
+def native_predicate_source(predicate: NativePredicate, sound_ids, *, actor_ids=(), walkbox_count=0,
+                            inventory_rooms=(), room_name=None) -> str:
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
-                "sound-active", "actor-in-current-room", *WALKBOX_PREDICATES)
+                "sound-active", "actor-in-current-room", INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
             or type(predicate.want) is not bool):
         raise ValueError("Keine unterstützte native Bedingung.")
     if (not isinstance(predicate.subject, str)
@@ -56,6 +58,14 @@ def native_predicate_source(predicate: NativePredicate, sound_ids, *, actor_ids=
         return condition if predicate.want else f"!{condition}"
     if predicate.box_index is not None:
         raise ValueError("Nur eine Laufbox-Bedingung kann eine Laufbox-Nummer enthalten")
+    if predicate.kind == INVENTORY_POSSESSED:
+        origin = next((room.name for room in inventory_rooms
+                       if any(item.pickup and item.id == predicate.subject for item in room.hotspots)), None)
+        if origin is None or room_name is None:
+            raise ValueError(f"Inventarbedingung benötigt einen Inventargegenstand des Projekts: {predicate.subject}")
+        # Inventory IDs are global; object symbols in a foreign room are scoped.
+        symbol = predicate.subject if origin == room_name else f"{origin}::{predicate.subject}"
+        return f"getObjectOwner({symbol}) {'==' if predicate.want else '!='} VAR_EGO"
     if predicate.kind == "actor-in-current-room":
         if predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")

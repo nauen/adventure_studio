@@ -24,7 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, WALKBOX_PREDICATES,
+from .scumm_native_predicates import (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      NativePredicate, native_predicate_target)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
@@ -4391,6 +4391,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
 
 
 def _native_condition_label(predicate: NativePredicate) -> str:
+    if predicate.kind == INVENTORY_POSSESSED:
+        return f"{predicate.subject} {'im Inventar' if predicate.want else 'nicht im Inventar'}"
     if predicate.kind == GEOMETRIC_WALKBOX:
         place = "innerhalb" if predicate.want else "nicht innerhalb"
         return f"Actor {predicate.subject} {place} von Laufbereich {predicate.box_index}"

@@ -577,7 +577,7 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
-                                 default_voice_language="en", classic_voices=()) -> str:
+                                 default_voice_language="en", classic_voices=(), *, inventory_rooms=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
@@ -1148,7 +1148,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             from .scumm_native_predicates import native_predicate_source
             expression = native_predicate_source(sequence.condition_native, (item.id for item in room_sounds),
                                                  actor_ids=(actor.id for actor in actors),
-                                                 walkbox_count=len(room_asset.walkboxes) if room_asset else 0)
+                                                 walkbox_count=len(room_asset.walkboxes) if room_asset else 0,
+                                                 inventory_rooms=inventory_rooms, room_name=room_name)
         else:
             first = condition_expression(sequence)
             if first is None:
