@@ -14,6 +14,8 @@ from PIL import ImageGrab
 from adventure_studio.scumm_station_probe import ACTORS, PANELS, _click, color_mask, run as play_station
 
 REGION = (232, 308, 280, 350)
+# Fixed Service actor position (screen X 768); exclude moving Ego farther left.
+ROBOT_REGION = (740, 400, 798, 454)
 ORANGE = (230, 120, 45)
 SIGNAL = (220, 35, 65)
 
@@ -23,7 +25,10 @@ def observe(output, process):
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
     frame = capture()
-    robot = color_mask(frame, ACTORS["robot"][1], ACTORS["robot"][0], 8).tobytes()
+    robot = frame.crop(ROBOT_REGION)
+    if color_mask(frame, ROBOT_REGION, ACTORS["robot"][0], 8).histogram()[255] < 900:
+        raise AssertionError("The fixed control region does not contain the visible robot.")
+    frame.save(output / "station-uniform-baseline.png")
     baseline = color_mask(frame, REGION, ORANGE, 8)
     if baseline.histogram()[255] < 900 or color_mask(frame, REGION, SIGNAL, 8).getbbox() is not None:
         raise AssertionError("The original technician uniform did not establish the fixed witness.")
@@ -41,8 +46,9 @@ def observe(output, process):
             if process.poll() is not None:
                 raise RuntimeError(f"ScummVM stopped during the {mode} uniform interaction.")
             image = capture()
-            if color_mask(image, ACTORS["robot"][1], ACTORS["robot"][0], 8).tobytes() != robot:
-                raise AssertionError("The robot sprite changed.")
+            if image.crop(ROBOT_REGION).tobytes() != robot.tobytes():
+                image.save(output / f"station-uniform-{mode}-control-mismatch.png")
+                raise AssertionError("The robot's pixels changed inside the fixed control crop.")
             mask = color_mask(image, REGION, SIGNAL if not observed else ORANGE, 8)
             if mask.tobytes() == baseline.tobytes():
                 streak += 1
@@ -56,6 +62,7 @@ def observe(output, process):
                 streak = 0
             time.sleep(0.08)
         if len(observed) != 2:
+            capture().save(output / f"station-uniform-{mode}-timeout.png")
             raise AssertionError(f"Original costume silhouette did not change and return in {mode}: {observed}")
         return observed
 
