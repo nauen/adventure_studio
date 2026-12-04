@@ -1,6 +1,5 @@
 # V6-Autorenpfad: Native Z-Maske wieder als Bild bearbeiten
 
-Dieser Stand ist eine konfliktfreie Vorbereitung und keine Produktabnahme.
 [ScummC zpnn2bmp](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/zpnn2bmp.xml)
 nimmt einen einzelnen ZP0n-Block und dessen bekannte Breite und Höhe.
 Bits werden spaltenweise komprimiert; 0 ist schwarz und lässt die Figur
@@ -24,7 +23,7 @@ entpackten 0/1-Werte stimmen bytegenau mit `MachineRoom` in der nativen
 Null-/geteilte Offsets, wiederholte und wörtliche Streifen, beschädigte
 Länge, Fehlverweise, Ausgabe und begrenzte Entpackung.
 
-## Nächste Abnahme
+## Abnahmekriterien
 
 - Native Einzelmaske öffnen, Breite/Höhe angeben oder aus dem ausgewählten
   Raumbild übernehmen, Ergebnis anzeigen. Ein optimierter gemeinsamer
@@ -46,5 +45,21 @@ Länge, Fehlverweise, Ausgabe und begrenzte Entpackung.
 stimmen für diese Maske an jeder der 64.000 Bildpositionen überein.
 Der native Block, das 8-Bit-Original, das Studio-kompatible 1-Bit-BMP,
 die verlustfreie Studio-PNG und der Vergleichsbericht liegen zusammen.
-Die Studio-Übernahme und der anschließende Spieltest sind separate
-Abnahmen und damit noch nicht belegt.
+
+
+## Im bestehenden Studio-Projekt und ScummVM abgenommen
+
+Der [tatsächliche Browser- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/47273600690/artifacts/15811923751) öffnet
+das bisherige Leuchtturm-Projekt und setzt dessen Maske vorübergehend
+auf transparent. Ein falsches Maß (319 Pixel Breite) wird vor der
+Übernahme abgelehnt. Die korrekte Vorschau und beide Bilddateien zeigen
+wieder genau 7.616 verdeckende Pixel. Bloßes Prüfen lässt die noch
+transparente Raumebene unverändert. Erst „Geprüfte Z-Ebene auf den Raum
+anwenden“ stellt die Originalmaske wieder her. Speichern und frisches
+Öffnen ergeben dieselben Projektdaten wie zuvor.
+
+Das aus dem regulären Studio exportierte Spiel enthält den identischen
+nativen ZP01-Block. Beide Spiel-Dateien stimmen in Browser und
+ScummVM-Prüfung bytegenau überein; die beiden vorhandenen Endläufe
+enden mit Status 0. Andere ZP0n-Quellen und die Übernahme in eine
+Objektmaske bleiben eigene Nachweise.
