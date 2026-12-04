@@ -26,6 +26,8 @@ Vor, während und nach dem Ton reagierte das Fenster sichtbar
 unterschiedlich; beide bisherigen Endläufe blieben intakt. Das belegt
 das native Verhalten, **noch nicht** die reguläre Studio-Abnahme.
 
+[Reguläre Studio-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/47294978512/artifacts/15822600191): Beide Varianten wurden im Editor angelegt und gespeichert. Ein frischer Chrome-Tab öffnete genau diese Datei und exportierte das Spiel. Stock ScummVM zeigte 784 → 1024 → 784 Marker-Pixel und zeichnete den laufenden Ton auf. Beide bisherigen Endläufe beendeten das Spiel mit Exit 0.
+
 Weitere native Abfragen, einschließlich Actor-Aufenthalt und Musikstatus,
 bleiben getrennt nachzuweisen. Die Abdeckung dieses Autorenlaufs ist kein
 Abschluss des ScummC-v6-Umfangs.
