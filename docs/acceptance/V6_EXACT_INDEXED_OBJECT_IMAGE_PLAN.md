@@ -56,3 +56,18 @@ späteren Abnahme muss dieser Binärnachweis die farbgleichen Indizes
 auseinanderhalten. Er dekodiert nur die ausdrücklich unterstützten
 deckenden Raw- und Zigzag-Modi; eine andere Kodierung soll den Test
 sichtbar anhalten, nicht einen RGB-Ersatzpfad auslösen.
+
+Für die Umsetzung den Indexmodus pro Bildzustand im Projekt speichern.
+Beim ausdrücklich gewählten RGB-Ersatz nur die Kennzeichnung dieses
+Zustands löschen. Das Verhalten für alte Projekte ohne Indexmodus darf
+sich nicht ändern. Vor dem Anwenden zusätzlich den Raum, die Objekt-ID,
+den Bildzustand sowie Dateibytes und Projektrevision mit der Vorschau
+abgleichen. Anschließend den normalen Story-Sync und den Compilerexport
+als getrennte Abnahmeschritte prüfen.
+
+Der erste Nachweis betrifft die bestehende IM01-Hafennotiz. Die bereits
+vorhandenen Studio-Regeln für IM02/IM03 bleiben dabei erhalten; sie
+sind kein Nachweis nativer Unmöglichkeit weiterer Objektvarianten.
+Zustände an Dekorationen, Rätselobjekten, Ausgängen und eigenen Masken
+getrennt nachweisen, statt ungetestete Fälle als nicht zum Scope
+gehörig einzustufen.
