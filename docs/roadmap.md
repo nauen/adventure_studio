@@ -125,6 +125,9 @@ noch KI-Authoring, Distribution oder die Qualitäts- und Release-Gates.
   bestandene und offene Pflichtabnahmen zeigen; die Abdeckung getrennt nach
   Compiler-Nachweisen und nach Autorenabläufen verfolgen.
 
+Die [zählbaren Pflichtabnahmen](PRODUCT_ACCEPTANCE.md) zeigen umgesetzt und
+abgenommen getrennt. Ungeklärter ScummC-Umfang bleibt im Abgleich sichtbar.
+
 ## Freigaberegel pro Paket
 
 1. Aktuelle Produktphase, konkrete Nutzeranforderung und zugehörige
