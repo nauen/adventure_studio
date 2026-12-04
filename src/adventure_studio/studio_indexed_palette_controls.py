@@ -1,0 +1,98 @@
+"""Palette preparation in the visual room workspace, without changing rooms."""
+from pathlib import Path
+from tempfile import mkdtemp
+
+from .studio_indexed_palette import (
+    join_artwork_palettes, read_indexed_artwork, swap_palette_slots,
+)
+
+
+def _artwork(path):
+    if not path:
+        raise ValueError("Bitte ein Bild auswählen.")
+    return read_indexed_artwork(Path(path).read_bytes())
+
+
+def _slot(value):
+    if not isinstance(value, (int, float)) or not float(value).is_integer():
+        raise ValueError("Palettenplätze müssen ganze Zahlen sein.")
+    return int(value)
+
+
+def _download(artwork, filename):
+    output = Path(mkdtemp(prefix="adventure-palette-")) / filename
+    output.write_bytes(artwork.bmp())
+    return artwork.preview(), str(output)
+
+
+def review_palette_swap(path, first, second):
+    a, b = _slot(first), _slot(second)
+    selected = swap_palette_slots(_artwork(path), a, b)
+    return (f"Plätze {a} und {b} getauscht. Die sichtbaren Bildfarben sind unverändert.",
+            *_download(selected, "palette-getauscht.bmp"))
+
+
+def review_palette_join(paths, picture):
+    if not paths or type(picture) is not int:
+        raise ValueError("Bitte Bilder hinzufügen und die Bildquelle auswählen.")
+    sources = tuple(_artwork(path) for path in paths)
+    joined = join_artwork_palettes(sources, picture)
+    return (f"{len(joined.palette)} Palettenplätze aus {len(sources)} Bildern; "
+            f"Bilddaten aus Datei {picture + 1}.",
+            *_download(joined, "paletten-verbunden.bmp"))
+
+
+def build_indexed_palette_controls(gr):
+    def checked(fn):
+        def run(*values):
+            try:
+                return fn(*values)
+            except (ValueError, OSError) as exc:
+                return f"Kein BMP erzeugt: {exc}", None, None
+        return run
+
+    def clear():
+        return "", None, None
+
+    with gr.Accordion("Indizierte Bildpaletten bearbeiten", open=False, elem_id="native-indexed-palette"):
+        gr.Markdown("BMP- und PNG-Quelldateien bleiben unverändert. Die Werkzeuge "
+                    "erhalten die sichtbaren Farben und ändern nur die Palettenordnung.")
+        with gr.Group():
+            source = gr.File(label="Indiziertes Bild", type="filepath", file_types=[".png", ".bmp"],
+                             elem_id="native-palette-swap-source")
+            with gr.Row():
+                first = gr.Number(label="Erster Palettenplatz", value=0, precision=0,
+                                  elem_id="native-palette-swap-first")
+                second = gr.Number(label="Zweiter Palettenplatz", value=1, precision=0,
+                                   elem_id="native-palette-swap-second")
+            swap = gr.Button("Palettenplätze tauschen", elem_id="native-palette-swap-button")
+            swap_status = gr.Textbox(label="Tausch", interactive=False, elem_id="native-palette-swap-status")
+            swap_image = gr.Image(label="Vorschau der getauschten Palette", interactive=False)
+            swap_output = gr.File(label="BMP mit getauschten Plätzen", interactive=False,
+                                  elem_id="native-palette-swap-output")
+        with gr.Group():
+            sources = gr.File(label="Indizierte Bilder in Palettenreihenfolge", file_count="multiple",
+                              type="filepath", file_types=[".png", ".bmp"],
+                              elem_id="native-palette-join-sources")
+            picture = gr.Dropdown(label="Datei, deren Bild erhalten bleibt",
+                                  elem_id="native-palette-join-picture")
+            join = gr.Button("Paletten zusammenfügen", elem_id="native-palette-join-button")
+            join_status = gr.Textbox(label="Gemeinsame Palette", interactive=False,
+                                     elem_id="native-palette-join-status")
+            join_image = gr.Image(label="Vorschau der gemeinsamen Palette", interactive=False)
+            join_output = gr.File(label="BMP mit gemeinsamer Palette", interactive=False,
+                                  elem_id="native-palette-join-output")
+
+    out_swap = [swap_status, swap_image, swap_output]
+    swap.click(checked(review_palette_swap), [source, first, second], out_swap)
+    for field in (source, first, second):
+        field.change(clear, None, out_swap, show_progress="hidden")
+
+    def refresh_choices(paths):
+        choices = [(f"{i + 1}: {Path(path).name}", i) for i, path in enumerate(paths or ())]
+        return gr.update(choices=choices, value=0 if choices else None), "", None, None
+
+    out_join = [join_status, join_image, join_output]
+    sources.change(refresh_choices, sources, [picture, *out_join], show_progress="hidden")
+    picture.input(clear, None, out_join, show_progress="hidden")
+    join.click(checked(review_palette_join), [sources, picture], out_join)
