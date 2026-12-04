@@ -1560,15 +1560,17 @@ def make_app():
             bind_device_sound = build_device_sound_controls(gr)
             from .studio_sequences import (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
                                             ROOM_PALETTE_ACTION_KINDS, render_room_palette_action_preview,
-                                            ACTOR_PALETTE_KIND, actor_palette_form_summary)
+                                            ACTOR_PALETTE_KIND, actor_palette_form_summary,
+                                            ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
                 native_amount = gr.Number(label="Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt", value=1, precision=0, elem_id="native-action-amount")
             native_fade_help = gr.Markdown(visible=False, elem_id="native-action-fade-help")
             native_cycle_speed_help = gr.Markdown(visible=False, elem_id="native-cycle-speed-info")
+            native_actor_scale_help = gr.Markdown(visible=False, elem_id="native-actor-scale-info")
             native_actor_palette_help = gr.Markdown(visible=False, elem_id="native-actor-palette-info")
             with gr.Row():
                 native_move_x = gr.Number(label="Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv", elem_id="native-action-x", value=320, precision=0)
@@ -3230,7 +3232,7 @@ def make_app():
             document = parse_document(raw)
             if kind == "Actor-Raumtransfer mit Z-Clipping":
                 actors = tuple(a.id for a in document.actors)
-            elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", "Actor animieren", "Actor drehen", ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
+            elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
                 transferred = {step.actor_id for sequence in document.interaction_sequences
                                for step in sequence.steps
@@ -3288,6 +3290,8 @@ def make_app():
                 x, y = "Einblenden beim Raumwechsel", "Ausblenden beim Raumwechsel"
             elif kind == ROOM_CYCLE_SPEED_KIND:
                 amount = "Zyklusgeschwindigkeit (0 = Pause)"
+            elif kind == ACTOR_FIXED_SCALE_KIND:
+                amount = "Native Figurengröße (0–255)"
             elif kind == ACTOR_PALETTE_KIND:
                 amount, x = "Sichtbarer Kostümfarbplatz", "Raumfarbplatz (−1 = Originalfarbe)"
             elif kind in ROOM_PALETTE_ACTION_KINDS:
@@ -3297,11 +3301,11 @@ def make_app():
                     text, placeholder = "Neue Farbe als Hexwert", "#c81efa"
                 else:
                     text, placeholder = "Rot-, Grün- und Blaufaktor (255 = normal)", "128, 64, 255"
-            return (gr.update(label=amount, visible=kind not in (ROOM_TINT_KIND, ROOM_PALETTE_SWITCH_KIND)),
-                    gr.update(label=x, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND)),
-                    gr.update(label=y, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND)),
+            return (gr.update(label=amount, visible=kind not in (ROOM_TINT_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_WALKBOX_SCALE_KIND)),
+                    gr.update(label=x, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, *ACTOR_SCALE_KINDS)),
+                    gr.update(label=y, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS)),
                     gr.update(label=text, placeholder=placeholder,
-                              visible=kind not in (ROOM_BRIGHTNESS_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND)),
+                              visible=kind not in (ROOM_BRIGHTNESS_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS)),
                     gr.update(visible=kind in ROOM_PALETTE_ACTION_KINDS))
 
         native_kind.change(native_action_labels, [native_kind],
@@ -3323,6 +3327,19 @@ def make_app():
         gr.on([native_kind.change, native_amount.change], cycle_speed_hint, [native_kind, native_amount],
               [native_cycle_speed_help], trigger_mode="always_last", show_progress="hidden")
 
+        def actor_scale_hint(kind):
+            if kind not in ACTOR_SCALE_KINDS:
+                return gr.update(visible=False)
+            mode = ("Feste Größe: Die Figur ignoriert Walkboxen, bis sie wieder aktiviert werden."
+                    if kind == ACTOR_FIXED_SCALE_KIND else
+                    "Die Figur folgt wieder den Walkboxen und übernimmt deren Perspektive.")
+            return gr.update(value=f"{mode} Der Wechsel setzt die erzwungene Z-Verdeckung zurück. "
+                                   "Beim Aktivieren kann die Figur auf eine erlaubte Position rücken.",
+                             visible=True)
+
+        native_kind.change(actor_scale_hint, [native_kind], [native_actor_scale_help],
+                           trigger_mode="always_last", show_progress="hidden")
+
         def actor_palette_hint(raw, room, kind, actor, costume_slot, room_slot):
             if kind != ACTOR_PALETTE_KIND or not raw:
                 return gr.update(visible=False)
@@ -3334,6 +3351,8 @@ def make_app():
               [native_actor_palette_help], trigger_mode="always_last", show_progress="hidden")
 
         def room_light_initial_values(kind):
+            if kind == ACTOR_FIXED_SCALE_KIND:
+                return 255, 0, 0, ""
             if kind == ACTOR_PALETTE_KIND:
                 return 0, -1, 0, ""
             if kind == ROOM_COLOR_KIND:

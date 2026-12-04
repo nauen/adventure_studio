@@ -587,7 +587,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         professor_project_path: Path | None = None, professor_notebook: bool = False,
         professor_added_route: bool = False, workshop_exchange_scale: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
-        workshop_observer=None) -> dict:
+        workshop_observer=None, harbor_observer=None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -2131,7 +2131,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["native_prelight_inventory"]["original-dismissed"] = recipe_inventory(
                     "harbor-before-light-dismissed")
                 report["prelight_dialogue_finished"] = True
-                _walk_click(*open_door_center(output, "harbor-before-light-dismissed"))
+                harbor_door = open_door_center(output, "harbor-before-light-dismissed")
+                if harbor_observer is not None:
+                    report["harbor_action_observation"] = harbor_observer(output, process, harbor_door)
+                _walk_click(*harbor_door)
                 def power_checkpoint_pixels(frame):
                     # Scene-only counts: the consumed ingredients/result must
                     # not reappear in the Workshop, even outside inventory.
