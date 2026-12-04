@@ -1,0 +1,35 @@
+# Leuchtturm: Exakte Palettenplätze eines Objektbildes erhalten
+
+**Vorbereitung für eine getrennte Abnahme.** Das vorhandene RGB-PNG-
+Formular für Objektbilder bleibt ein eigener Weg. Es kann gleichfarbige
+Einträge nicht auseinanderhalten. Ein indiziertes BMP/PNG muss dagegen
+die tatsächlich gespeicherten Plätze unverändert transportieren. Das ist
+z. B. für das Objekt-Hintergrundschlüssel-Verfahren wichtig: Der Compiler
+vergleicht den Palettenindex, nicht RGB-Farbgleichheit.
+
+1. Im [bereits abgenommenen Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635)
+   über den bestehenden exakten Hintergrundimport denselben Hafen
+   zurückladen. Die einzige Änderung ist ein tatsächlich unbenutzter
+   zusätzlicher Palettenplatz mit derselben Farbe wie Platz 2.
+2. Die bestehende Hafennotiz hat 196 Innenpixel und 60 Rahmenpixel.
+   `tests/indexed_object_slot_fixture.py` erzeugt zwei Bilddateien mit
+   jeweils 98 Innenpixeln auf jedem der beiden gleichfarbigen Plätze.
+   Beide Bilder sehen exakt gleich aus, benutzen aber an jeder
+   Innenposition unterschiedliche Indizes. Eine dritte Datei belegt
+   denselben zusätzlichen Platz absichtlich mit einer anderen Farbe.
+3. Über den vorgesehenen Studio-Weg ein indiziertes Objektbild für
+   den ausgewählten Zustand überprüfen. Falsche Maße, nicht vorhandene
+   oder anders belegte benutzte Palettenplätze benennen und ohne
+   Projektänderung abweisen. Exakt geprüfte Datei erst nach ausdrücklichem
+   Übernehmen speichern. Unbenutzte Eingabe-Farbtabellenplätze sind kein
+   Grund zum Ablehnen. Nie stillschweigend neu indizieren oder
+   Raumpalette, Objektposition, Verben und Masken verändern.
+4. Frisch laden, gespeicherte Pixelindizes und native Bilddatei messen.
+   Anschließend Platz 2 im normalen Studio als Objekt-Hintergrundschlüssel
+   setzen. In unverändertem ScummVM zeigt Datei A genau 98 Hintergrundpixel
+   und Datei B die anderen 98. Beide lassen denselben Rahmen stehen.
+   Der vorhandene Leuchtturm-Weg und beide Endläufe bleiben erreichbar.
+
+Der vorbereitete Test sichert die reale Fixture und das Unterscheidungs-
+kriterium. Er behauptet keinen vorhandenen Import für indizierte
+Objektzustände oder eine neue native Abnahme.
