@@ -2598,16 +2598,18 @@ def make_app():
         native_connection_remove.click(lambda raw, room, hotspot: native_connection_author(raw, room, hotspot, None),
                                        [native_state, native_room, native_hotspot],
                                        [native_state, native_report])
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_connection_fields, [native_state, native_room, native_hotspot],
-                           [native_connection_target])
+        # Room and hotspot arrive in separate browser updates. These read-only
+        # previews already ignore mismatched pairs; leave write validation intact.
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_connection_fields, [native_state, native_room, native_hotspot], [native_connection_target],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y],
                                [native_state, native_report])
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_exit_fields, [native_state, native_room, native_hotspot],
-                           [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_exit_fields, [native_state, native_room, native_hotspot], [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def native_arrival_view(raw, room, hotspot):
             info = exit_arrival_info(raw, room, hotspot) if raw else None
             if info is None:
@@ -2632,9 +2634,9 @@ def make_app():
                 raise gr.Error("Bitte einen vorhandenen Raumausgang wählen")
             return None, None, render_exit_arrival_preview(raw, room, hotspot, info[2])
 
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_arrival_view, [native_state, native_room, native_hotspot],
-                           [native_arrival_preview, native_arrival_target])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_arrival_view, [native_state, native_room, native_hotspot], [native_arrival_preview, native_arrival_target],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_arrival_pick.__annotations__["evt"] = gr.SelectData
         native_arrival_preview.select(native_arrival_pick, [native_state, native_room, native_hotspot],
                                       [native_arrival_x, native_arrival_y, native_arrival_preview])
@@ -2677,9 +2679,9 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_hotspot_view, [native_state, native_room, native_hotspot],
-                           [native_hotspot_preview, native_hotspot_size])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_hotspot_view, [native_state, native_room, native_hotspot], [native_hotspot_preview, native_hotspot_size],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_hotspot_pick.__annotations__["evt"] = gr.SelectData
         native_hotspot_preview.select(native_hotspot_pick, [native_state, native_room, native_hotspot],
                                       [native_exit_x, native_exit_y, native_hotspot_preview])
@@ -2823,8 +2825,9 @@ def make_app():
         object_mask_inputs = [native_state, native_room, native_hotspot,
                               native_object_zplane_state, native_object_zplane_layer]
         object_mask_outputs = [native_object_zplane_draft, native_object_zplane_preview]
-        for control in object_mask_inputs:
-            control.change(native_object_mask_load, object_mask_inputs, object_mask_outputs)
+        gr.on([control.change for control in object_mask_inputs], native_object_mask_load,
+              object_mask_inputs, object_mask_outputs, preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
         native_object_zplane_new.click(native_object_mask_new, object_mask_inputs, object_mask_outputs)
         native_object_zplane_reset.click(native_object_mask_load, object_mask_inputs, object_mask_outputs)
         native_object_mask_click.__annotations__["evt"] = gr.SelectData

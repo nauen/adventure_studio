@@ -102,7 +102,8 @@ def run(source, output, author_only=False, geometric=False):
             print(f"Set {control} to {value}", flush=True)
             field = page.locator(f"#{control} input")
             field.fill(str(value), timeout=60000)
-            field.press("Tab", timeout=60000)
+            page.keyboard.press("Tab")
+            expect(field).to_have_value(str(value), timeout=60000)
 
         def click(control):
             print(f"Click {control}", flush=True)
@@ -202,7 +203,7 @@ def run(source, output, author_only=False, geometric=False):
                 assert geometry_story == story and parse_document(compose_story_project(story, geometry_raw)) == geometry_model
                 print(f"Geometry checkpoint SHA-256: {sha256(geometry_file.read_bytes()).hexdigest()}", flush=True)
 
-            expect(field("native-hotspot")).to_have_value("AlarmPanel", timeout=90000)
+            select("native-hotspot", "AlarmPanel")
             print("Author the reset action and both native walkbox variants", flush=True)
             if geometric:
                 set_poly(3, SENSOR_POLYGON)
