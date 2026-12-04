@@ -13,9 +13,4 @@ Die Originaldateien und das Studio-Projekt werden nicht geändert.
 Das Ergebnis enthält BMP-Dateien; die Vorlage ändert den Namen, nicht das
 Dateiformat, wie bei [ScummC imgsplit](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/imgsplit.c#L41-L103).
 
-Abnahmekriterium: Die ZIP-Inhalte aus dem gewöhnlichen Chrome-Studio
-müssen bei zwei vollständigen Rastern mit Original-ScummC in Dateinamen,
-Palette und Pixelindizes übereinstimmen. Eine Randkachel wird ausdrücklich
-als kleinere Datei geprüft, nicht mit dem C-Werkzeug gegen ein unpassendes
-Raster verglichen. Doppelte Namen werden abgelehnt; das gespeicherte
-Leuchtturm-Projekt und beide Originalbilder bleiben gleich.
+[Im regulären Chrome-Studio abgenommen](https://github.com/nauen/adventure_studio/actions/runs/47239573266/artifacts/15791540281): Acht heruntergeladene BMP-Dateien entsprechen dem Original-ScummC in Dateiname, Palette und Pixelindizes. Die kleinere Randkachel hält beide sichtbaren Pixel, doppelte Namen werden abgewiesen. Unveränderte Originalbilder und unverändertes Leuchtturm-Projekt sind bestätigt.

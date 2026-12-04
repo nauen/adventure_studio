@@ -231,6 +231,17 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453"
       ]
+    },
+    "tool:imgsplit": {
+      "status": "Teilbelegt",
+      "bereich": "Grafik und Palette",
+      "studio": "Visueller Raumeditor → mehrere indizierte Sprite-Bögen mit eigener Breite, Höhe und Dateinamenvorlage in einzelne BMPs teilen.",
+      "export": "Acht tatsächlich heruntergeladene BMPs stimmen in Dateinamen, Palette und Pixelindizes mit dem Originalwerkzeug überein; sichtbare Randpixel erhalten eine kleinere Kachel.",
+      "offen": "Weitere Original-Quellformate und spezielle Namensmuster separat abgleichen; kein Zwang zur externen Kachelzerlegung.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/imgsplit.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47239573266/artifacts/15791540281"
+      ]
     }
   }
 }
