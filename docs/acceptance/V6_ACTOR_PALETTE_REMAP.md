@@ -19,6 +19,11 @@ keinen aktuellen Browser- und Referenzspielnachweis.
 bestehenden Technikgang frei. Dort den orangefarbenen Schutzanzug
 der Technikerin (lokaler COST-Slot 4, RGB 230/120/45) als Alarmanzeige
 aus Raumslot 13 (RGB 220/35/65) färben, halten und zurücksetzen.
+Die Pack-Probe am unveränderten Station-Projekt ermittelt für den
+lokalen COST-Slot 4 den nativen Slot 13. Erwartet sind daher im
+Actor-Kontext setActorPalette(13,13) und setActorPalette(13,255);
+der gleiche Zahlenwert 13 bezeichnet in den beiden Argumenten
+unterschiedliche Tabellen.
 Im unveränderten Station-Nachweis liegt die Orange-Maske der
 Technikerin bei X=236–275/Y=312–343 (1.280 Pixel). Das StatusPanel
 liegt bei X=320/Y=280; nur Pull ist neu. Im Test bleibt die Maske
