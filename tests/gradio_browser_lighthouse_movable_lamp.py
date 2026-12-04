@@ -14,7 +14,7 @@ from adventure_studio.studio_sequences import compose_story_project
 from lighthouse_movable_lamp_contract import MOVEMENT, ROOM, check
 
 
-def run(source, evidence):
+def run(source, evidence, previous=None):
     evidence.mkdir(parents=True, exist_ok=True)
     story, expected = check(source)
     with sync_playwright() as pw:
@@ -61,26 +61,35 @@ def run(source, evidence):
             artifact.value.save_as(str(path))
 
         try:
-            open_project(source)
-            select("native-room", ROOM)
-            for target, verb, (x, y) in MOVEMENT:
-                select("native-hotspot", target)
-                select("native-action-verb", verb)
-                select("native-action-kind", "Objekt versetzen")
-                select("native-action-target", "Objekt: LampCover")
-                for axis, value in (("x", x), ("y", y)):
-                    field = page.locator(f"#native-action-{axis} input")
-                    field.fill(str(value), timeout=60000)
-                    field.press("Tab", timeout=60000)
-                page.locator("#native-action-add").click(timeout=90000, no_wait_after=True)
-                step_position(x, y)
-
             saved = evidence / "lighthouse-movable-lamp.studio.json"
-            download("studio-project-save", "studio-project-download", saved)
+            if previous is not None:
+                saved.write_bytes(previous.read_bytes())
+            else:
+                open_project(source)
+                select("native-room", ROOM)
+                for target, verb, (x, y) in MOVEMENT:
+                    select("native-hotspot", target)
+                    select("native-action-verb", verb)
+                    select("native-action-kind", "Objekt versetzen")
+                    select("native-action-target", "Objekt: LampCover")
+                    for axis, value in (("x", x), ("y", y)):
+                        field = page.locator(f"#native-action-{axis} input")
+                        field.fill(str(value), timeout=60000)
+                        field.press("Tab", timeout=60000)
+                    page.locator("#native-action-add").click(timeout=90000, no_wait_after=True)
+                    step_position(x, y)
+
+                download("studio-project-save", "studio-project-download", saved)
             new_story, raw = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(compose_story_project(new_story, raw)) == expected
             open_project(saved)
-            for target, verb, (x, y) in MOVEMENT:
+            select("native-room", ROOM)
+            select("native-hotspot", MOVEMENT[0][0])
+            first_identity = f"{ROOM} / {MOVEMENT[0][0]} / {MOVEMENT[0][1]} [sonst/immer]"
+            # A fresh load can already display the first label while its older step view is populated.
+            # Visit the other saved movement first to force a real change on both selections.
+            ordered = tuple(reversed(MOVEMENT)) if page.locator("#native-condition-sequence input").input_value() == first_identity else MOVEMENT
+            for target, verb, (x, y) in ordered:
                 select("native-condition-sequence", f"{ROOM} / {target} / {verb} [sonst/immer]")
                 step_position(x, y)
             linked = evidence / "adventure.zip"
@@ -97,4 +106,4 @@ def run(source, evidence):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None)

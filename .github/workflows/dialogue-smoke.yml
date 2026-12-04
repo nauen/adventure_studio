@@ -1,7 +1,7 @@
 name: Lighthouse movable artwork and hotspot in Chrome and stock ScummVM
 on:
   push:
-    branches: ['diagnostics/lighthouse-v6-movable-hotspot']
+    branches: ['diagnostics/lighthouse-v6-movable-reopen']
 permissions:
   contents: read
   actions: read
@@ -57,8 +57,17 @@ jobs:
           done
           cat /tmp/lighthouse-movable-hotspot/gradio.log
           exit 1
-      - name: Author and reopen both movement steps and export in Chrome
-        run: python tests/gradio_browser_lighthouse_movable_lamp.py /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json /tmp/lighthouse-movable-hotspot
+      - name: Download the exact prior Chrome authoring capture
+        uses: actions/download-artifact@v4
+        with:
+          name: lighthouse-v6-movable-hotspot
+          run-id: 47295960589
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-authored
+      - name: Freshly reopen both saved motion steps and export in Chrome
+        run: |
+          echo '3ba412d57fbfed1938080f9a4aa2dd9d9a39cfdf080deb3cf13d05cea9570e9c  /tmp/lighthouse-authored/lighthouse-movable-lamp.studio.json' | sha256sum --check
+          python tests/gradio_browser_lighthouse_movable_lamp.py /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json /tmp/lighthouse-movable-hotspot /tmp/lighthouse-authored/lighthouse-movable-lamp.studio.json
       - name: Verify the old location misses and the new location restores the original artwork
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_lighthouse_movable_lamp.py /tmp/lighthouse-movable-hotspot
       - name: Keep the exact Browser and stock engine evidence
