@@ -442,6 +442,8 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
+    from .scumm_project import INVENTORY_HANDOFF_KINDS
+
     def action_target_choices(raw, room, kind=None):
         rooms, objects, _ = project_choices(raw, room)
         if kind == "Gesprochene Zeile":
@@ -449,6 +451,10 @@ def make_app():
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
+        if kind in INVENTORY_HANDOFF_KINDS:
+            return [(f"{area.name}: {item.label or item.id} ({item.id})",
+                     item.id if area.name == active_room.name else f"{area.name}::{item.id}")
+                    for area in document.rooms for item in area.hotspots if item.pickup]
         cycles = [(f"Zyklus: {item.name}", "cycle:" + item.name) for item in active_room.palette_cycles]
         palettes = [("Grundpalette", "palette:"), *((f"Palette: {item.name}", "palette:" + item.name)
                                                     for item in active_room.palette_sets)]
@@ -1577,7 +1583,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -3263,7 +3269,7 @@ def make_app():
 
         def native_action_actor_ids(raw, room, kind):
             document = parse_document(raw)
-            if kind == "Actor-Raumtransfer mit Z-Clipping":
+            if kind == "Actor-Raumtransfer mit Z-Clipping" or kind in INVENTORY_HANDOFF_KINDS:
                 actors = tuple(a.id for a in document.actors)
             elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
@@ -3338,15 +3344,19 @@ def make_app():
                     text, placeholder = "Neue Farbe als Hexwert", "#c81efa"
                 else:
                     text, placeholder = "Rot-, Grün- und Blaufaktor (255 = normal)", "128, 64, 255"
+            if kind in INVENTORY_HANDOFF_KINDS:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Inventargegenstand"), gr.update(label="Figur"))
             return (gr.update(label=amount, visible=kind not in (ROOM_TINT_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_WALK_PACE_KIND)),
                     gr.update(label=x, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, *ACTOR_SCALE_KINDS, ACTOR_ANIM_CADENCE_KIND)),
                     gr.update(label=y, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS, ACTOR_ANIM_CADENCE_KIND)),
                     gr.update(label=text, placeholder=placeholder,
                               visible=kind not in (ROOM_BRIGHTNESS_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS)),
-                    gr.update(visible=kind in ROOM_PALETTE_ACTION_KINDS))
+                    gr.update(visible=kind in ROOM_PALETTE_ACTION_KINDS),
+                    gr.update(label="Zielobjekt / Zielraum / Spielvariable (var:Name)"), gr.update(label="Actor"))
 
         native_kind.change(native_action_labels, [native_kind],
-                           [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light],
+                           [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light, native_target, native_actor],
                            trigger_mode="always_last", show_progress="hidden")
 
         def cycle_speed_hint(kind, speed):
@@ -3434,7 +3444,7 @@ def make_app():
             if raw is None:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind)
-            if kind in ("Gesprochene Zeile", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 

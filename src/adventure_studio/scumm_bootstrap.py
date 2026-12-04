@@ -582,7 +582,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, WaitCameraStep,
-                                PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
@@ -656,7 +656,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
               for index, step in enumerate(step for sequence in active for step in sequence.steps
                                            if isinstance(step, TimedObjectStateStep))}
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
-               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep, TimedObjectStateStep))}
+               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
     for step in (step for sequence in active for step in sequence.steps
                  if isinstance(step, CombineInventoryStep)):
         targets.add(step.result_id)
@@ -721,6 +721,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return (f"{indent}if(getObjectOwner({step.hotspot_id}) != VAR_EGO) "
                     f"pickupObject({step.hotspot_id},{origin});\n"
                     f"{indent}setObjectState({step.hotspot_id},0);\n")
+        if isinstance(step, InventoryHandoffStep):
+            source, recipient = (("VAR_EGO", step.actor_id) if step.to_actor
+                                 else (step.actor_id, "VAR_EGO"))
+            return (f"{indent}if(getObjectOwner({step.hotspot_id}) == {source}) "
+                    f"setObjectOwner({step.hotspot_id},{recipient});\n")
         recipe = recipes.get(step.result_id)
         if recipe is None:
             raise ValueError(f"Missing native combination recipe: {step.result_id}")
@@ -761,7 +766,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
             elif isinstance(step, ObjectStateStep):
                 instructions.append(f"            setObjectState({step.hotspot_id},{step.state});\n")
-            elif isinstance(step, (PickupObjectStep, CombineInventoryStep)):
+            elif isinstance(step, (PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)):
                 instructions.append(inventory_action(step, "            "))
             elif isinstance(step, DelayStep):
                 instructions.append(f"            delaySeconds({step.seconds});\n")
@@ -978,7 +983,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, PickupObjectStep):
                 inventory_steps.append(step)
                 end_states[step.hotspot_id] = 0
-            elif isinstance(step, CombineInventoryStep):
+            elif isinstance(step, (InventoryHandoffStep, CombineInventoryStep)):
                 inventory_steps.append(step)
             elif isinstance(step, ScreenFadeStep):
                 # Out(0) changes the interpreter's fade flag, not its visible image.

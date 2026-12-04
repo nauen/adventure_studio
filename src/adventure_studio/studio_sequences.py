@@ -13,6 +13,7 @@ import unicodedata
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
+                            InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
@@ -4640,6 +4641,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Actor {step.actor_id}: Richtung {step.direction}"
     if isinstance(step, PickupObjectStep):
         return f"Inventar: {step.hotspot_id} aufnehmen"
+    if isinstance(step, InventoryHandoffStep):
+        return f"{step.hotspot_id} " + (f"an {step.actor_id} geben" if step.to_actor else f"von {step.actor_id} zurückholen")
     if isinstance(step, CombineInventoryStep):
         return f"Inventar: zu {step.result_id} kombinieren"
     if isinstance(step, ChangeRoomStep):
@@ -4816,6 +4819,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = ObjectStateStep(target_id, int(amount))
     elif kind == "Gegenstand aufnehmen":
         step = PickupObjectStep(target_id)
+    elif kind in INVENTORY_HANDOFF_KINDS:
+        step = InventoryHandoffStep(target_id, actor_id, kind == INVENTORY_GIVE_KIND)
     elif kind == "Inventar kombinieren":
         step = CombineInventoryStep(target_id)
     elif kind == "Raum wechseln":
@@ -5056,6 +5061,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
                 step.active_state, step.expired_state, "S")
     if isinstance(step, PickupObjectStep):
         return ("Gegenstand aufnehmen", None, None, step.hotspot_id, 1, 320, 100, "S")
+    if isinstance(step, InventoryHandoffStep):
+        kind = INVENTORY_GIVE_KIND if step.to_actor else INVENTORY_RETURN_KIND
+        return (kind, step.actor_id, None, step.hotspot_id, 1, 320, 100, "S")
     if isinstance(step, CombineInventoryStep):
         return ("Inventar kombinieren", None, None, step.result_id, 1, 320, 100, "S")
     if isinstance(step, ChangeRoomStep):

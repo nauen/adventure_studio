@@ -228,6 +228,18 @@ class PickupObjectStep:
     hotspot_id: str
 
 
+INVENTORY_GIVE_KIND = "Gegenstand an Figur geben"
+INVENTORY_RETURN_KIND = "Gegenstand von Figur zurückholen"
+INVENTORY_HANDOFF_KINDS = (INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND)
+
+
+@dataclass(frozen=True)
+class InventoryHandoffStep:
+    hotspot_id: str
+    actor_id: str
+    to_actor: bool
+
+
 @dataclass(frozen=True)
 class CombineInventoryStep:
     result_id: str
@@ -350,7 +362,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -553,6 +565,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, FaceActorStep)
                                                    else {"type": "pickup_object", **vars(step)}
                                                    if isinstance(step, PickupObjectStep)
+                                                   else {"type": "inventory_handoff", **vars(step)}
+                                                   if isinstance(step, InventoryHandoffStep)
                                                    else {"type": "combine_inventory", **vars(step)}
                                                    if isinstance(step, CombineInventoryStep)
                                                    else {"type": "change_room", **vars(step)}
@@ -1306,6 +1320,11 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, PickupObjectStep):
                 if not valid_pickup(room, step.hotspot_id):
                     raise ValueError("Interaction pickup requires a pickable room object")
+            elif isinstance(step, InventoryHandoffStep):
+                if (not valid_pickup(room, step.hotspot_id)
+                        or not isinstance(step.actor_id, str)
+                        or step.actor_id not in actors_by_id or type(step.to_actor) is not bool):
+                    raise ValueError("Inventory handoff requires a pickable object, a project actor and a direction")
             elif isinstance(step, CombineInventoryStep):
                 if not isinstance(step.result_id, str) or step.result_id not in {
                         rule.result_id for rule in room.combine_rules}:
@@ -1817,6 +1836,10 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "pickup_object":
                 step = _only(raw_step, {"type", "hotspot_id"}, {"type", "hotspot_id"})
                 steps.append(PickupObjectStep(step["hotspot_id"]))
+            elif kind == "inventory_handoff":
+                fields = {"type", "hotspot_id", "actor_id", "to_actor"}
+                step = _only(raw_step, fields, fields)
+                steps.append(InventoryHandoffStep(step["hotspot_id"], step["actor_id"], step["to_actor"]))
             elif kind == "combine_inventory":
                 step = _only(raw_step, {"type", "result_id"}, {"type", "result_id"})
                 steps.append(CombineInventoryStep(step["result_id"]))
