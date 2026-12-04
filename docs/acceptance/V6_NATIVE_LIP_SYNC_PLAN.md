@@ -72,3 +72,21 @@ aus zwei unterschiedlichen Animationsnamen herleiten.
 
 Diese Vorbereitung verändert weder die aktive Projektdatei noch einen
 bereits geprüften Produktionszweig und ist keine fertige Studio-Funktion.
+
+[Unveränderter ScummC-Compiler und Linker](https://github.com/nauen/adventure_studio/actions/runs/47274214566/artifacts/15812337435)
+haben im ursprünglichen Road-Beispiel die drei exakten Werte 42, 94 und
+143 in einem 14-Byte-VCTL-Block ausgegeben. Der nachfolgende VOC-Inhalt
+ist bytegleich zum Original. Die Sprachdeklaration steht nach den nativen
+Raumparametern (image/boxd/Z-Ebenen), nicht direkt nach der öffnenden
+Raumklammer. Dieser Compilerbeleg ersetzt nicht den Professor-Spielnachweis.
+
+Die Datei für das geöffnete Test-Mundbild entsteht aus dem bereits
+gespeicherten 32×48-Assistentinnen-Frame: nur 12 bisher hautfarbene
+Mundpixel wechseln zu einer bestehenden Kostümfarbe, keine Palette
+wird ergänzt. Den Frame regulär im Studio importieren. Die separate
+Vorbereitung für eine eigene synthetische englische Testzeile nutzt den
+bestehenden VOC-Encoder; die Sprachdatei selbst und ihr nativer Abspieler
+sind noch im Zielworkflow zu prüfen. Den generierten %V-Verweis von
+normalem Untertiteltext trennen. Literal gemeinte Prozentzeichen müssen
+als ScummCs dokumentiertes %% ausgegeben werden, nicht als
+Skript-Platzhalter aus dem Autorenfeld.
