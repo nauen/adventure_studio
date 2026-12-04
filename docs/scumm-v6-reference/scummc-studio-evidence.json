@@ -443,6 +443,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635",
         "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675"
       ]
+    },
+    "builtin:setActorPalette": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → Actor Kostümfarbe. Figur, Kostümfarbplatz und Raumfarbe wählen oder Originalfarbe wiederherstellen.",
+      "export": "Station 7: Der Schutzanzug wechselt von Orange zu Magenta und zurück. Escape stellt dieselbe Ausgangsfarbe wieder her. Beide bisherigen Endläufe bleiben erreichbar. Wert 13 ist bei Classic-COST ein nativer Schatten, kein normaler RGB-Farbplatz.",
+      "offen": "Ego und weitere Kostüm- oder Engine-Profile getrennt abgleichen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setActorPalette.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47266273158/artifacts/15809497978",
+        "https://github.com/nauen/adventure_studio/actions/runs/47265716453/artifacts/15808887401"
+      ]
     }
   },
   "ressourcen": {

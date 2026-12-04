@@ -22,7 +22,7 @@ nativer Schatten statt RGB-Farbe bezeichnet. In der [echten Station-Bildspur](ht
 nimmt der orangefarbene Torso damit kurz die Hintergrundfarbe an und
 kehrt zur Ausgangsfarbe zurück; das war kein roter Farbwechsel.
 
-**Vorgesehene Abnahme in Station 7:** StatusPanel / Pull ist im
+**Referenzszenario in Station 7:** StatusPanel / Pull ist im
 bestehenden Technikgang frei. Dort den orangefarbenen Schutzanzug
 der Technikerin (lokaler COST-Slot 4, RGB 230/120/45) als Alarmanzeige
 aus Raumslot 7 (RGB 225/80/180) färben, halten und zurücksetzen.
@@ -37,12 +37,24 @@ liegt bei X=320/Y=280; nur Pull ist neu. Im Test bleibt die Maske
 gleich geformt, und die unabhängige Roboter-Maske bleibt identisch.
 Die Technikerin und der Wartungsroboter behalten ihre Position und
 ihre übrigen Farben. Die bestehende Push-Aktion am StatusPanel bleibt.
-Studiospeicherung, Wiederöffnung und das exakte native Spiel müssen
-den Ablauf, den gleichen Endzustand nach Escape und beide bisherigen
-Endläufe bestätigen. Die Vorbereitung enthält Modell-, Persistenz- und Compileranbindung
-sowie die Aktion im bestehenden Interaktionsformular. Lokale Tests prüfen
-das Mapping, den Schutz der Ziel-Raumfarbe beim COST-Packing und die
-gleiche Endfarbe nach Escape auf Script-Ebene. Die SHA-256 des regulär
-erzeugten Ausgangsprojekts stimmt mit der abgenommenen Station-Datei
-überein: `ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c`.
-Browser-zu-ScummVM und die Wirkung auf Ego sind noch nicht nachgewiesen.
+## Abnahme auf dem unveränderten Station-Projekt
+
+[Chrome und Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47266273158/artifacts/15809497978) bestätigen den
+vollständigen Autorenweg: den Ablauf im bekannten Studio-Projekt setzen,
+herunterladen, frisch öffnen und exakt dieses Spiel mit ScummC exportieren.
+Das Ausgangsprojekt entspricht der abgenommenen Station-Datei
+(SHA-256 `ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c`).
+Die wieder geöffnete Autorenfassung hat SHA-256
+`822af1fc1c8c4a45a312ec3182a5096083589668721b0b237c5eb39c6ddea9c3`.
+Die SHA-256 der beiden Spieldateien stimmt bytegenau zwischen
+Chrome-Export und ScummVM-Probe überein.
+
+In ScummVM wechselten alle 1.280 Pixel der unveränderten Torso-Maske
+von Orange zu Magenta und zurück; der Vergleichsausschnitt beim
+Wartungsroboter blieb unverändert. Normal dauerte die sichtbare Farbe
+3,134 s; nach Escape kehrte die Originalfarbe nach 0,195 s zurück.
+Beide ursprünglichen Endläufe endeten mit Status 0. Die vorhandene
+Push-Verknüpfung am StatusPanel bleibt unverändert.
+
+Der Nachweis gilt für die Technikerin mit Classic-COST in Station 7.
+Die Auswirkung auf Ego und andere Kostüm- oder Engine-Profile bleibt offen.
