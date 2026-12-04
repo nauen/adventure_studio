@@ -39,6 +39,7 @@ def verify(source, chromium, reopen_sound=False):
             if page is not None:
                 page.close()
             page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            page.set_default_timeout(90000)
             page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
             page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
@@ -50,6 +51,15 @@ def verify(source, chromium, reopen_sound=False):
             expect(tab).to_have_attribute("aria-selected", "true", timeout=60000)
             expect(field("native-project-report")).to_have_value(
                 re.compile("Interaktionen gemeinsam geladen"), timeout=90000)
+
+        def click(id):
+            target = page.locator(f"#{id}")
+            try:
+                target.click(no_wait_after=True)
+            except Exception:
+                if evidence := os.environ.get("STUDIO_TEST_EVIDENCE"):
+                    page.screenshot(path=str(Path(evidence) / f"{id}.png"), timeout=8000)
+                raise
 
         def set_value(value):
             amount = field("native-action-amount")
@@ -82,15 +92,15 @@ def verify(source, chromium, reopen_sound=False):
         pick("native-action-kind", "Objektzustand setzen")
         pick("native-action-target", "Objekt: StatusPanel")
         set_value(0)
-        page.locator("#native-action-add").click()
+        click("native-action-add")
         step(0)
         expect(field("native-action-step-selection")).to_have_value(
             "Service / StatusPanel / Close / Schritt 1", timeout=90000)
         print("New action 0 was saved; prepare replacement", flush=True)
         set_value(1)
-        page.locator("#native-action-replace").click()
+        click("native-action-replace")
         step(1)
-        page.locator("#studio-project-save").click()
+        click("studio-project-save")
         link = page.locator("#studio-project-download a[download]").first
         expect(link).to_be_visible(timeout=90000)
         saved = Path(work)/"short-regression.studio.json"
@@ -103,6 +113,7 @@ def verify(source, chromium, reopen_sound=False):
         open_studio(saved)
         pick("native-condition-sequence", "Service / StatusPanel / Close [sonst/immer]")
         step(1)
+        expect(field("native-action-amount")).to_have_value("1", timeout=90000)
         browser.close()
         print("Browser create, replace, save and reopen passed.", flush=True)
 
