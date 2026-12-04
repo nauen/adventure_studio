@@ -526,7 +526,7 @@ def make_app():
                 elif verb == "Use" and len(args) > 14 and args[14] is not None:
                     identity += f"|item:{args[14]}"
             else:
-                identity = args[0]
+                identity = args[0] or ""
                 room = identity.split("|", 1)[0]
                 if action is duplicate_sequence_variant:
                     previous = {value for _, value in sequence_choices(raw)}
