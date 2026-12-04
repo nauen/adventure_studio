@@ -1139,10 +1139,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return None
 
     def full_condition(sequence):
-        first = condition_expression(sequence)
-        if first is None:
-            return None
-        expression = f"{first} {sequence.condition_operator} {sequence.condition_state}"
+        if sequence.condition_native is not None:
+            from .scumm_native_predicates import native_predicate_source
+            expression = native_predicate_source(sequence.condition_native, (item.id for item in room_sounds))
+        else:
+            first = condition_expression(sequence)
+            if first is None:
+                return None
+            expression = f"{first} {sequence.condition_operator} {sequence.condition_state}"
         second = sequence.condition_second_target
         if second is None:
             return expression
@@ -1171,7 +1175,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if segment.count(verb_marker) != 1 or (case_marker in segment and not (extend_talk or extend_use or extend_walk)):
             raise ValueError(f"Conflicting native interaction verb on {sequence.hotspot_id}")
         if sequence.verb == "TalkTo" and (not extend_talk or any(
-                condition_expression(item) is None for item in group)):
+                not item.has_condition for item in group)):
             raise ValueError("TalkTo alternative requires existing dialogue and explicit condition")
         if sequence.verb == "WalkTo":
             target = next((h for h in room_asset.hotspots if h.id == sequence.hotspot_id), None) if room_asset else None
@@ -1215,17 +1219,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             inverse = {"==": "!=", "!=": "==", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
             guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
                      if expression is not None else "")
-            if sequence.condition_second_target is not None:
+            if sequence.condition_native is not None or sequence.condition_second_target is not None:
                 guard = f"            if(!({full_condition(sequence)})) return;\n"
             native = (f"        case {sequence.verb}:\n" + guard
                       + playable_sequence(sequence) + "            return;\n")
         else:
             native = f"        case {sequence.verb}:\n"
-            for branch in (item for item in group if condition_expression(item) is not None):
+            for branch in (item for item in group if item.has_condition):
                 native += (f"            if({full_condition(branch)}) {{\n"
                            + "".join("    " + line for line in playable_sequence(branch).splitlines(True))
                            + "                return;\n            }\n")
-            fallback = next((item for item in group if condition_expression(item) is None), None)
+            fallback = next((item for item in group if not item.has_condition), None)
             if fallback is not None:
                 native += playable_sequence(fallback)
             native += "            return;\n"

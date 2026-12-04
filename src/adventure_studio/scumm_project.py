@@ -10,7 +10,7 @@ import base64
 import json
 import re
 import sys
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from .palette_animation import PaletteCycle
@@ -26,6 +26,7 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
+from .scumm_native_predicates import NativePredicate, native_predicate_source
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -360,6 +361,12 @@ class InteractionSequence:
     requires_inventory: tuple[str, ...] = ()
     story_generated: bool = False  # derived from the Story final puzzle, not an authored override
     use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
+    condition_native: NativePredicate | None = None
+
+    @property
+    def has_condition(self) -> bool:
+        return any(value is not None for value in
+                   (self.condition_hotspot_id, self.condition_variable, self.condition_native))
 
 
 @dataclass(frozen=True)
@@ -485,6 +492,8 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"condition_variable": sequence.condition_variable,
                                             "condition_state": sequence.condition_state}
                                            if sequence.condition_variable is not None else {}),
+                                        **({"condition_native": asdict(sequence.condition_native)}
+                                           if sequence.condition_native is not None else {}),
                                         **({"condition_operator": sequence.condition_operator}
                                            if sequence.condition_operator != "==" else {}),
                                         **({"condition_second_target": sequence.condition_second_target,
@@ -1155,8 +1164,7 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Unsupported interaction sequence verb")
         if sequence.verb == "TalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
-            if (not target.talk_lines or sequence.condition_hotspot_id is None
-                    and sequence.condition_variable is None):
+            if not target.talk_lines or not sequence.has_condition:
                 raise ValueError("TalkTo alternative requires a linear dialogue and explicit condition")
         if sequence.use_item_id is not None and (sequence.verb != "Use"
                 or not isinstance(sequence.use_item_id, str) or sequence.story_generated):
@@ -1170,7 +1178,7 @@ def _validate_document(document: GameDocument) -> None:
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
             if (target.exit_destination is None or not sequence.story_generated and (
                     target.open_sprite_pixels is not None
-                    or sequence.condition_hotspot_id is None and sequence.condition_variable is None)):
+                    or not sequence.has_condition)):
                 raise ValueError("WalkTo sequence requires a free exit and explicit condition")
         required = sequence.requires_inventory
         if (not isinstance(required, tuple) or any(not valid_pickup(room, ref) for ref in required)
@@ -1199,8 +1207,7 @@ def _validate_document(document: GameDocument) -> None:
                     or (passage and (target.return_of is not None
                         or f"{room.name}::{target.id}" not in traversed_passages))
                     or (not passage and target.exit_destination is not None)
-                    or target.pickup or sequence.skippable or sequence.condition_hotspot_id is not None
-                    or sequence.condition_variable is not None or sequence.condition_second_target is not None
+                    or target.pickup or sequence.skippable or sequence.has_condition or sequence.condition_second_target is not None
                     or sequence.requires_inventory or not isinstance(sequence.steps[-1], EndGameStep)
                     or (sequence.verb in ("Use", "WalkTo") and sequence.steps != (EndGameStep(),))
                     or (sequence.verb == "Open" and (len(sequence.steps) != 2
@@ -1211,6 +1218,13 @@ def _validate_document(document: GameDocument) -> None:
         if sequence.condition_operator not in ("==", "!=", "<", "<=", ">", ">=") or (
                 sequence.condition_variable is None and sequence.condition_operator != "=="):
             raise ValueError("Only variable conditions support numeric comparisons")
+        if sequence.condition_native is not None:
+            if any(value is not None for value in (sequence.condition_hotspot_id,
+                                                  sequence.condition_variable, sequence.condition_state)):
+                raise ValueError("A native condition cannot have a second primary operand")
+            native_predicate_source(sequence.condition_native,
+                                    (asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
+                                     if asset.room == room.name))
         if sequence.condition_variable is not None:
             game_variable_symbol(sequence.condition_variable)
             if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int
@@ -1227,7 +1241,7 @@ def _validate_document(document: GameDocument) -> None:
                     or sequence.condition_join != "and"):
                 raise ValueError("Second condition requires a target")
         else:
-            if (not isinstance(second, str) or sequence.condition_state is None
+            if (not isinstance(second, str) or not sequence.has_condition
                     or sequence.condition_join not in ("and", "or")
                     or sequence.condition_second_operator not in ("==", "!=", "<", "<=", ">", ">=")
                     or type(sequence.condition_second_value) is not int):
@@ -1490,9 +1504,14 @@ def _validate_document(document: GameDocument) -> None:
         def regions(target, operator, value):
             return [{target: (lo, hi)} for lo, hi in comparison_ranges(operator, value) if lo <= hi]
 
-        first = (("variable", item.condition_variable) if item.condition_variable is not None
-                 else ("object", item.condition_hotspot_id))
-        left = regions(first, item.condition_operator, item.condition_state)
+        if item.condition_native is not None:
+            predicate = item.condition_native
+            first = (predicate.kind, predicate.subject)
+            left = regions(first, "==", int(predicate.want))
+        else:
+            first = (("variable", item.condition_variable) if item.condition_variable is not None
+                     else ("object", item.condition_hotspot_id))
+            left = regions(first, item.condition_operator, item.condition_state)
         second = item.condition_second_target
         if second is None:
             return left
@@ -1506,8 +1525,7 @@ def _validate_document(document: GameDocument) -> None:
                 if (lo := max(a[first][0], b[first][0])) <= (hi := min(a[first][1], b[first][1]))]
 
     def validate_guard_alternatives(variants):
-        guarded = [item for item in variants
-                   if item.condition_hotspot_id is not None or item.condition_variable is not None]
+        guarded = [item for item in variants if item.has_condition]
         if len(variants) - len(guarded) > 1:
             raise ValueError("Interaction alternatives allow at most one unconditional fallback")
         predicates = [condition_regions(item) for item in guarded]
@@ -1544,7 +1562,10 @@ def _validate_document(document: GameDocument) -> None:
             continue
         if len(group) < 2:
             continue
-        guards = [item for item in group if item.condition_hotspot_id is not None or item.condition_variable is not None]
+        guards = [item for item in group if item.has_condition]
+        if any(item.condition_native is not None for item in guards):
+            validate_guard_alternatives(group)
+            continue
         if any(item.condition_second_target is not None for item in guards):
             if len(guards) != 1 or len(group) != 2:
                 raise ValueError("Combined condition supports one guarded branch and one fallback")
@@ -1672,7 +1693,7 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id"},
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native"},
                      {"room", "hotspot_id", "verb", "steps"})
         if not isinstance(item["steps"], list):
             raise ValueError("Interaction steps must be a list")
@@ -1825,6 +1846,10 @@ def parse_document(source: str) -> GameDocument:
         required = item.get("requires_inventory", [])
         if not isinstance(required, list) or any(not isinstance(ref, str) for ref in required):
             raise ValueError("Interaction inventory requirements must be a list of IDs")
+        condition_native = None
+        if "condition_native" in item:
+            fields = {"kind", "subject", "want"}
+            condition_native = NativePredicate(**_only(item["condition_native"], fields, fields))
         interaction_sequences.append(InteractionSequence(item["room"], item["hotspot_id"],
                                                          item["verb"], tuple(steps),
                                                          item.get("condition_hotspot_id"),
@@ -1837,7 +1862,7 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("condition_second_operator", "=="),
                                                          item.get("condition_join", "and"), tuple(required),
                                                          item.get("story_generated", False),
-                                                         item.get("use_item_id")))
+                                                         item.get("use_item_id"), condition_native))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
@@ -2192,6 +2217,8 @@ def export_document(document: GameDocument, directory: Path) -> None:
                         if sequence.condition_hotspot_id is not None else {}),
                      **({"condition_variable": sequence.condition_variable}
                         if sequence.condition_variable is not None else {}),
+                     **({"condition_native": asdict(sequence.condition_native)}
+                        if sequence.condition_native is not None else {}),
                      **({"condition_state": sequence.condition_state,
                          "condition_operator": sequence.condition_operator}
                         if sequence.condition_state is not None else {}),
