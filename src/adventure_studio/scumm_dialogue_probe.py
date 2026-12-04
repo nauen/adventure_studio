@@ -587,7 +587,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         professor_project_path: Path | None = None, professor_notebook: bool = False,
         professor_added_route: bool = False, workshop_exchange_scale: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
-        workshop_observer=None, harbor_observer=None, professor_office_observer=None) -> dict:
+        workshop_observer=None, harbor_observer=None, professor_office_observer=None,
+        lantern_observer=None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -1877,6 +1878,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 verify_lantern_perspective()
                 await_frame("lamp-before", lamp_state)
                 record_lamp("lamp-before")
+                if lantern_observer is not None:
+                    report["lantern_action_observation"] = lantern_observer(output, process)
                 push_switch()
 
                 def blocked_after_approach(frame):
