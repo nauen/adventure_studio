@@ -24,7 +24,7 @@ jobs:
       - name: Restore previously downloaded Ubuntu packages
         uses: actions/cache/restore@v4
         with:
-          path: /tmp/scumm-experimental-apt
+          path: /tmp/scumm-experimental-apt/*.deb
           key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-inventory
           restore-keys: |
             ubuntu-24.04-scumm-experimental-apt-
@@ -38,7 +38,7 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: /tmp/scumm-experimental-apt
+          path: /tmp/scumm-experimental-apt/*.deb
           key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-inventory
       - name: Build compatible upstream ScummC tools
         run: |
