@@ -21,3 +21,21 @@ wiederverwenden, wenn sie den heutigen regulären Studio-Einstieg und das
 resultierende Verhalten wirklich zeigen. Danach den kleinsten fehlenden
 Autorenschritt oder passenden Nachweis nachziehen. Keine neue Schaltfläche
 für jeden Opcode, keine Hochstufung allein aufgrund eines Code-Treffers.
+
+## Eingaben und Ergebnisse für gemeinsame Autorenbedienung
+
+`read_scummc_v6_operand_signatures.py` reproduziert alle 328
+Classic-v6-Tabellenzeilen einschließlich der drei wiederholten Namen,
+bei denen die erste Auflösung zählt. Bereits im Compiler sind Eingabewert,
+Liste, Text, Array und impliziter Opcode verschiedene Formen. Von den
+325 wirksamen Namen haben 51 das rohe Ergebnisfeld 1. Das allein sagt
+nicht, dass sie reine, frei kombinierbare Bedingungen sind.
+
+Für jede Autorenfamilie zuerst eine geprüfte Domänensignatur ergänzen:
+beispielsweise „vorhandener Raumsound → Status“, „gebundener Actor →
+Aufenthaltsraum“ oder „sichtbares Objekt + zwei Rasterkoordinaten →
+Positionsänderung“. Danach identische Bedienelemente für Ressourcentyp,
+Zahl, Liste und Zustand wiederverwenden. Parser- und Opcode-Felder
+ersetzen diese Domänenregeln nicht; unbeschriebene Eingaben bleiben
+als Prüfbedarf sichtbar. Das verhindert sowohl Hunderte Einzelknöpfe
+als auch eine angeblich vollständige, aber nicht nutzbare Opcode-Liste.
