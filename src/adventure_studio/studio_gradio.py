@@ -1226,6 +1226,8 @@ def make_app():
                     native_background_expand = gr.Checkbox(label="Raum nach rechts erweitern", value=False, elem_id="native-background-expand")
                     native_background_add = gr.Button("Raumhintergrund übernehmen", elem_id="native-background-add")
                 native_background_image = gr.Image(label="Aktueller Raumhintergrund", height=200, interactive=False, elem_id="native-background-preview")
+                from .studio_indexed_palette_controls import build_indexed_palette_controls
+                build_indexed_palette_controls(gr)
                 gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
                 with gr.Row():
                     native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")

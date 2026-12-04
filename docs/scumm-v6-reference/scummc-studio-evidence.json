@@ -209,6 +209,28 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47227505302/artifacts/15784609755",
         "https://github.com/nauen/adventure_studio/actions/runs/47231302570/artifacts/15787385880"
       ]
+    },
+    "tool:imgremap": {
+      "status": "Teilbelegt",
+      "bereich": "Grafik und Palette",
+      "studio": "Visueller Raumeditor → zwei Palettenplätze eines indizierten Bildes tauschen, ansehen und als BMP laden.",
+      "export": "RGB-Palette und Pixelindizes stimmen mit dem Originalwerkzeug überein; sichtbare Farben und Projekt bleiben gleich.",
+      "offen": "Batch-Tausch mehrerer Eingabebilder in einem Vorgang separat anbieten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/imgremap.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453"
+      ]
+    },
+    "tool:palcat": {
+      "status": "Teilbelegt",
+      "bereich": "Grafik und Palette",
+      "studio": "Indizierte Bildpaletten in Dateireihenfolge verbinden und eine Bildquelle für den BMP-Download wählen.",
+      "export": "Bei gewähltem zweitem Bild stimmen verschobene Pixelindizes und alle RGB-Plätze mit dem Originalwerkzeug überein.",
+      "offen": "Weitere Bildformate und Bedienung beim Umordnen mehrerer Eingaben getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/palcat.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453"
+      ]
     }
   }
 }
