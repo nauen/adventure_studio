@@ -742,7 +742,9 @@ jobs:
           case "$REFERENCE" in
             professor)
               python examples/build_professor.py /tmp/reference-story
-              python -m adventure_studio.scumm_toolchain /tmp/reference-story /tmp/scummc-upstream /tmp/reference-game
+              # Linking installs authored costumes in road/; keep PF06's bootstrap pristine.
+              cp -a /tmp/scummc-upstream /tmp/scummc-professor-base
+              python -m adventure_studio.scumm_toolchain /tmp/reference-story /tmp/scummc-professor-base /tmp/reference-game
               ;;
             station)
               mkdir -p /tmp/reference-evidence
