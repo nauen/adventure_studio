@@ -624,9 +624,10 @@
       "status": "Prüfbedarf",
       "bereich": "Räume und Grafik",
       "studio": "",
-      "export": "",
-      "offen": "ScummC schreibt einen Raum-Bytewert im TRNS-Block. Der bereits verlinkte Leuchtturm nutzt deckende SMAP-Modi; deren sichtbare Pixel hängen nicht von diesem Wert ab. Eigene Raum-TRNS-Einstellung und weitere kompatible Bildquellen separat prüfen.",
+      "export": "Quellprobe ohne Studio-Bedienung: im identischen verlinkten Leuchtturm von 0 auf 18 geändert. Nur das TRNS-Byte ändert sich; sieben ausgewählte sichtbare RGB-Stichproben in Stock ScummVM bleiben exakt gleich.",
+      "offen": "Eigene Raum-TRNS-Einstellung im Studio fehlt. Für die üblichen deckenden ScummC-Bilder keine sichtbare Transparenz versprechen. Transparenzfähige native Bildquellen und deren Import getrennt prüfen.",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47287176981/artifacts/15817249090",
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1497-L1506",
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/room.cpp#L454-L463",
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/gfx.cpp#L2652-L2752"
