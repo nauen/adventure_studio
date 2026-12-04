@@ -480,6 +480,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47269816878/artifacts/15811316386",
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2108-L2122"
       ]
+    },
+    "tool:zpnn2bmp": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Raumverdeckung → Native Z-Ebene als Bild öffnen. Ausgewählte Raumgröße oder Quellmaße angeben, prüfen, BMP/PNG laden oder ausdrücklich übernehmen.",
+      "export": "Leuchtturm-Maschinenkammer: Original-ZP01 ergibt 64.000 zu ScummC identische Bildpixel. Im Studio wieder übernommen und als identische native Verdeckung verlinkt; beide bisherigen Endläufe bestanden.",
+      "offen": "Weitere ZP0n-Quellen und Objektmasken als separate Autorennachweise prüfen. ZP05–ZP09-Konvertierung bedeutet keine v6-Interpreter-Unterstützung.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/zpnn2bmp.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47272825542/artifacts/15811813695",
+        "https://github.com/nauen/adventure_studio/actions/runs/47273600690/artifacts/15811923751"
+      ]
     }
   },
   "ressourcen": {
