@@ -25,7 +25,8 @@ from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_ob
                               inject_language_keys, inject_language_room_probe, inject_multilingual_charset,
                               inject_screen_language_verbs, retarget_upstream_bootstrap)
 from .scumm_font_probe import verify_char_resource
-from .scumm_project import VoiceLineStep, parse_document, game_variable_names, game_variable_symbol
+from .scumm_project import (VoiceLineStep, actor_palette_export_sequences, parse_document,
+                            game_variable_names, game_variable_symbol)
 
 
 def _voice_charset(document, resources: Path, upstream: Path,
@@ -334,6 +335,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     linker = _tool(upstream, "sld")
     include_args = ["-I", str(upstream / "include"), "-I", str(resources), "-I", str(road)]
     objects = []
+    sequences = actor_palette_export_sequences(document)
     for room in document.rooms:
         room_source = resources / f"{room.name}.scc"
         rendered = inject_actor_room_animations(
@@ -350,7 +352,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                    document.animation_triggers,
                                                    document.actors, document.costumes)
         rendered = inject_interaction_sequences(rendered, room.name,
-                                                document.interaction_sequences,
+                                                sequences,
                                                 document.actors, document.costumes, room,
                                                 (*document.sound_assets, *document.device_sound_assets), voice_charset,
                                                 document.default_voice_language)

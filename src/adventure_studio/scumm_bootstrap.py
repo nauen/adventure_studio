@@ -584,6 +584,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 FollowActorCameraStep, PanCameraStep, WaitCameraStep,
                                 PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
+    from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
     from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
@@ -788,6 +789,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"                setActorElevation(getActorElevation({step.actor_id}) - 1);\n",
                                      "                setCurrentActor(VAR_EGO);\n",
                                      "            }\n"))
+            elif isinstance(step, ActorPaletteStep):
+                color = 255 if step.color is None else step.color
+                instructions.extend((f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n",
+                                     f"                setCurrentActor({step.actor_id});\n",
+                                     f"                setActorPalette({step.slot},{color});\n",
+                                     "                setCurrentActor(VAR_EGO);\n",
+                                     "            }\n"))
             elif isinstance(step, (ActorTalkColorStep, ActorTalkPositionStep)):
                 command = (f"setActorTalkColor({step.color});" if isinstance(step, ActorTalkColorStep)
                            else f"setActorTalkPos({step.x},{step.y});")
@@ -871,6 +879,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_positions = {}
         end_directions = {}
         final_stands = {}
+        end_costume_colors = {}
         end_talk_colors = {}
         end_talk_positions = {}
         end_clipping = {}
@@ -916,6 +925,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_clipping[step.actor_id] = (transfer_plane(step), False)
             elif isinstance(step, ActorZClipStep):
                 end_clipping[step.actor_id] = (interaction_plane(step), True)
+            elif isinstance(step, ActorPaletteStep):
+                end_costume_colors[step.actor_id, step.slot] = 255 if step.color is None else step.color
             elif isinstance(step, ActorTalkColorStep):
                 end_talk_colors[step.actor_id] = step.color
             elif isinstance(step, ActorTalkPositionStep):
@@ -999,6 +1010,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for actor, index in final_stands.items():
             commit += (f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"
                        f"                    animateActor({actor},{index});\n"
+                       "                }\n")
+        for (actor, slot), color in end_costume_colors.items():
+            destination = end_positions.get(actor)
+            target = destination[2] if destination is not None and destination[2] != room_name else "VAR_ROOM"
+            commit += (f"                if (getActorRoom({actor}) == {target}) {{\n"
+                       f"                    setCurrentActor({actor});\n"
+                       f"                    setActorPalette({slot},{color});\n"
+                       "                    setCurrentActor(VAR_EGO);\n"
                        "                }\n")
         for values, command in ((end_talk_colors, lambda color: f"setActorTalkColor({color});"),
                                 (end_talk_positions, lambda pos: f"setActorTalkPos({pos[0]},{pos[1]});")):
