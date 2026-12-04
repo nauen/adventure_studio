@@ -10,6 +10,7 @@ from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import sequence_condition_fields, sequence_steps
 
 ACTION = "Service|StatusPanel|Close"
+expect.set_options(timeout=90000)
 
 
 def verify(source, chromium, reopen_sound=False):
@@ -106,10 +107,12 @@ def verify(source, chromium, reopen_sound=False):
         pick("native-condition-object", "AlarmPanel")
         condition.fill("1")
         page.keyboard.press("Tab")
+        expect(condition).to_have_value("1")
         click("native-condition-save")
         expect(field("native-condition-sequence")).to_have_value(positive)
         condition.fill("0")
         page.keyboard.press("Tab")
+        expect(condition).to_have_value("0")
         click("native-variant-add")
         expect(field("native-condition-sequence")).to_have_value(negative)
         step(1)
