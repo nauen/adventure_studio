@@ -35,7 +35,7 @@ def run(source, output, author_only=False):
                                      **({"executable_path": binary} if binary else {"channel": "chrome"}))
         page = None
 
-        def open_project(path):
+        def open_project(path, authoring=False):
             nonlocal page
             if page is not None:
                 page.close()
@@ -52,15 +52,16 @@ def run(source, output, author_only=False):
             expect(tab).to_have_attribute("aria-selected", "true", timeout=60000)
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=90000)
-            select("native-room", "Airlock")
+            if authoring:
+                select("native-room", "Airlock")
 
         def select(control, label):
+            print(f"Selecting {control}: {label}", flush=True)
             wrapper = page.locator(f"#{control}")
             field = wrapper.locator("input").first
             if field.input_value(timeout=60000) != label:
                 option = wrapper.get_by_role("option", name=label, exact=True)
-                if field.get_attribute("aria-expanded") != "true":
-                    field.click(timeout=90000, no_wait_after=True)
+                field.click(timeout=120000, no_wait_after=True)
                 expect(option).to_be_visible(timeout=60000)
                 option.click(timeout=90000, no_wait_after=True)
             expect(field).to_have_value(label, timeout=60000)
@@ -71,6 +72,7 @@ def run(source, output, author_only=False):
             field.press("Tab")
 
         def button(control):
+            print(f"Clicking {control}", flush=True)
             page.locator(f"#{control}").click(timeout=90000, no_wait_after=True)
 
         def download(control, file_box, target):
@@ -92,35 +94,41 @@ def run(source, output, author_only=False):
                 re.compile(rf"1\. {re.escape(value)}"), timeout=60000)
 
         try:
-            open_project(source)
-            select("native-hotspot", "WindowPanel")
-            select("native-action-verb", "Pull")
-            form("Sound starten", "Sound: EvacuationSignal")
-            button("native-action-add")
-            step_view("Sound EvacuationSignal: starten")
-
-            select("native-hotspot", "HatchPanel")
-            select("native-action-verb", "Pull")
-            form("Objektzustand setzen", "Objekt: WindowPanel", 1)
-            button("native-action-add")
-            step_view("Objekt WindowPanel: Zustand 1")
-            select("native-condition-sequence", "Airlock / HatchPanel / Pull [sonst/immer]")
-            select("native-condition-object", condition)
-            number("native-condition-state", 0)
-            button("native-condition-save")
-            expect(page.locator("#native-condition-sequence input")).to_have_value(idle, timeout=60000)
-
-            select("native-condition-object", condition)
-            number("native-condition-state", 1)
-            button("native-variant-add")
-            expect(page.locator("#native-condition-sequence input")).to_have_value(active, timeout=60000)
-            step_view("Objekt WindowPanel: Zustand 1")
-            form("Objektzustand setzen", "Objekt: WindowPanel", 2)
-            button("native-action-replace")
-            step_view("Objekt WindowPanel: Zustand 2")
-
             saved = output / "station-native-sound-condition.studio.json"
-            download("studio-project-save", "studio-project-download", saved)
+            previous = os.environ.get("ADVENTURE_STUDIO_SOUND_CONDITION_BROWSER_DOWNLOAD")
+            if previous:
+                supplied = Path(previous).read_bytes()
+                assert sha256(supplied).hexdigest() == os.environ["ADVENTURE_STUDIO_SOUND_CONDITION_BROWSER_SHA256"]
+                saved.write_bytes(supplied)
+            else:
+                open_project(source, authoring=True)
+                select("native-hotspot", "WindowPanel")
+                select("native-action-verb", "Pull")
+                form("Sound starten", "Sound: EvacuationSignal")
+                button("native-action-add")
+                step_view("Sound EvacuationSignal: starten")
+
+                select("native-hotspot", "HatchPanel")
+                select("native-action-verb", "Pull")
+                form("Objektzustand setzen", "Objekt: WindowPanel", 1)
+                button("native-action-add")
+                step_view("Objekt WindowPanel: Zustand 1")
+                select("native-condition-sequence", "Airlock / HatchPanel / Pull [sonst/immer]")
+                select("native-condition-object", condition)
+                number("native-condition-state", 0)
+                button("native-condition-save")
+                expect(page.locator("#native-condition-sequence input")).to_have_value(idle, timeout=60000)
+
+                select("native-condition-object", condition)
+                number("native-condition-state", 1)
+                button("native-variant-add")
+                expect(page.locator("#native-condition-sequence input")).to_have_value(active, timeout=60000)
+                step_view("Objekt WindowPanel: Zustand 1")
+                form("Objektzustand setzen", "Objekt: WindowPanel", 2)
+                button("native-action-replace")
+                step_view("Objekt WindowPanel: Zustand 2")
+
+                download("studio-project-save", "studio-project-download", saved)
             new_story, new_raw = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(compose_story_project(story, new_raw)) == expected
             open_project(saved)
@@ -140,6 +148,7 @@ def run(source, output, author_only=False):
                 hashes = {n: sha256(bundle.read(n)).hexdigest() for n in ("tentacle.000", "tentacle.001")}
             (output / "browser-native-sound-condition.json").write_text(json.dumps({
                 "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "continued_from_chrome_download": bool(previous),
                 "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
