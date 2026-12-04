@@ -83,10 +83,7 @@ def run(source, output, author_only=False):
             pane = open_project(source)
             report = pane.locator("#object-key-status textarea, #object-key-status input")
             expect(report).to_have_value("Kein Hintergrundschlüssel gespeichert.", timeout=30000)
-            index = pane.locator("#object-key-index input")
-            index.fill(str(KEY))
-            index.press("Tab")
-            expect(index).to_have_value(str(KEY))
+            select("object-key-index", f"Platz {KEY}")
             pane.locator("#object-key-check").click()
             expect(report).to_have_value(re.compile(r"196 ersetzte Pixel.*Noch nicht gespeichert"),
                                         timeout=30000)
@@ -110,7 +107,7 @@ def run(source, output, author_only=False):
             page.close()
             page = chromium.new_page(viewport={"width":1440,"height":900},accept_downloads=True)
             pane = open_project(edited)
-            expect(pane.locator("#object-key-index input")).to_have_value(str(KEY), timeout=30000)
+            expect(pane.locator("#object-key-index input")).to_have_value(f"Platz {KEY}", timeout=30000)
             expect(pane.get_by_role("checkbox", name="Hintergrundschlüssel verwenden")).to_be_checked()
             if author_only:
                 return
