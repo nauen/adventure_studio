@@ -5657,14 +5657,21 @@ def make_app():
              native_dialogue_draft_session, native_dialogue_ending_frame],
             png_import_outputs,
             concurrency_id="dialogue-animation-editor", concurrency_limit=1)
-        for source in (native_state, native_dialogue_animation_line):
-            source.change(dialogue_costume_isolation_preview,
-                          [native_state, native_dialogue_animation_line],
-                          [native_dialogue_costume_isolation])
+        gr.on([native_state.change, native_dialogue_animation_line.change],
+              dialogue_costume_isolation_preview, [native_state, native_dialogue_animation_line],
+              [native_dialogue_costume_isolation], preprocess=False,
+              concurrency_id="dialogue-animation-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
+
+        def save_dialogue_costume_isolation(raw, line):
+            outcome = native_edit(isolate_dialogue_speaker_costume, raw, line)
+            return (*outcome[:-1], "Kostümkopie für diese Figur gespeichert",
+                    dialogue_costume_isolation_preview(outcome[0], line))
+
         native_dialogue_costume_isolate.click(
-            lambda raw, line: native_edit(isolate_dialogue_speaker_costume, raw, line),
-            [native_state, native_dialogue_animation_line],
-            [native_state, *native_outputs, native_report])
+            save_dialogue_costume_isolation, [native_state, native_dialogue_animation_line],
+            [native_state, *native_outputs, native_report, native_dialogue_costume_isolation],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         def dialogue_ending_timeline_view(raw, line, direction, selected_frame):
             images, steps, frames = dialogue_ending_timeline(raw, line, direction)
             return (images, gr.update(choices=steps, value=0 if steps else None),
