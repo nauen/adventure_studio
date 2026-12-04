@@ -14,6 +14,7 @@ verify_profile() {
   test -n "$compiler"
   test -n "$(find "$1" -type f -name sld -executable -print -quit)"
   test -s "$1/examples/road/vera-gui.char"
+  test -z "$(find "$1" -xtype l -print -quit)"
   python -c 'from pathlib import Path; import sys; from adventure_studio.scumm_walkbox_compiler_profile import verify_geometric_walkbox_compiler; verify_geometric_walkbox_compiler(Path(sys.argv[1]).resolve())' "$compiler"
 }
 
@@ -48,7 +49,16 @@ sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/heade
   make -j2
   make -C examples/road
 )
+# configure emits an absolute Makefile link into the temporary build root.
+# Keep internal links relative before publishing so the profile can be copied
+# for export without depending on the former staging directory.
+while IFS= read -r -d '' link; do
+  target="$(readlink -- "$link")"
+  relative="$(realpath --relative-to="$(dirname -- "$link")" -- "$target")"
+  ln -sfn -- "$relative" "$link"
+done < <(find "$stage" -type l -lname "$stage/*" -print0)
 verify_profile "$stage"
 printf '%s %s\n' "$SCUMMC_REVISION" "$SCUMMC_PROFILE" > "$stage/.adventure-studio-revision"
 mv -T -- "$stage" "$SCUMMC_DIRECTORY"
+verify_profile "$SCUMMC_DIRECTORY"
 echo "Pinned ScummC $SCUMMC_REVISION ($SCUMMC_PROFILE) built at $SCUMMC_DIRECTORY"
