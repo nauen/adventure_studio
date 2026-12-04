@@ -1238,7 +1238,7 @@ class NativeSequenceEditorTests(unittest.TestCase):
 
             export_native_project(raw, root / "scummc", root / "sounds.zip", fake_runner)
             self.assertEqual(sum("-voc" in args for args in calls), 2)
-            with self.assertRaisesRegex(ValueError, "room VOC resource"):
+            with self.assertRaisesRegex(ValueError, "requires a room sound and start/stop operation"):
                 append_sequence_step(raw, "Cellar", "Stairs", "Close", "Sound starten",
                                      None, None, "BellSound", None)
             with self.assertRaisesRegex(ValueError, "Sound-ID existiert"):
