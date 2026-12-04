@@ -21,8 +21,8 @@ jobs:
       - name: Install only missing ScummC writer build dependencies
         timeout-minutes: 7
         run: |
-          if ! command -v bison || ! command -v xsltproc || ! pkg-config --exists glib-2.0; then
-            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 install bison xsltproc libglib2.0-dev
+          if ! command -v bison || ! command -v xsltproc; then
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 install bison xsltproc
           fi
       - name: Build the pinned writer and original road resources
         run: |
@@ -33,7 +33,7 @@ jobs:
           grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
-          make -j2
+          make -j2 scc sld char cost soun
           make -C examples/road
       - uses: actions/download-artifact@v4
         with:
