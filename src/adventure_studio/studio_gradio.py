@@ -3365,9 +3365,10 @@ def make_app():
                             [native_actor], preprocess=False, show_progress="hidden")
         # native_selectors already refreshes these fields on programmatic room changes.
         # A queued duplicate refresh can overwrite the next user hotspot selection.
-        native_room.input(native_room_update, [native_state, native_room, native_kind],
-                           [native_hotspot, native_target, native_actor, native_animation,
-                            native_actor_initial]).then(
+        native_room_selection = native_room.input(
+            native_room_update, [native_state, native_room, native_kind],
+            [native_hotspot, native_target, native_actor, native_animation, native_actor_initial])
+        native_room_selection.then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
             [native_actor], preprocess=False, show_progress="hidden")
         def native_camera_fields(raw, room):
@@ -3751,11 +3752,15 @@ def make_app():
                 return (gr.skip(),) * 7
             return (*room_scale_form_values(raw, selected.name, int(slot)), identity, None)
 
+        scal_form_inputs = [native_state, native_room, native_scal_slot, native_scal_loaded]
+        scal_form_outputs = [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
+                             native_scal_loaded, native_scal_sample]
         for control in (native_room, native_state, native_scal_slot, native_scal_loaded):
-            control.change(native_scal_fields, [native_state, native_room, native_scal_slot, native_scal_loaded],
-                           [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
-                            native_scal_loaded, native_scal_sample],
+            control.change(native_scal_fields, scal_form_inputs, scal_form_outputs,
                            concurrency_id="scal-form", trigger_mode="always_last", show_progress="hidden")
+        # A manual Room selection can change choices without dispatching Dropdown.change.
+        native_room_selection.then(native_scal_fields, scal_form_inputs, scal_form_outputs,
+                                   concurrency_id="scal-form", show_progress="hidden")
 
         def scal_actor_choices(raw, selected):
             choices = [("Referenzfigur", "")]
