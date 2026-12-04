@@ -34,8 +34,16 @@ class ConditionDraftContextTest(unittest.TestCase):
         repeated = callbacks["native_condition_update"](raw, identity, "Service", loaded, box)
         self.assertEqual(repeated, (gr.skip(),) * len(report))
         save = callbacks["native_condition_save_form"]
-        newer = save(raw, identity, target, box, loaded, 1, "==", None, 0, "==", "and")[0]
+        saved = save(raw, identity, target, box, loaded, "Service", 1, "==", None, 0, "==", "and")
+        newer = next(iter(saved.values()))
+        yes = f"{identity}|{target}:2|1"
+        context = next(v for v in saved.values() if isinstance(v, tuple) and len(v) == 5 and v[0] == yes)
+        duplicate = callbacks["native_duplicate_variant"]
+        result = duplicate(newer, yes, target, box, context, "Service", 0, "==", None, 0, "==", "and")
+        copied = next(iter(result.values()))
+        self.assertEqual(sequence_condition_fields(copied, f"{identity}|{target}:2|0"), (target+":2", 0))
+        self.assertEqual(sequence_condition_fields(copied, yes), (target+":2", 1))
         self.assertEqual(sequence_condition_fields(newer, f"{identity}|{target}:2|1"),(target+":2",1))
         for bad_target, wrong_context in ((None, loaded), (target, None)):
             with self.subTest(target=bad_target, loaded=wrong_context is not None), self.assertRaises(gr.Error):
-                save(raw, identity, bad_target, box, wrong_context, 1, "==", None, 0, "==", "and")
+                save(raw, identity, bad_target, box, wrong_context, "Service", 1, "==", None, 0, "==", "and")

@@ -9,11 +9,13 @@ Werkzeugs als Voraussetzung.
 
 ## Was als nutzbar zählt
 
-- Alltägliche Autorenfunktionen gehören in den regulären visuellen Workflow.
-  Spezialfunktionen dürfen in einem integrierten Expertenbereich zugänglich
-  sein. Eingaben bleiben im Studio editierbar, werden gespeichert, lassen
-  sich wieder öffnen und werden mit Projektressourcen und Compilerdiagnosen
-  durch denselben Exportpfad verarbeitet.
+- Alle Autorenfunktionen gehören in den regulären visuellen Workflow
+  (Nutzerentscheidung 04.12.2026). Gleichartige Aufgaben werden im passenden
+  Arbeitsbereich zusammengefasst, nicht nach Compiler-Befehlen sortiert.
+  Kein Expertenmodus und keine versteckten Expertenmenüs. Die bestehenden
+  UI-/Layout-Vorgaben gelten. Eingaben bleiben im Studio editierbar, werden
+  gespeichert, lassen sich wieder öffnen und werden über denselben
+  Exportpfad einschließlich verständlicher Diagnosen verarbeitet.
 - Automatisch ausgeführte Build-Schritte brauchen keine eigene Schaltfläche.
   Bereitgestellte Wahlmöglichkeiten (z. B. Format, Compiler- oder
   Linker-Einstellungen) müssen aber erreichbar sein, wenn sie das Ergebnis
@@ -41,6 +43,22 @@ sind erfasst; das ist weder ein vollständiger Ressourcenbestand noch
 Teil der Anzahl der Compiler-Builtins. Ungeprüft bedeutet nicht
 automatisch fehlend.
 
+## Fortschritt: drei getrennte Zahlen
+
+1. **Produktabnahme:** vollständig abgenommene Phasen / alle Produktphasen.
+   Das ist kein Maß für die geleistete Arbeit oder Restdauer.
+2. **Compiler-Nachweis:** vollständig belegte v6-Builtin-Namen / inventarisierte
+   eindeutige v6-Builtin-Namen. Teilbelegte und ungeprüfte Zeilen werden separat
+   gezeigt. Das misst den dokumentierten Nachweis, nicht den Implementierungsgrad.
+3. **Vollständiger v6-Funktionsumfang:** Erst sinnvoll, wenn die konkreten
+   Autorenfähigkeiten und Varianten aus Compiler, Sprache, Ressourcen und
+   Werkzeugen vollständig zugeordnet sind und einen stabilen Nenner bilden.
+   Parserregeln und Werkzeuge als Programme nicht einfach zu Befehlen addieren.
+
+Der [Abgleich](SCUMMC_ABGLEICH.md) liefert die aktuellen Statuszahlen. Eine
+unbekannte Studio-Zuordnung bleibt „Nicht geprüft“, nicht „fehlt“. Vorhandene
+Funktionen und Nachweise zuerst abgleichen, bevor neue UI gebaut wird.
+
 ## Bestandsaufnahme (noch keine Studio-Abnahme)
 
 Die [Quellinventur](scummc-surface.json) ist auf
@@ -51,7 +69,7 @@ festgelegt. Sie unterscheidet:
 | --- | --- | --- |
 | Compiler-Builtins | 328 v6-Tabelleneinträge (325 unterschiedliche Namen), einschließlich expandierter Text-Befehlsfamilien. | Jeder Eintrag: konkrete Funktion und Varianten, Studio-Zugang, Export bzw. Laufzeitnachweis. Ein Name ist keine Schaltfläche und keine vollständige Semantik. |
 | Sprache und Ressourcen | 74 benannte Parserregeln als Quellenindex. | Syntax und Verhalten einzeln ableiten: Variablen, Verben und Scripts, Räume, Bilder/Masken, Costumes, Schriften, Stimmen und Audio. Eine Parserregel ist noch keine Produktfunktion. |
-| Werkzeuge | 9 Programme und 6 Dienstprogramme im Upstream-Build erfasst. | Optionen, Formate, Build-Konfiguration sowie Konvertierungs-, Vorschau- und Debug-Fähigkeiten pro Werkzeug gegen den normalen und den erweiterten Studio-Workflow prüfen. Build- und Plattformbedingungen trennen. |
+| Werkzeuge | 9 Programme und 6 Dienstprogramme im Upstream-Build erfasst. | Optionen, Formate, Build-Konfiguration sowie Konvertierungs-, Vorschau- und Debug-Fähigkeiten pro Werkzeug gegen den regulären Studio-Workflow prüfen. Build- und Plattformbedingungen trennen. |
 | SCUMM v7 | Die v7-Tabelle bleibt zum Quellenvergleich erfasst. | **Außerhalb des Zielprofils** (Nutzerentscheidung 03.12.2026). V7-spezifische Einträge zählen weder zum Pflichtumfang noch als offene Studio-Lücken. Gemeinsame, für v6 verfügbare Einträge bleiben verpflichtend. |
 
 ### Warum drei v6-Namen mehrfach in der Quellinventur stehen

@@ -109,6 +109,25 @@ Unabhängige Grenzen bleiben sichtbar und werden spätestens zur vorgesehenen
 Abnahme geklärt. Das ändert weder den vereinbarten nativen Funktionsumfang
 noch KI-Authoring, Distribution oder die Qualitäts- und Release-Gates.
 
+## Priorität und Bedienung (Nutzerentscheidung 04.12.2026)
+
+- Bestehende UI-/Layout-Vorgaben anwenden. Alle Autorenfunktionen im normalen
+  Editor beim passenden Arbeitsablauf auffindbar machen; kein Expertenmodus
+  und keine versteckten Expertenmenüs. Ähnliche Aktionen gemeinsam gestalten,
+  nicht für jeden ScummC-Befehl eigene Bedienelemente hinzufügen.
+- Durchgängige Abläufe und ihre Blocker vor isolierter Detailpflege bearbeiten.
+  Schrift- und Formatvarianten bleiben im vereinbarten Umfang, werden aber
+  nicht vorgezogen, wenn sie den aktuellen Kernablauf nicht blockieren.
+- Editorfehler an Anlegen, Bearbeiten, Speichern und Wiederöffnen zuerst mit
+  einem gezielten Test reproduzieren und beheben. Der native Spieltest bleibt
+  Abnahme, aber nicht der erste Test für einen Formularfehler.
+- Zieltermin ist der 04.01.2027, keine Zusage ohne Nachweis. Wöchentlich
+  bestandene und offene Pflichtabnahmen zeigen; die Abdeckung getrennt nach
+  Compiler-Nachweisen und nach Autorenabläufen verfolgen.
+
+Die [zählbaren Pflichtabnahmen](PRODUCT_ACCEPTANCE.md) zeigen umgesetzt und
+abgenommen getrennt. Ungeklärter ScummC-Umfang bleibt im Abgleich sichtbar.
+
 ## Freigaberegel pro Paket
 
 1. Aktuelle Produktphase, konkrete Nutzeranforderung und zugehörige

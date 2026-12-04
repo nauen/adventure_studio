@@ -24,7 +24,7 @@ class StepDraftContextTest(unittest.TestCase):
         before = append_sequence_step(prepare(original), "Service", "StatusPanel", "Open",
                                       "Objektzustand setzen", None, None, "StatusPanel", 0)
         base = "Service|StatusPanel|Open"
-        target = "native:actor-geometrically-in-walkbox:SpeakerRobot:2"
+        target = "native:actor-on-walkbox:SpeakerRobot:2"
         yes, no = f"{base}|{target}|1", f"{base}|{target}|0"
         raw = duplicate_sequence_variant(set_sequence_condition(before, base, target, 1),
                                          yes, target, 0)

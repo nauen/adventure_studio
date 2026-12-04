@@ -158,8 +158,8 @@ def markdown_text(all_rows):
         "", "## Wie wir damit fertig werden",
         "", "Die [Roadmap](../roadmap.md) liefert zuerst durchgehende Autorenabläufe. "
         "Die [Referenzspiele](../REFERENCE_ADVENTURES.md) prüfen das Zusammenspiel; "
-        "kleine gezielte Tests decken Funktionen außerhalb dieser Spiele ab. Ein gemeinsames Werkzeug "
-        "oder ein integrierter Expertenzugang kann mehrere Einträge abdecken. "
+        "kleine gezielte Tests decken Funktionen außerhalb dieser Spiele ab. Ein Werkzeug im "
+        "regulären visuellen Studio kann mehrere Einträge abdecken. "
         "Jeder Eintrag behält trotzdem seine eigene Zuordnung und seinen Nachweis.",
         "", "Der [Abnahmevertrag](SCUMMC_COVERAGE.md) definiert den v6-Umfang. "
         "Die [Studio-Funktionsmatrix](../SCUMM_V6_CAPABILITIES.md) bleibt der technische "

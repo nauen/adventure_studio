@@ -4169,13 +4169,20 @@ def make_app():
                     gr.update(choices=secondary_choices, value=second), value, second_operator, join,
                     gr.update(choices=boxes, value=box), context, selection)
 
+        condition_outputs = [
+            native_condition_object, native_condition_state, native_condition_operator,
+            native_second_target, native_second_value, native_second_operator, native_condition_join,
+            native_condition_box, native_condition_loaded, native_condition_selection]
         gr.on([native_sequence.change, native_state.change, native_room.change], native_condition_update,
               [native_state, native_sequence, native_room, native_condition_loaded, native_condition_box],
-              [native_condition_object, native_condition_state, native_condition_operator,
-               native_second_target, native_second_value, native_second_operator, native_condition_join,
-               native_condition_box, native_condition_loaded, native_condition_selection],
-              trigger_mode="always_last", concurrency_id="native-condition-editor", concurrency_limit=1,
-              show_progress="hidden")
+              condition_outputs, trigger_mode="always_last",
+              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
+        def publish_condition(data, action_room):
+            data.update(zip(condition_outputs, native_condition_update(
+                data[native_state], data[native_sequence]["value"], action_room, None, None)))
+            return data
+
         native_condition_object.input(
             lambda target: gr.skip() if is_walkbox_condition_target(target) else None,
             [native_condition_object], [native_condition_box], show_progress="hidden")
@@ -4203,18 +4210,14 @@ def make_app():
                     identity, sequence_condition_form(parse_document(raw), identity)):
                 raise gr.Error("Bitte zuerst den Bedingungsentwurf der ausgewählten Interaktion laden.")
 
-        def native_condition_save_form(raw, identity, target, box, loaded, *args):
+        def native_condition_save_form(raw, identity, target, box, loaded, action_room, *args):
             validate_condition_selection(raw, identity, loaded)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
-            return native_edit(set_sequence_condition, raw, identity, target, *args)
+            result = native_edit(set_sequence_condition, raw, identity, target, *args)
+            return publish_condition(publish_action(result, 0), action_room)
 
-        native_condition_save.click(native_condition_save_form,
-                                    [native_state, native_sequence, native_condition_object, native_condition_box,
-                                     native_condition_loaded, native_condition_state, native_condition_operator,
-                                     native_second_target, native_second_value, native_second_operator, native_condition_join],
-                                    [native_state, *native_outputs, native_report])
         def native_step_context(raw, identity, number):
             return (identity, number, sequence_step_fields(raw, identity, number))
 
@@ -4262,23 +4265,32 @@ def make_app():
             data = dict(zip(variant_outputs, result))
             identity = data[native_sequence]["value"]
             choices = data[native_step]["choices"]
-            number = (choices[-1][1] if choices else None) if number is None else number
+            number = None if not choices else choices[-1][1] if number is None else number
             data[native_step] = gr.update(choices=choices, value=number)
             data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
             return data
 
-        def native_duplicate_variant(raw, identity, target, box, loaded, *args):
+        native_condition_save.click(native_condition_save_form,
+                                    [native_state, native_sequence, native_condition_object, native_condition_box,
+                                     native_condition_loaded, native_room, native_condition_state, native_condition_operator,
+                                     native_second_target, native_second_value, native_second_operator, native_condition_join],
+                                    list(dict.fromkeys([*action_outputs, *condition_outputs])),
+                                    concurrency_id="native-step-editor", concurrency_limit=1)
+
+        def native_duplicate_variant(raw, identity, target, box, loaded, action_room, *args):
             validate_condition_selection(raw, identity, loaded)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
-            return publish_action(native_edit(duplicate_sequence_variant, raw, identity, target, *args), 0)
+            result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target, *args), 0)
+            return publish_condition(result, action_room)
 
         native_variant_add.click(native_duplicate_variant,
                                  [native_state, native_sequence, native_condition_object, native_condition_box,
-                                  native_condition_loaded, native_condition_state, native_condition_operator,
+                                  native_condition_loaded, native_room, native_condition_state, native_condition_operator,
                                   native_second_target, native_second_value, native_second_operator, native_condition_join],
-                                 action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+                                 list(dict.fromkeys([*action_outputs, *condition_outputs])),
+                                 concurrency_id="native-step-editor", concurrency_limit=1)
         native_room.change(
             lambda raw, room: gr.update(choices=room_sound_ids(raw, room) if raw else (),
                                         value=None),
@@ -6104,10 +6116,10 @@ def make_app():
                              action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
         for button, operation in ((native_up, "Nach oben"), (native_down, "Nach unten"),
                                   (native_remove, "Entfernen")):
-            button.click(lambda raw, identity, step, op=operation: native_edit(
-                modify_sequence_step, raw, identity, step, op),
-                [native_state, native_sequence, native_step],
-                [native_state, *native_outputs, native_report])
+            button.click(lambda raw, identity, step, op=operation: publish_action(
+                native_edit(modify_sequence_step, raw, identity, step, op), 0),
+                [native_state, native_sequence, native_step], action_outputs,
+                concurrency_id="native-step-editor", concurrency_limit=1)
         native_json_button.click(native_download, [native_state, native_linked, state], [native_json_download])
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
                                                native_translation_file],
