@@ -1,0 +1,29 @@
+# ST06 – Vorbereitung der visuellen Station-7-Timeline
+
+Diese Abnahme ist noch offen und beginnt erst nach den nötigen Phase-2-Abnahmen.
+Sie ändert kein Studio- oder Exportverhalten.
+
+1. Das vorhandene Station-Projekt öffnen. Im bestehenden Ablauf **Luftschleuse →
+   Evakuierung** die drei Spuren Kamera, Figur und Ton im zeitlichen Zusammenhang
+   anzeigen. Wartepunkte wie „bis Figur/Kamera angekommen“ als Abhängigkeit
+   darstellen, nicht ohne Nachweis in feste Zeitstempel umrechnen.
+2. In der Timeline die Kameraposition des gehaltenen Shots von X=480 auf X=472
+   und die Dauer der Musikphase von sechs auf neun Sekunden ändern. Die
+   Actor-Kette, die Übergänge und die Start- und Endbedingungen unverändert lassen.
+3. Regulär speichern, frisch öffnen, beide Werte und ihre Spuren wiederfinden
+   und das in diesem Tab geladene Projekt exportieren. Das [Datei- und Berichtsorakel](../../tests/station_st06_timeline_oracle.py)
+   lässt genau diese zwei Änderungen zu. Keine Dateien oder exportierten
+   Skripte außerhalb des Studios ändern.
+4. In unverändertem ScummVM Kamerafolge und gehaltenen Shot anhand der
+   tatsächlichen Frames unterscheiden. Die Musikdauer gegen einen Kontrolllauf
+   mit denselben Assets und Einstellungen abgleichen. Escape erst in der
+   beobachtet aktiven Inszenierung auslösen; anschließend sowohl den normalen
+   als auch den übersprungenen Weg bis zum bestehenden Ende spielen.
+5. Dasselbe Endbild reicht nicht: Kamerarückkehr, Standpose/Position,
+   beendetes Audio, Evakuierungsbereitschaft, Schleuse, Reparaturstatus,
+   Inventar und beide Endläufe nachweisen. Der bisherige Station-Replay enthält
+   diese Endzustände und den separaten VOC-/MIDI-Audionachweis. Das Orakel prüft auch den gehaltenen X=472-Shot in aufeinanderfolgenden
+   Bildern; echte Kandidatenaufnahmen und der Browser-Workflow fehlen noch.
+
+Der [bisherige Station-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47294978512/artifacts/15822600191)
+ist eine Kontrolle für das alte Spiel, nicht der Nachweis für eine neue Timeline.
