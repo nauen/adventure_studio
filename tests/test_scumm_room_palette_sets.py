@@ -3,7 +3,7 @@
 import unittest
 from struct import pack, unpack_from
 
-from adventure_studio.scumm_room_palette_sets import RoomPaletteSet, append_room_palette_sets
+from adventure_studio.scumm_room_palette_sets import RoomPaletteSet, append_room_palette_sets, preview_room_palette_set, room_palette_set_index
 
 
 def chunk(tag, data):
@@ -39,6 +39,19 @@ class RoomPaletteSetsTest(unittest.TestCase):
         self.assertEqual(palettes[2][18:21], bytes((88, 132, 35)))
         self.assertEqual(palettes[2][-3:], self.base[-3:])
         self.assertEqual(palettes[1][21:765], self.base[21:765])
+
+    def test_preview_keeps_native_near_white_high_slots_and_uses_original_colors_for_others(self):
+        base = ((40, 50, 60),) * 17
+        current = ((18, 19, 20),) * 17
+        dusk = RoomPaletteSet("Abend", ((15, (255, 255, 255)), (16, (255, 255, 252))))
+        result = preview_room_palette_set(base, current, dusk)
+        self.assertEqual(result[0], base[0])
+        self.assertEqual(result[15], (255, 255, 255))
+        self.assertEqual(result[16], current[16])
+        self.assertEqual(room_palette_set_index(None, (dusk,)), 0)
+        self.assertEqual(room_palette_set_index("Abend", (dusk,)), 1)
+        with self.assertRaisesRegex(ValueError, "Morgen"):
+            room_palette_set_index("Morgen", (dusk,))
 
     def test_invalid_chunks_and_duplicate_names_or_indices_fail_closed(self):
         valid = RoomPaletteSet("Abend", ((1, (0, 0, 0)),))

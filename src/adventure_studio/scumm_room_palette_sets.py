@@ -22,6 +22,29 @@ class RoomPaletteSet:
             seen.add(index)
 
 
+def room_palette_set_index(name: str | None, variants: tuple[RoomPaletteSet, ...]) -> int:
+    if name is None:
+        return 0
+    for index, variant in enumerate(variants, 1):
+        if variant.name == name:
+            return index
+    raise ValueError(f"Palettensatz {name} existiert nicht im Raum.")
+
+
+def preview_room_palette_set(base, current, variant: RoomPaletteSet | None):
+    """Compare room colors in the classic v6 profile, without runtime cycles."""
+    if not 1 <= len(base) <= 256 or not 1 <= len(current) <= 256:
+        raise ValueError("Eine native Palette enthält zwischen 1 und 256 Farben.")
+    planned = [*base, *((0, 0, 0),) * (256 - len(base))]
+    previous = (*current, *((0, 0, 0),) * (256 - len(current)))
+    if variant is not None:
+        for index, color in variant.changes:
+            planned[index] = color
+    # In classic v6 uniform near-white values above slot 15 mark unused colors.
+    return tuple(color if index < 16 or min(color) < 252 else previous[index]
+                 for index, color in enumerate(planned))
+
+
 def _chunk(tag, data):
     return tag + pack(">I", 8 + len(data)) + data
 
