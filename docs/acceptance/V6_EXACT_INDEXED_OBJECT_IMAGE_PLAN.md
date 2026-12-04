@@ -48,3 +48,11 @@ gesetzt ist. Ohne diesen Schutz genügt ein grüner reiner Datei-Importtest
 nicht. Bei einer tatsächlich inkompatiblen Raum-Palette gezielt am
 betroffenen Objekt und Palettenplatz stoppen, nicht andere Zustände
 still umcodieren.
+
+Der kleine unabhängige SMAP-Prüfer unter `tests/opaque_object_smap_probe.py`
+hat die bestehenden 256 Indizes der Hafennotiz aus dem tatsächlich
+verlinkten Spiel vollständig gegen das Autorenbild abgeglichen. In der
+späteren Abnahme muss dieser Binärnachweis die farbgleichen Indizes
+auseinanderhalten. Er dekodiert nur die ausdrücklich unterstützten
+deckenden Raw- und Zigzag-Modi; eine andere Kodierung soll den Test
+sichtbar anhalten, nicht einen RGB-Ersatzpfad auslösen.
