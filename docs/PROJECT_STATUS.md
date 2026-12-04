@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 03.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 04.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -34,6 +34,14 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 ## Jetzt – Phase 2: ScummC-v6-Lücken entlang von Autorenabläufen schließen
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
+
+**Abgenommen: gezeichnete und native Schriften als Dateien bearbeiten.** [BMP→CHAR #578](https://github.com/nauen/adventure_studio/pull/578) und [CHAR→BMP #579](https://github.com/nauen/adventure_studio/pull/579): indizierte Glyphen adäquat positionieren und als native CHAR herunterladen; umgekehrt ein editierbares, indiziertes BMP mit erhaltenen Slotpositionen laden. Die Operationen ändern das laufende Projekt nicht. Der Rückweg stellt nicht alle ursprünglichen Fontmetriken aus einem einzelnen BMP wieder her.
+
+**Abgenommen: indizierte Bildpaletten im Raumeditor.** [PR #581](https://github.com/nauen/adventure_studio/pull/581): Plätze bei unveränderten sichtbaren Farben tauschen, mehrere Bildpaletten verbinden und die Bildquelle auswählen. Beide [Chrome-Downloads](https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453) stimmen in Pixelindizes und Palettenplätzen mit den originalen ScummC-Tools überein. Das Leuchtturm-Projekt und die Eingaben bleiben unverändert.
+
+Der [Werkzeugabgleich nach Autorenaufgabe](scumm-v6-reference/SCUMMC_WERKZEUGE.md) und sein optionsgenauer Quellenindex ergänzen die technische Matrix. Das ist keine zusätzliche Phase oder Abnahme ungeprüfter Funktionen.
+
+**Offen: geräteabhängiger Raumsound.** [Draft #576](https://github.com/nauen/adventure_studio/pull/576): ScummVM erkennt nach der Korrektur beide Ressourcenvarianten; General MIDI ist im exakten Studio-Export [hörbar](https://github.com/nauen/adventure_studio/actions/runs/47230850631/artifacts/15784669430). Für AdLib fehlen noch der erfolgreiche korrigierte Prüfton und anschließend beide bestehenden Endläufe. Die MIDI-Spurbearbeitung und der ST06-Prüfvertrag sind getrennt vorbereitet, nicht abgenommen.
 
 **Abgenommen: Walkboxen am Leuchtturm entfernen.** [PR #563](https://github.com/nauen/adventure_studio/pull/563): Eine zusätzliche, verbundene Seitenbox im visuellen Raumeditor entfernt, das Projekt gespeichert und erneut geöffnet. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47143342918/artifacts/15748037406) bestätigt neue Laufgrenze, erhaltene Ankunft, Sicherungsrätsel, Rückweg und beide Endläufe. [Modelltests](https://github.com/nauen/adventure_studio/actions/runs/47137180211) prüfen auch Verbindungen und Rätselbindungen. [Abnahme und Restumfang](acceptance/BOXEDIT_WALKBOX_LIFECYCLE.md).
 
