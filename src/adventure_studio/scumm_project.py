@@ -1224,7 +1224,7 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("A native condition cannot have a second primary operand")
             native_predicate_source(sequence.condition_native,
                                     (asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
-                                     if asset.room == room.name))
+                                     if asset.room == room.name), actor_ids=actors_by_id)
         if sequence.condition_variable is not None:
             game_variable_symbol(sequence.condition_variable)
             if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int
