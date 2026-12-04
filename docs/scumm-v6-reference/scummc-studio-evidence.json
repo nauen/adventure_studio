@@ -540,6 +540,41 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47305212795/artifacts/15827440169"
       ]
+    },
+    "builtin:drawObjectAt": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Native Interaktionsabläufe → Objekt versetzen → sichtbares Raumobjekt und Ziel auf dem nativen Raster wählen.",
+      "export": "Aus regulärem Studio-Export im Leuchtturm: Bild und Klickziel wandern zusammen. Der alte Ort bleibt leer und ist kein Ziel mehr. Der Klick am neuen Ort stellt den Ausgangszustand wieder her; beide bisherigen Endläufe bestanden.",
+      "offen": "Weitere Abwandlungen des Befehls und besonderer Esc-/Kombinationseffekte separat nativ abgleichen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47309887800/artifacts/15829165945"
+      ]
+    },
+    "builtin:getActorWalkBox": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Direkte Bedingung für die zugewiesene Box noch offen.",
+      "export": "Ein Actor-Argument kompiliert im gepinnten v6-Profil. Der Interpreter liest die zugewiesene Box; bei ignorierten Boxen liefert er 0.",
+      "offen": "Raum und Box im Studio nutzbar machen, gespeicherte Zuordnung beim Ändern der Boxen erhalten und im Spiel prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052",
+        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp"
+      ]
+    },
+    "builtin:isActorInBox": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Geometrische Bedingung noch offen.",
+      "export": "Die gepinnte v6-Kompilierung lehnt die zwei für 0xAF benötigten Argumente ab. Die Ein-Argument-Form kompiliert, wurde nicht ausgeführt und ersetzt die korrekte Abfrage nicht.",
+      "offen": "Korrektes Compilerprofil mit zwei Argumenten und einen Boxgrenzen-Test im unveränderten Interpreter nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052",
+        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp"
+      ]
     }
   },
   "ressourcen": {
