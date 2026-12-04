@@ -1629,10 +1629,10 @@ def make_app():
             native_bind_use = gr.Button("Vorhandene Use-Sequenz an ihre Quelle binden", elem_id="native-bind-use")
             with gr.Row():
                 native_condition_object = gr.Dropdown(
-                    label="Interaktion nur bei Objektzustand, Spielvariable oder nativem Soundstatus", choices=[("Immer ausführen", None)], allow_custom_value=True, elem_id="native-condition-object")
+                    label="Interaktion nur bei Objektzustand, Spielvariable oder nativer Bedingung", choices=[("Immer ausführen", None)], allow_custom_value=True, elem_id="native-condition-object")
                 native_condition_operator = gr.Dropdown(label="Vergleich (Spielvariable)",
                     choices=["==", "!=", "<", "<=", ">", ">="], value="==")
-                native_condition_state = gr.Number(label="Wert: Objekt 0–3, Spielvariable oder Sound (0 aus, 1 aktiv)",
+                native_condition_state = gr.Number(label="Wert: Objekt 0–3, Spielvariable oder native Bedingung (0 nein, 1 ja)",
                                                    value=0, precision=0, elem_id="native-condition-state")
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
                 native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
@@ -4115,8 +4115,10 @@ def make_app():
                        *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(document)]]
             sounds = [(f"Nativer Soundstatus: {name}", f"native:sound-active:{name}")
                       for name in room_action_sound_ids(raw, room)]
+            actor_rooms = [(f"Nativer Actor-Aufenthalt: {actor.id}", f"native:actor-in-current-room:{actor.id}")
+                           for actor in document.actors]
             second, value, operator, join = sequence_second_condition_fields(raw, identity)
-            return (gr.update(choices=[("Immer ausführen", None), *choices, *sounds], value=target),
+            return (gr.update(choices=[("Immer ausführen", None), *choices, *sounds, *actor_rooms], value=target),
                     state, sequence_condition_operator(raw, identity),
                     gr.update(choices=[("Keine", None), *choices], value=second), value, operator, join)
 

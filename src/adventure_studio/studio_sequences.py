@@ -4389,6 +4389,12 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     return canonical_json(composed)
 
 
+def _native_condition_label(predicate: NativePredicate) -> str:
+    if predicate.kind == "actor-in-current-room":
+        return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}"
+    return f"Sound {predicate.subject} {'aktiv' if predicate.want else 'aus'}"
+
+
 def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     document = parse_document(raw)
     return tuple((f"{item.room} / {item.hotspot_id} / {item.verb}"
@@ -4396,7 +4402,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
                      if item.condition_variable is not None else
                      f" [wenn {item.condition_hotspot_id}={item.condition_state}]"
                      if item.condition_hotspot_id is not None else
-                     f" [wenn Sound {item.condition_native.subject} {'aktiv' if item.condition_native.want else 'aus'}]"
+                     f" [wenn {_native_condition_label(item.condition_native)}]"
                      if item.condition_native is not None else " [sonst/immer]")
                   + (f" {item.condition_join.upper()} {item.condition_second_target} {item.condition_second_operator} {item.condition_second_value}"
                      if item.condition_second_target is not None else "")
@@ -4497,7 +4503,7 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target.startswith("native:"):
         fields = target.split(":", 2)
         if len(fields) != 3 or state not in (0, 1) or operator != "==":
-            raise ValueError("Native Sound-Bedingung benötigt eine Ressource und 0 (aus) oder 1 (aktiv)")
+            raise ValueError("Native Bedingung benötigt eine Ressource und 0 (nein) oder 1 (ja)")
         _, kind, subject = fields
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=NativePredicate(kind, subject, bool(state)))
