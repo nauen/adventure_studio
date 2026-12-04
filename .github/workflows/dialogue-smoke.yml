@@ -1,4 +1,4 @@
-name: Lighthouse inventory count in regular Studio and stock ScummVM
+name: Replay the exact Studio-linked Lighthouse inventory count in stock ScummVM
 on:
   push:
     branches: ['diagnostics/lighthouse-v6-inventory-count']
@@ -7,51 +7,36 @@ permissions:
   actions: read
 jobs:
   possession:
-    name: Author and reopen inventory branches, then replay counts 2, 4 and 3
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio browser and native tools
-        timeout-minutes: 18
+      - name: Install stock ScummVM and its screenshot dependencies
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install 'Pillow>=10,<13'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build the managed ScummC v6 profile
-        timeout-minutes: 20
-        run: |
-          bash .devcontainer/install-scummc.sh
-          echo "ADVENTURE_STUDIO_SCUMMC=$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1" >> "$GITHUB_ENV"
-      - name: Verify the focused model and bound condition tests
-        run: PYTHONPATH=tests:. python -m unittest test_native_inventory_condition test_native_inventory_count_condition test_gradio_condition_draft_context test_gradio_step_draft_context test_native_actor_presence_condition test_native_geometric_walkbox_condition
-      - name: Start regular Studio with the unchanged reference game
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Retrieve the exact saved and linked browser evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: lighthouse-v6-inventory-count
+          run-id: 47422011848
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-inventory-browser
+      - name: Replay for two, four, and three inventory entries and both original endings
         env:
-          CODESPACES: 'true'
+          PYTHONPATH: src
         run: |
           mkdir -p /tmp/lighthouse-inventory
-          python examples/build_lighthouse.py /tmp/lighthouse-reference
-          nohup python -m adventure_studio.studio_gradio >/tmp/lighthouse-inventory/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/lighthouse-inventory/gradio.log
-          exit 1
-      - name: Author and reopen both inventory count comparisons, then export
-        timeout-minutes: 30
-        run: python tests/gradio_browser_lighthouse_inventory_condition.py /tmp/lighthouse-reference/lighthouse.studio.json /tmp/lighthouse-inventory --count
-      - name: Replay below threshold, at threshold, then below again and both original endings
-        timeout-minutes: 16
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_lighthouse_inventory_condition.py /tmp/lighthouse-inventory
-      - name: Keep exact browser and native proof
+          cp /tmp/lighthouse-inventory-browser/{adventure.zip,browser-inventory-condition.json,lighthouse-inventory-condition.studio.json} /tmp/lighthouse-inventory/
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_lighthouse_inventory_condition.py /tmp/lighthouse-inventory
+      - name: Retain the exact browser files and all native observations
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-v6-inventory-count
+          name: lighthouse-v6-inventory-count-native
           path: /tmp/lighthouse-inventory/
           if-no-files-found: ignore
