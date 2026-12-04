@@ -1249,7 +1249,10 @@ def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: in
         obj = objects[object_id]
         prefix = ("", "open_", "third_")[state - 1]
         position = (obj.x // 8 * 8, obj.y)
-        sprite = Image.frombytes("P", (obj.width, obj.height), getattr(obj, prefix + "sprite_pixels"))
+        from .scumm_object_background_key import compose_object_indices
+
+        sprite = Image.frombytes("P", (obj.width, obj.height),
+                                 compose_object_indices(room, obj, state, obj.object_background_key))
         sprite.putpalette(palette)
         art.paste(sprite.convert("RGB"), position)
         if 1 <= plane_index <= 4:
@@ -4130,6 +4133,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             raise ValueError(f"Story removed positioned native hotspot: {room.name}/{removed.id}")
         if removed.authored_sprite:
             raise ValueError(f"Story removed native IM01 target: {room.name}/{removed.id}")
+        if removed.object_background_key is not None:
+            raise ValueError(f"Story removed keyed object image: {room.name}/{removed.id}")
         if removed.third_sprite_pixels is not None:
             raise ValueError(f"Story removed native IM03 target: {room.name}/{removed.id}")
         if (removed.open_sprite_pixels is not None and removed.exit_destination is None
@@ -4194,15 +4199,31 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if old_hotspot is None:
                 authored_hotspots.append(hotspot)
                 continue
+            key = old_hotspot.object_background_key
+            if key is not None:
+                if (hotspot.sprite_pixels is None
+                        or (hotspot.width, hotspot.height) != (old_hotspot.width, old_hotspot.height)):
+                    raise ValueError(f"Story changed keyed object image: {room.name}/{hotspot.id}")
+                if (key < len(previous.palette) and
+                        (key >= len(room.palette) or previous.palette[key] != room.palette[key])):
+                    raise ValueError(f"Story changed keyed palette index {key}: {room.name}/{hotspot.id}")
+                hotspot = replace(hotspot, object_background_key=key)
+
+            def saved_sprite_indices(pixels):
+                if key is not None:
+                    from .scumm_object_background_key import preserve_keyed_sprite_indices
+
+                    return preserve_keyed_sprite_indices(pixels, previous.palette, room.palette)
+                palette = {rgb: i for i, rgb in reversed(tuple(enumerate(room.palette)))}
+                return bytes(palette[previous.palette[i]] for i in pixels)
+
             if old_hotspot.authored_sprite:
                 if ((hotspot.width, hotspot.height, hotspot.pickup) !=
                         (old_hotspot.width, old_hotspot.height, old_hotspot.pickup)
                         or hotspot.sprite_pixels is None):
                     raise ValueError(f"Story changed native IM01 target: {room.name}/{hotspot.id}")
-                palette = {rgb: index for index, rgb in reversed(tuple(enumerate(room.palette)))}
                 try:
-                    sprite = bytes(palette[previous.palette[index]]
-                                   for index in old_hotspot.sprite_pixels)
+                    sprite = saved_sprite_indices(old_hotspot.sprite_pixels)
                 except KeyError as error:
                     raise ValueError(f"Story removed native IM01 palette color: {room.name}/{hotspot.id}") from error
                 hotspot = replace(hotspot, sprite_pixels=sprite, authored_sprite=True)
@@ -4229,10 +4250,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                         or any(r.target_id == old_hotspot.id for r in previous.use_rules)
                         or old_hotspot.exit_destination is not None):
                     raise ValueError(f"Story changed native IM02 target: {room.name}/{hotspot.id}")
-                palette = {rgb: index for index, rgb in reversed(tuple(enumerate(room.palette)))}
                 try:
-                    opened = bytes(palette[previous.palette[index]]
-                                   for index in old_hotspot.open_sprite_pixels)
+                    opened = saved_sprite_indices(old_hotspot.open_sprite_pixels)
                 except KeyError as error:
                     raise ValueError(f"Story removed native IM02 palette color: {room.name}/{hotspot.id}") from error
                 hotspot = replace(hotspot, open_sprite_pixels=opened)
@@ -4253,10 +4272,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                         or hotspot.sprite_pixels is None or hotspot.open_sprite_pixels is None):
                     raise ValueError(f"Story changed native IM03 target: {room.name}/{hotspot.id}")
                 # Preserve the authored image's exact colors across palette reordering.
-                palette = {rgb: index for index, rgb in reversed(tuple(enumerate(room.palette)))}
                 try:
-                    third = bytes(palette[previous.palette[index]]
-                                  for index in old_hotspot.third_sprite_pixels)
+                    third = saved_sprite_indices(old_hotspot.third_sprite_pixels)
                 except KeyError as error:
                     raise ValueError(f"Story removed native IM03 palette color: {room.name}/{hotspot.id}") from error
                 hotspot = replace(hotspot, third_sprite_pixels=third)
