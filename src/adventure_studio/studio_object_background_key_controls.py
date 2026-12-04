@@ -14,9 +14,10 @@ def build_object_background_key_controls(gr):
         selection = gr.State(None)
         show_state = gr.Dropdown(label="Bildzustand für Vorschau", choices=[],
                                  elem_id="object-key-preview-state")
-        key_index = gr.Number(label="Palettenplatz (0–255)", minimum=0, maximum=255,
-                              info="Leer lassen, um keinen Hintergrundschlüssel zu verwenden.",
-                              elem_id="object-key-index")
+        key_index = gr.Dropdown(label="Palettenplatz (0–255)", value="none",
+                                choices=[("Kein Schlüssel", "none"),
+                                         *[(f"Platz {i}", str(i)) for i in range(256)]],
+                                elem_id="object-key-index")
         with gr.Row():
             original = gr.Image(label="Unverändertes Objektbild", interactive=False,
                                 height=180, format="png")
@@ -32,7 +33,7 @@ def build_object_background_key_controls(gr):
         try:
             _, _, hotspot = _read_selection(raw, room_id, object_id)
         except ValueError:
-            return (None, gr.update(choices=[], value=None), None, None, None,
+            return (None, gr.update(choices=[], value=None), "none", None, None,
                     "Bitte ein Objekt mit einem Bild wählen.", gr.update(interactive=False),
                     gr.update(interactive=False))
         states = [(f"IM0{number}", number) for number, field in IMAGE_STATES.items()
@@ -43,13 +44,13 @@ def build_object_background_key_controls(gr):
         message = ("Kein Hintergrundschlüssel gespeichert." if stored is None else
                    f"Gespeicherter Platz {stored}: {count} ersetzte Pixel in IM0{state}.")
         return ((room_id, object_id), gr.update(choices=states, value=state),
-                stored, before, after, message, gr.update(interactive=True), gr.update(interactive=True))
+                "none" if stored is None else str(stored), before, after, message, gr.update(interactive=True), gr.update(interactive=True))
 
     def input_key(value):
-        if value is None:
+        if value == "none":
             return None
-        if type(value) not in (int, float) or not 0 <= value <= 255 or int(value) != value:
-            raise ValueError("Bitte einen ganzen Palettenplatz von 0 bis 255 angeben.")
+        if value not in {str(i) for i in range(256)}:
+            raise ValueError("Bitte einen ganzen Palettenplatz von 0 bis 255 auswählen.")
         return int(value)
 
     def verify_target(room_id, object_id, loaded):
