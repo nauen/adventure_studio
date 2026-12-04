@@ -29,4 +29,4 @@ zeigt weiterhin den gemessenen Status. Eine Kontrollwiedergabe ohne Stop
 misst das natürliche Ende. Der reguläre Stop muss mindestens eine Sekunde
 früher liegen; anschließend muss derselbe Ton wieder startbar sein.
 Das Modell und die erwartete ScummC-Quelle sind schon am archivierten
-Projekt geprüft, Chrome-Rundlauf und Spielbeobachtung bleiben offen.
+Projekt geprüft, Chrome-Rundlauf und Spielbeobachtung sind als isolierte Treiber vorbereitet und noch nicht gelaufen.

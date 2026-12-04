@@ -20,11 +20,20 @@ from test_station_native_sound_condition import author_trial
 ORIGINAL = "ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c"
 
 
-def run(source, output, author_only=False):
+ORIGINAL_STOP = "ff97cdf30df63241a75956c73c1ded651358f44086761ff596ccbfe2dce163b6"
+STOP_VARIANT = "Airlock / WindowPanel / Close [sonst/immer]"
+
+
+def run(source, output, author_only=False, stop=False):
     output.mkdir(parents=True, exist_ok=True)
-    assert sha256(source.read_bytes()).hexdigest() == ORIGINAL
+    assert sha256(source.read_bytes()).hexdigest() == (ORIGINAL_STOP if stop else ORIGINAL)
     story, raw = parse_studio_project(source.read_text())
-    expected = parse_document(compose_story_project(story, author_trial(raw)))
+    if stop:
+        from station_native_sound_stop_contract import expected_native_edit
+        expected = parse_document(compose_story_project(story, expected_native_edit(raw)))
+    else:
+        expected = parse_document(compose_story_project(story, author_trial(raw)))
+    mode = "native-sound-stop" if stop else "native-sound-condition"
     condition = "Nativer Soundstatus: EvacuationSignal"
     idle = "Airlock / HatchPanel / Pull [wenn Sound EvacuationSignal aus]"
     active = "Airlock / HatchPanel / Pull [wenn Sound EvacuationSignal aktiv]"
@@ -94,12 +103,21 @@ def run(source, output, author_only=False):
                 re.compile(rf"1\. {re.escape(value)}"), timeout=60000)
 
         try:
-            saved = output / "station-native-sound-condition.studio.json"
-            previous = os.environ.get("ADVENTURE_STUDIO_SOUND_CONDITION_BROWSER_DOWNLOAD")
+            saved = output / f"station-{mode}.studio.json"
+            previous = None if stop else os.environ.get("ADVENTURE_STUDIO_SOUND_CONDITION_BROWSER_DOWNLOAD")
             if previous:
                 supplied = Path(previous).read_bytes()
                 assert sha256(supplied).hexdigest() == os.environ["ADVENTURE_STUDIO_SOUND_CONDITION_BROWSER_SHA256"]
                 saved.write_bytes(supplied)
+            elif stop:
+                open_project(source, authoring=True)
+                select("native-hotspot", "WindowPanel")
+                select("native-action-verb", "Close")
+                form("Sound stoppen", "Sound: EvacuationSignal")
+                button("native-action-add")
+                expect(page.locator("#native-condition-sequence input")).to_have_value(STOP_VARIANT, timeout=90000)
+                step_view("Sound EvacuationSignal: stoppen")
+                download("studio-project-save", "studio-project-download", saved)
             else:
                 open_project(source, authoring=True)
                 select("native-hotspot", "WindowPanel")
@@ -132,7 +150,10 @@ def run(source, output, author_only=False):
             new_story, new_raw = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(compose_story_project(story, new_raw)) == expected
             open_project(saved)
-            for identity, value, state in ((idle, 0, 1), (active, 1, 2)):
+            if stop:
+                select("native-condition-sequence", STOP_VARIANT)
+                step_view("Sound EvacuationSignal: stoppen")
+            for identity, value, state in (() if stop else ((idle, 0, 1), (active, 1, 2))):
                 select("native-condition-sequence", identity)
                 expect(page.locator("#native-condition-object input")).to_have_value(condition, timeout=60000)
                 expect(page.locator("#native-condition-state input")).to_have_value(str(value), timeout=60000)
@@ -146,7 +167,7 @@ def run(source, output, author_only=False):
                 assert parse_document(bundle.read("project.json").decode()) == expected
                 assert bundle.read("story.json").decode() == story
                 hashes = {n: sha256(bundle.read(n)).hexdigest() for n in ("tentacle.000", "tentacle.001")}
-            (output / "browser-native-sound-condition.json").write_text(json.dumps({
+            (output / f"browser-{mode}.json").write_text(json.dumps({
                 "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "continued_from_chrome_download": bool(previous),
                 "linked_sha256": hashes,
@@ -161,4 +182,5 @@ def run(source, output, author_only=False):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]), "--author-only" in sys.argv[3:])
+    run(Path(sys.argv[1]), Path(sys.argv[2]), "--author-only" in sys.argv[3:],
+        stop="--stop" in sys.argv[3:])
