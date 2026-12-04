@@ -50,6 +50,7 @@ def observe(output, process):
                 matches += 1
                 if matches == 2:
                     frames.append((round(time.monotonic() - start, 3), measured))
+                    matches = 0
                     frame.save(output / f"workshop-light-{label}-{len(frames)}.png")
                     if skip and len(frames) == 1:
                         subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
