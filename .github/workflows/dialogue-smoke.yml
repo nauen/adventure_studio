@@ -1,58 +1,45 @@
-name: Verify isolated correction of the v6 geometric query arity
+name: Classic-v6 spatial ABI capability probe
 on:
   push:
-    branches: ['diagnostics/scummc-v6-geometric-arity-corrected']
+    branches: ['diagnostics/scummc-v6-geometric-abi-preflight']
 permissions:
   contents: read
-  actions: read
 jobs:
-  lighthouse-movable-hotspot:
-    name: Compare assigned box, polygon membership and position compiler spellings
+  abi:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install the Studio package and compiler build tools
-        timeout-minutes: 18
+      - name: Install native compiler build tools
         run: |
-          python -m pip install -e '.[studio]'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev
-      - name: Build pinned ScummC and unchanged required upstream assets
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install build-essential bison flex xsltproc pkg-config libglib2.0-dev
+      - name: Compile the pinned baseline and one explicit compatibility correction
         run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
+          git init /tmp/scummc-abi
+          cd /tmp/scummc-abi
           git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
           git checkout --quiet FETCH_HEAD
-          python "$GITHUB_WORKSPACE/tests/check_v6_is_actor_in_box_arity.py" patch scc_func.h
-          git diff -- scc_func.h
+          test "$(git rev-parse HEAD)" = '2f61ce0f7b5051e920876dc4b71935dc99f38fff'
           test -f man/tools/scc.xml
           test -f man/tools/header.xslt
           grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
           make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Download the exact accepted Lighthouse editor project and baseline game
-        uses: actions/download-artifact@v4
-        with:
-          name: lighthouse-lh06-browser-native
-          run-id: 47120175207
-          github-token: ${{ github.token }}
-          path: /tmp/lighthouse-reference
-      - name: Compile classic-v6 query spellings in isolated room objects
-        run: |
-          echo 'ffd309a8aff9b73a2499d63ff2bc5b7b341ca87bb306904447fe73074884af37  /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json' | sha256sum --check
-          python tests/probe_v6_walkbox_query_signatures.py /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json /tmp/scummc-upstream /tmp/classic-spatial-query-evidence
-          python tests/check_v6_is_actor_in_box_arity.py verify /tmp/classic-spatial-query-evidence/classic-spatial-query-compiler.json
-      - name: Keep the compiler-only report
+          cp scc /tmp/scc-unpatched
+          python "$GITHUB_WORKSPACE/tests/check_v6_is_actor_in_box_arity.py" patch scc_func.h
+          make clean
+          make -j2
+      - name: Compare assets-free compiler outputs and verify both emitted operands
+        run: python tests/probe_scummc_spatial_abi.py /tmp/scc-unpatched /tmp/scummc-abi/scc /tmp/spatial-abi-evidence
+      - name: Preserve the raw compile-only evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: classic-v6-geometric-arity-corrected-compiler
-          path: /tmp/classic-spatial-query-evidence/
+          name: scummc-v6-geometric-abi-preflight
+          path: /tmp/spatial-abi-evidence/
           if-no-files-found: ignore
