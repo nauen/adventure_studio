@@ -43,12 +43,20 @@ jobs:
           run-id: 46970766153
           github-token: ${{ github.token }}
           path: /tmp/station-reference
+      - name: Download the exact earlier Chrome-authored pacing project
+        uses: actions/download-artifact@v4
+        with:
+          name: station-v6-actor-pacing
+          run-id: 47273190090
+          github-token: ${{ github.token }}
+          path: /tmp/station-previous-chrome
       - name: Verify the exact fixture and start the regular Studio server
         env:
           CODESPACES: 'true'
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
         run: |
           echo 'ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c  /tmp/station-reference/reference-story/station.studio.json' | sha256sum --check
+          echo 'aed9449a673f4e72aa303d368d0d65099b06d36c371b0165f676e78499c91730  /tmp/station-previous-chrome/station-actor-pacing.studio.json' | sha256sum --check
           mkdir -p /tmp/station-pacing
           nohup python -m adventure_studio.studio_gradio >/tmp/station-pacing/gradio.log 2>&1 </dev/null &
           for attempt in $(seq 1 60); do
@@ -57,9 +65,10 @@ jobs:
           done
           cat /tmp/station-pacing/gradio.log
           exit 1
-      - name: Author, reopen and export the same Station project in Chrome
+      - name: Reopen the original Chrome download and export the exact Station project
         env:
           ADVENTURE_STUDIO_ACTOR_PACING_EVIDENCE: /tmp/station-pacing
+          ADVENTURE_STUDIO_ACTOR_PACING_PREVIOUS: /tmp/station-previous-chrome/station-actor-pacing.studio.json
           ADVENTURE_STUDIO_ACTOR_PACING_PROJECT: /tmp/station-reference/reference-story/station.studio.json
           PYTHONPATH: src:tests:.
         run: python tests/gradio_browser_station_actor_pacing.py
