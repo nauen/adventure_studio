@@ -54,7 +54,7 @@ jobs:
           cat /tmp/station-native-sound-authoring/gradio.log
           exit 1
       - name: Author and reopen both native sound variants in Chrome and export the exact game
-        run: python tests/gradio_browser_station_native_sound_condition.py /tmp/station-reference/station.studio.json /tmp/station-native-sound-authoring
+        run: env PYTHONPATH=. python tests/gradio_browser_station_native_sound_condition.py /tmp/station-reference/station.studio.json /tmp/station-native-sound-authoring
       - name: Observe the real sound before, during and after and replay both unchanged original endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_sound_condition.py /tmp/station-native-sound-authoring
       - name: Keep the exact Browser and stock engine evidence
