@@ -14,15 +14,16 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | Phase | Status | Nachweis bzw. offenes Ziel |
 | --- | --- | --- |
 | 1 | abgenommen | [LH/PF/Vollregression](https://github.com/nauen/adventure_studio/actions/runs/46968475873), [ST/Core-Recheck](https://github.com/nauen/adventure_studio/actions/runs/46970766153), [Integration](https://github.com/nauen/adventure_studio/commit/7b1f448769056c8244dafe96bb0d2371fc12ddf5). |
-| 2 | in Arbeit | Künstliche Grenzen, vollständige native Abdeckung und visueller Editor noch offen. |
+| 2 | in Arbeit | Die erfassten visuellen Autorenabläufe sind abgenommen; vollständige ScummC-v6-Abdeckung bleibt offen. |
 | 3 | offen | Cineastischer Editor als Gesamtphase nicht abgenommen. |
 | 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
 | 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
 
-**Abnahmefortschritt: 20 % (1 von 5 Produktphasen).**
-Jede vollständig abgenommene Phase zählt gleich viel. Teilpakete und
-laufende Phasen erhöhen diesen Wert erst bei vollständiger Phasenabnahme.
-Er misst weder verbleibenden Aufwand noch die Kalenderzeit bis zur Fertigstellung.
+**1 von 5 Produktphasen vollständig abgenommen.**
+Für die detaillierte Zählung gilt die [Liste der Pflichtabnahmen](PRODUCT_ACCEPTANCE.md).
+`python .github/scripts/check_completion.py --progress` zählt die abgenommenen
+Abläufe je Phase. Beide Zählungen sind keine Schätzung des verbleibenden Aufwands
+oder der Kalenderzeit bis zur Fertigstellung.
 
 Für die **technische ScummC-v6-Abdeckung** gibt es noch keinen belastbaren
 Prozentwert. Die [Quellinventur](scumm-v6-reference/SCUMMC_COVERAGE.md)
