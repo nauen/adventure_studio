@@ -41,6 +41,40 @@ def check(roadmap, status, release=False):
     return incomplete
 
 
+def acceptance_counts(document, phases):
+    marker = "## Pflichtabnahmen\n"
+    if document.count(marker) != 1:
+        raise ValueError("Expected exactly one Pflichtabnahmen section")
+    counts = {phase: [0, 0, 0] for phase in phases}
+    ids = set()
+    body = document.split(marker, 1)[1].split("\n## ", 1)[0]
+    for line in body.splitlines():
+        if not line.startswith("| ") or line.startswith(("| ID ", "| ---")):
+            continue
+        row = [value.strip() for value in line.strip("|").split("|")]
+        if len(row) != 5 or not all(row):
+            raise ValueError(f"Invalid acceptance row: {line}")
+        key, _title, _test, state, evidence = row
+        phase = key.split("-", 1)[0]
+        if not re.fullmatch(r"[1-9][0-9]*-[A-Z][A-Z0-9]*", key) or key in ids or phase not in counts:
+            raise ValueError(f"Invalid or duplicate acceptance ID: {key}")
+        if state not in ("Offen", "Umgesetzt", "Abgenommen"):
+            raise ValueError(f"Unknown acceptance state for {key}: {state}")
+        link = "https://github.com/nauen/adventure_studio/"
+        required = (("actions/runs/",) if state == "Abgenommen" else
+                    ("pull/", "commit/") if state == "Umgesetzt" else ())
+        if required and not any(link + pattern in evidence for pattern in required):
+            raise ValueError(f"{key} lacks evidence for {state}")
+        ids.add(key)
+        total = counts[phase]
+        total[0] += 1
+        total[1] += state in ("Umgesetzt", "Abgenommen")
+        total[2] += state == "Abgenommen"
+    if any(not count[0] for count in counts.values()):
+        raise ValueError("Acceptance baseline must account for every roadmap phase")
+    return counts
+
+
 class CompletionTests(unittest.TestCase):
     roadmap = "## Verbindliche Produktphasen und Abnahme\n\n| 1 | Workflow | Evidence |\n| 2 | Editor | Evidence |\n"
     status = "## Produktphasen – Abnahmestand\n\n| 1 | abgenommen | [Run](https://github.com/nauen/adventure_studio/actions/runs/123) |\n| 2 | offen | Noch nicht abgenommen |\n"
@@ -61,18 +95,37 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual(check(self.roadmap, complete, release=True), [])
 
 
+    def test_acceptance_separates_implemented_from_accepted(self):
+        manifest = ("## Pflichtabnahmen\n| ID | Name | Test | Stand | Nachweis |\n"
+                    "| 1-OLD | Alt | Speichern | Abgenommen | https://github.com/nauen/adventure_studio/actions/runs/10 |\n"
+                    "| 1-NEW | Neu | Öffnen | Umgesetzt | https://github.com/nauen/adventure_studio/pull/20 |\n"
+                    "| 2-EDITOR | Aktion | Export | Offen | Noch nicht vollständig. |")
+        self.assertEqual(acceptance_counts(manifest, ("1", "2")), {"1": [2, 2, 1], "2": [1, 0, 0]})
+        with self.assertRaisesRegex(ValueError, "lacks evidence"):
+            acceptance_counts(manifest.replace("Umgesetzt", "Abgenommen"), ("1", "2"))
+        with self.assertRaisesRegex(ValueError, "duplicate acceptance"):
+            acceptance_counts(manifest.replace("1-NEW", "1-OLD"), ("1", "2"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--release", action="store_true")
+    parser.add_argument("--progress", action="store_true")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args()
     if args.self_test:
         return int(not unittest.TextTestRunner(verbosity=2).run(
             unittest.defaultTestLoader.loadTestsFromTestCase(CompletionTests)).wasSuccessful())
     try:
-        incomplete = check((args.root / "docs/roadmap.md").read_text(encoding="utf-8"),
-                           (args.root / "docs/PROJECT_STATUS.md").read_text(encoding="utf-8"), args.release)
+        roadmap = (args.root / "docs/roadmap.md").read_text(encoding="utf-8")
+        incomplete = check(roadmap, (args.root / "docs/PROJECT_STATUS.md").read_text(encoding="utf-8"), args.release)
+        if args.progress:
+            phases = phase_rows(roadmap, "Verbindliche Produktphasen und Abnahme")
+            rows = acceptance_counts((args.root / "docs/PRODUCT_ACCEPTANCE.md").read_text(encoding="utf-8"), phases)
+            print("Pflichtabnahmen je Phase (Messbasis; kein Gesamtprozentsatz):")
+            for phase, (total, implemented, accepted) in rows.items():
+                print(f"Phase {phase}: {implemented}/{total} umgesetzt; {accepted}/{total} abgenommen")
     except (ValueError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 1
