@@ -11,7 +11,7 @@ from adventure_studio.studio_sequences import sequence_steps
 ACTION = "Service|StatusPanel|Close"
 
 
-def verify(source, chromium):
+def verify(source, chromium, reopen_sound=False):
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chromium, headless=True, args=["--no-sandbox"])
         page = browser.new_page(accept_downloads=True)
@@ -40,12 +40,21 @@ def verify(source, chromium):
         def set_value(value):
             amount = field("native-action-amount")
             amount.fill(str(value), timeout=60000)
-            amount.press("Tab")
-            expect(amount).to_have_value(str(value))
+            page.keyboard.press("Tab")
+            expect(amount).to_have_value(str(value), timeout=60000)
 
         def step(value):
             expect(field("native-action-steps")).to_have_value(
                 f"1. Objekt StatusPanel: Zustand {value}", timeout=90000)
+
+        if reopen_sound:
+            open_studio(source)
+            pick("native-condition-sequence", "Airlock / WindowPanel / Close [sonst/immer]")
+            expect(field("native-action-steps")).to_have_value(
+                "1. Sound EvacuationSignal: stoppen", timeout=90000)
+            print("Reopened existing saved Sound Stop selects the correct action.", flush=True)
+            browser.close()
+            return
 
         print("Load prior authored project; select a saved action with value 1", flush=True)
         open_studio(source)
@@ -61,6 +70,9 @@ def verify(source, chromium):
         set_value(0)
         page.locator("#native-action-add").click()
         step(0)
+        expect(field("native-action-step-selection")).to_have_value(
+            "Service / StatusPanel / Close / Schritt 1", timeout=90000)
+        print("New action 0 was saved; prepare replacement", flush=True)
         set_value(1)
         page.locator("#native-action-replace").click()
         step(1)
@@ -82,4 +94,4 @@ def verify(source, chromium):
 
 
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]), sys.argv[2])
+    verify(Path(sys.argv[1]), sys.argv[2], "--reopen-sound" in sys.argv[3:])
