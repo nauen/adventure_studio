@@ -9,7 +9,7 @@ from examples.build_lighthouse import EXAMPLE, author_project
 from adventure_studio.studio_indexed_room_background import prepare_indexed_background
 from adventure_studio.studio_indexed_object_review import review_indexed_object, verify_indexed_object_review
 from adventure_studio.studio_project import parse_studio_project
-from indexed_object_slot_fixture import ROOM, OBJECT, create
+from indexed_object_slot_fixture import ROOM, OBJECT, create, exact_png
 
 
 class IndexedObjectReviewTest(unittest.TestCase):
@@ -33,6 +33,16 @@ class IndexedObjectReviewTest(unittest.TestCase):
                      (self.raw,self.f.note_a.bmp(),ROOM,"WorkshopKey",1)):
             with self.subTest(args=args[2:]),self.assertRaisesRegex(ValueError,"erneut prüfen"):
                 verify_indexed_object_review(*args,a.ticket)
+
+    def test_indexed_png_retains_alias_slots_but_needs_its_own_ticket(self):
+        bmp = self.f.note_a.bmp()
+        png = exact_png(self.f.note_a)
+        reviewed_bmp = review_indexed_object(self.raw,bmp,ROOM,OBJECT,1)
+        reviewed_png = review_indexed_object(self.raw,png,ROOM,OBJECT,1)
+        self.assertEqual(reviewed_bmp.artwork.indices,reviewed_png.artwork.indices)
+        self.assertEqual(reviewed_bmp.used_indices,reviewed_png.used_indices)
+        with self.assertRaisesRegex(ValueError,"erneut prüfen"):
+            verify_indexed_object_review(self.raw,png,ROOM,OBJECT,1,reviewed_bmp.ticket)
 
     def test_used_slots_must_match_indexes_but_unused_colors_need_not_match(self):
         with self.assertRaisesRegex(ValueError,rf"Palettenplätze.*{self.f.alias_index}"):

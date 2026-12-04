@@ -2,9 +2,12 @@
 
 from dataclasses import dataclass
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
+
+from PIL import Image
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_indexed_palette import IndexedArtwork
@@ -55,6 +58,14 @@ def create(raw) -> ExactObjectSlotFixture:
     return ExactObjectSlotFixture(background,a,b,bad,interior,alias)
 
 
+def exact_png(artwork):
+    image = Image.frombytes("P", (artwork.width,artwork.height), artwork.indices)
+    image.putpalette(bytes(channel for color in artwork.palette for channel in color))
+    output = BytesIO()
+    image.save(output,format="PNG")
+    return output.getvalue()
+
+
 def run(source, output):
     data = source.read_bytes()
     if sha256(data).hexdigest() != ACCEPTED_PROJECT:
@@ -64,6 +75,8 @@ def run(source, output):
     output.mkdir(parents=True,exist_ok=True)
     for name in ("background","note_a","note_b","bad_note"):
         (output/f"{name}.bmp").write_bytes(getattr(fixture,name).bmp())
+        if name != "background":
+            (output/f"{name}.png").write_bytes(exact_png(getattr(fixture,name)))
     (output/"slots.json").write_text(json.dumps({
         "source_sha256": ACCEPTED_PROJECT, "room":ROOM, "object":OBJECT,
         "original_index":fixture.original_index, "alias_index":fixture.alias_index,
