@@ -1,7 +1,7 @@
 name: Classic-v6 spatial ABI capability probe
 on:
   push:
-    branches: ['diagnostics/scummc-v6-geometric-abi-preflight']
+    branches: ['diagnostics/scummc-v6-geometric-abi-executable']
 permissions:
   contents: read
 jobs:
@@ -30,12 +30,17 @@ jobs:
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
           make -j2
-          cp scc /tmp/scc-unpatched
+          compiler=$(find /tmp/scummc-abi -type f -name scc -executable | sort | head -n 1)
+          test -x "$compiler"
+          cp "$compiler" /tmp/scc-unpatched
           python "$GITHUB_WORKSPACE/tests/check_v6_is_actor_in_box_arity.py" patch scc_func.h
           make clean
           make -j2
       - name: Compare assets-free compiler outputs and verify both emitted operands
-        run: python tests/probe_scummc_spatial_abi.py /tmp/scc-unpatched /tmp/scummc-abi/scc /tmp/spatial-abi-evidence
+        run: |
+          compiler=$(find /tmp/scummc-abi -type f -name scc -executable | sort | head -n 1)
+          test -x "$compiler"
+          python tests/probe_scummc_spatial_abi.py /tmp/scc-unpatched "$compiler" /tmp/spatial-abi-evidence
       - name: Preserve the raw compile-only evidence
         if: always()
         uses: actions/upload-artifact@v4
