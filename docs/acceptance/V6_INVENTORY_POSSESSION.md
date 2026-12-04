@@ -13,16 +13,25 @@ Abfrage des Aussehens oder der Sichtbarkeit des Objekts im Raum. Der Studio-Pfad
 fragt Besitz der Spielfigur ab, nicht den frei wählbaren Besitzer oder Transfer
 zwischen Figuren.
 
-## Abnahme
+## Abnahme – 04.12.2026
 
-In einer Kopie des Leuchtturms im regulären Studio zwei Ziehen-Varianten am
-Werkstattausgang anlegen. Den Draht als Bedingung und unterschiedliche sichtbare
-Reaktionen wählen. Speichern, frisch öffnen und exakt dieses Projekt exportieren.
-In unverändertem ScummVM vor der Aufnahme, mit Draht im Inventar und nach
-Verbrauch im vorhandenen Rezept klicken. Die Reaktion muss von *fehlt* auf
-*vorhanden* und wieder auf *fehlt* wechseln. Die bisherigen Endläufe samt
-Speichern/Laden bleiben unverändert.
+Zwei Ziehen-Varianten am Werkstattausgang des Leuchtturms reagieren
+unterschiedlich auf den Draht. Der [Chrome-Test](https://github.com/nauen/adventure_studio/actions/runs/47401329472/job/145280219489)
+hat die Varianten im regulären Studio angelegt, gespeichert, aus der
+gespeicherten Datei wieder geöffnet und exportiert. Das
+[Browser-Artefakt](https://github.com/nauen/adventure_studio/actions/runs/47401329472/artifacts/15877626207)
+enthält das Studio-Projekt und den verlinkten Export aus dem wieder
+geöffneten Projekt.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47406421989/job/145298070047)
+hat ohne Neuübersetzung genau diesen Export geladen. Die sichtbare Reaktion
+wechselt vor Aufnahme → im Inventar → nach Verbrauch von violett → gold →
+violett. Die bisherigen Endläufe und Speichern/Laden bestehen weiterhin.
+Das [Laufzeitartefakt](https://github.com/nauen/adventure_studio/actions/runs/47406421989/artifacts/15880695558)
+enthält die beiden nativen Berichte, Bildschirmbilder und die verglichenen
+Dateien. Die SHA-256-Werte beider verlinkter Spieldateien stimmen bytegenau
+mit dem Browser-Bericht überein.
 
 Der Kurztest prüft außerdem eine raumübergreifende Auswahl, veraltete
-Ressourcenreferenzen und die Ablehnung mehrdeutiger Varianten. Der
-Chrome-/Laufzeitnachweis steht bis zur Auswertung aus.
+Ressourcenreferenzen und die Ablehnung mehrdeutiger Varianten. Belegt ist
+dieser Besitzpfad, nicht die gesamte native Objektbesitz-Funktion.
