@@ -70,3 +70,33 @@ class StationCueContractTest(unittest.TestCase):
         self.assertEqual(notes(edited.tracks), expected[:2])
         tempos = [e for e in edited.tracks[0].events if e.message.startswith(b"\xff\x51")]
         self.assertEqual([(e.tick, e.message) for e in tempos], [(0, b"\xff\x51\x03\x07\xa1\x20")])
+
+
+class MidiPreparedVariantTest(unittest.TestCase):
+    def test_exact_variant_is_adoptable_only_for_the_reviewed_selection(self):
+        from pathlib import Path
+        from shutil import rmtree
+        from tempfile import TemporaryDirectory
+        from adventure_studio.studio_midi_tracks_controls import (
+            checked_midi_for_import, inspect_midi_source, preview_midi_edit,
+        )
+        with TemporaryDirectory() as work:
+            source = Path(work) / "music.mid"
+            initial = midi(TRACK_0, TRACK_1, TRACK_2)
+            source.write_bytes(initial)
+            _, rows, event_report = inspect_midi_source(source)
+            report, output, ticket = preview_midi_edit(source, ["2"], ["0", "1"], "0")
+            try:
+                self.assertIn("MIDI-Typ 0", report)
+                self.assertEqual(len(rows), 3)
+                self.assertIn("       240  90 3c 60", Path(event_report).read_text())
+                self.assertEqual(checked_midi_for_import(source, ["2"], ["0", "1"], "0", ticket), output)
+                with self.assertRaisesRegex(ValueError, "Spurauswahl"):
+                    checked_midi_for_import(source, [], ["0", "1"], "0", ticket)
+                Path(output).write_bytes(b"not the preview")
+                with self.assertRaisesRegex(ValueError, "nicht mehr unverändert"):
+                    checked_midi_for_import(source, ["2"], ["0", "1"], "0", ticket)
+                self.assertEqual(source.read_bytes(), initial)
+            finally:
+                rmtree(Path(output).parent)
+                rmtree(Path(event_report).parent)
