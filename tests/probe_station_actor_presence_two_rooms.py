@@ -46,7 +46,7 @@ def await_measure(output, process, label, observe):
     raise AssertionError(f"{label}: the stock image did not reach the expected marker: {counts}")
 
 
-def service(output, process):
+def service(output, process, restore_target=None):
     active_rgb, region, center = PANELS["status"]
     def frame(active):
         def observe(image):
@@ -62,21 +62,21 @@ def service(output, process):
     before = await_measure(output, process, "service-idle", frame(False))
     pull(center)
     present = await_measure(output, process, "service-actor-present", frame(True))
-    pull(center)
+    pull(restore_target or center)
     after = await_measure(output, process, "service-restored", frame(False))
     return {"before": before, "present": present, "restored": after}
 
 
-def airlock(output, process):
+def airlock(output, process, activate_target=WINDOW_CLICK, check_target=HATCH_CLICK):
     def frame(phase):
         def observe(image):
             counts, parts = window_color_observation(image)
             return window_indicators_visible(counts, phase, False, parts), counts
         return observe
     before = await_measure(output, process, "airlock-idle", frame("idle"))
-    pull(WINDOW_CLICK)
+    pull(activate_target)
     control = await_measure(output, process, "airlock-activated-control", frame("active"))
-    pull(HATCH_CLICK)
+    pull(check_target)
     absent = await_measure(output, process, "airlock-actor-absent", frame("idle"))
     return {"before": before, "active_control": control, "absent": absent}
 
