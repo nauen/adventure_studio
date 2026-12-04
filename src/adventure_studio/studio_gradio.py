@@ -1645,8 +1645,10 @@ def make_app():
                     choices=["==", "!=", "<", "<=", ">", ">="], value="==", elem_id="native-condition-operator")
                 native_condition_state = gr.Number(label="Wert (bei Ja/Nein-Bedingungen: 0 oder 1)",
                                                    value=0, precision=0, elem_id="native-condition-state")
+                # Gradio may still hold the previous list when submitted; the selected
+                # resource and draft revision are checked against the project on save.
                 native_condition_box = gr.Dropdown(label="Laufbox (für Actor auf Laufbox)", choices=[],
-                                                   elem_id="native-condition-box")
+                                                   allow_custom_value=True, elem_id="native-condition-box")
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
                 native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
             native_condition_loaded = gr.State(None)

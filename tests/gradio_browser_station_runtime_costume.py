@@ -82,6 +82,11 @@ def run(source, evidence):
                 select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
                 expect(page.locator("#native-condition-selection input, #native-condition-selection textarea")).to_have_value(
                     f"{room} / {hotspot} / {verb}")
+                # The previous saved branch also displays the same room and verb.
+                # Wait for the new unconditional branch's actual draft values.
+                expect(state).to_have_value("0")
+                expect(page.locator("#native-condition-object input").first).not_to_have_value(
+                    "Kostüm von Technikerin")
                 select("native-condition-object", "Kostüm von Technikerin")
                 expect(costume).to_have_accessible_name("Getragenes Kostüm")
                 select("native-condition-box", wearing)
