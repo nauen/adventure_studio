@@ -1661,6 +1661,9 @@ def make_app():
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums.")
             gr.Markdown("*Sound starten/stoppen* verwendet einen zuvor für den Raum importierten VOC-Effekt. Mehrere Effekte bleiben unabhängig; beim Escape wird der jeweils letzte Zustand pro Sound gesetzt.")
             native_step = gr.Dropdown(label="Schritt auswählen")
+            native_step_loaded = gr.State(None)
+            native_step_selection = gr.Textbox(label="Geladener Aktionsschritt", interactive=False,
+                                               elem_id="native-action-step-selection")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
@@ -4212,8 +4215,18 @@ def make_app():
                                      native_condition_loaded, native_condition_state, native_condition_operator,
                                      native_second_target, native_second_value, native_second_operator, native_condition_join],
                                     [native_state, *native_outputs, native_report])
-        def native_step_update(raw, identity, number):
-            fields = sequence_step_fields(raw, identity, number)
+        def native_step_context(raw, identity, number):
+            return (identity, number, sequence_step_fields(raw, identity, number))
+
+        def native_step_update(raw, identity, number, loaded=None):
+            context = native_step_context(raw, identity, number)
+            if context == loaded:
+                # The variant action already supplied these fields. A queued
+                # refresh of the same step must not overwrite an in-progress edit.
+                return (gr.skip(),) * len(step_form)
+            fields = context[2]
+            selection = (" / ".join(identity.split("|")[:3]) + f" / Schritt {int(number)+1}"
+                         if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
             actors = native_action_actor_ids(raw, sequence_room, fields[0])
             animations = actor_animations(raw, fields[1]) if fields[1] else ()
@@ -4222,12 +4235,16 @@ def make_app():
                     gr.update(choices=animations, value=fields[2]),
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]),
                               value=fields[3]),
-                    fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None)
+                    fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None,
+                    context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
-                     native_subtitle, native_movement_draft]
-        native_step.change(native_step_update, [native_state, native_sequence, native_step], step_form)
+                     native_subtitle, native_movement_draft, native_step_loaded, native_step_selection]
+        gr.on([native_step.change, native_sequence.change, native_state.change], native_step_update,
+              [native_state, native_sequence, native_step, native_step_loaded], step_form,
+              trigger_mode="always_last", concurrency_id="native-step-editor", concurrency_limit=1,
+              show_progress="hidden")
         variant_outputs = [native_state, *native_outputs, native_report]
 
         def native_duplicate_variant(raw, identity, target, box, loaded, *args):
@@ -4246,7 +4263,8 @@ def make_app():
                                  [native_state, native_sequence, native_condition_object, native_condition_box,
                                   native_condition_loaded, native_condition_state, native_condition_operator,
                                   native_second_target, native_second_value, native_second_operator, native_condition_join],
-                                 list(dict.fromkeys([*variant_outputs, *step_form])))
+                                 list(dict.fromkeys([*variant_outputs, *step_form])),
+                                 concurrency_id="native-step-editor", concurrency_limit=1)
         native_room.change(
             lambda raw, room: gr.update(choices=room_sound_ids(raw, room) if raw else (),
                                         value=None),
@@ -6056,12 +6074,19 @@ def make_app():
                                    native_animation, native_target, native_amount, native_move_x,
                                    native_move_y, native_face_direction, native_subtitle],
                                   [native_state, *native_outputs, native_report])
-        native_replace.click(lambda *args: movement_guarded_edit(replace_sequence_step, *args),
-                             [native_movement_draft, native_state, native_sequence, native_step,
+        def native_replace_step(draft, raw, identity, number, loaded, *args):
+            if (not raw or not identity or number is None
+                    or native_step_context(raw, identity, number) != loaded):
+                raise gr.Error("Bitte den ausgewählten Aktionsschritt abwarten.")
+            return movement_guarded_edit(replace_sequence_step, draft, raw, identity, number, *args)
+
+        native_replace.click(native_replace_step,
+                             [native_movement_draft, native_state, native_sequence, native_step, native_step_loaded,
                               native_kind, native_actor, native_animation, native_target,
                               native_amount, native_move_x, native_move_y, native_face_direction,
                               native_subtitle],
-                             [native_state, *native_outputs, native_report])
+                             [native_state, *native_outputs, native_report],
+                             concurrency_id="native-step-editor", concurrency_limit=1)
         for button, operation in ((native_up, "Nach oben"), (native_down, "Nach unten"),
                                   (native_remove, "Entfernen")):
             button.click(lambda raw, identity, step, op=operation: native_edit(
