@@ -76,11 +76,13 @@ def run(source, output, author_only=False):
             expect(field).to_have_value(label, timeout=60000)
 
         def number(control, value):
+            print(f"Set {control} to {value}", flush=True)
             field = page.locator(f"#{control} input")
             field.fill(str(value), timeout=60000)
             field.press("Tab", timeout=60000)
 
         def click(control):
+            print(f"Click {control}", flush=True)
             page.locator(f"#{control}").click(timeout=90000, no_wait_after=True)
 
         def step(target, state):
@@ -99,6 +101,7 @@ def run(source, output, author_only=False):
             return page.locator(f"#{control} textarea, #{control} input").first
 
         def note(text):
+            print(f"Await project status: {text}", flush=True)
             expect(field("native-project-report")).to_have_value(re.compile(re.escape(text)), timeout=90000)
 
         def fill(control, value):
@@ -107,6 +110,7 @@ def run(source, output, author_only=False):
             box.press("Tab", timeout=60000)
 
         def set_poly(index, text):
+            print(f"Set geometry of Walkbox {index}", flush=True)
             number("native-walkbox-index", index)
             expect(field("native-walkbox-selection")).to_have_value(f"Service: Walkbox {index}", timeout=90000)
             fill("native-walkbox-corners", text)
@@ -114,6 +118,7 @@ def run(source, output, author_only=False):
             note(f"Walkbox {index} für Service gespeichert")
 
         def name_box(index, name):
+            print(f"Name Walkbox {index}: {name}", flush=True)
             number("native-walkbox-index", index)
             expect(field("native-box-name-info")).to_have_value(
                 re.compile(rf"Service · Walkbox {index}:"), timeout=90000)
@@ -130,33 +135,66 @@ def run(source, output, author_only=False):
             click("native-action-add")
             step("StatusPanel", state)
 
-        try:
-            open_project(source)
-            select("native-room", "Service")
-            set_poly(1, "8,75;160,75;160,144;8,144")
-            set_poly(2, "160,75;311,75;311,144;160,144")
-            number("native-zplane-box-index", 2)
-            expect(field("native-zplane-box-selection")).to_have_value("Service: Walkbox 2", timeout=90000)
-            number("native-zplane-box-layer", 1)
-            click("native-zplane-box-add")
-            note("Walkbox 2 verwendet Z-Ebene 1")
-            fill("native-box-routes-connections", "1-2")
-            click("native-box-routes-add")
-            note("BOXM-Wege für Service gespeichert: 1-2")
-            page.get_by_text("Ausgewählte Laufzone benennen", exact=True).click(timeout=90000)
-            name_box(1,"ServiceLeft")
-            name_box(2,"ServiceRight")
+        def admitted_browser_download(variable, expected_model):
+            provided = os.environ.get(variable)
+            if not provided:
+                return None
+            previous = Path(provided)
+            content = previous.read_bytes()
+            assert sha256(content).hexdigest() == os.environ[variable + "_SHA256"]
+            old_story, old_native = parse_studio_project(content.decode())
+            assert old_story == story and parse_document(compose_story_project(story, old_native)) == expected_model
+            return previous
 
+        try:
+            geometry_model = parse_document(compose_story_project(story, prepare(raw)))
+            saved_geometry = admitted_browser_download("ADVENTURE_STUDIO_WALKBOX_GEOMETRY_DOWNLOAD", geometry_model)
+            if saved_geometry:
+                print("Freshly open the exact prior Browser geometry checkpoint", flush=True)
+                open_project(saved_geometry)
+                select("native-room", "Service")
+            else:
+                print("Author the connected polygons in the ordinary Studio", flush=True)
+                open_project(source)
+                select("native-room", "Service")
+                expect(field("native-hotspot")).to_have_value("AlarmPanel", timeout=90000)
+                print("Service hotspot and native geometry selectors settled", flush=True)
+                set_poly(1, "8,75;160,75;160,144;8,144")
+                set_poly(2, "160,75;311,75;311,144;160,144")
+                number("native-zplane-box-index", 2)
+                expect(field("native-zplane-box-selection")).to_have_value("Service: Walkbox 2", timeout=90000)
+                number("native-zplane-box-layer", 1)
+                click("native-zplane-box-add")
+                note("Walkbox 2 verwendet Z-Ebene 1")
+                fill("native-box-routes-connections", "1-2")
+                click("native-box-routes-add")
+                note("BOXM-Wege für Service gespeichert: 1-2")
+                page.get_by_text("Ausgewählte Laufzone benennen", exact=True).click(timeout=90000)
+                name_box(1,"ServiceLeft")
+                name_box(2,"ServiceRight")
+
+                geometry_file = output/"station-walkbox-geometry.studio.json"
+                download("studio-project-save", "studio-project-download", geometry_file)
+                geometry_story, geometry_raw = parse_studio_project(geometry_file.read_text())
+                assert geometry_story == story and parse_document(compose_story_project(story, geometry_raw)) == geometry_model
+                print(f"Geometry checkpoint SHA-256: {sha256(geometry_file.read_bytes()).hexdigest()}", flush=True)
+
+            expect(field("native-hotspot")).to_have_value("AlarmPanel", timeout=90000)
+            print("Author the reset action and both assignment-dependent variants", flush=True)
             add_state("AlarmPanel","Close",1)
             expect(field("native-condition-sequence")).to_have_value(RESET, timeout=90000)
             add_state("StatusPanel","Open",0)
             select("native-condition-sequence", FIRST)
+            expect(field("native-condition-selection")).to_have_value("Service / StatusPanel / Open",timeout=90000)
             select("native-condition-object", TARGET)
             select("native-condition-box", BOX)
             number("native-condition-state", 1)
+            expect(field("native-condition-object")).to_have_value(TARGET, timeout=30000)
+            expect(field("native-condition-box")).to_have_value(BOX, timeout=30000)
             click("native-condition-save")
             expect(field("native-condition-sequence")).to_have_value(RIGHT, timeout=90000)
             expect(field("native-condition-box")).to_have_value(BOX, timeout=90000)
+            expect(field("native-condition-object")).to_have_value(TARGET, timeout=30000)
             number("native-condition-state", 0)
             click("native-variant-add")
             expect(field("native-condition-sequence")).to_have_value(NOT_RIGHT, timeout=90000)
@@ -170,6 +208,7 @@ def run(source, output, author_only=False):
             download("studio-project-save","studio-project-download",saved)
             new_story,new_raw=parse_studio_project(saved.read_text())
             assert new_story==story and parse_document(compose_story_project(story,new_raw))==expected
+            print(f"Authored Browser checkpoint SHA-256: {sha256(saved.read_bytes()).hexdigest()}", flush=True)
             open_project(saved)
             for identity, state, marker in ((RIGHT,1,0),(NOT_RIGHT,0,1)):
                 select("native-condition-sequence", identity)

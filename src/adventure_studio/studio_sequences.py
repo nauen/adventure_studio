@@ -4421,16 +4421,24 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
     return tuple(_describe(step) for step in sequence.steps) if sequence else ()
 
 
+def sequence_condition_form(document: GameDocument, identity: str | None) -> tuple:
+    """Return one saved visual condition snapshot, independent of edited action steps."""
+    sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
+    if sequence is None:
+        return (None, 0, "==", None, 0, "==", "and")
+    if sequence.condition_native is not None:
+        target = native_predicate_target(sequence.condition_native)
+        state = int(sequence.condition_native.want)
+    elif sequence.condition_variable is not None:
+        target, state = "var:" + sequence.condition_variable, sequence.condition_state
+    else:
+        target, state = sequence.condition_hotspot_id, sequence.condition_state or 0
+    return (target, state, sequence.condition_operator, sequence.condition_second_target,
+            sequence.condition_second_value or 0, sequence.condition_second_operator, sequence.condition_join)
+
+
 def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | None, int]:
-    sequence = next((item for item in parse_document(raw).interaction_sequences
-                     if _identity(item) == identity), None)
-    if sequence and sequence.condition_native is not None:
-        predicate = sequence.condition_native
-        return native_predicate_target(predicate), int(predicate.want)
-    if sequence and sequence.condition_variable is not None:
-        return ("var:" + sequence.condition_variable, sequence.condition_state)
-    return ((sequence.condition_hotspot_id, sequence.condition_state)
-            if sequence and sequence.condition_hotspot_id is not None else (None, 0))
+    return sequence_condition_form(parse_document(raw), identity)[:2]
 
 
 def sequence_skip_enabled(raw: str, identity: str | None) -> bool:
@@ -4472,16 +4480,11 @@ def set_sequence_skippable(raw: str, identity: str, enabled: bool) -> str:
 
 
 def sequence_condition_operator(raw: str, identity: str | None) -> str:
-    sequence = next((item for item in parse_document(raw).interaction_sequences
-                     if _identity(item) == identity), None)
-    return sequence.condition_operator if sequence else "=="
+    return sequence_condition_form(parse_document(raw), identity)[2]
 
 
 def sequence_second_condition_fields(raw: str, identity: str | None) -> tuple:
-    sequence = next((item for item in parse_document(raw).interaction_sequences
-                     if _identity(item) == identity), None)
-    return (sequence.condition_second_target, sequence.condition_second_value or 0,
-            sequence.condition_second_operator, sequence.condition_join) if sequence else (None, 0, "==", "and")
+    return sequence_condition_form(parse_document(raw), identity)[3:]
 
 
 def _second_condition(target, value, operator, join):

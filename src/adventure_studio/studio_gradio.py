@@ -17,6 +17,7 @@ from pathlib import Path
 from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
+from .studio_sequences import sequence_condition_form
 from .studio_walkbox_predicate_choices import PREFIX as WALKBOX_PREDICATE_PREFIX, walkbox_condition_choices, walkbox_condition_target
 from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_naming_controls import build_walkbox_naming_controls
@@ -38,7 +39,7 @@ from .scumm_room_cycle_speed import native_cycle_ticks
 from .studio_sequences import (actor_animations, append_sequence_step, append_selected_sequence_step, bind_use_sequence,
                                modify_sequence_step,
                                replace_sequence_step, sequence_step_fields,
-                               sequence_condition_fields, sequence_condition_operator, sequence_second_condition_fields, set_sequence_condition,
+                               set_sequence_condition,
                                 sequence_inventory_requirements, set_sequence_inventory_requirements,
                                duplicate_sequence_variant, sequence_skip_enabled,
                                set_sequence_skippable,
@@ -1639,6 +1640,9 @@ def make_app():
                                                    elem_id="native-condition-box")
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
                 native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
+            native_condition_loaded = gr.State(None)
+            native_condition_selection = gr.Textbox(label="Geladener Bedingungsentwurf", interactive=False,
+                                                     elem_id="native-condition-selection")
             with gr.Row():
                 native_second_target = gr.Dropdown(label="Zweite Bedingung (optional)", choices=[("Keine", None)], elem_id="native-second-target")
                 native_second_value = gr.Number(label="Zweiter Wert (Objektzustand 0–3, 3 mit IM03)", value=0, precision=0, elem_id="native-second-value")
@@ -4117,51 +4121,57 @@ def make_app():
                 return next((token for _, token in choices if token.startswith(prefix)), None)
             return None
 
-        def native_condition_update(raw, identity, action_room):
+        def native_condition_update(raw, identity, action_room, loaded, current_box):
             if raw is None:
                 return (gr.update(choices=[("Immer ausführen", None)], value=None), 0, "==",
                         gr.update(choices=[("Keine", None)], value=None), 0, "==", "and",
-                        gr.update(choices=[], value=None))
-            room = identity.split("|", 1)[0] if identity else None
-            rooms, objects, _ = project_choices(raw, room)
-            room = room if room in rooms else rooms[0]
-            target, state = sequence_condition_fields(raw, identity)
+                        gr.update(choices=[], value=None), None, "")
             document = parse_document(raw)
-            choices = [*[(item, item) for item in objects],
-                       *[(f"{other.name}: {h.id}", f"{other.name}::{h.id}")
-                         for other in document.rooms if other.name != room
-                         for h in other.hotspots],
-                       *[(f"Variable: {name}", "var:" + name) for name in game_variable_names(document)]]
-            sounds = [(f"Nativer Soundstatus: {name}", f"native:sound-active:{name}")
-                      for name in room_action_sound_ids(raw, room)]
+            room_name = identity.split("|", 1)[0] if identity else action_room
+            room_asset = next((area for area in document.rooms if area.name == room_name), document.rooms[0])
+            room = room_asset.name
+            form = sequence_condition_form(document, identity)
+            target, state, operator, second, value, second_operator, join = form
+            choices = [(hotspot.id, hotspot.id) for hotspot in room_asset.hotspots]
+            choices += [(f"{other.name}: {h.id}", f"{other.name}::{h.id}")
+                        for other in document.rooms if other.name != room for h in other.hotspots]
+            choices += [(f"Variable: {name}", "var:" + name) for name in game_variable_names(document)]
+            sounds = [(f"Nativer Soundstatus: {asset.id}", f"native:sound-active:{asset.id}")
+                      for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room]
             actor_rooms = [(f"Nativer Actor-Aufenthalt: {actor.id}", f"native:actor-in-current-room:{actor.id}")
                            for actor in document.actors]
             actor_walkboxes = [(f"Nativer Actor auf Laufbox: {actor.id}", f"native:actor-on-walkbox:{actor.id}")
                                for actor in document.actors]
             boxes = walkbox_condition_choices(document, room, action_room)
+            primary_choices = [("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes]
+            secondary_choices = [("Keine", None), *choices]
+            context = (identity, form, tuple(primary_choices), tuple(secondary_choices), tuple(boxes))
+            if context == loaded:
+                return (gr.skip(),) * 10
+            if loaded is not None and context[:2] == loaded[:2]:
+                # Refresh available resources without replacing a pending condition edit.
+                return (gr.update(choices=primary_choices), gr.skip(), gr.skip(),
+                        gr.update(choices=secondary_choices), gr.skip(), gr.skip(), gr.skip(),
+                        gr.update(choices=boxes, value=current_box if current_box in {value for _, value in boxes} else None),
+                        context, gr.skip())
             box = stored_box_token(boxes, room, target)
             if box is not None:
                 target = target.rpartition(":")[0]
-            second, value, operator, join = sequence_second_condition_fields(raw, identity)
-            return (gr.update(choices=[("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes],
-                              value=target), state, sequence_condition_operator(raw, identity),
-                    gr.update(choices=[("Keine", None), *choices], value=second), value, operator, join,
-                    gr.update(choices=boxes, value=box))
+            selection = " / ".join(identity.split("|")[:3]) if identity else ""
+            return (gr.update(choices=primary_choices, value=target), state, operator,
+                    gr.update(choices=secondary_choices, value=second), value, second_operator, join,
+                    gr.update(choices=boxes, value=box), context, selection)
 
-        def condition_box_room_update(raw, identity, action_room, current):
-            if not raw:
-                return gr.update(choices=[], value=None)
-            room = identity.split("|", 1)[0] if identity else action_room
-            choices = walkbox_condition_choices(parse_document(raw), room, action_room)
-            return gr.update(choices=choices, value=current if current in {value for _, value in choices} else None)
-
-        gr.on([native_room.change, native_state.change], condition_box_room_update,
-              [native_state, native_sequence, native_room, native_condition_box], [native_condition_box],
-              trigger_mode="always_last", show_progress="hidden")
-        native_sequence.change(native_condition_update, [native_state, native_sequence, native_room],
-                               [native_condition_object, native_condition_state, native_condition_operator,
-                                native_second_target, native_second_value, native_second_operator, native_condition_join,
-                                native_condition_box])
+        gr.on([native_sequence.change, native_state.change, native_room.change], native_condition_update,
+              [native_state, native_sequence, native_room, native_condition_loaded, native_condition_box],
+              [native_condition_object, native_condition_state, native_condition_operator,
+               native_second_target, native_second_value, native_second_operator, native_condition_join,
+               native_condition_box, native_condition_loaded, native_condition_selection],
+              trigger_mode="always_last", concurrency_id="native-condition-editor", concurrency_limit=1,
+              show_progress="hidden")
+        native_condition_object.input(
+            lambda target: gr.skip() if target and target.startswith(WALKBOX_PREDICATE_PREFIX) else None,
+            [native_condition_object], [native_condition_box], show_progress="hidden")
         def native_exit_inventory_update(raw, identity):
             if not raw or not identity:
                 return gr.update(choices=[], value=[], interactive=False)
@@ -4181,13 +4191,21 @@ def make_app():
         native_skip_save.click(lambda *args: native_edit(set_sequence_skippable, *args),
                                [native_state, native_sequence, native_skippable],
                                [native_state, *native_outputs, native_report])
-        def native_condition_save_form(raw, identity, target, box, *args):
-            target = condition_box_target(raw, target, box, (identity or "").split("|", 1)[0])
+        def validate_condition_selection(raw, identity, loaded):
+            if raw is None or not identity or loaded is None or loaded[:2] != (
+                    identity, sequence_condition_form(parse_document(raw), identity)):
+                raise gr.Error("Bitte zuerst den Bedingungsentwurf der ausgewählten Interaktion laden.")
+
+        def native_condition_save_form(raw, identity, target, box, loaded, *args):
+            validate_condition_selection(raw, identity, loaded)
+            if target is None and box:
+                raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
+            target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
             return native_edit(set_sequence_condition, raw, identity, target, *args)
 
         native_condition_save.click(native_condition_save_form,
                                     [native_state, native_sequence, native_condition_object, native_condition_box,
-                                     native_condition_state, native_condition_operator,
+                                     native_condition_loaded, native_condition_state, native_condition_operator,
                                      native_second_target, native_second_value, native_second_operator, native_condition_join],
                                     [native_state, *native_outputs, native_report])
         def native_step_update(raw, identity, number):
@@ -4208,8 +4226,11 @@ def make_app():
         native_step.change(native_step_update, [native_state, native_sequence, native_step], step_form)
         variant_outputs = [native_state, *native_outputs, native_report]
 
-        def native_duplicate_variant(raw, identity, target, box, *args):
-            target = condition_box_target(raw, target, box, (identity or "").split("|", 1)[0])
+        def native_duplicate_variant(raw, identity, target, box, loaded, *args):
+            validate_condition_selection(raw, identity, loaded)
+            if target is None and box:
+                raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
+            target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
             result = dict(zip(variant_outputs, native_edit(duplicate_sequence_variant, raw, identity, target, *args)))
             identity = result[native_sequence]["value"]
             # Publish the selected variant and its inherited step together.
@@ -4219,7 +4240,7 @@ def make_app():
 
         native_variant_add.click(native_duplicate_variant,
                                  [native_state, native_sequence, native_condition_object, native_condition_box,
-                                  native_condition_state, native_condition_operator,
+                                  native_condition_loaded, native_condition_state, native_condition_operator,
                                   native_second_target, native_second_value, native_second_operator, native_condition_join],
                                  list(dict.fromkeys([*variant_outputs, *step_form])))
         native_room.change(
