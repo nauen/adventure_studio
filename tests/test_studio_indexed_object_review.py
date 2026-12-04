@@ -62,3 +62,23 @@ class IndexedObjectReviewTest(unittest.TestCase):
                 review_indexed_object(self.raw,self.f.note_a.bmp(),ROOM,OBJECT,state)
         with self.assertRaisesRegex(ValueError,"16 × 16"):
             review_indexed_object(self.raw,self.f.background.bmp(),ROOM,OBJECT,1)
+
+    def test_roundtrip_contract_detects_an_unmarked_legacy_rgb_authoring_replace(self):
+        from adventure_studio.scumm_project import canonical_json, parse_document
+        from indexed_object_roundtrip_contract import require_lossless_object_roundtrip
+
+        with TemporaryDirectory() as work:
+            story,native = parse_studio_project(author_project(EXAMPLE.read_text(),Path(work)))
+
+        def legacy_apply(raw, source, room_id, object_id, state, ticket):
+            review = verify_indexed_object_review(raw,source,room_id,object_id,state,ticket)
+            doc = parse_document(raw)
+            return canonical_json(replace(doc,rooms=tuple(
+                replace(room,hotspots=tuple(replace(h,sprite_pixels=review.artwork.indices,authored_sprite=True)
+                                           if h.id==OBJECT else h for h in room.hotspots))
+                if room.name==ROOM else room for room in doc.rooms
+            )))
+
+        for png in (False,True):
+            with self.subTest(png=png),self.assertRaisesRegex(AssertionError,"196, 0"):
+                require_lossless_object_roundtrip(story,native,legacy_apply,png=png)
