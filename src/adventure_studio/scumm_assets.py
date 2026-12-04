@@ -10,6 +10,7 @@ import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from .scumm_room_palette_sets import RoomPaletteSet, validate_room_palette_sets
 from .palette_animation import PaletteCycle, validate_cycles
 from .scumm_boxedit_compiler import NativeBoxeditLayout, native_boxedit_compiler_files
 from .scumm_boxedit_io import BoxEditEntry, BoxEditResource, decode_box_routes, write_boxedit
@@ -184,6 +185,7 @@ class RoomAsset:
     authored_background: bool = False
     box_matrix_bytes: bytes | None = None
     native_boxedit: NativeBoxeditLayout | None = None
+    palette_sets: tuple[RoomPaletteSet, ...] = ()
 
 
 def _scumm_string(value: str) -> str:
@@ -533,6 +535,7 @@ def _validate(room: RoomAsset) -> None:
             if sprite is not None:
                 protected.update(sprite)
     validate_cycles(room.palette, room.palette_cycles, frozenset(protected))
+    validate_room_palette_sets(room.palette_sets, len(room.palette))
     if any(c.period_ticks > 16384 or not _IDENTIFIER.fullmatch(c.name)
            for c in room.palette_cycles):
         raise ValueError("SCUMM v6 palette cycle delay or name is invalid")
@@ -1564,6 +1567,7 @@ def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]) -> tuple[tuple[
     icons: dict[str, bytes] = {}
     cycled = {index for room in rooms for cycle in room.palette_cycles
               for index in range(cycle.first, cycle.last + 1)}
+    recolored = cycled | {index for room in rooms for variant in room.palette_sets for index, _ in variant.changes}
     for room in rooms:
         for hotspot in room.hotspots:
             if not hotspot.pickup or hotspot.sprite_pixels is None:
@@ -1571,7 +1575,7 @@ def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]) -> tuple[tuple[
             mapping = bytearray(range(256))
             for index in sorted(set(hotspot.sprite_pixels) - {0}):
                 color = room.palette[index]
-                if index not in cycled and all(index < len(other.palette)
+                if index not in recolored and all(index < len(other.palette)
                         and other.palette[index] == color for other in rooms):
                     continue
                 if color not in additions:

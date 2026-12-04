@@ -371,6 +371,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             raise RuntimeError(f"ScummC did not produce {target.name}")
         if room.palette_cycles:
             target.write_bytes(install_room_cycles(target.read_bytes(), room.palette_cycles))
+        if room.palette_sets:
+            from .scumm_room_palette_sets import install_room_palette_sets
+            target.write_bytes(install_room_palette_sets(target.read_bytes(), room.palette_sets))
         objects.append(target)
 
     bootstrap_object = resources / "bootstrap.roobj"

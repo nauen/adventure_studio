@@ -358,6 +358,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47251394987/artifacts/15802086820",
         "https://github.com/nauen/adventure_studio/actions/runs/47251394987/artifacts/15801403350"
       ]
+    },
+    "builtin:setRoomPalette": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raumpalette wechseln. Einen benannten Satz oder die Grundpalette auswählen.",
+      "export": "Im verlinkten Leuchtturm wechselt dieselbe Werkstattgrafik zwischen Nacht, Morgen und Grundpalette. Escape erreicht ebenfalls die Grundpalette.",
+      "offen": "Sonderfarben, weitere Plattformprofile und Kombinationen mit laufenden Farbzyklen getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setRoomPalette.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15805190452",
+        "https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15804426727"
+      ]
     }
   },
   "ressourcen": {
@@ -480,6 +492,22 @@
       "export": "",
       "offen": "VOC-Wiedergabe im Studio ist belegt; sie ersetzt keinen Nachweis für die Ressourcendeklaration mit eigenen Synchronmarken.",
       "belege": []
+    },
+    "room-pals": {
+      "anzeige": "Raumpalettensätze: PALS/APAL",
+      "regeln": [
+        "roomdecl"
+      ],
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Visueller Raumeditor → Benannte Raumpaletten, eigene Farbplätze ansehen und speichern.",
+      "export": "Drei verlinkte Farbtabellen mit unveränderten Bildindizes; die Werkstatt wählt sie im selben Spiel nativ aus.",
+      "offen": "Kombinationen mit aktiven Zyklen, Schatten und gemeinsam belegten Vordergrundfarben getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/write.c#L386-L420",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15805190452",
+        "https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15804426727"
+      ]
     }
   }
 }

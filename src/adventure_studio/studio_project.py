@@ -19,7 +19,7 @@ NATIVE_FIELDS = frozenset(("costumes", "actors", "animation_rules",
                            "default_voice_language", "dialogue_voice_cues",
                            "dialogue_animation_cues", "speaking_sequence_templates",
                            "ego_costume", "custom_charset", "device_sound_assets"))
-ROOM_OVERRIDE_FIELDS = frozenset(("geometry", "pixels", "palette", "authored_background", "palette_cycles",
+ROOM_OVERRIDE_FIELDS = frozenset(("geometry", "pixels", "palette", "authored_background", "palette_cycles", "palette_sets",
                                   "hotspots", "use_rules", "zplanes", "walkboxes", "box_routes",
                                   "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues", "demo_walk_to_x",
                                   "demo_walk_to_y", "ego_start_x", "ego_start_y", "music_id"))
