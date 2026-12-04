@@ -537,9 +537,9 @@ def make_app():
                     index = next(i for i, (_, value) in enumerate(sequence_choices(raw))
                                  if value == identity)
                     identity = sequence_choices(updated)[index][1]
-            # Keep the actual interaction target selected when editing it.
-            # Otherwise a second Add could silently bind to the room's first object.
-            hotspot = identity.split("|", 2)[1]
+            # Dialogue IDs and global settings have no interaction target.
+            # For actual sequences keep its hotspot selected between edits.
+            hotspot = identity.partition("|")[2].partition("|")[0] or None
             report = ("Escape-Überspringen gespeichert" if action is set_sequence_skippable
                       else "Interaktionsablauf geändert und validiert")
             return (updated, *native_selectors(updated, room, identity, selected_hotspot=hotspot), report)
