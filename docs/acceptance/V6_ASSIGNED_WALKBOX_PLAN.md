@@ -37,9 +37,15 @@ weil jede Raumgeometrie ihre eigene Boxnummerierung besitzt. isActorInBox
 verwendet dagegen zwei Stackwerte und prüft die Koordinaten im Polygon.
 Der [gepinnten ScummC-Tabelle](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h)
 zufolge hat dieser Eintrag ein Args-Feld von 1, aber zwei Deskriptoren.
-Eine isolierte Compilerprobe vergleicht beide Schreibweisen; das Ergebnis
-ersetzt keinen sicheren Laufzeittest. Unvollständige Stackargumente niemals
-ausführen. Keine geometrische Abfrage als zugewiesene Box umetikettieren.
+Die [reproduzierbare Compilerprobe](https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052)
+bestätigt: Die gepinnte v6-Kompilierung akzeptiert getActorWalkBox(VAR_EGO)
+und die Positionsabfragen, lehnt isActorInBox(VAR_EGO,1) als zwei statt
+eines Arguments ab und kompiliert die Ein-Argument-Form. Keine dieser
+isolierten Ausgaben wurde ausgeführt; insbesondere ist die letztere wegen
+der zwei benötigten Stackargumente kein nutzbarer Alternativweg. Das ist
+eine belegte Compilergrenze, kein Grund, den geometrischen Anwendungsfall
+aus dem v6-Umfang zu streichen. Ein korrektes Compilerprofil und ein
+repräsentativer Polygon-Test bleiben offen.
 
 getObjectX/getObjectY können in ScummVM auch Actor-IDs annehmen. Bei echten
 Objekten liefern sie nicht zwangsläufig die linke obere Bildkante, sondern
