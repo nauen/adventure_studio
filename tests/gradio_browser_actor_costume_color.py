@@ -22,7 +22,7 @@ LINES = ["1. Actor SpeakerTechnician: Kostümfarbe 4 → Raumfarbe 13", "2. Wart
          "3. Actor SpeakerTechnician: Kostümfarbe 4 wiederherstellen"]
 
 
-def run(evidence: Path, source: Path, compiler: Path, resume: Path | None = None):
+def run(evidence: Path, source: Path, resume: Path | None = None):
     evidence.mkdir(parents=True, exist_ok=True)
     story, old = parse_studio_project(source.read_text(encoding="utf-8"))
     before = parse_document(old)
@@ -121,8 +121,7 @@ def run(evidence: Path, source: Path, compiler: Path, resume: Path | None = None
             select("native-condition-sequence", "Service / StatusPanel / Pull [sonst/immer]")
             expect(steps).to_have_value("\n".join(LINES), timeout=30000)
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked(timeout=30000)
-            page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).locator("xpath=ancestor::button[1]").press("Enter", no_wait_after=True)
-            page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
+            # The normal native export button uses the server-configured ScummC path.
             linked = evidence / "adventure.zip"
             save_download(page.locator("#native-game-export-button"), "native-game-export-file", linked)
             with ZipFile(linked) as bundle:
@@ -152,4 +151,4 @@ if __name__ == "__main__":
     previous = os.environ.get("ADVENTURE_STUDIO_ACTOR_COSTUME_COLOR_PREVIOUS")
     run(Path(os.environ["ADVENTURE_STUDIO_ACTOR_COSTUME_COLOR_EVIDENCE"]),
         Path(os.environ["ADVENTURE_STUDIO_ACTOR_COSTUME_COLOR_PROJECT"]),
-        Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]), Path(previous) if previous else None)
+        Path(previous) if previous else None)
