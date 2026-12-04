@@ -650,6 +650,8 @@ def document_dict(document: GameDocument) -> dict:
                           **({"authored_hotspot_position": True} if h.authored_hotspot_position else {}),
                           **({"object_background_key": h.object_background_key}
                              if h.object_background_key is not None else {}),
+                          **({"indexed_sprite_states": list(h.indexed_sprite_states)}
+                             if h.indexed_sprite_states else {}),
                           **({"third_sprite_pixels": _encode_pixels(h.third_sprite_pixels)}
                              if h.third_sprite_pixels is not None else {}),
                           **({"third_object_zplane_pixels": _encode_pixels(h.third_object_zplane_pixels)}
@@ -2008,13 +2010,16 @@ def parse_document(source: str) -> GameDocument:
                              "open_object_zplane4_pixels", "third_sprite_pixels",
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
-                             "authored_hotspot_position", "object_background_key"},
+                             "authored_hotspot_position", "object_background_key", "indexed_sprite_states"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
                 raise ValueError("Arrival position must be a coordinate pair")
             if type(h["pickup"]) is not bool:
                 raise ValueError("Pickup must be a Boolean")
+            indexed_sprite_states = h.get("indexed_sprite_states", [])
+            if not isinstance(indexed_sprite_states, list):
+                raise ValueError("Exact indexed object states must be a list")
             talk_rewards = h.get("talk_rewards", [])
             if not isinstance(talk_rewards, list) or not all(isinstance(x, str) for x in talk_rewards):
                 raise ValueError("Invalid talk reward item IDs")
@@ -2057,6 +2062,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("return_of"),
                 h.get("authored_hotspot_position", False),
                 h.get("object_background_key"),
+                tuple(indexed_sprite_states),
             ))
         rules = []
         for item in room["use_rules"]:
