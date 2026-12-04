@@ -3738,19 +3738,22 @@ def make_app():
         native_gate_door.input(native_gate_selection, [native_state, native_room, native_gate_door],
                                [native_gate_box, native_gate_reversible, native_gate_remove])
 
-        def native_scal_fields(raw, room, slot):
+        def native_scal_fields(raw, room, slot, loaded):
             if (raw is None or type(slot) not in (int, float)
                     or not isfinite(slot) or slot != int(slot) or not 1 <= slot <= 4):
                 return (*(gr.skip(),) * 5, None, None)
             rooms = parse_document(raw).rooms
             selected = next((r for r in rooms if r.name == room), rooms[0])
-            return (*room_scale_form_values(raw, selected.name, int(slot)),
-                    (selected.name, int(slot), selected.walkboxes, selected.scale_curves, selected.scale_slots), None)
+            identity = (selected.name, int(slot), selected.walkboxes, selected.scale_curves, selected.scale_slots)
+            if identity == loaded:
+                # An unrelated native edit must not erase the in-progress curve or sample.
+                return (gr.skip(),) * 7
+            return (*room_scale_form_values(raw, selected.name, int(slot)), identity, None)
 
-        for control in (native_room, native_state, native_scal_slot):
-            control.change(native_scal_fields, [native_state, native_room, native_scal_slot],
-                           [native_scal_s1, native_scal_y1, native_scal_s2,
-                            native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample])
+        gr.on([c.change for c in (native_room, native_state, native_scal_slot)], native_scal_fields,
+              [native_state, native_room, native_scal_slot, native_scal_loaded],
+              [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
+               native_scal_loaded, native_scal_sample], trigger_mode="always_last")
 
         def scal_actor_choices(raw, selected):
             choices = [("Referenzfigur", "")]
@@ -3941,18 +3944,27 @@ def make_app():
             except ValueError as error:
                 return gr.update(value=None, visible=False), None, str(error)
 
-        for control in (native_scal_loaded, native_scal_s1, native_scal_y1, native_scal_s2,
-                        native_scal_y2, native_scal_boxes, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip,
-                        native_scal_object, native_scal_object_state, native_scal_stack, native_scal_actor_stack,
-                        native_scal_animation, native_scal_frame, native_scal_show_geometry):
-            control.change(scal_preview_fields,
-                [native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
-                 native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip,
-                 native_scal_object, native_scal_object_state, native_scal_stack, native_scal_actor_stack,
-                 native_scal_animation, native_scal_frame, native_scal_show_geometry],
-                [native_scal_preview, native_scal_view, native_scal_preview_note])
+        scal_preview_inputs = [
+            native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
+            native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor,
+            native_scal_direction, native_scal_zclip, native_scal_object, native_scal_object_state,
+            native_scal_stack, native_scal_actor_stack, native_scal_animation, native_scal_frame,
+            native_scal_show_geometry,
+        ]
+        scal_preview_outputs = [native_scal_preview, native_scal_view, native_scal_preview_note]
+        gr.on(
+            [c.input for c in (native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes)]
+            + [c.change for c in (native_state, native_scal_loaded, native_scal_actor, native_scal_direction,
+                                  native_scal_zclip, native_scal_object, native_scal_object_state,
+                                  native_scal_stack, native_scal_actor_stack, native_scal_animation,
+                                  native_scal_frame, native_scal_show_geometry)],
+            scal_preview_fields, scal_preview_inputs, scal_preview_outputs,
+            concurrency_id="scal-preview", trigger_mode="always_last",
+        )
 
-        def scal_pick(raw, room, slot, loaded, view, mode, y1, y2, evt: gr.SelectData):
+        def scal_pick(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point,
+                      actor_id, direction, zclip, object_id, object_state, stack, actor_stack,
+                      animation, frame_id, show_geometry, view, mode, evt: gr.SelectData):
             try:
                 current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
                 if current is None or loaded != view or loaded != (
@@ -3960,19 +3972,24 @@ def make_app():
                     raise ValueError("Bitte zuerst gültigen SCAL-Entwurf anzeigen")
                 if mode == "sample":
                     x, y = ego_start_click_position(raw, room, evt.index)
-                    return gr.skip(), gr.skip(), (room, slot, x, y)
-                if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (y1, y2)):
-                    raise ValueError("Y-Anker müssen ganze Zahlen sein")
-                upper, lower = scale_curve_click(raw, room, evt.index, mode, int(y1), int(y2))
-                return upper, lower, gr.skip()
+                    point = (room, slot, x, y)
+                    edited = (gr.skip(), gr.skip(), point)
+                else:
+                    if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (y1, y2)):
+                        raise ValueError("Y-Anker müssen ganze Zahlen sein")
+                    y1, y2 = scale_curve_click(raw, room, evt.index, mode, int(y1), int(y2))
+                    edited = (y1, y2, gr.skip())
+                # Publish the clicked draft and its preview together, not via a second change event.
+                return (*edited, *scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point,
+                    actor_id, direction, zclip, object_id, object_state, stack, actor_stack,
+                    animation, frame_id, show_geometry))
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
         scal_pick.__annotations__["evt"] = gr.SelectData
-        native_scal_preview.select(scal_pick,
-            [native_state, native_room, native_scal_slot, native_scal_loaded, native_scal_view,
-             native_scal_pick_mode, native_scal_y1, native_scal_y2],
-            [native_scal_y1, native_scal_y2, native_scal_sample])
+        native_scal_preview.select(scal_pick, [*scal_preview_inputs, native_scal_view, native_scal_pick_mode],
+            [native_scal_y1, native_scal_y2, native_scal_sample, *scal_preview_outputs],
+            concurrency_id="scal-preview")
 
         def native_actor_update(raw, actor):
             animations = actor_animations(raw, actor) if raw is not None else ()
