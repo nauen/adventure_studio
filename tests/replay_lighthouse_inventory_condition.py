@@ -6,11 +6,44 @@ import sys
 import time
 from zipfile import ZipFile
 
-from PIL import ImageGrab
+from PIL import Image, ImageChops, ImageGrab
 
 from adventure_studio.scumm_dialogue_probe import _click, _run, run as play_lighthouse
 from adventure_studio.scumm_launch import close_rgb
 from lighthouse_inventory_condition_contract import COLORS, MARKER
+
+
+def _ink(image, region):
+    crop = image.crop(region).convert("RGB")
+    background = Image.new("RGB", crop.size, crop.getpixel((0, 0)))
+    return ImageChops.difference(crop, background).convert("L").point(lambda x: 255 if x > 20 else 0)
+
+
+def pull_selected(frame):
+    """Match the visible sentence's first word to the actual Pull verb label."""
+    label = _ink(frame, (390, 552, 443, 574))
+    sentence = _ink(frame, (192, 472, 832, 497))
+    if label.getbbox() is None or sentence.getbbox() is None:
+        return False
+    label = label.crop(label.getbbox())
+    x, y, _, _ = sentence.getbbox()
+    prefix = sentence.crop((x, y, x + label.width, y + label.height))
+    return ImageChops.difference(label, prefix).getbbox() is None
+
+
+def select_pull(output, stage):
+    for _ in range(3):
+        # Give ScummVM separate frames for the move, press, and release.
+        _run(["xdotool", "mousemove", "416", "562", "sleep", "0.12",
+              "mousedown", "1", "sleep", "0.15", "mouseup", "1"])
+        time.sleep(.25)
+        _run(["xdotool", "mousemove", "448", "400"])
+        time.sleep(.25)
+        shot = ImageGrab.grab()
+        shot.save(output / f"workshop-possession-{stage}-verb.png")
+        if pull_selected(shot):
+            return
+    raise AssertionError(f"{stage}: the on-screen sentence never selected Pull; Back2 was not clicked")
 
 
 def observe(output, process, stage):
@@ -24,12 +57,8 @@ def observe(output, process, stage):
     if close_rgb(before.getpixel(point), expected, 6):
         raise AssertionError(f"{stage} already shows the next reaction before clicking.")
     before.save(output / f"workshop-possession-{stage}-before.png")
-    _click(416, 562)  # center of the visible Pull label, not its upper border
-    time.sleep(.3)
-    _run(["xdotool", "mousemove", "448", "400"])
-    time.sleep(.2)
-    ImageGrab.grab().save(output / f"workshop-possession-{stage}-verb.png")
-    _click(448, 400)  # Back2; selecting Walk instead would leave the Workshop
+    select_pull(output, stage)
+    _click(448, 400)  # Only after the UI confirms Pull, not the default Walk to.
     _run(["xdotool", "mousemove", "10", "10"])
     timeout = time.monotonic() + 10
     matches = 0
