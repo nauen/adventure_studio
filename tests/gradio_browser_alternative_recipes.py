@@ -29,42 +29,38 @@ def run(evidence):
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
-            page.locator("#native-sync").click()
+            page.locator("#native-sync").click(no_wait_after=True)
             expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
 
         def save(path):
             previous = link.get_attribute("href") if link.count() else None
-            button = page.locator("#studio-project-save")
-            expect(button).to_be_visible(timeout=30000)
-            expect(button).to_be_enabled()
-            button.focus()
-            # Saving updates the download link, not the top-level page.
-            page.keyboard.press("Enter")
+            # This updates a local download link; there is no page navigation.
+            page.locator("#studio-project-save").click(no_wait_after=True)
             expect(link).to_be_visible(timeout=60000)
             if previous:
                 expect(link).not_to_have_attribute("href", previous, timeout=60000)
             with page.expect_download(timeout=60000) as download:
-                link.click()
+                link.click(no_wait_after=True)
             download.value.save_as(str(path))
             return parse_studio_project(path.read_text(encoding="utf-8"))
 
         try:
             load(fixture)
-            page.get_by_role("tab", name="Rätsel", exact=True).click()
+            page.get_by_role("tab", name="Rätsel", exact=True).click(no_wait_after=True)
             expect(page.locator("#story-recipe-select input")).to_have_value("WireRepair", timeout=30000)
             for name, value in (("id", "TapeRepair"), ("title", "Repair with tape"),
                                 ("first", "Handle"), ("second", "Tape"), ("result-id", "Key")):
                 field = page.locator(f"#story-add-recipe-{name} textarea, #story-add-recipe-{name} input")
                 field.fill(value)
-            page.locator("#story-add-recipe").click()
+            page.locator("#story-add-recipe").click(no_wait_after=True)
             expect(story_report).to_have_value(re.compile("VORSCHAU.*recipe TapeRepair", re.S), timeout=60000)
             page.screenshot(path=str(evidence / "recipe-proposal.png"), full_page=True)
-            page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click()
+            page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click(no_wait_after=True)
             expect(story_report).to_have_value(re.compile("ÜBERNOMMEN:.*recipe TapeRepair", re.S), timeout=60000)
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
-            page.locator("#native-sync").click()
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
+            page.locator("#native-sync").click(no_wait_after=True)
             expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
             saved = evidence / "alternative.studio.json"
             raw, native = save(saved)
@@ -78,14 +74,14 @@ def run(evidence):
             report["saved_existing_result_without_mutation"] = True
 
             load(saved)
-            page.get_by_role("tab", name="Rätsel", exact=True).click()
-            page.locator("#story-recipe-select input").click()
-            page.get_by_role("option", name="TapeRepair", exact=True).click()
+            page.get_by_role("tab", name="Rätsel", exact=True).click(no_wait_after=True)
+            page.locator("#story-recipe-select input").click(no_wait_after=True)
+            page.get_by_role("option", name="TapeRepair", exact=True).click(no_wait_after=True)
             for id_, value in (("title", "Repair with tape"), ("first", "Handle"),
                                ("second", "Tape"), ("result", "Key")):
                 expect(page.locator(f"#story-recipe-{id_} textarea, #story-recipe-{id_} input")).to_have_value(value, timeout=30000)
             page.screenshot(path=str(evidence / "recipe-reopened.png"), full_page=True)
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
             assert save(evidence / "reopened.studio.json") == (raw, native)
             report.update(passed=True, reopened=True)
         finally:
