@@ -68,9 +68,12 @@ def run(source, output, author_only=False):
             return pane
 
         def receive(button, area, target):
-            page.locator(button).press("Enter", no_wait_after=True)
             link = page.locator(f"{area} a[download]").first
+            previous = link.get_attribute("href") if link.count() else None
+            page.locator(button).press("Enter", no_wait_after=True)
             expect(link).to_be_visible(timeout=240000)
+            if previous is not None:
+                expect(link).not_to_have_attribute("href", previous, timeout=60000)
             with page.expect_download(timeout=60000) as artifact:
                 link.click(no_wait_after=True)
             artifact.value.save_as(str(target))
@@ -80,8 +83,10 @@ def run(source, output, author_only=False):
             pane = open_project(source)
             report = pane.locator("#object-key-status textarea, #object-key-status input")
             expect(report).to_have_value("Kein Hintergrundschlüssel gespeichert.", timeout=30000)
-            pane.get_by_role("checkbox", name="Hintergrundschlüssel verwenden").check()
-            pane.locator("#object-key-index input").fill(str(KEY))
+            index = pane.locator("#object-key-index input")
+            index.fill(str(KEY))
+            index.press("Tab")
+            expect(index).to_have_value(str(KEY))
             pane.locator("#object-key-check").click()
             expect(report).to_have_value(re.compile(r"196 ersetzte Pixel.*Noch nicht gespeichert"),
                                         timeout=30000)
