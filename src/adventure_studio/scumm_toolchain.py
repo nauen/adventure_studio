@@ -355,12 +355,22 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 (*document.sound_assets, *document.device_sound_assets), voice_charset,
                                                 document.default_voice_language)
         room_source.write_text(rendered, encoding="utf-8")
+        compiler_source = room_source
+        if room.palette_cycles:
+            from .scumm_room_cycles import cycle_free_compiler_source, install_room_cycles
+            # Keep the canonical authoring source, but do not ask ScummC to
+            # read cycle addresses after their compiler symbols are released.
+            compiler_source = resources / f"{room.name}.compiler.scc"
+            compiler_source.write_text(cycle_free_compiler_source(rendered, room.palette_cycles),
+                                       encoding="utf-8")
         target = resources / f"{room.name}.roobj"
         target.unlink(missing_ok=True)
         runner([str(compiler), "-V", "6", *include_args, "-R", str(resources),
-                "-o", str(target), str(resources / f"{room.name}.scc")], check=True)
+                "-o", str(target), str(compiler_source)], check=True)
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
+        if room.palette_cycles:
+            target.write_bytes(install_room_cycles(target.read_bytes(), room.palette_cycles))
         objects.append(target)
 
     bootstrap_object = resources / "bootstrap.roobj"
