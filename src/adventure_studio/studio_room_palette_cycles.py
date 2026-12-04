@@ -7,6 +7,7 @@ from PIL import Image
 
 from .palette_animation import PaletteCycle, palette_at_tick
 from .scumm_project import canonical_json, parse_document
+from .scumm_room_cycle_speed import RoomCycleSpeed
 
 
 class PaletteTimelinePreview(NamedTuple):
@@ -71,7 +72,19 @@ def _candidate(raw, room_name, selected, new):
     else:
         others[index] = new
     changed = replace(room, palette_cycles=tuple(others))
-    updated = replace(document, rooms=tuple(changed if r is room else r for r in document.rooms))
+    sequences = document.interaction_sequences
+    if index is not None and (new is None or new.name != selected):
+        def bound(step):
+            return isinstance(step, RoomCycleSpeed) and step.name == selected
+
+        if new is None and any(seq.room == room.name and any(map(bound, seq.steps)) for seq in sequences):
+            raise ValueError("Der Farbzyklus wird in einer Interaktion benutzt. Entferne zuerst den zugehörigen Schritt.")
+        if new is not None:
+            sequences = tuple(replace(seq, steps=tuple(
+                replace(step, name=new.name) if bound(step) else step for step in seq.steps
+            )) if seq.room == room.name else seq for seq in sequences)
+    updated = replace(document, rooms=tuple(changed if r is room else r for r in document.rooms),
+                      interaction_sequences=sequences)
     return canonical_json(updated), changed
 
 
