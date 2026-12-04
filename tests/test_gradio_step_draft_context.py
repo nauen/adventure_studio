@@ -1,0 +1,46 @@
+"""When selecting a step, a duplicate reactive load must not erase a draft."""
+
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+from examples.build_station import EXAMPLE, author_project
+from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import (
+    append_sequence_step, duplicate_sequence_variant, sequence_steps, set_sequence_condition,
+)
+from station_assigned_walkbox_fixture_contract import prepare
+
+
+@unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
+class StepDraftContextTest(unittest.TestCase):
+    def test_variant_and_step_refresh_share_the_loaded_action_context(self):
+        import gradio as gr
+        from adventure_studio.studio_gradio import make_app
+
+        with tempfile.TemporaryDirectory() as work:
+            _, original = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        before = append_sequence_step(prepare(original), "Service", "StatusPanel", "Open",
+                                      "Objektzustand setzen", None, None, "StatusPanel", 0)
+        base = "Service|StatusPanel|Open"
+        target = "native:actor-geometrically-in-walkbox:SpeakerRobot:2"
+        yes, no = f"{base}|{target}|1", f"{base}|{target}|0"
+        raw = duplicate_sequence_variant(set_sequence_condition(before, base, target, 1),
+                                         yes, target, 0)
+        app = make_app()
+        callbacks = {getattr(entry.fn, "__name__", ""): entry.fn for entry in app.fns.values()}
+        updater = callbacks["native_step_update"]
+        shown = updater(raw, no, 0, None)
+        self.assertEqual(shown[4], 0)
+        self.assertIn("StatusPanel", shown[-1])
+        self.assertEqual(updater(raw, no, 0, shown[-2]), (gr.skip(),) * len(shown))
+        self.assertNotEqual(updater(raw, yes, 0, shown[-2])[-2], shown[-2])
+        replace_step = callbacks["native_replace_step"]
+        args = ("Objektzustand setzen", None, None, "StatusPanel", 1, 320, 100, "S", "")
+        with self.assertRaises(gr.Error):
+            replace_step(None, raw, yes, 0, shown[-2], *args)
+        edited = replace_step(None, raw, no, 0, shown[-2], *args)[0]
+        self.assertEqual(sequence_steps(edited, no), ("Objekt StatusPanel: Zustand 1",))
+        self.assertEqual(sequence_steps(edited, yes), ("Objekt StatusPanel: Zustand 0",))
+        self.assertEqual(updater(edited, no, 0, shown[-2])[4], 1)

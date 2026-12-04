@@ -57,7 +57,7 @@ jobs:
           cat /tmp/station-geometric-walkbox/gradio.log
           exit 1
       - name: Verify the bound condition form does not discard pending edits
-        run: PYTHONPATH=tests:. python -m unittest test_gradio_condition_draft_context test_native_geometric_walkbox_condition test_native_assigned_walkbox_condition test_scumm_walkbox_compiler_profile test_scumm_toolchain
+        run: PYTHONPATH=tests:. python -m unittest test_gradio_condition_draft_context test_gradio_step_draft_context test_native_geometric_walkbox_condition test_native_assigned_walkbox_condition test_scumm_walkbox_compiler_profile test_scumm_toolchain
       - name: Add an invisible overlap and author independent geometry and assignment in Chrome
         timeout-minutes: 32
         env:

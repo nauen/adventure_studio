@@ -245,9 +245,13 @@ def run(source, output, author_only=False, geometric=False):
             number("native-condition-state", 0)
             click("native-variant-add")
             expect(field("native-condition-sequence")).to_have_value(no, timeout=90000)
+            expect(field("native-action-step-selection")).to_have_value(
+                "Service / StatusPanel / Open / Schritt 1", timeout=90000)
+            expect(field("native-action-amount")).to_have_value("0", timeout=90000)
             select("native-action-kind", "Objektzustand setzen")
             select("native-action-target", "Objekt: StatusPanel")
             number("native-action-amount", 1)
+            expect(field("native-action-amount")).to_have_value("1", timeout=30000)
             click("native-action-replace")
             step("StatusPanel",1)
 
