@@ -39,15 +39,14 @@ def build_room_palette_cycle_controls(gr):
             after = gr.Image(label="Hintergrund am gewählten Tick", interactive=False, format="png",
                              elem_id="native-cycle-after")
 
-    def selection(raw, room, current):
+    def selection(raw, room):
         choices = [("Neuer Farbzyklus", "")]
         try:
             rows = palette_index_overview(raw, room)
             choices += [(item.name, item.name) for item in palette_cycles(raw, room)]
         except ValueError:
             rows = []
-        values = {value for _, value in choices}
-        return rows, gr.update(choices=choices, value=current if current in values else "")
+        return rows, gr.update(choices=choices)
 
     def form(raw, room, current):
         try:
@@ -71,7 +70,8 @@ def build_room_palette_cycle_controls(gr):
     def save(raw, room, current, title, start, end, ticks, backwards):
         try:
             updated = author_palette_cycle(raw, room, current, *fields(title, start, end, ticks, backwards))
-            _, update = selection(updated, room, title)
+            _, update = selection(updated, room)
+            update["value"] = title
         except ValueError as exc:
             raise gr.Error(str(exc)) from exc
         return updated, update, f"Farbzyklus {title} für {room} gespeichert."
@@ -79,7 +79,8 @@ def build_room_palette_cycle_controls(gr):
     def delete(raw, room, current):
         try:
             updated = remove_palette_cycle(raw, room, current)
-            _, update = selection(updated, room, "")
+            _, update = selection(updated, room)
+            update["value"] = ""
         except ValueError as exc:
             raise gr.Error(str(exc)) from exc
         return updated, update, f"Farbzyklus {current} für {room} entfernt."
@@ -87,12 +88,19 @@ def build_room_palette_cycle_controls(gr):
     def bind(native_state, native_room):
         inputs = [native_state, native_room, selected]
         fields_ = [name, first, last, period, reverse]
-        gr.on([native_state.change, native_room.change], selection, inputs, [palette, selected],
-              show_progress="hidden")
+        # Refresh the choices without writing a selection captured while a
+        # project was loading. The author may have selected a cycle meanwhile.
+        gr.on([native_state.change, native_room.change], selection, [native_state, native_room],
+              [palette, selected], show_progress="hidden")
         selected.input(form, inputs, fields_, show_progress="hidden")
-        # Programmatic room selection during project open may finish while
-        # someone is editing; reset only on a deliberate room change.
-        native_room.input(form, [native_state, native_room, gr.State("")], fields_, show_progress="hidden")
+
+        def select_room(raw, room):
+            rows, update = selection(raw, room)
+            update["value"] = ""
+            return rows, update, *form(raw, room, "")
+
+        native_room.input(select_room, [native_state, native_room], [palette, selected, *fields_],
+                          show_progress="hidden")
         review.click(preview, [*inputs, *fields_, tick], [report, before, after])
         apply.click(save, [*inputs, *fields_], [native_state, selected, report])
         remove.click(delete, inputs, [native_state, selected, report])

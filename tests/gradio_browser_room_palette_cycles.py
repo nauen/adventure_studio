@@ -110,6 +110,7 @@ def run(input_path, compiler, evidence):
             with ZipFile(linked) as bundle:
                 assert parse_document(bundle.read("project.json").decode()) == expected
                 hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
+            expect(choose.locator("input").first).to_have_value(CYCLE.name)
             page.locator("#native-cycle-remove").click()
             expect(cycle_status).to_have_value("Farbzyklus Wasser für Harbor entfernt.", timeout=30000)
             restored = evidence / "lighthouse-restored.studio.json"
