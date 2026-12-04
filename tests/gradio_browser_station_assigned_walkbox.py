@@ -206,6 +206,10 @@ def run(source, output, author_only=False, geometric=False):
             print("Author the reset action and both native walkbox variants", flush=True)
             if geometric:
                 set_poly(3, SENSOR_POLYGON)
+                if saved_geometry:
+                    # A fresh tab starts with the naming panel collapsed.
+                    page.get_by_text("Ausgewählte Laufzone benennen", exact=True).click(timeout=90000)
+                expect(field("native-box-name-info")).to_be_visible(timeout=90000)
                 name_box(3, "ServiceSensor")
                 select("native-walkbox-flag", "Unsichtbar")
                 flag = page.locator("#native-walkbox-flag-state input")
