@@ -908,6 +908,10 @@ def make_app():
             raise gr.Error("Bitte eine Studio-Projektdatei auswählen")
         try:
             story_raw, native_raw = parse_studio_project(Path(file_path).read_text(encoding="utf-8"))
+            native = parse_document(native_raw)
+            lantern = next(r for r in native.rooms if r.name == "LanternRoom")
+            print("SCAL TRACE load", file_path, sha256(native_raw.encode()).hexdigest()[:12],
+                  [(c.slot, c.y2) for c in lantern.scale_curves], flush=True)
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_selectors(native_raw),
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
@@ -3746,10 +3750,13 @@ def make_app():
             rooms = parse_document(raw).rooms
             selected = next((r for r in rooms if r.name == room), rooms[0])
             identity = (selected.name, int(slot), selected.walkboxes, selected.scale_curves, selected.scale_slots)
+            values = room_scale_form_values(raw, selected.name, int(slot))
+            print("SCAL TRACE form", sha256(raw.encode()).hexdigest()[:12], room, selected.name,
+                  slot, values, "skip" if identity == loaded else "write", flush=True)
             if identity == loaded:
                 # An unrelated native edit must not erase the in-progress curve or sample.
                 return (gr.skip(),) * 7
-            return (*room_scale_form_values(raw, selected.name, int(slot)), identity, None)
+            return (*values, identity, None)
 
         for control in (native_room, native_state, native_scal_slot, native_scal_loaded):
             control.change(native_scal_fields, [native_state, native_room, native_scal_slot, native_scal_loaded],

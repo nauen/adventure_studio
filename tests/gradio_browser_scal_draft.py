@@ -31,6 +31,11 @@ def run(fixture: Path, evidence: Path):
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         status = page.locator("#native-project-report textarea")
         note = page.locator("#native-scal-preview-note textarea")
+        def log_request(request):
+            if "/queue/join" in request.url:
+                sent = request.post_data_json or {}
+                print("QUEUE", sent.get("fn_index"), sent.get("session_hash"), flush=True)
+        page.on("request", log_request)
         y2 = page.locator("#native-scal-y2 input")
 
         def select(control, label):
@@ -54,7 +59,12 @@ def run(fixture: Path, evidence: Path):
             if not same_tab:
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(file))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
+            expect(page.locator("#story-change-report textarea")).to_have_value(
+                "Gemeinsames Studio-Projekt geladen", timeout=60000)
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
+            if tab.get_attribute("aria-selected") != "true":
+                tab.press("Enter", no_wait_after=True)
+            expect(tab).to_have_attribute("aria-selected", "true", timeout=30000)
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                          timeout=60000)
             expect(page.locator("#native-room input")).to_have_value(before.rooms[0].name, timeout=30000)
