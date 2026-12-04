@@ -46,7 +46,7 @@ def run(input_path, compiler, evidence):
                 room_field.press("ArrowDown")
                 page.locator("#native-room").get_by_role("option", name=ROOM, exact=True).click(no_wait_after=True)
             expect(room_field).to_have_value(ROOM, timeout=30000)
-            page.get_by_text("Hintergrundfarben animieren", exact=True).click(no_wait_after=True)
+            page.locator("#native-room-color-cycles").get_by_role("button", name="Hintergrundfarben animieren", exact=True).press("Enter")
             expect(page.locator("#native-cycle-first")).to_be_visible(timeout=30000)
 
         def field(id_, value):
@@ -103,7 +103,7 @@ def run(input_path, compiler, evidence):
             expect(option).to_be_visible(timeout=15000)
             option.click(no_wait_after=True)
             expect(page.locator("#native-cycle-first input")).to_have_value(str(CYCLE.first), timeout=30000)
-            page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click(no_wait_after=True)
+            page.get_by_role("button", name="Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).press("Enter")
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
             linked = evidence / "adventure.zip"
             download("#native-game-export-button", "#native-game-export-file", linked)
