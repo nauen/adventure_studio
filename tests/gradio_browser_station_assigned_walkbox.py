@@ -213,6 +213,9 @@ def run(source, output, author_only=False, geometric=False):
                 expect(field("native-box-name-info")).to_be_visible(timeout=90000)
                 name_box(3, "ServiceSensor")
                 select("native-walkbox-flag", "Unsichtbar")
+                # The help and checkbox are loaded from the same saved box/property.
+                expect(page.locator("#native-walkbox-flag-info")).to_contain_text(
+                    "Unsichtbare Boxen werden als Zielbereich übersprungen", timeout=90000)
                 flag = page.locator("#native-walkbox-flag-state input")
                 expect(flag).to_be_enabled(timeout=90000)
                 flag.check(timeout=60000)
