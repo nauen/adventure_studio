@@ -41,3 +41,13 @@ def native_predicate_source(predicate: NativePredicate, scopes) -> str:
         raise ValueError("Die native Bedingung verweist nicht auf eine Ressource dieses Raums.")
     comparison=spec.positive if predicate.want else ("==" if spec.positive=="!=" else "!=")
     return f"{spec.builtin}({predicate.subject}) {comparison} {spec.reference}"
+
+
+def disjoint_native_predicates(first: NativePredicate, second: NativePredicate) -> bool:
+    """Only opposite values of the same stable read prove no overlap."""
+    return (
+        first.kind in NATIVE_PREDICATES and first.kind == second.kind
+        and isinstance(first.subject,str) and _SYMBOL.fullmatch(first.subject) is not None
+        and first.subject == second.subject
+        and type(first.want) is bool and type(second.want) is bool and first.want != second.want
+    )

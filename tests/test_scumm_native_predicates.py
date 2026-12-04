@@ -45,3 +45,16 @@ class NativePredicateTest(unittest.TestCase):
         _,_,positive,negative=station_live_predicate_fixture(snapshot)
         self.assertEqual(positive,f"isSoundRunning({SOUND}) != 0")
         self.assertEqual(negative,f"isSoundRunning({SOUND}) == 0")
+
+    def test_only_complementary_cases_on_the_same_native_reference_are_disjoint(self):
+        from adventure_studio.scumm_native_predicates import disjoint_native_predicates
+
+        active=NativePredicate("sound-active","EvacuationSignal",True)
+        silent=NativePredicate("sound-active","EvacuationSignal",False)
+        other_silent=NativePredicate("sound-active","OtherSignal",False)
+        actor_elsewhere=NativePredicate("actor-in-current-room","SpeakerPilot",False)
+        self.assertTrue(disjoint_native_predicates(active,silent))
+        self.assertTrue(disjoint_native_predicates(silent,active))
+        self.assertFalse(disjoint_native_predicates(active,active))
+        self.assertFalse(disjoint_native_predicates(active,other_silent))
+        self.assertFalse(disjoint_native_predicates(active,actor_elsewhere))

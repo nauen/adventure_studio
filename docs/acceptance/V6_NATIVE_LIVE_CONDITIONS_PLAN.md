@@ -55,3 +55,26 @@ wertet auch einen noch eingereihten Start als aktiv. Die Oberfläche
 sollte „Signal aktiv“ bzw. „Signal ist aus“ sagen. Die Abnahme erfasst
 zusätzlich die tatsächliche hörbare Phase und einen Zeitpunkt nach
 dem akustischen Ende, ohne eine neue Laufzeitvariable einzuführen.
+
+## Vertrag für Speicherung, Variantenauswahl und Export
+
+Eine optionale native Bedingung muss als typisierte Projektdaten
+(Ressourcen-ID, Abfragetyp, gewünschter boolescher Wert) gespeichert
+werden. Ohne den neuen Eintrag behalten bisherige Studio-Dateien
+und Interaktionen ihre kanonische Ausgabe. Raum- und Ressourcenwechsel
+dürfen die gespeicherte Bedingung nicht unbemerkt auf ein anderes
+Ziel umbiegen.
+
+Zwei Varianten mit entgegengesetzten Werten **derselben** nativen
+Abfrage und Ressource sind disjunkt; verschiedene Sounds können jedoch
+gleichzeitig laufen. Keine disjunkte Beziehung aus verschiedenen
+Symbolnamen herleiten. Die erste Beispielvariante braucht eine eindeutige
+Zuordnung zum bestehenden Verben-Bereich, darf nicht die alte
+Push-Logik ersetzen und soll bei entferntem Sound früh mit
+Raum, Auslöser und Ressourcen-ID scheitern.
+
+Compilerseitig bleibt die Abfrage direkt im nativen Verb-Guard
+und wird zur Laufzeit frisch gelesen. Eine mögliche Erweiterung
+um die vorhandenen Objekt- und Variablenbedingungen wird als
+ausdrückliche Verknüpfung behandelt. Sie darf weder die bestehende
+Priorität der Varianten noch die optionalen Fallbacks ändern.
