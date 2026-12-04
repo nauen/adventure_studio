@@ -26,7 +26,7 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
-from .scumm_native_predicates import NativePredicate, native_predicate_source
+from .scumm_native_predicates import NativePredicate, native_predicate_dict, native_predicate_source
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -492,7 +492,7 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"condition_variable": sequence.condition_variable,
                                             "condition_state": sequence.condition_state}
                                            if sequence.condition_variable is not None else {}),
-                                        **({"condition_native": asdict(sequence.condition_native)}
+                                        **({"condition_native": native_predicate_dict(sequence.condition_native)}
                                            if sequence.condition_native is not None else {}),
                                         **({"condition_operator": sequence.condition_operator}
                                            if sequence.condition_operator != "==" else {}),
@@ -1224,7 +1224,8 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("A native condition cannot have a second primary operand")
             native_predicate_source(sequence.condition_native,
                                     (asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
-                                     if asset.room == room.name), actor_ids=actors_by_id)
+                                     if asset.room == room.name), actor_ids=actors_by_id,
+                                    walkbox_count=len(room.walkboxes))
         if sequence.condition_variable is not None:
             game_variable_symbol(sequence.condition_variable)
             if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int
@@ -1507,7 +1508,16 @@ def _validate_document(document: GameDocument) -> None:
         if item.condition_native is not None:
             predicate = item.condition_native
             first = (predicate.kind, predicate.subject)
-            left = regions(first, "==", int(predicate.want))
+            if predicate.kind == "actor-on-walkbox":
+                # Assigned boxes share one numeric domain and imply current-room presence.
+                present = ("actor-in-current-room", predicate.subject)
+                operator = "==" if predicate.want else "!="
+                left = [{**value, present: (1, 1)}
+                        for value in regions(first, operator, predicate.box_index)]
+                if not predicate.want:
+                    left += [{present: (0, 0)}]
+            else:
+                left = regions(first, "==", int(predicate.want))
         else:
             first = (("variable", item.condition_variable) if item.condition_variable is not None
                      else ("object", item.condition_hotspot_id))
@@ -1849,7 +1859,7 @@ def parse_document(source: str) -> GameDocument:
         condition_native = None
         if "condition_native" in item:
             fields = {"kind", "subject", "want"}
-            condition_native = NativePredicate(**_only(item["condition_native"], fields, fields))
+            condition_native = NativePredicate(**_only(item["condition_native"], fields | {"box_index"}, fields))
         interaction_sequences.append(InteractionSequence(item["room"], item["hotspot_id"],
                                                          item["verb"], tuple(steps),
                                                          item.get("condition_hotspot_id"),
@@ -2217,7 +2227,7 @@ def export_document(document: GameDocument, directory: Path) -> None:
                         if sequence.condition_hotspot_id is not None else {}),
                      **({"condition_variable": sequence.condition_variable}
                         if sequence.condition_variable is not None else {}),
-                     **({"condition_native": asdict(sequence.condition_native)}
+                     **({"condition_native": native_predicate_dict(sequence.condition_native)}
                         if sequence.condition_native is not None else {}),
                      **({"condition_state": sequence.condition_state,
                          "condition_operator": sequence.condition_operator}

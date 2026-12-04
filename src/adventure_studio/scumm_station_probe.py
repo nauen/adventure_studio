@@ -467,7 +467,8 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
-        raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None) -> dict:
+        raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
+        post_alarm_observer=None) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -691,6 +692,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                         raise RuntimeError(f"{label}: denied action changed power, cooling or inventory")
                     time.sleep(0.25)
 
+            if post_alarm_observer is not None:
+                report["post_alarm_observation"] = post_alarm_observer(output, process)
             pickup("relay", "service", "relay-owned")
             passage((800, 400), "reactor", "reactor")
             report["native_reactor_passage_after_alarm"] = True
