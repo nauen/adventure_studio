@@ -1,7 +1,7 @@
 name: Station 7 authored native actor presence in Chrome and stock ScummVM
 on:
   push:
-    branches: ['diagnostics/station-v6-native-actor-authored']
+    branches: ['diagnostics/station-v6-native-actor-replay']
 permissions:
   contents: read
   actions: read
@@ -15,57 +15,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio browser and native tools
-        timeout-minutes: 18
+      - name: Install native replay dependencies
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install -e '.[studio]'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Create the exact existing Station Studio project
-        run: |
-          python examples/build_station.py /tmp/station-reference
-          echo 'ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c  /tmp/station-reference/station.studio.json' | sha256sum --check
-      - name: Start the regular Studio server
-        env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-        run: |
-          mkdir -p /tmp/station-native-actor-authored
-          nohup python -m adventure_studio.studio_gradio >/tmp/station-native-actor-authored/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/station-native-actor-authored/gradio.log
-          exit 1
-      - name: Verify the exact project downloaded from the original visible Chrome authoring session
-        run: |
-          base64 --decode tests/fixtures/station-native-sound-chrome-download.studio.json.gz.b64 | gzip -d > /tmp/station-reference/authored-in-chrome.studio.json
-          echo '9027f71f2f32239682fb578edb055480c64fc5b35c4d6efd50560350f1250132  /tmp/station-reference/authored-in-chrome.studio.json' | sha256sum --check
-      - name: Author and reopen both actor predicates as a regular Studio project
-        run: env PYTHONPATH=. python tests/gradio_browser_station_native_actor_presence.py /tmp/station-reference/authored-in-chrome.studio.json /tmp/station-native-actor-authored
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Recover the exact prior Studio download and linked game
+        uses: actions/download-artifact@v4
+        with:
+          name: station-v6-native-actor-authored
+          run-id: 47300984360
+          github-token: ${{ github.token }}
+          path: /tmp/station-native-actor-replay
       - name: Observe paired actor presence, retained sound and both original endings
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_actor_presence.py /tmp/station-native-actor-authored
+        run: env PYTHONPATH=. xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_actor_presence.py /tmp/station-native-actor-replay
       - name: Keep the exact Browser and stock engine evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: station-v6-native-actor-authored
-          path: /tmp/station-native-actor-authored/
+          name: station-v6-native-actor-replay
+          path: /tmp/station-native-actor-replay/
           if-no-files-found: ignore
 
