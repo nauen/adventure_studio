@@ -96,6 +96,7 @@ def run(lighthouse, compiler, output):
             expect(preview_status).to_have_value(re.compile("Kein gültiger Hintergrund: .*Objektfarben ändern: 0"),
                                                 timeout=30000)
             expect(accept).to_be_disabled()
+            open_project(lighthouse)
             upload.set_input_files(str(source))
             page.locator("#native-indexed-background-preview").click()
             expect(preview_status).to_have_value(re.compile("Geänderte RGB-Plätze: 18, 19. Noch nicht übernommen."),
