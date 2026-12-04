@@ -89,6 +89,7 @@ def run(input_path, compiler, evidence):
             expect(cycle_status).to_have_value(re.compile("Harbor: Hintergrund nach 8 Ticks"), timeout=30000)
             start, end = points("native-cycle-before"), points("native-cycle-after")
             assert start["water"] != end["water"] and start["sky"] == end["sky"]
+            expect(page.locator("#native-cycle-name textarea, #native-cycle-name input").first).to_have_value(CYCLE.name)
             page.locator("#native-cycle-save").click()
             expect(cycle_status).to_have_value("Farbzyklus Wasser für Harbor gespeichert.", timeout=30000)
             saved = evidence / "lighthouse-cycl.studio.json"

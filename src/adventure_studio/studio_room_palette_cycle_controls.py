@@ -90,7 +90,9 @@ def build_room_palette_cycle_controls(gr):
         gr.on([native_state.change, native_room.change], selection, inputs, [palette, selected],
               show_progress="hidden")
         selected.input(form, inputs, fields_, show_progress="hidden")
-        native_room.change(form, [native_state, native_room, gr.State("")], fields_, show_progress="hidden")
+        # Programmatic room selection during project open may finish while
+        # someone is editing; reset only on a deliberate room change.
+        native_room.input(form, [native_state, native_room, gr.State("")], fields_, show_progress="hidden")
         review.click(preview, [*inputs, *fields_, tick], [report, before, after])
         apply.click(save, [*inputs, *fields_], [native_state, selected, report])
         remove.click(delete, inputs, [native_state, selected, report])
