@@ -4,10 +4,10 @@ on:
     branches:
       - diagnostics/station-v6-device-sound
 jobs:
-  raw-pcm:
+  browser:
     name: Link compatible sound lengths in Chrome and hear both stock profiles
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,25 +17,12 @@ jobs:
         run: |
           python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
           command -v google-chrome || command -v google-chrome-stable
-      - name: Restore previously downloaded Ubuntu packages
-        uses: actions/cache/restore@v4
-        with:
-          path: /tmp/scumm-experimental-apt
-          key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-device-sound
-          restore-keys: |
-            ubuntu-24.04-scumm-experimental-apt-
-      - name: Install ScummC build tools and ScummVM interaction dependencies
-        timeout-minutes: 35
+      - name: Install only missing ScummC writer build dependencies
+        timeout-minutes: 8
         run: |
-          sudo mkdir -p /tmp/scumm-experimental-apt/partial
-          bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Dir::Cache::archives=/tmp/scumm-experimental-apt -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Save downloaded Ubuntu packages even when install times out
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: /tmp/scumm-experimental-apt
-          key: ubuntu-24.04-scumm-experimental-apt-${{ github.run_id }}-${{ github.run_attempt }}-device-sound
+          if ! command -v bison || ! command -v xsltproc; then
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 install bison xsltproc libglib2.0-dev
+          fi
       - name: Build compatible upstream ScummC tools
         run: |
           git init -q /tmp/scummc-upstream
@@ -77,7 +64,34 @@ jobs:
           done
           cat /tmp/device-sound-evidence/gradio.log
           exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: station-v6-device-sound-chrome
+          path: /tmp/device-sound-evidence
+  native:
+    name: Hear both stock devices and play the original endings
+    needs: browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: station-v6-device-sound-chrome
+          path: /tmp/device-sound-evidence
+      - name: Install stock runtime dependencies without compiler packages
+        timeout-minutes: 12
+        run: |
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=35 -o Acquire::https::Timeout=35 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+          scummvm --version
+      - run: python -m pip install 'Pillow>=10,<13' fonttools
       - name: Hear the expected marker on two native devices and reach both original endings
+        env:
+          PYTHONPATH: src
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_device_probe /tmp/device-sound-evidence
       - name: Retain the exact browser-linked game and runtime evidence
