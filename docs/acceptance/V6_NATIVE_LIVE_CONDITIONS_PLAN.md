@@ -41,3 +41,10 @@ Flag gesetzt hat:
 - Weitere Abfragen später per schrittweiser typisierter Ergänzung
   statt falschem Vollständigkeitsversprechen. Fremde Ressourcen,
   Schreibbefehle und v7-Knoten sind **nicht** Teil dieser Vorbereitung.
+
+Die vorbereitete Fixture verwendet den unveränderten, kanonischen
+Station-7-Export. `WindowPanel / Pull` startet das vorhandene
+`EvacuationSignal`, `HatchPanel / Pull` entscheidet vor der bisherigen
+Hatch-Aktion über die passende Antwort. Beide Pull-Verben sind in
+diesem Stand frei; Window-, Hatch-, Evacuation- und Launch-**Push**
+bleiben nachweislich vorhanden. Die Fixture ändert am Spiel noch nichts.

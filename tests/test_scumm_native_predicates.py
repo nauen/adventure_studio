@@ -34,3 +34,14 @@ class NativePredicateTest(unittest.TestCase):
             with self.subTest(builtin=spec.builtin):
                 first=next(row for row in entries if row["name"]==spec.builtin)
                 self.assertEqual((first["opcode"],first["declared_args"]),(spec.opcode,1))
+
+    def test_existing_station_uses_free_verbs_without_replacing_evacuation(self):
+        from tempfile import TemporaryDirectory
+        from examples.build_station import EXAMPLE, author_project
+        from station_live_predicate_fixture import SOUND, station_live_predicate_fixture
+
+        with TemporaryDirectory() as work:
+            snapshot=author_project(EXAMPLE.read_text(),Path(work))
+        _,_,positive,negative=station_live_predicate_fixture(snapshot)
+        self.assertEqual(positive,f"isSoundRunning({SOUND}) != 0")
+        self.assertEqual(negative,f"isSoundRunning({SOUND}) == 0")
