@@ -56,7 +56,7 @@ def run(source, evidence):
             box.press("Tab", timeout=90000)
 
         def click(control):
-            page.locator(f"#{control}").click(timeout=90000)
+            page.locator(f"#{control}").click(timeout=90000, no_wait_after=True)
 
         def color(owns):
             value = page.locator("#native-action-subtitle textarea, #native-action-subtitle input")
@@ -82,8 +82,12 @@ def run(source, evidence):
             open_project(source)
             select("native-action-verb", VERB)
             select("native-action-kind", "Raumfarbe setzen")
+            # Selecting the action asynchronously publishes its defaults. The
+            # old action's amount can still be displayed after the dropdown changes.
+            expect(field("native-action-amount")).to_have_value("1")
             fill("native-action-amount", index)
             color(False)
+            expect(field("native-action-amount")).to_have_value(str(index))
             click("native-action-add")
             color_saved(False)
             select("native-condition-sequence", prefix + " [sonst/immer]")
