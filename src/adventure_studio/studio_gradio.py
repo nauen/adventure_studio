@@ -4128,6 +4128,7 @@ def make_app():
                 return next((token for _, token in choices if token.startswith(prefix)), None)
             return None
 
+        from .scumm_native_predicates import INVENTORY_POSSESSED
         def native_condition_update(raw, identity, action_room, loaded, current_box):
             if raw is None:
                 return (gr.update(choices=[("Immer ausführen", None)], value=None), 0, "==",
@@ -4153,7 +4154,10 @@ def make_app():
                               f"native:actor-geometrically-in-walkbox:{actor.id}")
                              for actor in document.actors]
             boxes = walkbox_condition_choices(document, room, action_room)
-            primary_choices = [("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes, *actor_regions]
+            inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
+                         for origin in document.rooms for item in origin.hotspots if item.pickup]
+            primary_choices = [("Immer ausführen", None), *choices, *inventory, *sounds,
+                               *actor_rooms, *actor_walkboxes, *actor_regions]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), tuple(boxes))
             if context == loaded:

@@ -588,7 +588,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         professor_added_route: bool = False, workshop_exchange_scale: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
         workshop_observer=None, harbor_observer=None, professor_office_observer=None,
-        lantern_observer=None) -> dict:
+        lantern_observer=None, workshop_inventory_observer=None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -1931,6 +1931,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if colored_item_pixels(output, "recipe-pickup-ready", result_rgb, inventory=True) >= 10 or (
                         colored_item_pixels(output, "recipe-pickup-ready", result_rgb) >= 10):
                     raise RuntimeError("Crafted result already exists before the recipe")
+                if workshop_inventory_observer is not None:
+                    report["workshop_inventory_observation"] = {
+                        "before": workshop_inventory_observer(output, process, "before"),
+                    }
+                    _capture(output, "recipe-pickup-ready")
                 frame = "recipe-pickup-ready"
                 for index, rgb in enumerate(ingredient_rgbs):
                     center = authored_item_center(output, frame, rgb)
@@ -1940,6 +1945,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
                                 and colored_item_pixels(output, f, rgb) < 10)
                 _run(["xdotool", "mousemove", "10", "10"])
+                if workshop_inventory_observer is not None:
+                    report["workshop_inventory_observation"]["held"] = workshop_inventory_observer(
+                        output, process, "held")
                 _capture(output, "recipe-before-combination")
                 frame = "recipe-before-combination"
                 before_recipe = recipe_inventory(frame)
@@ -2054,6 +2062,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["recipe_replays"] = [forward, reverse]
                 report["recipe_combined"] = True
                 result_pixels = reverse["inventory"][2]
+                if workshop_inventory_observer is not None:
+                    report["workshop_inventory_observation"]["consumed"] = workshop_inventory_observer(
+                        output, process, "consumed")
                 def harbor_with_inventory(frame, *, repaired_fuse_present):
                     if not close_rgb(scene_pixel(output, frame), (70, 130, 190)):
                         return False

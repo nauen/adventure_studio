@@ -362,7 +362,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 sequences,
                                                 document.actors, document.costumes, room,
                                                 (*document.sound_assets, *document.device_sound_assets), voice_charset,
-                                                document.default_voice_language, classic_voices)
+                                                document.default_voice_language, classic_voices,
+                                                inventory_rooms=document.rooms)
         room_source.write_text(rendered, encoding="utf-8")
         compiler_source = room_source
         if room.palette_cycles:
