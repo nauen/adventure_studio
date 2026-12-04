@@ -106,3 +106,20 @@ class PaletteSetsIntegrationTest(unittest.TestCase):
                          chunk(b"room", b"\6" + append_room_palette_sets(original, variants) + others))
         with self.assertRaisesRegex(ValueError, "PALS"):
             install_room_palette_sets(chunk(b"room", b"\6" + others), variants)
+
+    def test_used_set_slots_are_not_reallocated_to_shared_costume_colors(self):
+        from dataclasses import replace
+        from adventure_studio.scumm_costume_probe import gesture_fixture
+        from adventure_studio.scumm_project import ActorAsset, _align_costume_room_palettes
+        from test_palette_demo import PaletteDemoTests
+
+        game = PaletteDemoTests.game()
+        room = game.rooms[0]
+        base = (*room.palette, *((9, 8, 7),) * (18 - len(room.palette)))
+        room = replace(room, palette=base, palette_sets=(RoomPaletteSet("Abend", ((17, (20, 30, 40)),)),))
+        costume = gesture_fixture()
+        actor = ActorAsset("Guard", costume.name, room.name, 50, 80, "E")
+        project = replace(game, rooms=(room, *game.rooms[1:]), costumes=(costume,), actors=(actor,))
+        rooms, costumes = _align_costume_room_palettes(project)
+        self.assertEqual(rooms[0].palette[17], base[17])
+        self.assertTrue(all(1 not in frame.pixels for frame in costumes[0].frames))

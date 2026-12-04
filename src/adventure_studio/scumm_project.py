@@ -2140,6 +2140,8 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
     reserved = set()
     for room in document.rooms:
         reserved.update(value for value in room.pixels if 16 <= value <= 47)
+        reserved.update(index for variant in room.palette_sets for index, _ in variant.changes
+                        if 16 <= index <= 47)
         for hotspot in room.hotspots:
             for pixels in (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels):
                 if pixels is not None:

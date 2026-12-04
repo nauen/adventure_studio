@@ -38,3 +38,21 @@ class StudioRoomPaletteSetTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Vermisst"):
             append_sequence_step(self.raw, "Harbor", "Door", "Pull", "Raumpalette wechseln",
                                  None, None, "palette:Vermisst", None)
+
+
+    def test_combined_story_file_roundtrips_palettes_and_variant_bindings(self):
+        from pathlib import Path
+
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+
+        story = (Path(__file__).resolve().parents[1] / "examples" / "mini_story.json").read_text()
+        raw = edit_room_palette_set(self.raw, "Harbor", "", "Nacht", "1=#0C2238")
+        raw = append_sequence_step(raw, "Harbor", "Door", "Pull", "Raumpalette wechseln",
+                                   None, None, "palette:Nacht", None)
+        saved = canonical_studio_project(story, raw)
+        story_loaded, native_loaded = parse_studio_project(saved)
+        self.assertEqual(canonical_studio_project(story_loaded, native_loaded), saved)
+        loaded = parse_document(native_loaded)
+        self.assertEqual(loaded.rooms[0].palette_sets[0].name, "Nacht")
+        self.assertIn(RoomPaletteSwitch("Nacht"),
+                      next(item for item in loaded.interaction_sequences if item.verb == "Pull").steps)
