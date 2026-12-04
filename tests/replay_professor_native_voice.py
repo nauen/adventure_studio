@@ -16,7 +16,10 @@ from adventure_studio.scumm_station_probe import activity
 from professor_mouth_evidence import measure_professor_mouth
 
 
-CAPTION_REGION = (192,184,832,343)
+# Upper left part of the authored subtitle. Exclude the cursor near the
+# right edge and Ego's approach animation at the door: they still differ
+# from the initial room screenshot after native speech has finished.
+CAPTION_REGION = (508, 280, 704, 322)
 
 
 def office_voice(output, process, pcm):
