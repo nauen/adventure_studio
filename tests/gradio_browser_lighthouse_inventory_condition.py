@@ -105,12 +105,15 @@ def run(source, evidence, *, count=False):
                 open_project(source, authoring=True)
                 select("native-action-verb", VERB)
                 select("native-action-kind", "Raumfarbe setzen")
-                # Selecting the action asynchronously publishes its defaults. The
-                # old action's amount can still be displayed after the dropdown changes.
-                expect(field("native-action-amount")).to_have_value("1")
+                # The default number is already 1 before this action is selected.
+                # Wait for the action-specific form, not a value shared with the old form.
+                amount = field("native-action-amount")
+                expect(amount).to_have_accessible_name("Palettenplatz (0–255)")
+                expect(page.locator("#native-action-subtitle textarea, #native-action-subtitle input")
+                       ).to_have_accessible_name("Neue Farbe als Hexwert")
                 fill("native-action-amount", index)
                 color(False)
-                expect(field("native-action-amount")).to_have_value(str(index))
+                expect(amount).to_have_value(str(index))
                 click("native-action-add")
                 color_saved(False)
                 select("native-condition-sequence", prefix + " [sonst/immer]")
