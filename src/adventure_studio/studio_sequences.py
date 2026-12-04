@@ -24,6 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
+from .scumm_native_predicates import NativePredicate
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
@@ -4394,7 +4395,9 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
                   + (f" [wenn Variable {item.condition_variable} {item.condition_operator} {item.condition_state}]"
                      if item.condition_variable is not None else
                      f" [wenn {item.condition_hotspot_id}={item.condition_state}]"
-                     if item.condition_hotspot_id is not None else " [sonst/immer]")
+                     if item.condition_hotspot_id is not None else
+                     f" [wenn Sound {item.condition_native.subject} {'aktiv' if item.condition_native.want else 'aus'}]"
+                     if item.condition_native is not None else " [sonst/immer]")
                   + (f" {item.condition_join.upper()} {item.condition_second_target} {item.condition_second_operator} {item.condition_second_value}"
                      if item.condition_second_target is not None else "")
                   + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
@@ -4413,6 +4416,9 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
 def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | None, int]:
     sequence = next((item for item in parse_document(raw).interaction_sequences
                      if _identity(item) == identity), None)
+    if sequence and sequence.condition_native is not None:
+        predicate = sequence.condition_native
+        return (f"native:{predicate.kind}:{predicate.subject}", int(predicate.want))
     if sequence and sequence.condition_variable is not None:
         return ("var:" + sequence.condition_variable, sequence.condition_state)
     return ((sequence.condition_hotspot_id, sequence.condition_state)
@@ -4480,6 +4486,28 @@ def _second_condition(target, value, operator, join):
                 condition_second_operator=operator, condition_join=join)
 
 
+def _primary_condition(target: str | None, state, operator: str = "=="):
+    if target is None:
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=None)
+    if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
+        raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
+    if not isinstance(target, str):
+        raise ValueError("Bedingung benötigt eine gültige Ressourcen-ID")
+    if target.startswith("native:"):
+        fields = target.split(":", 2)
+        if len(fields) != 3 or state not in (0, 1) or operator != "==":
+            raise ValueError("Native Sound-Bedingung benötigt eine Ressource und 0 (aus) oder 1 (aktiv)")
+        _, kind, subject = fields
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=NativePredicate(kind, subject, bool(state)))
+    if target.startswith("var:"):
+        return dict(condition_hotspot_id=None, condition_variable=target[4:], condition_state=int(state),
+                    condition_operator=operator, condition_native=None)
+    return dict(condition_hotspot_id=target, condition_variable=None, condition_state=int(state),
+                condition_operator="==", condition_native=None)
+
+
 def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
                            state: int | float | None, operator: str = "==",
                            second_target: str | None = None, second_value: int = 0,
@@ -4490,17 +4518,8 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
                   if _identity(item) == identity), None)
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
-    if hotspot_id is None:
-        condition_state = None
-    elif state is None or type(state) not in (int, float) or int(state) != state:
-        raise ValueError("Bedingung benötigt einen ganzen Objektzustand")
-    else:
-        condition_state = int(state)
     sequences = list(document.interaction_sequences)
-    variable = hotspot_id[4:] if isinstance(hotspot_id, str) and hotspot_id.startswith("var:") else None
-    sequences[index] = replace(sequences[index], condition_hotspot_id=None if variable is not None else hotspot_id,
-                               condition_variable=variable, condition_state=condition_state,
-                               condition_operator=operator if variable is not None else "==",
+    sequences[index] = replace(sequences[index], **_primary_condition(hotspot_id, state, operator),
                                **_second_condition(second_target, second_value, second_operator, join))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
@@ -4515,12 +4534,9 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
                      if _identity(item) == identity), None)
     if original is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
-    if hotspot_id is None or state is None or type(state) not in (int, float) or int(state) != state:
-        raise ValueError("Alternative benötigt ein Objekt und einen ganzen Zustand")
-    variable = hotspot_id[4:] if isinstance(hotspot_id, str) and hotspot_id.startswith("var:") else None
-    variant = replace(original, condition_hotspot_id=None if variable is not None else hotspot_id,
-                      condition_variable=variable, condition_state=int(state),
-                      condition_operator=operator if variable is not None else "==",
+    if hotspot_id is None:
+        raise ValueError("Alternative benötigt eine ausdrückliche Bedingung")
+    variant = replace(original, **_primary_condition(hotspot_id, state, operator),
                       **_second_condition(second_target, second_value, second_operator, join))
     return _checked(replace(document, interaction_sequences=(*document.interaction_sequences, variant)))
 
@@ -4529,6 +4545,12 @@ def _identity(sequence: InteractionSequence) -> str:
     base = f"{sequence.room}|{sequence.hotspot_id}|{sequence.verb}"
     if sequence.use_item_id is not None:
         base += f"|item:{sequence.use_item_id}"
+    if sequence.condition_native is not None:
+        predicate = sequence.condition_native
+        base += f"|native:{predicate.kind}:{predicate.subject}|{int(predicate.want)}"
+        if sequence.condition_second_target is not None:
+            base += f"|{sequence.condition_join}|{sequence.condition_second_target}|{sequence.condition_second_operator}|{sequence.condition_second_value}"
+        return base
     if sequence.condition_second_target is not None:
         first = "var:" + sequence.condition_variable if sequence.condition_variable is not None else sequence.condition_hotspot_id
         return f"{base}|{first}|{sequence.condition_state}|{sequence.condition_operator}|{sequence.condition_join}|{sequence.condition_second_target}|{sequence.condition_second_operator}|{sequence.condition_second_value}"
@@ -4872,14 +4894,12 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     index = next((index for index, item in enumerate(sequences)
                   if (item.room, item.hotspot_id, item.verb) == key
                   and item.use_item_id == use_item_id
-                  and item.condition_hotspot_id is None and item.condition_variable is None), None)
+                  and not item.has_condition), None)
     if verb in ("TalkTo", "WalkTo"):
         if not condition_target or type(condition_state) not in (int, float) or int(condition_state) != condition_state:
             raise ValueError(f"{verb} benötigt eine ausdrückliche Zustandsbedingung")
-        variable = condition_target[4:] if condition_target.startswith("var:") else None
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,),
-                         condition_hotspot_id=None if variable is not None else condition_target,
-                         condition_variable=variable, condition_state=int(condition_state)))
+                                             **_primary_condition(condition_target, condition_state)))
     elif index is None:
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,), use_item_id=use_item_id))
     else:
