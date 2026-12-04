@@ -92,11 +92,25 @@ def run(source, fixture_files, output, png=False):
             pane=panel("native-indexed-background")
             pane.locator("#native-indexed-background-file input[type=file]").set_input_files(
                 str(fixture_files/"background.bmp"))
-            pane.locator("#native-indexed-background-preview").press("Enter",no_wait_after=True)
-            expect(pane.locator("#native-indexed-background-status textarea")).to_have_value(
-                re.compile(r"Geänderte RGB-Plätze: 24. Noch nicht übernommen."),timeout=60000)
-            pane.locator("#native-indexed-background-apply").press("Enter",no_wait_after=True)
-            expect(report()).to_have_value("Indizierter Raumhintergrund für Harbor gespeichert.",timeout=60000)
+            expect(pane.get_by_text("background.bmp",exact=True)).to_be_visible(timeout=60000)
+            bg_apply=pane.locator("#native-indexed-background-apply")
+            bg_preview=pane.locator("#native-indexed-background-preview")
+            bg_report=pane.locator("#native-indexed-background-status textarea, #native-indexed-background-status input")
+            for attempt in range(2):
+                bg_preview.press("Enter",no_wait_after=True)
+                expect(bg_report).to_have_value(
+                    re.compile(r"Geänderte RGB-Plätze: 24. Noch nicht übernommen."),timeout=60000)
+                expect(bg_apply).to_be_enabled(timeout=30000)
+                bg_apply.click(no_wait_after=True)
+                result=page.wait_for_function("""() => {
+                    const value = document.querySelector('#native-project-report textarea, #native-project-report input')?.value;
+                    if (value === 'Indizierter Raumhintergrund für Harbor gespeichert.') return 'saved';
+                    if (document.body.innerText.includes('das aktuelle Bild für diesen Raum zuerst erneut prüfen')) return 'stale';
+                    return false;
+                }""",timeout=60000).json_value()
+                if result=="saved":
+                    break
+                assert attempt==0, "Room image review went stale twice before apply."
             select("native-hotspot",OBJECT)
             pane=panel("native-indexed-object-image")
             file=pane.locator("#native-indexed-object-image-file input[type=file]")
@@ -107,10 +121,15 @@ def run(source, fixture_files, output, png=False):
             review.press("Enter",no_wait_after=True)
             expect(summary).to_have_value(re.compile(r"Kein gültiges Objektbild: .*24"),timeout=60000)
             expect(apply).to_be_disabled()
+            pane.locator('#native-indexed-object-image-file button[aria-label="Clear"]').press(
+                "Enter",no_wait_after=True)
+            expect(file).to_be_attached(timeout=30000)
             file.set_input_files(str(target))
+            expect(pane.get_by_text(target.name,exact=True)).to_be_visible(timeout=60000)
             review.press("Enter",no_wait_after=True)
             expect(summary).to_have_value(re.compile(r"Belegte Palettenplätze: 2, 7, 24. Noch nicht übernommen."),timeout=60000)
-            apply.press("Enter",no_wait_after=True)
+            expect(apply).to_be_enabled(timeout=30000)
+            apply.click(no_wait_after=True)
             expect(report()).to_have_value("Indiziertes Objektbild für Harbor/HarborNote IM01 gespeichert.",timeout=60000)
             saved=output/"exact-indexed-object.studio.json"
             receive("#studio-project-save","#studio-project-download",saved)
