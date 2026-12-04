@@ -24,6 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
+from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
@@ -38,6 +39,9 @@ ACTOR_PALETTE_KIND = "Actor Kostümfarbe"
 ACTOR_FIXED_SCALE_KIND = "Actor Größe festlegen"
 ACTOR_WALKBOX_SCALE_KIND = "Actor Walkbox-Perspektive"
 ACTOR_SCALE_KINDS = (ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND)
+ACTOR_WALK_PACE_KIND = "Actor Lauftempo"
+ACTOR_ANIM_CADENCE_KIND = "Actor Animationsrhythmus"
+ACTOR_PACING_KINDS = (ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND)
 ROOM_PALETTE_SWITCH_KIND = "Raumpalette wechseln"
 ROOM_COLOR_KIND = "Raumfarbe setzen"
 ROOM_BRIGHTNESS_KIND = "Raumhelligkeit ändern"
@@ -4495,7 +4499,7 @@ def _identity(sequence: InteractionSequence) -> str:
             f"{base}|{sequence.condition_hotspot_id}|{sequence.condition_state}")
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorScaleStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4518,6 +4522,10 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return "Auf Kamera warten"
     if isinstance(step, ActorZClipStep):
         return f"Actor {step.actor_id}: Z-Clipping {'Raumprofil' if step.plane == -1 else step.plane or 'automatisch'}"
+    if isinstance(step, ActorWalkPaceStep):
+        return f"Actor {step.actor_id}: Lauftempo X {step.x}, Y {step.y}"
+    if isinstance(step, ActorAnimationCadenceStep):
+        return f"Actor {step.actor_id}: Animationsrhythmus {step.ticks} Ticks"
     if isinstance(step, ActorScaleStep):
         scale = ("Walkbox-Perspektive" if step.scale is None else f"feste Größe {step.scale}/255")
         return f"Actor {step.actor_id}: {scale}"
@@ -4767,6 +4775,14 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Z-Ebene muss eine ganze Zahl sein")
         step = ActorZClipStep(actor_id, int(amount))
+    elif kind == ACTOR_WALK_PACE_KIND:
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
+            raise ValueError("X- und Y-Schrittweiten müssen ganzzahlig sein.")
+        step = ActorWalkPaceStep(actor_id, int(x), int(y))
+    elif kind == ACTOR_ANIM_CADENCE_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Die native Zahl der Animationsticks muss ganzzahlig sein.")
+        step = ActorAnimationCadenceStep(actor_id, int(amount))
     elif kind in ACTOR_SCALE_KINDS:
         if kind == ACTOR_WALKBOX_SCALE_KIND:
             step = ActorScaleStep(actor_id, None)
@@ -4914,6 +4930,10 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")
     if isinstance(step, ActorZClipStep):
         return ("Actor Z-Clipping", step.actor_id, None, None, step.plane, 320, 100, "S")
+    if isinstance(step, ActorWalkPaceStep):
+        return (ACTOR_WALK_PACE_KIND, step.actor_id, None, None, 1, step.x, step.y, "S")
+    if isinstance(step, ActorAnimationCadenceStep):
+        return (ACTOR_ANIM_CADENCE_KIND, step.actor_id, None, None, step.ticks, 0, 0, "S")
     if isinstance(step, ActorScaleStep):
         if step.scale is None:
             return (ACTOR_WALKBOX_SCALE_KIND, step.actor_id, None, None, 255, 0, 0, "S")

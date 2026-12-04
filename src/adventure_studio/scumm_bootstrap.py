@@ -584,14 +584,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 FollowActorCameraStep, PanCameraStep, WaitCameraStep,
                                 PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
+    from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
     from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
 
-    def actor_scale_code(step, indent, room="VAR_ROOM"):
-        op = "".join(f"{indent}    {command}\n" for command in actor_scale_operations(step))
+    def actor_setting_code(step, indent, room="VAR_ROOM"):
+        operations = actor_scale_operations(step) if isinstance(step, ActorScaleStep) else (step.operation(),)
+        op = "".join(f"{indent}    {command}\n" for command in operations)
         return (f"{indent}if (getActorRoom({step.actor_id}) == {room}) {{\n"
                 f"{indent}    setCurrentActor({step.actor_id});\n"
                 f"{op}{indent}    setCurrentActor(VAR_EGO);\n{indent}}}\n")
@@ -796,8 +798,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"                setActorElevation(getActorElevation({step.actor_id}) - 1);\n",
                                      "                setCurrentActor(VAR_EGO);\n",
                                      "            }\n"))
-            elif isinstance(step, ActorScaleStep):
-                instructions.append(actor_scale_code(step, "            "))
+            elif isinstance(step, (ActorScaleStep, ActorWalkPaceStep, ActorAnimationCadenceStep)):
+                instructions.append(actor_setting_code(step, "            "))
             elif isinstance(step, ActorPaletteStep):
                 color = 255 if step.color is None else step.color
                 instructions.extend((f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n",
@@ -893,6 +895,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_talk_positions = {}
         end_clipping = {}
         end_scales = {}
+        end_pacing = {}
         final_camera = None
         final_camera_wait = False
         inventory_steps = []
@@ -935,6 +938,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_clipping[step.actor_id] = (transfer_plane(step), False)
             elif isinstance(step, ActorZClipStep):
                 end_clipping[step.actor_id] = (interaction_plane(step), True)
+            elif isinstance(step, (ActorWalkPaceStep, ActorAnimationCadenceStep)):
+                end_pacing[type(step), step.actor_id] = step
             elif isinstance(step, ActorScaleStep):
                 end_scales[step.actor_id] = step
                 # Both Classic box-mode operations clear force-clip themselves.
@@ -1044,10 +1049,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                            f"                    {command(value)}\n"
                            "                    setCurrentActor(VAR_EGO);\n"
                            "                }\n")
-        for actor, step in end_scales.items():
+        for step in (*end_scales.values(), *end_pacing.values()):
+            actor = step.actor_id
             destination = end_positions.get(actor)
             target = destination[2] if destination is not None and destination[2] != room_name else "VAR_ROOM"
-            commit += actor_scale_code(step, "                ", target)
+            commit += actor_setting_code(step, "                ", target)
         clipping_commit = ""
         for actor, (plane, require_presence) in end_clipping.items():
             if require_presence:
