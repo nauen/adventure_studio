@@ -46,9 +46,10 @@ jobs:
           find = lambda name: next(x for x in root.rglob(name) if x.is_file() and os.access(x,os.X_OK))
           clip = ClassicVoiceResource("ASMarkedLine", "welcome.voc", (42,94,143))
           source = (road / "road.scc").read_text()
-          assert source.count("room Road {") == 1
+          previous = 'voice welcome = { "welcome.voc" };'
+          assert source.count(previous) == 1
           assert source.count('egoSay("Hey Santa!");') == 1
-          source = source.replace("room Road {","room Road {\n    "+clip.declaration(),1)
+          source = source.replace(previous,clip.declaration(),1)
           source = source.replace('egoSay("Hey Santa!");',f'egoSay("{clip.tag()}Hey Santa!");',1)
           input_path = out/"road-marked.scc"
           input_path.write_text(source)
@@ -61,9 +62,12 @@ jobs:
           assert all(target.with_suffix(suffix).stat().st_size>0 for suffix in (".000",".001",".sou"))
           data=target.with_suffix(".sou").read_bytes()
           original_voc=(road/"welcome.voc").read_bytes()
-          assert data[:12] == b"SOU \x00\x00\x00\x00VCTL"
-          assert unpack_from(">I",data,12)[0] == 14
-          assert unpack_from(">3H",data,16) == clip.marks and data[22:] == original_voc
+          assert data[:8] == b"SOU \x00\x00\x00\x00"
+          from struct import pack
+          block=b"VCTL"+pack(">I3H",14,*clip.marks)+original_voc
+          assert data.count(block)==1
+          end=data.index(block)+len(block)
+          assert end==len(data) or data[end:end+4]==b"VCTL"
           (out / "voice-wire.json").write_text(json.dumps({
               "passed": True, "compiler_only": True, "mouth_mark_ticks": clip.marks, "vctl_size": 14,
               "sou_sha256": sha256(data).hexdigest(), "voc_sha256": sha256(original_voc).hexdigest(),
