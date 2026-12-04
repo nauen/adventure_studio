@@ -1,5 +1,6 @@
 """Use the existing Lighthouse note and exact palette slot in the regular editor."""
 
+from contextlib import suppress
 from dataclasses import replace
 from hashlib import sha256
 from io import BytesIO
@@ -11,7 +12,7 @@ import sys
 from zipfile import ZipFile
 
 from PIL import Image
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 
 from adventure_studio.scumm_object_background_key import compose_object_indices
 from adventure_studio.scumm_project import parse_document
@@ -60,7 +61,9 @@ def run(source, output, author_only=False):
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(page.locator("#story-change-report textarea")).to_have_value(
                 "Gemeinsames Studio-Projekt geladen", timeout=60000)
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click(timeout=60000)
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
+            tab.press("Enter", timeout=60000, no_wait_after=True)
+            expect(tab).to_have_attribute("aria-selected", "true", timeout=60000)
             select("native-room", ROOM)
             select("native-hotspot", OBJECT)
             pane = page.locator("#native-object-background-key")
@@ -123,7 +126,8 @@ def run(source, output, author_only=False):
                 "state":1, "key":KEY, "room":ROOM, "object":OBJECT, "changed":changed,
             },indent=2)+"\n")
         except Exception:
-            page.screenshot(path=str(output / "object-key-browser-last.png"),timeout=5000)
+            with suppress(BrowserError):
+                page.screenshot(path=str(output / "object-key-browser-last.png"),timeout=5000)
             raise
         finally:
             chromium.close()
