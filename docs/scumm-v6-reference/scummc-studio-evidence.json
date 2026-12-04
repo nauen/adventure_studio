@@ -242,6 +242,18 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47239573266/artifacts/15791540281"
       ]
+    },
+    "tool:midi": {
+      "status": "Teilbelegt",
+      "bereich": "Musik und Stimme",
+      "studio": "MIDI-Spuren und Ereignisse prüfen, Spuren entfernen oder zusammenführen, Dateityp wählen; Variante herunterladen und als Raummusik übernehmen.",
+      "export": "Typ 1 zu Typ 0 aus zwei gewünschten Spuren: 0,75 s Abstand zwischen den hörbaren Markern; entfernte Spur fehlt, beide Station-Endläufe bleiben.",
+      "offen": "Weitere Typ- und Spurkonvertierungen prüfen. Unabhängige Typ-2-Sequenzen brauchen für Zusammenspiel einen ausdrücklich definierten Zeitbezug.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/midi.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47237517775/artifacts/15790150083",
+        "https://github.com/nauen/adventure_studio/actions/runs/47239209267/artifacts/15791266451"
+      ]
     }
   }
 }

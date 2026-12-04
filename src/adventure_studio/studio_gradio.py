@@ -1522,6 +1522,8 @@ def make_app():
             native_scal_preview_note = gr.Textbox(label="Perspektivprobe (Standpose, keine Runtime-Simulation)",
                 interactive=False, elem_id="native-scal-preview-note")
             native_scal_add = gr.Button("SCAL-Perspektive übernehmen", elem_id="native-scal-add")
+            from .studio_midi_tracks_controls import build_midi_track_controls
+            bind_midi_tracks = build_midi_track_controls(gr)
             with gr.Row():
                 native_music_file = gr.File(label="Raummusik als MIDI importieren", file_types=[".mid", ".midi"], type="filepath")
                 native_music_id = gr.Textbox(label="Musik-ID", value="RoomTheme")
@@ -2512,6 +2514,8 @@ def make_app():
         native_sync_button.click(native_sync, [state, native_state],
                                  [native_state, native_linked, *native_outputs, native_report,
                                   native_dialogue_template_select])
+        bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
+                         native_outputs, native_report)
         native_music_add.click(native_music_import,
                                [native_state, native_room, native_music_id, native_music_file],
                                [native_state, *native_outputs, native_report])
