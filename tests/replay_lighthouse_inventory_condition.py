@@ -9,28 +9,42 @@ from zipfile import ZipFile
 from PIL import ImageGrab
 
 from adventure_studio.scumm_dialogue_probe import _click, _run, run as play_lighthouse
+from adventure_studio.scumm_launch import close_rgb
 from lighthouse_inventory_condition_contract import COLORS, MARKER
 
 
 def observe(output, process, stage):
     expected = COLORS[stage == "held"]
     point = (192 + 2 * MARKER[0], 184 + 2 * MARKER[1])
+    control_point = (208, 224)
     before = ImageGrab.grab().convert("RGB")
-    if before.getpixel(point) == expected:
+    control = before.getpixel(control_point)
+    if not close_rgb(control, (120, 70, 180), 6):
+        raise AssertionError(f"{stage}: not in the Workshop before pulling: {control}")
+    if close_rgb(before.getpixel(point), expected, 6):
         raise AssertionError(f"{stage} already shows the next reaction before clicking.")
-    _click(399, 552)  # real Pull on Back2, not navigation
-    time.sleep(.25)
-    _click(448, 400)
+    before.save(output / f"workshop-possession-{stage}-before.png")
+    _click(416, 562)  # center of the visible Pull label, not its upper border
+    time.sleep(.3)
+    _run(["xdotool", "mousemove", "448", "400"])
+    time.sleep(.2)
+    ImageGrab.grab().save(output / f"workshop-possession-{stage}-verb.png")
+    _click(448, 400)  # Back2; selecting Walk instead would leave the Workshop
     _run(["xdotool", "mousemove", "10", "10"])
     timeout = time.monotonic() + 10
+    matches = 0
     while time.monotonic() < timeout:
         if process.poll() is not None:
             raise RuntimeError(f"ScummVM exited while checking {stage}: {process.returncode}")
         shot = ImageGrab.grab().convert("RGB")
         observed = shot.getpixel(point)
-        if observed == expected:
+        if shot.getpixel(control_point) != control:
+            shot.save(output / f"workshop-possession-{stage}-left-room.png")
+            raise AssertionError(f"{stage}: Pull must stay in the Workshop.")
+        matches = matches + 1 if close_rgb(observed, expected, 6) else 0
+        if matches >= 2:
             shot.save(output / f"workshop-possession-{stage}.png")
-            return {"before": before.getpixel(point), "observed": observed}
+            return {"before": before.getpixel(point), "observed": observed, "workshop_rgb": control}
         time.sleep(.1)
     shot.save(output / f"workshop-possession-{stage}-last.png")
     raise AssertionError(f"{stage}: expected {expected}, observed {observed}")
