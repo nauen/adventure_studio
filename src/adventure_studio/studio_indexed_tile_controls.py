@@ -8,7 +8,7 @@ from .studio_indexed_tiles import split_indexed_artwork
 
 
 def _integer(value):
-    if not isinstance(value, (int, float)) or not float(value).is_integer():
+    if type(value) is not int and (type(value) is not float or not value.is_integer()):
         raise ValueError("Pixelmaße und Palettenplatz brauchen ganze Zahlen.")
     return int(value)
 

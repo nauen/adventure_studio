@@ -21,6 +21,7 @@ def install_room_cycles(data, cycles):
     """Install canonical native records into an empty v6 ScummC room object."""
     if not cycles:
         return data
+    # limit: native: stock SCUMM v6 uses a fixed array of 16 CYCL slots.
     if len(cycles) > 16:
         raise ValueError("Stock SCUMM v6 permits at most 16 room cycles.")
     if (len(data) < 9 or data[:4] != b"room" or data[8] != 6

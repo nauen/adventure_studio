@@ -63,6 +63,7 @@ def _boxes(kind: bytes, payload: bytes) -> tuple[tuple[BoxEditEntry, ...], bytes
         corners = tuple((coords[i], coords[i + 1]) for i in range(0, 8, 2))
         entries.append(BoxEditEntry(name, corners, mask, flags, scale_word))
         offset += _WALKBOX.size
+        # limit: native: v6 reserves BOXD index 0 and BOXM uses 255 as unreachable.
         if len(entries) > 254:
             raise ValueError("Walkbox-Indizes überschreiten den v6-Bereich mit reservierter Box 0")
     return tuple(entries), reserved
@@ -135,6 +136,7 @@ def write_boxedit(resource: BoxEditResource) -> bytes:
         encoded = _encode_block(b"SCAL", resource.scale_bytes)
     elif resource.variant in ("BOXD", "boxd"):
         kind = resource.variant.encode("ascii")
+        # limit: native: v6 reserves BOXD index 0 and BOXM uses 255 as unreachable.
         if len(resource.boxes) > 254:
             raise ValueError("Walkbox-Indizes überschreiten den v6-Bereich mit reservierter Box 0")
         payload = bytearray()
@@ -144,6 +146,7 @@ def write_boxedit(resource: BoxEditResource) -> bytes:
             payload.extend((len(resource.boxes) + 1).to_bytes(2, "little"))
             payload.extend(resource.reserved_zero)
         for box in resource.boxes:
+            # limit: native: ScummC boxd encodes the name length in one unsigned byte.
             if not isinstance(box.name, bytes) or len(box.name) > 255 or (kind == b"BOXD" and box.name):
                 raise ValueError("Walkbox-Name passt nicht zum Dateiformat")
             if kind == b"boxd":

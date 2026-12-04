@@ -32,6 +32,20 @@ class IndexedTileArchiveTest(unittest.TestCase):
         complete, plan = self.split(PHOTO, edge="complete")
         self.assertEqual((plan.count, plan.partial, complete[0][1].indices), (1, 1, b"\x01\x03\x00\x02"))
 
+    def test_long_legal_flat_names_and_crop_grid_are_not_cut_off_by_editor_quotas(self):
+        prefix = "A" * 95
+        names, _ = self.split(PHOTO, prefix=prefix, pattern="{name}-{n:012d}.bmp")
+        self.assertEqual(names[0][0], prefix + "-000000000000.bmp")
+        very_wide, _ = self.split(PHOTO, width=100001, height=2, pattern="x" * 170 + "{n}.bmp")
+        self.assertEqual(very_wide[0][0], "x" * 170 + "0.bmp")
+        self.assertEqual(very_wide[0][1].indices, PHOTO.indices)
+
+    def test_oversize_zip_filename_is_refused_before_formatter_allocates_it(self):
+        with self.assertRaisesRegex(ValueError, "ZIP-Dateiname|ZIP-Format"):
+            self.split(PHOTO, pattern="{n:099999999999d}.bmp")
+        with self.assertRaisesRegex(ValueError, "ZIP-Dateiname|ZIP-Format"):
+            self.split(PHOTO, prefix="ä" * 32768, pattern="{name}-{n}.bmp")
+
     def test_refuses_ambiguous_names_and_unavailable_padding(self):
         with self.assertRaisesRegex(ValueError, "eigenen Dateinamen"):
             self.split(PHOTO, pattern="{name}.bmp")

@@ -18,6 +18,7 @@ class NativeCharsetAssignment:
 
 
 def _validate_mapping(value):
+    # limit: domain: the Studio custom map is bijective in its reserved byte range 128–253, not the native font size.
     if (len(value) > 126
             or any(not isinstance(char, str) or len(char) != 1 or ord(char) <= 126
                    or type(slot) is not int or not 128 <= slot < 254 for char, slot in value)

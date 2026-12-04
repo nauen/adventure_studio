@@ -77,6 +77,17 @@ def run(lighthouse, out, imgsplit):
             with ZipFile(partial) as bundled:
                 tile = read_indexed_artwork(bundled.read("pose-001.bmp"))
                 assert (tile.width, tile.height, tile.indices, tile.palette) == (1, 2, b"\x02\x01", PHOTO.palette)
+            long_prefix = "Pose" * 24
+            value("native-tiles-width", 100001)
+            value("native-tiles-prefix", long_prefix)
+            value("native-tiles-pattern", "{name}-{n:012d}.bmp")
+            action.click()
+            expect(status).to_have_value(re.compile("2 BMP-Kacheln; 2 Randfelder"), timeout=30000)
+            wide = out / "studio-with-wide-grid.zip"
+            download("#native-tiles-download a[download]", wide)
+            with ZipFile(wide) as bundled:
+                assert bundled.namelist() == [f"{long_prefix}-{n:012d}.bmp" for n in range(2)]
+                assert tuple(read_indexed_artwork(bundled.read(name)) for name in bundled.namelist()) == (PHOTO, SWATCHES)
             value("native-tiles-pattern", "{name}.bmp")
             action.click()
             expect(status).to_have_value(re.compile("Kein Kachel-ZIP erzeugt: .*eigenen Dateinamen"),
@@ -95,7 +106,8 @@ def run(lighthouse, out, imgsplit):
             (out / "indexed-tiles-proof.json").write_text(json.dumps({
                 "passed": True, "native_filenames_palettes_indices_match": True,
                 "complete_zip_sha256": sha256(complete.read_bytes()).hexdigest(),
-                "edge_zip_sha256": sha256(partial.read_bytes()).hexdigest(), "project_changed": False,
+                "edge_zip_sha256": sha256(partial.read_bytes()).hexdigest(),
+                "wide_grid_zip_sha256": sha256(wide.read_bytes()).hexdigest(), "project_changed": False,
             }, indent=2) + "\n")
         except Exception:
             page.screenshot(path=str(out / "indexed-tiles-failure.png"), full_page=True)

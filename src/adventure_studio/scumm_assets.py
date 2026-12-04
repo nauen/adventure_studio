@@ -231,6 +231,7 @@ def _validate(room: RoomAsset) -> None:
                                              or not room.walkboxes):
         raise ValueError("Original-BOXD-Metadaten benötigen gespeicherte Walkboxen")
     for box in room.walkboxes:
+        # limit: native: ScummC named boxd stores the byte count in a single unsigned byte.
         if not isinstance(box.name_bytes, bytes) or len(box.name_bytes) > 255:
             raise ValueError("Invalid native walkbox name bytes")
         if len(box.corners) != 4 or any(len(point) != 2 or any(type(v) is not int for v in point) for point in box.corners):
