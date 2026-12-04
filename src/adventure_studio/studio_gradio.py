@@ -1323,6 +1323,8 @@ def make_app():
                 native_zplane_file = gr.File(label="Raum-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-zplane-file")
                 native_zplane_index = gr.Number(label="Z-Ebene (1–9)", value=1, precision=0, elem_id="native-zplane-index")
                 native_zplane_add = gr.Button("Z-Maske ins native Projekt übernehmen", elem_id="native-zplane-add")
+            from .studio_zplane_exchange_controls import build_zplane_exchange_controls
+            bind_zplane_exchange = build_zplane_exchange_controls(gr)
             gr.Markdown("**Visuelle Z-Masken-Bearbeitung:** Vorhandene Z-Ebene oben auswählen "
                         "oder die nächste freie Ebenennummer wählen und einen leeren Entwurf anlegen. "
                         "Magenta zeigt verdeckende Pixel. Bildklick setzt einen quadratischen "
@@ -2669,6 +2671,8 @@ def make_app():
         native_room.change(native_background_preview, [native_state, native_room], [native_background_image])
         native_state.change(native_background_preview, [native_state, native_room], [native_background_image])
         bind_indexed_background(native_state, native_room, native_selectors, native_outputs, native_report)
+        bind_zplane_exchange(native_state, native_room, native_zplane_index,
+                             native_selectors, native_outputs, native_report)
         native_zplane_add.click(native_zplane_import,
                                 [native_state, native_room, native_zplane_index, native_zplane_file],
                                 [native_state, *native_outputs, native_report])
