@@ -1,7 +1,6 @@
 # Phase 2: Einen Gegenstand einer Figur anvertrauen und zurückerhalten
 
-**Vorbereitung, keine Abnahme.** Nach Besitz- und Anzahlbedingung ergänzen,
-wenn der bisherige native Export noch keine Übergabe an eine Figur bietet.
+**Teilabnahme auf `main` (04.12.2026).**
 Der reguläre Interaktionseditor bekommt die passenden Schritte **Gegenstand an Figur geben** und
 **Gegenstand von Figur zurückholen**. Beide wählen einen vorhandenen
 Inventargegenstand und eine Projektfigur; der jeweils andere Beteiligte
@@ -35,3 +34,16 @@ filtert sichtbare Inventareinträge nach Besitzer. [Besitzer null](https://githu
 entfernt die Ressource aus dem Inventar; 0 deshalb nicht als Zwischenstation
 einer vorübergehenden Übergabe verwenden. Native Kapazität und andere
 Besitzer-/Abwurffälle erst nach belegtem Verhalten als abgedeckt einordnen.
+
+## Nachweis im Leuchtturm
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47431840349/artifacts/15893890159)
+hat beide Aktionen über den normalen Editor angelegt, gespeichert, frisch
+geöffnet und exportiert. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47436254307/artifacts/15896191567)
+hat die beiden identischen Binärdateien gespielt. Der Draht fehlt nach
+Übergabe, erneuter Übergabe und Laden; nach Rückgabe und erneuter Rückgabe
+belegt er genau einen Platz. Schlüssel und Notiz bleiben; das alte Rezept
+nimmt den Draht an, beide ursprünglichen Endläufe erfolgreich.
+
+Weitere Varianten wie Übergabe zwischen Nebenfiguren und tatsächliches
+Ablegen im Raum bleiben offen. Die vollständige v6-Abnahme ist offen.

@@ -294,14 +294,16 @@
     "builtin:setObjectOwner": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Im Story-Editor ein Inventarrezept mit zwei Zutaten und einem Ergebnis bearbeiten. Beim erfolgreichen Kombinieren verbraucht der Export beide Zutaten. Für passende Use-Regeln lässt sich der Verbrauch des eingesetzten Gegenstands separat einstellen.",
-      "export": "Das im Leuchtturm-Editor geänderte und wieder geöffnete Rezept wurde exakt so in ScummVM gespielt: Eine falsche Kombination lässt beide Zutaten im Inventar; beide richtigen Reihenfolgen ersetzen sie durch genau eine reparierte Sicherung. Laden vor dem Kombinieren und beide Endläufe bestanden. Separater Nachweis für selektiven Use-Verbrauch.",
-      "offen": "Bewusste Übergabe an eine Figur und Rückgabe sowie weitere Besitzer-/Abwurfvarianten sind nicht durch Verbrauch belegt.",
+      "studio": "Im Story-Editor ein Inventarrezept mit zwei Zutaten und einem Ergebnis bearbeiten. Beim erfolgreichen Kombinieren verbraucht der Export beide Zutaten. Für passende Use-Regeln lässt sich der Verbrauch des eingesetzten Gegenstands separat einstellen. Im Interaktionseditor kann eine Figur einen Gegenstand übernehmen und an die Spielfigur zurückgeben.",
+      "export": "Das im Leuchtturm-Editor geänderte und wieder geöffnete Rezept wurde exakt so in ScummVM gespielt: Eine falsche Kombination lässt beide Zutaten im Inventar; beide richtigen Reihenfolgen ersetzen sie durch genau eine reparierte Sicherung. Laden vor dem Kombinieren und beide Endläufe bestanden. Separater Nachweis für selektiven Use-Verbrauch. Der exakt verlinkte Leuchtturm bestätigt Übergabe, natives Speichern/Laden, Rückgabe ohne Duplikat und das ursprüngliche Rezept.",
+      "offen": "Übergabe zwischen Nebenfiguren und tatsächliches Ablegen im Raum getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L215-L220",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15656385035",
         "https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15408318409",
-        "https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15409843024"
+        "https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15409843024",
+        "https://github.com/nauen/adventure_studio/actions/runs/47431840349/artifacts/15893890159",
+        "https://github.com/nauen/adventure_studio/actions/runs/47436254307/artifacts/15896191567"
       ]
     },
     "builtin:setObjectState": {
@@ -318,13 +320,14 @@
     "builtin:getObjectOwner": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Interaktionseditor → Im Inventar: Gegenstand. Auf vorhandenen oder fehlenden Besitz der Spielfigur reagieren, auch bei Gegenständen aus anderen Räumen.",
-      "export": "Leuchtturm: Beide Varianten in Chrome gespeichert, frisch geöffnet und exportiert. Exakt dieser Export zeigt in unverändertem ScummVM drei sichtbare Reaktionen: fehlt → vorhanden → fehlt nach Verbrauch. Beide bisherigen Endläufe bestanden.",
-      "offen": "Abfrage eines frei gewählten Besitzers und Nutzung des Besitzerwerts in anderen Autorenabläufen prüfen. Besitztransfer zwischen Figuren ist ein eigener Befehl.",
+      "studio": "Interaktionseditor → Im Inventar: Gegenstand. Auf vorhandenen oder fehlenden Besitz der Spielfigur reagieren, auch bei Gegenständen aus anderen Räumen. Die Rückgabe prüft den tatsächlichen Besitz der gewählten Nebenfigur.",
+      "export": "Leuchtturm: Beide Varianten in Chrome gespeichert, frisch geöffnet und exportiert. Exakt dieser Export zeigt in unverändertem ScummVM drei sichtbare Reaktionen: fehlt → vorhanden → fehlt nach Verbrauch. Beide bisherigen Endläufe bestanden. Der Besitzervergleich bei der Rückgabe funktioniert auch nach nativem Laden.",
+      "offen": "Frei konfigurierte Besitzerbedingungen außerhalb der Übergabe und Nutzung des Besitzerwerts in anderen Autorenabläufen prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L215-L220",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47401329472/artifacts/15877626207",
-        "https://github.com/nauen/adventure_studio/actions/runs/47406421989/artifacts/15880695558"
+        "https://github.com/nauen/adventure_studio/actions/runs/47406421989/artifacts/15880695558",
+        "https://github.com/nauen/adventure_studio/actions/runs/47436254307/artifacts/15896191567"
       ]
     },
     "builtin:getObjectState": {
