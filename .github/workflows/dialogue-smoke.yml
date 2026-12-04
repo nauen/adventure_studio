@@ -1,4 +1,4 @@
-name: Isolate room TRNS in the original Lighthouse game
+name: Replay the exact compiled switched Room TRNS proof
 on:
   push:
     branches: ['diagnostics/lighthouse-v6-room-trns-source-proof']
@@ -6,52 +6,35 @@ permissions:
   contents: read
   actions: read
 jobs:
-  lighthouse-room-trns:
-    name: Compare upstream TRNS bytes and stock opaque rendering
+  room-trns:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio browser and native tools
-        timeout-minutes: 18
+      - name: Install stock ScummVM and probe dependencies
         run: |
           python -m pip install -e . 'Pillow>=10'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Download the exact accepted Lighthouse editor project
-        uses: actions/download-artifact@v4
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm xvfb xauth fonts-dejavu-core
+      - uses: actions/download-artifact@v4
         with:
           name: lighthouse-lh06-browser-native
           run-id: 47120175207
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-reference
-      - name: Compare ordinary and explicit Room TRNS in unmodified stock ScummVM
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_lighthouse_room_trns_metadata.py /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json /tmp/scummc-upstream /tmp/lighthouse-room-trns
-      - name: Keep the exact metadata and two native screenshots
-        uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/download-artifact@v4
         with:
           name: lighthouse-v6-room-trns-source
-          path: |
-            /tmp/lighthouse-room-trns/room-trns-metadata-proof.json
-            /tmp/lighthouse-room-trns/*/game/tentacle.00*
-            /tmp/lighthouse-room-trns/*/harbor.png
-            /tmp/lighthouse-room-trns/*/scummvm.log
-          if-no-files-found: ignore
+          run-id: 47286635450
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-room-trns
+      - name: Verify the byte-only metadata change and sample away from the NPC
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_lighthouse_room_trns_metadata.py /tmp/lighthouse-reference/lighthouse-evidence/reopened.studio.json --resume /tmp/lighthouse-room-trns
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-v6-room-trns-resumed
+          path: /tmp/lighthouse-room-trns/

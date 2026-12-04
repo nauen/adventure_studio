@@ -19,7 +19,7 @@ from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project
 
 SOURCE="ffd309a8aff9b73a2499d63ff2bc5b7b341ca87bb306904447fe73074884af37"
-POINTS=((10,93),(12,104),(10,22),(11,24),(202,110),(164,91),(6,132))
+POINTS=((10,93),(12,104),(10,22),(11,24),(202,110),(14,96),(6,132))
 
 
 def _walk(chunks):
@@ -55,6 +55,7 @@ def _snapshot(game, report_dir, room):
                     image.save(report_dir/"harbor.png")
                     return colors
                 time.sleep(.20)
+            ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(report_dir/"harbor-timeout.png")
             raise AssertionError("The exact rendered Harbor backdrop was not observed.")
         finally:
             if proc.poll() is None:
@@ -93,6 +94,27 @@ def run(source, upstream, evidence):
         linked[name]=compile_story_game(build,clean,case/"game")
         shutil.rmtree(clean)
 
+    compare(source,evidence,linked,harbor)
+
+
+def resume(source, evidence):
+    assert sha256(source.read_bytes()).hexdigest()==SOURCE
+    story,raw=parse_studio_project(source.read_text())
+    project=parse_document(compose_story_project(story,raw))
+    harbor=next(r for r in project.rooms if r.name=="Harbor")
+    linked={name:evidence/name/"game" for name in ("default","explicit-18")}
+    expected={
+        "default":"4df862a788fad187f18f63771cf7fb99eb83ac87a46a6d4c0522cc8bfcb089ff",
+        "explicit-18":"df20824c46ec7db6d18469737064131535dfb584092a14d2fc0d5882447bc0d3",
+    }
+    for name,value in expected.items():
+        assert sha256((linked[name]/"tentacle.001").read_bytes()).hexdigest()==value
+        assert sha256((linked[name]/"tentacle.000").read_bytes()).hexdigest()==(
+            "b7d4924f0a86d035a5906d548939b53bef716af267d0381dbfede2c4bda71ce7")
+    compare(source,evidence,linked,harbor)
+
+
+def compare(source, evidence, linked, harbor):
     first,second=(linked[k] for k in ("default","explicit-18"))
     assert (first/"tentacle.000").read_bytes()==(second/"tentacle.000").read_bytes()
     before,after=((case/"tentacle.001").read_bytes() for case in (first,second))
@@ -114,4 +136,7 @@ def run(source, upstream, evidence):
 
 
 if __name__=="__main__":
-    run(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]))
+    if sys.argv[2]=="--resume":
+        resume(Path(sys.argv[1]),Path(sys.argv[3]))
+    else:
+        run(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]))
