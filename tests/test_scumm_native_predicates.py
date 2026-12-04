@@ -58,3 +58,16 @@ class NativePredicateTest(unittest.TestCase):
         self.assertFalse(disjoint_native_predicates(active,active))
         self.assertFalse(disjoint_native_predicates(active,other_silent))
         self.assertFalse(disjoint_native_predicates(active,actor_elsewhere))
+
+    def test_source_trial_keeps_symbol_guards_on_the_exact_existing_objects(self):
+        from tempfile import TemporaryDirectory
+        from examples.build_station import EXAMPLE, author_project
+        from station_live_predicate_source_fixture import station_trial_source
+
+        with TemporaryDirectory() as work:
+            snapshot=author_project(EXAMPLE.read_text(),Path(work))
+        trial=station_trial_source(snapshot)
+        self.assertIn("case Pull:\n            startSound(EvacuationSignal);",trial)
+        self.assertIn("if (isSoundRunning(EvacuationSignal) != 0) setObjectState(WindowPanel,2);",trial)
+        self.assertIn("if (isSoundRunning(EvacuationSignal) == 0) setObjectState(WindowPanel,1);",trial)
+        self.assertEqual(trial.count("case Pull:"),2)
