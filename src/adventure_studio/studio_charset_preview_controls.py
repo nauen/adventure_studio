@@ -31,6 +31,7 @@ def _mapping(raw):
         table = json.loads(raw, object_pairs_hook=unique_pairs)
     except (ValueError, RecursionError) as error:
         raise ValueError(f"Ungültige Glyphen-Zuordnung: {error}") from error
+    # limit: domain: the Studio custom glyph map uses one slot per character in its reserved range 128–253.
     if not isinstance(table, dict) or len(table) > 126 or any(
         len(label) != 1 or ord(label) <= 126 or type(slot) is not int or not 128 <= slot < 254
         for label, slot in table.items()

@@ -7,6 +7,10 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from .studio_indexed_palette import IndexedArtwork
 
 
+_ZIP_FILENAME_BYTES = (1 << 16) - 1  # ZIP local and central filename length field.
+_OUTPUT_BYTES = 64 * 1024 * 1024
+
+
 @dataclass(frozen=True)
 class TilePlan:
     count: int
@@ -17,26 +21,42 @@ class TilePlan:
 
 
 def _check_grid(width, height, edge):
-    if any(type(value) is not int or not 1 <= value <= 100000 for value in (width, height)):
-        raise ValueError("Die Kachelmaße brauchen ganze Pixelgrößen von 1 bis 100000.")
+    if any(type(value) is not int or value < 1 for value in (width, height)):
+        raise ValueError("Die Kachelmaße brauchen positive ganze Pixelgrößen.")
     if edge not in ("crop", "pad", "complete"):
         raise ValueError("Unbekannte Behandlung der Randkacheln.")
 
 
 def _template(prefix, pattern):
-    if not isinstance(prefix, str) or not re.fullmatch(r"[\w-]{1,70}", prefix, re.UNICODE):
+    if not isinstance(prefix, str) or not re.fullmatch(r"[\w-]+", prefix):
         raise ValueError("Den Namen aus Buchstaben, Zahlen, Unterstrichen oder Bindestrichen bilden.")
-    if not isinstance(pattern, str) or len(pattern) > 160:
-        raise ValueError("Die Dateinamenvorlage ist zu lang.")
-    parts = list(Formatter().parse(pattern))
-    for literal, field, spec, conversion in parts:
+    if not isinstance(pattern, str):
+        raise ValueError("Bitte eine Dateinamenvorlage eingeben.")
+    minimum = 0
+    prefix_bytes = len(prefix.encode("utf-8"))
+    max_digits = str(_ZIP_FILENAME_BYTES)
+    for literal, field, spec, conversion in Formatter().parse(pattern):
+        width = re.fullmatch(r"0([1-9][0-9]*)d", spec) if spec else None
         if (not re.fullmatch(r"[\w.-]*", literal)
                 or field not in (None, "name", "n") or conversion
-                or (spec and (field != "n" or re.fullmatch(r"0[1-8]d", spec) is None))):
-            raise ValueError("Die Vorlage darf nur Dateizeichen, {name}, {n} oder {n:02d} verwenden.")
+                or (spec and (field != "n" or width is None))):
+            raise ValueError("Die Vorlage darf nur Dateizeichen, {name}, {n} oder z. B. {n:02d} verwenden.")
+        minimum += len(literal.encode("utf-8"))
+        if field == "name":
+            minimum += prefix_bytes
+        if field == "n":
+            digits = width[1] if width else "1"
+            # Check width before int/format can allocate a huge result.
+            if (len(digits), digits) > (len(max_digits), max_digits):
+                raise ValueError("Die Nummernbreite überschreitet das ZIP-Format.")
+            minimum += int(digits)
+        if minimum > _ZIP_FILENAME_BYTES:
+            raise ValueError("Ein ZIP-Dateiname darf höchstens 65535 UTF-8-Bytes belegen.")
 
     def render(number):
         name = pattern.format(name=prefix, n=number)
+        if len(name.encode("utf-8")) > _ZIP_FILENAME_BYTES:
+            raise ValueError("Ein ZIP-Dateiname darf höchstens 65535 UTF-8-Bytes belegen.")
         if not re.fullmatch(r"[\w-][\w.-]*\.bmp", name, re.IGNORECASE):
             raise ValueError("Kacheldateien brauchen einen einfachen Namen mit .bmp.")
         return name
@@ -77,11 +97,12 @@ def split_indexed_artwork(sources, width, height, target, *, prefix="frame",
     _check_grid(width, height, edge)
     # Bound the downloadable uncompressed BMP payload (account for each
     # palette, row padding, header and the maximum requested rectangle).
-    if edge == "pad" and ((width + 3) & ~3) * height > 64 * 1024 * 1024:
+    if edge == "pad" and ((width + 3) & ~3) * height > _OUTPUT_BYTES:
         raise ValueError("Die aufgefüllte Kachel würde die 64-MiB-Ausgabegrenze alleine überschreiten.")
     render = _template(prefix, pattern)
     first, first_name, last_name = None, None, None
-    size = count = partial = 0
+    size = 22  # end-of-central-directory record
+    count = partial = 0
     used = set()
     with ZipFile(target, "w", ZIP_DEFLATED) as archive:
         for artwork, cut in _frames(sources, width, height, edge, fill):
@@ -93,9 +114,9 @@ def split_indexed_artwork(sources, width, height, target, *, prefix="frame",
                 raise ValueError("Die Namensvorlage muss jeder Kachel einen eigenen Dateinamen geben.")
             used.add(name.casefold())
             bmp_size = 54 + 4 * len(artwork.palette) + ((artwork.width + 3) & ~3) * artwork.height
-            size += bmp_size
-            if size > 64 * 1024 * 1024:
-                raise ValueError("Die Kacheln würden zusammen mehr als 64 MiB unkomprimierte BMP-Daten erzeugen.")
+            size += bmp_size + 76 + 2 * len(name.encode("utf-8"))
+            if size > _OUTPUT_BYTES:
+                raise ValueError("Die Kacheln würden zusammen mehr als 64 MiB unkomprimierte BMP- und ZIP-Nutzdaten erzeugen.")
             archive.writestr(name, artwork.bmp())
             if first is None:
                 first, first_name = artwork, name

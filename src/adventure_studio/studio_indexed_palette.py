@@ -78,6 +78,7 @@ def read_indexed_artwork(data: bytes) -> IndexedArtwork:
         artwork = _read_png(data)
     else:
         raise ValueError("Ein indiziertes PNG oder BMP wählen.")
+    # limit: native: indexed SCUMM v6 artwork uses one-byte pixel indices.
     if not artwork.palette or len(artwork.palette) > 256 or max(artwork.indices) >= len(artwork.palette):
         raise ValueError("Mindestens ein Pixel verweist auf einen nicht vorhandenen Palettenplatz.")
     return artwork
@@ -100,6 +101,7 @@ def join_artwork_palettes(sources, picture: int = 0) -> IndexedArtwork:
     if type(picture) is not int or not 0 <= picture < len(sources):
         raise ValueError("Bitte eines der Bilder als Bildquelle wählen.")
     palette = tuple(rgb for source in sources for rgb in source.palette)
+    # limit: native: merged palette indices must fit one byte in the BMP and SCUMM v6 room.
     if len(palette) > 256:
         raise ValueError(f"Die gemeinsame Palette hätte {len(palette)} Einträge; v6 erlaubt höchstens 256.")
     prefix = sum(len(source.palette) for source in sources[:picture])

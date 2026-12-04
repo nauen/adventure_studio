@@ -59,6 +59,7 @@ def palette_action_scummc(action):
 
 def apply_palette_action(original, current, action):
     """Match stock classic v6: intensity reads the room's original palette."""
+    # limit: native: classic v6 indexed palettes address 256 colors with one byte.
     if len(original) > 256 or len(current) > 256:
         raise ValueError("Die native Palette hat höchstens 256 Plätze.")
     base = (*original, *((0, 0, 0),) * (256 - len(original)))

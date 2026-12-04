@@ -57,6 +57,7 @@ def name_room_walkbox(raw: str, room_name: str, number: int, name: str) -> str:
         encoded = name.encode("utf-8")
     except UnicodeEncodeError as error:
         raise ValueError("Walkbox-Name ist kein gültiger UTF-8-Text.") from error
+    # limit: native: the ScummC named boxd format stores its UTF-8 byte length in one byte.
     if len(encoded) > 255:
         raise ValueError("Walkbox-Name darf höchstens 255 UTF-8-Bytes enthalten.")
     if encoded == box.name_bytes:
