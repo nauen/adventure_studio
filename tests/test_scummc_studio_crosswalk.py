@@ -56,7 +56,8 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         data = rows(self.inventory, self.evidence)
         resources = {row["ID"]: row for row in data if row["Art"] == "Ressource"}
         self.assertIn("resource:room-boxm", resources)
-        self.assertEqual(resources["resource:room-trans"]["Stand"], "Prüfbedarf")
+        self.assertEqual(resources["resource:room-trans"]["Stand"],
+                         self.evidence["ressourcen"]["room-trans"]["status"])
         self.assertIn("roomdecl", resources["resource:room-image"]["Tabellenvarianten"])
         self.assertEqual(sum(row["Art"] == "Compiler-Builtin" for row in data), 325)
         self.evidence["ressourcen"]["room-image"]["regeln"] = ["not_pinned"]
