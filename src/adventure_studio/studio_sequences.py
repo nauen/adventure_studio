@@ -4077,7 +4077,11 @@ def edit_voice_variant(raw: str, identity: str, step_number: int,
             raise ValueError("Sprachvariante existiert nicht")
         del variants[language]
     else:
-        variants[language] = VoiceVariant(language, sound_id, subtitle)
+        previous = variants.get(language)
+        if previous is not None and previous.native_mouth_ticks and previous.sound_id != sound_id:
+            raise ValueError("Vor einem Wechsel des VOC bitte die Mundmarken der Sprachvariante entfernen.")
+        variants[language] = VoiceVariant(language, sound_id, subtitle,
+                                          previous.native_mouth_ticks if previous is not None else None)
     steps[step_number] = replace(voice, variants=tuple(variants[key] for key in sorted(variants)))
     sequences[index] = replace(sequences[index], steps=tuple(steps))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
@@ -4569,7 +4573,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, SoundEffectStep):
         return f"Sound {step.sound_id}: {'starten' if step.operation == 'start' else 'stoppen'}"
     if isinstance(step, VoiceLineStep):
-        return (f"Sprachzeile {step.sound_id or 'ohne VOC'} ({step.actor_id or 'Ego'}): {step.text}"
+        native = (f"native Sprachzeile ({len(step.native_mouth_ticks)} Mundmarken)"
+                  if step.native_mouth_ticks is not None else "Sprachzeile")
+        return (f"{native} {step.sound_id or 'ohne VOC'} ({step.actor_id or 'Ego'}): {step.text}"
                 + (" [" + ", ".join(item.language for item in step.variants) + "]"
                    if step.variants else ""))
     if isinstance(step, SetGameVariableStep):
@@ -4896,7 +4902,11 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
         raise ValueError("Schritt existiert nicht")
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
-        replacement = replace(replacement, variants=steps[selected].variants)
+        original = steps[selected]
+        if original.native_mouth_ticks and original.sound_id != replacement.sound_id:
+            raise ValueError("Vor einem Wechsel des VOC bitte die Mundmarken der Sprachzeile entfernen.")
+        marks = original.native_mouth_ticks if replacement.sound_id is not None else None
+        replacement = replace(replacement, variants=original.variants, native_mouth_ticks=marks)
     steps[selected] = replacement
     sequences[index] = replace(sequences[index], steps=tuple(steps))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))

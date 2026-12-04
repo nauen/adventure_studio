@@ -25,6 +25,7 @@ from .scumm_room_palette_actions import RoomColor, RoomLight
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
+from .scumm_classic_voice import check_voice_marks
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -277,6 +278,24 @@ class VoiceVariant:
     language: str
     sound_id: str
     text: str
+    native_mouth_ticks: tuple[int, ...] | None = None
+
+
+def _voice_variant_json(variant: VoiceVariant) -> dict:
+    item = dict(vars(variant))
+    if variant.native_mouth_ticks is None:
+        item.pop("native_mouth_ticks")
+    return item
+
+
+def _parse_voice_ticks(value):
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        raise ValueError("Mundmarken müssen eine Liste von nativen Ticks sein.")
+    ticks = tuple(value)
+    check_voice_marks(ticks)
+    return ticks
 
 
 @dataclass(frozen=True)
@@ -305,6 +324,7 @@ class VoiceLineStep:
     text: str
     actor_id: str | None = None
     variants: tuple[VoiceVariant, ...] = ()
+    native_mouth_ticks: tuple[int, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -548,7 +568,10 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, SoundEffectStep)
                                                    else {"type": "voice_line", "sound_id": step.sound_id,
                                                          "text": step.text, "actor_id": step.actor_id,
-                                                         **({"variants": [vars(item) for item in step.variants]}
+                                                         **({"native_mouth_ticks": step.native_mouth_ticks}
+                                                            if step.native_mouth_ticks is not None else {}),
+                                                         **({"variants": [_voice_variant_json(item)
+                                                                          for item in step.variants]}
                                                             if step.variants else {})}
                                                    if isinstance(step, VoiceLineStep)
                                                    else {"type": "delay_seconds", **vars(step)})
@@ -1311,6 +1334,10 @@ def _validate_document(document: GameDocument) -> None:
                              or step.actor_id not in {actor.id for actor in document.actors
                                                      if actor.room == room.name}))):
                     raise ValueError("Voice line requires a safe subtitle, optional room VOC and optional room Actor")
+                if step.native_mouth_ticks is not None:
+                    if step.sound_id is None:
+                        raise ValueError("Native Sprachzeilen benötigen eine VOC-Ressource.")
+                    check_voice_marks(step.native_mouth_ticks)
                 languages = set()
                 for variant in step.variants:
                     if (not isinstance(variant, VoiceVariant)
@@ -1326,6 +1353,8 @@ def _validate_document(document: GameDocument) -> None:
                             or any(ord(char) < 32 or 0x7F <= ord(char) <= 0x9F
                                    or char in '\\"' for char in variant.text)):
                         raise ValueError("Voice variant requires unique language, room VOC and safe subtitle")
+                    if variant.native_mouth_ticks is not None:
+                        check_voice_marks(variant.native_mouth_ticks)
                     languages.add(variant.language)
             elif isinstance(step, DelayStep):
                 if type(step.seconds) is not int or step.seconds < 1:
@@ -1772,18 +1801,20 @@ def parse_document(source: str) -> GameDocument:
                              {"type", "sound_id", "operation"})
                 steps.append(SoundEffectStep(step["sound_id"], step["operation"]))
             elif kind == "voice_line":
-                step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants"},
+                step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks"},
                              {"type", "sound_id", "text"})
                 raw_variants = step.get("variants", [])
                 if not isinstance(raw_variants, list):
                     raise ValueError("Voice variants must be a list")
                 variants = []
                 for raw_variant in raw_variants:
-                    variant_item = _only(raw_variant, {"language", "sound_id", "text"},
+                    variant_item = _only(raw_variant, {"language", "sound_id", "text", "native_mouth_ticks"},
                                          {"language", "sound_id", "text"})
-                    variants.append(VoiceVariant(**variant_item))
-                steps.append(VoiceLineStep(step["sound_id"], step["text"],
-                                           step.get("actor_id"), tuple(variants)))
+                    variants.append(VoiceVariant(variant_item["language"], variant_item["sound_id"],
+                                                 variant_item["text"],
+                                                 _parse_voice_ticks(variant_item.get("native_mouth_ticks"))))
+                steps.append(VoiceLineStep(step["sound_id"], step["text"], step.get("actor_id"), tuple(variants),
+                                           _parse_voice_ticks(step.get("native_mouth_ticks"))))
             else:
                 raise ValueError("Unsupported interaction sequence step type")
         required = item.get("requires_inventory", [])

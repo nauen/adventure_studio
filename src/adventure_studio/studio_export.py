@@ -27,6 +27,11 @@ def _publish_game_zip(game: Path, document_name: str, content: str,
              document_name: content.encode("utf-8"),
              "README.txt": (heading + "\nScummVM: scummvm --path=. tentacle\n"
                             "This uses a temporary DOTT compatibility identity.\n").encode("utf-8")}
+    # The game directory is fresh and the native staging step has already
+    # validated the exact SOU against the authored sound plan.
+    voice_file = game / "tentacle.sou"
+    if voice_file.is_file():
+        files[voice_file.name] = voice_file.read_bytes()
     if story_json is not None:
         files["story.json"] = story_json.encode("utf-8")
     if include_goal_manifest:
