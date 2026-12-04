@@ -42,29 +42,29 @@ def run(evidence: Path, source: Path, compiler: Path):
         def select(control, label):
             field = page.locator(f"#{control} input")
             if field.input_value() != label:
-                field.press("ArrowDown")
+                field.press("ArrowDown", no_wait_after=True)
                 option = page.locator(f"#{control}").get_by_role("option", name=label, exact=True)
                 expect(option).to_be_visible(timeout=30000)
-                option.click()
+                option.click(no_wait_after=True)
             expect(field).to_have_value(label, timeout=30000)
 
         def open_project(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                          timeout=60000)
 
         def add(text):
-            page.locator("#native-action-add").click()
+            page.locator("#native-action-add").press("Enter", no_wait_after=True)
             expect(steps).to_have_value(text, timeout=30000)
 
         def save_download(button, selector, target):
-            button.click()
+            button.press("Enter", no_wait_after=True)
             link = page.locator(f"#{selector} a[download]").first
             expect(link).to_be_visible(timeout=180000)
             with page.expect_download(timeout=60000) as artifact:
-                link.click()
+                link.click(no_wait_after=True)
             artifact.value.save_as(str(target))
 
         try:
@@ -76,17 +76,22 @@ def run(evidence: Path, source: Path, compiler: Path):
                 if isinstance(action, ActorPaletteStep):
                     select("native-action-kind", "Actor Kostümfarbe")
                     select("native-action-actor", "SpeakerTechnician")
+                    expect(page.get_by_text("Sichtbarer Kostümfarbplatz", exact=True)).to_be_visible(timeout=30000)
                     page.locator("#native-action-amount input").fill(str(action.slot))
                     target = page.locator("#native-action-x input")
                     target.fill(str(action.color if action.color is not None else -1))
                     target.press("Tab")
+                    expected_color = (r"#E6782D.*#DC2341" if action.color is not None
+                                      else r"#E6782D.*Originalfarbe wiederherstellen")
+                    expect(page.locator("#native-actor-palette-info")).to_contain_text(
+                        re.compile(expected_color), timeout=30000)
                 else:
                     select("native-action-kind", "Warten")
                     page.locator("#native-action-amount input").fill(str(action.seconds))
                 add("\n".join(LINES[:i+1]))
             select("native-condition-sequence", "Service / StatusPanel / Pull [sonst/immer]")
             page.get_by_role("checkbox", name="Mit Escape überspringbar").check()
-            page.get_by_role("button", name="Skip-Einstellung speichern").click()
+            page.get_by_role("button", name="Skip-Einstellung speichern").click(no_wait_after=True)
             expect(status).to_have_value("Escape-Überspringen gespeichert", timeout=30000)
             output = evidence / "station-actor-costume-color.studio.json"
             save_download(page.locator("#studio-project-save"), "studio-project-download", output)
@@ -98,7 +103,7 @@ def run(evidence: Path, source: Path, compiler: Path):
             expect(steps).to_have_value("\n".join(LINES), timeout=30000)
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked(timeout=30000)
             steps.screenshot(path=str(evidence / "authored-actor-costume-color-sequence.png"))
-            page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).locator("xpath=ancestor::button[1]").press("Enter")
+            page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).locator("xpath=ancestor::button[1]").press("Enter", no_wait_after=True)
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
             linked = evidence / "adventure.zip"
             save_download(page.locator("#native-game-export-button"), "native-game-export-file", linked)

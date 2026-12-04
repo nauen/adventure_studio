@@ -4585,6 +4585,38 @@ def actor_animations(raw: str, actor_id: str | None) -> tuple[str, ...]:
                  and actor.direction in {direction.direction for direction in animation.directions})
 
 
+
+def actor_palette_form_summary(raw, room_name, actor_id, costume_slot, room_slot):
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    actor = next((a for a in document.actors if a.id == actor_id), None)
+    if room is None or actor is None:
+        return "Wähle zuerst den Raum und einen Actor."
+    costume = next(c for c in document.costumes if c.name == actor.costume)
+    used = sorted({slot for frame in costume.frames for slot in frame.pixels} - {0})
+    colors = {slot: costume.palette[costume.palette_first + slot] for slot in used}
+
+    def hex_color(rgb):
+        return "#" + "".join(f"{channel:02X}" for channel in rgb)
+
+    if costume_slot not in colors:
+        if not used:
+            return "Dieses Kostüm enthält keine sichtbare Farbe."
+        available = ", ".join(f"{slot} ({hex_color(colors[slot])})" for slot in used)
+        return f"Benutzte Kostümplätze: {available}."
+    rgb = colors[costume_slot]
+    original = f"Kostümplatz {int(costume_slot)} ({hex_color(rgb)})"
+    aliases = [str(slot) for slot, color in colors.items() if slot != costume_slot and color == rgb]
+    if room_slot == -1:
+        target = "Originalfarbe wiederherstellen"
+    elif type(room_slot) in (int, float) and isfinite(room_slot) and room_slot == int(room_slot) \
+            and 0 <= room_slot < min(255, len(room.palette)):
+        target = f"Raumplatz {int(room_slot)} ({hex_color(room.palette[int(room_slot)])} in der Grundpalette)"
+    else:
+        target = "Wähle einen vorhandenen Raumplatz oder −1 zum Wiederherstellen."
+    note = f" Gleiche Farbplätze ändern sich mit: {', '.join(aliases)}." if aliases else ""
+    return f"{original} → {target.rstrip('.')}.{note}"
+
 def palette_action_from_form(kind, amount, x, y, value):
     def integer(number, label):
         if type(number) is int:

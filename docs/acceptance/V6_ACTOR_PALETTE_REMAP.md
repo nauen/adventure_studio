@@ -33,7 +33,9 @@ ihre übrigen Farben. Die bestehende Push-Aktion am StatusPanel bleibt.
 Studiospeicherung, Wiederöffnung und das exakte native Spiel müssen
 den Ablauf, den gleichen Endzustand nach Escape und beide bisherigen
 Endläufe bestätigen. Die Vorbereitung enthält Modell-, Persistenz- und Compileranbindung
-sowie die Adapter für das bestehende Interaktionsformular. Lokale Tests prüfen
+sowie die Aktion im bestehenden Interaktionsformular. Lokale Tests prüfen
 das Mapping, den Schutz der Ziel-Raumfarbe beim COST-Packing und die
-gleiche Endfarbe nach Escape auf Script-Ebene. Die produktive Oberfläche
-und der Browser-zu-ScummVM-Nachweis sind offen.
+gleiche Endfarbe nach Escape auf Script-Ebene. Die SHA-256 des regulär
+erzeugten Ausgangsprojekts stimmt mit der abgenommenen Station-Datei
+überein: `ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c`.
+Browser-zu-ScummVM und die Wirkung auf Ego sind noch nicht nachgewiesen.
