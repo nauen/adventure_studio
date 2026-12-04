@@ -625,8 +625,12 @@
       "bereich": "Räume und Grafik",
       "studio": "",
       "export": "",
-      "offen": "ScummC akzeptiert einen eigenen Byte-Index. Einen ausdrücklich authorierbaren Raumwert und seine sichtbare native Wirkung noch prüfen.",
-      "belege": []
+      "offen": "ScummC schreibt einen Raum-Bytewert im TRNS-Block. Der bereits verlinkte Leuchtturm nutzt deckende SMAP-Modi; deren sichtbare Pixel hängen nicht von diesem Wert ab. Eigene Raum-TRNS-Einstellung und weitere kompatible Bildquellen separat prüfen.",
+      "belege": [
+        "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1497-L1506",
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/room.cpp#L454-L463",
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/gfx.cpp#L2652-L2752"
+      ]
     },
     "room-voice": {
       "anzeige": "Raumstimme mit Synchronmarken: voice",
@@ -659,6 +663,23 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15805190452",
         "https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15804426727"
+      ]
+    },
+    "object-trans": {
+      "anzeige": "Raumhintergrund als Objektbild-Füllung: Objekt-trans",
+      "regeln": [
+        "roomobjdecl"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L174-L202",
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Visueller Raumeditor: Objektbild mit Raumhintergrund füllen. Exakten Palettenplatz auswählen, Vorschau prüfen und speichern.",
+      "export": "Leuchtturm-Hafennotiz: Stock ScummVM zeigt 196 Pixel aus dem statischen Hintergrund und den unveränderten Rahmen mit 60 Pixeln. Beide Endläufe bestanden.",
+      "offen": "Weitere sichtbare Zustände und originalgetreuer Import indizierter Objektbilder getrennt abnehmen. Objekt-trans ist nicht Raum-TRNS oder dynamische Transparenz.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47284210354/artifacts/15816923215",
+        "https://github.com/nauen/adventure_studio/actions/runs/47285083194/artifacts/15817347891",
+        "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L779-L789"
       ]
     }
   }
