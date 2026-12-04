@@ -46,3 +46,19 @@ class MarkedVoiceProjectTest(unittest.TestCase):
             self.room,"Door","Pull",(VoiceLineStep(None,"Just the subtitle."),)),))
         with self.assertRaisesRegex(ValueError,"VOC"):
             edit_voice_native_marks(canonical_json(no_audio),self.key,0,True,"42")
+
+    def test_selected_step_view_keeps_base_and_translated_marks_separate(self):
+        from adventure_studio.studio_classic_voice_controls import voice_mark_view
+        latest=edit_voice_native_marks(self.raw,self.key,0,True,"42,94,143")
+        choices, selected, active, marks, info, available=voice_mark_view(latest,self.key,0,None)
+        self.assertIn(("DE","de"),choices)
+        self.assertIsNone(selected)
+        self.assertTrue(active and available)
+        self.assertEqual(marks,"42, 94, 143")
+        choices, selected, active, marks, info, available=voice_mark_view(latest,self.key,0,"de")
+        self.assertEqual(selected,"de")
+        self.assertFalse(active)
+        self.assertTrue(available)
+        self.assertEqual(marks,"")
+        self.assertIn("GreetingGerman",info)
+        self.assertFalse(voice_mark_view(latest,None,0,None)[-1])

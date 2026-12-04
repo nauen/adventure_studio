@@ -1653,6 +1653,8 @@ def make_app():
             with gr.Row():
                 native_voice_add = gr.Button("Sprachvariante hinzufügen / aktualisieren")
                 native_voice_remove = gr.Button("Sprachvariante entfernen")
+            from .studio_classic_voice_controls import build_classic_voice_controls
+            bind_classic_voice = build_classic_voice_controls(gr)
             gr.Markdown("**Dialog-Stimmen:** Ordne einer NPC-Gesprächszeile eine zuvor importierte VOC-Aufnahme zu. Zuerst die Standardsprache, danach weitere Sprachen auswählen. Der gesprochene Text stammt aus der Story-Übersetzung.")
             native_dialogue_line = gr.Dropdown(label="NPC-Dialogzeile (Öffnung oder Antwort)")
             with gr.Row():
@@ -4155,6 +4157,7 @@ def make_app():
             lambda *args: native_edit(set_default_voice_language, *args),
             [native_state, native_default_voice],
             [native_state, *native_outputs, native_report])
+        bind_classic_voice(native_state, native_sequence, native_step, native_edit, native_outputs, native_report)
         native_voice_add.click(
             lambda raw, identity, number, language, sound, subtitle:
             native_edit(edit_voice_variant, raw, identity, number, language, sound, subtitle),
