@@ -6,6 +6,7 @@ from .scumm_assets import (RoomAsset, Walkbox, _native_box_file, _room_scale_byt
                            _validate_native_gate_routes)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_boxedit_io import BoxEditResource, read_boxedit, write_boxedit
+from .scumm_native_predicates import has_assigned_walkbox
 from .scumm_project import GameDocument, canonical_json, parse_document
 
 
@@ -69,6 +70,14 @@ def _exchange_candidate(room: RoomAsset, resource: BoxEditResource) -> RoomAsset
 
 
 def _checked_document(document: GameDocument, updated: RoomAsset) -> str:
+    original = next(room for room in document.rooms if room.name == updated.name)
+    for item in document.interaction_sequences:
+        predicate = item.condition_native
+        if has_assigned_walkbox(item, updated.name):
+            index = predicate.box_index
+            if (index > len(updated.walkboxes)
+                    or original.walkboxes[index - 1].corners != updated.walkboxes[index - 1].corners):
+                raise ValueError(f"Import würde die Walkbox der Bedingung {item.hotspot_id} / {item.verb} ändern")
     raw = canonical_json(replace(document, rooms=tuple(
         updated if room.name == updated.name else room for room in document.rooms)))
     parse_document(raw)

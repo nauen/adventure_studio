@@ -24,7 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import NativePredicate
+from .scumm_native_predicates import NativePredicate, native_predicate_target
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
@@ -4390,6 +4390,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
 
 
 def _native_condition_label(predicate: NativePredicate) -> str:
+    if predicate.kind == "actor-on-walkbox":
+        return f"Actor {predicate.subject} {'auf' if predicate.want else 'nicht auf'} Laufbox {predicate.box_index}"
     if predicate.kind == "actor-in-current-room":
         return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}"
     return f"Sound {predicate.subject} {'aktiv' if predicate.want else 'aus'}"
@@ -4424,7 +4426,7 @@ def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | Non
                      if _identity(item) == identity), None)
     if sequence and sequence.condition_native is not None:
         predicate = sequence.condition_native
-        return (f"native:{predicate.kind}:{predicate.subject}", int(predicate.want))
+        return native_predicate_target(predicate), int(predicate.want)
     if sequence and sequence.condition_variable is not None:
         return ("var:" + sequence.condition_variable, sequence.condition_state)
     return ((sequence.condition_hotspot_id, sequence.condition_state)
@@ -4505,8 +4507,14 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         if len(fields) != 3 or state not in (0, 1) or operator != "==":
             raise ValueError("Native Bedingung benötigt eine Ressource und 0 (nein) oder 1 (ja)")
         _, kind, subject = fields
+        box_index = None
+        if kind == "actor-on-walkbox":
+            subject, separator, box = subject.partition(":")
+            if not separator or not re.fullmatch(r"[1-9][0-9]*", box):
+                raise ValueError("Bitte eine Laufbox des Interaktionsraums wählen")
+            box_index = int(box)
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
-                    condition_operator="==", condition_native=NativePredicate(kind, subject, bool(state)))
+                    condition_operator="==", condition_native=NativePredicate(kind, subject, bool(state), box_index))
     if target.startswith("var:"):
         return dict(condition_hotspot_id=None, condition_variable=target[4:], condition_state=int(state),
                     condition_operator=operator, condition_native=None)
@@ -4553,7 +4561,7 @@ def _identity(sequence: InteractionSequence) -> str:
         base += f"|item:{sequence.use_item_id}"
     if sequence.condition_native is not None:
         predicate = sequence.condition_native
-        base += f"|native:{predicate.kind}:{predicate.subject}|{int(predicate.want)}"
+        base += f"|{native_predicate_target(predicate)}|{int(predicate.want)}"
         if sequence.condition_second_target is not None:
             base += f"|{sequence.condition_join}|{sequence.condition_second_target}|{sequence.condition_second_operator}|{sequence.condition_second_value}"
         return base

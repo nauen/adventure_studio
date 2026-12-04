@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from .scumm_native_predicates import has_assigned_walkbox
 from .scumm_project import canonical_json, parse_document
 from .studio_sequences import _direct_box_links, author_room_box_connections
 
@@ -14,6 +15,11 @@ def remove_room_walkbox(raw: str, room_name: str, index: int) -> str:
         raise ValueError("Bitte einen vorhandenen Raum wählen")
     if type(index) is not int or not 1 <= index <= len(room.walkboxes):
         raise ValueError("Eine vorhandene Walkbox-Nummer wählen")
+    condition = next((item for item in document.interaction_sequences
+                      if has_assigned_walkbox(item, room_name) and item.condition_native.box_index == index), None)
+    if condition is not None:
+        raise ValueError(f"Walkbox {index} wird von {condition.hotspot_id} / {condition.verb} abgefragt. "
+                         "Bitte zuerst die Bedingung ändern oder entfernen.")
     gate = next((rule for rule in room.use_rules if rule.unlock_walkbox == index), None)
     if gate is not None:
         raise ValueError(f"Walkbox {index} ist mit {gate.target_id} verknüpft. "
@@ -46,8 +52,12 @@ def remove_room_walkbox(raw: str, room_name: str, index: int) -> str:
     rules = tuple(replace(rule, unlock_walkbox=number(rule.unlock_walkbox))
                   if rule.unlock_walkbox is not None else rule for rule in room.use_rules)
     edited = replace(room, walkboxes=boxes, use_rules=rules, box_routes=())
+    sequences = tuple(
+        replace(item, condition_native=replace(item.condition_native, box_index=number(item.condition_native.box_index)))
+        if has_assigned_walkbox(item, room_name) else item for item in document.interaction_sequences)
     raw = canonical_json(replace(document, rooms=tuple(
-        edited if item.name == room_name else item for item in document.rooms)))
+        edited if item.name == room_name else item for item in document.rooms),
+        interaction_sequences=sequences))
     if room.box_routes and len(boxes) > 1:
         kept = ((number(first), number(second)) for first, second in links if index not in (first, second))
         raw = author_room_box_connections(raw, room_name, connection_text(kept))

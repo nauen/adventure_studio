@@ -1147,7 +1147,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if sequence.condition_native is not None:
             from .scumm_native_predicates import native_predicate_source
             expression = native_predicate_source(sequence.condition_native, (item.id for item in room_sounds),
-                                                 actor_ids=(actor.id for actor in actors))
+                                                 actor_ids=(actor.id for actor in actors),
+                                                 walkbox_count=len(room_asset.walkboxes) if room_asset else 0)
         else:
             first = condition_expression(sequence)
             if first is None:

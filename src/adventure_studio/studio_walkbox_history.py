@@ -2,7 +2,8 @@
 from dataclasses import dataclass, fields, replace
 
 from .scumm_assets import RoomAsset, _room_matrix_bytes
-from .scumm_project import GameDocument, canonical_json, parse_document
+from .scumm_native_predicates import has_assigned_walkbox
+from .scumm_project import InteractionSequence, GameDocument, canonical_json, parse_document
 
 
 _GEOMETRY_FIELDS = ("walkboxes", "box_routes", "scale_slots", "scale_curves")
@@ -13,6 +14,7 @@ _LAYOUT_FIELDS = ("native_boxedit",)
 class RoomWalkboxState:
     values: tuple[tuple[str, object], ...]
     gates: tuple[tuple[tuple[str, str, tuple[str, ...]], int, bool], ...]
+    guards: tuple[InteractionSequence, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -32,7 +34,7 @@ def _rule_key(rule):
     return rule.item_id, rule.target_id, rule.requires_inventory
 
 
-def room_walkbox_state(room: RoomAsset) -> RoomWalkboxState:
+def room_walkbox_state(room: RoomAsset, sequences=()) -> RoomWalkboxState:
     supported = {field.name for field in fields(room)}
     values = tuple((name, getattr(room, name)) for name in (*_GEOMETRY_FIELDS, *_LAYOUT_FIELDS)
                    if name in supported)
@@ -41,7 +43,9 @@ def room_walkbox_state(room: RoomAsset) -> RoomWalkboxState:
                          for rule in room.use_rules if rule.unlock_walkbox is not None))
     if len({key for key, _, _ in gates}) != len(gates):
         raise ValueError("Rätselsperren dieser Walkbox-Aktion sind nicht eindeutig.")
-    return RoomWalkboxState(values, gates)
+    # Match the referencing rule but leave independently edited actions untouched.
+    guards = tuple(replace(item, steps=()) for item in sequences if has_assigned_walkbox(item, room.name))
+    return RoomWalkboxState(values, gates, guards)
 
 
 def _room(document: GameDocument, name: str) -> RoomAsset:
@@ -53,8 +57,9 @@ def _room(document: GameDocument, name: str) -> RoomAsset:
 
 def record_walkbox_edit(history: WalkboxHistory, before: str, after: str,
                         room_name: str) -> WalkboxHistory:
-    first = room_walkbox_state(_room(parse_document(before), room_name))
-    second = room_walkbox_state(_room(parse_document(after), room_name))
+    old, new = parse_document(before), parse_document(after)
+    first = room_walkbox_state(_room(old, room_name), old.interaction_sequences)
+    second = room_walkbox_state(_room(new, room_name), new.interaction_sequences)
     if first == second:
         return history
     change = WalkboxChange(room_name, first, second)
@@ -66,7 +71,7 @@ def _restore(raw: str, change: WalkboxChange, *, undo: bool) -> str:
     document = parse_document(raw)
     room = _room(document, change.room)
     expected, target = (change.after, change.before) if undo else (change.before, change.after)
-    if room_walkbox_state(room) != expected:
+    if room_walkbox_state(room, document.interaction_sequences) != expected:
         raise ValueError("Der Laufzonenstand wurde seit dieser Aktion geändert.")
     current_gates = {key for key, _, _ in expected.gates}
     target_gates = {key: (number, reversible) for key, number, reversible in target.gates}
@@ -81,8 +86,13 @@ def _restore(raw: str, change: WalkboxChange, *, undo: bool) -> str:
             rule = replace(rule, unlock_walkbox=number, reversible_walkbox=reversible)
         rules.append(rule)
     updated = replace(room, **dict(target.values), use_rules=tuple(rules))
+    references = iter(target.guards)
+    sequences = tuple(replace(item, condition_native=next(references).condition_native)
+                      if has_assigned_walkbox(item, room.name) else item
+                      for item in document.interaction_sequences)
     output = canonical_json(replace(document, rooms=tuple(
-        updated if item.name == room.name else item for item in document.rooms)))
+        updated if item.name == room.name else item for item in document.rooms),
+        interaction_sequences=sequences))
     parse_document(output)
     return output
 
