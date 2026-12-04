@@ -47,6 +47,7 @@ def check(source):
     for x, y in (OLD, NEW):
         assert f"drawObjectAt({MOVER},{x//8},{y//8});" in code
     print("Existing typed movement API retains the entire original Lighthouse plus two free verbs.")
+    return story, changed
 
 
 if __name__ == "__main__":
