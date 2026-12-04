@@ -7,7 +7,9 @@ on:
 jobs:
   inventory-pages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # Installation has its own 35-minute bound; measured native play takes 28 minutes.
+    # Keep enough wall time for the final room check and evidence upload.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
