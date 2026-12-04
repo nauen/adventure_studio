@@ -1388,6 +1388,9 @@ def make_app():
                 native_object_third_add = gr.Button("IM03 übernehmen", elem_id="native-object-third-add")
             from .studio_object_background_key_controls import build_object_background_key_controls
             bind_object_background_key = build_object_background_key_controls(gr)
+            from .studio_indexed_object_controls import build_indexed_object_controls
+            from .studio_indexed_object_review import apply_indexed_object
+            bind_indexed_object = build_indexed_object_controls(gr, apply_indexed_object)
             gr.Markdown("**Z-Ebene pro Walkbox:** Nach dem PNG-Import eine vorhandene Z-Ebene "
                         "1–9 einer Walkbox zuweisen. Wert 0 deaktiviert die Verdeckung für "
                         "diese Box. Mehrere Masken werden als native ZP01/ZP02/... ausgegeben.")
@@ -2672,6 +2675,7 @@ def make_app():
         bind_palette_cycles(native_state, native_room)
         bind_palette_sets(native_state, native_room)
         bind_object_background_key(native_state, native_room, native_hotspot)
+        bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],
                                     [native_state, *native_outputs, native_report])

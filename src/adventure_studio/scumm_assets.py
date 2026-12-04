@@ -58,6 +58,7 @@ class RoomHotspot:
     return_of: str | None = None  # reciprocal Room::Object passage, traversed before return
     authored_hotspot_position: bool = False  # explicit native placement of a generated hotspot
     object_background_key: int | None = None  # ScummC replaces this index with the static room bitmap
+    indexed_sprite_states: tuple[int, ...] = ()  # explicitly authored exact palette slots
 
 
 @dataclass(frozen=True)
@@ -337,6 +338,13 @@ def _validate(room: RoomAsset) -> None:
         if (type(hotspot.authored_sprite) is not bool
                 or hotspot.authored_sprite and hotspot.sprite_pixels is None):
             raise ValueError("Authored IM01 requires an existing sprite")
+        indexed = hotspot.indexed_sprite_states
+        if (type(indexed) is not tuple or any(type(i) is not int or i not in (1, 2, 3) for i in indexed)
+                or tuple(sorted(set(indexed))) != indexed):
+            raise ValueError(f"{room.name}/{hotspot.id}: Invalid exact indexed object states")
+        state_pixels = (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels)
+        if any(state_pixels[i-1] is None for i in indexed) or (1 in indexed and not hotspot.authored_sprite):
+            raise ValueError(f"{room.name}/{hotspot.id}: Exact indexing requires an authored image for each state")
         if hotspot.object_background_key is not None:
             from .scumm_object_background_key import validate_object_background_key
 
