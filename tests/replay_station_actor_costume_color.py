@@ -75,7 +75,7 @@ def observe(output, process):
 
 
 def run(evidence):
-    browser = json.loads((evidence / "browser-actor-costume-color.json").read_text())
+    browser = json.loads((evidence / "studio-service-actor-costume-color.json").read_text())
     game = evidence / "game"
     game.mkdir(exist_ok=True)
     with ZipFile(evidence / "adventure.zip") as bundle:
@@ -83,7 +83,7 @@ def run(evidence):
             (game / name).write_bytes(bundle.read(name))
     hashes = {name: sha256((game / name).read_bytes()).hexdigest() for name in ("tentacle.000", "tentacle.001")}
     if not browser["passed"] or hashes != browser["linked_sha256"]:
-        raise ValueError("The exact browser-linked game is required.")
+        raise ValueError("The exact Studio-service-linked game is required.")
     outcome = play_station(game, evidence / "gameplay", game / "project.json", service_observer=observe)
     endings = [outcome.get("normal_native_ending_exit_code"), outcome.get("loaded_native_ending_exit_code")]
     if not outcome["passed"] or endings != [0, 0]:
