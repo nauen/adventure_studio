@@ -911,7 +911,7 @@ def make_app():
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_selectors(native_raw),
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
-                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None))
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None)
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
@@ -2330,6 +2330,7 @@ def make_app():
                           native_actor_initial]
         def native_load_with_drafts(path):
             return (*native_load(path), {"target": None, "drafts": {}, "file": path},
+                    None,  # Reset the SCAL draft when a project load is accepted.
                     None, "", gr.update(value="", visible=False),
                     gr.update(choices=[], value=None, visible=False),
                     gr.update(visible=False),
@@ -2337,7 +2338,7 @@ def make_app():
 
         native_file_outputs = [native_state, native_linked, *native_outputs,
                                native_report, native_dialogue_template_select, native_dialogue_draft_session,
-                               native_pending_file, native_file_switch_status,
+                               native_scal_loaded, native_pending_file, native_file_switch_status,
                                native_file_switch_drafts,
                                native_file_switch_target, native_file_switch_open,
                                native_file_switch_confirm, native_file_switch_cancel]
@@ -3364,9 +3365,10 @@ def make_app():
                             [native_actor], preprocess=False, show_progress="hidden")
         # native_selectors already refreshes these fields on programmatic room changes.
         # A queued duplicate refresh can overwrite the next user hotspot selection.
-        native_room.input(native_room_update, [native_state, native_room, native_kind],
-                           [native_hotspot, native_target, native_actor, native_animation,
-                            native_actor_initial]).then(
+        native_room_selection = native_room.input(
+            native_room_update, [native_state, native_room, native_kind],
+            [native_hotspot, native_target, native_actor, native_animation, native_actor_initial])
+        native_room_selection.then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
             [native_actor], preprocess=False, show_progress="hidden")
         def native_camera_fields(raw, room):
@@ -3738,19 +3740,27 @@ def make_app():
         native_gate_door.input(native_gate_selection, [native_state, native_room, native_gate_door],
                                [native_gate_box, native_gate_reversible, native_gate_remove])
 
-        def native_scal_fields(raw, room, slot):
+        def native_scal_fields(raw, room, slot, loaded):
             if (raw is None or type(slot) not in (int, float)
                     or not isfinite(slot) or slot != int(slot) or not 1 <= slot <= 4):
                 return (*(gr.skip(),) * 5, None, None)
             rooms = parse_document(raw).rooms
             selected = next((r for r in rooms if r.name == room), rooms[0])
-            return (*room_scale_form_values(raw, selected.name, int(slot)),
-                    (selected.name, int(slot), selected.walkboxes, selected.scale_curves, selected.scale_slots), None)
+            identity = (selected.name, int(slot), selected.walkboxes, selected.scale_curves, selected.scale_slots)
+            if identity == loaded:
+                # An unrelated native edit must not erase the in-progress curve or sample.
+                return (gr.skip(),) * 7
+            return (*room_scale_form_values(raw, selected.name, int(slot)), identity, None)
 
-        for control in (native_room, native_state, native_scal_slot):
-            control.change(native_scal_fields, [native_state, native_room, native_scal_slot],
-                           [native_scal_s1, native_scal_y1, native_scal_s2,
-                            native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample])
+        scal_form_inputs = [native_state, native_room, native_scal_slot, native_scal_loaded]
+        scal_form_outputs = [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
+                             native_scal_loaded, native_scal_sample]
+        for control in (native_room, native_state, native_scal_slot, native_scal_loaded):
+            control.change(native_scal_fields, scal_form_inputs, scal_form_outputs,
+                           concurrency_id="scal-form", trigger_mode="always_last", show_progress="hidden")
+        # A manual Room selection can change choices without dispatching Dropdown.change.
+        native_room_selection.then(native_scal_fields, scal_form_inputs, scal_form_outputs,
+                                   concurrency_id="scal-form", show_progress="hidden")
 
         def scal_actor_choices(raw, selected):
             choices = [("Referenzfigur", "")]
@@ -3941,18 +3951,27 @@ def make_app():
             except ValueError as error:
                 return gr.update(value=None, visible=False), None, str(error)
 
-        for control in (native_scal_loaded, native_scal_s1, native_scal_y1, native_scal_s2,
-                        native_scal_y2, native_scal_boxes, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip,
-                        native_scal_object, native_scal_object_state, native_scal_stack, native_scal_actor_stack,
-                        native_scal_animation, native_scal_frame, native_scal_show_geometry):
-            control.change(scal_preview_fields,
-                [native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
-                 native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor, native_scal_direction, native_scal_zclip,
-                 native_scal_object, native_scal_object_state, native_scal_stack, native_scal_actor_stack,
-                 native_scal_animation, native_scal_frame, native_scal_show_geometry],
-                [native_scal_preview, native_scal_view, native_scal_preview_note])
+        scal_preview_inputs = [
+            native_state, native_room, native_scal_slot, native_scal_s1, native_scal_y1, native_scal_s2,
+            native_scal_y2, native_scal_boxes, native_scal_loaded, native_scal_sample, native_scal_actor,
+            native_scal_direction, native_scal_zclip, native_scal_object, native_scal_object_state,
+            native_scal_stack, native_scal_actor_stack, native_scal_animation, native_scal_frame,
+            native_scal_show_geometry,
+        ]
+        scal_preview_outputs = [native_scal_preview, native_scal_view, native_scal_preview_note]
+        gr.on(
+            [c.input for c in (native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes)]
+            + [c.change for c in (native_scal_loaded, native_scal_actor, native_scal_direction,
+                                  native_scal_zclip, native_scal_object, native_scal_object_state,
+                                  native_scal_stack, native_scal_actor_stack, native_scal_animation,
+                                  native_scal_frame, native_scal_show_geometry)],
+            scal_preview_fields, scal_preview_inputs, scal_preview_outputs,
+            concurrency_id="scal-preview", trigger_mode="always_last", show_progress="hidden",
+        )
 
-        def scal_pick(raw, room, slot, loaded, view, mode, y1, y2, evt: gr.SelectData):
+        def scal_pick(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point,
+                      actor_id, direction, zclip, object_id, object_state, stack, actor_stack,
+                      animation, frame_id, show_geometry, view, mode, evt: gr.SelectData):
             try:
                 current = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
                 if current is None or loaded != view or loaded != (
@@ -3960,19 +3979,24 @@ def make_app():
                     raise ValueError("Bitte zuerst gültigen SCAL-Entwurf anzeigen")
                 if mode == "sample":
                     x, y = ego_start_click_position(raw, room, evt.index)
-                    return gr.skip(), gr.skip(), (room, slot, x, y)
-                if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (y1, y2)):
-                    raise ValueError("Y-Anker müssen ganze Zahlen sein")
-                upper, lower = scale_curve_click(raw, room, evt.index, mode, int(y1), int(y2))
-                return upper, lower, gr.skip()
+                    point = (room, slot, x, y)
+                    edited = (gr.skip(), gr.skip(), point)
+                else:
+                    if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (y1, y2)):
+                        raise ValueError("Y-Anker müssen ganze Zahlen sein")
+                    y1, y2 = scale_curve_click(raw, room, evt.index, mode, int(y1), int(y2))
+                    edited = (y1, y2, gr.skip())
+                # Publish the clicked draft and its preview together, not via a second change event.
+                return (*edited, *scal_preview_fields(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point,
+                    actor_id, direction, zclip, object_id, object_state, stack, actor_stack,
+                    animation, frame_id, show_geometry))
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
         scal_pick.__annotations__["evt"] = gr.SelectData
-        native_scal_preview.select(scal_pick,
-            [native_state, native_room, native_scal_slot, native_scal_loaded, native_scal_view,
-             native_scal_pick_mode, native_scal_y1, native_scal_y2],
-            [native_scal_y1, native_scal_y2, native_scal_sample])
+        native_scal_preview.select(scal_pick, [*scal_preview_inputs, native_scal_view, native_scal_pick_mode],
+            [native_scal_y1, native_scal_y2, native_scal_sample, *scal_preview_outputs],
+            concurrency_id="scal-preview", show_progress="hidden")
 
         def native_actor_update(raw, actor):
             animations = actor_animations(raw, actor) if raw is not None else ()
@@ -5898,7 +5922,7 @@ def make_app():
         walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
                                       [state, pending, *refreshed, report,
                                        native_state, native_linked, *native_outputs, native_report,
-                                       native_dialogue_template_select], native_state)
+                                       native_dialogue_template_select, native_scal_loaded], native_state)
         studio_save_button.click(studio_download, [state, native_state], [studio_download_file])
     return app
 
