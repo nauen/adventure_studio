@@ -1,6 +1,6 @@
 # SCUMM v6: Punkt im Laufbereich prüfen
 
-**Vorbereitung, keine Studio-Abnahme.** Eine Figur kann sich geometrisch
+**Station-7-Ablauf abgenommen.** Eine Figur kann sich geometrisch
 innerhalb eines Polygons befinden, ohne dass ihr diese Laufbox zugewiesen
 ist. Die zwei Begriffe müssen in der Bedienung unterscheidbar bleiben.
 
@@ -61,11 +61,17 @@ Skriptchunk, nicht nur den Versionsstring oder beliebige Bytes in Metadaten.
 Er wurde am heruntergeladenen Objekt und an drei absichtlich fehlerhaften
 Varianten geprüft.
 
-Für eine normale Studio-Nutzung zuerst ein reproduzierbares
-Compilerprofil bereitstellen. Bei einem bereits ausgewählten externen
+Codespaces installiert ein reproduzierbares, separates Compilerprofil. Bei einem bereits ausgewählten externen
 Compiler die Fähigkeit nur prüfen, wenn das Projekt den geometrischen
 Befehl tatsächlich braucht. Die Prüfung verändert weder Projektdateien
 noch den ausgewählten Compiler. Eine nicht erreichbare Toolchain und ein
 nachgewiesen unzureichender Opcode müssen verschiedene Meldungen ergeben.
 Keine unvollständige Ausgabe veröffentlichen und nicht auf die zugewiesene
 Laufbox als vermeintlich gleichwertige Abfrage ausweichen.
+
+
+## Regulärer Nachweis
+
+- [Chrome-Autorenlauf und exakte Studio-Datei](https://github.com/nauen/adventure_studio/actions/runs/47373868110/artifacts/15861262574): Unsichtbare Box 3, Zuweisung zu Box 2 und beide geometrischen Varianten angelegt und neu geöffnet.
+- [Studio-Export und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47379403974/artifacts/15862339216): Dasselbe gespeicherte Projekt (SHA-256 `c52426557f7bc0a5a45fcd5a52cf63ac2eef64824b72ad5891a967453ce529de`) erneut geöffnet und regulär exportiert. Die beiden Spieldateien stimmen zwischen Browser und Laufzeitprüfung bitgenau überein. Rechts (X=287,75) trafen Zuweisung 2 und Lage in 3 unabhängig zu; links (X=55,75) griff die Gegenvariante. Beide bisherigen Endläufe hatten Exitcode 0.
+- Der Test belegt diese Autorenaufgabe, nicht jede mögliche Polygongrenze oder die vollständige ScummC-v6-Abdeckung.

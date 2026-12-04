@@ -566,17 +566,15 @@
       ]
     },
     "builtin:isActorInBox": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Geometrische Bedingung noch offen.",
-      "export": "Der gepinnte ScummC lehnt zwei Argumente ab. Ein korrigiertes Probeprofil erzeugt zwei Operanden für 0xAF. In unverändertem ScummVM schaltet die Geometrie auch ohne zugewiesene Box richtig. Noch kein Studio-Export.",
-      "offen": "Regulär nutzbares Compilerprofil verifizieren und positive wie negative Geometrie-Regeln im Studio speichern, neu öffnen und exportieren.",
+      "studio": "Interaktionseditor → Nativer Actor geometrisch im Laufbereich; Figur, Laufbereich und innerhalb/außerhalb wählen.",
+      "export": "Station 7: dieselbe Figur gehört zu Box 2 und liegt zugleich in der überlappenden unsichtbaren Box 3. Beide geometrischen Varianten bleiben nach dem Wiederöffnen erhalten und schalten in Stock ScummVM korrekt. Beide Spielenden bestanden.",
+      "offen": "Weitere Grenzpunkte und überlappende geometrische Bedingungen separat prüfen. Externe Compiler müssen das korrekte v6-Argumentformat bereitstellen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47312459429/artifacts/15830410510",
-        "https://github.com/nauen/adventure_studio/actions/runs/47314623251/artifacts/15829298944",
-        "https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052",
-        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp"
+        "https://github.com/nauen/adventure_studio/actions/runs/47373868110/artifacts/15861262574",
+        "https://github.com/nauen/adventure_studio/actions/runs/47379403974/artifacts/15862339216"
       ]
     },
     "builtin:animateActor": {
