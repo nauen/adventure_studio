@@ -578,6 +578,50 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052",
         "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp"
       ]
+    },
+    "builtin:animateActor": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → Actor animieren; Figur und benannte Costume-Animation wählen.",
+      "export": "In der gespeicherten Station-Szene zeigt die Pilotin ihre Geste und kehrt zur Standpose zurück. Im unveränderten ScummVM normal und mit Escape beobachtet.",
+      "offen": "Weitere eingebaute Animationsnummern, abweichende Kostüme und Aufrufkontexte separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024"
+      ]
+    },
+    "builtin:shutdown": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Native Interaktionsabläufe → Spiel beenden als letzten Schritt setzen.",
+      "export": "Der Start der Rettungskapsel und der Abschlussbildschirm führen bei beiden geprüften Endläufen zu Exit 0.",
+      "offen": "Andere Aufrufkontexte und zusätzliche Endvarianten separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024"
+      ]
+    },
+    "builtin:startMusic": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Native Interaktionsabläufe → Musik starten; verwendet die Musik des Raums.",
+      "export": "In der gespeicherten Evakuierung ist nach dem Hinweiston eine getrennte MIDI-Phase hörbar, auch auf dem getesteten Escape-Weg.",
+      "offen": "Auswahl einer beliebigen Musikressource außerhalb der Raummusik und weitere Gerätetests getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024"
+      ]
+    },
+    "builtin:stopMusic": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Native Interaktionsabläufe → Musik stoppen.",
+      "export": "Die hörbare MIDI-Phase der gespeicherten Evakuierung fällt normal und mit Escape wieder auf den Grundpegel. Verlinktes Spiel mit beiden Endläufen geprüft.",
+      "offen": "Musikstopp außerhalb dieser gemeinsamen Cue-Folge und das Verhalten bei anderen Geräten separat prüfen. Stoppen eines einzelnen Effekts ist ein eigener Befehl.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024"
+      ]
     }
   },
   "ressourcen": {
