@@ -1,12 +1,14 @@
 """Author a visible alarm costume change through the real Station 7 Studio."""
+from contextlib import suppress
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import traceback
 from zipfile import ZipFile
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 
 from adventure_studio.scumm_project import DelayStep, parse_document
 from adventure_studio.scumm_actor_palette_mapping import ActorPaletteStep
@@ -119,7 +121,6 @@ def run(evidence: Path, source: Path, compiler: Path, resume: Path | None = None
             select("native-condition-sequence", "Service / StatusPanel / Pull [sonst/immer]")
             expect(steps).to_have_value("\n".join(LINES), timeout=30000)
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked(timeout=30000)
-            steps.screenshot(path=str(evidence / "authored-actor-costume-color-sequence.png"))
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).locator("xpath=ancestor::button[1]").press("Enter", no_wait_after=True)
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
             linked = evidence / "adventure.zip"
@@ -136,8 +137,12 @@ def run(evidence: Path, source: Path, compiler: Path, resume: Path | None = None
                  "linked_sha256": hashes}, indent=2) + "\n",
                 encoding="utf-8")
         except Exception:
+            traceback.print_exc()
             if page is not None:
-                page.screenshot(path=str(evidence / "browser-actor-costume-color-failure.png"), full_page=True)
+                # A diagnostic screenshot must not replace the original failing operation.
+                with suppress(BrowserError):
+                    page.screenshot(path=str(evidence / "browser-actor-costume-color-failure.png"),
+                                    timeout=5000)
             raise
         finally:
             browser.close()
