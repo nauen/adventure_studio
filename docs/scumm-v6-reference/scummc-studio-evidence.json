@@ -346,6 +346,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47248935169/artifacts/15798206258",
         "https://github.com/nauen/adventure_studio/actions/runs/47249980051/artifacts/15800050630"
       ]
+    },
+    "builtin:setRoomCycleDelay": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Farbzyklus steuern. Vorhandenen benannten Zyklus wählen, Tick-Intervall sehen und den Schritt speichern.",
+      "export": "Hafenwasser mit einer Hotspot-Aktion einfrieren und sichtbar wieder bewegen; Escape kürzt die Pause, beide ursprünglichen Enden bleiben.",
+      "offen": "Weitere Geschwindigkeiten, Plattformprofile und Kombinationen mit gemeinsam eingefärbten Objekten nativ prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setRoomCycleDelay.xml",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47251394987/artifacts/15802086820",
+        "https://github.com/nauen/adventure_studio/actions/runs/47251394987/artifacts/15801403350"
+      ]
     }
   }
 }
