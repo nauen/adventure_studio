@@ -40,7 +40,37 @@ class StepDraftContextTest(unittest.TestCase):
         args = ("Objektzustand setzen", None, None, "StatusPanel", 1, 320, 100, "S", "")
         with self.assertRaises(gr.Error):
             replace_step(None, raw, yes, 0, shown[-2], *args)
-        edited = replace_step(None, raw, no, 0, shown[-2], *args)[0]
+        edited = next(iter(replace_step(None, raw, no, 0, shown[-2], *args).values()))
         self.assertEqual(sequence_steps(edited, no), ("Objekt StatusPanel: Zustand 1",))
         self.assertEqual(sequence_steps(edited, yes), ("Objekt StatusPanel: Zustand 0",))
         self.assertEqual(updater(edited, no, 0, shown[-2])[4], 1)
+
+    def test_only_direct_selection_can_reload_the_shared_step_form(self):
+        from adventure_studio.studio_gradio import make_app
+        app = make_app()
+        sequence = next(c for c in app.blocks.values()
+                        if getattr(c, "elem_id", None) == "native-condition-sequence")
+        amount = next(c for c in app.blocks.values()
+                      if getattr(c, "elem_id", None) == "native-action-amount")
+        by_name = {getattr(f.fn, "__name__", ""): f for f in app.fns.values()}
+        direct = by_name["native_choose_sequence"]
+        self.assertIn((sequence._id, "input"), direct.targets)
+        self.assertIn(amount, direct.outputs)
+        for name in ("native_choose_sequence", "native_step_update"):
+            self.assertTrue(all(event == "input" for _, event in by_name[name].targets))
+
+    def test_choose_sequence_sets_amount_and_summary_together(self):
+        from adventure_studio.studio_gradio import make_app
+        with tempfile.TemporaryDirectory() as work:
+            _, original = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        raw = append_sequence_step(prepare(original), "Service", "StatusPanel", "Open",
+                                   "Objektzustand setzen", None, None, "StatusPanel", 0)
+        raw = append_sequence_step(raw, "Service", "AlarmPanel", "Close",
+                                   "Objektzustand setzen", None, None, "StatusPanel", 1)
+        app = make_app()
+        fn = next(f.fn for f in app.fns.values()
+                  if getattr(f.fn, "__name__", "") == "native_choose_sequence")
+        chosen = fn(raw, "Service|StatusPanel|Open")
+        self.assertEqual(chosen[1], "1. Objekt StatusPanel: Zustand 0")
+        self.assertEqual(chosen[3+4], 0)
+        self.assertEqual(fn(raw, "Service|AlarmPanel|Close")[3+4], 1)

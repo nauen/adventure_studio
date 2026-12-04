@@ -4106,10 +4106,10 @@ def make_app():
                     "\n".join(f"{i+1}. {text}" for i, text in enumerate(steps)) or "Noch keine Schritte",
                     sequence_skip_enabled(raw, identity) if raw is not None and identity else False)
 
-        # Refresh the Escape setting in the same response as the selected
-        # interaction's steps, so a separate queued handler cannot leave stale UI.
-        native_sequence.change(native_sequence_update, [native_state, native_sequence],
-                               [native_step, native_steps, native_skippable], trigger_mode="always_last")
+        native_sequence.change(lambda raw, identity: sequence_skip_enabled(raw, identity)
+                               if raw is not None and identity else False,
+                               [native_state, native_sequence], [native_skippable],
+                               trigger_mode="always_last", show_progress="hidden")
         def condition_box_target(raw, target, box, room):
             if not is_walkbox_condition_target(target):
                 return target
@@ -4241,30 +4241,44 @@ def make_app():
         step_form = [native_kind, native_actor, native_animation, native_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_step_loaded, native_step_selection]
-        gr.on([native_step.change, native_sequence.change, native_state.change], native_step_update,
-              [native_state, native_sequence, native_step, native_step_loaded], step_form,
-              trigger_mode="always_last", concurrency_id="native-step-editor", concurrency_limit=1,
-              show_progress="hidden")
+        def native_choose_sequence(raw, identity):
+            view = native_sequence_update(raw, identity)
+            return (*view, *native_step_update(raw, identity, view[0]["value"]))
+
+        # Gradio change also fires for programmatic updates. Only an explicit
+        # choice or the completed mutation that owns the form should load it.
+        native_sequence.input(native_choose_sequence, [native_state, native_sequence],
+                              [native_step, native_steps, native_skippable, *step_form],
+                              trigger_mode="always_last", concurrency_id="native-step-editor",
+                              concurrency_limit=1, show_progress="hidden")
+        native_step.input(native_step_update,
+                          [native_state, native_sequence, native_step, native_step_loaded], step_form,
+                          trigger_mode="always_last", concurrency_id="native-step-editor",
+                          concurrency_limit=1, show_progress="hidden")
         variant_outputs = [native_state, *native_outputs, native_report]
+        action_outputs = list(dict.fromkeys([*variant_outputs, *step_form]))
+
+        def publish_action(result, number=None):
+            data = dict(zip(variant_outputs, result))
+            identity = data[native_sequence]["value"]
+            choices = data[native_step]["choices"]
+            number = (choices[-1][1] if choices else None) if number is None else number
+            data[native_step] = gr.update(choices=choices, value=number)
+            data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
+            return data
 
         def native_duplicate_variant(raw, identity, target, box, loaded, *args):
             validate_condition_selection(raw, identity, loaded)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
-            result = dict(zip(variant_outputs, native_edit(duplicate_sequence_variant, raw, identity, target, *args)))
-            identity = result[native_sequence]["value"]
-            # Publish the selected variant and its inherited step together.
-            # The generic room selectors must not supply a default speaker.
-            result.update(zip(step_form, native_step_update(result[native_state], identity, 0)))
-            return result
+            return publish_action(native_edit(duplicate_sequence_variant, raw, identity, target, *args), 0)
 
         native_variant_add.click(native_duplicate_variant,
                                  [native_state, native_sequence, native_condition_object, native_condition_box,
                                   native_condition_loaded, native_condition_state, native_condition_operator,
                                   native_second_target, native_second_value, native_second_operator, native_condition_join],
-                                 list(dict.fromkeys([*variant_outputs, *step_form])),
-                                 concurrency_id="native-step-editor", concurrency_limit=1)
+                                 action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
         native_room.change(
             lambda raw, room: gr.update(choices=room_sound_ids(raw, room) if raw else (),
                                         value=None),
@@ -6058,7 +6072,7 @@ def make_app():
                     if source not in {r.item_id for r in rules}:
                         raise gr.Error("Bitte eine vorhandene Use-Quelle wählen")
                     args = (*args, source)
-            return movement_guarded_edit(append_sequence_step, draft, raw, *args)
+            return publish_action(movement_guarded_edit(append_sequence_step, draft, raw, *args))
 
         native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
                               [native_state, native_sequence, native_use_source],
@@ -6068,25 +6082,26 @@ def make_app():
                           native_kind, native_actor, native_animation, native_target, native_amount,
                           native_move_x, native_move_y, native_face_direction, native_subtitle,
                           native_condition_object, native_condition_box, native_condition_state, native_use_source],
-                         [native_state, *native_outputs, native_report])
-        native_add_selected.click(lambda *args: movement_guarded_edit(append_selected_sequence_step, *args),
+                         action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+        native_add_selected.click(lambda *args: publish_action(
+            movement_guarded_edit(append_selected_sequence_step, *args)),
                                   [native_movement_draft, native_state, native_sequence, native_kind, native_actor,
                                    native_animation, native_target, native_amount, native_move_x,
                                    native_move_y, native_face_direction, native_subtitle],
-                                  [native_state, *native_outputs, native_report])
+                                  action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
         def native_replace_step(draft, raw, identity, number, loaded, *args):
             if (not raw or not identity or number is None
                     or native_step_context(raw, identity, number) != loaded):
                 raise gr.Error("Bitte den ausgewählten Aktionsschritt abwarten.")
-            return movement_guarded_edit(replace_sequence_step, draft, raw, identity, number, *args)
+            return publish_action(movement_guarded_edit(
+                replace_sequence_step, draft, raw, identity, number, *args), int(number))
 
         native_replace.click(native_replace_step,
                              [native_movement_draft, native_state, native_sequence, native_step, native_step_loaded,
                               native_kind, native_actor, native_animation, native_target,
                               native_amount, native_move_x, native_move_y, native_face_direction,
                               native_subtitle],
-                             [native_state, *native_outputs, native_report],
-                             concurrency_id="native-step-editor", concurrency_limit=1)
+                             action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
         for button, operation in ((native_up, "Nach oben"), (native_down, "Nach unten"),
                                   (native_remove, "Entfernen")):
             button.click(lambda raw, identity, step, op=operation: native_edit(
