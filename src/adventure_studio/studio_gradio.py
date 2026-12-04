@@ -3397,7 +3397,8 @@ def make_app():
 
         actor_palette_inputs = [native_state, native_room, native_kind, native_actor, native_amount, native_move_x]
         gr.on([c.change for c in actor_palette_inputs], actor_palette_hint, actor_palette_inputs,
-              [native_actor_palette_help], trigger_mode="always_last", show_progress="hidden")
+              [native_actor_palette_help], preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
 
         def native_action_initial_values(kind):
             if kind == ACTOR_WALK_PACE_KIND:
@@ -4095,13 +4096,17 @@ def make_app():
                               value=initial))
 
         native_actor.change(native_actor_update, [native_state, native_actor],
-                            [native_animation, native_actor_initial])
+                            [native_animation, native_actor_initial], preprocess=False,
+                            trigger_mode="always_last", show_progress="hidden")
         def native_actor_zclip_update(raw, actor_id):
             actor = next((actor for actor in parse_document(raw).actors if actor.id == actor_id), None) if raw is not None else None
             return (actor.initial_zclip, actor.reset_zclip_on_room_entry) if actor else (0, False)
 
-        native_actor.change(native_actor_zclip_update, [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset])
-        native_state.change(native_actor_zclip_update, [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset])
+        # While rooms change, a queued read can see an earlier Actor after
+        # the dropdown choices reset. Let read-only views handle the snapshot.
+        gr.on([native_actor.change, native_state.change], native_actor_zclip_update,
+              [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def native_sequence_update(raw, identity):
             steps = sequence_steps(raw, identity) if raw is not None and identity else ()
             return (gr.update(choices=[(f"{i+1}. {text}", i) for i, text in enumerate(steps)],
@@ -6010,7 +6015,7 @@ def make_app():
                native_move_x, native_move_y, native_movement_draft],
               [native_movement_preview, native_movement_view, native_camera_pan_info,
                native_movement_selection],
-              concurrency_id="movement-editor", concurrency_limit=1,
+              concurrency_id="movement-editor", concurrency_limit=1, preprocess=False,
               trigger_mode="always_last", show_progress="hidden")
 
         def transfer_plane_fields(raw, room, kind, target, actor, amount):
@@ -6020,10 +6025,10 @@ def make_app():
             return gr.update(choices=choices, value=amount if amount in {value for _, value in choices} else None,
                              visible=True)
 
-        for trigger in (native_state, native_room, native_kind, native_target, native_actor, native_amount):
-            trigger.change(transfer_plane_fields,
-                [native_state, native_room, native_kind, native_target, native_actor, native_amount],
-                [native_transfer_plane])
+        transfer_inputs = [native_state, native_room, native_kind, native_target, native_actor, native_amount]
+        gr.on([control.change for control in transfer_inputs], transfer_plane_fields,
+              transfer_inputs, [native_transfer_plane], preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
 
         def transfer_plane_pick(raw, room, kind, target, actor, plane):
             if not raw or kind != ACTOR_TRANSFER_KIND or plane not in {
