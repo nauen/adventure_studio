@@ -4198,7 +4198,7 @@ def make_app():
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
                                *actor_rooms, *actor_walkboxes, *actor_regions, *actor_costumes]
             secondary_choices = [("Keine", None), *choices]
-            context = (identity, form, tuple(primary_choices), tuple(secondary_choices), tuple(boxes), tuple(costume.name for costume in document.costumes))
+            context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
                 return (gr.skip(),) * 10
             if loaded is not None and context[:2] == loaded[:2]:
