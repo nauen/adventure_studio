@@ -54,6 +54,26 @@ festgelegt. Sie unterscheidet:
 | Werkzeuge | 9 Programme und 6 Dienstprogramme im Upstream-Build erfasst. | Optionen, Formate, Build-Konfiguration sowie Konvertierungs-, Vorschau- und Debug-Fähigkeiten pro Werkzeug gegen den normalen und den erweiterten Studio-Workflow prüfen. Build- und Plattformbedingungen trennen. |
 | SCUMM v7 | Die v7-Tabelle bleibt zum Quellenvergleich erfasst. | **Außerhalb des Zielprofils** (Nutzerentscheidung 03.12.2026). V7-spezifische Einträge zählen weder zum Pflichtumfang noch als offene Studio-Lücken. Gemeinsame, für v6 verfügbare Einträge bleiben verpflichtend. |
 
+### Warum drei v6-Namen mehrfach in der Quellinventur stehen
+
+ScummC sucht **zuerst nach dem Namen** und prüft [danach die
+Argumentzahl](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L129-L157).
+Die [gemeinsame Tabelle wird vor der v6-Spezialtabelle
+gelesen](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L1118-L1122).
+Darum sind die späteren Definitionen von `setActorScale`,
+`setActorShadowMode` und `imPlayerGetParam` unter ihrem Namen nicht
+einzeln aufrufbar. Bei `imPlayerGetParam` stehen beide Tabelleneinträge
+sogar in derselben Tabelle mit derselben Argumentzahl, aber anderem
+internen iMUSE-Kommando.
+
+Die Übersicht behält die Varianten im Quellenbefund, zählt sie nicht als
+separate bestätigte Autorenfunktionen und markiert die Restprüfung. Die
+erste Größenfunktion setzt beide Achsen; der verdeckte
+[ScummVM-Kernelpfad 107](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L3012-L3015)
+setzt nur X. Das ist kein v7-Feature. Die spätere Variantenabnahme muss
+Compiler-Erreichbarkeit, nativen Effekt, Studio-Zugang und
+Rückkehr zur Walkbox-Perspektive getrennt prüfen.
+
 Beispiel für die Zuordnung: [`fadeOut`](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/fadeOut.xml)
 ist ein benannter Befehl für Übergangseffekte. Die
 [Studio-Funktionsmatrix](../SCUMM_V6_CAPABILITIES.md) führt ihn im Bereich
