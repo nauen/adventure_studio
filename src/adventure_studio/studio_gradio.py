@@ -1386,6 +1386,8 @@ def make_app():
             with gr.Row():
                 native_object_third_file = gr.File(label="Drittes Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
                 native_object_third_add = gr.Button("IM03 übernehmen", elem_id="native-object-third-add")
+            from .studio_object_background_key_controls import build_object_background_key_controls
+            bind_object_background_key = build_object_background_key_controls(gr)
             gr.Markdown("**Z-Ebene pro Walkbox:** Nach dem PNG-Import eine vorhandene Z-Ebene "
                         "1–9 einer Walkbox zuweisen. Wert 0 deaktiviert die Verdeckung für "
                         "diese Box. Mehrere Masken werden als native ZP01/ZP02/... ausgegeben.")
@@ -2667,6 +2669,7 @@ def make_app():
             [native_state, pending, report, native_report])
         bind_palette_cycles(native_state, native_room)
         bind_palette_sets(native_state, native_room)
+        bind_object_background_key(native_state, native_room, native_hotspot)
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],
                                     [native_state, *native_outputs, native_report])

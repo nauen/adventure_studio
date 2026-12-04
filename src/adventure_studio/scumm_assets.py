@@ -57,6 +57,7 @@ class RoomHotspot:
     authored_sprite: bool = False  # explicit IM01 override of Story-generated artwork
     return_of: str | None = None  # reciprocal Room::Object passage, traversed before return
     authored_hotspot_position: bool = False  # explicit native placement of a generated hotspot
+    object_background_key: int | None = None  # ScummC replaces this index with the static room bitmap
 
 
 @dataclass(frozen=True)
@@ -334,6 +335,12 @@ def _validate(room: RoomAsset) -> None:
         if (type(hotspot.authored_sprite) is not bool
                 or hotspot.authored_sprite and hotspot.sprite_pixels is None):
             raise ValueError("Authored IM01 requires an existing sprite")
+        if hotspot.object_background_key is not None:
+            from .scumm_object_background_key import validate_object_background_key
+
+            validate_object_background_key(hotspot.object_background_key)
+            if hotspot.sprite_pixels is None:
+                raise ValueError("ScummC object trans requires a room object image")
         if hotspot.sprite_pixels is not None:
             if hotspot.width % 8 or hotspot.height % 8:
                 raise ValueError("SCUMM sprite dimensions must be multiples of eight")
@@ -1117,6 +1124,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             f"        w = {hotspot.width};\n        h = {hotspot.height};\n",
             f"        name = {_scumm_string(hotspot.label)};\n",
         ])
+        if hotspot.object_background_key is not None:
+            parts.append(f"        trans = {hotspot.object_background_key};\n")
         if hotspot.sprite_pixels is not None:
             if hotspot.open_sprite_pixels is None:
                 if hotspot.object_zplane_pixels is None:
