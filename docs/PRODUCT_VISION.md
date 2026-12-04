@@ -29,9 +29,11 @@ LucasArts-Originalinterpretern ist ein gesondertes, zu beweisendes Ziel.
 
 **Nutzerpräzisierung 03.12.2026: vollständiger ScummC-Umfang im Studio.**
 Jede Funktion, die ScummC für das SCUMM-v6-Ziel bereitstellt, muss im Studio
-nutzbar sein, nicht nur der in Referenzspielen benötigte Teil. Für spezielle
-Funktionen ist ein integrierter Expertenzugang möglich. Externe Handarbeit
-zählt nicht. Maßgeblich sind [Quellinventur und Abnahmevertrag](scumm-v6-reference/SCUMMC_COVERAGE.md)
+nutzbar sein, nicht nur der in Referenzspielen benötigte Teil. **Nutzerentscheidung
+04.12.2026:** Auch seltenere Funktionen gehören in das intuitiv und nach
+Autorenaufgaben strukturierte reguläre UI. Kein Expertenmodus und keine
+versteckten Expertenmenüs. Die bestehenden UI- und Layout-Vorgaben gelten.
+Externe Handarbeit zählt nicht. Maßgeblich sind [Quellinventur und Abnahmevertrag](scumm-v6-reference/SCUMMC_COVERAGE.md)
 zusammen mit den belegten Studio-Funktionen in der Matrix.
 
 **Zielprofilentscheidung 03.12.2026: ausschließlich SCUMM v6.** SCUMM v7
