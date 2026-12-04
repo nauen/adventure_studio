@@ -51,3 +51,23 @@ getObjectX/getObjectY können in ScummVM auch Actor-IDs annehmen. Bei echten
 Objekten liefern sie nicht zwangsläufig die linke obere Bildkante, sondern
 verwenden die objektbezogene Koordinatenauflösung des Interpreters.
 Diesen getrennten Autorenvertrag nicht aus dem Box-Lauf ableiten.
+
+## Varianten, Dateiformat und Erhalt gespeicherter Zuordnungen
+
+Der [kleine Wahrheitsvertrag](../../tests/station_assigned_walkbox_overlap_contract.py)
+zeigt, warum zugewiesene Boxen derselben Figur nicht als unabhängige
+Boolesche Zustände behandelt werden dürfen: zwei verschiedene positive
+Boxzuweisungen sind disjunkt; positiv Box 2 und „Figur nicht hier“ sind
+ebenfalls disjunkt. Negativ Box 2 umfasst dagegen auch Abwesenheit und den
+In-Room-Fall ohne Zuweisung. Der bestehende Variantenprüfer soll einen
+gemeinsamen Zahlenbereich für die Box-ID und eine Raumpräsenz verwenden,
+statt neue, vermeintlich unabhängige Flags zu erfinden.
+
+Bestehende Sound- und Raumprädikate sollen unverändert serialisiert werden.
+Ein neu optionales Boxfeld deshalb nur für Varianten mit dieser Information
+schreiben, nicht als neues null-Feld in jede bisherige Projektdatei einfügen.
+Boxnummer, Raum-IDs und Figurreferenzen gegen die vorhandenen Ressourcen
+validieren. Der Editor darf beim Umbenennen die Beschriftung erneuern, ohne
+dass die Regel auf ein anderes Feld springt. Nummer und Namensanzeige sind
+nicht identisch; beim Import darf ein identischer Name allein nicht als
+einzige Garantie für denselben Ausschnitt dienen.
