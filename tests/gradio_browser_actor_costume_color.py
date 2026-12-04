@@ -20,7 +20,7 @@ LINES = ["1. Actor SpeakerTechnician: Kostümfarbe 4 → Raumfarbe 13", "2. Wart
          "3. Actor SpeakerTechnician: Kostümfarbe 4 wiederherstellen"]
 
 
-def run(evidence: Path, source: Path, compiler: Path):
+def run(evidence: Path, source: Path, compiler: Path, resume: Path | None = None):
     evidence.mkdir(parents=True, exist_ok=True)
     story, old = parse_studio_project(source.read_text(encoding="utf-8"))
     before = parse_document(old)
@@ -35,9 +35,16 @@ def run(evidence: Path, source: Path, compiler: Path):
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
-        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
-        status = page.locator("#native-project-report textarea, #native-project-report input")
-        steps = page.locator("#native-action-steps textarea, #native-action-steps input")
+        page = status = steps = None
+
+        def fresh_session():
+            nonlocal page, status, steps
+            previous = page
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            status = page.locator("#native-project-report textarea, #native-project-report input")
+            steps = page.locator("#native-action-steps textarea, #native-action-steps input")
+            if previous is not None:
+                previous.close()
 
         def select(control, label):
             field = page.locator(f"#{control} input")
@@ -49,6 +56,7 @@ def run(evidence: Path, source: Path, compiler: Path):
             expect(field).to_have_value(label, timeout=30000)
 
         def open_project(path):
+            fresh_session()
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             # The combined-load event can re-render the tabs while it is running.
@@ -73,33 +81,37 @@ def run(evidence: Path, source: Path, compiler: Path):
             artifact.value.save_as(str(target))
 
         try:
-            open_project(source)
-            select("native-room", "Service")
-            select("native-hotspot", "StatusPanel")
-            select("native-action-verb", "Pull")
-            for i, action in enumerate(EXPECTED):
-                if isinstance(action, ActorPaletteStep):
-                    select("native-action-kind", "Actor Kostümfarbe")
-                    select("native-action-actor", "SpeakerTechnician")
-                    expect(page.get_by_text("Sichtbarer Kostümfarbplatz", exact=True)).to_be_visible(timeout=30000)
-                    page.locator("#native-action-amount input").fill(str(action.slot))
-                    target = page.locator("#native-action-x input")
-                    target.fill(str(action.color if action.color is not None else -1))
-                    target.press("Tab")
-                    expected_color = (r"#E6782D.*#DC2341" if action.color is not None
-                                      else r"#E6782D.*Originalfarbe wiederherstellen")
-                    expect(page.locator("#native-actor-palette-info")).to_contain_text(
-                        re.compile(expected_color), timeout=30000)
-                else:
-                    select("native-action-kind", "Warten")
-                    page.locator("#native-action-amount input").fill(str(action.seconds))
-                add("\n".join(LINES[:i+1]))
-            select("native-condition-sequence", "Service / StatusPanel / Pull [sonst/immer]")
-            page.get_by_role("checkbox", name="Mit Escape überspringbar").check()
-            page.get_by_role("button", name="Skip-Einstellung speichern").click(no_wait_after=True)
-            expect(status).to_have_value("Escape-Überspringen gespeichert", timeout=30000)
             output = evidence / "station-actor-costume-color.studio.json"
-            save_download(page.locator("#studio-project-save"), "studio-project-download", output)
+            if resume is not None:
+                # A targeted recheck can start from the exact previous Chrome download.
+                output.write_bytes(resume.read_bytes())
+            else:
+                open_project(source)
+                select("native-room", "Service")
+                select("native-hotspot", "StatusPanel")
+                select("native-action-verb", "Pull")
+                for i, action in enumerate(EXPECTED):
+                    if isinstance(action, ActorPaletteStep):
+                        select("native-action-kind", "Actor Kostümfarbe")
+                        select("native-action-actor", "SpeakerTechnician")
+                        expect(page.get_by_text("Sichtbarer Kostümfarbplatz", exact=True)).to_be_visible(timeout=30000)
+                        page.locator("#native-action-amount input").fill(str(action.slot))
+                        target = page.locator("#native-action-x input")
+                        target.fill(str(action.color if action.color is not None else -1))
+                        target.press("Tab")
+                        expected_color = (r"#E6782D.*#DC2341" if action.color is not None
+                                          else r"#E6782D.*Originalfarbe wiederherstellen")
+                        expect(page.locator("#native-actor-palette-info")).to_contain_text(
+                            re.compile(expected_color), timeout=30000)
+                    else:
+                        select("native-action-kind", "Warten")
+                        page.locator("#native-action-amount input").fill(str(action.seconds))
+                    add("\n".join(LINES[:i+1]))
+                select("native-condition-sequence", "Service / StatusPanel / Pull [sonst/immer]")
+                page.get_by_role("checkbox", name="Mit Escape überspringbar").check()
+                page.get_by_role("button", name="Skip-Einstellung speichern").click(no_wait_after=True)
+                expect(status).to_have_value("Escape-Überspringen gespeichert", timeout=30000)
+                save_download(page.locator("#studio-project-save"), "studio-project-download", output)
             new_story, native = parse_studio_project(output.read_text(encoding="utf-8"))
             assert new_story == story
             verify(native)
@@ -118,16 +130,21 @@ def run(evidence: Path, source: Path, compiler: Path):
                 hashes = {name: hashlib.sha256(bundle.read(name)).hexdigest()
                           for name in ("tentacle.000", "tentacle.001")}
             (evidence / "browser-actor-costume-color.json").write_text(json.dumps(
-                {"passed": True, "room": "Service", "actor": "SpeakerTechnician", "slot": 4, "linked_sha256": hashes}, indent=2) + "\n",
+                {"passed": True, "room": "Service", "actor": "SpeakerTechnician", "slot": 4,
+                 "reopened_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
+                 "continued_from_chrome_download": resume is not None,
+                 "linked_sha256": hashes}, indent=2) + "\n",
                 encoding="utf-8")
         except Exception:
-            page.screenshot(path=str(evidence / "browser-actor-costume-color-failure.png"), full_page=True)
+            if page is not None:
+                page.screenshot(path=str(evidence / "browser-actor-costume-color-failure.png"), full_page=True)
             raise
         finally:
             browser.close()
 
 
 if __name__ == "__main__":
+    previous = os.environ.get("ADVENTURE_STUDIO_ACTOR_COSTUME_COLOR_PREVIOUS")
     run(Path(os.environ["ADVENTURE_STUDIO_ACTOR_COSTUME_COLOR_EVIDENCE"]),
         Path(os.environ["ADVENTURE_STUDIO_ACTOR_COSTUME_COLOR_PROJECT"]),
-        Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]))
+        Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]), Path(previous) if previous else None)
