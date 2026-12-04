@@ -90,3 +90,22 @@ sind noch im Zielworkflow zu prüfen. Den generierten %V-Verweis von
 normalem Untertiteltext trennen. Literal gemeinte Prozentzeichen müssen
 als ScummCs dokumentiertes %% ausgegeben werden, nicht als
 Skript-Platzhalter aus dem Autorenfeld.
+
+Der Link-Plan ordnet die Stimme deterministisch pro Raum, VOC-Datei
+und Timbre-Marken zu. Ein vorhandener Dateiname darf nicht heimlich
+unterschiedliche Audiodaten bezeichnen. Die geprüfte Original-SOU
+enthält drei echte VCTL-Offsets (8, 57393, 94304). Die Validierung
+rekonstruiert alle daraus mit unveränderter Audiospur und erwartet
+weder eine feste Link-Reihenfolge noch nur einen Block. Eine fehlende,
+verkürzte oder unerwartet alte Sprachdatei darf keinen gültigen
+Spielexport vortäuschen.
+
+Die native Office-Baseline
+([ursprünglicher PF06-Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/47086010195/artifacts/15709256052),
+`scummvm-bound-ready.png`) zeigt 48 geschlossene Mundpixel an
+X506–517/Y382–385. Im künftigen Spieltest unveränderten Kontrollbereich
+über dem Mund und den Mantel derselben Assistentin mitprüfen. So zählen
+weder Kamera-/Raumwechsel noch der Mauszeiger als Mundbewegung.
+Der Testhelfer unterscheidet geschlossen, offen und nicht auswertbar;
+bis zum neuen Studio-Export ist nur die echte geschlossene Baseline
+gemessen.
