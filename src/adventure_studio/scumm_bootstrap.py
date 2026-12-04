@@ -1014,6 +1014,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                putActorAt({actor}, {x}, {y}, {destination});\n"
             if require_presence:
                 commit += "                }\n"
+        # SO_ACTOR_FACE sets MF_TURN even after an actor is put down.
+        # SO_STEP_DIST recalculates the old waypoint whenever _moving is
+        # nonzero. Restore walking pace after positioning but before facing,
+        # or Escape can restart the path that it was supposed to cancel.
+        for step in end_pacing.values():
+            if isinstance(step, ActorWalkPaceStep):
+                destination = end_positions.get(step.actor_id)
+                target = destination[2] if destination is not None and destination[2] != room_name else "VAR_ROOM"
+                commit += actor_setting_code(step, "                ", target)
         for actor, direction in end_directions.items():
             native_direction = actor_facing_angle(direction)
             # A later explicit transfer is committed before the facing state.
@@ -1049,7 +1058,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                            f"                    {command(value)}\n"
                            "                    setCurrentActor(VAR_EGO);\n"
                            "                }\n")
-        for step in (*end_scales.values(), *end_pacing.values()):
+        for step in (*end_scales.values(), *(step for step in end_pacing.values()
+                                              if isinstance(step, ActorAnimationCadenceStep))):
             actor = step.actor_id
             destination = end_positions.get(actor)
             target = destination[2] if destination is not None and destination[2] != room_name else "VAR_ROOM"
