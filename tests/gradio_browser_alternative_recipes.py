@@ -26,18 +26,27 @@ def run(evidence):
         story_report = page.locator("#story-change-report textarea, #story-change-report input")
         link = page.locator("#studio-project-download a[download]").first
 
+        def tab(name):
+            control = page.get_by_role("tab", name=name, exact=True)
+            control.press("Enter", no_wait_after=True)
+            expect(control).to_have_attribute("aria-selected", "true", timeout=30000)
+
+        def sync():
+            page.locator("#native-sync").press("Enter", no_wait_after=True)
+            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
+            expect(story_report).to_have_value("Gemeinsames Studio-Projekt geladen", timeout=60000)
+            tab("Native Interaktionsabläufe")
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
-            page.locator("#native-sync").click(no_wait_after=True)
-            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+            sync()
 
         def save(path):
             previous = link.get_attribute("href") if link.count() else None
             # This updates a local download link; there is no page navigation.
-            page.locator("#studio-project-save").click(no_wait_after=True)
+            page.locator("#studio-project-save").press("Enter", no_wait_after=True)
             expect(link).to_be_visible(timeout=60000)
             if previous:
                 expect(link).not_to_have_attribute("href", previous, timeout=60000)
@@ -48,7 +57,7 @@ def run(evidence):
 
         try:
             load(fixture)
-            page.get_by_role("tab", name="Rätsel", exact=True).click(no_wait_after=True)
+            tab("Rätsel")
             expect(page.locator("#story-recipe-select input")).to_have_value("WireRepair", timeout=30000)
             for name, value in (("id", "TapeRepair"), ("title", "Repair with tape"),
                                 ("first", "Handle"), ("second", "Tape"), ("result-id", "Key")):
@@ -59,9 +68,8 @@ def run(evidence):
             page.screenshot(path=str(evidence / "recipe-proposal.png"), full_page=True)
             page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click(no_wait_after=True)
             expect(story_report).to_have_value(re.compile("ÜBERNOMMEN:.*recipe TapeRepair", re.S), timeout=60000)
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
-            page.locator("#native-sync").click(no_wait_after=True)
-            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+            tab("Native Interaktionsabläufe")
+            sync()
             saved = evidence / "alternative.studio.json"
             raw, native = save(saved)
             changed = parse_story_document(raw)
@@ -74,14 +82,14 @@ def run(evidence):
             report["saved_existing_result_without_mutation"] = True
 
             load(saved)
-            page.get_by_role("tab", name="Rätsel", exact=True).click(no_wait_after=True)
+            tab("Rätsel")
             page.locator("#story-recipe-select input").click(no_wait_after=True)
             page.get_by_role("option", name="TapeRepair", exact=True).click(no_wait_after=True)
             for id_, value in (("title", "Repair with tape"), ("first", "Handle"),
                                ("second", "Tape"), ("result", "Key")):
                 expect(page.locator(f"#story-recipe-{id_} textarea, #story-recipe-{id_} input")).to_have_value(value, timeout=30000)
             page.screenshot(path=str(evidence / "recipe-reopened.png"), full_page=True)
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click(no_wait_after=True)
+            tab("Native Interaktionsabläufe")
             assert save(evidence / "reopened.studio.json") == (raw, native)
             report.update(passed=True, reopened=True)
         finally:
