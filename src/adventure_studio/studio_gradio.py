@@ -526,7 +526,7 @@ def make_app():
                 elif verb == "Use" and len(args) > 14 and args[14] is not None:
                     identity += f"|item:{args[14]}"
             else:
-                identity = args[0]
+                identity = args[0] or ""
                 room = identity.split("|", 1)[0]
                 if action is duplicate_sequence_variant:
                     previous = {value for _, value in sequence_choices(raw)}
@@ -537,9 +537,9 @@ def make_app():
                     index = next(i for i, (_, value) in enumerate(sequence_choices(raw))
                                  if value == identity)
                     identity = sequence_choices(updated)[index][1]
-            # Keep the actual interaction target selected when editing it.
-            # Otherwise a second Add could silently bind to the room's first object.
-            hotspot = identity.split("|", 2)[1]
+            # Dialogue IDs and global settings have no interaction target.
+            # For actual sequences keep its hotspot selected between edits.
+            hotspot = identity.partition("|")[2].partition("|")[0] or None
             report = ("Escape-Überspringen gespeichert" if action is set_sequence_skippable
                       else "Interaktionsablauf geändert und validiert")
             return (updated, *native_selectors(updated, room, identity, selected_hotspot=hotspot), report)
@@ -5681,14 +5681,21 @@ def make_app():
              native_dialogue_draft_session, native_dialogue_ending_frame],
             png_import_outputs,
             concurrency_id="dialogue-animation-editor", concurrency_limit=1)
-        for source in (native_state, native_dialogue_animation_line):
-            source.change(dialogue_costume_isolation_preview,
-                          [native_state, native_dialogue_animation_line],
-                          [native_dialogue_costume_isolation])
+        gr.on([native_state.change, native_dialogue_animation_line.change],
+              dialogue_costume_isolation_preview, [native_state, native_dialogue_animation_line],
+              [native_dialogue_costume_isolation], preprocess=False,
+              concurrency_id="dialogue-animation-editor", concurrency_limit=1,
+              trigger_mode="always_last", show_progress="hidden")
+
+        def save_dialogue_costume_isolation(raw, line):
+            outcome = native_edit(isolate_dialogue_speaker_costume, raw, line)
+            return (*outcome[:-1], "Kostümkopie für diese Figur gespeichert",
+                    dialogue_costume_isolation_preview(outcome[0], line))
+
         native_dialogue_costume_isolate.click(
-            lambda raw, line: native_edit(isolate_dialogue_speaker_costume, raw, line),
-            [native_state, native_dialogue_animation_line],
-            [native_state, *native_outputs, native_report])
+            save_dialogue_costume_isolation, [native_state, native_dialogue_animation_line],
+            [native_state, *native_outputs, native_report, native_dialogue_costume_isolation],
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         def dialogue_ending_timeline_view(raw, line, direction, selected_frame):
             images, steps, frames = dialogue_ending_timeline(raw, line, direction)
             return (images, gr.update(choices=steps, value=0 if steps else None),
