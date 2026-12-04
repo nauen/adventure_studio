@@ -1,7 +1,7 @@
 name: Station 7 authored live sound condition in Chrome and stock ScummVM
 on:
   push:
-    branches: ['diagnostics/station-v6-native-sound-authoring']
+    branches: ['diagnostics/station-v6-native-sound-reopen']
 permissions:
   contents: read
   actions: read
