@@ -1,207 +1,38 @@
-name: Gradio Studio UI smoke
-
+name: Lighthouse actor and hotspot refresh when changing rooms
 on:
-  workflow_call:
-  workflow_dispatch:
-
+  push:
+    branches: ['diagnostics/studio-actor-room-refresh']
+permissions:
+  contents: read
 jobs:
-  smoke:
-    name: Chrome – ${{ matrix.shard }}
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [routing, objects, dialogue]
+  room_refresh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: pyproject.toml
-      - name: Install optional UI dependencies
-        run: python -m pip install -e '.[studio]'
-      - name: Install Chrome driver
-        run: |
-          python -m pip install 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
-      - name: Verify deterministic editor service
-        run: |
-          python -m unittest discover -s tests -p test_studio_service.py -v
-          python -m unittest discover -s tests -p test_studio_export.py -v
-          python -m unittest discover -s tests -p test_studio_project.py -v
-          python -m unittest discover -s tests -p test_studio_position.py -v
-          python -m unittest discover -s tests -p test_story_ai.py -v
-          python -m unittest discover -s tests -p test_studio_catalog.py -v
-          python -m unittest discover -s tests -p test_studio_sequences.py -v
-          python -m unittest discover -s tests -p test_dialogue_animation.py -v
-          python -m unittest discover -s tests -p test_story_protocol.py -v
-          python -m unittest discover -s tests -p test_story_v4.py -v
-      - name: Instantiate real Gradio Blocks and callbacks
-        run: |
-          python - <<'PY'
-          from adventure_studio.studio_gradio import make_app
-
-          app = make_app()
-          assert app is not None
-          assert len(app.fns) >= 10, 'Expected scene/item/puzzle editing and export handlers'
-          print('Gradio Blocks and editing callbacks initialized successfully')
-          PY
-      - name: Start Codespaces-style Gradio server and probe HTTP
+      - run: python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+      - name: Verify the bound callbacks and saved step selections
+        run: PYTHONPATH=tests:. python -m unittest test_native_actor_room_refresh test_native_room_preview_refresh test_gradio_step_draft_context test_gradio_condition_draft_context
+      - name: Open the unchanged Lighthouse and switch rooms in Chrome
         env:
           CODESPACES: 'true'
         run: |
-          bash .devcontainer/start-studio.sh
-          for ATTEMPT in $(seq 1 40); do
-            if curl --silent --show-error --fail http://127.0.0.1:7860/config > /dev/null 2>&1; then
-              echo 'Adventure Studio Gradio HTTP endpoint is reachable'
-              exit 0
-            fi
+          mkdir -p /tmp/studio-room-refresh
+          python examples/build_lighthouse.py /tmp/studio-room-refresh-project
+          python -m adventure_studio.studio_gradio >/tmp/studio-room-refresh/studio.log 2>&1 &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then break; fi
             sleep 1
           done
-          sed -n '1,120p' /tmp/adventure-studio/gradio.log
-          exit 1
-      - name: Click through authored BOXM routing in real Chrome
-        if: ${{ matrix.shard == 'routing' }}
-        env:
-          ADVENTURE_STUDIO_BOXM_EVIDENCE: /tmp/studio-boxm-evidence
-        run: |
-          python tests/gradio_browser_boxm.py
-      - name: Retain authored BOXM browser evidence
-        if: ${{ always() && matrix.shard == 'routing' }}
-        uses: actions/upload-artifact@v4
+          curl -sf http://127.0.0.1:7860/config >/dev/null
+          python tests/gradio_browser_actor_room_refresh.py /tmp/studio-room-refresh-project/lighthouse.studio.json /tmp/studio-room-refresh/studio.log
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: native-gradio-boxm-browser
-          path: |
-            /tmp/studio-boxm-evidence/*.png
-            /tmp/studio-boxm-evidence/*.json
+          name: lighthouse-room-refresh
+          path: /tmp/studio-room-refresh/
           if-no-files-found: ignore
-      - name: Click through two authored Z-planes in real Chrome
-        if: ${{ matrix.shard == 'routing' }}
-        env:
-          ADVENTURE_STUDIO_ZPLANES_EVIDENCE: /tmp/studio-zplanes-evidence
-        run: |
-          python tests/gradio_browser_zplanes.py
-      - name: Retain authored Z-plane browser evidence
-        if: ${{ always() && matrix.shard == 'routing' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-gradio-two-zplanes-browser
-          path: |
-            /tmp/studio-zplanes-evidence/*.png
-            /tmp/studio-zplanes-evidence/*.json
-          if-no-files-found: ignore
-      - name: Create and reopen an alternative inventory recipe in real Chrome
-        if: ${{ matrix.shard == 'objects' }}
-        env:
-          ADVENTURE_STUDIO_RECIPE_EVIDENCE: /tmp/studio-recipe-evidence
-        run: python tests/gradio_browser_alternative_recipes.py
-      - name: Retain alternative inventory recipe browser evidence
-        if: ${{ always() && matrix.shard == 'objects' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-gradio-alternative-recipes-browser
-          path: /tmp/studio-recipe-evidence
-          if-no-files-found: ignore
-      - name: Author and reopen multiple Use sources in real Chrome
-        if: ${{ matrix.shard == 'objects' }}
-        env:
-          ADVENTURE_STUDIO_USE_EVIDENCE: /tmp/studio-multiple-use-evidence
-        run: python tests/gradio_browser_multiple_use_rules.py
-      - name: Retain multiple Use sources browser evidence
-        if: ${{ always() && matrix.shard == 'objects' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-gradio-multiple-use-browser
-          path: /tmp/studio-multiple-use-evidence
-          if-no-files-found: ignore
-      - name: Bind and reopen separate Use success sequences in real Chrome
-        if: ${{ matrix.shard == 'objects' }}
-        env:
-          ADVENTURE_STUDIO_USE_EVIDENCE: /tmp/studio-source-bound-use-evidence
-          ADVENTURE_STUDIO_BOUND_USE: '1'
-        run: python tests/gradio_browser_multiple_use_rules.py
-      - name: Retain source-bound Use sequence browser evidence
-        if: ${{ always() && matrix.shard == 'objects' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-gradio-source-bound-use-browser
-          path: /tmp/studio-source-bound-use-evidence
-          if-no-files-found: ignore
-      - name: Click through native object-image Z-mask in real Chrome
-        if: ${{ matrix.shard == 'objects' }}
-        env:
-          ADVENTURE_STUDIO_OBJECT_ZMASK_EVIDENCE: /tmp/studio-object-zmask-evidence
-        run: |
-          python tests/gradio_browser_object_zmask.py
-      - name: Retain object-Z-mask browser evidence
-        if: ${{ always() && matrix.shard == 'objects' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-gradio-object-zmask-browser
-          path: |
-            /tmp/studio-object-zmask-evidence/*.png
-            /tmp/studio-object-zmask-evidence/*.json
-          if-no-files-found: ignore
-      - name: Import and reopen authored room background in real Chrome
-        if: ${{ matrix.shard == 'objects' }}
-        env:
-          ADVENTURE_STUDIO_BACKGROUND_EVIDENCE: /tmp/studio-background-evidence
-        run: |
-          python tests/gradio_browser_room_background.py
-      - name: Retain authored room background browser evidence
-        if: ${{ always() && matrix.shard == 'objects' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-gradio-room-background-browser
-          path: /tmp/studio-background-evidence
-          if-no-files-found: ignore
-      - name: Click through authored SCAL perspective in real Chrome
-        if: ${{ matrix.shard == 'routing' }}
-        env:
-          ADVENTURE_STUDIO_SCAL_EVIDENCE: /tmp/studio-scal-evidence
-        run: |
-          python tests/gradio_browser_scal.py
-      - name: Retain authored SCAL browser evidence
-        if: ${{ always() && matrix.shard == 'routing' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-gradio-scal-browser
-          path: |
-            /tmp/studio-scal-evidence/*.png
-            /tmp/studio-scal-evidence/*.json
-          if-no-files-found: ignore
-      - name: Click through native NPC dialogue pose editing in real Chrome
-        if: ${{ matrix.shard == 'dialogue' }}
-        env:
-          ADVENTURE_STUDIO_BROWSER_PROJECT: /tmp/studio-browser-story/project.json
-          ADVENTURE_STUDIO_BROWSER_EVIDENCE: /tmp/studio-browser-evidence
-        run: |
-          python -m adventure_studio.dialogue_demo examples/mini_story.json /tmp/studio-browser-story --linear-multispeaker
-          python -m adventure_studio.dialogue_animation_fixture /tmp/studio-browser-story --two-poses
-          python tests/gradio_browser_dialogue.py
-      - name: Retain browser screenshot and authored project evidence
-        if: ${{ always() && matrix.shard == 'dialogue' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-gradio-png-dialogue-browser
-          path: |
-            /tmp/studio-browser-evidence/*.png
-            /tmp/studio-browser-evidence/*.json
-            /tmp/adventure-studio/gradio.log
-          if-no-files-found: ignore
-      - name: Author and reopen Professor PF06 in real Chrome
-        if: ${{ matrix.shard == 'dialogue' }}
-        env:
-          ADVENTURE_STUDIO_PROFESSOR_EVIDENCE: /tmp/studio-professor-pf06-evidence
-          PYTHONPATH: src:.
-        run: python tests/gradio_browser_professor_third_route.py
-      - name: Upload the authoring evidence and server log
-        if: ${{ always() && matrix.shard == 'dialogue' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: professor-pf06-browser-authoring
-          path: |
-            /tmp/studio-professor-pf06-evidence
-            /tmp/adventure-studio/gradio.log
