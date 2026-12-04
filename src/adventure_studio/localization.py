@@ -85,14 +85,17 @@ def encode_scumm_literal(text: str, plan: CharsetPlan) -> str:
     """Compile safe source syntax only; verify matching font before gameplay.
 
     Extended glyphs are emitted as ScummC's explicit `\\xNN` byte escape.
-    ASCII needs no escaping because validate_catalog rejects source escapes.
+    A percent sign is emitted literally with the lexer’s double-percent escape.
     """
     if not text or len(text) > 160 or any(ord(c) < 32 or c in "\\\"" for c in text):
         raise ValueError("Invalid SCUMM text")
     parts = []
     for char in text:
         number = plan.byte_for(char)
-        parts.append(char if 32 <= number <= 126 else f"\\x{number:02X}")
+        if char == "%":
+            parts.append("%%")
+        else:
+            parts.append(char if 32 <= number <= 126 else f"\\x{number:02X}")
     return '"' + "".join(parts) + '"'
 
 
