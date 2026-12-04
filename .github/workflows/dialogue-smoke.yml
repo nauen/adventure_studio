@@ -1,13 +1,13 @@
-name: Assigned walkbox through the original Station alarm route
+name: Geometric walkbox membership without actor box assignment
 on:
   push:
-    branches: ['diagnostics/station-v6-assigned-walkbox-native']
+    branches: ['diagnostics/station-v6-geometric-walkbox-native']
 permissions:
   contents: read
   actions: read
 jobs:
   lighthouse-movable-hotspot:
-    name: Observe a real actor crossing between assigned native walkboxes
+    name: Distinguish geometric membership from current assigned vanilla box
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -31,6 +31,7 @@ jobs:
           test -f man/tools/header.xslt
           grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          python "$GITHUB_WORKSPACE/tests/check_v6_is_actor_in_box_arity.py" patch scc_func.h
           ./configure
           make -j2
           make -C examples/road
@@ -42,12 +43,12 @@ jobs:
           run-id: 47305212795
           github-token: ${{ github.token }}
           path: /tmp/station-reference
-      - name: Observe the assigned walkbox before and after the original alarm
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_station_assigned_walkbox.py /tmp/station-reference/station-native-actor-presence.studio.json /tmp/scummc-upstream /tmp/station-walkbox-source-evidence
+      - name: Observe positive and negative geometric membership with assigned box zero
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_station_geometric_walkbox.py /tmp/station-reference/station-native-actor-presence.studio.json /tmp/scummc-upstream /tmp/station-geometric-box-source-evidence
       - name: Keep source and engine observations
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: station-v6-assigned-walkbox-source
-          path: /tmp/station-walkbox-source-evidence/
+          name: station-v6-geometric-walkbox-source
+          path: /tmp/station-geometric-box-source-evidence/
           if-no-files-found: ignore
