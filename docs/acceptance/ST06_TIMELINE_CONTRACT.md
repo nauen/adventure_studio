@@ -1,0 +1,48 @@
+# ST06 – Vorbereitung der visuellen Station-7-Timeline
+
+Diese Abnahme ist noch offen und beginnt erst nach den nötigen Phase-2-Abnahmen.
+Sie ändert kein Studio- oder Exportverhalten.
+
+1. Das vorhandene Station-Projekt öffnen. Im bestehenden Ablauf **Luftschleuse →
+   Evakuierung** die drei Spuren Kamera, Figur und Ton im zeitlichen Zusammenhang
+   anzeigen. Wartepunkte wie „bis Figur/Kamera angekommen“ als Abhängigkeit
+   darstellen, nicht ohne Nachweis in feste Zeitstempel umrechnen.
+2. In der Timeline die Kameraposition des gehaltenen Shots von X=480 auf X=472
+   und die Dauer der Musikphase von sechs auf neun Sekunden ändern. Die
+   Actor-Kette, die Übergänge und die Start- und Endbedingungen unverändert lassen.
+3. Regulär speichern, frisch öffnen, beide Werte und ihre Spuren wiederfinden
+   und das in diesem Tab geladene Projekt exportieren. Das [Datei- und Berichtsorakel](../../tests/station_st06_timeline_oracle.py)
+   lässt genau diese zwei Änderungen zu. Keine Dateien oder exportierten
+   Skripte außerhalb des Studios ändern.
+4. In unverändertem ScummVM Kamerafolge und gehaltenen Shot anhand der
+   tatsächlichen Frames unterscheiden. Die Musikdauer gegen einen Kontrolllauf
+   mit denselben Assets und Einstellungen abgleichen. Escape erst in der
+   beobachtet aktiven Inszenierung auslösen; anschließend sowohl den normalen
+   als auch den übersprungenen Weg bis zum bestehenden Ende spielen.
+5. Dasselbe Endbild reicht nicht: Kamerarückkehr, Standpose/Position,
+   beendetes Audio, Evakuierungsbereitschaft, Schleuse, Reparaturstatus,
+   Inventar und beide Endläufe nachweisen. Der bisherige Station-Replay enthält
+   diese Endzustände und den separaten VOC-/MIDI-Audionachweis. Das Orakel prüft auch den gehaltenen X=472-Shot in aufeinanderfolgenden
+   Bildern; echte Kandidatenaufnahmen und der Browser-Workflow fehlen noch.
+
+Der [bisherige Station-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47294978512/artifacts/15822600191)
+ist eine Kontrolle für das alte Spiel, nicht der Nachweis für eine neue Timeline.
+
+## Sichtbare Spuren vor der ersten Änderung
+
+Der [Spurvertrag für das unveränderte Station-Projekt](../../tests/station_st06_visible_track_contract.py)
+ordnet dessen vorhandene Kamera-, Figuren- und Ton-Schritte ihren sichtbaren
+Spuren zu. Wartepunkte und notwendige Endzustände bleiben dabei sichtbar;
+sie gehen durch einen Spurfilter nicht verloren. Der Editor soll die
+bestehende persistierte Schrittfolge darstellen und bearbeiten, keine zweite
+unabhängige Abfolge speichern. Eine früher ausgewählte Karte darf nach einer
+externen Neuordnung nicht einen anderen Schritt am selben Listenindex ändern.
+
+Der vorbereitete [Projektionsvertrag](../../src/adventure_studio/studio_native_timeline.py)
+liefert Spur, lesbaren Text und die ursprüngliche Positionsnummer je Karte.
+Nur explizites Warten erhält eine Sekundenangabe; Motorereignisse wie „auf
+Kamera warten“ bekommen keine erfundene Dauer. Beim Filtern bleiben
+Synchronisierung und notwendige Ergebnisse sichtbar. Eine Karte enthält
+eine kurzlebige Auswahlkennung, die nach Umordnen oder Wechsel der
+Regelvariante ungültig ist, ohne unabhängige Sequenzen zu blockieren.
+Es wurde noch keine Editoroberfläche und kein Export angepasst.
