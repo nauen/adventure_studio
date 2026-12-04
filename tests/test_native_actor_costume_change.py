@@ -43,7 +43,7 @@ class NativeCostumeChangeTest(unittest.TestCase):
         for wearing, change_to in ((ORIGINAL, DISGUISE), (DISGUISE, ORIGINAL)):
             self.assertRegex(source, rf"getActorCostume\({ACTOR}\)\s*==\s*(?:ResRoom::)?{wearing}Cost")
             self.assertRegex(source, rf"setActorCostume\((?:ResRoom::)?{change_to}Cost\)")
-        self.assertIn("ASGameAlarmAcknowledged", source)
+        self.assertIn("ASGameVar_AlarmAcknowledged", source)
 
     def test_refuses_missing_costume_and_missing_actor(self):
         for actor, costume in ((ACTOR, "MissingCostume"), ("MissingActor", ORIGINAL)):

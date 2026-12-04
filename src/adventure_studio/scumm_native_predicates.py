@@ -7,6 +7,7 @@ import re
 INVENTORY_COUNT = "inventory-count"
 INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
 INVENTORY_POSSESSED = "inventory-possessed"
+ACTOR_COSTUME = "actor-costume"
 ASSIGNED_WALKBOX = "actor-on-walkbox"
 GEOMETRIC_WALKBOX = "actor-geometrically-in-walkbox"
 WALKBOX_PREDICATES = (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX)
@@ -36,7 +37,16 @@ class InventoryCountPredicate:
             raise ValueError("Inventaranzahl benötigt eine ganze Zahl zwischen 0 und 32767.")
 
 
-RuntimePredicate = NativePredicate | InventoryCountPredicate
+@dataclass(frozen=True)
+class ActorCostumePredicate:
+    subject: str
+    costume: str
+    want: bool
+
+    kind = ACTOR_COSTUME
+
+
+RuntimePredicate = NativePredicate | InventoryCountPredicate | ActorCostumePredicate
 
 
 def has_walkbox_reference(sequence, room):
@@ -49,6 +59,8 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return INVENTORY_COUNT_TARGET
     base = f"native:{predicate.kind}:{predicate.subject}"
+    if isinstance(predicate, ActorCostumePredicate):
+        return f"{base}:{predicate.costume}"
     return f"{base}:{predicate.box_index}" if predicate.box_index is not None else base
 
 
@@ -56,15 +68,24 @@ def native_predicate_dict(predicate: RuntimePredicate) -> dict:
     if isinstance(predicate, InventoryCountPredicate):
         return {"kind": predicate.kind, "operator": predicate.operator, "value": predicate.value}
     fields = {"kind": predicate.kind, "subject": predicate.subject, "want": predicate.want}
+    if isinstance(predicate, ActorCostumePredicate):
+        return {**fields, "costume": predicate.costume}
     if predicate.box_index is not None:
         fields["box_index"] = predicate.box_index
     return fields
 
 
 def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids=(), walkbox_count=0,
-                            inventory_rooms=(), room_name=None) -> str:
+                            inventory_rooms=(), room_name=None, costume_ids=()) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return f"getInventoryCount(VAR_EGO) {predicate.operator} {predicate.value}"
+    if isinstance(predicate, ActorCostumePredicate):
+        if (not isinstance(predicate.subject, str) or predicate.subject not in actor_ids
+                or not isinstance(predicate.costume, str) or predicate.costume not in costume_ids
+                or type(predicate.want) is not bool):
+            raise ValueError("Kostümbedingung benötigt eine Figur und ein Kostüm des Projekts.")
+        return (f"getActorCostume({predicate.subject}) "
+                f"{'==' if predicate.want else '!='} ResRoom::{predicate.costume}Cost")
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
                 "sound-active", "actor-in-current-room", INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
             or type(predicate.want) is not bool):

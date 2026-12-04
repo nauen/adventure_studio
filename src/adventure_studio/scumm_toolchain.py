@@ -194,10 +194,18 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
     bootstrap = retarget_upstream_bootstrap(original, start)
+    from .scumm_project import ActorCostumeStep
+    from .scumm_native_predicates import ActorCostumePredicate
+    runtime_costumes = {step.costume for sequence in document.interaction_sequences
+                        for step in sequence.steps if isinstance(step, ActorCostumeStep)}
+    runtime_costumes.update(sequence.condition_native.costume
+                            for sequence in document.interaction_sequences
+                            if isinstance(sequence.condition_native, ActorCostumePredicate))
     bootstrap, header = inject_actor_bindings(
         bootstrap, header, document.actors, document.costumes,
         tuple(room.name for room in document.rooms), document.ego_costume,
-        tuple(room.name for room in document.rooms if not room.walkboxes))
+        tuple(room.name for room in document.rooms if not room.walkboxes),
+        runtime_costumes=runtime_costumes)
     header = inject_actor_initial_flags(header, document.actors)
     arrival_rooms = {h.exit_destination for room in document.rooms for h in room.hotspots
                      if h.arrival_position is not None}
@@ -217,7 +225,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
-    used_costumes = {actor.costume for actor in document.actors}
+    used_costumes = {actor.costume for actor in document.actors} | runtime_costumes
     if document.ego_costume is not None:
         used_costumes.add(document.ego_costume)
     if used_costumes:
