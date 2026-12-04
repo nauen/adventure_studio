@@ -27,3 +27,13 @@ Sie ändert kein Studio- oder Exportverhalten.
 
 Der [bisherige Station-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47294978512/artifacts/15822600191)
 ist eine Kontrolle für das alte Spiel, nicht der Nachweis für eine neue Timeline.
+
+## Sichtbare Spuren vor der ersten Änderung
+
+Der [Spurvertrag für das unveränderte Station-Projekt](../../tests/station_st06_visible_track_contract.py)
+ordnet dessen vorhandene Kamera-, Figuren- und Ton-Schritte ihren sichtbaren
+Spuren zu. Wartepunkte und notwendige Endzustände bleiben dabei sichtbar;
+sie gehen durch einen Spurfilter nicht verloren. Der Editor soll die
+bestehende persistierte Schrittfolge darstellen und bearbeiten, keine zweite
+unabhängige Abfolge speichern. Eine früher ausgewählte Karte darf nach einer
+externen Neuordnung nicht einen anderen Schritt am selben Listenindex ändern.
