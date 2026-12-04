@@ -100,3 +100,30 @@ class MidiPreparedVariantTest(unittest.TestCase):
             finally:
                 rmtree(Path(output).parent)
                 rmtree(Path(event_report).parent)
+
+
+class StationCuePcmTest(unittest.TestCase):
+    def test_requires_both_markers_at_native_timing_and_rejects_removed_cue(self):
+        from math import pi, sin
+        from struct import pack
+        from check_station_midi_prepared_audio import verify_edited_midi_markers
+        from studio_midi_track_fixture import CAPTURE_HZ
+
+        rate = 8000
+        def pcm(include_removed=False, first_at=0.25, second_at=1.0):
+            samples = bytearray()
+            for index in range(rate * 3):
+                now = index / rate
+                angle = 2 * pi * now
+                left = int(4000 * sin(CAPTURE_HZ["first"] * angle)) if first_at <= now < first_at+0.6 else 0
+                right = int(4000 * sin(CAPTURE_HZ["second"] * angle)) if second_at <= now < second_at+0.6 else 0
+                if include_removed and 1.75 <= now < 2.35:
+                    left += int(4500 * sin(CAPTURE_HZ["removed"] * angle))
+                samples.extend(pack("<hh", left, right))
+            return bytes(samples)
+        good = verify_edited_midi_markers(pcm(), rate)
+        self.assertAlmostEqual(good["second"] - good["first"], 0.75)
+        with self.assertRaisesRegex(AssertionError, "cues only"):
+            verify_edited_midi_markers(pcm(include_removed=True), rate)
+        with self.assertRaisesRegex(AssertionError, "between cues"):
+            verify_edited_midi_markers(pcm(second_at=1.6), rate)
