@@ -19,6 +19,10 @@ keinen aktuellen Browser- und Referenzspielnachweis.
 bestehenden Technikgang frei. Dort den orangefarbenen Schutzanzug
 der Technikerin (lokaler COST-Slot 4, RGB 230/120/45) als Alarmanzeige
 aus Raumslot 13 (RGB 220/35/65) färben, halten und zurücksetzen.
+Im unveränderten Station-Nachweis liegt die Orange-Maske der
+Technikerin bei X=236–275/Y=312–343 (1.280 Pixel). Das StatusPanel
+liegt bei X=320/Y=280; nur Pull ist neu. Im Test bleibt die Maske
+gleich geformt, und die unabhängige Roboter-Maske bleibt identisch.
 Die Technikerin und der Wartungsroboter behalten ihre Position und
 ihre übrigen Farben. Die bestehende Push-Aktion am StatusPanel bleibt.
 Studiospeicherung, Wiederöffnung und das exakte native Spiel müssen
