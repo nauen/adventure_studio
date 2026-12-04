@@ -1924,6 +1924,23 @@ def room_sound_ids(raw: str, room_name: str) -> tuple[str, ...]:
                  if asset.room == room_name)
 
 
+def room_action_sound_ids(raw: str, room_name: str) -> tuple[str, ...]:
+    doc = parse_document(raw)
+    return tuple(asset.id for asset in (*doc.sound_assets, *doc.device_sound_assets)
+                 if asset.room == room_name)
+
+
+def room_device_sound_scope(raw: str) -> dict:
+    doc = parse_document(raw)
+    return {"rooms": {room.name for room in doc.rooms},
+            "reserved_ids": {asset.id for asset in (*doc.music_assets, *doc.sound_assets, *doc.device_sound_assets)}}
+
+
+def assign_room_device_sound(raw: str, asset) -> str:
+    doc = parse_document(raw)
+    return _checked(replace(doc, device_sound_assets=(*doc.device_sound_assets, asset)))
+
+
 def dialogue_voice_lines(raw: str) -> tuple[tuple[str, str], ...]:
     """Stable choices for authored NPC opening and answer dialogue lines."""
     document = parse_document(raw)
@@ -4294,6 +4311,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                                               *(item for item in native.interaction_sequences if not item.story_generated)),
                        music_assets=native.music_assets,
                        sound_assets=native.sound_assets,
+                       device_sound_assets=native.device_sound_assets,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
