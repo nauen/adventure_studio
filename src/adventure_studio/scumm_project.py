@@ -26,7 +26,8 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
-from .scumm_native_predicates import NativePredicate, native_predicate_dict, native_predicate_source
+from .scumm_native_predicates import (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, NativePredicate,
+                                     native_predicate_dict, native_predicate_source)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -1508,7 +1509,7 @@ def _validate_document(document: GameDocument) -> None:
         if item.condition_native is not None:
             predicate = item.condition_native
             first = (predicate.kind, predicate.subject)
-            if predicate.kind == "actor-on-walkbox":
+            if predicate.kind == ASSIGNED_WALKBOX:
                 # Assigned boxes share one numeric domain and imply current-room presence.
                 present = ("actor-in-current-room", predicate.subject)
                 operator = "==" if predicate.want else "!="
@@ -1516,6 +1517,21 @@ def _validate_document(document: GameDocument) -> None:
                         for value in regions(first, operator, predicate.box_index)]
                 if not predicate.want:
                     left += [{present: (0, 0)}]
+            elif predicate.kind == GEOMETRIC_WALKBOX:
+                # Different polygons can simultaneously contain the same point.
+                first = (*first, predicate.box_index)
+                present = ("actor-in-current-room", predicate.subject)
+                left = [{**value, present: (1, 1)}
+                        for value in regions(first, "==", int(predicate.want))]
+                if not predicate.want:
+                    left += [{present: (0, 0)}]
+                else:
+                    # Stock v6 rejects points outside the corner extents before testing edges.
+                    # Let provably separated regions coexist; touching ranges are still ambiguous.
+                    box = rooms_by_name[item.room].walkboxes[predicate.box_index-1]
+                    for dimension, coords in zip(("x", "y"), zip(*box.corners)):
+                        for area in left:
+                            area[("actor-room-coordinate", predicate.subject, dimension)] = (min(coords), max(coords))
             else:
                 left = regions(first, "==", int(predicate.want))
         else:

@@ -6,7 +6,7 @@ from .scumm_assets import (RoomAsset, Walkbox, _native_box_file, _room_scale_byt
                            _validate_native_gate_routes)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_boxedit_io import BoxEditResource, read_boxedit, write_boxedit
-from .scumm_native_predicates import has_assigned_walkbox
+from .scumm_native_predicates import has_walkbox_reference
 from .scumm_project import GameDocument, canonical_json, parse_document
 
 
@@ -73,7 +73,7 @@ def _checked_document(document: GameDocument, updated: RoomAsset) -> str:
     original = next(room for room in document.rooms if room.name == updated.name)
     for item in document.interaction_sequences:
         predicate = item.condition_native
-        if has_assigned_walkbox(item, updated.name):
+        if has_walkbox_reference(item, updated.name):
             index = predicate.box_index
             old = original.walkboxes[index - 1]
             new = updated.walkboxes[index - 1] if index <= len(updated.walkboxes) else None

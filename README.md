@@ -161,7 +161,14 @@ In neuen Codespaces wird die ScummC-Toolchain beim ersten Einrichten aus
 einem **festgelegten Upstream-Commit** kompiliert. Das kann einige Minuten
 dauern; danach ist der Compilerpfad bereits im Studio gesetzt. Bei einer
 lokalen Installation ohne Codespaces kannst du einen vorhandenen ScummC-Pfad
-weiterhin selbst angeben.
+weiterhin selbst angeben. Für geometrische Laufbox-Bedingungen verwendet
+das verwaltete Profil eine gezielte Korrektur des SCUMM-v6-Befehls
+`isActorInBox(Figur, Box)`. Wenn du stattdessen einen externen Compiler
+auswählst, prüft das Studio diesen Befehl nur bei einem Export, der ihn
+wirklich braucht. Der ausgewählte Compiler wird dabei nicht verändert.
+Das verwaltete Linux-Profil ist nach Installation von `.[studio]` über
+`bash .devcontainer/install-scummc.sh` installierbar; es verwendet einen
+separaten Cache-Ordner.
 
 Der erste Editor verwendet dasselbe validierte Storymodell wie der
 deterministische SCUMM-Exporter. In einem Python-3.11+-Environment:

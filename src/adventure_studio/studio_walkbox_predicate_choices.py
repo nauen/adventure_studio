@@ -2,10 +2,15 @@
 
 from hashlib import sha256
 
+from .scumm_native_predicates import WALKBOX_PREDICATES
 from .scumm_project import GameDocument
 
 
-PREFIX = "native:actor-on-walkbox:"
+_PREFIXES = tuple(f"native:{kind}:" for kind in WALKBOX_PREDICATES)
+
+
+def is_walkbox_condition_target(target):
+    return isinstance(target, str) and target.startswith(_PREFIXES)
 
 
 def _room_revision(room) -> str:
@@ -30,7 +35,7 @@ def walkbox_condition_choices(document: GameDocument, *room_names):
 
 def walkbox_condition_target(document: GameDocument, target: str | None,
                              choice: str | None, room: str | None) -> str | None:
-    if not isinstance(target, str) or not target.startswith(PREFIX):
+    if not is_walkbox_condition_target(target):
         return target
     for _, candidate in walkbox_condition_choices(document, room):
         if candidate == choice:

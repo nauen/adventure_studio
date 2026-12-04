@@ -24,7 +24,8 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import NativePredicate, native_predicate_target
+from .scumm_native_predicates import (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, WALKBOX_PREDICATES,
+                                     NativePredicate, native_predicate_target)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
@@ -4390,7 +4391,10 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
 
 
 def _native_condition_label(predicate: NativePredicate) -> str:
-    if predicate.kind == "actor-on-walkbox":
+    if predicate.kind == GEOMETRIC_WALKBOX:
+        place = "innerhalb" if predicate.want else "nicht innerhalb"
+        return f"Actor {predicate.subject} {place} von Laufbereich {predicate.box_index}"
+    if predicate.kind == ASSIGNED_WALKBOX:
         return f"Actor {predicate.subject} {'auf' if predicate.want else 'nicht auf'} Laufbox {predicate.box_index}"
     if predicate.kind == "actor-in-current-room":
         return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}"
@@ -4511,7 +4515,7 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
             raise ValueError("Native Bedingung benötigt eine Ressource und 0 (nein) oder 1 (ja)")
         _, kind, subject = fields
         box_index = None
-        if kind == "actor-on-walkbox":
+        if kind in WALKBOX_PREDICATES:
             subject, separator, box = subject.partition(":")
             if not separator or not re.fullmatch(r"[1-9][0-9]*", box):
                 raise ValueError("Bitte eine Laufbox des Interaktionsraums wählen")

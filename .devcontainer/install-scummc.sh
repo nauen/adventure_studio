@@ -1,32 +1,64 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Pinned, research-only ScummC compiler; no source files are vendored.
+# Build a separately managed profile. Never patch a user-selected ScummC.
 SCUMMC_REVISION="2f61ce0f7b5051e920876dc4b71935dc99f38fff"
-SCUMMC_DIRECTORY="${HOME}/.cache/adventure-studio/scummc"
+SCUMMC_PROFILE="v6-walkbox-abi1"
+SCUMMC_ROOT="${HOME}/.cache/adventure-studio"
+SCUMMC_DIRECTORY="$SCUMMC_ROOT/scummc-$SCUMMC_PROFILE"
+PATCH_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)/scummc-v6-geometric-walkbox.patch"
 
-if test -f "$SCUMMC_DIRECTORY/.adventure-studio-revision" && test "$(cat "$SCUMMC_DIRECTORY/.adventure-studio-revision")" = "$SCUMMC_REVISION"; then
-  echo "ScummC already installed at $SCUMMC_DIRECTORY"
+verify_profile() {
+  local compiler
+  compiler="$(find "$1" -type f -name scc -executable -print -quit)"
+  test -n "$compiler"
+  test -n "$(find "$1" -type f -name sld -executable -print -quit)"
+  test -s "$1/examples/road/vera-gui.char"
+  test -z "$(find "$1" -xtype l -print -quit)"
+  python -c 'from pathlib import Path; import sys; from adventure_studio.scumm_walkbox_compiler_profile import verify_geometric_walkbox_compiler; verify_geometric_walkbox_compiler(Path(sys.argv[1]).resolve())' "$compiler"
+}
+
+if test -f "$SCUMMC_DIRECTORY/.adventure-studio-revision" && test "$(cat "$SCUMMC_DIRECTORY/.adventure-studio-revision")" = "$SCUMMC_REVISION $SCUMMC_PROFILE"; then
+  verify_profile "$SCUMMC_DIRECTORY"
+  echo "ScummC profile already installed at $SCUMMC_DIRECTORY"
   exit 0
+fi
+if test -e "$SCUMMC_DIRECTORY"; then
+  echo "Cannot replace unrecognized ScummC profile directory: $SCUMMC_DIRECTORY" >&2
+  exit 1
 fi
 
 sudo apt-get -o Acquire::Retries=4 -o Acquire::http::Timeout=45 update
 sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=4 -o Acquire::http::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev
-mkdir -p "$SCUMMC_DIRECTORY"
-git -C "$SCUMMC_DIRECTORY" init
-git -C "$SCUMMC_DIRECTORY" fetch --depth 1 https://github.com/AlbanBedel/scummc.git "$SCUMMC_REVISION"
-git -C "$SCUMMC_DIRECTORY" checkout --detach FETCH_HEAD
+mkdir -p "$SCUMMC_ROOT"
+stage="$(mktemp -d "$SCUMMC_ROOT/.scummc-$SCUMMC_PROFILE.XXXXXX")"
+trap 'rm -rf -- "$stage"' EXIT
+git -C "$stage" init
+git -C "$stage" fetch --depth 1 https://github.com/AlbanBedel/scummc.git "$SCUMMC_REVISION"
+git -C "$stage" checkout --detach FETCH_HEAD
+git -C "$stage" apply --check "$PATCH_FILE"
+git -C "$stage" apply "$PATCH_FILE"
 
-test -f "$SCUMMC_DIRECTORY/man/tools/scc.xml"
-test -f "$SCUMMC_DIRECTORY/man/tools/header.xslt"
-grep -Fq '$(SRCDIR)/man/%.xml' "$SCUMMC_DIRECTORY/Makefile.target"
-sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' "$SCUMMC_DIRECTORY/Makefile.target"
+test -f "$stage/man/tools/scc.xml"
+test -f "$stage/man/tools/header.xslt"
+grep -Fq '$(SRCDIR)/man/%.xml' "$stage/Makefile.target"
+sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' "$stage/Makefile.target"
 (
-  cd "$SCUMMC_DIRECTORY"
+  cd "$stage"
   ./configure
   make -j2
+  make -C examples/road
 )
-test -n "$(find "$SCUMMC_DIRECTORY" -type f -name scc -executable -print -quit)"
-test -n "$(find "$SCUMMC_DIRECTORY" -type f -name sld -executable -print -quit)"
-printf '%s\n' "$SCUMMC_REVISION" > "$SCUMMC_DIRECTORY/.adventure-studio-revision"
-echo "Pinned ScummC $SCUMMC_REVISION built at $SCUMMC_DIRECTORY"
+# configure emits an absolute Makefile link into the temporary build root.
+# Keep internal links relative before publishing so the profile can be copied
+# for export without depending on the former staging directory.
+while IFS= read -r -d '' link; do
+  target="$(readlink -- "$link")"
+  relative="$(realpath --relative-to="$(dirname -- "$link")" -- "$target")"
+  ln -sfn -- "$relative" "$link"
+done < <(find "$stage" -type l -lname "$stage/*" -print0)
+verify_profile "$stage"
+printf '%s %s\n' "$SCUMMC_REVISION" "$SCUMMC_PROFILE" > "$stage/.adventure-studio-revision"
+mv -T -- "$stage" "$SCUMMC_DIRECTORY"
+verify_profile "$SCUMMC_DIRECTORY"
+echo "Pinned ScummC $SCUMMC_REVISION ($SCUMMC_PROFILE) built at $SCUMMC_DIRECTORY"

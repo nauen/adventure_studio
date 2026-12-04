@@ -147,6 +147,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        stock_fonts_probe: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
+    from .scumm_native_predicates import GEOMETRIC_WALKBOX
+    compiler = _tool(upstream, "scc")
+    if any((predicate := seq.condition_native) is not None
+           and predicate.kind == GEOMETRIC_WALKBOX for seq in document.interaction_sequences):
+        from .scumm_walkbox_compiler_profile import verify_geometric_walkbox_compiler
+        verify_geometric_walkbox_compiler(compiler, runner)
     from .scumm_classic_voice_link import project_classic_voice_plan, validate_classic_sou
     classic_voices = project_classic_voice_plan(document)
     resources = build_directory / "resources"
@@ -333,7 +339,6 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             raise ValueError(f"Missing inventory icon: {name}")
         shutil.copyfile(icon, road / icon.name)
 
-    compiler = _tool(upstream, "scc")
     linker = _tool(upstream, "sld")
     include_args = ["-I", str(upstream / "include"), "-I", str(resources), "-I", str(road)]
     objects = []

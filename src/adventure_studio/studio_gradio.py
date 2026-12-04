@@ -18,7 +18,8 @@ from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .studio_sequences import sequence_condition_form
-from .studio_walkbox_predicate_choices import PREFIX as WALKBOX_PREDICATE_PREFIX, walkbox_condition_choices, walkbox_condition_target
+from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walkbox_condition_choices,
+                                               walkbox_condition_target)
 from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_naming_controls import build_walkbox_naming_controls
 from .studio_raw_pcm_sound_controls import build_raw_pcm_controls
@@ -2597,16 +2598,18 @@ def make_app():
         native_connection_remove.click(lambda raw, room, hotspot: native_connection_author(raw, room, hotspot, None),
                                        [native_state, native_room, native_hotspot],
                                        [native_state, native_report])
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_connection_fields, [native_state, native_room, native_hotspot],
-                           [native_connection_target])
+        # Room and hotspot arrive in separate browser updates. These read-only
+        # previews already ignore mismatched pairs; leave write validation intact.
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_connection_fields, [native_state, native_room, native_hotspot], [native_connection_target],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y],
                                [native_state, native_report])
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_exit_fields, [native_state, native_room, native_hotspot],
-                           [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_exit_fields, [native_state, native_room, native_hotspot], [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def native_arrival_view(raw, room, hotspot):
             info = exit_arrival_info(raw, room, hotspot) if raw else None
             if info is None:
@@ -2631,9 +2634,9 @@ def make_app():
                 raise gr.Error("Bitte einen vorhandenen Raumausgang wählen")
             return None, None, render_exit_arrival_preview(raw, room, hotspot, info[2])
 
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_arrival_view, [native_state, native_room, native_hotspot],
-                           [native_arrival_preview, native_arrival_target])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_arrival_view, [native_state, native_room, native_hotspot], [native_arrival_preview, native_arrival_target],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_arrival_pick.__annotations__["evt"] = gr.SelectData
         native_arrival_preview.select(native_arrival_pick, [native_state, native_room, native_hotspot],
                                       [native_arrival_x, native_arrival_y, native_arrival_preview])
@@ -2676,9 +2679,9 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_hotspot_view, [native_state, native_room, native_hotspot],
-                           [native_hotspot_preview, native_hotspot_size])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_hotspot_view, [native_state, native_room, native_hotspot], [native_hotspot_preview, native_hotspot_size],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_hotspot_pick.__annotations__["evt"] = gr.SelectData
         native_hotspot_preview.select(native_hotspot_pick, [native_state, native_room, native_hotspot],
                                       [native_exit_x, native_exit_y, native_hotspot_preview])
@@ -2822,8 +2825,9 @@ def make_app():
         object_mask_inputs = [native_state, native_room, native_hotspot,
                               native_object_zplane_state, native_object_zplane_layer]
         object_mask_outputs = [native_object_zplane_draft, native_object_zplane_preview]
-        for control in object_mask_inputs:
-            control.change(native_object_mask_load, object_mask_inputs, object_mask_outputs)
+        gr.on([control.change for control in object_mask_inputs], native_object_mask_load,
+              object_mask_inputs, object_mask_outputs, preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
         native_object_zplane_new.click(native_object_mask_new, object_mask_inputs, object_mask_outputs)
         native_object_zplane_reset.click(native_object_mask_load, object_mask_inputs, object_mask_outputs)
         native_object_mask_click.__annotations__["evt"] = gr.SelectData
@@ -4110,7 +4114,7 @@ def make_app():
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
         def condition_box_target(raw, target, box, room):
-            if not isinstance(target, str) or not target.startswith(WALKBOX_PREDICATE_PREFIX):
+            if not is_walkbox_condition_target(target):
                 return target
             try:
                 return walkbox_condition_target(parse_document(raw), target, box, room)
@@ -4118,7 +4122,7 @@ def make_app():
                 raise gr.Error(str(error)) from error
 
         def stored_box_token(choices, room, target):
-            if target and target.startswith(WALKBOX_PREDICATE_PREFIX):
+            if is_walkbox_condition_target(target):
                 _, _, index = target.rpartition(":")
                 prefix = f"{room}:{index}:"
                 return next((token for _, token in choices if token.startswith(prefix)), None)
@@ -4145,8 +4149,11 @@ def make_app():
                            for actor in document.actors]
             actor_walkboxes = [(f"Nativer Actor auf Laufbox: {actor.id}", f"native:actor-on-walkbox:{actor.id}")
                                for actor in document.actors]
+            actor_regions = [(f"Nativer Actor geometrisch im Laufbereich: {actor.id}",
+                              f"native:actor-geometrically-in-walkbox:{actor.id}")
+                             for actor in document.actors]
             boxes = walkbox_condition_choices(document, room, action_room)
-            primary_choices = [("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes]
+            primary_choices = [("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes, *actor_regions]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), tuple(boxes))
             if context == loaded:
@@ -4180,7 +4187,7 @@ def make_app():
             return data
 
         native_condition_object.input(
-            lambda target: gr.skip() if target and target.startswith(WALKBOX_PREDICATE_PREFIX) else None,
+            lambda target: gr.skip() if is_walkbox_condition_target(target) else None,
             [native_condition_object], [native_condition_box], show_progress="hidden")
         def native_exit_inventory_update(raw, identity):
             if not raw or not identity:
