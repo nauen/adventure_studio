@@ -62,6 +62,7 @@ def office_voice(output, process, pcm):
     def observe(label,skip):
         phases=[]
         caption_pixels=0
+        first_caption=None
         sent=None
         final_since=None
         start=time.monotonic()
@@ -75,6 +76,8 @@ def office_voice(output, process, pcm):
             caption=ImageChops.difference(image.crop(CAPTION_REGION),background)
             difference=sum(max(pixel)>20 for pixel in caption.getdata())
             caption_pixels=max(caption_pixels,difference)
+            if difference >= 60 and first_caption is None:
+                first_caption = now-start
             if sample and (not phases or phases[-1]["phase"]!=sample.phase):
                 phases.append({"phase":sample.phase,"time":round(now-start,3),
                                "open_pixels":sample.open_pixels,"closed_pixels":sample.closed_pixels})
@@ -100,7 +103,8 @@ def office_voice(output, process, pcm):
             raise AssertionError("Escape did not promptly end the marked native speech.")
         if skip and read_audio(max(audio_start,last_audio-18000),last_audio)>max(0.02,quiet+0.01):
             raise AssertionError("Voice audio continued after the Escape end state.")
-        return {"mouth_phases":phases,"caption_delta_pixels":caption_pixels,"audio_peak":audio}
+        return {"mouth_phases":phases,"caption_delta_pixels":caption_pixels,"audio_peak":audio,
+                "first_caption_seconds":round(first_caption,3)}
 
     normal=observe("normal",False)
     if [p["phase"] for p in normal["mouth_phases"]].count("open")<2:
