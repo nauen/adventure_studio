@@ -3,6 +3,10 @@
 from dataclasses import dataclass
 
 
+# ClassicProc3Renderer in ScummVM v2.8.0 applies the shadow table for color 13.
+CLASSIC_ACTOR_SHADOW_COLOR = 13
+
+
 @dataclass(frozen=True)
 class ActorPaletteStep:
     actor_id: str
@@ -40,6 +44,8 @@ def resolve_actor_palette_operands(step, authored, exported, authored_room_palet
         raise ValueError("Der gewählte Kostümfarbplatz ist ungenutzt.")
     if step.color is None:
         return slot, 255
+    if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
+        return slot, step.color
     if step.color >= len(authored_room_palette) or step.color >= len(exported_room_palette):
         raise ValueError("Der gewählte Raumfarbplatz ist nicht vorhanden.")
     if authored_room_palette[step.color] != exported_room_palette[step.color]:

@@ -17,7 +17,7 @@ REGION = (232, 308, 280, 350)
 # Fixed Service actor position (screen X 768); exclude moving Ego farther left.
 ROBOT_REGION = (740, 400, 798, 454)
 ORANGE = (230, 120, 45)
-SIGNAL = (220, 35, 65)
+SIGNAL = (225, 80, 180)
 
 
 def observe(output, process):

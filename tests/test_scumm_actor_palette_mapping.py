@@ -37,6 +37,14 @@ class ActorPaletteMappingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Frame"):
             costume_palette_slot_map(original, replace(original, frames=()))
 
+    def test_native_shadow_operand_is_not_an_index_into_the_authored_room_palette(self):
+        cost = gesture_fixture()
+        frame = replace(cost.frames[0], width=2, height=1, pixels=b"\0\1")
+        original = replace(cost, frames=(frame,))
+        self.assertEqual(resolve_actor_palette_operands(
+            ActorPaletteStep("NPC", 1, 13), original, original, ((0, 0, 0),), ((0, 0, 0),)),
+            (1, 13))
+
     def test_room_color_inside_costume_bank_is_valid_if_the_export_preserves_it(self):
         cost = gesture_fixture()
         frame = replace(cost.frames[0], width=2, height=1, pixels=b"\0\1")

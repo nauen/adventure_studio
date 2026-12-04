@@ -16,9 +16,9 @@ from adventure_studio.studio_project import parse_studio_project
 
 
 IDENTITY = ("Service", "StatusPanel", "Pull")
-EXPECTED = (ActorPaletteStep("SpeakerTechnician", 4, 13), DelayStep(3),
+EXPECTED = (ActorPaletteStep("SpeakerTechnician", 4, 7), DelayStep(3),
             ActorPaletteStep("SpeakerTechnician", 4, None))
-LINES = ["1. Actor SpeakerTechnician: Kostümfarbe 4 → Raumfarbe 13", "2. Warten: 3 s",
+LINES = ["1. Actor SpeakerTechnician: Kostümfarbe 4 → Raumfarbe 7", "2. Warten: 3 s",
          "3. Actor SpeakerTechnician: Kostümfarbe 4 wiederherstellen"]
 
 
@@ -99,9 +99,14 @@ def run(evidence: Path, source: Path, resume: Path | None = None):
                         expect(page.get_by_text("Sichtbarer Kostümfarbplatz", exact=True)).to_be_visible(timeout=30000)
                         page.locator("#native-action-amount input").fill(str(action.slot))
                         target = page.locator("#native-action-x input")
+                        if action.color is not None:
+                            target.fill("13")
+                            target.press("Tab")
+                            expect(page.locator("#native-actor-palette-info")).to_contain_text(
+                                re.compile("nativer Schatten.*nicht die RGB-Farbe"), timeout=30000)
                         target.fill(str(action.color if action.color is not None else -1))
                         target.press("Tab")
-                        expected_color = (r"#E6782D.*#DC2341" if action.color is not None
+                        expected_color = (r"#E6782D.*#E150B4" if action.color is not None
                                           else r"#E6782D.*Originalfarbe wiederherstellen")
                         expect(page.locator("#native-actor-palette-info")).to_contain_text(
                             re.compile(expected_color), timeout=30000)

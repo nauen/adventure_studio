@@ -15,15 +15,22 @@ Die Oberfläche sollte solche Mitänderungen sichtbar machen.
 wurde zurückgestellt, nie gemergt. Seine isolierte Farbprobe ersetzt
 keinen aktuellen Browser- und Referenzspielnachweis.
 
+**Native Ausnahme:** Stock ScummVM zeichnet bei Classic-COST den Wert 13
+über die [Schattentabelle](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/costume.cpp#L494-L501).
+Der Studio-Eingabewert bleibt verfügbar, wird aber ausdrücklich als
+nativer Schatten statt RGB-Farbe bezeichnet. In der [echten Station-Bildspur](https://github.com/nauen/adventure_studio/actions/runs/47265716453/artifacts/15808887401)
+nimmt der orangefarbene Torso damit kurz die Hintergrundfarbe an und
+kehrt zur Ausgangsfarbe zurück; das war kein roter Farbwechsel.
+
 **Vorgesehene Abnahme in Station 7:** StatusPanel / Pull ist im
 bestehenden Technikgang frei. Dort den orangefarbenen Schutzanzug
 der Technikerin (lokaler COST-Slot 4, RGB 230/120/45) als Alarmanzeige
-aus Raumslot 13 (RGB 220/35/65) färben, halten und zurücksetzen.
+aus Raumslot 7 (RGB 225/80/180) färben, halten und zurücksetzen.
 Die Pack-Probe am unveränderten Station-Projekt ermittelt für den
 lokalen COST-Slot 4 den nativen Slot 13. Erwartet sind daher im
-Actor-Kontext setActorPalette(13,13) und setActorPalette(13,255);
-der gleiche Zahlenwert 13 bezeichnet in den beiden Argumenten
-unterschiedliche Tabellen.
+Actor-Kontext `setActorPalette(13,7)` und `setActorPalette(13,255)`.
+Das erste Argument bezeichnet den Kostümplatz, das zweite die Raumfarbe
+oder den nativen Spezialwert.
 Im unveränderten Station-Nachweis liegt die Orange-Maske der
 Technikerin bei X=236–275/Y=312–343 (1.280 Pixel). Das StatusPanel
 liegt bei X=320/Y=280; nur Pull ist neu. Im Test bleibt die Maske

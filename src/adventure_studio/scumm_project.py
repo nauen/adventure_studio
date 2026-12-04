@@ -17,7 +17,8 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
-from .scumm_actor_palette_mapping import ActorPaletteStep, resolve_actor_palette_operands
+from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
+                                          resolve_actor_palette_operands)
 from .scumm_room_palette_actions import RoomColor, RoomLight
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
@@ -1405,7 +1406,8 @@ def _validate_document(document: GameDocument) -> None:
                 costume = costumes_by_name[actor.costume]
                 if not any(step.slot in frame.pixels for frame in costume.frames):
                     raise ValueError("Der gewählte Kostümfarbplatz ist ungenutzt.")
-                if step.color is not None and step.color >= len(room.palette):
+                if (step.color is not None and step.color != CLASSIC_ACTOR_SHADOW_COLOR
+                        and step.color >= len(room.palette)):
                     raise ValueError("Der gewählte Raumfarbplatz ist nicht vorhanden.")
             elif isinstance(step, (ActorTalkColorStep, ActorTalkPositionStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None

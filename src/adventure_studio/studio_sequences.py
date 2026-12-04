@@ -24,7 +24,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_actor_palette_mapping import ActorPaletteStep
+from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
@@ -4516,6 +4516,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Actor {step.actor_id}: Z-Clipping {'Raumprofil' if step.plane == -1 else step.plane or 'automatisch'}"
     if isinstance(step, ActorPaletteStep):
         color = f"→ Raumfarbe {step.color}" if step.color is not None else "wiederherstellen"
+        if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
+            color = "→ nativer Schatten (13)"
         return f"Actor {step.actor_id}: Kostümfarbe {step.slot} {color}"
     if isinstance(step, ActorTalkColorStep):
         return f"Actor {step.actor_id}: Sprechfarbe {step.color}"
@@ -4609,6 +4611,8 @@ def actor_palette_form_summary(raw, room_name, actor_id, costume_slot, room_slot
     aliases = [str(slot) for slot, color in colors.items() if slot != costume_slot and color == rgb]
     if room_slot == -1:
         target = "Originalfarbe wiederherstellen"
+    elif room_slot == CLASSIC_ACTOR_SHADOW_COLOR:
+        target = "nativer Schatten (13), nicht die RGB-Farbe des Raumplatzes"
     elif type(room_slot) in (int, float) and isfinite(room_slot) and room_slot == int(room_slot) \
             and 0 <= room_slot < min(255, len(room.palette)):
         target = f"Raumplatz {int(room_slot)} ({hex_color(room.palette[int(room_slot)])} in der Grundpalette)"
