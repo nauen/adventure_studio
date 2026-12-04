@@ -66,3 +66,31 @@ class PaletteDownloadTest(unittest.TestCase):
             finally:
                 for folder in partial:
                     shutil.rmtree(folder)
+
+
+class PaletteImageInputsTest(unittest.TestCase):
+    def test_indexed_png_preserves_duplicate_paint_colors_and_slots(self):
+        from io import BytesIO
+        from PIL import Image
+
+        canvas = Image.frombytes("P", (PHOTO.width, PHOTO.height), PHOTO.indices)
+        canvas.putpalette([x for rgb in COLORS for x in rgb])
+        output = BytesIO()
+        canvas.save(output, format="PNG", bits=2)
+        decoded = read_indexed_artwork(output.getvalue())
+        self.assertEqual(decoded, PHOTO)
+        alpha = BytesIO()
+        canvas.save(alpha, format="PNG", bits=2, transparency=0)
+        with self.assertRaisesRegex(ValueError, "Transparenz"):
+            read_indexed_artwork(alpha.getvalue())
+
+    def test_odd_width_four_bit_bmp_keeps_left_to_right_indices(self):
+        from struct import pack
+
+        palette = b"".join(bytes((blue, green, red, 0)) for red, green, blue in COLORS)
+        offset = 54 + len(palette)
+        bottom_up = bytes((0x02, 0x10, 0, 0, 0x13, 0x20, 0, 0))
+        encoded = (pack("<2sIII", b"BM", offset + 8, 0, offset)
+                   + pack("<IiiHHIIiiII", 40, 3, 2, 1, 4, 0, 8, 0, 0, len(COLORS), 0)
+                   + palette + bottom_up)
+        self.assertEqual(read_indexed_artwork(encoded), PHOTO)

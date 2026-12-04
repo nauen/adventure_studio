@@ -16,8 +16,4 @@ Palette eines bereits gespeicherten Spielraums wird dadurch nicht
 stillschweigend ersetzt. Die Batch-Ausgabe mehrerer Bildtausche
 in einem Aufruf ist hier nicht abgenommen.
 
-Abnahmekriterium: Die beiden im laufenden Chrome-Studio geladenen
-Ergebnisdateien enthalten exakt dieselben RGB-Palettenplätze
-und Pixelindizes wie die Originalwerkzeuge. Einschließlich einer
-gewählten zweiten Bildquelle, einer doppelten RGB-Farbe, eines
-zurückgewiesenen Index und des unveränderten Leuchtturm-Projekts.
+[Im realen Chrome-Studio abgenommen](https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453): beide heruntergeladenen BMPs enthalten dieselben RGB-Palettenplätze und Pixelindizes wie die Originalwerkzeuge. Gewählte zweite Bildquelle, doppelte RGB-Farbe, zurückgewiesener Index, unveränderte Eingaben und unverändertes Leuchtturm-Projekt sind geprüft.
