@@ -46,3 +46,24 @@ ist. Die zwei Begriffe müssen in der Bedienung unterscheidbar bleiben.
 5. Boxreferenzen müssen dieselben Regeln für Verschieben,
    Entfernen/Umnummerieren und Import erfüllen wie sonstige Laufbox-
    Bedingungen; die Anfrage unterscheidet sich nur in der nativen Aussage.
+
+## Compilerprüfung ohne Projektdateien
+
+Die [reale Vergleichsprobe](https://github.com/nauen/adventure_studio/actions/runs/47314623251/artifacts/15829298944)
+kompiliert ein minimales Raumobjekt ohne Spielassets. Der unveränderte
+Compiler weist zwei Argumente zurück. Die gezielt korrigierte Ausgabe
+enthält im Skriptcode unmittelbar beide Operanden und das v6-Opcode 0xAF
+(die Probe kodiert 3 und 241 als Bytewerte). Der
+[Objektleser](../../tests/check_walkbox_abi_object.py) prüft den tatsächlichen
+Skriptchunk, nicht nur den Versionsstring oder beliebige Bytes in Metadaten.
+Er wurde am heruntergeladenen Objekt und an drei absichtlich fehlerhaften
+Varianten geprüft.
+
+Für eine normale Studio-Nutzung zuerst ein reproduzierbares
+Compilerprofil bereitstellen. Bei einem bereits ausgewählten externen
+Compiler die Fähigkeit nur prüfen, wenn das Projekt den geometrischen
+Befehl tatsächlich braucht. Die Prüfung verändert weder Projektdateien
+noch den ausgewählten Compiler. Eine nicht erreichbare Toolchain und ein
+nachgewiesen unzureichender Opcode müssen verschiedene Meldungen ergeben.
+Keine unvollständige Ausgabe veröffentlichen und nicht auf die zugewiesene
+Laufbox als vermeintlich gleichwertige Abfrage ausweichen.
