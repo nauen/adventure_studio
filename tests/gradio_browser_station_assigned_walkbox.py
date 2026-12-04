@@ -133,7 +133,6 @@ def run(source, output, author_only=False):
         try:
             open_project(source)
             select("native-room", "Service")
-            page.locator("#native-workspace-mode").get_by_role("radio", name="Laufwege").check(timeout=90000)
             set_poly(1, "8,75;160,75;160,144;8,144")
             set_poly(2, "160,75;311,75;311,144;160,144")
             number("native-zplane-box-index", 2)
@@ -188,6 +187,13 @@ def run(source, output, author_only=False):
             (output/"browser-assigned-walkbox.json").write_text(json.dumps({
                 "passed":True,"saved_sha256":sha256(saved.read_bytes()).hexdigest(),"linked_sha256":hashes
             },indent=2)+"\n")
+        except Exception:
+            if page is not None:
+                try:
+                    page.screenshot(path=str(output/"browser-last-view.png"), timeout=15000)
+                except Exception:
+                    pass
+            raise
         finally:
             browser.close()
 

@@ -17,6 +17,7 @@ from pathlib import Path
 from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
+from .studio_walkbox_predicate_choices import PREFIX as WALKBOX_PREDICATE_PREFIX, walkbox_condition_choices, walkbox_condition_target
 from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_naming_controls import build_walkbox_naming_controls
 from .studio_raw_pcm_sound_controls import build_raw_pcm_controls
@@ -4101,22 +4102,20 @@ def make_app():
         # interaction's steps, so a separate queued handler cannot leave stale UI.
         native_sequence.change(native_sequence_update, [native_state, native_sequence],
                                [native_step, native_steps, native_skippable], trigger_mode="always_last")
-        def condition_box_choices(document, room, action_room):
-            choices = []
-            for name in dict.fromkeys((room, action_room)):
-                area = next((item for item in document.rooms if item.name == name), None)
-                if area is not None:
-                    for index, box in enumerate(area.walkboxes, 1):
-                        label = box.name_bytes.split(b"\0", 1)[0].decode("utf-8", "replace")
-                        choices.append((f"{area.name} / {index}" + (f": {label}" if label else ""),
-                                        f"{area.name}:{index}"))
-            return choices
+        def condition_box_target(raw, target, box, room):
+            if not isinstance(target, str) or not target.startswith(WALKBOX_PREDICATE_PREFIX):
+                return target
+            try:
+                return walkbox_condition_target(parse_document(raw), target, box, room)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
 
-        def condition_box_target(target, box, room):
-            if target and target.startswith("native:actor-on-walkbox:"):
-                name, _, index = (box or "").partition(":")
-                return f"{target}:{index if name == room else ''}"
-            return target
+        def stored_box_token(choices, room, target):
+            if target and target.startswith(WALKBOX_PREDICATE_PREFIX):
+                _, _, index = target.rpartition(":")
+                prefix = f"{room}:{index}:"
+                return next((token for _, token in choices if token.startswith(prefix)), None)
+            return None
 
         def native_condition_update(raw, identity, action_room):
             if raw is None:
@@ -4139,25 +4138,26 @@ def make_app():
                            for actor in document.actors]
             actor_walkboxes = [(f"Nativer Actor auf Laufbox: {actor.id}", f"native:actor-on-walkbox:{actor.id}")
                                for actor in document.actors]
-            box = None
-            if target and target.startswith("native:actor-on-walkbox:"):
-                target, _, index = target.rpartition(":")
-                box = f"{room}:{index}"
+            boxes = walkbox_condition_choices(document, room, action_room)
+            box = stored_box_token(boxes, room, target)
+            if box is not None:
+                target = target.rpartition(":")[0]
             second, value, operator, join = sequence_second_condition_fields(raw, identity)
             return (gr.update(choices=[("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes],
                               value=target), state, sequence_condition_operator(raw, identity),
                     gr.update(choices=[("Keine", None), *choices], value=second), value, operator, join,
-                    gr.update(choices=condition_box_choices(document, room, action_room), value=box))
+                    gr.update(choices=boxes, value=box))
 
         def condition_box_room_update(raw, identity, action_room, current):
             if not raw:
                 return gr.update(choices=[], value=None)
             room = identity.split("|", 1)[0] if identity else action_room
-            choices = condition_box_choices(parse_document(raw), room, action_room)
+            choices = walkbox_condition_choices(parse_document(raw), room, action_room)
             return gr.update(choices=choices, value=current if current in {value for _, value in choices} else None)
 
-        native_room.change(condition_box_room_update, [native_state, native_sequence, native_room, native_condition_box],
-                           [native_condition_box])
+        gr.on([native_room.change, native_state.change], condition_box_room_update,
+              [native_state, native_sequence, native_room, native_condition_box], [native_condition_box],
+              trigger_mode="always_last", show_progress="hidden")
         native_sequence.change(native_condition_update, [native_state, native_sequence, native_room],
                                [native_condition_object, native_condition_state, native_condition_operator,
                                 native_second_target, native_second_value, native_second_operator, native_condition_join,
@@ -4182,7 +4182,7 @@ def make_app():
                                [native_state, native_sequence, native_skippable],
                                [native_state, *native_outputs, native_report])
         def native_condition_save_form(raw, identity, target, box, *args):
-            target = condition_box_target(target, box, (identity or "").split("|", 1)[0])
+            target = condition_box_target(raw, target, box, (identity or "").split("|", 1)[0])
             return native_edit(set_sequence_condition, raw, identity, target, *args)
 
         native_condition_save.click(native_condition_save_form,
@@ -4209,7 +4209,7 @@ def make_app():
         variant_outputs = [native_state, *native_outputs, native_report]
 
         def native_duplicate_variant(raw, identity, target, box, *args):
-            target = condition_box_target(target, box, (identity or "").split("|", 1)[0])
+            target = condition_box_target(raw, target, box, (identity or "").split("|", 1)[0])
             result = dict(zip(variant_outputs, native_edit(duplicate_sequence_variant, raw, identity, target, *args)))
             identity = result[native_sequence]["value"]
             # Publish the selected variant and its inherited step together.
@@ -6003,7 +6003,7 @@ def make_app():
 
         def add_with_use_source(draft, raw, *args):
             target, box, condition_state, source = args[-4:]
-            args = (*args[:-4], condition_box_target(target, box, args[0]), condition_state)
+            args = (*args[:-4], condition_box_target(raw, target, box, args[0]), condition_state)
             if raw and args[2] == "Use":
                 room = next(r for r in parse_document(raw).rooms if r.name == args[0])
                 rules = [r for r in room.use_rules if r.target_id == args[1]]
