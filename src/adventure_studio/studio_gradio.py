@@ -1228,6 +1228,8 @@ def make_app():
                 native_background_image = gr.Image(label="Aktueller Raumhintergrund", height=200, interactive=False, elem_id="native-background-preview")
                 from .studio_indexed_palette_controls import build_indexed_palette_controls
                 build_indexed_palette_controls(gr)
+                from .studio_room_palette_cycle_controls import build_room_palette_cycle_controls
+                bind_palette_cycles = build_room_palette_cycle_controls(gr)
                 gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
                 with gr.Row():
                     native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
@@ -2613,6 +2615,7 @@ def make_app():
         native_hotspot_save.click(native_hotspot_position_save,
             [native_state, native_linked, state, native_room, native_hotspot, native_exit_x, native_exit_y],
             [native_state, pending, report, native_report])
+        bind_palette_cycles(native_state, native_room)
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],
                                     [native_state, *native_outputs, native_report])
