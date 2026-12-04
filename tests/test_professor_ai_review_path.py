@@ -1,0 +1,76 @@
+"""A deterministic acceptance slice for Professor's optional notebook dialogue."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from examples.build_professor import EXAMPLE, author_project
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.story_ai import preview_ai_response, propose_story_change
+from adventure_studio.story_document import parse_story_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_service import accept_proposal
+from adventure_studio.studio_sequences import compose_story_project
+
+
+REQUEST = "Die Assistentin soll bei vorhandenem Notizbuch eine Frage zum Laboreinlass beantworten."
+CHOICE = "AskLabEntry"
+NODE = "LabEntryHint"
+MODEL_TEXT = "Vergleichen Sie die Nummer im Notizbuch mit der Archivkarte."
+REVIEWED_TEXT = "Vergleichen Sie die Nummer auf Seite drei mit der Archivkarte."
+
+
+def operations(text=MODEL_TEXT, item="Notebook"):
+    return json.dumps({"operations": [
+        {"op": "put", "kind": "dialogue_node", "entity": {
+            "id": NODE, "dialogue_id": "AssistantTalk", "speaker_id": "Assistant",
+            "text": text, "face_direction": "W"}},
+        {"op": "put", "kind": "dialogue_choice", "entity": {
+            "id": CHOICE, "node_id": "Greeting", "text": "Wie komme ich ins Labor?",
+            "next_node_id": NODE, "requires_inventory": [item]}},
+    ]}, ensure_ascii=False)
+
+
+class ProfessorAiReviewPath(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as work:
+            cls.story, cls.native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+
+    def test_preview_is_not_applied_and_only_revalidated_edit_is_saved(self):
+        requests = []
+        def fixed_response(_system, payload):
+            requests.append(json.loads(payload)["request"])
+            return operations()
+
+        pending = propose_story_change(self.story, REQUEST, fixed_response)
+        self.assertEqual(requests, [REQUEST])
+        unchanged, _ = parse_studio_project(canonical_studio_project(self.story, self.native))
+        self.assertNotIn(CHOICE, {row.id for row in parse_story_document(unchanged).dialogue_choices})
+        self.assertIn(MODEL_TEXT, pending.edit.story_json)
+        stale_base = accept_proposal(self.story, preview_ai_response(self.story, operations(REVIEWED_TEXT)))
+        with self.assertRaisesRegex(ValueError, "changed since preview"):
+            accept_proposal(stale_base, pending)
+
+        saved = canonical_studio_project(stale_base, self.native)
+        reviewed_story, reviewed_native = parse_studio_project(saved)
+        before = parse_story_document(self.story)
+        after = parse_story_document(reviewed_story)
+        choice = next(row for row in after.dialogue_choices if row.id == CHOICE)
+        self.assertEqual((choice.node_id, choice.next_node_id, choice.requires_inventory),
+                         ("Greeting", NODE, ("Notebook",)))
+        self.assertEqual(next(row.text for row in after.dialogue_nodes if row.id == NODE), REVIEWED_TEXT)
+        self.assertEqual(tuple(row for row in after.dialogue_choices if row.id != CHOICE), before.dialogue_choices)
+        baseline = parse_document(self.native)
+        composed = parse_document(compose_story_project(reviewed_story, reviewed_native))
+        self.assertEqual(composed.actors, baseline.actors)
+        self.assertEqual(composed.costumes, baseline.costumes)
+        old_office = next(room for room in baseline.rooms if room.name == "Office")
+        new_office = next(room for room in composed.rooms if room.name == "Office")
+        self.assertTrue(old_office.authored_background)
+        self.assertEqual((new_office.pixels, new_office.palette), (old_office.pixels, old_office.palette))
+        self.assertNotIn(MODEL_TEXT, reviewed_story)
+
+    def test_provider_cannot_reference_absent_inventory(self):
+        with self.assertRaises(ValueError):
+            preview_ai_response(self.story, operations(item="InventedNotebook"))
