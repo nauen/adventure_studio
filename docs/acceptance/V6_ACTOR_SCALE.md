@@ -52,3 +52,11 @@ unverändert.
   ist X-only und steht nicht für einen Studio-Nachweis dieser Strecke.
   Der erste gleichnamige Eintrag gewinnt im unveränderten ScummC.
   Keine v7-Annahme, kein neues Zusatztool als Voraussetzung.
+
+**Technischer Vorlauf auf diesem Branch:** Native Größenoperanden sind von
+der ausdrücklich gewählten Automatik getrennt. Drei isolierte Tests sichern
+beide Befehlsfolgen und den nativen Byte-Bereich. Noch nicht in Studio oder
+Export eingebunden. Für die spätere Escape-Abnahme ist die Reihenfolge mit
+Z-Clipping wesentlich: Ein Box-Moduswechsel löscht den davor gesetzten
+Force-Clip; eine erst danach authorierte Z-Clipping-Aktion soll ihn auch
+im Skip-Endzustand wieder setzen.
