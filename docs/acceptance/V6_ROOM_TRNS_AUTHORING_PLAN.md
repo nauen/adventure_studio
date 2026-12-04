@@ -38,3 +38,9 @@ transparenter Kodierung aus.
 Der Hilfsbaustein prüft nur Eingabe, Compilerdeklaration und den bereits
 belegten Classic-v6-Chunk. Der reguläre Studio-Autorenpfad steht damit
 noch nicht zur Verfügung.
+
+Die vorbereitete Rundlaufprüfung trennt `None`, explizite 0, 18 und
+255, vergleicht den übrigen Modellinhalt byteunabhängig und verlangt
+bei Nicht-Standard genau eine zusätzliche SCC-Deklaration. Sie wird
+erst angeschlossen, wenn der neue optionale Raumwert auch tatsächlich
+im Projektmodell und im Export verfügbar ist.
