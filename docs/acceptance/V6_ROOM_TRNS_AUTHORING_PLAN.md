@@ -17,7 +17,7 @@ ScummC-Streifen schalten an keiner Stelle auf einen transparenten Codec
 um. Das sagt nichts über importierte native Grafik mit tatsächlich
 transparenter Kodierung aus.
 
-## Geplanter Studio-Pfad
+## Abgenommener Studio-Pfad
 
 - Raum wählen, optionalen Index prüfen und explizit übernehmen. Leeres
   Feld bedeutet Compilerstandard; ausdrücklich gesetzte 0 bleibt im
@@ -44,3 +44,5 @@ Die vorbereitete Rundlaufprüfung trennt `None`, explizite 0, 18 und
 bei Nicht-Standard genau eine zusätzliche SCC-Deklaration. Sie wird
 erst angeschlossen, wenn der neue optionale Raumwert auch tatsächlich
 im Projektmodell und im Export verfügbar ist.
+
+[Browser- und Originalspielnachweis](https://github.com/nauen/adventure_studio/actions/runs/47289633911/artifacts/15819048503): Vorschau, Anwendung, Speicherung und frisches Wiederöffnen bestätigten die neue Einstellung. Der exakte Export ändert nur TRNS-Byte 13170 von 0 auf 18. Beide bisherigen Endläufe beenden sich in unverändertem ScummVM mit Code 0. Das ist kein Nachweis für transparent kodierte Hintergründe.
