@@ -14,9 +14,8 @@ def build_object_background_key_controls(gr):
         selection = gr.State(None)
         show_state = gr.Dropdown(label="Bildzustand für Vorschau", choices=[],
                                  elem_id="object-key-preview-state")
-        use_key = gr.Checkbox(label="Hintergrundschlüssel verwenden", value=False,
-                              elem_id="object-key-enabled")
         key_index = gr.Number(label="Palettenplatz (0–255)", minimum=0, maximum=255,
+                              info="Leer lassen, um keinen Hintergrundschlüssel zu verwenden.",
                               elem_id="object-key-index")
         with gr.Row():
             original = gr.Image(label="Unverändertes Objektbild", interactive=False,
@@ -33,7 +32,7 @@ def build_object_background_key_controls(gr):
         try:
             _, _, hotspot = _read_selection(raw, room_id, object_id)
         except ValueError:
-            return (None, gr.update(choices=[], value=None), False, None, None, None,
+            return (None, gr.update(choices=[], value=None), None, None, None,
                     "Bitte ein Objekt mit einem Bild wählen.", gr.update(interactive=False),
                     gr.update(interactive=False))
         states = [(f"IM0{number}", number) for number, field in IMAGE_STATES.items()
@@ -43,11 +42,11 @@ def build_object_background_key_controls(gr):
         before, after, count = object_background_key_preview(raw, room_id, object_id, state, stored)
         message = ("Kein Hintergrundschlüssel gespeichert." if stored is None else
                    f"Gespeicherter Platz {stored}: {count} ersetzte Pixel in IM0{state}.")
-        return ((room_id, object_id), gr.update(choices=states, value=state), stored is not None,
+        return ((room_id, object_id), gr.update(choices=states, value=state),
                 stored, before, after, message, gr.update(interactive=True), gr.update(interactive=True))
 
-    def input_key(checked, value):
-        if not checked:
+    def input_key(value):
+        if value is None:
             return None
         if type(value) not in (int, float) or not 0 <= value <= 255 or int(value) != value:
             raise ValueError("Bitte einen ganzen Palettenplatz von 0 bis 255 angeben.")
@@ -57,19 +56,19 @@ def build_object_background_key_controls(gr):
         if not loaded or tuple(loaded) != (room_id, object_id):
             raise ValueError("Bitte das ausgewählte Objekt erst vollständig laden.")
 
-    def show(raw, room_id, object_id, loaded, state, enabled, value):
+    def show(raw, room_id, object_id, loaded, state, value):
         try:
             verify_target(room_id, object_id, loaded)
-            key = input_key(enabled, value)
+            key = input_key(value)
             before, after, count = object_background_key_preview(raw, room_id, object_id, state, key)
             return before, after, f"Vorschau: {count} ersetzte Pixel in IM0{state}. Noch nicht gespeichert."
         except ValueError as error:
             raise gr.Error(str(error)) from error
 
-    def apply(raw, room_id, object_id, loaded, state, enabled, value):
+    def apply(raw, room_id, object_id, loaded, state, value):
         try:
             verify_target(room_id, object_id, loaded)
-            key = input_key(enabled, value)
+            key = input_key(value)
             before, after, count = object_background_key_preview(raw, room_id, object_id, state, key)
             updated = author_object_background_key(raw, room_id, object_id, key)
             name = "Kein Schlüssel" if key is None else f"Platz {key}"
@@ -82,9 +81,9 @@ def build_object_background_key_controls(gr):
         # paging between states must not discard a not-yet-applied key field.
         gr.on([native_state.change, room.change, hotspot.change],
               get_selected, [native_state, room, hotspot, show_state],
-              [selection, show_state, use_key, key_index, original, composite, status, preview, save],
+              [selection, show_state, key_index, original, composite, status, preview, save],
               trigger_mode="always_last", show_progress="hidden")
-        inputs = [native_state, room, hotspot, selection, show_state, use_key, key_index]
+        inputs = [native_state, room, hotspot, selection, show_state, key_index]
         preview.click(show, inputs, [original, composite, status])
         show_state.input(show, inputs, [original, composite, status])
         save.click(apply, inputs, [native_state, original, composite, status])
