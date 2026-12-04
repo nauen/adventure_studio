@@ -1,4 +1,4 @@
-"""Author two connected Station walkboxes and native rule variants in browser."""
+"""Author box geometry and either pair of native rules in the Station editor."""
 from hashlib import sha256
 import json
 import os
@@ -11,8 +11,10 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import (append_sequence_step, compose_story_project,
+from adventure_studio.studio_sequences import (append_sequence_step, author_room_walkbox, compose_story_project,
     duplicate_sequence_variant, replace_sequence_step, set_sequence_condition)
+from adventure_studio.studio_walkbox_lifecycle import author_room_walkbox_flag
+from adventure_studio.studio_walkbox_naming import name_room_walkbox
 from station_assigned_walkbox_fixture_contract import prepare
 
 FIRST = "Service / StatusPanel / Open [sonst/immer]"
@@ -23,24 +25,45 @@ TARGET = "Nativer Actor auf Laufbox: SpeakerRobot"
 BOX = "Service / 2: ServiceRight"
 IDENTITY = "Service|StatusPanel|Open"
 PREDICATE = "native:actor-on-walkbox:SpeakerRobot:2"
+GEOMETRIC = "native:actor-geometrically-in-walkbox:SpeakerRobot:3"
+SENSOR_POLYGON = "270,124;304,124;304,143;270,143"
+ASSIGNMENT_WITNESS = "Service / StatusPanel / Close [wenn Actor SpeakerRobot auf Laufbox 2]"
 
-def expected_authoring(raw):
+
+def expected_authoring(raw, predicate=PREDICATE):
     raw = prepare(raw)
+    if predicate == GEOMETRIC:
+        # Box 3 overlaps Box 2 but is invisible to assignment/navigation.
+        raw = author_room_walkbox(raw, "Service", 3, SENSOR_POLYGON)
+        raw = author_room_walkbox_flag(raw, "Service", 3, "invisible", True)
+        raw = name_room_walkbox(raw, "Service", 3, "ServiceSensor")
     raw = append_sequence_step(raw, "Service", "AlarmPanel", "Close", "Objektzustand setzen",
                                None, None, "StatusPanel", 1)
+    if predicate == GEOMETRIC:
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Close", "Objektzustand setzen",
+                                   None, None, "StatusPanel", 0)
+        raw = set_sequence_condition(raw, "Service|StatusPanel|Close", PREDICATE, 1)
     raw = append_sequence_step(raw, "Service", "StatusPanel", "Open", "Objektzustand setzen",
                                None, None, "StatusPanel", 0)
-    raw = set_sequence_condition(raw, IDENTITY, PREDICATE, 1)
-    raw = duplicate_sequence_variant(raw, f"{IDENTITY}|{PREDICATE}|1", PREDICATE, 0)
-    return replace_sequence_step(raw, f"{IDENTITY}|{PREDICATE}|0", 0, "Objektzustand setzen",
+    raw = set_sequence_condition(raw, IDENTITY, predicate, 1)
+    raw = duplicate_sequence_variant(raw, f"{IDENTITY}|{predicate}|1", predicate, 0)
+    return replace_sequence_step(raw, f"{IDENTITY}|{predicate}|0", 0, "Objektzustand setzen",
                                  None, None, "StatusPanel", 1)
 
-def run(source, output, author_only=False):
+def run(source, output, author_only=False, geometric=False):
+    mode = "geometric-walkbox" if geometric else "assigned-walkbox"
+    predicate, target, yes, no, box_option = PREDICATE, TARGET, RIGHT, NOT_RIGHT, BOX
+    if geometric:
+        predicate = GEOMETRIC
+        box_option = "Service / 3: ServiceSensor"
+        target = "Nativer Actor geometrisch im Laufbereich: SpeakerRobot"
+        yes = "Service / StatusPanel / Open [wenn Actor SpeakerRobot innerhalb von Laufbereich 3]"
+        no = "Service / StatusPanel / Open [wenn Actor SpeakerRobot nicht innerhalb von Laufbereich 3]"
     output.mkdir(parents=True, exist_ok=True)
     data = source.read_bytes()
     assert sha256(data).hexdigest() == "90b03226035a89648788fb4034a1f3a08bfe519ba840c40ee19ba7a7db61e465"
     story, raw = parse_studio_project(data.decode())
-    expected = parse_document(compose_story_project(story, expected_authoring(raw)))
+    expected = parse_document(compose_story_project(story, expected_authoring(raw, predicate)))
     with sync_playwright() as pw:
         local_binary = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
         browser = pw.chromium.launch(headless=True, args=["--no-sandbox"],
@@ -180,40 +203,60 @@ def run(source, output, author_only=False):
                 print(f"Geometry checkpoint SHA-256: {sha256(geometry_file.read_bytes()).hexdigest()}", flush=True)
 
             expect(field("native-hotspot")).to_have_value("AlarmPanel", timeout=90000)
-            print("Author the reset action and both assignment-dependent variants", flush=True)
+            print("Author the reset action and both native walkbox variants", flush=True)
+            if geometric:
+                set_poly(3, SENSOR_POLYGON)
+                name_box(3, "ServiceSensor")
+                select("native-walkbox-flag", "Unsichtbar")
+                flag = page.locator("#native-walkbox-flag-state input")
+                expect(flag).to_be_enabled(timeout=90000)
+                flag.check(timeout=60000)
+                click("native-walkbox-flag-save")
+                note("Walkbox 3: Unsichtbar gespeichert")
             add_state("AlarmPanel","Close",1)
             expect(field("native-condition-sequence")).to_have_value(RESET, timeout=90000)
+            if geometric:
+                add_state("StatusPanel", "Close", 0)
+                select("native-condition-sequence", "Service / StatusPanel / Close [sonst/immer]")
+                expect(field("native-condition-selection")).to_have_value("Service / StatusPanel / Close", timeout=90000)
+                select("native-condition-object", TARGET)
+                select("native-condition-box", BOX)
+                number("native-condition-state", 1)
+                expect(field("native-condition-object")).to_have_value(TARGET, timeout=30000)
+                expect(field("native-condition-box")).to_have_value(BOX, timeout=30000)
+                click("native-condition-save")
+                expect(field("native-condition-sequence")).to_have_value(ASSIGNMENT_WITNESS, timeout=90000)
             add_state("StatusPanel","Open",0)
             select("native-condition-sequence", FIRST)
             expect(field("native-condition-selection")).to_have_value("Service / StatusPanel / Open",timeout=90000)
-            select("native-condition-object", TARGET)
-            select("native-condition-box", BOX)
+            select("native-condition-object", target)
+            select("native-condition-box", box_option)
             number("native-condition-state", 1)
-            expect(field("native-condition-object")).to_have_value(TARGET, timeout=30000)
-            expect(field("native-condition-box")).to_have_value(BOX, timeout=30000)
+            expect(field("native-condition-object")).to_have_value(target, timeout=30000)
+            expect(field("native-condition-box")).to_have_value(box_option, timeout=30000)
             click("native-condition-save")
-            expect(field("native-condition-sequence")).to_have_value(RIGHT, timeout=90000)
-            expect(field("native-condition-box")).to_have_value(BOX, timeout=90000)
-            expect(field("native-condition-object")).to_have_value(TARGET, timeout=30000)
+            expect(field("native-condition-sequence")).to_have_value(yes, timeout=90000)
+            expect(field("native-condition-box")).to_have_value(box_option, timeout=90000)
+            expect(field("native-condition-object")).to_have_value(target, timeout=30000)
             number("native-condition-state", 0)
             click("native-variant-add")
-            expect(field("native-condition-sequence")).to_have_value(NOT_RIGHT, timeout=90000)
+            expect(field("native-condition-sequence")).to_have_value(no, timeout=90000)
             select("native-action-kind", "Objektzustand setzen")
             select("native-action-target", "Objekt: StatusPanel")
             number("native-action-amount", 1)
             click("native-action-replace")
             step("StatusPanel",1)
 
-            saved = output/"station-assigned-walkbox.studio.json"
+            saved = output/f"station-{mode}.studio.json"
             download("studio-project-save","studio-project-download",saved)
             new_story,new_raw=parse_studio_project(saved.read_text())
             assert new_story==story and parse_document(compose_story_project(story,new_raw))==expected
             print(f"Authored Browser checkpoint SHA-256: {sha256(saved.read_bytes()).hexdigest()}", flush=True)
             open_project(saved)
-            for identity, state, marker in ((RIGHT,1,0),(NOT_RIGHT,0,1)):
+            for identity, state, marker in ((yes,1,0),(no,0,1)):
                 select("native-condition-sequence", identity)
-                expect(field("native-condition-object")).to_have_value(TARGET, timeout=90000)
-                expect(field("native-condition-box")).to_have_value(BOX, timeout=90000)
+                expect(field("native-condition-object")).to_have_value(target, timeout=90000)
+                expect(field("native-condition-box")).to_have_value(box_option, timeout=90000)
                 expect(field("native-condition-state")).to_have_value(str(state), timeout=90000)
                 step("StatusPanel",marker)
             if author_only:
@@ -223,7 +266,7 @@ def run(source, output, author_only=False):
             with ZipFile(linked) as bundle:
                 assert parse_document(bundle.read("project.json").decode())==expected
                 hashes={n:sha256(bundle.read(n)).hexdigest() for n in ("tentacle.000","tentacle.001")}
-            (output/"browser-assigned-walkbox.json").write_text(json.dumps({
+            (output/f"browser-{mode}.json").write_text(json.dumps({
                 "passed":True,"saved_sha256":sha256(saved.read_bytes()).hexdigest(),"linked_sha256":hashes
             },indent=2)+"\n")
         except Exception:
@@ -237,4 +280,5 @@ def run(source, output, author_only=False):
             browser.close()
 
 if __name__=="__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]), author_only="--author-only" in sys.argv[3:])
+    run(Path(sys.argv[1]), Path(sys.argv[2]), author_only="--author-only" in sys.argv[3:],
+        geometric="--geometric" in sys.argv[3:])

@@ -18,7 +18,8 @@ from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .studio_sequences import sequence_condition_form
-from .studio_walkbox_predicate_choices import PREFIX as WALKBOX_PREDICATE_PREFIX, walkbox_condition_choices, walkbox_condition_target
+from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walkbox_condition_choices,
+                                               walkbox_condition_target)
 from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_naming_controls import build_walkbox_naming_controls
 from .studio_raw_pcm_sound_controls import build_raw_pcm_controls
@@ -4107,7 +4108,7 @@ def make_app():
         native_sequence.change(native_sequence_update, [native_state, native_sequence],
                                [native_step, native_steps, native_skippable], trigger_mode="always_last")
         def condition_box_target(raw, target, box, room):
-            if not isinstance(target, str) or not target.startswith(WALKBOX_PREDICATE_PREFIX):
+            if not is_walkbox_condition_target(target):
                 return target
             try:
                 return walkbox_condition_target(parse_document(raw), target, box, room)
@@ -4115,7 +4116,7 @@ def make_app():
                 raise gr.Error(str(error)) from error
 
         def stored_box_token(choices, room, target):
-            if target and target.startswith(WALKBOX_PREDICATE_PREFIX):
+            if is_walkbox_condition_target(target):
                 _, _, index = target.rpartition(":")
                 prefix = f"{room}:{index}:"
                 return next((token for _, token in choices if token.startswith(prefix)), None)
@@ -4142,8 +4143,11 @@ def make_app():
                            for actor in document.actors]
             actor_walkboxes = [(f"Nativer Actor auf Laufbox: {actor.id}", f"native:actor-on-walkbox:{actor.id}")
                                for actor in document.actors]
+            actor_regions = [(f"Nativer Actor geometrisch im Laufbereich: {actor.id}",
+                              f"native:actor-geometrically-in-walkbox:{actor.id}")
+                             for actor in document.actors]
             boxes = walkbox_condition_choices(document, room, action_room)
-            primary_choices = [("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes]
+            primary_choices = [("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes, *actor_regions]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), tuple(boxes))
             if context == loaded:
@@ -4170,7 +4174,7 @@ def make_app():
               trigger_mode="always_last", concurrency_id="native-condition-editor", concurrency_limit=1,
               show_progress="hidden")
         native_condition_object.input(
-            lambda target: gr.skip() if target and target.startswith(WALKBOX_PREDICATE_PREFIX) else None,
+            lambda target: gr.skip() if is_walkbox_condition_target(target) else None,
             [native_condition_object], [native_condition_box], show_progress="hidden")
         def native_exit_inventory_update(raw, identity):
             if not raw or not identity:
