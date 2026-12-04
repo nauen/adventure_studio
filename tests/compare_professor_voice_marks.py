@@ -23,8 +23,11 @@ def inspect(case):
     start = normal["first_caption_seconds"]
     phases = normal["mouth_phases"]
     first = next(i for i, phase in enumerate(phases) if phase["phase"] == "open")
-    phases = phases[first:first+3]
-    assert [p["phase"] for p in phases] == ["open", "closed", "open"]
+    # actorTalk starts the talk pose as the caption begins, before VCTL
+    # toggles it. The three authored marks correspond to the next three edges.
+    assert abs(phases[first]["time"] - start) < 0.20
+    phases = phases[first+1:first+4]
+    assert [p["phase"] for p in phases] == ["closed", "open", "closed"]
     return voc, browser["mouth_marks"], [round(phase["time"] - start, 3) for phase in phases]
 
 
