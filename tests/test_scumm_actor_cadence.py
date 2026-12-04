@@ -44,8 +44,10 @@ class ActorPacingAuthoringTest(unittest.TestCase):
                                     ("Actor laufen lassen", None, 130, 80),
                                     ("Auf Actor warten", None, None, None),
                                     ("Actor Lauftempo", None, 8, 2),
-                                    ("Actor Animationsrhythmus", 0, None, None)):
-            edited = append_selected_sequence_step(edited, key, kind, name, None, None, amount, x=x, y=y)
+                                    ("Actor Animationsrhythmus", 0, None, None),
+                                    ("Actor drehen", None, None, None)):
+            edited = append_selected_sequence_step(edited, key, kind, name, None, None, amount, x=x, y=y,
+                                                   direction="E" if kind=="Actor drehen" else None)
         reopened = parse_document(set_sequence_skippable(edited, key, True))
         self.assertEqual(parse_document(canonical_json(reopened)), reopened)
         self.assertEqual(sequence_step_fields(edited, key, 0)[:7],
@@ -63,4 +65,6 @@ class ActorPacingAuthoringTest(unittest.TestCase):
         self.assertIn("setActorWalkSpeed(8,2);", skip)
         self.assertNotIn("setActorWalkSpeed(3,2);", skip)
         self.assertNotIn("setActorAnimSpeed(8);", skip)
+        self.assertLess(skip.index("putActorAt(Guard, 130, 80,"),skip.index("setActorWalkSpeed(8,2);"))
+        self.assertLess(skip.index("setActorWalkSpeed(8,2);"),skip.index("setActorDirection(90);"))
         self.assertIn("getActorRoom(Guard) == VAR_ROOM", skip)
