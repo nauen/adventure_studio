@@ -188,6 +188,7 @@ class RoomAsset:
     box_matrix_bytes: bytes | None = None
     native_boxedit: NativeBoxeditLayout | None = None
     palette_sets: tuple[RoomPaletteSet, ...] = ()
+    room_trns_index: int | None = None
 
 
 def _scumm_string(value: str) -> str:
@@ -207,7 +208,10 @@ def _valid_inventory_reference(reference: str, pickups: set[str]) -> bool:
 
 
 def _validate(room: RoomAsset) -> None:
+    from .scumm_room_trns import validate_room_transparent_index
+
     validate_geometry(room.geometry)
+    validate_room_transparent_index(room.room_trns_index)
     if type(room.authored_background) is not bool:
         raise ValueError("Authored background flag must be boolean")
     if not _IDENTIFIER.fullmatch(room.name):
@@ -1072,6 +1076,9 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         return ("            " + (f"if({guard}) " if guard else "")
                 + f"setObjectState({choice.object_id},1);\n")
     parts.append(f'\nroom {room.name} {{\n    image = "{room.name}.bmp";\n')
+    from .scumm_room_trns import room_trns_source
+
+    parts.append(room_trns_source(room.room_trns_index))
     if room.zplanes:
         planes = ", ".join(f'"{room.name}Z{plane.index:02}.bmp"' for plane in room.zplanes)
         parts.append(f"    zplane = {{ {planes} }};\n")
