@@ -81,6 +81,9 @@ def run(fixture: Path, evidence: Path):
             preview = click_scale(160, 110)
             expect(note).to_have_value(re.compile(r"Box 1, X160/Y110: 167/255.*31 Pixel"), timeout=30000)
             sample = note.input_value()
+            (evidence / "browser-scal-draft.json").write_text(json.dumps({
+                "draft_after_art_edit": sample, "passed": False,
+            }, indent=2) + "\n")
             expect(y2).to_have_value("150")
             preview.screenshot(path=str(evidence / "lantern-draft.png"))
 
@@ -104,6 +107,8 @@ def run(fixture: Path, evidence: Path):
                 r for r in before.rooms if r.name != room.name)
             assert after.interaction_sequences == before.interaction_sequences and after.actors == before.actors
             open_room(saved, 150)
+            click_scale(160, 110)
+            expect(note).to_have_value(re.compile(r"Box 1, X160/Y110: 167/255.*31 Pixel"), timeout=30000)
             select("native-scal-pick-mode", "Y unten")
             click_scale(160, 151)
             expect(y2).to_have_value("151", timeout=30000)

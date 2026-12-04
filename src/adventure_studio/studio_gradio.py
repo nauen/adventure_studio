@@ -3751,10 +3751,11 @@ def make_app():
                 return (gr.skip(),) * 7
             return (*room_scale_form_values(raw, selected.name, int(slot)), identity, None)
 
-        gr.on([c.change for c in (native_room, native_state, native_scal_slot, native_scal_loaded)], native_scal_fields,
-              [native_state, native_room, native_scal_slot, native_scal_loaded],
-              [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
-               native_scal_loaded, native_scal_sample], trigger_mode="always_last")
+        for control in (native_room, native_state, native_scal_slot, native_scal_loaded):
+            control.change(native_scal_fields, [native_state, native_room, native_scal_slot, native_scal_loaded],
+                           [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
+                            native_scal_loaded, native_scal_sample],
+                           concurrency_id="scal-form", trigger_mode="always_last", show_progress="hidden")
 
         def scal_actor_choices(raw, selected):
             choices = [("Referenzfigur", "")]
@@ -3960,7 +3961,7 @@ def make_app():
                                   native_scal_stack, native_scal_actor_stack, native_scal_animation,
                                   native_scal_frame, native_scal_show_geometry)],
             scal_preview_fields, scal_preview_inputs, scal_preview_outputs,
-            concurrency_id="scal-preview", trigger_mode="always_last",
+            concurrency_id="scal-preview", trigger_mode="always_last", show_progress="hidden",
         )
 
         def scal_pick(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point,
@@ -3990,7 +3991,7 @@ def make_app():
         scal_pick.__annotations__["evt"] = gr.SelectData
         native_scal_preview.select(scal_pick, [*scal_preview_inputs, native_scal_view, native_scal_pick_mode],
             [native_scal_y1, native_scal_y2, native_scal_sample, *scal_preview_outputs],
-            concurrency_id="scal-preview")
+            concurrency_id="scal-preview", show_progress="hidden")
 
         def native_actor_update(raw, actor):
             animations = actor_animations(raw, actor) if raw is not None else ()
