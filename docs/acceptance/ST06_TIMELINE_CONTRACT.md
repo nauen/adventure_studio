@@ -11,7 +11,11 @@ Sie ändert kein Studio- oder Exportverhalten.
    und die Dauer der Musikphase von sechs auf neun Sekunden ändern. Die
    Actor-Kette, die Übergänge und die Start- und Endbedingungen unverändert lassen.
 3. Regulär speichern, frisch öffnen, beide Werte und ihre Spuren wiederfinden
-   und das in diesem Tab geladene Projekt exportieren. Das [Datei- und Berichtsorakel](../../tests/station_st06_timeline_oracle.py)
+   und das in diesem Tab geladene Projekt exportieren. Der Browserbericht
+   enthält den SHA-256 der erneut gespeicherten Datei (reopened_sha256)
+   und die SHA-256 beider Spieldateien (linked_sha256). Der native Lauf
+   meldet dieselben Spieldateien; compare_linked_export prüft die
+   Verbindung mit dem tatsächlich wieder geöffneten Projekt. Das [Datei- und Berichtsorakel](../../tests/station_st06_timeline_oracle.py)
    lässt genau diese zwei Änderungen zu. Keine Dateien oder exportierten
    Skripte außerhalb des Studios ändern.
 4. In unverändertem ScummVM Kamerafolge und gehaltenen Shot anhand der
