@@ -1,7 +1,7 @@
 name: Diagnose only the Lighthouse object-key browser authoring
 on:
   push:
-    branches: ['diagnostics/lighthouse-v6-object-key-author-only']
+    branches: ['diagnostics/lighthouse-v6-object-background-key']
 permissions:
   contents: read
   actions: read
