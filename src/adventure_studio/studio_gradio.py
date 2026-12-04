@@ -1252,6 +1252,9 @@ def make_app():
                 bind_palette_cycles = build_room_palette_cycle_controls(gr)
                 from .studio_room_palette_set_controls import build_room_palette_set_controls
                 bind_palette_sets = build_room_palette_set_controls(gr)
+                from .scumm_room_trns import author_room_trns, selected_room_trns
+                from .studio_room_trns_controls import build_room_trns_controls
+                bind_room_trns = build_room_trns_controls(gr,selected_room_trns,author_room_trns)
                 gr.Markdown("**Freie Raumverbindung:** Ein sichtbares Dekorationsobjekt auswählen (bei Bedarf im Tab Gegenstände anlegen und Story übernehmen). Zielraum wählen und speichern; Entfernen behält das Objekt und setzt ausgangsspezifische Position/Ankunft zurück. Story-Sync übernimmt wieder die Story-Objektposition. Generierte Rätseltüren und Rückausgänge bleiben unverändert.")
                 with gr.Row():
                     native_connection_target = gr.Dropdown(label="Zielraum der freien Verbindung", elem_id="native-connection-target")
@@ -2674,6 +2677,7 @@ def make_app():
             [native_state, pending, report, native_report])
         bind_palette_cycles(native_state, native_room)
         bind_palette_sets(native_state, native_room)
+        bind_room_trns(native_state,native_room,native_report)
         bind_object_background_key(native_state, native_room, native_hotspot)
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,

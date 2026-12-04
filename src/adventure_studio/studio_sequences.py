@@ -4154,7 +4154,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         if room.name not in room_names and (
                 room.walkboxes or room.zplanes or room.box_routes
                 or room.scale_slots is not None or room.scale_curves
-                or room.camera_cues or room.palette_cycles or room.palette_sets or (room.ego_start_x, room.ego_start_y) != (60, 100)):
+                or room.camera_cues or room.palette_cycles or room.palette_sets
+                or room.room_trns_index is not None or (room.ego_start_x, room.ego_start_y) != (60, 100)):
             raise ValueError(f"Story removed room with authored layout: {room.name}")
         if room.name not in room_names:
             for removed in room.hotspots:
@@ -4190,6 +4191,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                    for variant in previous.palette_sets for index, _ in variant.changes):
                 raise ValueError(f"Story änderte Farbplätze eines vorhandenen Palettensatzes: {room.name}")
             room = replace(room, palette_sets=previous.palette_sets)
+        if previous is not None and previous.room_trns_index is not None:
+            room = replace(room,room_trns_index=previous.room_trns_index)
         zplanes = previous.zplanes if previous is not None else ()
         if previous is not None and (zplanes or previous.walkboxes) and (
                 room.geometry.room_width != previous.geometry.room_width or
