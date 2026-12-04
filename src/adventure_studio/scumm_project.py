@@ -21,6 +21,8 @@ from .scumm_room_transitions import room_transition_argument
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
+from .studio_native_device_sound import (NativeDeviceSoundAsset, decode_device_sound, encode_device_sound,
+                                        native_device_sound_files, validate_device_sound_targets)
 from .studio_native_charset_assignment import (NativeCharsetAssignment, encode_charset_assignment,
                                                decode_charset_assignment)
 
@@ -358,6 +360,7 @@ class GameDocument:
     speaking_sequence_templates: tuple[SpeakingSequenceTemplate, ...] = ()
     ego_costume: str | None = None
     custom_charset: NativeCharsetAssignment | None = None
+    device_sound_assets: tuple[NativeDeviceSoundAsset, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -394,6 +397,8 @@ def document_dict(document: GameDocument) -> dict:
     return {
         "format_version": 1,
         "id": document.id,
+        **({"device_sound_assets": [encode_device_sound(asset) for asset in document.device_sound_assets]}
+           if document.device_sound_assets else {}),
         **({"custom_charset": encode_charset_assignment(document.custom_charset)}
            if document.custom_charset is not None else {}),
         **({"ego_costume": document.ego_costume} if document.ego_costume is not None else {}),
@@ -746,6 +751,8 @@ def _validate_document(document: GameDocument) -> None:
                 or int.from_bytes(asset.voc[22:24], "little") != 266):
             raise ValueError("Invalid or duplicate VOC sound asset")
         sound_ids.add(asset.id)
+    validate_device_sound_targets(document.device_sound_assets, rooms=set(room_names),
+                                  reserved_ids=music_ids | sound_ids)
     dialogue_lines = {}
     for room in document.rooms:
         for hotspot in room.hotspots:
@@ -876,7 +883,7 @@ def _validate_document(document: GameDocument) -> None:
         _validate(room)
         validate_inventory_references(room, rooms_by_name)
         if any(asset.id in {hotspot.id for hotspot in room.hotspots}
-               for asset in document.sound_assets if asset.room == room.name):
+               for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room.name):
             raise ValueError(f"Sound symbol conflicts with hotspot in {room.name}")
         if room.music_id is not None and room.music_id in {
                 hotspot.id for hotspot in room.hotspots}:
@@ -1256,9 +1263,9 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction music start requires music in the sequence room")
             elif isinstance(step, SoundEffectStep):
                 if (step.operation not in ("start", "stop") or not isinstance(step.sound_id, str)
-                        or step.sound_id not in {asset.id for asset in document.sound_assets
+                        or step.sound_id not in {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                                                  if asset.room == room.name}):
-                    raise ValueError("Interaction sound effect requires a room VOC resource and start/stop operation")
+                    raise ValueError("Interaction sound effect requires a room sound and start/stop operation")
             elif isinstance(step, VoiceLineStep):
                 if ((step.sound_id is not None and
                      (not isinstance(step.sound_id, str)
@@ -1477,7 +1484,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -2014,12 +2021,17 @@ def parse_document(source: str) -> GameDocument:
             raise ValueError("Invalid speaking sequence template frames")
         templates.append(SpeakingSequenceTemplate(
             item["name"], item["costume"], tuple(item["frames"])))
+    raw_device_sounds = data.get("device_sound_assets", [])
+    if not isinstance(raw_device_sounds, list):
+        raise ValueError("Device sound assets must be a list")
+    device_sounds = tuple(decode_device_sound(asset) for asset in raw_device_sounds)
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
                             data.get("default_voice_language", "en"), tuple(voice_cues),
                             tuple(animation_cues), tuple(templates), data.get("ego_costume"),
-                            decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None)
+                            decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
+                            device_sounds)
     _validate_document(document)
     return document
 
@@ -2054,6 +2066,8 @@ def export_document(document: GameDocument, directory: Path) -> None:
         (directory / f"{asset.id}.mid").write_bytes(asset.midi)
     for asset in document.sound_assets:
         (directory / f"{asset.id}.voc").write_bytes(asset.voc)
+    for filename, payload in native_device_sound_files(document.device_sound_assets).items():
+        (directory / filename).write_bytes(payload)
     for costume in costumes:
         write_costume_sources(costume, directory)
 

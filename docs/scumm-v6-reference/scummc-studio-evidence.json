@@ -181,15 +181,15 @@
     },
     "tool:soun": {
       "status": "Teilbelegt",
-      "bereich": "Ton und Musik",
-      "studio": "Raummusik als MIDI und VOC als Soundeffekt oder Dialogstimme importieren und im Projekt zuordnen.",
-      "export": "Der Studio-Export nutzt soun -gmd für General MIDI und -voc für digitalisierte Effekte/Stimme. In ScummVM sind MIDI-Start/Stopp, VOC-Effekt und gesprochener NPC-Dialog belegt.",
-      "offen": "Einzel-MIDI (-midi), AdLib-, Roland- und PC-Speaker-Eingaben und Gerätealternativen fehlen als geprüfter Studio-Weg. Alternative Tonspuren sind keine gleichzeitige Mischung.",
+      "bereich": "Musik und Stimme",
+      "studio": "Gerätevarianten derselben Raumsound-ID im Studio auswählen, prüfen und einem Start-/Stopp-Schritt zuordnen. Normale MIDI- und VOC-Zuweisungen bleiben getrennt.",
+      "export": "Stock ScummVM spielt General MIDI (etwa 659 Hz) und AdLib (etwa 217 Hz) aus demselben exakten Station-Export; beide alten Endläufe bleiben.",
+      "offen": "Roland, PC Speaker, Einzel-MIDI sowie VOC im Gerätepaket in geeigneten Zielprofilen separat hörbar nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/soun.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/42517572328",
-        "https://github.com/nauen/adventure_studio/actions/runs/42522610786",
-        "https://github.com/nauen/adventure_studio/actions/runs/42533774527/artifacts/13638656717"
+        "https://github.com/nauen/adventure_studio/actions/runs/47221450531/artifacts/15781602547",
+        "https://github.com/nauen/adventure_studio/actions/runs/47237621226/artifacts/15789872259",
+        "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675"
       ]
     },
     "tool:char": {

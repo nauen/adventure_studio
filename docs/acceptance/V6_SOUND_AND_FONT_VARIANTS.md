@@ -2,19 +2,19 @@
 
 Dieser Vertrag trennt den belegten Studio-Workflow von noch offenen Optionen.
 Er betrifft den eingefrorenen [ScummC-Quellstand](https://github.com/AlbanBedel/scummc/tree/2f61ce0f7b5051e920876dc4b71935dc99f38fff)
-und SCUMM v6. Die nachfolgenden Testfälle sind **offen**, nicht bereits abgenommen.
+und SCUMM v6. Dieser Vertrag unterscheidet die nun abgenommenen Pfade von weiterhin offenen Optionen.
 
 ## Geräteton: `soun`
 
 **Vorhanden:** MIDI als Raummusik und VOC als digitalisierter Effekt oder Stimme.
-**Nächster vollständiger Studioweg:** für dieselbe Sound-ID mehrere Gerätevarianten
+**Gerätevarianten im Studio:** für dieselbe Sound-ID mehrere Gerätevarianten
 importieren, im Projekt speichern und beim Laden mit eindeutigen Formaten anzeigen.
 Keine Konvertierung einer ungeprüften Eingabe in ein anderes Geräteformat vortäuschen.
 
 | Eingaben in ScummC | Struktur | Laufzeit-Nachweis |
 | --- | --- | --- |
 | `-midi` | `SOUN → MIDI`, exklusiv | Eine ausgewählte Partitur in Station 7 starten und stoppen, mit MIDI-Ausgabe; bei PC-Speaker wird diese Ressource nicht erwartet. |
-| `-gmd`, `-rol`, `-adl` | `SOUN → SOU → GMD / ROL / ADL` | Unterschiedlich erkennbare Varianten auswählen; jeweils General MIDI, MT-32 und AdLib mit dokumentierten Treibern getrennt prüfen. |
+| `-gmd`, `-rol`, `-adl` | `SOUN → SOU → GMD / ROL / ADL` | General MIDI und AdLib sind im selben verlinkten Station-Spiel belegt; MT-32 bleibt offen. |
 | `-spk` | `SOUN → SOU → SPK` | Ein eigenes Erkennungsmotiv mit PC-Speaker abspielen; anderes Profil darf den SPK-Block nicht stillschweigend als General MIDI wiedergeben. |
 | `-voc` mit Gerätevarianten | zusätzlicher `SBL` im selben `SOU` | Nachweis, welche Variante bei zwei Treibern abgespielt wird. Bereits angenommene Einzel-VOC- und Dialogstimmen bleiben unverändert. |
 
