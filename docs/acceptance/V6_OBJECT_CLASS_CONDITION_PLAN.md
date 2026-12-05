@@ -21,3 +21,11 @@ speichern, erneut öffnen und das identische Spiel in Stock ScummVM prüfen.
 Beide ursprünglichen Endläufe bleiben bestehen. Kombinierte Klassenlisten
 und native Sonderobjekte separat nachweisen; dieser Pfad fragt eine lokale
 Objektklasse ab.
+
+## Abnahme 05.12.2026
+
+[Chrome: Anlegen, Speichern, Öffnen und Export](https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918597515)
+und [unverändertes ScummVM: derselbe Export](https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904)
+bestanden. Der Schalter bewegt die Lampenabdeckung vor und nach der Sperre,
+während der Sperre bleibt sie stehen. Der Rückweg meldet jeweils genau die
+zutreffende Klasse. Beide bisherigen Endläufe bestanden.
