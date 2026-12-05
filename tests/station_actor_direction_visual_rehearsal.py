@@ -16,9 +16,9 @@ from adventure_studio.studio_sequences import append_sequence_step
 from station_actor_direction_artwork import DIRECTION_COLOR, model_only_direction_costume
 
 # These independent interactions leave the status/position/old alarm verbs untouched.
-TURNS = (("Technician", "Open", "E", (232, 534), (586, 420)),
-         ("Technician", "Pull", "N", (414, 562), (586, 420)),
-         ("Robot", "Open", "W", (232, 534), (648, 420)))
+TURNS = (("Relay", "Open", "E", (232, 534), (400, 400)),
+         ("Relay", "Pull", "N", (414, 562), (400, 400)),
+         ("Relay", "Close", "W", (240, 562), (400, 400)))
 
 
 def observe(output, process):
