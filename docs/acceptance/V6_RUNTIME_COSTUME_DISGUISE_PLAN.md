@@ -1,9 +1,19 @@
 # Station 7: sichtbare Verkleidung und darauf reagierende Interaktion
 
-Vorbereitung für Phase 2, nicht abgenommen. Ein Kostüm ist eine
-Spielressource und nicht nur eine Farbe. Autorinnen sollen an einem
-bestehenden Hotspot die Kleidung einer Figur im Spiel wechseln und bei
-derselben Interaktion auf ihr tatsächlich getragenes Kostüm reagieren können.
+Abgenommener Teilpfad für Phase 2 ([#645](https://github.com/nauen/adventure_studio/pull/645)).
+Ein Kostüm ist eine Spielressource und nicht nur eine Farbe. Im regulären
+Interaktionseditor kann dieselbe Figur ein anderes vorhandenes Kostüm
+anziehen und ein Rätsel auf das tatsächlich getragene Kostüm reagieren.
+
+- [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47449268046/artifacts/15902515518):
+  beide angelegten Varianten in einer neuen Sitzung geöffnet, Werte geprüft
+  und genau diese Datei kompiliert und verlinkt.
+- [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47453099247/artifacts/15902873213):
+  derselbe Export, Original → Verkleidung → stabil → Original. Zweite Figur
+  unverändert, bisheriger Alarm sichtbar und hörbar, beide Endläufe Exit 0.
+  Hashes beider Spieldateien und der gespeicherten Browser-Datei abgeglichen.
+
+## Prüfumfang und offene Varianten
 
 - ScummC: [getActorCostume (v6, 0x91)](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L288)
   liest [die wirkliche Kostümressource](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L1622-L1625).
