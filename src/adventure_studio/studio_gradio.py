@@ -4119,13 +4119,16 @@ def make_app():
                     gr.update(interactive=selected is not None))
 
         scene_timeline_outputs = [native_timeline, native_timeline_cue, native_timeline_number, native_timeline_apply]
-        gr.on([native_state.change, native_sequence.change], refresh_timeline,
-              [native_state, native_sequence], scene_timeline_outputs, trigger_mode="always_last", show_progress="hidden")
+        # Bind deliberate selection separately from model import. An import also
+        # updates native_state and may have queued an older sequence identity.
+        native_sequence.input(refresh_timeline, [native_state, native_sequence], scene_timeline_outputs,
+                              trigger_mode="always_last", show_progress="hidden")
         native_timeline_cue.input(load_timeline_value, [native_state, native_sequence, native_timeline_cue],
                                   [native_timeline_number, native_timeline_apply], show_progress="hidden")
         native_timeline_apply.click(lambda *args: native_edit(edit_timeline_value, *args),
                                      [native_state, native_sequence, native_timeline_cue, native_timeline_number],
-                                     [native_state, *native_outputs, native_report])
+                                     [native_state, *native_outputs, native_report]).success(
+            refresh_timeline, [native_state, native_sequence], scene_timeline_outputs, show_progress="hidden")
 
         def native_sequence_update(raw, identity):
             steps = sequence_steps(raw, identity) if raw is not None and identity else ()
