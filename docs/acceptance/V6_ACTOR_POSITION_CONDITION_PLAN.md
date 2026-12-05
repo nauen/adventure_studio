@@ -1,6 +1,6 @@
 # Station 7: Ein Signal reagiert auf die tatsächliche Figurenposition
 
-Geplanter Teilnachweis für 2-V6, noch nicht abgenommen. Eine Figur kann
+Nachgewiesener Teilablauf für 2-V6; die vollständige Abdeckung bleibt offen. Eine Figur kann
 bereits im Studio versetzt oder losgeschickt werden. Eine Interaktion
 soll die Grenze eines Bereichs sofort erkennen, ohne einen Timer, eine
 Hilfsvariable oder eine Änderung des Wegenetzes zu benötigen. Anders als
@@ -37,3 +37,13 @@ Hilfsvariable oder eine Änderung des Wegenetzes zu benötigen. Anders als
   bestimmen. Beide alten Endläufe separat wiederholen.
 - Rückmeldung/Marker gehören ausschließlich in das Referenzprojekt;
   kein projekt- oder spielbezogener Produktionscode.
+
+## Abnahme
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145540612488)
+legt beide Vergleichspaare im regulären Editor an, speichert, öffnet sie
+neu und verlinkt das gespeicherte Projekt. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145545854578)
+prüft dieselben Spieldateien anhand ihrer SHA-256-Werte. Die Figur ist
+bei (287,75 / 135), an der im Editor gesetzten Grenze (220 / 116) und bei
+(99,75 / 96) sichtbar. Beide Achsen prüfen die inklusive Grenze separat.
+Die bisherigen Endläufe bestanden in einer unabhängigen Spielinstanz.
