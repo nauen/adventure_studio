@@ -31,10 +31,10 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Name the note, reload, return to Harbor and finish both routes
+      - name: Keep a renamed room-owned object across real travel
         run: |
           python -m unittest test_native_object_rename test_studio_project test_scumm_bootstrap test_native_object_position_condition
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_lighthouse_object_rename.py /tmp/native-rename-proof /tmp/scummc-upstream --reference-routes
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_lighthouse_object_rename.py /tmp/native-rename-proof /tmp/scummc-upstream --room-object
           test -s /tmp/native-rename-proof/native-object-rename.json
       - uses: actions/upload-artifact@v4
         if: always()
