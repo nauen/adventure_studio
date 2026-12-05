@@ -443,6 +443,7 @@ def make_app():
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
     from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS
+    from .studio_sequences import ROOM_CUE_KINDS
 
     def action_target_choices(raw, room, kind=None):
         rooms, objects, _ = project_choices(raw, room)
@@ -450,6 +451,8 @@ def make_app():
             return [("Nur Untertitel", None),
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
+        if kind in ROOM_CUE_KINDS:
+            return [(cue.label, cue.id) for cue in document.room_cues if cue.room == room]
         if kind == "Objekt umbenennen":
             return list(object_rename_target_choices(document, room))
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
@@ -1589,13 +1592,15 @@ def make_app():
                 native_sound_add = gr.Button("VOC dem Raum zuweisen")
             bind_raw_pcm = build_raw_pcm_controls(gr)
             bind_device_sound = build_device_sound_controls(gr)
+            from .studio_room_cue_controls import build_room_cue_controls
+            bind_room_cues = build_room_cue_controls(gr)
             from .studio_sequences import (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
                                             ROOM_PALETTE_ACTION_KINDS, render_room_palette_action_preview,
                                             ACTOR_PALETTE_KIND, actor_palette_form_summary,
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -2601,6 +2606,7 @@ def make_app():
         native_sync_button.click(native_sync, [state, native_state],
                                  [native_state, native_linked, *native_outputs, native_report,
                                   native_dialogue_template_select])
+        bind_room_cues(native_state, native_room)
         bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
                          native_outputs, native_report)
         native_music_add.click(native_music_import,
@@ -3353,6 +3359,10 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind in ROOM_CUE_KINDS:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Hintergrundablauf", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == "Objekt umbenennen":
                 return (*[gr.update(visible=False) for _ in range(3)],
                         gr.update(label="Neuer Objektname", placeholder="Name, der im Spiel sichtbar wird", visible=True),
@@ -3413,9 +3423,9 @@ def make_app():
 
         def native_action_labels(kind):
             updates = list(native_action_field_labels(kind))
-            if kind != "Objekt umbenennen":
+            if kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
-            return (*updates, gr.update(visible=kind != "Objekt umbenennen"))
+            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS)))
 
         native_kind.change(native_action_labels, [native_kind],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
@@ -3519,7 +3529,7 @@ def make_app():
             if raw is None:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind)
-            if kind in ("Gesprochene Zeile", "Objekt umbenennen", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", "Objekt umbenennen", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS, *ROOM_CUE_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
@@ -4204,16 +4214,20 @@ def make_app():
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
         from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
-                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS)
+                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
+                                              ROOM_CUE_RUNNING)
 
         def is_motion_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:")
+
+        def is_cue_condition(target):
+            return isinstance(target, str) and target.startswith(f"native:{ROOM_CUE_RUNNING}:")
 
         def is_object_class_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:")
 
         def has_named_condition_value(target):
-            return (is_motion_condition(target)
+            return (is_motion_condition(target) or is_cue_condition(target)
                     or (isinstance(target, str) and target.startswith(f"native:{ACTOR_FACING}:"))
                     or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
 
@@ -4308,9 +4322,12 @@ def make_app():
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
+            cue_states = [(f"{cue.label} {label}", f"native:{ROOM_CUE_RUNNING}:{cue.id}:{value}")
+                          for cue in document.room_cues if cue.room == room
+                          for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *object_positions, *object_classes, *actor_facings, *actor_costumes]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
@@ -4324,6 +4341,8 @@ def make_app():
             named_value = has_named_condition_value(target)
             if is_motion_condition(target):
                 target = f"{target}:{'moving' if state else 'standing'}"
+            elif is_cue_condition(target):
+                target = f"{target}:{'running' if state else 'stopped'}"
             if is_costume_condition(target):
                 target, _, box = target.rpartition(":")
             else:

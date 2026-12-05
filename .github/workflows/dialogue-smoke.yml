@@ -7,23 +7,25 @@ permissions:
   contents: read
 
 jobs:
-  native-warning:
+  browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 20
     env:
       PYTHONPATH: 'src:tests:.'
+      GRADIO_ANALYTICS_ENABLED: 'false'
+      CODESPACES: 'true'
+      ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install stock runtime and v6 build dependencies
+      - name: Install Studio and exact pinned compiler
         run: |
           bash .github/scripts/prepare-native-apt.sh
-          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps build-essential bison flex xsltproc pkg-config libglib2.0-dev
-          python -m pip install -e . 'Pillow>=10' 'fonttools>=4'
-      - name: Build exact pinned ScummC tools
-        run: |
+          sudo apt-get -y --no-install-recommends install build-essential bison flex xsltproc pkg-config libglib2.0-dev
+          python -m pip install -e . 'gradio==6.33.0' 'opentelemetry-api<1.46' 'Pillow>=10' 'fonttools>=4' playwright
+          google-chrome --version
           git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
           cd /tmp/scummc-upstream
           git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
@@ -32,10 +34,44 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Play the normally exported warning, cancellation and room exit
+      - name: Create the background cue in the normal browser editor and export it
         run: |
-          python -m unittest test_native_room_cue_persistence test_station_parallel_signal_fixture test_station_parallel_signal_oracle
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_room_cue.py /tmp/station-signal-proof /tmp/scummc-upstream
+          python -m unittest test_native_room_cue_persistence test_gradio_room_cue_form
+          mkdir -p /tmp/station-browser
+          python -m adventure_studio.studio_gradio >/tmp/station-browser/studio.log 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          for i in {1..60}; do if curl -fsS http://127.0.0.1:7860/ >/dev/null; then break; fi; sleep 1; done
+          python tests/gradio_browser_station_room_cue.py /tmp/station-browser
+          test -s /tmp/station-browser/browser-room-cue.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: station-browser-cue
+          path: /tmp/station-browser/
+          if-no-files-found: warn
+  native-warning:
+    needs: browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: 'src:tests:.'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: station-browser-cue
+          path: /tmp/station-browser
+      - name: Install stock runtime
+        run: |
+          bash .github/scripts/prepare-native-apt.sh
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps
+          python -m pip install -e . 'Pillow>=10' 'fonttools>=4'
+      - name: Play the exact Chrome export with natural end, button stop and exit cleanup
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_room_cue.py /tmp/station-signal-proof /tmp/unused-compiler /tmp/station-browser
           test -s /tmp/station-signal-proof/native-parallel-signal.json
       - uses: actions/upload-artifact@v4
         if: always()

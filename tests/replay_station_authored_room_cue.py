@@ -127,20 +127,28 @@ def watch(output, process, *, mode):
     return {"stopped_at": stopped_at, "status_seen": status_seen, "sample_count": len(samples)}
 
 
-def run(output, scummc):
+def run(output, scummc, browser_output=None):
     output.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as work:
-        story, native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-    fixture = NativeRoomCuePersistenceTests()
-    fixture.original = json.loads(native)
-    project = fixture.warning_project()
-    red, green, blue = COMPLETION_RGB
-    project["room_cues"][0]["steps"].append(
-        dict(type="room_color", index=9, red=red, green=green, blue=blue))
-    saved = output / "station-warning.studio.json"
-    saved.write_text(canonical_studio_project(story, json.dumps(project)), encoding="utf-8")
-    story, native = parse_studio_project(saved.read_text(encoding="utf-8"))
-    archive = export_native_project(native, scummc, output / "station-warning.zip", story_raw=story)
+    if browser_output is None:
+        with tempfile.TemporaryDirectory() as work:
+            story, native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        fixture = NativeRoomCuePersistenceTests()
+        fixture.original = json.loads(native)
+        project = fixture.warning_project()
+        red, green, blue = COMPLETION_RGB
+        project["room_cues"][0]["steps"].append(
+            dict(type="room_color", index=9, red=red, green=green, blue=blue))
+        saved = output / "station-warning.studio.json"
+        saved.write_text(canonical_studio_project(story, json.dumps(project)), encoding="utf-8")
+        story, native = parse_studio_project(saved.read_text(encoding="utf-8"))
+        archive = export_native_project(native, scummc, output / "station-warning.zip", story_raw=story)
+    else:
+        saved = browser_output / "station-warning.studio.json"
+        archive = browser_output / "station-warning.zip"
+        browser_report = json.loads((browser_output / "browser-room-cue.json").read_text())
+        if (not browser_report["passed"] or sha256(saved.read_bytes()).hexdigest() != browser_report["saved_sha256"]
+                or sha256(archive.read_bytes()).hexdigest() != browser_report["archive_sha256"]):
+            raise ValueError("The playable game differs from the original browser export")
     game = output / "game"
     game.mkdir()
     with ZipFile(archive) as linked:
@@ -150,6 +158,9 @@ def run(output, scummc):
             content = linked.read(name)
             (game / name).write_bytes(content)
             hashes[name] = sha256(content).hexdigest()
+    if browser_output is not None and any(hashes[name] != digest
+                                          for name, digest in browser_report["linked_sha256"].items()):
+        raise ValueError("Linked files changed in transit from the browser")
     results = {}
     for mode in ("natural", "cancelled", "departure"):
         report = play_station(game, output / mode, game / "project.json", service_check_only=True,
@@ -159,11 +170,11 @@ def run(output, scummc):
             raise AssertionError("This is an isolated native service witness, not a full reference regression")
         results[mode] = report["service_observation"]
     (output / "native-parallel-signal.json").write_text(json.dumps({
-        "passed": True, "editor_browser_verified": False, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+        "passed": True, "editor_browser_verified": browser_output is not None, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
         "zip_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
         "results": results,
     }, indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None)
