@@ -135,3 +135,18 @@ markiert. Dieser getrennte native Versuch nutzte die normale
 Studio-Datei und den normalen Export, aber keine Browser-Eingaben.
 Sein ZIP-SHA-256 lautet
 `e38cc10b28b767bd845cc104769f11ac8832dc725d8815d0bed2e537ce111f48`.
+
+## Fest im Raum vorhandenes Objekt nach der Rückkehr
+
+Im selben Ablauf benennt die Notiz auch den vorhandenen Ausgang von
+„the exit“ zu „Signalsteg“ um. Der Ausgang bleibt im Hafen. Vor der
+Korrektur konnte ScummC das später deklarierte Ziel nicht auflösen.
+Die Aktion benutzt jetzt die vorhandenen Objektdeklarationen und
+eine native gespeicherte Auswahl der zuletzt verwendeten Benennung.
+[Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47558986167)
+bestätigt den neuen Namen auf der Rückkehr (0 abweichende Textpixel),
+den Namen der getragenen Notiz nach Rückkehr und echtem Laden sowie
+beide unveränderten Endläufe. Der [aktuelle Chrome-Test](https://github.com/nauen/adventure_studio/actions/runs/47559321486)
+prüft beide Schritte im normalen Studio und ihren gemeinsamen Export.
+Die unabhängige native Referenz hat den ZIP-SHA-256
+`beff450d2734d4637a74d9b191b6a6ad99f29b5bc92574db86e15626dcc0fdd8`.
