@@ -54,14 +54,39 @@ def run(evidence, bound=False):
             expect(page.locator("#native-use-source").get_by_role("combobox")).to_have_value(
                 re.compile(r"^Workshop: Token[AB]$"), timeout=30000)
 
+        def open_picker(control):
+            # Playwright's stability wait has timed out even with a visible,
+            # mounted combobox. Use a normal mouse click, only after verifying
+            # that its actual viewport position is exposed and unobstructed.
+            selector = f"#{control} input[role=combobox]"
+            page.evaluate("s => document.querySelector(s)?.scrollIntoView({block: 'center'})", selector)
+            hit_test = """s => {
+                const node = document.querySelector(s);
+                if (!node || node.disabled) return false;
+                const rect = node.getBoundingClientRect();
+                const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+                return document.elementFromPoint(x, y) === node ? {x, y} : false;
+            }"""
+            try:
+                point = page.wait_for_function(hit_test, arg=selector, polling=100, timeout=10000).json_value()
+            except Exception:
+                report["picker_geometry"] = page.evaluate("""s => {
+                    const node = document.querySelector(s);
+                    if (!node) return null;
+                    const rect = node.getBoundingClientRect();
+                    const cover = document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2);
+                    return {rect: rect.toJSON(), cover: cover?.outerHTML.slice(0, 500)};
+                }""", selector)
+                raise
+            page.mouse.click(point["x"], point["y"])
+
         def select(control, label):
             dropdown = page.locator(f"#{control}")
             combo = dropdown.get_by_role("combobox")
             if combo.input_value() == label:
                 return
             report["last_picker"] = {"control": control, "expected": label, "stage": "open"}
-            combo.scroll_into_view_if_needed()
-            combo.click(no_wait_after=True)
+            open_picker(control)
             option = dropdown.get_by_role("option", name=label, exact=True)
             report["last_picker"]["stage"] = "choose"
             expect(option).to_be_visible(timeout=15000)
@@ -133,13 +158,15 @@ def run(evidence, bound=False):
             select("native-use-source", "Workshop: TokenB")
             expect(response).to_have_value("Second token accepted.", timeout=30000)
             source_picker = page.locator("#native-use-source").get_by_role("combobox")
-            source_picker.press("Home")
+            open_picker("native-use-source")
+            expect(source_picker).to_be_focused()
+            page.keyboard.press("Home")
             choices = page.locator("#native-use-source").get_by_role("option")
             expect(choices.filter(has_text=re.compile(r"^Workshop: TokenA$"))).to_be_visible()
             labels = [label.strip() for label in choices.all_text_contents()]
             for _ in range(labels.index("Workshop: TokenA")):
-                source_picker.press("ArrowDown")
-            source_picker.press("Enter")
+                page.keyboard.press("ArrowDown")
+            page.keyboard.press("Enter")
             expect(source_picker).to_have_value("Workshop: TokenA", timeout=30000)
             expect(response).to_have_value("First token accepted.", timeout=30000)
             select("native-use-source", "Workshop: TokenB")
