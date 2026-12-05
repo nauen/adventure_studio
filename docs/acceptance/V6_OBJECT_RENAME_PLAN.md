@@ -95,3 +95,20 @@ Belege lange tatsächlich kodierbare Namen mit der normalen Satzzeile
 und die Glyphen für „Ölstand“ mit dem im Projekt eingebundenen Zeichensatz.
 Eine nachgewiesene Grenze als Satz-/Zeichensatzgrenze erklären, nicht
 als willkürliche Zeichenanzahl im neuen Editor.
+
+## Nachweis für die Hafen-Notiz, 05.12.2026
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47555895742)
+legte die Aktion im normalen Interaktionsformular an, speicherte das
+Projekt, öffnete es wieder, änderte „Signalhinweis“ zu „Signalplan“ und
+exportierte nach dem erneuten Öffnen. [ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47555741722)
+prüfte eine unabhängig erstellte, **bytegleiche** Projektdatei und Ausgabe.
+Der ZIP-SHA-256 lautet
+`4afd0de902d26d5df11cf93b73d332487d94a2e276d3b1c3f06ceb77b38fdbac`;
+beide verlinkten Spieldateien und die gespeicherte Projektdatei stimmen
+ebenfalls exakt überein. „Signalplan“ blieb nach einem nativen
+Spielstand-Neustart und als mitgeführter Gegenstand nach der Rückkehr
+sichtbar (jeweils 0 abweichende Textpixel). Der getrennte normale
+Regressionstest spielte beide ursprünglichen Endläufe mit genau diesen
+Spieldateien. Das ist noch keine Freigabe für fest im Raum verbliebene
+oder gleichzeitig lokalisierte Gegenstände.
