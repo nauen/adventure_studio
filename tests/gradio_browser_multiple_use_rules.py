@@ -55,35 +55,35 @@ def run(evidence, bound=False):
             expect(page.locator("#native-use-source").get_by_role("combobox")).to_have_value(
                 re.compile(r"^Workshop: Token[AB]$"), timeout=30000)
 
-        def open_picker(control):
-            # Playwright's stability wait has timed out even with a visible,
-            # mounted combobox. Use a normal mouse click, only after verifying
-            # that its actual viewport position is exposed and unobstructed.
-            selector = f"#{control} input[role=combobox]"
-            page.evaluate("s => document.querySelector(s)?.scrollIntoView({block: 'center'})", selector)
-            hit_test = """s => {
-                const node = document.querySelector(s);
-                if (!node || node.disabled) return false;
+        def click_picker(control, option=None):
+            # In live Chrome Locator.click can stall on Gradio's stability
+            # wait despite a visible option. Verify the actual hit target
+            # and use trusted pointer input, never a JS-dispatched click.
+            target = [control, option]
+            find_target = """([control, option], scroll) => {
+                const container = document.getElementById(control);
+                const node = option === null ? container?.querySelector('input[role=combobox]')
+                    : [...(container?.querySelectorAll('[role=option]') ?? [])]
+                        .find(node => node.getAttribute('aria-label') === option);
+                if (!node) return null;
+                if (scroll) node.scrollIntoView({block: 'nearest', inline: 'nearest'});
                 const rect = node.getBoundingClientRect();
                 const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
-                return document.elementFromPoint(x, y) === node ? {x, y} : false;
+                const hit = document.elementFromPoint(x, y);
+                const disabled = !!node.disabled || node.getAttribute('aria-disabled') === 'true';
+                return {x, y, enabled: !disabled, hits: node.contains(hit),
+                        covering: hit?.outerHTML.slice(0, 300)};
             }"""
+            geometry = None
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline:
-                point = page.evaluate(hit_test, selector)
-                if point:
-                    page.mouse.click(point["x"], point["y"])
+                geometry = page.evaluate(f"target => ({find_target})(target, true)", target)
+                if geometry and geometry["enabled"] and geometry["hits"]:
+                    page.mouse.click(geometry["x"], geometry["y"])
                     return
                 time.sleep(.1)
-            report["picker_geometry"] = page.evaluate("""s => {
-                const node = document.querySelector(s);
-                if (!node) return null;
-                const rect = node.getBoundingClientRect();
-                const cover = document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2);
-                return {rect: rect.toJSON(), disabled: node.disabled, sameNode: cover === node,
-                        cover: cover?.outerHTML.slice(0, 500)};
-            }""", selector)
-            raise AssertionError(f"Native picker cannot be clicked: {control}")
+            report["picker_geometry"] = geometry
+            raise AssertionError(f"Native picker cannot be clicked: {control}, {option}")
 
         def select(control, label):
             dropdown = page.locator(f"#{control}")
@@ -91,11 +91,9 @@ def run(evidence, bound=False):
             if combo.input_value() == label:
                 return
             report["last_picker"] = {"control": control, "expected": label, "stage": "open"}
-            open_picker(control)
-            option = dropdown.get_by_role("option", name=label, exact=True)
+            click_picker(control)
             report["last_picker"]["stage"] = "choose"
-            expect(option).to_be_visible(timeout=15000)
-            option.click(no_wait_after=True)
+            click_picker(control, label)
             report["last_picker"]["stage"] = "selected"
             expect(combo).to_have_value(label, timeout=30000)
 
@@ -163,7 +161,7 @@ def run(evidence, bound=False):
             select("native-use-source", "Workshop: TokenB")
             expect(response).to_have_value("Second token accepted.", timeout=30000)
             source_picker = page.locator("#native-use-source").get_by_role("combobox")
-            open_picker("native-use-source")
+            click_picker("native-use-source")
             expect(source_picker).to_be_focused()
             page.keyboard.press("Home")
             choices = page.locator("#native-use-source").get_by_role("option")
