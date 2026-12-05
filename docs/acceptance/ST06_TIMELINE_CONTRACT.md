@@ -124,3 +124,15 @@ Ergebnis, Export-Hashes und Projektvergleich wurden unabhängig nachgeprüft.
 Der zusammenhängende Ablauf ist auf diesem Vorbereitungszweig belegt. Er
 ist weder auf `main` integriert noch als Pflichtabnahme gezählt. Gemäß
 Roadmap folgt die Integration erst nach der vollständigen Phase-2-Abnahme.
+
+## Integrationsvorbereitung, 05.12.2026
+
+Der Editor- und Probe-Diff lässt sich aus dem gemeinsamen Ausgangsstand
+`660b426` ohne Konflikt auf den unveränderten Hauptzweig `bb0f17e`
+sowie auf die vorbereiteten Änderungen für Inventarregeln und
+Objektnamen anwenden. In einer getrennten lokalen Kopie mit dem
+Objektnamen-Kandidaten waren zwölf gezielte Tests grün: Timeline-
+Projektion, Datei-/Laufzeitorakel, Figuren-/Tonvertrag und das bestehende
+Objektnamen-Formular. Das prüft nur die Vereinbarkeit der Änderungen.
+Die frühere Browser-/ScummVM-Evidenz gehört weiter zum geprüften
+Vorbereitungszweig. Phase 2 bleibt Voraussetzung für eine Integration.
