@@ -1,6 +1,7 @@
 """Author the native movement puzzle in the ordinary Station 7 Studio."""
 from contextlib import suppress
 import json
+import os
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -25,7 +26,9 @@ def run(source, evidence):
     room, hotspot, verb = PANEL
     expect.set_options(timeout=90000)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        executable = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
+        browser = pw.chromium.launch(headless=True, args=["--no-sandbox"],
+                                     **({"executable_path": executable} if executable else {"channel": "chrome"}))
         page = None
 
         def open_project(path):
@@ -45,13 +48,15 @@ def run(source, evidence):
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
 
         def select(control, label):
+            print(f"Selecting {control}: {label}", flush=True)
             wrapper = page.locator("#" + control)
             box = wrapper.locator("input").first
-            if box.input_value(timeout=90000) != label:
-                box.click(timeout=90000)
+            current = box.input_value(timeout=30000)
+            if current != label:
+                box.press("ArrowDown", timeout=15000)
                 option = wrapper.get_by_role("option", name=label, exact=True)
                 expect(option).to_be_visible(timeout=20000)
-                option.click(timeout=90000)
+                option.click(timeout=30000, no_wait_after=True)
             expect(box).to_have_value(label)
 
         def download(button, wrapper, file):
@@ -77,6 +82,9 @@ def run(source, evidence):
             saved = evidence / "station-actor-movement.studio.json"
             open_project(source)
             select("native-room", room)
+            # Selecting the room updates the hotspot list asynchronously.
+            # Do not open the newly replaced menu while it still shows Control.
+            expect(page.locator("#native-hotspot input").first).to_have_value("AlarmPanel", timeout=60000)
             select("native-hotspot", hotspot)
             select("native-action-verb", verb)
             steps = page.locator("#native-action-steps textarea")
@@ -129,7 +137,7 @@ def run(source, evidence):
             if page is not None:
                 # A screenshot failure must not mask the real assertion.
                 with suppress(BrowserError):
-                    page.screenshot(path=str(evidence / "browser-last.png"), timeout=5000)
+                    page.screenshot(path=str(evidence / "browser-last.png"), timeout=20000, animations="disabled")
             raise
         finally:
             browser.close()
