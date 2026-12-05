@@ -11,13 +11,15 @@ from zipfile import ZipFile
 from PIL import Image, ImageChops
 
 from adventure_studio.scumm_dialogue_probe import _capture, _click, _manual_save_paths, _new_manual_save
-from adventure_studio.scumm_launch import authored_item_center
 from adventure_studio.scumm_save_load_probe import (
     open_native_global_menu, verify_global_menu_ready, verify_loaded_language_selection,
 )
 from replay_station_music_loop import RATE, capture, first_tone
 
 NOTE = (225, 80, 180)
+# The HarborNote graphic occupies this authored block in the native 2x viewport.
+NOTE_REGION = (432, 384, 464, 416)
+CAPTION_REGION = (270, 230, 625, 305)
 PITCH = {"en": 440, "de": 660}
 
 
@@ -74,12 +76,15 @@ def run(output):
 
     def note(name):
         def draw():
-            snapshot(name)
-            try:
-                return authored_item_center(frames, name, NOTE)
-            except ValueError:
-                return None
-        return wait(draw, "visible Harbor note")
+            with Image.open(snapshot(name)) as frame:
+                border = frame.convert("RGB").crop(NOTE_REGION)
+                count = sum(all(abs(a - b) <= 8 for a, b in zip(pixel, NOTE))
+                            for pixel in border.getdata())
+            if count >= 64:
+                x, y, right, bottom = NOTE_REGION
+                return (x + right) // 2, (y + bottom) // 2
+
+        return wait(draw, "visible Harbor note in its authored block")
 
     def key(*args):
         subprocess.run(["xdotool", *args], check=True, timeout=10)
@@ -100,9 +105,17 @@ def run(output):
         heard = wait(listen, "the chosen language's audible reply")
         alternate = "de" if language == "en" else "en"
         assert first_tone(capture(raw), PITCH[alternate], before, heard + .15) is None
-        screenshot = snapshot(label + "-subtitle")
-        key("key", "Escape")
-        time.sleep(.5)
+        def caption():
+            frame = snapshot(label + "-subtitle")
+            return frame if changes(command_label, frame, CAPTION_REGION) > 25 else None
+
+        screenshot = wait(caption, "the chosen language's visible caption")
+
+        def finished():
+            frame = snapshot(label + "-finished")
+            return changes(command_label, frame, CAPTION_REGION) < 20
+
+        wait(finished, "the spoken line to finish naturally")
         return command_label, screenshot, heard - before
 
     def changes(a, b, region):
@@ -114,9 +127,10 @@ def run(output):
         with (output / "scummvm.log").open("w") as log:
             start(log)
             note("boot")
-            key("mousemove", "10", "10")
-            default = snapshot("language-en")
             en_name, en_caption, en_latency = speak("en", "en")
+            key("mousemove", "10", "10")
+            time.sleep(.25)
+            default = snapshot("language-en")
             _click(215, 475)  # Native DE verb; no external catalog in this process.
             key("mousemove", "10", "10")
             time.sleep(.8)
