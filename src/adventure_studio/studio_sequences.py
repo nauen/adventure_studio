@@ -11,7 +11,7 @@ import tempfile
 import unicodedata
 
 from .scumm_music_loop import (
-    MUSIC_JUMP_KIND, MUSIC_RESUME_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_LOOP_KIND,
+    MUSIC_POSITION_KINDS, MUSIC_POSITION_LABELS, MUSIC_WAIT_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_LOOP_KIND,
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
@@ -4737,8 +4737,7 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, MusicCueStep):
         return "Musik starten" if step.operation == "start" else "Musik stoppen"
     if isinstance(step, MusicPositionStep):
-        title = MUSIC_JUMP_KIND if step.operation == "jump" else MUSIC_RESUME_KIND
-        return f"{title} {step.beat}"
+        return f"{MUSIC_POSITION_LABELS[step.operation]} {step.beat}"
     if isinstance(step, MusicLoopStep):
         return f"Musikphrase: Schlag {step.first_beat} bis vor {step.after_beat}, {step.repetitions} Wiederholungen"
     if isinstance(step, ClearMusicLoopStep):
@@ -4937,10 +4936,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = MusicLoopStep(int(amount), int(x), int(y))
     elif kind == MUSIC_LOOP_CLEAR_KIND:
         step = ClearMusicLoopStep()
-    elif kind in (MUSIC_JUMP_KIND, MUSIC_RESUME_KIND):
+    elif kind in MUSIC_POSITION_KINDS:
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Die Musikposition benötigt einen ganzen Schlag.")
-        step = MusicPositionStep("jump" if kind == MUSIC_JUMP_KIND else "resume", int(amount))
+        step = MusicPositionStep(next(op for op, label in MUSIC_POSITION_LABELS.items() if label == kind), int(amount))
     elif kind == "Sound starten":
         step = SoundEffectStep(target_id, "start")
     elif kind == "Sound stoppen":
@@ -5202,7 +5201,7 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Musik starten" if step.operation == "start" else "Musik stoppen",
                 None, None, None, 1, 320, 100, "S")
     if isinstance(step, MusicPositionStep):
-        return (MUSIC_JUMP_KIND if step.operation == "jump" else MUSIC_RESUME_KIND,
+        return (MUSIC_POSITION_LABELS[step.operation],
                 None, None, None, step.beat, 320, 100, "S")
     if isinstance(step, MusicLoopStep):
         return (MUSIC_LOOP_KIND, None, None, None, step.repetitions, step.first_beat, step.after_beat, "S")
