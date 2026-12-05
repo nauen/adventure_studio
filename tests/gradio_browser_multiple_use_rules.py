@@ -33,10 +33,38 @@ def run(evidence, bound=False):
         room_picker = page.locator("#native-room").get_by_role("combobox")
         hotspot_picker = page.locator("#native-hotspot").get_by_role("combobox")
         response = page.locator("#native-use-response textarea, #native-use-response input")
+
+        def record_queue(request):
+            if request.method != "POST" or not any(path in request.url for path in ("/queue/join", "/run/")):
+                return
+            body = request.post_data_json
+            if body.get("fn_index") in report.get("use_handler_ids", []):
+                report.setdefault("actual_use_queue", []).append(body["data"][:3])
+
+        page.on("request", record_queue)
+
+        def record_direct_answer(reply):
+            if "/run/" not in reply.url:
+                return
+            body = reply.request.post_data_json
+            if body.get("fn_index") in report.get("use_handler_ids", []):
+                contents = reply.json()
+                report.setdefault("direct_use_answers", []).append(
+                    {"status": reply.status, "source": body["data"][2],
+                     "answer": contents.get("data", [None])[0], "error": contents.get("error")}
+                )
+
+        page.on("response", record_direct_answer)
         summary = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
 
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
+            config = page.request.get("http://127.0.0.1:7860/config").json()
+            state_ids = {row["id"] for row in config["components"]
+                         if row["props"].get("elem_id") in ("native-use-response", "native-use-source")}
+            report["use_handler_ids"] = [row["id"] for row in config["dependencies"]
+                                         if any(arg[0] in state_ids and arg[1] == "change"
+                                                for arg in row["targets"])]
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(page.locator("#story-change-report textarea")).to_have_value(
                 "Gemeinsames Studio-Projekt geladen", timeout=60000)
