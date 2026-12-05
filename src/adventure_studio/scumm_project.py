@@ -13,6 +13,7 @@ import sys
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
+from .scumm_music_loop import ClearMusicLoopStep, MusicLoopStep, music_loop_arguments
 from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
                            CostumeFrame, validate_costume, write_costume_sources)
@@ -409,7 +410,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -642,6 +643,10 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, MusicCueStep)
                                                    else {"type": "music_level", **vars(step)}
                                                    if isinstance(step, MusicLevelStep)
+                                                   else {"type": "music_loop", **vars(step)}
+                                                   if isinstance(step, MusicLoopStep)
+                                                   else {"type": "clear_music_loop"}
+                                                   if isinstance(step, ClearMusicLoopStep)
                                                    else {"type": "sound_effect", **vars(step)}
                                                    if isinstance(step, SoundEffectStep)
                                                    else {"type": "voice_line", "sound_id": step.sound_id,
@@ -872,6 +877,7 @@ def _validate_document(document: GameDocument) -> None:
                 or not asset.midi.startswith(b"MThd\x00\x00\x00\x06")):
             raise ValueError("Invalid or duplicate MIDI music asset")
         music_ids.add(asset.id)
+    music_by_id = {asset.id: asset.midi for asset in document.music_assets}
     sound_ids = set()
     for asset in document.sound_assets:
         if (not isinstance(asset, SoundAsset) or not isinstance(asset.id, str)
@@ -1415,6 +1421,11 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, MusicLevelStep):
                 if room.music_id is None:
                     raise ValueError("Musiklautstärke benötigt eine MIDI-Musik im Raum.")
+            elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)):
+                if room.music_id not in music_by_id:
+                    raise ValueError("Musikphrase benötigt eine MIDI-Musik im Raum.")
+                if isinstance(step, MusicLoopStep):
+                    music_loop_arguments(step, music_by_id[room.music_id])
             elif isinstance(step, SoundEffectStep):
                 if (step.operation not in ("start", "stop") or not isinstance(step.sound_id, str)
                         or step.sound_id not in {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
@@ -1971,6 +1982,13 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "music_level":
                 step = _only(raw_step, {"type", "percent", "centiseconds"}, {"type", "percent", "centiseconds"})
                 steps.append(MusicLevelStep(step["percent"], step["centiseconds"]))
+            elif kind == "music_loop":
+                step = _only(raw_step, {"type", "repetitions", "first_beat", "after_beat"},
+                             {"type", "repetitions", "first_beat", "after_beat"})
+                steps.append(MusicLoopStep(step["repetitions"], step["first_beat"], step["after_beat"]))
+            elif kind == "clear_music_loop":
+                _only(raw_step, {"type"}, {"type"})
+                steps.append(ClearMusicLoopStep())
             elif kind == "sound_effect":
                 step = _only(raw_step, {"type", "sound_id", "operation"},
                              {"type", "sound_id", "operation"})

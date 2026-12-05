@@ -583,8 +583,9 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
-                                 default_voice_language="en", classic_voices=(), *, inventory_rooms=()) -> str:
+                                 default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
+    from .scumm_music_loop import ClearMusicLoopStep, MusicLoopStep, music_loop_arguments
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
@@ -761,6 +762,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return (f"{indent}setObjectState({hotspot},0);\n"
                 f"{indent}drawObjectAt({hotspot},{x // 8},{y // 8});\n")
 
+    def native_music_loop(step):
+        sound = room_asset.music_id
+        if isinstance(step, ClearMusicLoopStep):
+            return f"imPlayerClearLoop({sound});"
+        asset = next((asset for asset in music_assets if asset.id == sound), None)
+        if asset is None:
+            raise ValueError("Music phrase requires the assigned MIDI asset")
+        args = ", ".join(map(str, music_loop_arguments(step, asset.midi)))
+        return f"imPlayerSetLoop({sound}, {args});"
+
     def instructions_for(sequence):
         instructions = []
         for step in sequence.steps:
@@ -879,6 +890,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     if step.operation == "start" else "            stopMusic();\n")
             elif isinstance(step, MusicLevelStep):
                 instructions.append(f"            imPlayerFade({room_asset.music_id}, {step.native_volume}, {step.centiseconds});\n")
+            elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)):
+                instructions.append(f"            {native_music_loop(step)}\n")
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
             elif isinstance(step, VoiceLineStep):
@@ -954,6 +967,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         clear_fade_flag = False
         final_music = None
         final_music_level = None
+        final_music_loop = None
         final_sounds = {}
         stop_native_talk = False
         for step in sequence.steps:
@@ -1035,8 +1049,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, MusicCueStep):
                 final_music = step.operation
                 final_music_level = None
+                final_music_loop = None
             elif isinstance(step, MusicLevelStep) and final_music != "stop":
                 final_music_level = step
+            elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)) and final_music != "stop":
+                final_music_loop = step
             elif isinstance(step, SoundEffectStep):
                 final_sounds[step.sound_id] = step.operation
             elif isinstance(step, VoiceLineStep):
@@ -1165,17 +1182,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if final_shake is not None:
             commit += ("                setShakeOn();\n" if final_shake == "start"
                        else "                setShakeOff();\n")
-        if final_music_level is not None:
-            if final_music == "start":
-                # A skipped start can still be necessary. Never restart a
-                # track already playing when settling its final volume.
-                commit += (f"                if (!isSoundRunning({room_asset.music_id})) {{\n"
-                           f"                    startMusic({room_asset.music_id});\n"
-                           "                }\n")
-            commit += f"                imPlayerFade({room_asset.music_id}, {final_music_level.native_volume}, 0);\n"
+        if final_music == "start" and (final_music_level is not None or final_music_loop is not None):
+            # A skipped start can still be necessary. Never restart a
+            # track already playing when settling an authored music cue.
+            commit += (f"                if (!isSoundRunning({room_asset.music_id})) {{\n"
+                       f"                    startMusic({room_asset.music_id});\n"
+                       "                }\n")
         elif final_music is not None:
             commit += (f"                startMusic({room_asset.music_id});\n"
                        if final_music == "start" else "                stopMusic();\n")
+        if final_music_level is not None:
+            commit += f"                imPlayerFade({room_asset.music_id}, {final_music_level.native_volume}, 0);\n"
+        if final_music_loop is not None:
+            commit += f"                {native_music_loop(final_music_loop)}\n"
         for sound_id, operation in final_sounds.items():
             commit += f"                {operation}Sound({sound_id});\n"
         return (snapshot + "            cutscene(0) {\n"
