@@ -121,7 +121,7 @@ def run(output):
             hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
         (output / "browser-object-rename.json").write_text(json.dumps({
             "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
-            "linked_sha256": hashes,
+            "linked_sha256": hashes, "archive_sha256": sha256(linked.read_bytes()).hexdigest(),
         }, indent=2) + "\n")
         browser.close()
 
