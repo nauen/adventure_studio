@@ -108,7 +108,10 @@ def run(evidence, bound=False):
             raw, native = save(saved)
             assert raw == story
             rules = [r for r in parse_document(native).rooms[0].use_rules if r.target_id == "Console"]
-            assert [(r.item_id, r.consume_item) for r in rules] == [("TokenA", False), ("TokenB", True)]
+            assert [(r.item_id, r.response, r.consume_item) for r in rules] == [
+                ("TokenA", "First token accepted.", False),
+                ("TokenB", "Second token accepted.", True),
+            ]
             report["selective_consumption"] = True
             if bound:
                 sequences = [s for s in parse_document(native).interaction_sequences

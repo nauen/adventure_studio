@@ -45,3 +45,16 @@ class CombinedProjectUseFormTest(unittest.TestCase):
             "Workshop: TokenB → Console (verbrauchen)",
             "Workshop: FinishKey → DoorLocalFinish (behalten)",
         })
+
+        # A browser selection carries the new source even if the component has
+        # not yet published its value at the moment the event is dispatched.
+        selections = [event for event in app.config["dependencies"]
+                      if any(component == ids["native-use-source"] and event_name == "select"
+                             for component, event_name in event["targets"])]
+        self.assertEqual(len(selections), 1)
+        selected = selections[0]
+        import gradio as gr
+        select_callback = app.fns[selected["id"]].fn
+        self.assertEqual(select_callback(native, "Workshop", "Console",
+                                        gr.SelectData(None, {"index": 1, "value": "TokenB"})),
+                         "Second token accepted.")

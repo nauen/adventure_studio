@@ -2975,14 +2975,15 @@ def make_app():
             # State refreshes then see the same context and leave the form alone.
             return (*result, *native_use_fields(result[0], room, target,
                                                None if remove else source, None))
-        def native_use_response_for_source(raw, room, target, source):
+        def native_use_response_for_source(raw, room, target, evt):
             if not raw:
                 return ""
             return next((rule.response for r in parse_document(raw).rooms if r.name == room
-                         for rule in r.use_rules if rule.target_id == target and rule.item_id == source), "")
-        native_use_source.input(native_use_response_for_source,
-                                [native_state, native_room, native_hotspot, native_use_source],
-                                [native_use_response])
+                         for rule in r.use_rules if rule.target_id == target and rule.item_id == evt.value), "")
+        native_use_response_for_source.__annotations__["evt"] = gr.SelectData
+        native_use_source.select(native_use_response_for_source,
+                                 [native_state, native_room, native_hotspot],
+                                 [native_use_response], trigger_mode="always_last")
         native_use_form = [native_use_source, native_use_response, native_use_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],
