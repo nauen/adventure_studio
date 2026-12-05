@@ -1,4 +1,5 @@
 """The regular interaction form can reveal a more specific object name."""
+from dataclasses import replace
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,7 +9,8 @@ from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step, sequence_step_fields, set_sequence_skippable
+from adventure_studio.studio_sequences import (append_sequence_step, object_rename_target_choices,
+                                               sequence_step_fields, set_sequence_skippable)
 
 
 INTERACTION = ("Harbor", "HarborNote", "Close")
@@ -56,3 +58,20 @@ class NativeObjectRenameTest(unittest.TestCase):
             self.append(target="MissingObject")
         with self.assertRaisesRegex(ValueError, "(?i)name"):
             self.append(name="  ")
+
+
+    def test_room_object_choices_use_names_and_disambiguate_only_collisions(self):
+        document = parse_document(self.raw)
+        choices = dict(object_rename_target_choices(document, "Harbor"))
+        self.assertEqual(choices["Notiz"], "HarborNote")
+        self.assertNotIn("Wire", choices.values())
+        self.assertEqual(object_rename_target_choices(document, "NoRoom"), ())
+        harbor = document.rooms[0]
+        hotspots = tuple(replace(obj, label=label) if (label := {
+            "Door": "Notiz", "WorkshopKey": "Notiz (HarborNote)",
+        }.get(obj.id)) else obj for obj in harbor.hotspots)
+        changed = replace(document, rooms=(replace(harbor, hotspots=hotspots), *document.rooms[1:]))
+        choices = dict(object_rename_target_choices(changed, "Harbor"))
+        self.assertEqual(choices["Notiz (Door)"], "Door")
+        self.assertEqual(choices["Notiz (HarborNote)"], "WorkshopKey")
+        self.assertEqual(choices["Notiz (HarborNote) (HarborNote)"], "HarborNote")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 from hashlib import sha1, sha256
 from math import isfinite
@@ -4762,6 +4763,25 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, RenameObjectStep):
         return f"Objekt {step.hotspot_id}: Name „{step.name}“"
     return f"Objekt {step.hotspot_id}: Zustand {step.state}"
+
+
+def object_rename_target_choices(document: GameDocument, room_name: str) -> tuple[tuple[str, str], ...]:
+    """Show authors their room labels while keeping every target distinct."""
+    room = next((room for room in document.rooms if room.name == room_name), None)
+    if room is None:
+        return ()
+    objects = [(obj.label.strip() or obj.id, obj.id) for obj in room.hotspots]
+    counts = Counter(label for label, _ in objects)
+    used = {label for label, count in counts.items() if count == 1}
+    choices = []
+    for label, object_id in objects:
+        if counts[label] > 1:
+            label = f"{label} ({object_id})"
+            while label in used:
+                label = f"{label} ({object_id})"
+            used.add(label)
+        choices.append((label, object_id))
+    return tuple(choices)
 
 
 def project_choices(raw: str, room_name: str | None = None) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
