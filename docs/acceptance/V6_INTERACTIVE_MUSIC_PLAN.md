@@ -123,3 +123,20 @@ Die vorhandene Aufnahme misst 9,23 % und bestätigt die spätere Rückkehr
 zur ursprünglichen Lautstärke. Die Neuprüfung nutzt denselben
 Chrome-Export ohne erneutes Kompilieren; die ursprünglichen Station-Enden
 aus demselben Spiel sind weiterhin Pflicht.
+
+## Für Station 7 nachgewiesen
+
+[Regulärer Chrome-Autorenablauf](https://github.com/nauen/adventure_studio/actions/runs/47506018329/artifacts/15926743672) und
+[Wiedergabe in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47508500054/artifacts/15928595073) stimmen bei beiden
+verlinkten Spieldateien überein. Nach dem Absenken auf den nativen
+Reglerwert 30 % läuft die Musik hörbar weiter und kehrt auf den
+Ausgangspegel zurück; der späte Ton setzt im selben Takt ein.
+Escape stoppt den Funk und stellt die Musik wieder her, ohne sie neu
+zu starten. Beide bisherigen Station-Endläufe bestanden im selben Export.
+
+Konkrete Messung relativ zum unveränderten Kontrolllauf: 0,963 vor der
+Aktion, 0,076 beim abgesenkten Ton, 0,966 nach Rückkehr und 0,995 beim
+späten Ton. Escape: 0,997 beim ersten Fenster, 0,975 mehrere Sekunden
+später und 0,995 beim späten Ton. Funk nach Escape: 34 statt rund 9041.
+Andere Spielerparameter, globale Kanalsteuerung, positive Fader für
+weitere Geräteprofile und der Sonderfall Pegel null sind nicht belegt.
