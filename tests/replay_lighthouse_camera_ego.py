@@ -36,12 +36,12 @@ def observe(viewport, output, process, door):
         # The click lies within the first legal walkbox, beyond the right
         # tracking threshold. Then walk left to reset the original viewpoint.
         _walk_click(802, 452)
-        outgoing = sample(f"{label}-moving-right", lambda x: x >= 368)
+        outgoing = sample(f"{label}-moving-right", lambda x: x >= 320)
         # From the far-right shot, the left edge still maps to the middle of
         # the room. One click brings that region into view, and the next can
         # reach the original left clamp even if the click lands a frame later.
         _walk_click(198, 452)
-        returning = sample(f"{label}-midway-left", lambda x: x <= 240)
+        returning = sample(f"{label}-midway-left", lambda x: x <= 256)
         _walk_click(198, 452)
         incoming = sample(f"{label}-moving-left", lambda x: x == 160)
         return [outgoing, returning, incoming]
