@@ -16,6 +16,10 @@ verstehen, was sich am Text, an der Spielbedingung und an Ressourcen ändert.
    Die Vorschau darf das gespeicherte Projekt, die native Vorschau oder
    einen Export des aktuellen Projekts noch nicht verändern. Bei einer
    unbekannten ID oder widersprüchlicher Referenz keine Übernahme erlauben.
+   Den Vorschlag mit dem aktuellen nativen Teil zusammensetzen, nicht nur
+   die Story prüfen. Negativprobe: Foto und Platzierung entfernen. Der
+   Story-Solver findet weiterhin einen Weg, aber die vorhandene Alternative
+   bei der Zeugin hängt am Foto. Der Vorschlag darf nicht übernommen werden.
 3. *Autorentscheidung:* Vorschlag verwerfen und das unveränderte Projekt
    nachweisen. Erneut vorschlagen, Hinweistext vor der Übernahme ändern
    und den geänderten Vorschlag neu validieren. Währenddessen extern

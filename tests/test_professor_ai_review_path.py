@@ -74,3 +74,17 @@ class ProfessorAiReviewPath(unittest.TestCase):
     def test_provider_cannot_reference_absent_inventory(self):
         with self.assertRaises(ValueError):
             preview_ai_response(self.story, operations(item="InventedNotebook"))
+
+    def test_story_solver_alone_cannot_validate_removing_native_route_item(self):
+        proposal = propose_story_change(
+            self.story, "Entferne das Foto.",
+            lambda *_: json.dumps({"operations": [
+                {"op": "delete", "kind": "placement", "id": "Photo"},
+                {"op": "delete", "kind": "item", "id": "Photo"},
+            ]}),
+        )
+        self.assertTrue(proposal.edit.report.playable_path)
+        # A story-only route is still possible, but the authored Witness
+        # alternative in this combined project depends on the photo.
+        with self.assertRaisesRegex(ValueError, "Photo|authored Use"):
+            compose_story_project(proposal.edit.story_json, self.native)
