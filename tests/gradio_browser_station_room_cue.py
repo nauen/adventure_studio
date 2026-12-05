@@ -54,9 +54,12 @@ def run(output):
         def click(id):
             pointer(page.locator("#" + id))
 
-        def select(id, name):
+        def select(id, name, *, label=None):
             root = page.locator("#" + id)
-            box = root.get_by_role("combobox").first
+            box = root.get_by_role("combobox", name=label, exact=label is not None).first
+            # Gradio displays the selected action before its queued operand
+            # update. Never open or type into the previous action's field.
+            expect(box).to_be_visible(timeout=15000)
             if not isinstance(name, str) or box.input_value() != name:
                 pointer(box)
                 pointer(root.get_by_role("option", name=name, exact=True))
@@ -83,8 +86,10 @@ def run(output):
         def section(name):
             page.locator("#room-cue-section").get_by_role("radio", name=name, exact=True).check()
 
-        def value(id, data):
-            box = field(id)
+        def value(id, data, *, label=None, role="textbox"):
+            box = (field(id) if label is None else
+                   page.locator("#" + id).get_by_role(role, name=label, exact=True))
+            expect(box).to_be_visible(timeout=15000)
             box.fill(str(data))
             box.press("Tab")
             expect(box).to_have_value(str(data))
@@ -92,11 +97,14 @@ def run(output):
         def append(kind, rendered_label, number=None, target=None, color=None):
             select("room-cue-action", kind)
             if target:
-                select("room-cue-target", target)
+                select("room-cue-target", target, label="Objekt" if kind == "Objektzustand setzen" else "Ton")
             if number is not None:
-                value("room-cue-value", number)
+                value("room-cue-value", number, label={
+                    "Objektzustand setzen": "Objektzustand", "Warten": "Sekunden",
+                    "Raumfarbe setzen": "Palettenplatz",
+                }[kind], role="spinbutton")
             if color:
-                value("room-cue-color", color)
+                value("room-cue-color", color, label="Farbe (Hex)")
             click("room-cue-add")
             count = int(rendered_label[0])
             expect(field("room-cue-status")).to_have_value(
@@ -126,13 +134,13 @@ def run(output):
         pointer(page.get_by_role("option", name="3. Sound StationSiren: starten", exact=True))
         expect(field("native-action-step-selection")).to_have_value("Service / AlarmPanel / Push / Schritt 3")
         select("native-action-kind", "Hintergrundablauf starten")
-        select("native-action-target", "Warnsignal")
+        select("native-action-target", "Warnsignal", label="Hintergrundablauf")
         click("native-action-replace")
         expect(field("native-action-steps")).to_have_value(re.compile("3[.] Hintergrundablauf starten: Warnsignal"))
 
         select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
         select("native-action-kind", "Hintergrundablauf stoppen")
-        select("native-action-target", "Warnsignal")
+        select("native-action-target", "Warnsignal", label="Hintergrundablauf")
         click("native-action-add-selected")
         expect(field("native-action-steps")).to_have_value(re.compile("Hintergrundablauf stoppen: Warnsignal"))
 
@@ -154,7 +162,7 @@ def run(output):
         select("room-cue-select", "Warnsignal")
         section("Ablauf")
         select("room-cue-step", "2. Warten: 3 s")
-        expect(field("room-cue-value")).to_have_value("3")
+        expect(page.locator("#room-cue-value").get_by_role("spinbutton", name="Sekunden", exact=True)).to_have_value("3")
         select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
         expect(field("native-action-steps")).to_have_value(re.compile("Hintergrundablauf stoppen: Warnsignal"))
 
