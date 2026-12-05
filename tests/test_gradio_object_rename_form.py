@@ -30,9 +30,11 @@ class ObjectRenameFormTest(unittest.TestCase):
         labels, describe = binding("native_action_labels")
         outputs = dict(zip(labels["outputs"], describe(kind), strict=True))
         self.assertEqual(outputs[components["native-action-subtitle"]["id"]]["label"], "Neuer Objektname")
-        self.assertEqual(outputs[components["native-action-target"]["id"]]["label"], "Objekt im Raum")
+        object_target = outputs[components["native-action-target"]["id"]]
+        self.assertEqual(object_target["label"], "Objekt im Raum")
+        self.assertFalse(object_target["allow_custom_value"])
         for field in ("native-action-amount", "native-action-x", "native-action-y",
-                      "native-action-actor", "native-action-animation"):
+                      "native-action-actor", "native-action-animation", "native-action-face-direction"):
             self.assertFalse(outputs[components[field]["id"]]["visible"], field)
 
         _, target_choices = binding("refresh_action_target_options")
@@ -42,7 +44,6 @@ class ObjectRenameFormTest(unittest.TestCase):
             "Hafenmeisterin": "HarborMaster", "Werkstattschluessel": "WorkshopKey",
             "Notiz": "HarborNote", "the exit": "Door",
         })
-
 
         # Titles are what authors see. Two objects may legitimately use the
         # same title, so only collisions need their identifiers displayed.
