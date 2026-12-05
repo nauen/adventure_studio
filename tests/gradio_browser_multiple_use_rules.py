@@ -188,31 +188,24 @@ def run(evidence, bound=False):
             expect_value(selector, label)
 
         def expect_value(selector, expected):
-            deadline = time.monotonic() + 10
-            actual = None
-            while time.monotonic() < deadline:
-                actual = visible_control_value(selector)
-                if actual is not None and (expected.search(actual) if isinstance(expected, re.Pattern) else actual == expected):
-                    return
-                time.sleep(.05)
-            raise AssertionError(f"Visible {selector}: expected {expected!r}, got {actual!r}")
+            # Observe the final DOM on Chrome's frame cycle, not round trips
+            # that can miss Svelte's commit until the subsequent screenshot.
+            pattern = expected.pattern if isinstance(expected, re.Pattern) else None
+            started = time.monotonic()
+            value = page.wait_for_function("""([selector, exact, pattern, flags]) => {
+                const control = document.querySelector(selector);
+                if (!control?.checkVisibility()) return false;
+                const actual = control.value;
+                const matches = pattern === null ? actual === exact : new RegExp(pattern, flags).test(actual);
+                return matches ? {actual} : false;
+            }""", arg=[selector, expected if pattern is None else None, pattern,
+                         "s" if isinstance(expected, re.Pattern) and expected.flags & re.S else ""],
+                timeout=30000).json_value()
+            return value["actual"], round(1000 * (time.monotonic() - started))
 
         def expect_answer(expected):
-            deadline = time.monotonic() + 10
-            started = time.monotonic()
-            actual = None
-            while time.monotonic() < deadline:
-                actual = page.evaluate("""() => {
-                    const field = document.querySelector('#native-use-response textarea, #native-use-response input');
-                    return field?.checkVisibility() ? field.value : null;
-                }""")
-                if actual == expected:
-                    report.setdefault("visible_answers", []).append(
-                        {"answer": actual, "milliseconds": round(1000 * (time.monotonic() - started))}
-                    )
-                    return
-                time.sleep(.05)
-            raise AssertionError(f"Visible Use answer: expected {expected!r}, got {actual!r}")
+            answer, elapsed = expect_value("#native-use-response textarea, #native-use-response input", expected)
+            report.setdefault("visible_answers", []).append({"answer": answer, "milliseconds": elapsed})
 
         def save(path):
             previous = link.get_attribute("href") if link.count() else None
@@ -280,14 +273,16 @@ def run(evidence, bound=False):
             source_picker = page.locator("#native-use-source").get_by_role("combobox")
             click_picker("native-use-source")
             expect(source_picker).to_be_focused()
-            page.keyboard.press("Home")
-            choices = page.locator("#native-use-source").get_by_role("option")
-            expect(choices.filter(has_text=re.compile(r"^Workshop: TokenA$"))).to_be_visible()
-            labels = [label.strip() for label in choices.all_text_contents()]
-            for _ in range(labels.index("Workshop: TokenA")):
-                page.keyboard.press("ArrowDown")
+            # Gradio filters from keyboard text; Home isn't an option-list
+            # reset and can leave the list closed on a previously chosen value.
+            page.keyboard.press("Control+a")
+            page.keyboard.type("TokenA")
+            token_a = page.locator('#native-use-source [role=option][aria-label="Workshop: TokenA"]')
+            expect(token_a).to_be_visible(timeout=10000)
+            expect(page.locator("#native-use-source [role=option]")).to_have_count(1)
+            page.keyboard.press("ArrowDown")
             page.keyboard.press("Enter")
-            expect(source_picker).to_have_value("Workshop: TokenA", timeout=30000)
+            expect_value("#native-use-source input[role=combobox]", "Workshop: TokenA")
             expect_answer("First token accepted.")
             select("native-use-source", "Workshop: TokenB")
             expect_answer("Second token accepted.")
