@@ -1,6 +1,6 @@
 # Leuchtturm: Ein Rätsel reagiert auf die Anlaufposition eines Objekts
 
-Teilnachweis für **2-V6**, noch offen. Im regulären Editor das Objekt
+Nachgewiesener Teilablauf für **2-V6**; die vollständige Abdeckung bleibt offen. Im regulären Editor das Objekt
 des Interaktionsraums und seine horizontale oder vertikale native
 Anlaufposition mit einer Raumgrenze vergleichen. So funktioniert ein
 verschobenes Objekt ohne zusätzliche Zustandsvariable.
@@ -24,3 +24,14 @@ verschobenes Objekt ohne zusätzliche Zustandsvariable.
   unterhalb und genau an beiden Grenzen prüfen; vorhandene Endläufe
   separat wiederholen. Einen Inventarfall durch Besitzwechsel unabhängig
   von einem tatsächlich verschobenen normalen Objekt nachweisen.
+
+## Abnahme
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145558526910)
+legt beide Achsen im normalen Editor an, speichert, öffnet erneut und exportiert.
+[ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145561631979)
+verwendet exakt dieselben Dateien. An drei beobachteten Lampenpositionen
+(160/64, 208/112 und 248/128) wird jeweils die passende X- und Y-Variante
+sichtbar. Beide bisherigen Endläufe bestanden; die Lampe kehrt an ihren
+Ausgangspunkt zurück. Die sichtbare Abnahme eines Besitzwechsels bei einem
+Inventargegenstand bleibt ein separater Nachweis.
