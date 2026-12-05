@@ -2991,7 +2991,7 @@ def make_app():
         native_use_source.change(native_use_response_for_source,
                                  [native_room, native_hotspot, native_use_source, native_use_context],
                                  [native_use_response, native_use_context], trigger_mode="always_last",
-                                 show_progress="hidden")
+                                 queue=False, show_progress="hidden")
         native_use_form = [native_use_source, native_use_response, native_use_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],

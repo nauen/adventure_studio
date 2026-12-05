@@ -35,13 +35,26 @@ def run(evidence, bound=False):
         response = page.locator("#native-use-response textarea, #native-use-response input")
 
         def record_queue(request):
-            if request.method != "POST" or "/queue/join" not in request.url:
+            if request.method != "POST" or not any(path in request.url for path in ("/queue/join", "/run/")):
                 return
             body = request.post_data_json
             if body.get("fn_index") in report.get("use_handler_ids", []):
                 report.setdefault("actual_use_queue", []).append(body["data"][:3])
 
         page.on("request", record_queue)
+
+        def record_direct_answer(reply):
+            if "/run/" not in reply.url:
+                return
+            body = reply.request.post_data_json
+            if body.get("fn_index") in report.get("use_handler_ids", []):
+                contents = reply.json()
+                report.setdefault("direct_use_answers", []).append(
+                    {"status": reply.status, "source": body["data"][2],
+                     "answer": contents.get("data", [None])[0], "error": contents.get("error")}
+                )
+
+        page.on("response", record_direct_answer)
         summary = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
 
         def load(path):
