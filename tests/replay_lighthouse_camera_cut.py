@@ -52,9 +52,9 @@ def observe_cut(viewport, output, process, door):
     return {"first-cut": cut, "pan": pan, "last-cut": end, "escape-end": skipped}
 
 
-def run(evidence):
-    browser = json.loads((evidence / "browser-camera-cut.json").read_text())
-    saved = evidence / "lighthouse-camera-cut.studio.json"
+def run(evidence, *, observer=observe_cut, proof="camera-cut"):
+    browser = json.loads((evidence / f"browser-{proof}.json").read_text())
+    saved = evidence / f"lighthouse-{proof}.studio.json"
     assert browser["passed"] and sha256(saved.read_bytes()).hexdigest() == browser["saved_sha256"]
     game = evidence / "game"
     game.mkdir(exist_ok=True)
@@ -69,11 +69,11 @@ def run(evidence):
     result = play_lighthouse(game, evidence / "gameplay", reward_rgb=(255, 220, 75),
                              bound_actor_rgb=(195, 40, 45),
                              bound_actor_region=(192, 184, 832, 472),
-                             harbor_observer=lambda *args: observe_cut(viewport, *args))
+                             harbor_observer=lambda *args: observer(viewport, *args))
     ends = [result.get("uninterrupted_native_ending_exit_code"),
             result.get("loaded_native_ending_exit_code")]
     assert result["passed"] and ends == [0, 0]
-    (evidence / "native-camera-cut.json").write_text(json.dumps({
+    (evidence / f"native-{proof}.json").write_text(json.dumps({
         "passed": True, "ending_exit_codes": ends, "linked_sha256": hashes,
         "camera_traces": result["harbor_action_observation"],
     }, indent=2) + "\n")
