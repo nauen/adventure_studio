@@ -1,4 +1,4 @@
-name: Stock ScummVM Station warning preflight
+name: Stock ScummVM Studio-authored Station warning
 on:
   push:
     branches: ['diagnostics/station-parallel-signal']
@@ -32,10 +32,10 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Verify native start, cancellation and natural completion in isolation
+      - name: Play the normally exported warning, cancellation and room exit
         run: |
-          python -m unittest test_station_parallel_signal_fixture test_station_parallel_signal_oracle
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_parallel_signal.py /tmp/station-signal-proof /tmp/scummc-upstream
+          python -m unittest test_native_room_cue_persistence test_station_parallel_signal_fixture test_station_parallel_signal_oracle
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_room_cue.py /tmp/station-signal-proof /tmp/scummc-upstream
           test -s /tmp/station-signal-proof/native-parallel-signal.json
       - uses: actions/upload-artifact@v4
         if: always()

@@ -594,7 +594,7 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
-                                 runtime_object_names=None) -> str:
+                                 runtime_object_names=None, room_cues=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -602,13 +602,41 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
-                                SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
+                                SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
     from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
+
+    cues = {cue.id: cue for cue in room_cues if cue.room == room_name}
+    # Native symbols are an export detail, independent of user labels and IDs.
+    taken = set(re.findall(r"\bASRoomCue[0-9]+\b", source))
+    cue_symbols = {}
+    number = 0
+    for cue_id in cues:
+        while f"ASRoomCue{number}" in taken:
+            number += 1
+        cue_symbols[cue_id] = f"ASRoomCue{number}"
+        number += 1
+
+    def cue_action(step):
+        if isinstance(step, SoundEffectStep):
+            return f"{step.operation}Sound({step.sound_id});"
+        if isinstance(step, ObjectStateStep):
+            return f"setObjectState({step.hotspot_id},{step.state});"
+        if isinstance(step, DelayStep):
+            return f"delaySeconds({step.seconds});"
+        return palette_action_scummc(step)
+
+    def cancel_cue(cue_id, indent):
+        name = cue_symbols[cue_id]
+        effects = (cue_action(action) for action in cues[cue_id].on_cancel)
+        return (f"{indent}if (isScriptRunning({name})) {{\n"
+                f"{indent}    stopScript({name});\n"
+                + "".join(f"{indent}    {action}\n" for action in effects)
+                + f"{indent}}}\n")
 
     def actor_setting_code(step, indent, room="VAR_ROOM"):
         operations = actor_scale_operations(step) if isinstance(step, ActorScaleStep) else (step.operation(),)
@@ -658,7 +686,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             source = source[:end] + completion + source[end:]
     active = [sequence for sequence in sequences
               if sequence.room == room_name and sequence not in passage_endings]
-    if not active:
+    if not active and not cues:
         return source
     def transfer_plane(step):
         if step.plane != -1:
@@ -695,6 +723,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         recipe = recipes.get(step.result_id)
         if recipe is not None:
             targets.update((recipe.first_id, recipe.second_id))
+    targets.update(step.hotspot_id for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
+                   if isinstance(step, ObjectStateStep))
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
@@ -714,8 +744,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         source = source.replace(marker, global_declarations + marker, 1)
     declarations = [f"    object {target};\n" for target in sorted(targets - external)
                     if f"    object {target};\n" not in source]
-    first = min((source.find(f"    object {sequence.hotspot_id} {{\n")
-                 for sequence in active), default=-1)
+    if cues:
+        # A cue can name any object in its room. Place its declaration
+        # before verb bodies and after room resources, never above sounds.
+        first_object = re.search(r"^    object \w+ \{\n", source, re.MULTILINE)
+        first = first_object.start() if first_object else source.find("    local script entry()")
+    else:
+        first = min(source.find(f"    object {sequence.hotspot_id} {{\n") for sequence in active)
     if first < 0 or any(source.find(f"    object {sequence.hotspot_id} {{\n") < 0
                         for sequence in active):
         raise ValueError(f"Missing native interaction hotspot in {room_name}")
@@ -742,6 +777,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             f"        if(getObjectState({target}) == {step.active_state}) setObjectState({target},{step.expired_state});\n"
             "    }\n"
             for target, (name, step) in timers.items()]
+    for cue_id, cue in cues.items():
+        name = cue_symbols[cue_id]
+        body = "".join(f"        {cue_action(step)}\n" for step in cue.steps)
+        declarations.append(f"    local script {name}() {{\n{body}    }}\n")
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
@@ -963,6 +1002,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append("            ASMusicPositionDone = 1;\n")
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)):
                 instructions.append(f"            {native_music_loop(step)}\n")
+            elif isinstance(step, RoomCueStep):
+                if step.operation == "start":
+                    name = cue_symbols[step.cue_id]
+                    instructions.append(f"            if (!isScriptRunning({name})) {name}();\n")
+                else:
+                    instructions.append(cancel_cue(step.cue_id, "            "))
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
             elif isinstance(step, VoiceLineStep):
@@ -1484,6 +1529,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             continue
         segment = segment[:insertion] + native + segment[insertion:]
         source = source[:start] + segment + source[end:]
+    if cues:
+        exit_marker = "    local script exit() {\n"
+        cleanup = "".join(cancel_cue(cue_id, "        ") for cue_id in cues)
+        if exit_marker in source:
+            source = source.replace(exit_marker, exit_marker + cleanup, 1)
+        else:
+            entry_marker = "    local script entry() {\n"
+            if source.count(entry_marker) != 1:
+                raise ValueError(f"Missing native entry for background cues in {room_name}")
+            source = source.replace(entry_marker, exit_marker + cleanup + "    }\n" + entry_marker, 1)
     return source
 
 
