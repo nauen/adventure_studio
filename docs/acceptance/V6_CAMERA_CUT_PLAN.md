@@ -16,3 +16,12 @@ sichtbare Zwischenpositionen bis X240, anschließend Schnitt auf X160.
 Wiederholen, bei X480 per Escape überspringen, direkt wieder X160.
 Regulär speichern, erneut öffnen und genau diesen verlinkten Export
 in unverändertem ScummVM prüfen. Beide vorhandenen Endläufe bleiben erhalten.
+
+## Abnahme 05.12.2026
+
+[Regulärer Chrome-Editor](https://github.com/nauen/adventure_studio/actions/runs/47488311746/artifacts/15919916118)
+und [unverändertes ScummVM mit demselben Export](https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223)
+bestanden. Die Kamera springt von X160 auf X480, fährt über alle
+29 Zwischenpositionen auf X240 und springt zurück auf X160.
+Escape während des ersten Shots springt von X480 direkt auf X160.
+Beide bisherigen Endläufe bestanden. Der Spieler ändert keine Exportdateien.

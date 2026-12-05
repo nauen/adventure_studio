@@ -6,11 +6,13 @@
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
       "studio": "Native Interaktionsabläufe → Kamera schwenken.",
-      "export": "Horizontaler Kameraschwenk mit Wartepunkt in Station 7.",
+      "export": "Horizontaler Kameraschwenk mit Wartepunkt in Station 7. Im Leuchtturm wurde im selben Browserexport eine wirkliche Fahrt X480 → X240 mit 29 tatsächlich sichtbaren Zwischenpositionen beobachtet, klar vom vorherigen und folgenden Schnitt unterschieden.",
       "offen": "Kamerafahrt als frei kombinierbare Timeline-Spur und Skip-Endzustände separat nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/panCameraTo.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729"
+        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729",
+        "https://github.com/nauen/adventure_studio/actions/runs/47488311746/artifacts/15919916118",
+        "https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223"
       ]
     },
     "builtin:waitForCamera": {
@@ -759,13 +761,15 @@
     "builtin:setCameraAt": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
-      "studio": "Raum → Kamerafolge → Position setzen (set). Browser speichert und öffnet die native Raumfolge erneut.",
-      "export": "ScummC erzeugt setCameraAt(160) am Raumeintritt. Eine separate ScummVM-Viermaskenprobe zeigt die Kamera bei X160 vor der Fahrt.",
-      "offen": "Nichtstandard-Ziel X als unmittelbaren Sprung im laufenden Spiel nachweisen. Browser und native Probe verwenden getrennte Projekte.",
+      "studio": "Kamera direkt setzen im Interaktionsablauf: horizontalen Ausschnitt auf dem Raumhintergrund wählen, speichern und erneut öffnen. Auch als Kameraaktion beim Raumeintritt vorhanden.",
+      "export": "Derselbe Browserexport springt im laufenden Leuchtturm-Spiel unmittelbar X160 → X480 und X240 → X160. Escape von X480 erreicht direkt X160. Beide Endläufe bestanden.",
+      "offen": "Aufruf in weiteren Ressourcenkontexten und der visuellen Timeline separat belegen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15655166525",
-        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15656796588"
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15656796588",
+        "https://github.com/nauen/adventure_studio/actions/runs/47488311746/artifacts/15919916118",
+        "https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223"
       ]
     },
     "builtin:isActorMoving": {
