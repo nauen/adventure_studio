@@ -28,7 +28,9 @@ class NativeActorMovementConditionTest(unittest.TestCase):
         raw = self.raw
         for moving, color in ((1, "#fa3060"), (0, "#30faf0")):
             raw = append_sequence_step(raw, *PANEL, "Raumfarbe setzen", None, None, None, 48, subtitle=color)
-            raw = set_sequence_condition(raw, OPEN, TARGET, moving)
+            choice = "moving" if moving else "standing"
+            # What Chrome submits: named choice, even with stale number/comparator.
+            raw = set_sequence_condition(raw, OPEN, f"{TARGET}:{choice}", 7, ">")
         doc = parse_document(raw)
         self.assertEqual(canonical_json(doc), raw)
         variants = [row for row in doc.interaction_sequences if

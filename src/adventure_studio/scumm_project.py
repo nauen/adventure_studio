@@ -26,7 +26,7 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
-from .scumm_native_predicates import (ACTOR_COSTUME, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT,
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_MOVING, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT,
                                      ActorCostumePredicate,
                                      InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
@@ -1556,6 +1556,10 @@ def _validate_document(document: GameDocument) -> None:
                 # the linker, not the document, assigns actual resource IDs.
                 symbol_rank = tuple(costumes_by_name).index(predicate.costume) + 1
                 left = regions(first, "==" if predicate.want else "!=", symbol_rank)
+            elif predicate.kind == ACTOR_MOVING:
+                present = ("actor-in-current-room", predicate.subject)
+                left = [{**value, present: (1, 1)}
+                        for value in regions(first, "==", int(predicate.want))]
             elif predicate.kind == ASSIGNED_WALKBOX:
                 # Assigned boxes share one numeric domain and imply current-room presence.
                 present = ("actor-in-current-room", predicate.subject)

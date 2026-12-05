@@ -26,7 +26,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import (ACTOR_COSTUME, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_MOVING, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorCostumePredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      INVENTORY_COUNT_TARGET, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
@@ -4406,6 +4406,8 @@ def _native_condition_label(predicate: RuntimePredicate) -> str:
         return f"Actor {predicate.subject} {place} von Laufbereich {predicate.box_index}"
     if predicate.kind == ASSIGNED_WALKBOX:
         return f"Actor {predicate.subject} {'auf' if predicate.want else 'nicht auf'} Laufbox {predicate.box_index}"
+    if predicate.kind == ACTOR_MOVING:
+        return f"{predicate.subject} {'in Bewegung' if predicate.want else 'steht'} im Raum"
     if predicate.kind == "actor-in-current-room":
         return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}"
     return f"Sound {predicate.subject} {'aktiv' if predicate.want else 'aus'}"
@@ -4519,6 +4521,11 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target is None:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=None)
+    if isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:"):
+        # The visual choices name the two states instead of asking for 0/1.
+        operand, separator, motion = target.rpartition(":")
+        if separator and motion in ("moving", "standing"):
+            target, state, operator = operand, int(motion == "moving"), "=="
     if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
         raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
     if not isinstance(target, str):
