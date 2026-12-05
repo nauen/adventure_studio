@@ -14,17 +14,21 @@ def _energy(samples, rate, frequency):
     return current * current + previous * previous - coefficient * current * previous
 
 
-def observed_midi_markers(raw: bytes, rate: int = 44100):
-    """Return one timestamp per strong distinct channel-independent tone."""
+def read_stereo_s16le(raw: bytes, rate: int):
+    """Parse the SDL disk capture used by the stock Station run."""
     if type(rate) is not int or rate < 4000 or len(raw) % 4:
         raise ValueError("Expected complete stereo signed-16 PCM frames.")
     wave = array("h")
     wave.frombytes(raw)
     if sys.byteorder == "big":
         wave.byteswap()
-    # Measure each channel independently; a
-    # marker panned to one channel must not vanish in the comparison.
-    channels = [wave[::2], wave[1::2]]
+    # Measure each channel independently; do not cancel out stereo phase.
+    return wave[::2], wave[1::2]
+
+
+def observed_midi_markers(raw: bytes, rate: int = 44100):
+    """Return one timestamp per strong distinct channel-independent tone."""
+    channels = read_stereo_s16le(raw, rate)
     width = rate // 4
     first = {}
     for offset in range(0, len(channels[0]) - width + 1, width // 2):

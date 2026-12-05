@@ -588,7 +588,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
@@ -877,6 +877,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, MusicCueStep):
                 instructions.append(f"            startMusic({room_asset.music_id});\n"
                                     if step.operation == "start" else "            stopMusic();\n")
+            elif isinstance(step, MusicLevelStep):
+                instructions.append(f"            imPlayerFade({room_asset.music_id}, {step.native_volume}, {step.centiseconds});\n")
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
             elif isinstance(step, VoiceLineStep):
@@ -951,6 +953,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_cycle_speeds = {}
         clear_fade_flag = False
         final_music = None
+        final_music_level = None
         final_sounds = {}
         stop_native_talk = False
         for step in sequence.steps:
@@ -1031,6 +1034,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 palette_actions.append(step)
             elif isinstance(step, MusicCueStep):
                 final_music = step.operation
+                final_music_level = None
+            elif isinstance(step, MusicLevelStep) and final_music != "stop":
+                final_music_level = step
             elif isinstance(step, SoundEffectStep):
                 final_sounds[step.sound_id] = step.operation
             elif isinstance(step, VoiceLineStep):
@@ -1159,7 +1165,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if final_shake is not None:
             commit += ("                setShakeOn();\n" if final_shake == "start"
                        else "                setShakeOff();\n")
-        if final_music is not None:
+        if final_music_level is not None:
+            if final_music == "start":
+                # A skipped start can still be necessary. Never restart a
+                # track already playing when settling its final volume.
+                commit += (f"                if (!isSoundRunning({room_asset.music_id})) {{\n"
+                           f"                    startMusic({room_asset.music_id});\n"
+                           "                }\n")
+            commit += f"                imPlayerFade({room_asset.music_id}, {final_music_level.native_volume}, 0);\n"
+        elif final_music is not None:
             commit += (f"                startMusic({room_asset.music_id});\n"
                        if final_music == "start" else "                stopMusic();\n")
         for sound_id, operation in final_sounds.items():
