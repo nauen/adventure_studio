@@ -14,7 +14,7 @@ from adventure_studio.studio_sequences import (append_sequence_step, duplicate_s
 
 ACTOR = "SpeakerRobot"
 CASES = (
-    (("Service", "StatusPanel", "Close"), "x", 172, "getObjectX"),
+    (("Service", "StatusPanel", "Close"), "x", 220, "getObjectX"),
     (("Service", "AlarmPanel", "Close"), "y", 116, "getObjectY"),
 )
 

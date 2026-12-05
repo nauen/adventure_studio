@@ -22,7 +22,7 @@ Hilfsvariable oder eine Änderung des Wegenetzes zu benötigen. Anders als
 - Als Prüfinteraktion den freien Verbplatz „Close“ am Statuspanel im
   Technikgang verwenden. Das bisherige Push (Alarmquittierung), Pull
   (Verkleidung) und Open (Bewegungsbedingung) bleiben unverändert. Links
-  und rechts der festen Trennlinie X=172 unterscheiden sich die beiden
+  und rechts der festen Trennlinie X=220 unterscheiden sich die beiden
   Anzeigen an einem vorhandenen Hintergrund-Palettenplatz; vor dem Alarm
   und am ursprünglichen Ziel den sichtbaren Wartungsroboter nachweisen.
 - Für Y eine vorhandene Figur gezielt über die Schwelle führen oder
@@ -31,7 +31,7 @@ Hilfsvariable oder eine Änderung des Wegenetzes zu benötigen. Anders als
   Laufboxzuordnung. X und Y sind erst zusammen belegt, wenn beide
   Pfade tatsächlich über UI → Speichern → erneutes Öffnen → Export
   → unverändertes ScummVM geprüft sind.
-- Ein Test des Grenzfalls genau X=172 bzw. Y=116 verlangt genau eine
+- Ein Test des Grenzfalls genau X=220 bzw. Y=116 verlangt genau eine
   gewählte Variante; echte Raumkoordinaten aus einer gezielten
   ScummVM-Aufnahme oder einer unabhängig geprüften Autorenposition
   bestimmen. Beide alten Endläufe separat wiederholen.

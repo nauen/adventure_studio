@@ -65,7 +65,7 @@ def observe(output, process):
         stages = []
         for label, point, side, move in (
                 ("above", (288, 135), "high", None),
-                ("exact", (172, 116), "high", OPEN),
+                ("exact", (220, 116), "high", OPEN),
                 ("below", (100, 96), "low", PULL)):
             if move:
                 activate(move, alarm)

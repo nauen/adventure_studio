@@ -23,7 +23,7 @@ BRANCHES = {"x": (("<", "#fa3060"), (">=", "#30faf0")),
             "y": (("<", "#ffc060"), (">=", "#c060fa"))}
 # Separate real interactions position the robot exactly on both limits and
 # then below both. The old alarm and acknowledgement are never replaced.
-POSITION_STEPS = (("Open", 172, 116), ("Pull", 100, 96))
+POSITION_STEPS = (("Open", 220, 116), ("Pull", 100, 96))
 
 
 def run(source, evidence):
@@ -151,22 +151,37 @@ def run(source, evidence):
                                             "Raumfarbe setzen", None, None, None, MARKER, subtitle=second[1])
                 print(f"Authored both {axis.upper()} variants", flush=True)
 
-            select("native-hotspot", "AlarmPanel")
+            def save_verified(path):
+                download("studio-project-save", "studio-project-download", path)
+                saved_story, saved_raw = parse_studio_project(path.read_text())
+                assert saved_story == story and parse_document(saved_raw) == parse_document(raw)
+                print(f"Saved and verified {path.name}: {sha256(path.read_bytes()).hexdigest()}", flush=True)
+                return saved_raw
+
+            checkpoint = evidence / "station-axis-conditions-only.studio.json"
+            save_verified(checkpoint)
             for verb, x, y in POSITION_STEPS:
+                # Resume from the actual downloaded project in a fresh page:
+                # the previous action's selected step must not reload over the
+                # coordinate fields of the next, independent authoring action.
+                open_project(checkpoint)
+                select("native-room", "Service")
+                expect(field("native-hotspot")).to_have_value("AlarmPanel")
                 select("native-action-verb", verb)
                 select("native-action-kind", "Actor versetzen")
                 select("native-action-actor", ACTOR)
                 fill("native-action-x", x)
                 fill("native-action-y", y)
+                expect(field("native-action-x")).to_have_value(str(x))
                 page.locator("#native-action-add").click(no_wait_after=True)
                 select("native-condition-sequence", f"Service / AlarmPanel / {verb} [sonst/immer]")
-                expect(steps).to_have_value(re.compile(rf"1\. .*{ACTOR}.*{x}.*{y}"))
+                expect(page.locator("#native-action-steps textarea")).to_have_value(
+                    re.compile(rf"1\. .*{ACTOR}.*{x}.*{y}"))
                 raw = append_sequence_step(raw, "Service", "AlarmPanel", verb, "Actor versetzen",
                                            ACTOR, None, None, None, x, y)
+                checkpoint = saved if verb == POSITION_STEPS[-1][0] else evidence / "station-axis-boundary.studio.json"
+                new_raw = save_verified(checkpoint)
 
-            download("studio-project-save", "studio-project-download", saved)
-            new_story, new_raw = parse_studio_project(saved.read_text())
-            assert new_story == story and parse_document(new_raw) == parse_document(raw)
             open_project(saved)
             steps = page.locator("#native-action-steps textarea")
             for panel, axis, threshold, _ in CASES:
