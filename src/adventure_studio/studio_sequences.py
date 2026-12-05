@@ -26,9 +26,9 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_MOVING, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_MOVING, ACTOR_POSITION, ACTOR_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorCostumePredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
-                                     INVENTORY_COUNT_TARGET, InventoryCountPredicate, NativePredicate,
+                                     INVENTORY_COUNT_TARGET, ActorPositionPredicate, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
@@ -4397,6 +4397,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
 def _native_condition_label(predicate: RuntimePredicate) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return f"Inventaranzahl {predicate.operator} {predicate.value}"
+    if isinstance(predicate, ActorPositionPredicate):
+        axis, _ = ACTOR_POSITION[predicate.kind]
+        return f"{predicate.subject}: Raum-{axis.upper()} {predicate.operator} {predicate.value}"
     if predicate.kind == INVENTORY_POSSESSED:
         return f"{predicate.subject} {'im Inventar' if predicate.want else 'nicht im Inventar'}"
     if isinstance(predicate, ActorCostumePredicate):
@@ -4443,9 +4446,9 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     if sequence is None:
         return (None, 0, "==", None, 0, "==", "and")
     operator = sequence.condition_operator
-    if isinstance(sequence.condition_native, InventoryCountPredicate):
-        target, state, operator = (INVENTORY_COUNT_TARGET, sequence.condition_native.value,
-                                   sequence.condition_native.operator)
+    if isinstance(sequence.condition_native, (InventoryCountPredicate, ActorPositionPredicate)):
+        target, state, operator = (native_predicate_target(sequence.condition_native),
+                                   sequence.condition_native.value, sequence.condition_native.operator)
     elif sequence.condition_native is not None:
         target = native_predicate_target(sequence.condition_native)
         state = int(sequence.condition_native.want)
@@ -4533,6 +4536,10 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target == INVENTORY_COUNT_TARGET:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=InventoryCountPredicate(operator, int(state)))
+    if target.startswith(ACTOR_POSITION_PREFIXES):
+        _, kind, subject = target.split(":", 2)
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=ActorPositionPredicate(kind, subject, operator, int(state)))
     if target.startswith("native:"):
         fields = target.split(":", 2)
         if len(fields) != 3 or state not in (0, 1) or operator != "==":
@@ -4598,8 +4605,8 @@ def _identity(sequence: InteractionSequence) -> str:
         base += f"|item:{sequence.use_item_id}"
     if sequence.condition_native is not None:
         predicate = sequence.condition_native
-        if isinstance(predicate, InventoryCountPredicate):
-            base += f"|{INVENTORY_COUNT_TARGET}|{predicate.value}|{predicate.operator}"
+        if isinstance(predicate, (InventoryCountPredicate, ActorPositionPredicate)):
+            base += f"|{native_predicate_target(predicate)}|{predicate.value}|{predicate.operator}"
         else:
             base += f"|{native_predicate_target(predicate)}|{int(predicate.want)}"
         if sequence.condition_second_target is not None:
