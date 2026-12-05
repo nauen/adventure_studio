@@ -160,9 +160,17 @@ def run(output):
             time.sleep(.4)
             key("mousemove", "10", "10")
             loaded = snapshot("language-restored")
-            persistence = verify_loaded_language_selection(default, selected, loaded)
-            loaded_name, _, loaded_latency = speak("de", "loaded")
+            loaded_name, loaded_caption, loaded_latency = speak("de", "loaded")
             assert changes(de_name, loaded_name, names) < 20
+            assert changes(en_caption, loaded_caption, CAPTION_REGION) > 25
+            (output / "restored-speech.json").write_text(json.dumps({
+                "slot": saved.name, "restored_reply_seconds": loaded_latency,
+                "linked_sha256": proof["linked_sha256"],
+            }, indent=2) + "\n")
+            key("mousemove", "10", "10")
+            time.sleep(.25)
+            snapshot("language-restored-after-action")
+            persistence = verify_loaded_language_selection(default, selected, loaded)
     finally:
         stop()
 
