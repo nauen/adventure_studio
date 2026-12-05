@@ -4,10 +4,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from adventure_studio.story_document import canonical_story_json
 from adventure_studio.studio_project import canonical_studio_project
-from adventure_studio.studio_sequences import author_use_rule, compose_story_project
-from test_multiple_use_rules import use_story
+from adventure_studio.studio_sequences import author_use_consumption
+from test_multiple_use_rules import authored_use_project
 
 
 @unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
@@ -15,10 +14,8 @@ class CombinedProjectUseFormTest(unittest.TestCase):
     def test_load_returns_source_choices_and_answer_with_selected_target(self):
         from adventure_studio.studio_gradio import make_app
 
-        story = canonical_story_json(use_story())
-        native = author_use_rule(compose_story_project(story), "Workshop", "Console",
-                                 "TokenA", "First token accepted.")
-        native = author_use_rule(native, "Workshop", "Console", "TokenB", "Second token accepted.")
+        story, native = authored_use_project()
+        native = author_use_consumption(native, "Workshop", "Console", True, item_id="TokenB")
         app = make_app()
         ids = {component["props"].get("elem_id"): component["id"]
                for component in app.config["components"]}
@@ -41,3 +38,10 @@ class CombinedProjectUseFormTest(unittest.TestCase):
         self.assertEqual(output[ids["native-use-response"]], defaults[source["value"]])
         self.assertIn(("Workshop: TokenA", "TokenA"), source["choices"])
         self.assertIn(("Workshop: TokenB", "TokenB"), source["choices"])
+        summary_id = ids["native-use-consumptions"]
+        self.assertIn(summary_id, output, "Load must deliver the inventory summary with the selected form")
+        self.assertEqual(set(output[summary_id].splitlines()), {
+            "Workshop: TokenA → Console (behalten)",
+            "Workshop: TokenB → Console (verbrauchen)",
+            "Workshop: FinishKey → DoorLocalFinish (behalten)",
+        })
