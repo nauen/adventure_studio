@@ -140,7 +140,11 @@ def run(output):
             load(saved)
             select("native-condition-sequence", CONDITION)
             expect(steps).to_have_value(STEPS)
-            select("native-action-step-selection", f"2. {WAIT} 15")
+            step = page.get_by_role("combobox", name="Schritt auswählen", exact=True)
+            step.click(no_wait_after=True)
+            page.get_by_role("option", name=f"2. {WAIT} 15", exact=True).click(no_wait_after=True)
+            expect(page.locator("#native-action-step-selection textarea, #native-action-step-selection input")).to_have_value(
+                "Control / Tool / Pull / Schritt 2")
             expect(amount).to_have_value("15")
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click(no_wait_after=True)
