@@ -13,7 +13,8 @@ from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+from adventure_studio.studio_sequences import (append_sequence_step, duplicate_sequence_variant,
+                                               replace_sequence_step, set_sequence_condition)
 from test_native_actor_movement_condition import ACTOR, PANEL, OPEN, TARGET
 
 
@@ -94,27 +95,50 @@ def run(source, evidence):
             steps = page.locator("#native-action-steps textarea")
             target = page.locator("#native-condition-object input").first
             number = page.locator("#native-condition-state input")
-            for moving, label, choice, color in BRANCHES:
-                select("native-action-kind", "Raumfarbe setzen")
-                expect(page.locator("#native-action-amount input")).to_have_accessible_name("Palettenplatz (0–255)")
-                fill("native-action-amount", MARKER)
-                fill("native-action-subtitle", color)
-                page.locator("#native-action-add").click(no_wait_after=True)
-                expect(steps).to_have_value(summary(color))
-                select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
-                expect(page.locator("#native-condition-selection input, #native-condition-selection textarea")).to_have_value(
-                    f"{room} / {hotspot} / {verb}")
-                expect(number).to_be_visible()
-                expect(number).to_have_value("0")
-                named = f"Wartungsroboter: {label}"
-                select("native-condition-object", named)
-                expect(number).to_be_hidden()
-                page.locator("#native-condition-save").click(no_wait_after=True)
-                select_condition(label)
-                expect(target).to_have_value(named)
-                print(f"Authored: {named}", flush=True)
-                raw = append_sequence_step(raw, *PANEL, "Raumfarbe setzen", None, None, None, MARKER, subtitle=color)
-                raw = set_sequence_condition(raw, OPEN, f"{TARGET}:{choice}", moving)
+            (_, moving_label, moving_choice, moving_color), (_, standing_label, standing_choice, standing_color) = BRANCHES
+            def name(label):
+                return f"Wartungsroboter: {label}"
+
+            field = page.locator("#native-action-subtitle input, #native-action-subtitle textarea").first
+            select("native-action-kind", "Raumfarbe setzen")
+            expect(page.locator("#native-action-amount input")).to_have_accessible_name("Palettenplatz (0–255)")
+            fill("native-action-amount", MARKER)
+            fill("native-action-subtitle", moving_color)
+            expect(field).to_have_value(moving_color)
+            page.locator("#native-action-add").click(no_wait_after=True)
+            expect(steps).to_have_value(summary(moving_color))
+            select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
+            expect(page.locator("#native-condition-selection input, #native-condition-selection textarea")).to_have_value(
+                f"{room} / {hotspot} / {verb}")
+            expect(number).to_have_value("0")
+            select("native-condition-object", name(moving_label))
+            expect(number).to_be_hidden()
+            page.locator("#native-condition-save").click(no_wait_after=True)
+            select_condition(moving_label)
+            expect(target).to_have_value(name(moving_label))
+            print(f"Authored: {name(moving_label)}", flush=True)
+
+            # Use the editor's existing variant operation so the selected
+            # branch, loaded step and condition are published together.
+            select("native-condition-object", name(standing_label))
+            expect(number).to_be_hidden()
+            page.locator("#native-variant-add").click(no_wait_after=True)
+            select_condition(standing_label)
+            expect(target).to_have_value(name(standing_label))
+            expect(page.locator("#native-action-step-selection input, #native-action-step-selection textarea")).to_have_value(
+                f"{room} / {hotspot} / {verb} / Schritt 1")
+            expect(field).to_have_value(moving_color)
+            fill("native-action-subtitle", standing_color)
+            expect(field).to_have_value(standing_color)
+            page.locator("#native-action-replace").click(no_wait_after=True)
+            expect(steps).to_have_value(summary(standing_color))
+            print(f"Authored: {name(standing_label)}", flush=True)
+
+            raw = append_sequence_step(raw, *PANEL, "Raumfarbe setzen", None, None, None, MARKER, subtitle=moving_color)
+            raw = set_sequence_condition(raw, OPEN, f"{TARGET}:{moving_choice}", 1)
+            raw = duplicate_sequence_variant(raw, f"{OPEN}|{TARGET}|1", f"{TARGET}:{standing_choice}", 0)
+            raw = replace_sequence_step(raw, f"{OPEN}|{TARGET}|0", 0, "Raumfarbe setzen",
+                                        None, None, None, MARKER, subtitle=standing_color)
             download("studio-project-save", "studio-project-download", saved)
             new_story, new_raw = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(new_raw) == parse_document(raw)
