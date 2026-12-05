@@ -1626,6 +1626,14 @@ def make_app():
             gr.Markdown("**Spielvariable ändern:** Positive oder negative Differenz zum aktuellen Wert. Vergleichsoperatoren gelten für Spielvariablen; alternative Bedingungen dürfen sich nicht überschneiden.")
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
+            gr.Markdown("### Szenen-Timeline\nSchritte laufen in dieser Reihenfolge ab. Wartepunkte können an Figur oder Kamera gebunden sein.")
+            native_timeline = gr.HTML(elem_id="native-scene-timeline")
+            with gr.Row():
+                native_timeline_cue = gr.Dropdown(label="Schritt in der Timeline", elem_id="native-timeline-cue")
+                native_timeline_number = gr.Number(label="Neuer Wert", interactive=False,
+                                                   elem_id="native-timeline-number")
+                native_timeline_apply = gr.Button("Schritt übernehmen", elem_id="native-timeline-apply", interactive=False)
+
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
             gr.Markdown("Bei Use gilt die oben gewählte Inventarquelle. Eine bestehende eindeutige Altsequenz kann vor Anlage einer weiteren Use-Regel explizit gebunden werden.")
             native_bind_use = gr.Button("Vorhandene Use-Sequenz an ihre Quelle binden", elem_id="native-bind-use")
@@ -4095,6 +4103,30 @@ def make_app():
 
         native_actor.change(native_actor_zclip_update, [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset])
         native_state.change(native_actor_zclip_update, [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset])
+        from .studio_native_timeline import edit_timeline_value, timeline_view
+
+        def refresh_timeline(raw, identity):
+            markup, options = timeline_view(raw, identity)
+            return (markup, gr.update(choices=[(label, token) for label, token, _ in options],
+                                      value=None, interactive=bool(options)),
+                    gr.update(value=None, label="Neuer Wert", interactive=False), gr.update(interactive=False))
+
+        def load_timeline_value(raw, identity, token):
+            _, fields = timeline_view(raw, identity)
+            selected = next(((label, value) for label, key, value in fields if key == token), None)
+            label = "Neue Position X" if selected and "X=" in selected[0] else "Neue Dauer (Sekunden)"
+            return (gr.update(value=selected[1] if selected else None, label=label, interactive=selected is not None),
+                    gr.update(interactive=selected is not None))
+
+        scene_timeline_outputs = [native_timeline, native_timeline_cue, native_timeline_number, native_timeline_apply]
+        gr.on([native_state.change, native_sequence.change], refresh_timeline,
+              [native_state, native_sequence], scene_timeline_outputs, trigger_mode="always_last", show_progress="hidden")
+        native_timeline_cue.input(load_timeline_value, [native_state, native_sequence, native_timeline_cue],
+                                  [native_timeline_number, native_timeline_apply], show_progress="hidden")
+        native_timeline_apply.click(lambda *args: native_edit(edit_timeline_value, *args),
+                                     [native_state, native_sequence, native_timeline_cue, native_timeline_number],
+                                     [native_state, *native_outputs, native_report])
+
         def native_sequence_update(raw, identity):
             steps = sequence_steps(raw, identity) if raw is not None and identity else ()
             return (gr.update(choices=[(f"{i+1}. {text}", i) for i, text in enumerate(steps)],

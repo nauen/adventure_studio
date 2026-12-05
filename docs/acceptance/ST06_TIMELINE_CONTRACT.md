@@ -50,3 +50,13 @@ Synchronisierung und notwendige Ergebnisse sichtbar. Eine Karte enthält
 eine kurzlebige Auswahlkennung, die nach Umordnen oder Wechsel der
 Regelvariante ungültig ist, ohne unabhängige Sequenzen zu blockieren.
 Es wurde noch keine Editoroberfläche und kein Export angepasst.
+
+## Vorbereitete Bedienprobe
+
+Die isolierte Vorarbeit zeigt die Reihenfolge mit benannten Spuren im normalen
+Interaktionsbereich. Die beiden benötigten Zielwerte verwenden dieselbe
+Validierung wie die vorhandenen Aktionsschritte. Beim Wechsel der Variante
+werden überholte Karten nicht weiter bearbeitet. Der Desktop-/Mobil-Test
+bearbeitet X=480 → 472 und 6 → 9 Sekunden, speichert und öffnet erneut.
+Die eigentliche ST06-Abnahme braucht zusätzlich den daraus verlinkten,
+in unverändertem ScummVM gespielten Export und beide Endpfade.

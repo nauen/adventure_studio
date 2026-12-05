@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from hashlib import sha256
+from html import escape
 
 from .scumm_project import (
     ActorAnimationCadenceStep, ActorPaletteStep, ActorScaleStep,
@@ -84,3 +85,35 @@ def edit_timeline_value(raw: str, identity: str, token: str, value: int) -> str:
     if isinstance(step, DelayStep):
         return replace_sequence_step(raw, identity, index, "Warten", None, None, None, value)
     raise ValueError("Für diesen Schritt gibt es keinen numerischen Zielwert.")
+
+
+_LANE_TITLE = {
+    "camera": "Kamera", "actor": "Figur", "audio": "Ton", "screen": "Bild",
+    "sync": "Wartepunkte", "result": "Ergebnis",
+}
+
+
+def timeline_view(raw: str | None, identity: str | None) -> tuple[str, list]:
+    """Build readable cards and expose only genuinely editable numeric fields."""
+    if raw is None or not identity:
+        return "<p>Wähle einen Interaktionsablauf.</p>", []
+    document = parse_document(raw)
+    timeline = project_timeline(document, identity)
+    if not timeline.cues:
+        return "<p>Dieser Ablauf enthält noch keine Schritte.</p>", []
+    sequence = next(item for item in document.interaction_sequences if _identity(item) == identity)
+    ordered, editable = [], []
+    for cue in timeline.cues:
+        title = _LANE_TITLE[cue.lane]
+        summary = escape(cue.title)
+        if cue.explicit_seconds is not None:
+            summary = summary.rsplit(" ", 1)[0] + "&nbsp;s"
+        ordered.append(
+            f'<li value="{cue.source_index + 1}" class="studio-timeline-cue" '
+            f'data-lane="{cue.lane}"><strong>{title}</strong> <span>{summary}</span></li>'
+        )
+        step = sequence.steps[cue.source_index]
+        if isinstance(step, (DelayStep, PanCameraStep)):
+            value = step.seconds if isinstance(step, DelayStep) else step.x
+            editable.append((f"{cue.source_index + 1}. {title}: {cue.title}", cue.token, value))
+    return '<ol aria-label="Geordnete Timeline-Schritte">' + "".join(ordered) + "</ol>", editable

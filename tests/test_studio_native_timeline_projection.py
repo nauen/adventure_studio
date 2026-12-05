@@ -87,3 +87,20 @@ class TimelineProjectionTest(unittest.TestCase):
         for value in (True, 1.5, 640):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 edit_timeline_value(raw, IDENTITY, shot.token, value)
+
+    def test_timeline_view_exposes_named_lanes_and_real_edit_values(self):
+        from adventure_studio.studio_native_timeline import timeline_view
+        from adventure_studio.scumm_project import canonical_json
+
+        raw = canonical_json(self.document)
+        markup, fields = timeline_view(raw, IDENTITY)
+        for label in ("Kamera", "Figur", "Ton", "Wartepunkte", "Ergebnis"):
+            self.assertIn(label, markup)
+        self.assertIn("6&nbsp;s", markup)
+        self.assertNotIn("480&nbsp;s", markup)
+        self.assertIn("Auf Kamera warten", markup)
+        by_kind = {value: label for label, _, value in fields}
+        self.assertIn("X=480", by_kind[480])
+        self.assertIn("6 s", by_kind[6])
+        self.assertTrue(all(token for _, token, _ in fields))
+        self.assertEqual(timeline_view(raw, "fehlend")[1], [])
