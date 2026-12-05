@@ -43,12 +43,12 @@ jobs:
           out.mkdir()
           story, raw = parse_studio_project(Path('/tmp/station-existing/station-actor-movement.studio.json').read_text())
           for hotspot, axis, threshold, low, high in [
-              ('StatusPanel','x',172,'#fa3060','#30faf0'),
+              ('StatusPanel','x',220,'#fa3060','#30faf0'),
               ('AlarmPanel','y',116,'#ffc060','#c060fa')]:
               for operator, color in [('<', low), ('>=', high)]:
                   raw = append_sequence_step(raw, 'Service', hotspot, 'Close', 'Raumfarbe setzen', None, None, None, 12, subtitle=color)
                   raw = set_sequence_condition(raw, f'Service|{hotspot}|Close', f'native:actor-position-{axis}:SpeakerRobot', threshold, operator)
-          for verb, x, y in [('Open',172,116), ('Pull',100,96)]:
+          for verb, x, y in [('Open',220,116), ('Pull',100,96)]:
               raw = append_sequence_step(raw, 'Service', 'AlarmPanel', verb, 'Actor versetzen', 'SpeakerRobot', None, None, None, x, y)
           linked = export_native_project(raw, Path(os.environ['ADVENTURE_STUDIO_SCUMMC']), out/'model-fixture.zip', story_raw=story)
           game = out/'game'
