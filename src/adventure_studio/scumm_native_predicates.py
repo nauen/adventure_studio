@@ -3,12 +3,16 @@
 from dataclasses import dataclass
 import re
 
+from .scumm_direction import ACTOR_FACING_ANGLES, actor_facing_angle
+
 
 INVENTORY_COUNT = "inventory-count"
 INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
 INVENTORY_POSSESSED = "inventory-possessed"
 ACTOR_COSTUME = "actor-costume"
 ACTOR_MOVING = "actor-moving"
+ACTOR_FACING = "actor-facing"
+ACTOR_FACING_LABELS = {"N": "Norden", "E": "Osten", "S": "Süden", "W": "Westen"}
 ACTOR_POSITION = {"actor-position-x": ("x", "getObjectX"),
                   "actor-position-y": ("y", "getObjectY")}
 ACTOR_POSITION_PREFIXES = tuple(f"native:{kind}:" for kind in ACTOR_POSITION)
@@ -65,7 +69,20 @@ class ActorPositionPredicate:
             raise ValueError("Raumkoordinate benötigt eine ganze Zahl zwischen -32768 und 32767.")
 
 
-RuntimePredicate = NativePredicate | InventoryCountPredicate | ActorCostumePredicate | ActorPositionPredicate
+@dataclass(frozen=True)
+class ActorFacingPredicate:
+    subject: str
+    direction: str
+
+    kind = ACTOR_FACING
+
+    def __post_init__(self):
+        if not isinstance(self.direction, str) or self.direction not in ACTOR_FACING_ANGLES:
+            raise ValueError("Blickrichtung benötigt Norden, Osten, Süden oder Westen.")
+
+
+RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate
+                    | ActorPositionPredicate | ActorFacingPredicate)
 
 
 def has_walkbox_reference(sequence, room):
@@ -80,6 +97,8 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
     base = f"native:{predicate.kind}:{predicate.subject}"
     if isinstance(predicate, ActorCostumePredicate):
         return f"{base}:{predicate.costume}"
+    if isinstance(predicate, ActorFacingPredicate):
+        return f"{base}:{predicate.direction}"
     if isinstance(predicate, ActorPositionPredicate):
         return base
     return f"{base}:{predicate.box_index}" if predicate.box_index is not None else base
@@ -91,6 +110,8 @@ def native_predicate_dict(predicate: RuntimePredicate) -> dict:
     if isinstance(predicate, ActorPositionPredicate):
         return {"kind": predicate.kind, "subject": predicate.subject,
                 "operator": predicate.operator, "value": predicate.value}
+    if isinstance(predicate, ActorFacingPredicate):
+        return {"kind": predicate.kind, "subject": predicate.subject, "direction": predicate.direction}
     fields = {"kind": predicate.kind, "subject": predicate.subject, "want": predicate.want}
     if isinstance(predicate, ActorCostumePredicate):
         return {**fields, "costume": predicate.costume}
@@ -103,6 +124,11 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
                             inventory_rooms=(), room_name=None, costume_ids=()) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return f"getInventoryCount(VAR_EGO) {predicate.operator} {predicate.value}"
+    if isinstance(predicate, ActorFacingPredicate):
+        if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
+            raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
+        actor, angle = predicate.subject, actor_facing_angle(predicate.direction)
+        return f"(getActorRoom({actor}) == VAR_ROOM && getObjectNewDir({actor}) == {angle})"
     if isinstance(predicate, ActorPositionPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")

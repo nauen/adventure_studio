@@ -26,8 +26,9 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_MOVING, ACTOR_POSITION, ACTOR_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
-                                     ActorCostumePredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ACTOR_POSITION,
+                                     ACTOR_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
+                                     ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      INVENTORY_COUNT_TARGET, ActorPositionPredicate, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -4397,6 +4398,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
 def _native_condition_label(predicate: RuntimePredicate) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return f"Inventaranzahl {predicate.operator} {predicate.value}"
+    if isinstance(predicate, ActorFacingPredicate):
+        return f"{predicate.subject} blickt nach {ACTOR_FACING_LABELS[predicate.direction]}"
     if isinstance(predicate, ActorPositionPredicate):
         axis, _ = ACTOR_POSITION[predicate.kind]
         return f"{predicate.subject}: Raum-{axis.upper()} {predicate.operator} {predicate.value}"
@@ -4449,6 +4452,8 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     if isinstance(sequence.condition_native, (InventoryCountPredicate, ActorPositionPredicate)):
         target, state, operator = (native_predicate_target(sequence.condition_native),
                                    sequence.condition_native.value, sequence.condition_native.operator)
+    elif isinstance(sequence.condition_native, ActorFacingPredicate):
+        target, state = native_predicate_target(sequence.condition_native), 1
     elif sequence.condition_native is not None:
         target = native_predicate_target(sequence.condition_native)
         state = int(sequence.condition_native.want)
@@ -4529,6 +4534,11 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         operand, separator, motion = target.rpartition(":")
         if separator and motion in ("moving", "standing"):
             target, state, operator = operand, int(motion == "moving"), "=="
+    if isinstance(target, str) and target.startswith(f"native:{ACTOR_FACING}:"):
+        _, _, selected = target.split(":", 2)
+        actor, _, direction = selected.partition(":")
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=ActorFacingPredicate(actor, direction))
     if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
         raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
     if not isinstance(target, str):
@@ -4607,6 +4617,8 @@ def _identity(sequence: InteractionSequence) -> str:
         predicate = sequence.condition_native
         if isinstance(predicate, (InventoryCountPredicate, ActorPositionPredicate)):
             base += f"|{native_predicate_target(predicate)}|{predicate.value}|{predicate.operator}"
+        elif isinstance(predicate, ActorFacingPredicate):
+            base += f"|{native_predicate_target(predicate)}"
         else:
             base += f"|{native_predicate_target(predicate)}|{int(predicate.want)}"
         if sequence.condition_second_target is not None:

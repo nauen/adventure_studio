@@ -26,8 +26,10 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
-from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_MOVING, ACTOR_POSITION, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT,
-                                     ActorCostumePredicate,
+from .scumm_direction import actor_facing_angle
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ACTOR_POSITION,
+                                     ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT,
+                                     ActorCostumePredicate, ActorFacingPredicate,
                                      ActorPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
@@ -1556,6 +1558,10 @@ def _validate_document(document: GameDocument) -> None:
                 # the linker, not the document, assigns actual resource IDs.
                 symbol_rank = tuple(costumes_by_name).index(predicate.costume) + 1
                 left = regions(first, "==" if predicate.want else "!=", symbol_rank)
+            elif isinstance(predicate, ActorFacingPredicate):
+                present = ("actor-in-current-room", predicate.subject)
+                left = [{**value, present: (1, 1)}
+                        for value in regions(first, "==", actor_facing_angle(predicate.direction))]
             elif isinstance(predicate, ActorPositionPredicate):
                 axis, _ = ACTOR_POSITION[predicate.kind]
                 present = ("actor-in-current-room", predicate.subject)
@@ -1947,6 +1953,10 @@ def parse_document(source: str) -> GameDocument:
                   and native["kind"] in ACTOR_POSITION):
                 fields = {"kind", "subject", "operator", "value"}
                 condition_native = ActorPositionPredicate(**_only(native, fields, fields))
+            elif isinstance(native, dict) and native.get("kind") == ACTOR_FACING:
+                fields = {"kind", "subject", "direction"}
+                facing = _only(native, fields, fields)
+                condition_native = ActorFacingPredicate(facing["subject"], facing["direction"])
             elif isinstance(native, dict) and native.get("kind") == ACTOR_COSTUME:
                 selected = _only(native, {"kind", "subject", "costume", "want"},
                                  {"kind", "subject", "costume", "want"})
