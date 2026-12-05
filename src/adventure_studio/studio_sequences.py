@@ -12,7 +12,7 @@ import unicodedata
 
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
-                            FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, WaitCameraStep, GameDocument,
+                            FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -200,12 +200,14 @@ ACTOR_TRANSFER_KIND = "Actor-Raumtransfer mit Z-Clipping"
 ACTOR_MOVEMENT_KINDS = ("Actor laufen lassen", "Actor versetzen", ACTOR_TRANSFER_KIND)
 OBJECT_MOVEMENT_KIND = "Objekt versetzen"
 CAMERA_PAN_KIND = "Kamera schwenken"
+CAMERA_SET_KIND = "Kamera direkt setzen"
+CAMERA_POSITION_KINDS = (CAMERA_PAN_KIND, CAMERA_SET_KIND)
 
 
 def action_movement_room(room_name: str, kind: str, target: str | None) -> str | None:
     if kind == ACTOR_TRANSFER_KIND:
         return target if target and target != room_name else None
-    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND) else None
+    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, *CAMERA_POSITION_KINDS) else None
 
 
 def transfer_plane_choices(raw: str, source: str, destination: str, actor_id: str | None):
@@ -366,8 +368,8 @@ def render_camera_pan_preview(raw: str, room_name: str, world_x: int | None = No
 def validate_action_movement_draft(room_name: str, kind: str, x, y, draft, *, target=None) -> None:
     """A picked point cannot be silently applied in another room or to another object."""
     expected = (room_name, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (
-        (room_name, x) if kind == CAMERA_PAN_KIND else (room_name, x, y))
-    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND) and draft is not None and draft != expected:
+        (room_name, x) if kind in CAMERA_POSITION_KINDS else (room_name, x, y))
+    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, *CAMERA_POSITION_KINDS) and draft is not None and draft != expected:
         raise ValueError("Bewegungsziel erneut im vorgesehenen Raum wählen oder X/Y direkt eingeben")
 
 
@@ -4675,6 +4677,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Kamera folgt Actor {step.actor_id}"
     if isinstance(step, PanCameraStep):
         return f"Kamera zu X={step.x}"
+    if isinstance(step, SetCameraStep):
+        return f"Kamera direkt zu X={step.x}"
     if isinstance(step, WaitCameraStep):
         return "Auf Kamera warten"
     if isinstance(step, ActorZClipStep):
@@ -4930,10 +4934,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = WaitActorStep(actor_id)
     elif kind == "Kamera folgt Actor":
         step = FollowActorCameraStep(actor_id)
-    elif kind == "Kamera schwenken":
-        if type(x) not in (int, float) or int(x) != x:
+    elif kind in CAMERA_POSITION_KINDS:
+        if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
             raise ValueError("Kamera-X benötigt eine ganze Pixelkoordinate")
-        step = PanCameraStep(int(x))
+        step = (PanCameraStep if kind == CAMERA_PAN_KIND else SetCameraStep)(int(x))
     elif kind == "Auf Kamera warten":
         step = WaitCameraStep()
     elif kind == "Actor Z-Clipping":
@@ -5094,7 +5098,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
     if isinstance(step, FollowActorCameraStep):
         return ("Kamera folgt Actor", step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, PanCameraStep):
-        return ("Kamera schwenken", None, None, None, 1, step.x, 100, "S")
+        return (CAMERA_PAN_KIND, None, None, None, 1, step.x, 100, "S")
+    if isinstance(step, SetCameraStep):
+        return (CAMERA_SET_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, WaitCameraStep):
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")
     if isinstance(step, ActorZClipStep):
