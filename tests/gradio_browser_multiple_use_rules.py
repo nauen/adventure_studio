@@ -31,9 +31,13 @@ def run(evidence, bound=False):
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            expect(page.locator("#story-change-report textarea")).to_have_value(
+                "Gemeinsames Studio-Projekt geladen", timeout=60000)
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+            tab.click(no_wait_after=True)
+            expect(tab).to_have_attribute("aria-selected", "true", timeout=30000)
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
-            page.locator("#native-sync").click()
+            page.locator("#native-sync").click(timeout=60000, no_wait_after=True)
             expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
 
         def select(control, label):
