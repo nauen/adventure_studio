@@ -1,0 +1,83 @@
+"""Play the exact linked browser export and observe cut, pan, settle and Escape."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from zipfile import ZipFile
+
+from PIL import ImageGrab
+
+from adventure_studio.scumm_dialogue_probe import _click, run as play_lighthouse
+from adventure_studio.scumm_project import parse_document
+from lighthouse_camera_cut_oracle import HarborViewport
+
+
+def observe_cut(viewport, output, process, door):
+    def begin():
+        _click(414, 534)  # Push
+        time.sleep(.25)
+        _click(*door)
+        subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+
+    def await_x(target, label, timeout=10):
+        trace = []
+        end = time.monotonic() + timeout
+        while time.monotonic() < end and process.poll() is None:
+            frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+            value = viewport.read(frame)
+            if value is not None and (not trace or value != trace[-1]):
+                trace.append(value)
+            if value == target:
+                frame.save(output / f"camera-cut-{label}.png")
+                return trace
+        frame.save(output / f"camera-cut-{label}-last.png")
+        raise AssertionError(f"{label}: expected camera X={target}, measured {trace}")
+
+    await_x(160, "baseline")
+    begin()
+    cut = await_x(480, "first")
+    pan = await_x(240, "pan")
+    end = await_x(160, "normal-end")
+    assert set(cut) <= {160, 480}, cut
+    assert len({x for x in pan if 240 < x < 480}) >= 3, pan
+    assert set(end) <= {240, 160}, end
+    begin()
+    await_x(480, "before-escape")
+    subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
+    skipped = await_x(160, "escape-end", timeout=2.5)
+    assert set(skipped) <= {480, 160}, skipped
+    return {"first-cut": cut, "pan": pan, "last-cut": end, "escape-end": skipped}
+
+
+def run(evidence):
+    browser = json.loads((evidence / "browser-camera-cut.json").read_text())
+    saved = evidence / "lighthouse-camera-cut.studio.json"
+    assert browser["passed"] and sha256(saved.read_bytes()).hexdigest() == browser["saved_sha256"]
+    game = evidence / "game"
+    game.mkdir(exist_ok=True)
+    names = ("tentacle.000", "tentacle.001")
+    with ZipFile(evidence / "adventure.zip") as bundle:
+        for name in (*names, "game-goal.json", "project.json", "story.json"):
+            (game / name).write_bytes(bundle.read(name))
+    hashes = {name: sha256((game / name).read_bytes()).hexdigest() for name in names}
+    assert hashes == browser["linked_sha256"]
+    doc = parse_document((game / "project.json").read_text())
+    viewport = HarborViewport(next(r for r in doc.rooms if r.name == "Harbor"))
+    result = play_lighthouse(game, evidence / "gameplay", reward_rgb=(255, 220, 75),
+                             bound_actor_rgb=(195, 40, 45),
+                             bound_actor_region=(192, 184, 832, 472),
+                             harbor_observer=lambda *args: observe_cut(viewport, *args))
+    ends = [result.get("uninterrupted_native_ending_exit_code"),
+            result.get("loaded_native_ending_exit_code")]
+    assert result["passed"] and ends == [0, 0]
+    (evidence / "native-camera-cut.json").write_text(json.dumps({
+        "passed": True, "ending_exit_codes": ends, "linked_sha256": hashes,
+        "camera_traces": result["harbor_action_observation"],
+    }, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    run(Path(sys.argv[1]))
