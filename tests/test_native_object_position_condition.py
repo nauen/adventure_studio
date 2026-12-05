@@ -14,8 +14,8 @@ from adventure_studio.studio_sequences import (
 )
 
 CASES = (
-    (("LanternRoom", "LightSwitch", "Open"), "x", 208, "getObjectX"),
-    (("LanternRoom", "LightSwitch", "Close"), "y", 112, "getObjectY"),
+    (("LanternRoom", "LightSwitch", "Close"), "x", 208, "getObjectX"),
+    (("LanternRoom", "Back4", "Open"), "y", 112, "getObjectY"),
 )
 
 

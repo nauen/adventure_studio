@@ -15,10 +15,10 @@ verschobenes Objekt ohne zusätzliche Zustandsvariable.
   durchlassen. Anderswo oder getragen ist keine Raumposition.
 - Im Leuchtturm Lampenabdeckung im Lampenraum mit der bereits vorhandenen
   Aktion versetzen. Ursprüngliches X160/Y64 und nachweislich native
-  Zielposition X208/Y112; separate X- und Y-Abfrage am unveränderten
-  Lichtschalter über freie Interaktionen Open/Close. Der bisherige Push
-  bleibt erhalten. Dritter Zustand jenseits der beiden Grenzen, ohne
-  die alte Aktion oder Ausgangsposition zu überschreiben.
+  Zielposition X208/Y112; separate X-Abfrage am Lichtschalter über Close und Y-Abfrage am Rückweg über
+  Open. Die bisherigen Interaktionen bleiben erhalten. Dritter Zustand
+  X248/Y128 jenseits der beiden Grenzen, ohne die alte Aktion oder
+  Ausgangsposition zu überschreiben.
 - Nach regulärem Speichern/Öffnen exakt dieselben Dateien in Stock
   ScummVM testen. Sichtbare Position und getrennte Zweige oberhalb,
   unterhalb und genau an beiden Grenzen prüfen; vorhandene Endläufe
