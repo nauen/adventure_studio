@@ -33,10 +33,53 @@ def run(evidence, bound=False):
         room_picker = page.locator("#native-room").get_by_role("combobox")
         hotspot_picker = page.locator("#native-hotspot").get_by_role("combobox")
         response = page.locator("#native-use-response textarea, #native-use-response input")
+
+        def record_queue(request):
+            if request.method != "POST" or not any(path in request.url for path in ("/queue/join", "/run/")):
+                return
+            body = request.post_data_json
+            if body.get("fn_index") in report.get("use_handler_ids", []):
+                report.setdefault("actual_use_queue", []).append(body["data"][:3])
+
+        page.on("request", record_queue)
+
+        def record_direct_answer(reply):
+            if "/run/" not in reply.url:
+                return
+            body = reply.request.post_data_json
+            if body.get("fn_index") in report.get("use_handler_ids", []):
+                contents = reply.json()
+                report.setdefault("direct_use_answers", []).append(
+                    {"status": reply.status, "source": body["data"][2],
+                     "answer": contents.get("data", [None])[0], "error": contents.get("error")}
+                )
+
+        page.on("response", record_direct_answer)
+        page.on("pageerror", lambda error: report.setdefault("page_errors", []).append(str(error)))
+        page.add_init_script("""() => {
+            window.inventoryTextWrites = [];
+            const proto = HTMLTextAreaElement.prototype;
+            const descriptor = Object.getOwnPropertyDescriptor(proto, 'value');
+            Object.defineProperty(proto, 'value', {
+                ...descriptor,
+                set(next) {
+                    if (this.closest('#native-use-response')) {
+                        window.inventoryTextWrites.push([performance.now(), descriptor.get.call(this), next]);
+                    }
+                    descriptor.set.call(this, next);
+                },
+            });
+        }""")
         summary = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
 
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
+            config = page.request.get("http://127.0.0.1:7860/config").json()
+            state_ids = {row["id"] for row in config["components"]
+                         if row["props"].get("elem_id") in ("native-use-response", "native-use-source")}
+            report["use_handler_ids"] = [row["id"] for row in config["dependencies"]
+                                         if any(arg[0] in state_ids and arg[1] == "change"
+                                                for arg in row["targets"])]
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(page.locator("#story-change-report textarea")).to_have_value(
                 "Gemeinsames Studio-Projekt geladen", timeout=60000)
@@ -190,6 +233,10 @@ def run(evidence, bound=False):
                 ("TokenA", "First token accepted.", False)]
             report.update(passed=True, reopened=True, selective_removal=True)
         finally:
+            try:
+                report["text_writes"] = page.evaluate("window.inventoryTextWrites")
+            except Exception:
+                pass
             (evidence / "browser-report.json").write_text(json.dumps(report, indent=2) + "\n")
             if not report["passed"]:
                 try:
