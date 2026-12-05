@@ -59,8 +59,14 @@ def run(evidence, bound=False):
             combo = dropdown.get_by_role("combobox")
             if combo.input_value() == label:
                 return
-            combo.press("ArrowDown")
-            dropdown.get_by_role("option", name=label, exact=True).click(no_wait_after=True)
+            report["last_picker"] = {"control": control, "expected": label, "stage": "open"}
+            combo.scroll_into_view_if_needed()
+            combo.click(no_wait_after=True)
+            option = dropdown.get_by_role("option", name=label, exact=True)
+            report["last_picker"]["stage"] = "choose"
+            expect(option).to_be_visible(timeout=15000)
+            option.click(no_wait_after=True)
+            report["last_picker"]["stage"] = "selected"
             expect(combo).to_have_value(label, timeout=30000)
 
         def save(path):
@@ -157,9 +163,15 @@ def run(evidence, bound=False):
             (evidence / "browser-report.json").write_text(json.dumps(report, indent=2) + "\n")
             if not report["passed"]:
                 try:
-                    page.screenshot(path=str(evidence / "failure.png"), timeout=5000, animations="disabled")
+                    fragments = page.locator("#native-use-source, #native-use-response").evaluate_all(
+                        "(nodes) => nodes.map(node => node.outerHTML.slice(0, 4000))")
+                    (evidence / "use-form-on-failure.json").write_text(json.dumps(fragments, indent=2))
                 except Exception:
                     pass  # Keep the original assertion if diagnostics cannot render.
+                try:
+                    page.screenshot(path=str(evidence / "failure.png"), timeout=5000, animations="disabled")
+                except Exception:
+                    pass
             browser.close()
 
 
