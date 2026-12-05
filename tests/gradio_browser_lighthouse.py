@@ -83,6 +83,21 @@ def click_image_pixel(page, image, x, y):
     page.mouse.click(*screen_image_point(geometry[:4], geometry[4:], (x, y)))
 
 
+def select_lighthouse_guard(page, guard, value, target_label):
+    """Wait for both the selected option and its loaded cross-room guard."""
+    from playwright.sync_api import expect
+
+    label = "{} / {} / {} [wenn {}={}]".format(*guard, value)
+    field = page.locator("#native-condition-sequence input")
+    if field.input_value() != label:
+        field.click(timeout=90000, no_wait_after=True)
+        field.fill(label)
+        page.get_by_role("option", name=label, exact=True).click(timeout=90000, no_wait_after=True)
+    expect(field).to_have_value(label, timeout=30000)
+    expect(page.locator("#native-condition-object input")).to_have_value(target_label, timeout=30000)
+    expect(page.locator("#native-condition-state input")).to_have_value(str(value), timeout=30000)
+
+
 def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     evidence.mkdir(parents=True, exist_ok=True)
     # This stage precedes the outer linked-resource record. Invalidate both
@@ -209,8 +224,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["recipe_edited_and_synced"] = True
             # Selecting an unrelated room for interaction editing must not
             # change the existing NPC's target room or saved coordinates.
-            page.locator("#native-room input").click()
-            page.get_by_role("option", name="Workshop", exact=True).click()
+            page.locator("#native-room input").click(no_wait_after=True)
+            page.get_by_role("option", name="Workshop", exact=True).click(no_wait_after=True)
             placement_actor = page.locator("#native-placement-actor input")
             placement_room = page.locator("#native-placement-room input")
             placement_x = page.locator("#native-placement-x input")
@@ -243,7 +258,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(placement_y).to_have_value("130", timeout=30000)
             expect(placement_direction).to_have_value("W", timeout=30000)
             expect(page.locator("#native-room input")).to_have_value("Harbor", timeout=30000)
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-exit-x input")).to_have_value("240", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("100", timeout=30000)
@@ -265,8 +280,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-exit-save").click()
             expect(status).to_have_value("Raumausgang Door für Harbor gespeichert", timeout=30000)
             def select_room(room):
-                page.locator("#native-room input").click()
-                page.get_by_role("option", name=room, exact=True).click()
+                page.locator("#native-room input").click(no_wait_after=True)
+                page.get_by_role("option", name=room, exact=True).click(no_wait_after=True)
+                expect(page.locator("#native-room input")).to_have_value(room, timeout=30000)
 
             ego_preview = page.locator("#native-camera-ego-preview img").first
             ego_x = page.locator("#native-camera-ego-x input")
@@ -312,7 +328,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
 
             # An optional Push on the note is independent of the existing
             # pickup/repair route. Author a native walk and wait sequence.
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="HarborNote", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Push", exact=True).click()
@@ -355,7 +371,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 expect(page.locator("#native-scal-boxes textarea, #native-scal-boxes input")).to_have_value("1", timeout=30000)
 
             select_lantern()
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="LightSwitch", exact=True).click()
             with page.expect_file_chooser() as switch_chooser:
                 page.locator("#native-object-base-file").click()
@@ -633,7 +649,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-background-file input[type=file]").set_input_files(str(workshop_image))
             page.locator("#native-background-add").click()
             expect(status).to_have_value(re.compile("Raumhintergrund für Workshop gespeichert"), timeout=30000)
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="DoorLocalRestorePower", exact=True).click()
             expect(page.locator("#native-exit-x input")).to_have_value("24", timeout=30000)
             workspace_context = page.locator("#native-workspace-context textarea, #native-workspace-context input")
@@ -649,7 +665,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(status).to_have_value("Hotspot DoorLocalRestorePower für Workshop gespeichert", timeout=30000)
             workspace.screenshot(path=str(evidence / "workshop-hotspots-visual.png"))
             select_room("Harbor")
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="HarborNote", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Pull", exact=True).click()
@@ -675,7 +691,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(page.locator("#native-action-steps textarea")).to_have_value(
                 re.compile(r"nach MachineRoom \(200, 120\), Z-Clipping 1"), timeout=30000)
             select_room("LanternRoom")
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="LightSwitch", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Pull", exact=True).click()
@@ -740,7 +756,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             fade_steps.screenshot(path=str(evidence / "authored-fade-steps.png"))
             report["visual_fade_authored"] = True
             select_room("Harbor")
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="HarborNote", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Close", exact=True).click()
@@ -809,7 +825,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             # editor, then persist the consuming rule in the actual game.
             def select_power_box():
                 select_room("Workshop")
-                page.locator("#native-hotspot input").click()
+                page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
                 page.get_by_role("option", name="DoorLocalRestorePower", exact=True).click()
 
             handovers = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
@@ -846,14 +862,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             switch_guard = ("LanternRoom", "LightSwitch", "Push", "Workshop::DoorLocalRestorePower")
             ending_guard = ("Harbor", "HarborMaster", "TalkTo", "LanternRoom::LampCover")
 
-            def select_guard(guard, value, target_label):
-                sequence_field.click()
-                page.get_by_role("option", name=guard_label(*guard, value), exact=True).click()
-                expect(condition_target).to_have_value(target_label, timeout=30000)
-                expect(condition_value).to_have_value(str(value), timeout=30000)
-
             def edit_guard(guard, old, new, target_label):
-                select_guard(guard, old, target_label)
+                select_lighthouse_guard(page, guard, old, target_label)
                 condition_value.fill(str(new))
                 page.locator("#native-condition-save").click()
                 expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
@@ -904,7 +914,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(routes).to_have_value("1-2", timeout=30000)
             report["visual_box_links_reopened"] = True
             report["ego_start_edited_and_reopened"] = True
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
             expect(page.locator("#native-arrival-y input")).to_have_value("120", timeout=30000)
