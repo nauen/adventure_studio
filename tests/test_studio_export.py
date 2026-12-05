@@ -38,6 +38,32 @@ class StudioExportTests(unittest.TestCase):
                 self.assertEqual(parse_story_document(archive.read("story.json").decode("utf-8")),
                                  parse_story_document(SAMPLE))
 
+    def test_translation_catalog_without_voice_enables_a_visible_language_choice(self):
+        from unittest.mock import patch
+        from adventure_studio.localization import LanguageCatalog, LocalizedLine, canonical_catalog_json
+        from adventure_studio.studio_export import export_native_project
+        from adventure_studio.studio_sequences import compose_story_project
+
+        native = compose_story_project(SAMPLE)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            fake_upstream(root / "scummc")
+            (root / "scummc" / "char").touch(mode=0o755)
+            cases = ((("en",), False), (("de", "en"), True),
+                     (("de", "en", "es", "fr", "it"), True),
+                     (("de", "en", "es", "fr", "it", "pl"), False))
+            for languages, use_screen in cases:
+                with self.subTest(languages=languages):
+                    catalog = canonical_catalog_json(LanguageCatalog("en", languages, (
+                        LocalizedLine("text", tuple((tag, "Caption") for tag in languages)),)))
+                    with patch("adventure_studio.scumm_language_package.build_language_package"), patch(
+                        "adventure_studio.studio_export.compile_story_game"
+                    ) as compile_mock, patch("adventure_studio.studio_export._publish_game_zip"):
+                        export_native_project(native, root / "scummc", root / "game.zip",
+                                              story_raw=SAMPLE, language_catalog_raw=catalog)
+                    self.assertTrue(compile_mock.call_args.kwargs["localize_story"])
+                    self.assertEqual(compile_mock.call_args.kwargs.get("screen_language_gui", False), use_screen)
+
     def test_packaging_keeps_the_exact_optional_voice_bytes(self):
         from adventure_studio.studio_export import _publish_game_zip
         with tempfile.TemporaryDirectory() as temp:

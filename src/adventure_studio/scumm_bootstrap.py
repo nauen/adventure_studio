@@ -14,6 +14,7 @@ from .scumm_direction import actor_facing_angle
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
 LANGUAGE_VERB_ROW = 193
+SCREEN_LANGUAGE_GUI_MAX = 5
 
 
 def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
@@ -210,7 +211,7 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
     from .localization import validate_catalog
 
     validate_catalog(catalog)
-    if not (1 <= len(catalog.languages) <= 5):
+    if not (1 <= len(catalog.languages) <= SCREEN_LANGUAGE_GUI_MAX):
         raise ValueError("Screen language GUI supports one to five languages")
     verbs = [(f"Language{language.title()}", language,
               int.from_bytes(language.encode("ascii"), "big"))
@@ -592,11 +593,12 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
-                                 default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=()) -> str:
+                                 default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
+                                 runtime_object_names=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -685,7 +687,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
               for index, step in enumerate(step for sequence in active for step in sequence.steps
                                            if isinstance(step, TimedObjectStateStep))}
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
-               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
+               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, RenameObjectStep,
+                                    PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
     for step in (step for sequence in active for step in sequence.steps
                  if isinstance(step, CombineInventoryStep)):
         targets.add(step.result_id)
@@ -825,6 +828,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 index = i
         return index
 
+    def rename_object_code(hotspot, name):
+        from .scumm_assets import _scumm_string, runtime_object_name_symbol
+        names = (runtime_object_names or {}).get(hotspot)
+        prefix = (f"{runtime_object_name_symbol(room_name, hotspot)} = {names.index(name) + 1}; "
+                  if names else "")
+        return f"{prefix}setObjectName({hotspot},{_scumm_string(name)});"
+
     def instructions_for(sequence, last_position):
         instructions = []
         for index, step in enumerate(sequence.steps):
@@ -846,6 +856,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
             elif isinstance(step, MoveObjectStep):
                 instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
+            elif isinstance(step, RenameObjectStep):
+                instructions.append(f"            {rename_object_code(step.hotspot_id, step.name)}\n")
             elif isinstance(step, ObjectStateStep):
                 instructions.append(f"            setObjectState({step.hotspot_id},{step.state});\n")
             elif isinstance(step, (PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)):
@@ -1003,6 +1015,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # opcodes. Escape jumps to override; every persistent effect must be
         # committed there even when the ordinary action list did not finish.
         end_states = {}
+        end_object_names = {}
         end_object_positions = {}
         end_object_classes = {}
         end_game_variables = {}
@@ -1042,6 +1055,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_states[step.hotspot_id] = 1
             elif isinstance(step, ObjectStateStep):
                 end_states[step.hotspot_id] = step.state
+            elif isinstance(step, RenameObjectStep):
+                end_object_names[step.hotspot_id] = step.name
             elif isinstance(step, AnimateActorStep):
                 # Only an explicitly authored final stand is an end pose.
                 # Other animation cues remain transient and are not replayed.
@@ -1144,6 +1159,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                setObjectClass({hotspot},[{value}]);\n"
         for hotspot, state in end_states.items():
             commit += f"                setObjectState({hotspot},{state});\n"
+        for hotspot, name in end_object_names.items():
+            commit += f"                {rename_object_code(hotspot, name)}\n"
         for actor, (x, y, destination, require_presence) in end_positions.items():
             if require_presence:
                 commit += f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"

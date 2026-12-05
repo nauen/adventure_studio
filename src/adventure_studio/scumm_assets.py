@@ -912,11 +912,18 @@ def _validate_native_gate_routes(room: RoomAsset) -> None:
                          "or remove the walkbox gate.")
 
 
+def runtime_object_name_symbol(room: str, hotspot: str) -> str:
+    """Save-backed state only for objects given an authored runtime name."""
+    key = f"{room}::{hotspot}"
+    return "ASObjectName_" + hashlib.sha256(key.encode("ascii")).hexdigest()[:24]
+
+
 def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
                        authored_arrival: bool = False, use_source_ids=(),
-                       combination_bindings=None, traversed_passages=frozenset()) -> str:
+                       combination_bindings=None, traversed_passages=frozenset(),
+                       runtime_object_names=None) -> str:
     _validate(room)
     _validate_stock_v6_zplanes(room)
     _validate_native_gate_routes(room)
@@ -1055,6 +1062,21 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                             f"setObjectName({hotspot.id},{literal});\n")
         fallback = encode_scumm_literal(entry[catalog.source_language], plan)
         branches.append(f"        else setObjectName({hotspot.id},{fallback});\n")
+        return "".join(branches)
+
+    def effective_object_name(hotspot: RoomHotspot) -> str:
+        localized = localized_name(hotspot)
+        names = (runtime_object_names or {}).get(hotspot.id, ())
+        if not names:
+            return localized
+        symbol = runtime_object_name_symbol(room.name, hotspot.id)
+        branches = [
+            f'        {"if" if index == 1 else "else if"} ({symbol} == {index}) '
+            f"setObjectName({hotspot.id},{_scumm_string(name)});\n"
+            for index, name in enumerate(names, 1)
+        ]
+        if localized:
+            branches.extend(("        else {\n", localized, "        }\n"))
         return "".join(branches)
 
     # The external test bootstrap provides verbs, actor and UI. A generated
@@ -1337,7 +1359,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             "        while(1) {\n",
             "            if(observedLanguage != GameLanguage) {\n",
             "                observedLanguage = GameLanguage;\n",
-            *[localized_name(hotspot) for hotspot in room.hotspots],
+            *[effective_object_name(hotspot) for hotspot in room.hotspots],
             *([button_state_source(catalog, 16)] if graphical_language_buttons else []),
             "            }\n",
             "            breakScript();\n",
@@ -1376,7 +1398,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             "hold": lambda cue: f"        delay({cue.ticks});\n",
             "follow_ego": lambda cue: "        cameraFollowActor(VAR_EGO);\n",
         }[cue.operation](cue) for cue in room.camera_cues],
-        *[localized_name(hotspot) for hotspot in room.hotspots],
+        *[effective_object_name(hotspot) for hotspot in room.hotspots],
         *([button_state_source(catalog)] if graphical_language_buttons else []),
         *(["        watchLanguage();\n"] if catalog is not None and
           (room.hotspots or graphical_language_buttons) else []),

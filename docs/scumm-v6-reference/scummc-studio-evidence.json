@@ -940,15 +940,18 @@
     "builtin:setObjectName": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Story-Sprachkatalog im regulären Studio anhängen und im gemeinsamen Projekt speichern. Nach Wiederöffnen ist der Katalog ohne erneuten Upload im nativen Export verfügbar.",
-      "export": "Der Leuchtturm-Hafen wechselt in ScummVM zwischen „Close Notiz“ und „Close Hafennotiz“. Nach nativem Spielstand und Neustart bleibt der deutsche Name erhalten.",
-      "offen": "Bewusstes Umbenennen im Rätsel unabhängig von der Sprache separat abnehmen.",
+      "studio": "Native Interaktionsabläufe → Objekt umbenennen. Vorhandenes Raumobjekt und neuen Namen wählen; der Schritt bleibt im gemeinsamen Projekt editierbar. Der gespeicherte Sprachkatalog liefert weiterhin die Ausgangsnamen.",
+      "export": "Leuchtturm: Der tatsächliche Ausgang behält „Signalsteg“ nach der Rückkehr; die Notiz bleibt nach Rückkehr und nativem Neustart „Signalplan“. In einem separaten mehrsprachigen Spiel bleibt der enthüllte Name in DE und EN gleich, während der nicht umbenannte Ausgang der Sprache folgt.",
+      "offen": "Längere Namen und erweiterte Glyphen, größere Sprachkataloge und zusätzliche native Objektkontexte getrennt nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L302",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247",
         "https://github.com/nauen/adventure_studio/actions/runs/47538306913",
         "https://github.com/nauen/adventure_studio/actions/runs/47541555873",
-        "https://github.com/nauen/adventure_studio/actions/runs/47544522885"
+        "https://github.com/nauen/adventure_studio/actions/runs/47544522885",
+        "https://github.com/nauen/adventure_studio/actions/runs/47561490397/artifacts/15951205171",
+        "https://github.com/nauen/adventure_studio/actions/runs/47558986167/artifacts/15949466824",
+        "https://github.com/nauen/adventure_studio/actions/runs/47559475439/artifacts/15949655932"
       ]
     },
     "builtin:egoSay": {

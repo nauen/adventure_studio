@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 from hashlib import sha1, sha256
 from math import isfinite
@@ -17,7 +18,7 @@ from .scumm_music_loop import (
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
-                            InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
+                            InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
@@ -4663,7 +4664,7 @@ def _identity(sequence: InteractionSequence) -> str:
             f"{base}|{sequence.condition_hotspot_id}|{sequence.condition_state}")
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4759,7 +4760,28 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Objekt {step.hotspot_id}: Klasse {step.class_id} {'setzen' if step.enabled else 'entfernen'}"
     if isinstance(step, MoveObjectStep):
         return f"Objekt {step.hotspot_id}: zu ({step.x}, {step.y}) setzen (Bildzustand 1)"
+    if isinstance(step, RenameObjectStep):
+        return f"Objekt {step.hotspot_id}: Name „{step.name}“"
     return f"Objekt {step.hotspot_id}: Zustand {step.state}"
+
+
+def object_rename_target_choices(document: GameDocument, room_name: str) -> tuple[tuple[str, str], ...]:
+    """Show authors their room labels while keeping every target distinct."""
+    room = next((room for room in document.rooms if room.name == room_name), None)
+    if room is None:
+        return ()
+    objects = [(obj.label.strip() or obj.id, obj.id) for obj in room.hotspots]
+    counts = Counter(label for label, _ in objects)
+    used = {label for label, count in counts.items() if count == 1}
+    choices = []
+    for label, object_id in objects:
+        if counts[label] > 1:
+            label = f"{label} ({object_id})"
+            while label in used:
+                label = f"{label} ({object_id})"
+            used.add(label)
+        choices.append((label, object_id))
+    return tuple(choices)
 
 
 def project_choices(raw: str, room_name: str | None = None) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
@@ -4886,6 +4908,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             if type(amount) not in (int, float) or int(amount) != amount:
                 raise ValueError("Objektklasse muss eine ganze Zahl sein")
             step = ObjectClassStep(target_id, int(amount), kind == "Objektklasse setzen")
+    elif kind == "Objekt umbenennen":
+        step = RenameObjectStep(target_id, subtitle)
     elif kind == "Objekt versetzen":
         if any(type(value) not in (int, float) or int(value) != value for value in (x, y)):
             raise ValueError("Objektposition benötigt ganzzahlige X/Y-Pixelwerte")
@@ -5224,6 +5248,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return (kind, None, None, step.hotspot_id, step.class_id, 320, 100, "S")
     if isinstance(step, MoveObjectStep):
         return ("Objekt versetzen", None, None, step.hotspot_id, 1, step.x, step.y, "S")
+    if isinstance(step, RenameObjectStep):
+        return ("Objekt umbenennen", None, None, step.hotspot_id, 1, 320, 100, "S", step.name)
     return ("Objektzustand setzen", None, None, step.hotspot_id, step.state, 320, 100, "S")
 
 
