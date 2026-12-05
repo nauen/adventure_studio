@@ -1,5 +1,6 @@
 """Loading a combined project publishes the chosen object's Use form atomically."""
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -46,28 +47,30 @@ class CombinedProjectUseFormTest(unittest.TestCase):
             "Workshop: FinishKey → DoorLocalFinish (behalten)",
         })
 
-        # Mouse and keyboard selections publish the settled dropdown value.
-        changes = [event for event in app.config["dependencies"]
-                   if any(component == ids["native-use-source"] and event_name == "change"
-                          for component, event_name in event["targets"])]
-        self.assertEqual(len(changes), 1)
-        change = changes[0]
-        self.assertFalse(change["queue"], "An in-memory answer should not wait in the project queue")
-        callback = app.fns[change["id"]].fn
-        context = output[change["outputs"][1]]
-        different = "TokenB" if source["value"] == "TokenA" else "TokenA"
-        answer, updated = callback("Workshop", "Console", different, context)
-        self.assertEqual(answer["value"], defaults[different])
-        import gradio as gr
-        self.assertEqual(callback("Workshop", "Console", different, updated), (gr.skip(), gr.skip()))
-        self.assertEqual(callback("Workshop", "DoorLocalFinish", different, updated),
-                         (gr.skip(), gr.skip()))
+        # The source picker resolves committed user choices without waiting
+        # for the server. Programmatic select updates do not reset drafts.
+        change, = [event for event in app.config["dependencies"]
+                   if any(component == ids["native-use-source"] and name in ("change", "input")
+                          for component, name in event["targets"])]
+        self.assertIn((ids["native-use-source"], "input"), change["targets"])
+        self.assertFalse(change["queue"])
+        self.assertIsNone(app.fns[change["id"]].fn)
+        self.assertEqual(change["outputs"], [ids["native-use-response"]])
+        room, target, choices, answers = json.loads(output[change["inputs"][3]])
+        self.assertEqual((room, target), ("Workshop", "Console"))
+        self.assertEqual(dict(answers), defaults)
+        self.assertEqual(dict(choices)["Workshop: TokenB"], "TokenB")
 
         # A redundant dependency refresh on load must not cover an already
         # usable form with a blocking progress layer.
         refresh, = [event for event in app.config["dependencies"]
                     if getattr(app.fns[event["id"]].fn, "__name__", "") == "native_use_fields"]
         self.assertEqual(refresh["show_progress"], "hidden")
+        snapshot = output[change["inputs"][3]]
+        refresh_callback = app.fns[refresh["id"]].fn
+        import gradio as gr
+        self.assertEqual(refresh_callback(native, "Workshop", "Console", "TokenB", snapshot),
+                         (gr.skip(), gr.skip(), gr.skip()))
 
         # A use edit publishes the result and its inventory summary together.
         # The author's feedback must not depend on a second project callback.

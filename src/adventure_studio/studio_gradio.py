@@ -1232,7 +1232,7 @@ def make_app():
                         "Inventargegenstand (auch aus anderem Raum) und Antwort festlegen. "
                         "Jedes Gegenstandspaar hat eine eigene Regel; zum Anlegen eine andere Quelle wählen. "
                         "Story-generierte Rätselregeln werden nicht überschrieben.")
-            native_use_context = gr.State()
+            native_use_context = gr.Textbox(visible=False)
             native_use_source = gr.Dropdown(label="Inventargegenstand für Use", elem_id="native-use-source")
             native_use_response = gr.Textbox(label="Antwort bei erfolgreichem Use", elem_id="native-use-response")
             with gr.Row():
@@ -2958,14 +2958,14 @@ def make_app():
                             for r in document.rooms for h in r.hotspots if h.pickup)
             rules = [(rule.item_id, rule.response) for r in document.rooms if r.name == room
                      for rule in r.use_rules if rule.target_id == target]
-            context = (room, target, sources, tuple(rules))
-            if previous is not None and previous[0] == context:
+            context = json.dumps((room, target, sources, rules), ensure_ascii=False)
+            if previous == context:
                 # A queued refresh of the context the editor already shows
                 # must not overwrite the chosen source or an unsaved answer.
                 return gr.skip(), gr.skip(), gr.skip()
             selected, response = next((rule for rule in rules if rule[0] == source),
                                       rules[0] if rules else (None, ""))
-            return gr.update(choices=list(sources), value=selected), response, (context, selected)
+            return gr.update(choices=list(sources), value=selected), response, context
 
         def native_use_rule_edit(raw, room, target, source, response, remove=False):
             result = native_use_rule_author(raw, room, target, None if remove else source, response, source)
@@ -2974,24 +2974,19 @@ def make_app():
             return (*result, *native_use_fields(result[0], room, target,
                                                None if remove else source, None),
                     inventory_handover_summary(result[0]))
-        def native_use_response_for_source(room, target, source, published):
-            print("USE_SELECTION_TRACE", repr((room, target, source,
-                  None if published is None else (published[0][:2], published[0][3], published[1]))),
-                  flush=True)
-            if published is None:
-                return gr.skip(), gr.skip()
-            context, previous_source = published
-            if (room, target) != context[:2] or source == previous_source:
-                return gr.skip(), gr.skip()
-            rules = context[3]
-            answer = next((answer for item, answer in rules if item == source), "")
-            return gr.update(value=answer), (context, source)
-        # A committed value change covers both keyboard and mouse. Ignore
-        # programmatic refreshes of a source whose answer is already loaded.
-        native_use_source.change(native_use_response_for_source,
-                                 [native_room, native_hotspot, native_use_source, native_use_context],
-                                 [native_use_response, native_use_context], trigger_mode="always_last",
-                                 queue=False, show_progress="hidden")
+        # Loading/refreshing publishes the selected source and its answer together.
+        # Only a committed user selection should replace text in the current form.
+        # All answers for this target are already present, so the browser can
+        # resolve the selection without a server response arriving out of order.
+        use_answer_js = """(room, target, source, snapshot, current) => {
+            if (!snapshot) return current;
+            const [loadedRoom, loadedTarget, , rules] = JSON.parse(snapshot);
+            if (loadedRoom !== room || loadedTarget !== target) return current;
+            return rules.find(([item]) => item === source)?.[1] ?? "";
+        }"""
+        native_use_source.input(
+            fn=None, inputs=[native_room, native_hotspot, native_use_source, native_use_context, native_use_response],
+            outputs=[native_use_response], js=use_answer_js, queue=False, show_progress="hidden")
         native_use_form = [native_use_source, native_use_response, native_use_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],

@@ -106,7 +106,7 @@ def run(evidence, bound=False):
             state_ids = {row["id"] for row in config["components"]
                          if row["props"].get("elem_id") in ("native-use-response", "native-use-source")}
             report["use_handler_ids"] = [row["id"] for row in config["dependencies"]
-                                         if any(arg[0] in state_ids and arg[1] == "change"
+                                         if any(arg[0] in state_ids and arg[1] == "input"
                                                 for arg in row["targets"])]
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(page.locator("#story-change-report textarea")).to_have_value(
