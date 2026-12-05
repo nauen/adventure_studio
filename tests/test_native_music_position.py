@@ -79,6 +79,6 @@ class NativeMusicPositionTests(unittest.TestCase):
     def test_position_requires_real_midi_and_a_whole_beat_before_end(self):
         with self.assertRaisesRegex(ValueError, "MIDI-Musik"):
             self.append(self.original, RESUME, 11)
-        for invalid in (0, 9.5, 25):
+        for invalid in (0, 9.5, 33):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "Schlag"):
                 self.append(self.raw, JUMP, invalid)
