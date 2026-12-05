@@ -803,6 +803,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145540612488",
         "https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145545854578"
       ]
+    },
+    "builtin:getObjectNewDir": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Interaktionsvariante → Figur: blickt nach Norden, Osten, Süden oder Westen.",
+      "export": "Station 7: Bei unveränderter Figurenposition reagieren West und Ost getrennt, Norden auf keinen Zweig. Der exakt verlinkte ScummVM-Export behält beide ursprünglichen Endläufe.",
+      "offen": "Weitere Richtungen im Spiel, Objekt-/Hotspot-Richtung und native Winkel jenseits der vier Himmelsrichtungen getrennt nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47480614383/job/145550394650",
+        "https://github.com/nauen/adventure_studio/actions/runs/47480614383/job/145553663021"
+      ]
     }
   },
   "ressourcen": {
