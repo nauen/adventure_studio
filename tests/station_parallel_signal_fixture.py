@@ -24,12 +24,12 @@ def research_service_source(source):
     for marker in (start, acknowledgement, alarm_sound):
         if source.count(marker) != 1:
             raise ValueError(f"Unexpected Station source layout at {marker.strip()!r}")
-    # Reuse an existing forward declaration if the generator adds one.
+    # Resolve both declarations before parsing the helper. The real source
+    # already forward-declares the panel above this sound declaration.
     forward = "    object AlarmPanel;\n"
-    if forward in source:
-        source = source.replace(forward, forward + helper, 1)
-    else:
-        source = source.replace(alarm_sound, alarm_sound + forward + helper, 1)
+    if source.count(forward) != 1 or source.index(forward) > source.index(alarm_sound):
+        raise ValueError("Unexpected Station forward declaration order")
+    source = source.replace(alarm_sound, alarm_sound + helper, 1)
     source = source.replace(start, "            if (!isScriptRunning(S02ParallelSignal)) S02ParallelSignal();\n", 1)
     source = source.replace(acknowledgement, acknowledgement + (
         "            if (isScriptRunning(S02ParallelSignal)) {\n"

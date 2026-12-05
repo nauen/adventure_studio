@@ -24,6 +24,10 @@ class StationParallelSignalFixtureTests(unittest.TestCase):
         )
         patched = research_service_source(generated)
         self.assertLess(patched.index("object AlarmPanel;"), patched.index("local script S02ParallelSignal()"))
+        self.assertLess(
+            patched.index('sound StationSiren = "StationSiren.soun";'),
+            patched.index("local script S02ParallelSignal()"),
+        )
         helper = patched.split("local script S02ParallelSignal() {", 1)[1].split("    }", 1)[0]
         self.assertLess(helper.index("startSound(StationSiren);"), helper.index("delaySeconds(3);"))
         self.assertLess(helper.index("delaySeconds(3);"), helper.index('egoSay("Warnsignal beendet");'))
