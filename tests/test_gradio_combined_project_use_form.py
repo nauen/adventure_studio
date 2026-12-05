@@ -68,3 +68,26 @@ class CombinedProjectUseFormTest(unittest.TestCase):
         refresh, = [event for event in app.config["dependencies"]
                     if getattr(app.fns[event["id"]].fn, "__name__", "") == "native_use_fields"]
         self.assertEqual(refresh["show_progress"], "hidden")
+
+        # A use edit publishes the result and its inventory summary together.
+        # The author's feedback must not depend on a second project callback.
+        def click(control, *values):
+            event, = [event for event in app.config["dependencies"]
+                      if any(component == ids[control] and name == "click"
+                             for component, name in event["targets"])]
+            result = app.fns[event["id"]].fn(*values)
+            outputs = dict(zip(event["outputs"], result, strict=True))
+            self.assertIn(summary_id, outputs)
+            return result[0], outputs[summary_id]
+
+        raw, updated_summary = click("native-use-save", native, "Workshop", "Console",
+                                     "TokenB", "A different answer.")
+        self.assertIn("Workshop: TokenB → Console (verbrauchen)", updated_summary)
+        raw, updated_summary = click("native-use-keep", raw, "Workshop", "Console", "TokenB")
+        self.assertIn("Workshop: TokenA → Console (behalten)", updated_summary)
+        self.assertIn("Workshop: TokenB → Console (behalten)", updated_summary)
+        raw, updated_summary = click("native-use-consume", raw, "Workshop", "Console", "TokenB")
+        self.assertIn("Workshop: TokenB → Console (verbrauchen)", updated_summary)
+        _, updated_summary = click("native-use-remove", raw, "Workshop", "Console", "TokenB")
+        self.assertNotIn("TokenB", updated_summary)
+        self.assertIn("Workshop: TokenA → Console (behalten)", updated_summary)

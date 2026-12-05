@@ -33,7 +33,7 @@ def run(evidence, bound=False):
         room_picker = page.locator("#native-room").get_by_role("combobox")
         hotspot_picker = page.locator("#native-hotspot").get_by_role("combobox")
         response = page.locator("#native-use-response textarea, #native-use-response input")
-        summary = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
+        summary = "#native-use-consumptions textarea, #native-use-consumptions input"
 
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
@@ -85,17 +85,32 @@ def run(evidence, bound=False):
             report["picker_geometry"] = geometry
             raise AssertionError(f"Native picker cannot be clicked: {control}, {option}")
 
+        def visible_control_value(selector):
+            return page.evaluate("""s => {
+                const control = document.querySelector(s);
+                return control?.checkVisibility() ? control.value : null;
+            }""", selector)
+
         def select(control, label):
-            dropdown = page.locator(f"#{control}")
-            combo = dropdown.get_by_role("combobox")
-            if combo.input_value() == label:
+            selector = f"#{control} input[role=combobox]"
+            if visible_control_value(selector) == label:
                 return
             report["last_picker"] = {"control": control, "expected": label, "stage": "open"}
             click_picker(control)
             report["last_picker"]["stage"] = "choose"
             click_picker(control, label)
             report["last_picker"]["stage"] = "selected"
-            expect(combo).to_have_value(label, timeout=30000)
+            expect_value(selector, label)
+
+        def expect_value(selector, expected):
+            deadline = time.monotonic() + 10
+            actual = None
+            while time.monotonic() < deadline:
+                actual = visible_control_value(selector)
+                if actual is not None and (expected.search(actual) if isinstance(expected, re.Pattern) else actual == expected):
+                    return
+                time.sleep(.05)
+            raise AssertionError(f"Visible {selector}: expected {expected!r}, got {actual!r}")
 
         def expect_answer(expected):
             deadline = time.monotonic() + 10
@@ -142,12 +157,12 @@ def run(evidence, bound=False):
             response.fill("Second token accepted.")
             page.locator("#native-use-save").click()
             expect(status).to_have_value("Use-Regel gespeichert", timeout=30000)
-            expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*behalten", re.S), timeout=30000)
+            expect_value(summary, re.compile("TokenA.*behalten.*TokenB.*behalten", re.S))
             select("native-use-source", "Workshop: TokenB")
             expect_answer("Second token accepted.")
             page.locator("#native-use-consume").click()
             expect(status).to_have_value(re.compile("TokenB.*verbrauchen"), timeout=30000)
-            expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S), timeout=30000)
+            expect_value(summary, re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S))
             if bound:
                 select("native-use-source", "Workshop: TokenB")
                 select("native-action-verb", "Use")
@@ -171,7 +186,7 @@ def run(evidence, bound=False):
                     ("TokenA", (DelayStep(1),)), ("TokenB", (DelayStep(2),))]
 
             load(saved)
-            expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S), timeout=30000)
+            expect_value(summary, re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S))
             report["reopened_use_form_ready"] = True
             select("native-use-source", "Workshop: TokenA")
             expect_answer("First token accepted.")

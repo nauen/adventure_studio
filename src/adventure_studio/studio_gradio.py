@@ -2974,7 +2974,8 @@ def make_app():
             # Publish the rule, the edited operand and its answer together.
             # State refreshes then see the same context and leave the form alone.
             return (*result, *native_use_fields(result[0], room, target,
-                                               None if remove else source, None))
+                                               None if remove else source, None),
+                    inventory_handover_summary(result[0]))
         def native_use_response_for_source(room, target, source, published):
             if published is None:
                 return gr.skip(), gr.skip()
@@ -2997,20 +2998,25 @@ def make_app():
               native_use_form, preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_use_save.click(native_use_rule_edit,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
-                              [native_state, *native_outputs, native_report, *native_use_form])
+                              [native_state, *native_outputs, native_report, *native_use_form, native_use_consumptions])
         native_use_remove.click(lambda raw, room, target, source: native_use_rule_edit(raw, room, target, source, "", True),
                                 [native_state, native_room, native_hotspot, native_use_source],
-                                [native_state, *native_outputs, native_report, *native_use_form])
+                                [native_state, *native_outputs, native_report, *native_use_form, native_use_consumptions])
+
+        def native_use_consumption_edit(raw, room, target, source, consumes):
+            result = native_use_consumption_author(raw, room, target, consumes, source)
+            return (*result, inventory_handover_summary(result[0]))
+
         native_use_consume.click(
-            lambda raw, room, target, source: native_use_consumption_author(raw, room, target, True, source),
+            lambda raw, room, target, source: native_use_consumption_edit(raw, room, target, source, True),
             [native_state, native_room, native_hotspot, native_use_source],
-            [native_state, *native_outputs, native_report])
+            [native_state, *native_outputs, native_report, native_use_consumptions])
         native_use_keep.click(
-            lambda raw, room, target, source: native_use_consumption_author(raw, room, target, False, source),
+            lambda raw, room, target, source: native_use_consumption_edit(raw, room, target, source, False),
             [native_state, native_room, native_hotspot, native_use_source],
-            [native_state, *native_outputs, native_report])
+            [native_state, *native_outputs, native_report, native_use_consumptions])
         native_state.change(inventory_handover_summary,
-                            [native_state], [native_use_consumptions])
+                            [native_state], [native_use_consumptions], show_progress="hidden")
         walkbox_history.track(native_scal_add.click, native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,
                                native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes, native_scal_loaded],
