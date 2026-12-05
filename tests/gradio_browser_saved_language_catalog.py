@@ -71,10 +71,12 @@ def run(output):
             tab.click(no_wait_after=True)
             expect(tab).to_have_attribute("aria-selected", "true")
 
-        def download(button, box, path):
+        def download(button, box, path, *, previous_href=None):
             page.locator("#" + button).click(no_wait_after=True)
             link = page.locator(f"#{box} a[download]").first
             expect(link).to_be_visible(timeout=240000)
+            if previous_href is not None:
+                expect(link).not_to_have_attribute("href", previous_href)
             with page.expect_download(timeout=60000) as artifact:
                 link.click(no_wait_after=True)
             artifact.value.save_as(str(path))
@@ -87,7 +89,7 @@ def run(output):
         control = page.locator("#native-localization-catalog")
         open_project(source)
         control.locator("input[type=file]").set_input_files(str(upload))
-        expect(control.get_by_text(upload.name, exact=True)).to_be_visible()
+        expect(control.locator(f'[aria-label="{upload.name}"]')).to_be_visible()
         saved = output / "lighthouse-with-language.studio.json"
         download("studio-project-save", "studio-project-download", saved)
         restored_story, restored_native, restored_catalog = parse_studio_project_with_catalog(saved.read_text())
@@ -101,7 +103,13 @@ def run(output):
         page = new_page()
         open_project(saved)
         control = page.locator("#native-localization-catalog")
-        expect(control.get_by_text("language-catalog.json", exact=True)).to_be_visible()
+        attached = control.locator('[aria-label="language-catalog.json"]')
+        try:
+            expect(attached).to_be_visible(timeout=15000)
+        except AssertionError:
+            (output / "reopen-control.html").write_text(control.evaluate("(node) => node.outerHTML"))
+            control.screenshot(path=str(output / "reopen-control.png"), timeout=5000)
+            raise
         reopened = output / "lighthouse-resaved.studio.json"
         download("studio-project-save", "studio-project-download", reopened)
         assert reopened.read_bytes() == saved.read_bytes()
@@ -113,8 +121,15 @@ def run(output):
             hashes = {name: sha256(z.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
 
         # Opening a different old project in the same tab must not inherit the translations.
-        page.locator("#studio-project-file input[type=file]").set_input_files(str(source))
-        expect(control.get_by_text("language-catalog.json", exact=True)).to_have_count(0)
+        project_file = page.locator("#studio-project-file")
+        project_file.get_by_role("button", name="Clear", exact=True).click(no_wait_after=True)
+        project_file.locator("input[type=file]").set_input_files(str(source))
+        expect(attached).to_have_count(0)
+        expect(control.locator("input[type=file]")).to_have_count(1)
+        href = page.locator("#studio-project-download a[download]").first.get_attribute("href")
+        other = output / "lighthouse-old-resaved.studio.json"
+        download("studio-project-save", "studio-project-download", other, previous_href=href)
+        assert other.read_bytes() == source.read_bytes()
         (output / "browser-localization.json").write_text(json.dumps({
             "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
             "catalog_sha256": sha256(catalog.encode()).hexdigest(), "linked_sha256": hashes,
