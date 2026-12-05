@@ -123,7 +123,7 @@ def run(output):
         open_project(saved)
         open_saved_step()
         expect(name_field()).to_have_value("Signalplan")
-        saved_step = page.get_by_role("combobox", name="Schritt auswählen")
+        saved_step = page.get_by_role("combobox", name="Schritt auswählen", exact=True)
         saved_step.click(no_wait_after=True)
         page.get_by_role("option", name="2. Objekt Door: Name „Signalsteg“", exact=True).click(no_wait_after=True)
         expect(page.locator("#native-action-step-selection textarea, #native-action-step-selection input")
