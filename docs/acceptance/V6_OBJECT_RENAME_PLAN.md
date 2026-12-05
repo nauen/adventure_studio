@@ -39,3 +39,31 @@ berücksichtigen; keine eigene Mengen- oder Formatgrenze aus dieser
 Quellspur ableiten. Im mehrsprachigen Export darf die Aktualisierung
 der übersetzten Ausgangsnamen einen bereits enthüllten Namen nicht
 stillschweigend zurücksetzen.
+
+## Gemessenes Zielformat und nächster Kombinationstest
+
+Der native Vorversuch [47547213747](https://github.com/nauen/adventure_studio/actions/runs/47547213747)
+benutzte den normalen Projektserializer, aber noch nicht den Browser.
+Im unveränderten ScummVM änderte sich „Close Notiz“ zu „Close Signalplan“;
+im neu gestarteten Prozess blieb der Name nach dem Laden erhalten.
+
+Im geprüften `tentacle.000` (SHA-256
+`ba98c92fb3c9704b2d4f80772de840b6805815b9f317ef039faacb988070a10c`)
+ist `MAXS` 38 Bytes groß. Das ist der Pfad, auf dem
+[ScummVM 2.9.0 v6](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/resource.cpp#L1297-L1312)
+50 dynamische Namensplätze anlegt. Eine neue Benennung desselben Objekts
+verwendet wieder einen Platz; die 50 sind **keine** Zahl erlaubter Aktionen
+im Studio. Lokalisierte Namen nutzen denselben Vorrat. Wann Plätze in
+einem Spielverlauf frei werden und welche größere Projektkonfiguration
+die Grenze tatsächlich erreicht, ist noch nicht praktisch geprüft.
+
+Für die Kombination mit Übersetzung im selben Zwei-Sprachen-Spiel:
+1. Vor dem Auslösen der Aktion prüfen, dass das Objekt und ein zweites
+   vorhandenes Objekt normal der Sprache folgen.
+2. Die Notiz einmal offenbaren. Danach einen bestehenden Raum verlassen
+   und zurückkehren, die Sprache wechseln und einen echten Spielstand
+   laden. Die Notiz soll als „Signalplan“ erkennbar bleiben, das zweite
+   Objekt soll weiterhin den Sprachwechsel zeigen.
+3. Die derzeitige Namensauffrischung schreibt aus dem Katalog bei
+   Raumeintritt und beim Sprachwechsel. Erst wenn die Kollisionsprüfung
+   durchläuft, diese Kombination als abgenommen werten.
