@@ -79,6 +79,11 @@ eigene Fälle, keine pauschale S02-Abnahme.
   Service muss das Licht aus bleiben; über den ursprünglichen
   Ablaufzeitpunkt hinaus darf die Abschlussmeldung nicht erscheinen.
   `verify_room_departure` prüft diesen Beleg getrennt von Start/Stopp.
+  Für den Export ist ein nativer Raum-Exit der kleinste Ansatz:
+  [ScummC erkennt `local script exit()`](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1115-L1138);
+  [ScummVM führt ihn vor dem Löschen der lokalen Slots aus](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/room.cpp#L75-L82).
+  So kann das Statuspanel dieselbe sofortige Aufräumaktion auslösen wie
+  die Rücktür, ohne dass unbeteiligte Töne pauschal beendet werden.
 - Laden: Im laufenden Warnsignal über das native Menü speichern,
   normal beenden und den gespeicherten Stand in einem frisch gestarteten
   ScummVM laden. Script und Ton getrennt beobachten. Die native
