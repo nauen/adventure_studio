@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 from PIL import ImageGrab
 
-from adventure_studio.scumm_station_probe import ACTORS, PANELS, _click, _measure, run as play_station
+from adventure_studio.scumm_station_probe import ACTORS, PANELS, _click, _measure, _measure_actor, run as play_station
 from station_actor_motion_condition_oracle import verify_motion_condition
 
 
@@ -30,7 +30,7 @@ def observe(output, process):
     def shot():
         assert process.poll() is None, "Stock ScummVM ended during the movement probe"
         im = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-        pixels, x = _measure(im, robot_area, robot_rgb)
+        pixels, x = _measure_actor(im, robot_area, robot_rgb)
         standing = _measure(im, REGION, STANDING_MARK)[0]
         moving = _measure(im, REGION, MOVING_MARK)[0]
         alarm_pixels = _measure(im, alarm_area, alarm_rgb)[0]
