@@ -73,6 +73,7 @@ def run(evidence, bound=False):
             });
         })();""")
         summary = "#native-use-consumptions textarea, #native-use-consumptions input"
+        status_selector = "#native-project-report textarea, #native-project-report input"
 
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
@@ -101,35 +102,47 @@ def run(evidence, bound=False):
             expect(page.locator("#native-use-source").get_by_role("combobox")).to_have_value(
                 re.compile(r"^Workshop: Token[AB]$"), timeout=30000)
 
-        def click_picker(control, option=None):
-            # In live Chrome Locator.click can stall on Gradio's stability
-            # wait despite a visible option. Verify the actual hit target
-            # and use trusted pointer input, never a JS-dispatched click.
-            target = [control, option]
-            find_target = """([control, option], scroll) => {
+        def click_control(control, selector, option=None):
+            # Follow the same real hit target and keyboard path as an author.
+            target = [control, selector, option]
+            find_target = """([control, selector, option]) => {
                 const container = document.getElementById(control);
-                const node = option === null ? container?.querySelector('input[role=combobox]')
+                const node = option === null
+                    ? (container?.matches(selector) ? container : container?.querySelector(selector))
                     : [...(container?.querySelectorAll('[role=option]') ?? [])]
                         .find(node => node.getAttribute('aria-label') === option);
                 if (!node) return null;
-                if (scroll) node.scrollIntoView({block: 'nearest', inline: 'nearest'});
+                node.scrollIntoView({block: 'nearest', inline: 'nearest'});
                 const rect = node.getBoundingClientRect();
                 const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
                 const hit = document.elementFromPoint(x, y);
-                const disabled = !!node.disabled || node.getAttribute('aria-disabled') === 'true';
-                return {x, y, enabled: !disabled, hits: node.contains(hit),
+                return {x, y, enabled: !node.disabled && node.getAttribute('aria-disabled') !== 'true',
+                        editable: !node.readOnly, hits: node.contains(hit),
                         covering: hit?.outerHTML.slice(0, 300)};
             }"""
             geometry = None
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline:
-                geometry = page.evaluate(f"target => ({find_target})(target, true)", target)
+                geometry = page.evaluate(find_target, target)
                 if geometry and geometry["enabled"] and geometry["hits"]:
                     page.mouse.click(geometry["x"], geometry["y"])
-                    return
+                    return geometry
                 time.sleep(.1)
-            report["picker_geometry"] = geometry
-            raise AssertionError(f"Native picker cannot be clicked: {control}, {option}")
+            report["control_geometry"] = geometry
+            raise AssertionError(f"Native control cannot be clicked: {control}, {option}")
+
+        def click_picker(control, option=None):
+            return click_control(control, "input[role=combobox]", option)
+
+        def edit_control(control, selector, text):
+            assert click_control(control, selector)["editable"], f"{control} is not editable"
+            assert page.evaluate("""([id, selector]) =>
+                document.getElementById(id)?.querySelector(selector) === document.activeElement""",
+                                 [control, selector]), f"{control} did not receive focus"
+            page.keyboard.press("Control+a")
+            page.keyboard.press("Backspace")
+            page.keyboard.type(text)
+            expect_value(f"#{control} {selector}", text)
 
         def visible_control_value(selector):
             return page.evaluate("""s => {
@@ -177,7 +190,7 @@ def run(evidence, bound=False):
 
         def save(path):
             previous = link.get_attribute("href") if link.count() else None
-            page.locator("#studio-project-save").click()
+            click_control("studio-project-save", "button")
             expect(link).to_be_visible(timeout=60000)
             if previous:
                 expect(link).not_to_have_attribute("href", previous, timeout=60000)
@@ -193,29 +206,29 @@ def run(evidence, bound=False):
             if bound:
                 select("native-action-verb", "Use")
                 select("native-action-kind", "Warten")
-                page.locator("#native-action-amount input").fill("1")
-                page.locator("#native-action-add").click()
-                expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
-                page.locator("#native-bind-use").click()
-                expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
+                edit_control("native-action-amount", "input", "1")
+                click_control("native-action-add", "button")
+                expect_value(status_selector, "Interaktionsablauf geändert und validiert")
+                click_control("native-bind-use", "button")
+                expect_value(status_selector, "Interaktionsablauf geändert und validiert")
             select("native-use-source", "Workshop: TokenB")
             expect_answer("")
-            response.fill("Second token accepted.")
-            page.locator("#native-use-save").click()
-            expect(status).to_have_value("Use-Regel gespeichert", timeout=30000)
+            edit_control("native-use-response", "textarea", "Second token accepted.")
+            click_control("native-use-save", "button")
+            expect_value(status_selector, "Use-Regel gespeichert")
             expect_value(summary, re.compile("TokenA.*behalten.*TokenB.*behalten", re.S))
             select("native-use-source", "Workshop: TokenB")
             expect_answer("Second token accepted.")
-            page.locator("#native-use-consume").click()
-            expect(status).to_have_value(re.compile("TokenB.*verbrauchen"), timeout=30000)
+            click_control("native-use-consume", "button")
+            expect_value(status_selector, re.compile("TokenB.*verbrauchen"))
             expect_value(summary, re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S))
             if bound:
                 select("native-use-source", "Workshop: TokenB")
                 select("native-action-verb", "Use")
                 select("native-action-kind", "Warten")
-                page.locator("#native-action-amount input").fill("2")
-                page.locator("#native-action-add").click()
-                expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
+                edit_control("native-action-amount", "input", "2")
+                click_control("native-action-add", "button")
+                expect_value(status_selector, "Interaktionsablauf geändert und validiert")
             saved = evidence / "multiple-use.studio.json"
             raw, native = save(saved)
             assert raw == story
@@ -260,8 +273,8 @@ def run(evidence, bound=False):
                 assert save(evidence / "reopened.studio.json") == (raw, native)
                 report.update(passed=True, reopened=True, explicit_source_binding=True)
                 return
-            page.locator("#native-use-remove").click()
-            expect(status).to_have_value("Use-Regel entfernt", timeout=30000)
+            click_control("native-use-remove", "button")
+            expect_value(status_selector, "Use-Regel entfernt")
             _, removed = save(evidence / "removed.studio.json")
             remaining = [r for r in parse_document(removed).rooms[0].use_rules if r.target_id == "Console"]
             assert [(r.item_id, r.response, r.consume_item) for r in remaining] == [
