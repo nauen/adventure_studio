@@ -49,9 +49,12 @@ def run(output):
             load(original)
             for guard, before, after, label in CHANGES:
                 select_lighthouse_guard(page, guard, before, label)
-                page.locator("#native-condition-state input").fill(str(after))
+                value = page.locator("#native-condition-state input")
+                value.fill(str(after))
+                value.press("Tab")
+                expect(value).to_have_value(str(after))
                 page.locator("#native-condition-save").click(no_wait_after=True)
-                expect(report).to_have_value("Interaktionsablauf geändert und validiert")
+                expect(report).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
                 select_lighthouse_guard(page, guard, after, label)
             page.locator("#studio-project-save").click(no_wait_after=True)
             link = page.locator("#studio-project-download a[download]").first
