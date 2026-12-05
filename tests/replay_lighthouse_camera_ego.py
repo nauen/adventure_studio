@@ -36,29 +36,34 @@ def observe(viewport, output, process, door):
         # The click lies within the first legal walkbox, beyond the right
         # tracking threshold. Then walk left to reset the original viewpoint.
         _walk_click(802, 452)
-        outgoing = sample(f"{label}-moving-right", lambda x: x >= 208)
-        # From the currently shifted view, a click on its left edge is still
-        # within the same walkbox and puts the player back under the trigger.
-        _walk_click(238, 452)
+        outgoing = sample(f"{label}-moving-right", lambda x: x >= 368)
+        # From the far-right shot, the left edge still maps to the middle of
+        # the room. One click brings that region into view, and the next can
+        # reach the original left clamp even if the click lands a frame later.
+        _walk_click(198, 452)
+        returning = sample(f"{label}-midway-left", lambda x: x <= 240)
+        _walk_click(198, 452)
         incoming = sample(f"{label}-moving-left", lambda x: x == 160)
-        return [outgoing, incoming]
+        return [outgoing, returning, incoming]
 
     sample("baseline", lambda x: x == 160)
     begin()
     normal_cut = sample("cutaway", lambda x: x == 480)
-    normal_return = sample("normal-return", lambda x: x == 160)
+    # Pull walks the player to the door at X240 before the scene runs.
+    # X160 was the viewport before that walk, not the player position.
+    normal_return = sample("normal-return", lambda x: x == 240)
     time.sleep(.6)
     normal_walk = verify_tracking("normal")
     time.sleep(2)
     begin()
     skip_cut = sample("before-escape", lambda x: x == 480)
     subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
-    skip_return = sample("escape-return", lambda x: x == 160, timeout=2.5)
+    skip_return = sample("escape-return", lambda x: x == 240, timeout=2.5)
     time.sleep(.6)
     skip_walk = verify_tracking("escape")
+    time.sleep(.6)
     return {"normal_cut": normal_cut, "normal_return": normal_return, "normal_walk": normal_walk,
             "escape_cut": skip_cut, "escape_return": skip_return, "escape_walk": skip_walk}
-
 
 
 if __name__ == "__main__":
