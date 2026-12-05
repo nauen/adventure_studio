@@ -66,3 +66,19 @@ kein digitales iMUSE aus v7.
 Noch offen: Autorenweg, genaue Endzustandsbehandlung und realer Audiobeleg.
 Weitere iMUSE-Befehle bleiben im Umfang, zählen aber nicht über diese Probe
 als umgesetzt.
+
+## Engster Laufzeitversuch vor der UI-Integration
+
+Für einen **positiven** Endpegel den laufenden Lautstärkefader mit
+`soundKludge(269, RaumMusik, Endpegel, 0)` ersetzen. Der [Parameter-Slot](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse_player.cpp#L961-L983)
+wird für denselben Parameter wiederverwendet; Dauer null setzt bei positivem
+Ziel einen Ein-Tick-Fader. Anders als „alle Fader löschen“ lässt das
+andere Musikparameter unangetastet. Der Audiotest muss bestätigen, dass
+der Endpegel tatsächlich bleibt und kein Wiedereinstieg am Anfang entsteht.
+Nicht auf das Sonderverhalten für Zielpegel null übertragen.
+
+Für den ersten Lauf den Endpegel beim normalen Abschluss und bei Escape
+explizit gleich definieren. Prüfen, ob ein langer Fader mehr als ein
+Zeitfenster sicher unterstützt: [die Interpolation](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse_player.cpp#L997-L1006)
+multipliziert die Pegeldifferenz mit Mikrosekunden in einem vorzeichenbehafteten
+32-Bit-Zwischenwert. Keine ungetestete Grenze aus der UI ableiten.
