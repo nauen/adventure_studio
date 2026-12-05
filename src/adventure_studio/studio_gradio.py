@@ -931,7 +931,7 @@ def make_app():
                     native_raw, True, *native_choices,
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
                     gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path,
-                    *use_form)
+                    *use_form, inventory_handover_summary(native_raw))
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
@@ -6287,7 +6287,7 @@ def make_app():
                                       [state, pending, *refreshed, report,
                                        native_state, native_linked, *native_outputs, native_report,
                                        native_dialogue_template_select, native_scal_loaded, native_translation_file,
-                                       *native_use_form], native_state)
+                                       *native_use_form, native_use_consumptions], native_state)
         studio_save_button.click(studio_download, [state, native_state, native_translation_file], [studio_download_file])
     return app
 
