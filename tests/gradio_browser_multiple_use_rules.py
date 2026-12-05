@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import time
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_playwright
 from adventure_studio.story_document import canonical_story_json
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project, author_use_rule, append_sequence_step
@@ -205,16 +205,26 @@ def run(evidence, bound=False, exercise_bind=False):
             # after bringing that control into view without changing it.
             page.evaluate("s => document.querySelector(s)?.scrollIntoView({block: 'nearest'})", selector)
             started = time.monotonic()
-            value = page.wait_for_function("""([selector, exact, pattern, flags]) => {
-                const control = document.querySelector(selector);
-                if (!control?.checkVisibility()) return false;
-                const actual = control.value;
-                const matches = pattern === null ? actual === exact : new RegExp(pattern, flags).test(actual);
-                return matches ? {actual} : false;
-            }""", arg=[selector, expected if pattern is None else None, pattern,
-                         "s" if isinstance(expected, re.Pattern) and expected.flags & re.S else ""],
-                timeout=30000).json_value()
-            return value["actual"], round(1000 * (time.monotonic() - started))
+            try:
+                value = page.wait_for_function("""([selector, exact, pattern, flags]) => {
+                    const control = document.querySelector(selector);
+                    if (!control?.checkVisibility()) return false;
+                    const actual = control.value;
+                    const matches = pattern === null ? actual === exact : new RegExp(pattern, flags).test(actual);
+                    return matches ? {actual} : false;
+                }""", arg=[selector, expected if pattern is None else None, pattern,
+                             "s" if isinstance(expected, re.Pattern) and expected.flags & re.S else ""],
+                    timeout=30000).json_value()["actual"]
+            except PlaywrightTimeout:
+                # The frame poll can time out at a Gradio rerender. Check the
+                # same, actually visible control once in the current DOM.
+                value = visible_control_value(selector)
+                matches = (expected.search(value) if value is not None and pattern is not None
+                           else value == expected)
+                if not matches:
+                    raise
+                report.setdefault("frame_poll_rechecks", []).append(selector)
+            return value, round(1000 * (time.monotonic() - started))
 
         def expect_answer(expected):
             answer, elapsed = expect_value("#native-use-response textarea, #native-use-response input", expected)
@@ -298,11 +308,8 @@ def run(evidence, bound=False, exercise_bind=False):
             expect_answer("First token accepted.")
             select("native-use-source", "Workshop: TokenB")
             expect_answer("Second token accepted.")
-            response.screenshot(path=str(evidence / "multiple-use-reopened.png"))
             if bound:
                 select("native-condition-sequence", "Workshop / Console / Use [sonst/immer] [Quelle: TokenB]")
-                page.locator("#native-condition-sequence").screenshot(
-                    path=str(evidence / "bound-sequence-reopened.png"))
                 assert save(evidence / "reopened.studio.json") == (raw, native)
                 report.update(passed=True, reopened=True, explicit_source_binding=True)
                 return
