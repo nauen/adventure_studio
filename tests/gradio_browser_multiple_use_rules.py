@@ -56,7 +56,9 @@ def run(evidence, bound=False):
 
         page.on("response", record_direct_answer)
         page.on("pageerror", lambda error: report.setdefault("page_errors", []).append(str(error)))
-        page.add_init_script("""() => {
+        page.on("console", lambda message: report.setdefault("console_errors", []).append(message.text)
+                if message.type in ("error", "warning") else None)
+        page.add_init_script("""(() => {
             window.inventoryTextWrites = [];
             const proto = HTMLTextAreaElement.prototype;
             const descriptor = Object.getOwnPropertyDescriptor(proto, 'value');
@@ -69,11 +71,12 @@ def run(evidence, bound=False):
                     descriptor.set.call(this, next);
                 },
             });
-        }""")
+        })();""")
         summary = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
 
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
+            assert page.evaluate("Array.isArray(window.inventoryTextWrites)"), "Textbox diagnostic did not install"
             config = page.request.get("http://127.0.0.1:7860/config").json()
             state_ids = {row["id"] for row in config["components"]
                          if row["props"].get("elem_id") in ("native-use-response", "native-use-source")}
