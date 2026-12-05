@@ -924,10 +924,14 @@ def make_app():
                 saved_catalog = Path(tempfile.mkdtemp(prefix="adventure-studio-language-")) / "language-catalog.json"
                 saved_catalog.write_text(catalog, encoding="utf-8")
                 catalog_path = str(saved_catalog)
+            native_choices = native_selectors(native_raw)
+            use_form = native_use_fields(native_raw, native_choices[0]["value"],
+                                         native_choices[1]["value"], None, None)
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
-                    native_raw, True, *native_selectors(native_raw),
+                    native_raw, True, *native_choices,
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
-                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path)
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path,
+                    *use_form, inventory_handover_summary(native_raw))
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
@@ -2957,13 +2961,13 @@ def make_app():
             rules = [(rule.item_id, rule.response) for r in document.rooms if r.name == room
                      for rule in r.use_rules if rule.target_id == target]
             context = (room, target, sources, tuple(rules))
-            if previous == context:
+            if previous is not None and previous[0] == context:
                 # A queued refresh of the context the editor already shows
                 # must not overwrite the chosen source or an unsaved answer.
                 return gr.skip(), gr.skip(), gr.skip()
             selected, response = next((rule for rule in rules if rule[0] == source),
                                       rules[0] if rules else (None, ""))
-            return gr.update(choices=list(sources), value=selected), response, context
+            return gr.update(choices=list(sources), value=selected), response, (context, selected)
 
         def native_use_rule_edit(raw, room, target, source, response, remove=False):
             result = native_use_rule_author(raw, room, target, None if remove else source, response, source)
@@ -2971,18 +2975,24 @@ def make_app():
             # State refreshes then see the same context and leave the form alone.
             return (*result, *native_use_fields(result[0], room, target,
                                                None if remove else source, None))
-        def native_use_response_for_source(raw, room, target, source):
-            if not raw:
-                return ""
-            return next((rule.response for r in parse_document(raw).rooms if r.name == room
-                         for rule in r.use_rules if rule.target_id == target and rule.item_id == source), "")
-        native_use_source.input(native_use_response_for_source,
-                                [native_state, native_room, native_hotspot, native_use_source],
-                                [native_use_response])
+        def native_use_response_for_source(room, target, source, published):
+            if published is None:
+                return gr.skip(), gr.skip()
+            context, previous_source = published
+            if (room, target) != context[:2] or source == previous_source:
+                return gr.skip(), gr.skip()
+            rules = context[3]
+            return next((answer for item, answer in rules if item == source), ""), (context, source)
+        # A committed value change covers both keyboard and mouse. Ignore
+        # programmatic refreshes of a source whose answer is already loaded.
+        native_use_source.change(native_use_response_for_source,
+                                 [native_room, native_hotspot, native_use_source, native_use_context],
+                                 [native_use_response, native_use_context], trigger_mode="always_last",
+                                 show_progress="hidden")
         native_use_form = [native_use_source, native_use_response, native_use_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],
-              native_use_form, preprocess=False, trigger_mode="always_last")
+              native_use_form, preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_use_save.click(native_use_rule_edit,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
                               [native_state, *native_outputs, native_report, *native_use_form])
@@ -6282,8 +6292,8 @@ def make_app():
         walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
                                       [state, pending, *refreshed, report,
                                        native_state, native_linked, *native_outputs, native_report,
-                                       native_dialogue_template_select, native_scal_loaded, native_translation_file],
-                                      native_state)
+                                       native_dialogue_template_select, native_scal_loaded, native_translation_file,
+                                       *native_use_form, native_use_consumptions], native_state)
         studio_save_button.click(studio_download, [state, native_state, native_translation_file], [studio_download_file])
     return app
 
