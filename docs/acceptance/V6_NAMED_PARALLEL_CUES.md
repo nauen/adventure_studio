@@ -1,0 +1,56 @@
+# Station 7: Ein laufendes Warnsignal aus einem zweiten Ablauf beenden
+
+**Abnahmeentwurf für S02, kein integrierter Funktionsnachweis.** Der
+vorhandene Alarm startet bereits Ton und Figurenbewegungen ohne Warten;
+das Statuspanel ist währenddessen bedienbar. Die vorhandene
+Objektzeitfenster-Aktion ist sogar ein echtes lokales Script, aber mit
+vorgegebenem Eingang, Zustand und Ablauf. Autoren können noch keinen
+eigenen, benannten Hintergrundablauf aus vorhandenen Aktionen zusammenstellen,
+von einer zweiten Interaktion stoppen und dessen Laufzustand prüfen.
+
+## Konkreter Autorenablauf
+
+Das vorhandene Station-Projekt öffnen. Im Service-Raum aus den normalen
+Aktionsschritten den kurzen Hintergrundablauf **Warnsignal** anlegen:
+einen vorhandenen Lichtzustand zusammen mit einem Ton setzen, warten,
+danach automatisch beruhigen. Das vorhandene Alarmpanel startet ihn;
+das Statuspanel darf unabhängig weiter den Alarm bestätigen und beendet
+das laufende Warnsignal vorzeitig. Der native Stop muss zugleich den
+bereits gestarteten Ton und den sichtbaren Warnzustand kontrolliert
+ausräumen: Stoppen eines Scripts stoppt nicht automatisch seinen Ton.
+Kein neues Skriptfeld, keine Opcode-Liste und keine zusätzliche Runtime.
+
+## Abnahme vor Implementierung
+
+- Beide Pfade im üblichen Editor speichern und erneut öffnen. Die gleiche
+  benannte Routine muss bei Start, Abbruch und Zustandsbedingung
+  referenziert bleiben. Umbenennen darf ihre Verweise nicht lösen;
+  Löschen einer verwendeten Routine muss verständlich verhindert werden.
+- Im exakt verlinkten ScummVM-Export das Statuspanel hit-testen, während
+  Warnlicht und Ton schon aktiv sind. Nach frühem Abbruch sind beide
+  aus und die alte verzögerte Abschlussaktion darf später nicht
+  nachlaufen. Ein zweiter Abbruch bleibt ohne neuen Effekt.
+- Ohne Abbruch erreicht der Ablauf selbst das notwendige Ende. Ein
+  erneuter Start nach Ende setzt ihn neu in Gang. Schnelle Mehrfachstarts
+  dürfen in diesem Autorenszenario nicht verdeckt mehrere Signalabläufe
+  stapeln. Andere bewusst wiederbetretbare Script-Varianten bleiben im
+  Abgleich offen, bis sie einen eigenen Autorenweg und Test haben.
+- Den Service-Raum während der Wartezeit verlassen und zurückkehren.
+  Der lokale Ablauf darf keine spätere Wirkung in einem anderen Raum
+  verursachen. Die Projektentscheidung zur Wiederaufnahme nach
+  Spielstand-Laden muss vor der Abnahme explizit geprüft werden.
+  Die ursprünglichen Station-Spielenden müssen weiterhin erreichbar sein.
+
+## Native Quelle und kleinster Ansatz
+
+[ScummC v6](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h)
+enthält den Script-Start (einschließlich Flags), Script-Stopp,
+Laufabfrage und kooperatives Weitergeben getrennt. Das bestehende
+[einfache Zeitfenster](../../src/adventure_studio/scumm_bootstrap.py)
+benutzt bereits ein natives, raumlokales Script. Zuerst diesen
+Exportpfad mit typisierten Studio-Schritten verallgemeinern, nicht
+zusätzlich die gleichen Daten in der Timeline speichern. Für die
+Laufabfrage die v6-Raumscript-Variante am verlinkten Spiel prüfen;
+Objekt-/Globalausführungen, Freeze-Schutz und Wiederbetretbarkeit
+sind separate semantische Fälle. Das Warnsignal bleibt ein
+kleines abnehmbares Teilpaket, keine pauschale S02-Abnahme.
