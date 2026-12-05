@@ -69,3 +69,26 @@ echten frühen Stopp ohne verzögerte Folgewirkung. Seine fünf
 Testfälle prüfen die Abnahmelogik; sie sind noch kein Stock-ScummVM-Lauf.
 Globalausführungen, Freeze-Schutz und Wiederbetretbarkeit bleiben
 eigene Fälle, keine pauschale S02-Abnahme.
+
+### Konkrete Prüfpunkte für Raumwechsel und Spielstand
+
+- Raumwechsel: Nach nachweisbar sichtbarem und hörbarem Start über
+  die vorhandene Rücktür von Service nach Control gehen. Den Zielraum
+  anhand der tatsächlich gerenderten Szene bestätigen, nicht aus der
+  Klickposition ableiten. Ton im Zielraum weiter messen. Zurück in
+  Service muss das Licht aus bleiben; über den ursprünglichen
+  Ablaufzeitpunkt hinaus darf die Abschlussmeldung nicht erscheinen.
+  `verify_room_departure` prüft diesen Beleg getrennt von Start/Stopp.
+- Laden: Im laufenden Warnsignal über das native Menü speichern,
+  normal beenden und den gespeicherten Stand in einem frisch gestarteten
+  ScummVM laden. Script und Ton getrennt beobachten. Die native
+  [Script-Slot-Serialisierung](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/saveload.cpp#L1149-L1160)
+  enthält Wartezeit und Position; der
+  [Sound-Serializer](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/sound.cpp#L1468-L1471)
+  enthält demgegenüber keinen PCM-Wiedergabefortschritt. Ein gespeicherter
+  Script-Slot ist also kein Beleg für Tonfortsetzung. Der Export darf
+  weder samplegenaue Fortsetzung versprechen noch einen hängenden
+  Warnlichtzustand hinterlassen. Separat zeigen, dass der Statusschalter
+  auch nach dem Laden beendet bzw. dass der natürliche Abschluss Licht
+  und Ablauf zuverlässig bereinigt; die Sprach-/VOC-Kompatibilität
+  bleibt im Abgleich gesondert sichtbar.

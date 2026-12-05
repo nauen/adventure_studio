@@ -51,3 +51,30 @@ def verify_signal(samples, *, planned_seconds, stopped_at=None, settle=0.45):
             raise ValueError("Natural completion never reached its visible marker")
     elif any(s.routine_finished for s in samples):
         raise ValueError("A cancelled routine still ran its delayed completion")
+
+
+def verify_room_departure(room_samples, *, service, next_room, planned_seconds, settle=.45):
+    """Distinguish a real room departure/re-entry from merely hiding the light.
+
+    Room identities must come from the rendered scene, not requested clicks.
+    The observer retains both visual samples and PCM past the original
+    deadline; outside the Service room only audio is observable continuously.
+    """
+    pairs = tuple(room_samples)
+    if not pairs or service == next_room:
+        raise ValueError("Distinct Service and destination room identities are required")
+    if pairs[0][0] != service:
+        raise ValueError("No Service baseline")
+    left_at = next((sample.seconds for room, sample in pairs if room == next_room), None)
+    if left_at is None or not 0 < left_at < planned_seconds - settle:
+        raise ValueError("The destination was not reached during the running signal")
+    if not any(room == service and sample.warning_lit and sample.warning_audible
+               for room, sample in pairs if 0 < sample.seconds < left_at):
+        raise ValueError("No active signal in Service before leaving")
+    if not any(room == service and sample.seconds > left_at + settle
+               for room, sample in pairs):
+        raise ValueError("No visible return to Service after departure")
+    if pairs[-1][0] != service:
+        raise ValueError("The late observation must still be in the restored Service room")
+    verify_signal((sample for _, sample in pairs), planned_seconds=planned_seconds,
+                  stopped_at=left_at, settle=settle)
