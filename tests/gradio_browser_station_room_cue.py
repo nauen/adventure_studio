@@ -35,15 +35,31 @@ def run(output):
         def field(id):
             return page.locator(f"#{id} textarea, #{id} input").first
 
+        def pointer(locator):
+            # Center the actual control and check the visible hit before
+            # clicking. Playwright's automatic scrolling hung on this long
+            # form at the sound picker even after its actionability checks.
+            expect(locator).to_be_visible(timeout=15000)
+            coords = locator.evaluate("""node => {
+                node.scrollIntoView({block: 'center', inline: 'nearest'});
+                const r = node.getBoundingClientRect();
+                const x = r.x + r.width / 2, y = r.y + r.height / 2;
+                const hit = document.elementFromPoint(x, y);
+                return {x, y, receives: node.contains(hit),
+                        hit: hit?.outerHTML.slice(0, 250)};
+            }""", timeout=15000)
+            assert coords["receives"], f"{locator}: {coords}"
+            page.mouse.click(coords["x"], coords["y"])
+
         def click(id):
-            page.locator("#" + id).click(no_wait_after=True)
+            pointer(page.locator("#" + id))
 
         def select(id, name):
             root = page.locator("#" + id)
             box = root.get_by_role("combobox").first
             if not isinstance(name, str) or box.input_value() != name:
-                box.click(no_wait_after=True)
-                root.get_by_role("option", name=name, exact=True).click(no_wait_after=True)
+                pointer(box)
+                pointer(root.get_by_role("option", name=name, exact=True))
             if isinstance(name, str):
                 expect(box).to_have_value(name)
 
@@ -86,7 +102,7 @@ def run(output):
             expect(field("room-cue-status")).to_have_value(
                 f"Aktionen gespeichert: {count} {'Schritt' if count == 1 else 'Schritte'}.")
             chooser = page.locator("#room-cue-step")
-            chooser.get_by_role("combobox").click(no_wait_after=True)
+            pointer(chooser.get_by_role("combobox"))
             expect(chooser.get_by_role("option", name=re.compile(rendered_label))).to_be_visible()
             chooser.get_by_role("combobox").press("Escape")
 
@@ -106,8 +122,8 @@ def run(output):
 
         select("native-condition-sequence", re.compile("^Service / AlarmPanel / Push"))
         choice = page.get_by_role("combobox", name="Schritt auswählen", exact=True)
-        choice.click(no_wait_after=True)
-        page.get_by_role("option", name="3. Sound StationSiren: starten", exact=True).click(no_wait_after=True)
+        pointer(choice)
+        pointer(page.get_by_role("option", name="3. Sound StationSiren: starten", exact=True))
         expect(field("native-action-step-selection")).to_have_value("Service / AlarmPanel / Push / Schritt 3")
         select("native-action-kind", "Hintergrundablauf starten")
         select("native-action-target", "Warnsignal")
