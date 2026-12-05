@@ -1638,7 +1638,8 @@ def make_app():
             gr.Markdown("### Szenen-Timeline\nSchritte laufen in dieser Reihenfolge ab. Wartepunkte können an Figur oder Kamera gebunden sein.")
             native_timeline = gr.HTML(elem_id="native-scene-timeline")
             with gr.Row():
-                native_timeline_cue = gr.Dropdown(label="Schritt in der Timeline", elem_id="native-timeline-cue")
+                native_timeline_cue = gr.Dropdown(label="Schritt in der Timeline", elem_id="native-timeline-cue",
+                                                   choices=[], interactive=True)
                 native_timeline_number = gr.Number(label="Neuer Wert", interactive=False,
                                                    elem_id="native-timeline-number")
                 native_timeline_apply = gr.Button("Schritt übernehmen", elem_id="native-timeline-apply", interactive=False)

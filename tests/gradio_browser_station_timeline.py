@@ -31,6 +31,14 @@ def run(output):
         def select(page, element, text):
             dropdown = page.locator("#" + element)
             box = dropdown.locator("input").first
+            try:
+                dropdown.scroll_into_view_if_needed(timeout=15000)
+                expect(box).to_be_visible(timeout=20000)
+            except Exception as problem:
+                print(element, dropdown.evaluate("el => el.outerHTML") if dropdown.count() else "missing wrapper",
+                      flush=True)
+                page.screenshot(path=str(output / f"station-{element}-failure.png"))
+                raise problem
             if box.input_value() != text:
                 box.click()
                 dropdown.get_by_role("option", name=text, exact=True).click()
