@@ -2961,13 +2961,13 @@ def make_app():
             rules = [(rule.item_id, rule.response) for r in document.rooms if r.name == room
                      for rule in r.use_rules if rule.target_id == target]
             context = (room, target, sources, tuple(rules))
-            if previous == context:
+            if previous is not None and previous[0] == context:
                 # A queued refresh of the context the editor already shows
                 # must not overwrite the chosen source or an unsaved answer.
                 return gr.skip(), gr.skip(), gr.skip()
             selected, response = next((rule for rule in rules if rule[0] == source),
                                       rules[0] if rules else (None, ""))
-            return gr.update(choices=list(sources), value=selected), response, context
+            return gr.update(choices=list(sources), value=selected), response, (context, selected)
 
         def native_use_rule_edit(raw, room, target, source, response, remove=False):
             result = native_use_rule_author(raw, room, target, None if remove else source, response, source)
@@ -2975,15 +2975,19 @@ def make_app():
             # State refreshes then see the same context and leave the form alone.
             return (*result, *native_use_fields(result[0], room, target,
                                                None if remove else source, None))
-        def native_use_response_for_source(raw, room, target, evt):
-            if not raw:
-                return ""
-            return next((rule.response for r in parse_document(raw).rooms if r.name == room
-                         for rule in r.use_rules if rule.target_id == target and rule.item_id == evt.value), "")
-        native_use_response_for_source.__annotations__["evt"] = gr.SelectData
-        native_use_source.select(native_use_response_for_source,
-                                 [native_state, native_room, native_hotspot],
-                                 [native_use_response], trigger_mode="always_last")
+        def native_use_response_for_source(room, target, source, published):
+            if published is None:
+                return gr.skip(), gr.skip()
+            context, previous_source = published
+            if (room, target) != context[:2] or source == previous_source:
+                return gr.skip(), gr.skip()
+            rules = context[3]
+            return next((answer for item, answer in rules if item == source), ""), (context, source)
+        # A committed value change covers both keyboard and mouse. Ignore
+        # programmatic refreshes of a source whose answer is already loaded.
+        native_use_source.change(native_use_response_for_source,
+                                 [native_room, native_hotspot, native_use_source, native_use_context],
+                                 [native_use_response, native_use_context], trigger_mode="always_last")
         native_use_form = [native_use_source, native_use_response, native_use_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],

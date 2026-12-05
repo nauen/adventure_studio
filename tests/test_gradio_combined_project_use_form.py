@@ -46,15 +46,18 @@ class CombinedProjectUseFormTest(unittest.TestCase):
             "Workshop: FinishKey → DoorLocalFinish (behalten)",
         })
 
-        # A browser selection carries the new source even if the component has
-        # not yet published its value at the moment the event is dispatched.
-        selections = [event for event in app.config["dependencies"]
-                      if any(component == ids["native-use-source"] and event_name == "select"
-                             for component, event_name in event["targets"])]
-        self.assertEqual(len(selections), 1)
-        selected = selections[0]
+        # Mouse and keyboard selections publish the settled dropdown value.
+        changes = [event for event in app.config["dependencies"]
+                   if any(component == ids["native-use-source"] and event_name == "change"
+                          for component, event_name in event["targets"])]
+        self.assertEqual(len(changes), 1)
+        change = changes[0]
+        callback = app.fns[change["id"]].fn
+        context = output[change["outputs"][1]]
+        different = "TokenB" if source["value"] == "TokenA" else "TokenA"
+        answer, updated = callback("Workshop", "Console", different, context)
+        self.assertEqual(answer, defaults[different])
         import gradio as gr
-        select_callback = app.fns[selected["id"]].fn
-        self.assertEqual(select_callback(native, "Workshop", "Console",
-                                        gr.SelectData(None, {"index": 1, "value": "TokenB"})),
-                         "Second token accepted.")
+        self.assertEqual(callback("Workshop", "Console", different, updated), (gr.skip(), gr.skip()))
+        self.assertEqual(callback("Workshop", "DoorLocalFinish", different, updated),
+                         (gr.skip(), gr.skip()))
