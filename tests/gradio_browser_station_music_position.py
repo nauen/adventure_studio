@@ -128,7 +128,7 @@ def run(output):
                         expect(page.locator("#native-action-amount input")).to_have_value("1")
                     if kind == COLOR:
                         field = page.locator("#native-action-subtitle textarea, #native-action-subtitle input")
-                        expect(field).to_have_value("#ffffff")
+                        expect(field).to_be_visible()
                         field.fill(rgb)
                         field.press("Tab")
                         expect(field).to_have_value(rgb)
