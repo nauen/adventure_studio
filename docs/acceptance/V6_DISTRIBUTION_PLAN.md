@@ -33,3 +33,26 @@ Das Prüfskript `tests/compare_studio_export_archives.py` vergleicht zwei
 bereits erzeugte Entwicklungs-ZIPs ohne sie zu entpacken oder neu zu
 schreiben. Ein grüner Vergleich prüft allein die Bytegleichheit, nicht
 die Einrichtung, Laufzeit, Spielkennung, Lizenz oder Freigabe.
+
+## Früher Kontrollnachweis mit Station 7
+
+Zwei unabhängige GitHub-Runner haben das gleiche unveränderte
+Station-7-Studio-Projekt (SHA-256
+`ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c`)
+im normalen Editor frisch geöffnet und mit ScummC `2f61ce0` jeweils als
+`control.zip` exportiert. Die beiden
+[Chrome-Exporte](https://github.com/nauen/adventure_studio/actions/runs/47501049336/artifacts/15924897022)
+und [der zweite Export](https://github.com/nauen/adventure_studio/actions/runs/47506019987/artifacts/15926667689)
+stimmen in allen sechs Archivdateien und im kompletten ZIP überein
+(SHA-256 `b62be5e1307e7b5c420b0e34edf2881702a105712ed355fc6cabc2fc3a10ae2f`).
+Als Negativkontrolle meldet dasselbe Prüfskript für den bearbeiteten
+Timeline-Export genau `project.json`, `tentacle.000` und `tentacle.001`
+als geändert. Es vergleicht somit nicht versehentlich den Kontrollstand
+mit sich selbst oder nur die Dateinamen.
+
+Das belegt Reproduzierbarkeit für diesen unveränderten Inhalt und zwei
+Testumgebungen. Die Runner wurden über die Entwicklungs-Workflows
+eingerichtet und verwendeten unterschiedliche Kandidaten-Commits.
+Die Abnahmen einer dokumentierten Installation auf dem vorgesehenen
+Release-Stand, des Leuchtturm-Exports und des separaten Spielerpakets
+bleiben offen; es wurde nichts veröffentlicht.
