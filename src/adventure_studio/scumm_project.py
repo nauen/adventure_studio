@@ -1280,7 +1280,7 @@ def _validate_document(document: GameDocument) -> None:
         if key in room_cue_keys or not isinstance(cue.label, str) or not cue.label.strip():
             raise ValueError("Ein Hintergrundablauf braucht einen Namen und eine eindeutige ID im Raum.")
         room_cue_keys.add(key)
-        if not isinstance(cue.steps, tuple) or not cue.steps or not isinstance(cue.on_cancel, tuple):
+        if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                      if asset.room == room.name}
@@ -1376,7 +1376,9 @@ def _validate_document(document: GameDocument) -> None:
                                      if asset.room == room.name), actor_ids=actors_by_id,
                                     walkbox_count=len(room.walkboxes),
                                     inventory_rooms=document.rooms, room_name=room.name,
-                                    costume_ids=costumes_by_name)
+                                    costume_ids=costumes_by_name,
+                                    cue_symbols={cue_id: cue_id for owner, cue_id in room_cue_keys
+                                                 if owner == room.name})
         if sequence.condition_variable is not None:
             game_variable_symbol(sequence.condition_variable)
             if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int

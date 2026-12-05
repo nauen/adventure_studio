@@ -23,7 +23,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
-                            SpeakingSequenceTemplate,
+                            SpeakingSequenceTemplate, RoomCue, RoomCueStep,
                             canonical_json, parse_document, resolve_sequence_use_rule)
 from .story_document import parse_story_document
 from .story_to_scumm import compile_story_to_scumm
@@ -31,7 +31,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
@@ -4405,7 +4405,86 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     return canonical_json(composed)
 
 
-def _native_condition_label(predicate: RuntimePredicate) -> str:
+ROOM_CUE_START = "Hintergrundablauf starten"
+ROOM_CUE_STOP = "Hintergrundablauf stoppen"
+ROOM_CUE_KINDS = (ROOM_CUE_START, ROOM_CUE_STOP)
+
+
+def _room_cue_index(document, room, cue_id):
+    return next((i for i, cue in enumerate(document.room_cues)
+                 if (cue.room, cue.id) == (room, cue_id)), None)
+
+
+def save_room_cue(raw: str, room: str, cue_id: str | None, label: str) -> tuple[str, str]:
+    """Name an existing cue or allocate an ID unrelated to its editable label."""
+    document = parse_document(raw)
+    label = label.strip() if isinstance(label, str) else ""
+    if not label or any(cue.room == room and cue.id != cue_id
+                        and cue.label.casefold() == label.casefold() for cue in document.room_cues):
+        raise ValueError("Gib dem Hintergrundablauf einen eindeutigen Namen in diesem Raum.")
+    cues = list(document.room_cues)
+    if cue_id is None:
+        owned = {cue.id for cue in cues if cue.room == room}
+        number = 1
+        while f"Cue{number}" in owned:
+            number += 1
+        cue_id = f"Cue{number}"
+        cues.append(RoomCue(room, cue_id, label, ()))
+    else:
+        index = _room_cue_index(document, room, cue_id)
+        if index is None:
+            raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
+        cues[index] = replace(cues[index], label=label)
+    return _checked(replace(document, room_cues=tuple(cues))), cue_id
+
+
+def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
+    document = parse_document(raw)
+    index = _room_cue_index(document, room, cue_id)
+    if index is None:
+        raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
+    cue = document.room_cues[index]
+    for sequence in document.interaction_sequences:
+        if sequence.room != room:
+            continue
+        guard = sequence.condition_native
+        if ((guard is not None and guard.kind == ROOM_CUE_RUNNING and guard.subject == cue_id)
+                or any(isinstance(step, RoomCueStep) and step.cue_id == cue_id for step in sequence.steps)):
+            raise ValueError(f"Entferne zuerst den Verweis auf „{cue.label}“ in {sequence.hotspot_id} / {sequence.verb}.")
+    return _checked(replace(document, room_cues=(*document.room_cues[:index], *document.room_cues[index+1:])))
+
+
+def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *,
+                         kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None):
+    """Edit the chosen ordered action list without changing other cue data."""
+    document = parse_document(raw)
+    index = _room_cue_index(document, room, cue_id)
+    if index is None:
+        raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
+    if section not in ("steps", "on_cancel"):
+        raise ValueError("Wähle, wann die Aktionen ausgeführt werden.")
+    cue = document.room_cues[index]
+    actions = list(getattr(cue, section))
+    if operation == "append":
+        actions.append(_build_step(kind, None, None, target_id, amount, x, y, None, subtitle))
+    elif type(position) is not int or not 0 <= position < len(actions):
+        raise ValueError("Wähle einen vorhandenen Schritt.")
+    elif operation == "replace":
+        actions[position] = _build_step(kind, None, None, target_id, amount, x, y, None, subtitle)
+    elif operation == "remove":
+        actions.pop(position)
+    elif operation in ("up", "down"):
+        target = position + (-1 if operation == "up" else 1)
+        if 0 <= target < len(actions):
+            actions[position], actions[target] = actions[target], actions[position]
+    else:
+        raise ValueError("Unbekannte Aktion für den Hintergrundablauf.")
+    updated = replace(cue, **{section: tuple(actions)})
+    cues = (*document.room_cues[:index], updated, *document.room_cues[index+1:])
+    return _checked(replace(document, room_cues=cues))
+
+
+def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | None = None) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return f"Inventaranzahl {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorFacingPredicate):
@@ -4431,17 +4510,20 @@ def _native_condition_label(predicate: RuntimePredicate) -> str:
         return f"{predicate.subject} {'in Bewegung' if predicate.want else 'steht'} im Raum"
     if predicate.kind == "actor-in-current-room":
         return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}"
+    if predicate.kind == ROOM_CUE_RUNNING:
+        return f"{room_cue_label or predicate.subject} {'läuft' if predicate.want else 'läuft nicht'}"
     return f"Sound {predicate.subject} {'aktiv' if predicate.want else 'aus'}"
 
 
 def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     document = parse_document(raw)
+    cue_labels = {(cue.room, cue.id): cue.label for cue in document.room_cues}
     return tuple((f"{item.room} / {item.hotspot_id} / {item.verb}"
                   + (f" [wenn Variable {item.condition_variable} {item.condition_operator} {item.condition_state}]"
                      if item.condition_variable is not None else
                      f" [wenn {item.condition_hotspot_id}={item.condition_state}]"
                      if item.condition_hotspot_id is not None else
-                     f" [wenn {_native_condition_label(item.condition_native)}]"
+                     f" [wenn {_native_condition_label(item.condition_native, cue_labels.get((item.room, item.condition_native.subject)))}]"
                      if item.condition_native is not None else " [sonst/immer]")
                   + (f" {item.condition_join.upper()} {item.condition_second_target} {item.condition_second_operator} {item.condition_second_value}"
                      if item.condition_second_target is not None else "")
@@ -4455,7 +4537,11 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
     document = parse_document(raw)
     sequence = next((item for item in document.interaction_sequences
                      if _identity(item) == identity), None)
-    return tuple(_describe(step) for step in sequence.steps) if sequence else ()
+    if sequence is None:
+        return ()
+    labels = {cue.id: cue.label for cue in document.room_cues if cue.room == sequence.room}
+    return tuple(f"{ROOM_CUE_START if step.operation == 'start' else ROOM_CUE_STOP}: {labels[step.cue_id]}"
+                 if isinstance(step, RoomCueStep) else _describe(step) for step in sequence.steps)
 
 
 def sequence_condition_form(document: GameDocument, identity: str | None) -> tuple:
@@ -4546,6 +4632,10 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target is None:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=None)
+    if isinstance(target, str) and target.startswith(f"native:{ROOM_CUE_RUNNING}:"):
+        root, _, selected = target.rpartition(":")
+        if selected in ("running", "stopped"):
+            target, state, operator = root, int(selected == "running"), "=="
     if isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:"):
         # The visual choices name the two states instead of asking for 0/1.
         operand, separator, motion = target.rpartition(":")
@@ -4882,7 +4972,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
                 direction: str | None, subtitle: str | None = None):
-    if kind == "Actor animieren":
+    if kind in ROOM_CUE_KINDS:
+        if not isinstance(target_id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", target_id):
+            raise ValueError("Wähle einen Hintergrundablauf in diesem Raum.")
+        step = RoomCueStep(target_id, "start" if kind == ROOM_CUE_START else "stop")
+    elif kind == "Actor animieren":
         step = AnimateActorStep(actor_id, animation)
     elif kind == ROOM_PALETTE_SWITCH_KIND:
         if not isinstance(target_id, str) or not target_id.startswith("palette:"):
@@ -5188,6 +5282,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return ("Actor Sprechtext-Position", step.actor_id, None, None, 1, step.x, step.y, "S")
     if isinstance(step, FaceActorStep):
         return ("Actor drehen", step.actor_id, None, None, 1, 320, 100, step.direction)
+    if isinstance(step, RoomCueStep):
+        return (ROOM_CUE_START if step.operation == "start" else ROOM_CUE_STOP,
+                None, None, step.cue_id, 0, 0, 0, "S")
     if isinstance(step, DelayStep):
         return ("Warten", None, None, None, step.seconds, 320, 100, "S")
     if isinstance(step, TimedObjectStateStep):

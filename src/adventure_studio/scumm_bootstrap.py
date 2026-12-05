@@ -1349,7 +1349,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                                  actor_ids=(actor.id for actor in actors),
                                                  walkbox_count=len(room_asset.walkboxes) if room_asset else 0,
                                                  inventory_rooms=inventory_rooms, room_name=room_name,
-                                                 costume_ids=costumes_by_name)
+                                                 costume_ids=costumes_by_name, cue_symbols=cue_symbols)
         else:
             first = condition_expression(sequence)
             if first is None:

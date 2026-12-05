@@ -102,3 +102,47 @@ class NativeRoomCuePersistenceTests(unittest.TestCase):
         edited["room_cues"][0]["on_cancel"].append({"type": "delay_seconds", "seconds": 1})
         with self.assertRaisesRegex(ValueError, "nicht verfügbar"):
             parse_document(json.dumps(edited))
+
+    def test_normal_editor_services_keep_names_and_room_references_independent(self):
+        from adventure_studio.studio_sequences import (
+            ROOM_CUE_START, append_selected_sequence_step, edit_room_cue_action,
+            remove_room_cue, save_room_cue, sequence_choices, sequence_steps,
+            set_sequence_condition,
+        )
+
+        raw, alarm = save_room_cue(json.dumps(self.original), "Service", None, "Warnsignal")
+        raw, unrelated = save_room_cue(raw, "Service", None, "Beleuchtung")
+        self.assertNotEqual(alarm, unrelated)
+        with self.assertRaisesRegex(ValueError, "eindeutigen Namen"):
+            save_room_cue(raw, "Service", None, "warNsignal")
+        _, saved_draft = parse_studio_project(canonical_studio_project(self.story, raw))
+        self.assertEqual(len(parse_document(saved_draft).room_cues), 2)
+        raw = edit_room_cue_action(raw, "Service", alarm, "steps", "append",
+                                  kind="Sound starten", target_id="StationSiren")
+        raw = edit_room_cue_action(raw, "Service", alarm, "steps", "append",
+                                  kind="Warten", amount=3)
+        raw = edit_room_cue_action(raw, "Service", alarm, "on_cancel", "append",
+                                  kind="Sound stoppen", target_id="StationSiren")
+        identity = next(value for label, value in sequence_choices(raw)
+                        if label.startswith("Service / AlarmPanel / Push"))
+        raw = append_selected_sequence_step(raw, identity, ROOM_CUE_START, None, None, alarm, None)
+        raw, same_id = save_room_cue(raw, "Service", alarm, "Signal")
+        self.assertEqual(same_id, alarm)
+        self.assertIn("Hintergrundablauf starten: Signal", sequence_steps(raw, identity))
+        with self.assertRaisesRegex(ValueError, "Signal.*AlarmPanel / Push"):
+            remove_room_cue(raw, "Service", alarm)
+
+        raw = set_sequence_condition(raw, identity, f"native:room-cue-running:{unrelated}:stopped", 0)
+        label = next(label for label, _ in sequence_choices(raw) if label.startswith("Service / AlarmPanel / Push"))
+        self.assertIn("Beleuchtung läuft nicht", label)
+        with self.assertRaisesRegex(ValueError, "Beleuchtung.*AlarmPanel / Push"):
+            remove_room_cue(raw, "Service", unrelated)
+        doc = parse_document(raw)
+        service = next(room for room in doc.rooms if room.name == "Service")
+        source = inject_interaction_sequences(
+            scummc_room_source(service), service.name, doc.interaction_sequences,
+            doc.actors, doc.costumes, service, doc.sound_assets,
+            inventory_rooms=doc.rooms, music_assets=doc.music_assets, room_cues=doc.room_cues,
+        )
+        self.assertIn("isScriptRunning(ASRoomCue1) == 0", source)
+        self.assertIn("if (!isScriptRunning(ASRoomCue0)) ASRoomCue0();", source)
