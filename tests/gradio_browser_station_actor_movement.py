@@ -6,6 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 import sys
+from time import monotonic
 from zipfile import ZipFile
 
 from playwright.sync_api import Error as BrowserError, expect, sync_playwright
@@ -24,7 +25,7 @@ def run(source, evidence):
     evidence.mkdir(parents=True, exist_ok=True)
     story, raw = parse_studio_project(source.read_text())
     room, hotspot, verb = PANEL
-    expect.set_options(timeout=90000)
+    expect.set_options(timeout=180000)
     with sync_playwright() as pw:
         executable = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
         browser = pw.chromium.launch(headless=True, args=["--no-sandbox"],
@@ -36,6 +37,7 @@ def run(source, evidence):
             if page is not None:
                 page.close()
             page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            page.set_default_timeout(120000)
             page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
             page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
@@ -51,12 +53,12 @@ def run(source, evidence):
             print(f"Selecting {control}: {label}", flush=True)
             wrapper = page.locator("#" + control)
             box = wrapper.locator("input").first
-            current = box.input_value(timeout=30000)
+            current = box.input_value()
             if current != label:
-                box.press("ArrowDown", timeout=15000)
+                box.click(no_wait_after=True)
                 option = wrapper.get_by_role("option", name=label, exact=True)
-                expect(option).to_be_visible(timeout=20000)
-                option.click(timeout=30000, no_wait_after=True)
+                expect(option).to_be_visible()
+                option.click(no_wait_after=True)
             expect(box).to_have_value(label)
 
         def download(button, wrapper, file):
@@ -81,10 +83,12 @@ def run(source, evidence):
         try:
             saved = evidence / "station-actor-movement.studio.json"
             open_project(source)
+            started = monotonic()
             select("native-room", room)
-            # Selecting the room updates the hotspot list asynchronously.
-            # Do not open the newly replaced menu while it still shows Control.
-            expect(page.locator("#native-hotspot input").first).to_have_value("AlarmPanel", timeout=60000)
+            # A CI screenshot showed Service/AlarmPanel only after the old
+            # 60-second limit. Wait for the new list, never click the stale one.
+            expect(page.locator("#native-hotspot input").first).to_have_value("AlarmPanel")
+            print(f"Service hotspot list ready after {monotonic() - started:.1f}s", flush=True)
             select("native-hotspot", hotspot)
             select("native-action-verb", verb)
             steps = page.locator("#native-action-steps textarea")
