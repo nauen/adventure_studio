@@ -8,16 +8,24 @@ import time
 from playwright.sync_api import expect, sync_playwright
 from adventure_studio.story_document import canonical_story_json
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import compose_story_project, author_use_rule
+from adventure_studio.studio_sequences import compose_story_project, author_use_rule, append_sequence_step
 from adventure_studio.scumm_project import parse_document, DelayStep
 from test_multiple_use_rules import use_story
 
 
-def run(evidence, bound=False):
+def run(evidence, bound=False, exercise_bind=False):
     evidence.mkdir(parents=True, exist_ok=True)
     story = canonical_story_json(use_story())
     initial = author_use_rule(compose_story_project(story), "Workshop", "Console",
                               "TokenA", "First token accepted.")
+    existing_bindings = bound and not exercise_bind
+    if existing_bindings:
+        # This smoke checks the Use form, not the unrelated action-kind picker.
+        # Use the known persisted shape with two distinguishable bindings.
+        initial = author_use_rule(initial, "Workshop", "Console", "TokenB", "Ready to revise.")
+        for item, seconds in (("TokenA", 1), ("TokenB", 2)):
+            initial = append_sequence_step(initial, "Workshop", "Console", "Use", "Warten",
+                                           None, None, None, seconds, use_item_id=item)
     fixture = evidence / "initial.studio.json"
     fixture.write_text(canonical_studio_project(story, initial), encoding="utf-8")
     report = {"passed": False}
@@ -136,7 +144,7 @@ def run(evidence, bound=False):
                     : [...(container?.querySelectorAll('[role=option]') ?? [])]
                         .find(node => node.getAttribute('aria-label') === option);
                 if (!node) return null;
-                node.scrollIntoView({block: 'nearest', inline: 'nearest'});
+                node.scrollIntoView({block: option === null ? 'center' : 'nearest', inline: 'nearest'});
                 const rect = node.getBoundingClientRect();
                 const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
                 const hit = document.elementFromPoint(x, y);
@@ -191,6 +199,10 @@ def run(evidence, bound=False):
             # Observe the final DOM on Chrome's frame cycle, not round trips
             # that can miss Svelte's commit until the subsequent screenshot.
             pattern = expected.pattern if isinstance(expected, re.Pattern) else None
+            # The picker may sit at the bottom of the viewport, with its
+            # updated answer below the fold. Read what an author can see,
+            # after bringing that control into view without changing it.
+            page.evaluate("s => document.querySelector(s)?.scrollIntoView({block: 'nearest'})", selector)
             started = time.monotonic()
             value = page.wait_for_function("""([selector, exact, pattern, flags]) => {
                 const control = document.querySelector(selector);
@@ -222,7 +234,7 @@ def run(evidence, bound=False):
             load(fixture)
             expect_answer("First token accepted.")
             report["initial_native_answer_loaded"] = True
-            if bound:
+            if bound and exercise_bind:
                 select("native-action-verb", "Use")
                 select("native-action-kind", "Warten")
                 edit_control("native-action-amount", "input", "1")
@@ -231,7 +243,7 @@ def run(evidence, bound=False):
                 click_control("native-bind-use", "button")
                 expect_value(status_selector, "Interaktionsablauf geändert und validiert")
             select("native-use-source", "Workshop: TokenB")
-            expect_answer("")
+            expect_answer("Ready to revise." if existing_bindings else "")
             edit_control("native-use-response", "textarea", "Second token accepted.")
             click_control("native-use-save", "button")
             expect_value(status_selector, "Use-Regel gespeichert")
@@ -241,7 +253,7 @@ def run(evidence, bound=False):
             click_control("native-use-consume", "button")
             expect_value(status_selector, re.compile("TokenB.*verbrauchen"))
             expect_value(summary, re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S))
-            if bound:
+            if bound and exercise_bind:
                 select("native-use-source", "Workshop: TokenB")
                 select("native-action-verb", "Use")
                 select("native-action-kind", "Warten")
@@ -305,6 +317,8 @@ def run(evidence, bound=False):
             try:
                 report["text_writes"] = page.evaluate("window.inventoryTextWrites")
                 report["actual_mouse_events"] = page.evaluate("window.inventoryMouseEvents")
+                report["visible_answer_on_exit"] = visible_control_value(
+                    "#native-use-response textarea, #native-use-response input")
                 report["visible_status_on_exit"] = visible_control_value(status_selector)
                 report["visible_summary_on_exit"] = visible_control_value(summary)
                 report["gradio_alerts_on_exit"] = page.get_by_role("alert").all_text_contents()
@@ -327,4 +341,5 @@ def run(evidence, bound=False):
 
 if __name__ == "__main__":
     run(Path(os.environ["ADVENTURE_STUDIO_USE_EVIDENCE"]),
-        bound=os.environ.get("ADVENTURE_STUDIO_BOUND_USE") == "1")
+        bound=os.environ.get("ADVENTURE_STUDIO_BOUND_USE") == "1",
+        exercise_bind=os.environ.get("ADVENTURE_STUDIO_CREATE_USE_BINDINGS") == "1")
