@@ -4135,7 +4135,7 @@ def make_app():
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
         from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
-                                              ACTOR_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED)
+                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED)
 
         def is_motion_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:")
@@ -4147,9 +4147,10 @@ def make_app():
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_COSTUME}:")
 
         def condition_value_label(target):
-            if isinstance(target, str) and target.startswith(ACTOR_POSITION_PREFIXES):
-                axis = target.split(":", 2)[1][-1].upper()
-                return f"Raumkoordinate {axis}"
+            if isinstance(target, str) and target.startswith(ROOM_POSITION_PREFIXES):
+                kind = target.split(":", 2)[1]
+                axis = kind[-1].upper()
+                return f"Anlaufkoordinate {axis}" if kind.startswith("object-") else f"Raumkoordinate {axis}"
             return "Wert (bei Ja/Nein-Bedingungen: 0 oder 1)"
 
         def condition_box_target(raw, target, box, room):
@@ -4215,6 +4216,10 @@ def make_app():
                                 f"native:actor-position-{axis}:{actor.id}")
                                for actor in document.actors
                                for axis, label in (("x", "horizontal (X)"), ("y", "vertikal (Y)"))]
+            object_positions = [(f"{item.label} ({item.id}): Anlaufpunkt {label}",
+                                 f"native:object-position-{axis}:{item.id}")
+                                for item in room_asset.hotspots
+                                for axis, label in (("x", "horizontal (X)"), ("y", "vertikal (Y)"))]
             actor_facings = [(f"{actor.display_name or actor.id}: blickt nach {label}",
                               f"native:{ACTOR_FACING}:{actor.id}:{direction}")
                              for actor in document.actors for direction, label in ACTOR_FACING_LABELS.items()]
@@ -4223,7 +4228,7 @@ def make_app():
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *actor_facings, *actor_costumes]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *object_positions, *actor_facings, *actor_costumes]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
