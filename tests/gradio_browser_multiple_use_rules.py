@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import time
 
 from playwright.sync_api import expect, sync_playwright
 from adventure_studio.story_document import canonical_story_json
@@ -67,18 +68,22 @@ def run(evidence, bound=False):
                 const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
                 return document.elementFromPoint(x, y) === node ? {x, y} : false;
             }"""
-            try:
-                point = page.wait_for_function(hit_test, arg=selector, polling=100, timeout=10000).json_value()
-            except Exception:
-                report["picker_geometry"] = page.evaluate("""s => {
-                    const node = document.querySelector(s);
-                    if (!node) return null;
-                    const rect = node.getBoundingClientRect();
-                    const cover = document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2);
-                    return {rect: rect.toJSON(), cover: cover?.outerHTML.slice(0, 500)};
-                }""", selector)
-                raise
-            page.mouse.click(point["x"], point["y"])
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                point = page.evaluate(hit_test, selector)
+                if point:
+                    page.mouse.click(point["x"], point["y"])
+                    return
+                time.sleep(.1)
+            report["picker_geometry"] = page.evaluate("""s => {
+                const node = document.querySelector(s);
+                if (!node) return null;
+                const rect = node.getBoundingClientRect();
+                const cover = document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2);
+                return {rect: rect.toJSON(), disabled: node.disabled, sameNode: cover === node,
+                        cover: cover?.outerHTML.slice(0, 500)};
+            }""", selector)
+            raise AssertionError(f"Native picker cannot be clicked: {control}")
 
         def select(control, label):
             dropdown = page.locator(f"#{control}")
