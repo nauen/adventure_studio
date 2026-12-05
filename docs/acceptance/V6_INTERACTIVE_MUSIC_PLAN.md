@@ -51,6 +51,13 @@ kein digitales iMUSE aus v7.
    erkennen. Ein bloßer Pegelabfall (Musik könnte gestoppt sein) reicht nicht.
    Ein Kontrolllauf derselben Tondatei mit unverändertem Pegel dient der
    Unterscheidung vom natürlichen Abklingen einzelner Instrumente.
+   Das [Messwerkzeug](../../tests/station_imuse_level_oracle.py) vergleicht
+   den Tonanteil in deckungsgleichen Fenstern statt globaler Lautstärke. Es
+   richtet einen Lauf nur am ersten Noteinsatz aus, nicht am späten Marker,
+   und prüft die Rückkehr über zwei aufeinanderfolgende Messfenster.
+   [Negativtests](../../tests/test_station_imuse_level_oracle.py) verwerfen
+   unveränderten Pegel, Stummschalten trotz Nebenton, Neustart und eine nur
+   vorübergehende Wiederherstellung. Diese Tests sind noch keine Spielabnahme.
 4. Normale Fortsetzung und Escape mitten in der Absenkung müssen denselben
    vorgesehenen Endpegel erreichen. Nach Escape noch mehrere Sekunden prüfen,
    damit ein weiterlaufender alter Fader nicht nur zufällig kurz passt.
