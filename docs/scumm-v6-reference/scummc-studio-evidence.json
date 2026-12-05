@@ -29,12 +29,14 @@
     "builtin:cameraFollowActor": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
-      "studio": "Native Interaktionsabläufe → Kamera folgt Actor.",
-      "export": "Verfolgung der laufenden Pilotin und Rückschwenk in Station 7.",
-      "offen": "Allgemeinen Wechsel zwischen Zielen und Skip/Abbruch separat prüfen.",
+      "studio": "Native Interaktionsabläufe → Kamera folgt Actor oder Spielfigur; regulär speichern und erneut öffnen.",
+      "export": "Benannte Pilotin in Station 7; im Leuchtturm dynamische Spielfigur nach Zwischenshot, beim Laufen nach rechts und links, auch nach Escape.",
+      "offen": "Mehrere unterschiedliche benannte Kamera-Ziele und raumübergreifende Varianten separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/cameraFollowActor.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729"
+        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729",
+        "https://github.com/nauen/adventure_studio/actions/runs/47493191095/artifacts/15921847553",
+        "https://github.com/nauen/adventure_studio/actions/runs/47495914666/artifacts/15922437184"
       ]
     },
     "builtin:setBoxFlags": {
