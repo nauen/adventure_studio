@@ -5864,20 +5864,24 @@ def make_app():
             return (("✅ " if ready else "⚠️ ") + description,
                     gr.update(interactive=ready), gallery, issues)
 
-        for source in (native_state, native_dialogue_animation_line,
-                       native_dialogue_direction, native_dialogue_png_batch_paths,
-                       native_dialogue_png_target, native_dialogue_ending_ticks,
-                       native_dialogue_reset, native_dialogue_png_batch_order,
-                       native_dialogue_png_batch_frame_ids):
-            source.change(
-                png_batch_readiness,
-                [native_state, native_dialogue_animation_line,
-                 native_dialogue_direction, native_dialogue_png_batch_paths,
-                 native_dialogue_png_target, native_dialogue_ending_ticks,
-                 native_dialogue_reset, native_dialogue_png_batch_order,
-                 native_dialogue_png_batch_frame_ids],
-                [native_dialogue_png_batch_readiness, native_dialogue_png_batch_import,
-                 native_dialogue_png_batch_gallery, native_dialogue_png_batch_image_issues])
+        batch_readiness_outputs = [
+            native_dialogue_png_batch_readiness, native_dialogue_png_batch_import,
+            native_dialogue_png_batch_gallery, native_dialogue_png_batch_image_issues,
+        ]
+        gr.on(
+            [native_state.change, native_dialogue_animation_line.change,
+             native_dialogue_direction.change, native_dialogue_png_batch_paths.change,
+             native_dialogue_png_target.change, native_dialogue_ending_ticks.change,
+             native_dialogue_reset.change, native_dialogue_png_batch_order.change,
+             native_dialogue_png_batch_frame_ids.change],
+            png_batch_readiness,
+            [native_state, native_dialogue_animation_line, native_dialogue_direction,
+             native_dialogue_png_batch_paths, native_dialogue_png_target, native_dialogue_ending_ticks,
+             native_dialogue_reset, native_dialogue_png_batch_order, native_dialogue_png_batch_frame_ids],
+            batch_readiness_outputs,
+            concurrency_id="dialogue-animation-editor", concurrency_limit=1,
+            trigger_mode="always_last", show_progress="hidden",
+        )
 
         for source in (native_dialogue_png_batch_paths, native_dialogue_png_batch_order,
                        native_dialogue_png_batch_selected, native_dialogue_png_batch_frame_ids):
@@ -5991,8 +5995,12 @@ def make_app():
             if target == "Abschlussfolge":
                 count = len(dialogue_ending_timeline(outcome[0], line, direction)[0])
                 report = f"PNG-Stapel gespeichert: {count} Abschlussframes · {direction}"
-            return finish_dialogue_png_import(
+            saved = finish_dialogue_png_import(
                 outcome, line, direction, target, session, selected_ending_frame, report)
+            # Publish the duplicate guard with the saved revision. A queued
+            # preflight on old data must not leave the just-imported batch ready.
+            return (*saved, *png_batch_readiness(
+                outcome[0], line, direction, paths, target, ticks, reset, order, frame_ids))
 
         native_dialogue_png_batch_import.click(
             save_dialogue_png_batch,
@@ -6001,7 +6009,7 @@ def make_app():
              native_dialogue_ending_ticks, native_dialogue_reset,
              native_dialogue_png_batch_order, native_dialogue_png_batch_frame_ids,
              native_dialogue_draft_session, native_dialogue_ending_frame],
-            png_import_outputs,
+            [*png_import_outputs, *batch_readiness_outputs],
             concurrency_id="dialogue-animation-editor", concurrency_limit=1)
         gr.on([native_state.change, native_dialogue_animation_line.change],
               dialogue_costume_isolation_preview, [native_state, native_dialogue_animation_line],
