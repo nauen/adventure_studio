@@ -27,7 +27,7 @@ class NativeActorMovementConditionTest(unittest.TestCase):
     def test_station_uses_native_motion_and_never_treats_absence_as_standing(self):
         raw = self.raw
         for moving, color in ((1, "#fa3060"), (0, "#30faf0")):
-            raw = append_sequence_step(raw, *PANEL, "Raumfarbe setzen", None, None, None, 48, subtitle=color)
+            raw = append_sequence_step(raw, *PANEL, "Raumfarbe setzen", None, None, None, 12, subtitle=color)
             choice = "moving" if moving else "standing"
             # What Chrome submits: named choice, even with stale number/comparator.
             raw = set_sequence_condition(raw, OPEN, f"{TARGET}:{choice}", 7, ">")
@@ -49,6 +49,6 @@ class NativeActorMovementConditionTest(unittest.TestCase):
         self.assertIn("ASGameVar_AlarmAcknowledged", source)
 
     def test_missing_actor_is_rejected(self):
-        raw = append_sequence_step(self.raw, *PANEL, "Raumfarbe setzen", None, None, None, 48, subtitle="#fa3060")
+        raw = append_sequence_step(self.raw, *PANEL, "Raumfarbe setzen", None, None, None, 12, subtitle="#fa3060")
         with self.assertRaisesRegex(ValueError, "Figur des Projekts"):
             set_sequence_condition(raw, OPEN, "native:actor-moving:NotInProject", 1)
