@@ -589,7 +589,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
         workshop_observer=None, harbor_observer=None, professor_office_observer=None,
         lantern_observer=None, workshop_inventory_observer=None,
-        workshop_handoff_observer=None, lighthouse_before_note_observer=None) -> dict:
+        workshop_handoff_observer=None, lighthouse_before_note_observer=None,
+        lighthouse_return_checkpoint_only=False) -> dict:
+    if lighthouse_return_checkpoint_only and (reward_rgb is None or harbor_observer is None):
+        raise ValueError("A focused Lighthouse return requires the room observer")
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -2177,6 +2180,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 harbor_door = open_door_center(output, "harbor-before-light-dismissed")
                 if harbor_observer is not None:
                     report["harbor_action_observation"] = harbor_observer(output, process, harbor_door)
+                    if lighthouse_return_checkpoint_only:
+                        if linked_digests(game_directory) != report["native_linked_before_sha256"]:
+                            raise RuntimeError("Lighthouse linked resources changed during the return probe")
+                        report["return_checkpoint_observed"] = True
+                        return report
                 _walk_click(*harbor_door)
                 def power_checkpoint_pixels(frame):
                     # Scene-only counts: the consumed ingredients/result must

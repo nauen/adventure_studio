@@ -164,23 +164,24 @@ def run(output, source, *, browser, reference_routes=False):
             returned = command_at(directory, point, "route-label-after-return")
             count = difference(returned, after)
             assert count <= 15 and difference(returned, before) >= 80
-            # This observer selected Close and hovered an inventory icon.
-            # Give the native mouse watcher a neutral frame before the
-            # reference harness switches back to Walk and clicks the exit.
-            move((10, 10))
-            time.sleep(.35)
             return {"returned_label_delta": count}
 
-        regression = play_lighthouse(game, output / "gameplay", reward_rgb=(255, 220, 75),
-                                     bound_actor_rgb=(195, 40, 45),
-                                     bound_actor_region=(192, 184, 832, 472),
+        stock = {"reward_rgb": (255, 220, 75), "bound_actor_rgb": (195, 40, 45),
+                 "bound_actor_region": (192, 184, 832, 472)}
+        # The focused replay selects Close to inspect the actual name; don't
+        # let this probe change the controls for either normal end run.
+        checkpoint = play_lighthouse(game, output / "name-after-travel", **stock,
                                      lighthouse_before_note_observer=rename_before_pickup,
-                                     harbor_observer=read_name_after_travel)
+                                     harbor_observer=read_name_after_travel,
+                                     lighthouse_return_checkpoint_only=True)
+        assert checkpoint["return_checkpoint_observed"] and not checkpoint["passed"]
+        regression = play_lighthouse(game, output / "gameplay", **stock)
         codes = [regression.get("uninterrupted_native_ending_exit_code"),
                  regression.get("loaded_native_ending_exit_code")]
         assert regression["passed"] and codes == [0, 0]
-        route = {**regression["harbor_note_observation"],
-                 **regression["harbor_action_observation"], "ending_exit_codes": codes}
+        assert checkpoint["native_linked_before_sha256"] == regression["native_linked_before_sha256"]
+        route = {**checkpoint["harbor_note_observation"],
+                 **checkpoint["harbor_action_observation"], "ending_exit_codes": codes}
 
     (output / "native-object-rename.json").write_text(json.dumps({
         "passed": True, "browser_export": browser, "archive_sha256": sha256(compiled.read_bytes()).hexdigest(),
