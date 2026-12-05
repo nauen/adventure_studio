@@ -21,8 +21,12 @@ def run(evidence, bound=False):
     fixture.write_text(canonical_studio_project(story, initial), encoding="utf-8")
     report = {"passed": False}
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        exe = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
+        browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"],
+                                             **({"executable_path": exe} if exe else {"channel": "chrome"}))
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+        page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
         status = page.locator("#native-project-report textarea, #native-project-report input")
         link = page.locator("#studio-project-download a[download]").first
         response = page.locator("#native-use-response textarea, #native-use-response input")
@@ -37,8 +41,9 @@ def run(evidence, bound=False):
             tab.click(no_wait_after=True)
             expect(tab).to_have_attribute("aria-selected", "true", timeout=30000)
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
-            page.locator("#native-sync").click(timeout=60000, no_wait_after=True)
-            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+            # This is a combined Studio project. It already contains the
+            # authored native rules; conversion from a Story-only file is
+            # a different workflow.
 
         def select(control, label):
             page.locator(f"#{control} input").click(no_wait_after=True)
@@ -118,7 +123,10 @@ def run(evidence, bound=False):
         finally:
             (evidence / "browser-report.json").write_text(json.dumps(report, indent=2) + "\n")
             if not report["passed"]:
-                page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+                try:
+                    page.screenshot(path=str(evidence / "failure.png"), timeout=5000, animations="disabled")
+                except Exception:
+                    pass  # Keep the original assertion if diagnostics cannot render.
             browser.close()
 
 
