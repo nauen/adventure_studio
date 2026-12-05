@@ -755,6 +755,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/45785194352",
         "https://github.com/nauen/adventure_studio/actions/runs/45803967171"
       ]
+    },
+    "builtin:setCameraAt": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Raum → Kamerafolge → Position setzen (set). Browser speichert und öffnet die native Raumfolge erneut.",
+      "export": "ScummC erzeugt setCameraAt(160) am Raumeintritt. Eine separate ScummVM-Viermaskenprobe zeigt die Kamera bei X160 vor der Fahrt.",
+      "offen": "Nichtstandard-Ziel X als unmittelbaren Sprung im laufenden Spiel nachweisen. Browser und native Probe verwenden getrennte Projekte.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15655166525",
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15656796588"
+      ]
     }
   },
   "ressourcen": {
