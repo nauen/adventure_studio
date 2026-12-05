@@ -1,0 +1,49 @@
+"""The regular interaction form can reveal a more specific object name."""
+from pathlib import Path
+import tempfile
+import unittest
+
+from examples.build_lighthouse import EXAMPLE, author_project
+from adventure_studio.scumm_assets import scummc_room_source
+from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step, sequence_step_fields
+
+
+INTERACTION = ("Harbor", "HarborNote", "Close")
+KIND = "Objekt umbenennen"
+
+
+class NativeObjectRenameTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as work:
+            cls.story, cls.raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+
+    def append(self, target="HarborNote", name="Signalplan"):
+        return append_sequence_step(self.raw, *INTERACTION, KIND, None, None, target, None,
+                                    subtitle=name)
+
+    def test_existing_note_roundtrip_keeps_rename_in_its_interaction(self):
+        changed = self.append()
+        saved = canonical_studio_project(self.story, changed)
+        unchanged_story, reopened = parse_studio_project(saved)
+        self.assertEqual(unchanged_story, self.story)
+        fields = sequence_step_fields(reopened, "|".join(INTERACTION), 0)
+        self.assertEqual((fields[0], fields[3], fields[8]), (KIND, "HarborNote", "Signalplan"))
+        doc = parse_document(reopened)
+        room = next(room for room in doc.rooms if room.name == INTERACTION[0])
+        base_source = scummc_room_source(room)
+        self.assertNotIn("Signalplan", base_source)
+        exported = inject_interaction_sequences(base_source, room.name, doc.interaction_sequences,
+                                                doc.actors, doc.costumes, room,
+                                                inventory_rooms=doc.rooms)
+        self.assertIn('setObjectName(HarborNote,"Signalplan");', exported)
+        self.assertEqual(exported.count("Signalplan"), 1)
+
+    def test_rename_requires_an_existing_room_object_and_nonempty_name(self):
+        with self.assertRaisesRegex(ValueError, "Objekt|Ziel"):
+            self.append(target="MissingObject")
+        with self.assertRaisesRegex(ValueError, "Name"):
+            self.append(name="  ")
