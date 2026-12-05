@@ -29,6 +29,11 @@ class ClearMusicLoopStep:
 MUSIC_JUMP_KIND = "Musik zu Schlag springen"
 MUSIC_RESUME_KIND = "Musik bei Schlag fortsetzen"
 
+MUSIC_WAIT_KIND = "Auf Musikschlag warten"
+MUSIC_POSITION_LABELS = {"jump": MUSIC_JUMP_KIND, "resume": MUSIC_RESUME_KIND,
+                         "wait": MUSIC_WAIT_KIND}
+MUSIC_POSITION_KINDS = tuple(MUSIC_POSITION_LABELS.values())
+
 
 @dataclass(frozen=True)
 class MusicPositionStep:
@@ -36,7 +41,7 @@ class MusicPositionStep:
     beat: int
 
     def __post_init__(self):
-        if self.operation not in ("jump", "resume"):
+        if self.operation not in MUSIC_POSITION_LABELS:
             raise ValueError("Unbekannter Wechsel der Musikposition.")
         if type(self.beat) is not int or self.beat < 1:
             raise ValueError("Die Musikposition benötigt einen Schlag ab 1.")

@@ -782,6 +782,29 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         command = "imPlayerJump" if step.operation == "jump" else "imPlayerScan"
         return f"{command}({sound}, 0, {beat}, {tick});"
 
+    def native_music_wait(step):
+        sound = room_asset.music_id
+        (beat, tick), = music_beat_coordinates(room_midi(sound), step.beat)
+        # v6 queues soundKludge commands; flush before reading VAR_SOUNDRESULT.
+        # Release if the active playback pass ends or rewinds, never busy-wait.
+        return f"""            ASMusicPreviousBeat = 0;
+            ASMusicPreviousTick = 0;
+            while (1) {{
+                imPlayerGetParam({sound}, 7, 0);
+                soundKludge([-1]);
+                ASMusicWaitBeat = VAR_SOUNDRESULT;
+                if (ASMusicWaitBeat <= 0 || ASMusicWaitBeat < ASMusicPreviousBeat) break;
+                imPlayerGetParam({sound}, 8, 0);
+                soundKludge([-1]);
+                if (VAR_SOUNDRESULT < 0) break;
+                if (ASMusicWaitBeat > {beat} || (ASMusicWaitBeat == {beat} && VAR_SOUNDRESULT >= {tick})) break;
+                if (ASMusicWaitBeat == ASMusicPreviousBeat && VAR_SOUNDRESULT < ASMusicPreviousTick) break;
+                ASMusicPreviousBeat = ASMusicWaitBeat;
+                ASMusicPreviousTick = VAR_SOUNDRESULT;
+                breakScript();
+            }}
+"""
+
     def pending_music_position(sequence):
         if not sequence.skippable:
             return None
@@ -789,7 +812,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for i, step in enumerate(sequence.steps):
             if isinstance(step, MusicCueStep):
                 operation, index = step.operation, None
-            elif isinstance(step, MusicPositionStep) and operation != "stop":
+            elif isinstance(step, MusicPositionStep) and step.operation != "wait" and operation != "stop":
                 index = i
         return index
 
@@ -911,6 +934,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     if step.operation == "start" else "            stopMusic();\n")
             elif isinstance(step, MusicLevelStep):
                 instructions.append(f"            imPlayerFade({room_asset.music_id}, {step.native_volume}, {step.centiseconds});\n")
+            elif isinstance(step, MusicPositionStep) and step.operation == "wait":
+                instructions.append(native_music_wait(step))
             elif isinstance(step, MusicPositionStep):
                 instructions.append(f"            {native_music_position(step)}\n")
                 if index == last_position:
@@ -1355,12 +1380,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if (any(item.hotspot_id == sequence.hotspot_id and pending_music_position(item) is not None
                 for item in active) and "int ASMusicPositionDone;" not in segment):
             declarations += "            int ASMusicPositionDone;\n"
+        if (any(item.hotspot_id == sequence.hotspot_id and any(
+                isinstance(step, MusicPositionStep) and step.operation == "wait" for step in item.steps)
+                for item in active) and "int ASMusicWaitBeat;" not in segment):
+            declarations += ("            int ASMusicWaitBeat;\n"
+                             "            int ASMusicPreviousBeat;\n"
+                             "            int ASMusicPreviousTick;\n")
         if declarations:
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
         insertion = segment.index(verb_marker) + len(verb_marker)
         while segment.startswith(("            int ASBefore_", "            int ASUseVariant;",
-                                  "            int ASMusicPositionDone;"), insertion):
+                                  "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
+                                  "            int ASMusicPrevious"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk:
             insertion = segment.index(case_marker) + len(case_marker)
