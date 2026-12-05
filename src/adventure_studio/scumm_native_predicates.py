@@ -8,6 +8,7 @@ INVENTORY_COUNT = "inventory-count"
 INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
 INVENTORY_POSSESSED = "inventory-possessed"
 ACTOR_COSTUME = "actor-costume"
+ACTOR_MOVING = "actor-moving"
 ASSIGNED_WALKBOX = "actor-on-walkbox"
 GEOMETRIC_WALKBOX = "actor-geometrically-in-walkbox"
 WALKBOX_PREDICATES = (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX)
@@ -87,7 +88,7 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         return (f"getActorCostume({predicate.subject}) "
                 f"{'==' if predicate.want else '!='} ResRoom::{predicate.costume}Cost")
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
-                "sound-active", "actor-in-current-room", INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
+                "sound-active", "actor-in-current-room", ACTOR_MOVING, INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
             or type(predicate.want) is not bool):
         raise ValueError("Keine unterstützte native Bedingung.")
     if (not isinstance(predicate.subject, str)
@@ -114,6 +115,11 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         # Inventory IDs are global; object symbols in a foreign room are scoped.
         symbol = predicate.subject if origin == room_name else f"{origin}::{predicate.subject}"
         return f"getObjectOwner({symbol}) {'==' if predicate.want else '!='} VAR_EGO"
+    if predicate.kind == ACTOR_MOVING:
+        if predicate.subject not in actor_ids:
+            raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
+        actor = predicate.subject
+        return f"(getActorRoom({actor}) == VAR_ROOM && isActorMoving({actor}) {'!=' if predicate.want else '=='} 0)"
     if predicate.kind == "actor-in-current-room":
         if predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")

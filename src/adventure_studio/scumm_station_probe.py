@@ -468,7 +468,9 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
-        post_alarm_observer=None) -> dict:
+        post_alarm_observer=None, service_check_only=False) -> dict:
+    if service_check_only and service_observer is None:
+        raise ValueError("A service-only check needs an observer")
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -578,6 +580,11 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             time.sleep(2)
             if service_observer is not None:
                 report["service_observation"] = service_observer(output, process)
+            if service_check_only:
+                # The caller runs the unmodified reference route in a fresh
+                # instance, so interaction probes cannot affect its inputs.
+                report["service_check_passed"] = True
+                return report
             baseline_start = capture("before-alarm")["pcm_offset"]
             # Before the alarm the acknowledgement must be rejected.
             _click(392, 524)
