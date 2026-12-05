@@ -75,7 +75,7 @@ aus der Timeline heraus authoriert und nachgewiesen sind.
 
 Für den vollständigen Ablauf soll ein Autor über dieselbe Timeline die
 erste Bewegung der Pilotin von Welt-X504 nach X500 verlegen und das
-bestehende Funksignal durch eine neu importierte 1250-Hz-Testton ersetzen
+bestehende Funksignal durch einen neu importierten 1250-Hz-Testton ersetzen
 (Start- und Stoppziel gemeinsam). Die Rückkehr der Figur nach X216, der
 Musikstopp und die beiden Spielenden bleiben unverändert. Kamera und
 Wartepunkt folgen dem ersten Szenario oben. Der
@@ -102,3 +102,25 @@ keine zweite Schrittfolge und zeigt Änderungen erst nach dem vorhandenen
 „Ausgewählten Schritt speichern“. Die nächste Browser- und Spielprüfung
 bearbeitet diese Karten direkt und prüft zusätzlich Positions- und
 Tonänderungen. Die Phase bleibt bis dahin offen.
+
+## Gemessen: alle vier Spuren über die direkten Timeline-Karten
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47506019987/artifacts/15926667689)
+bearbeitete im bestehenden Station-Projekt fünf Karten (Kamera, Pause, Figur,
+Ton-Start und Ton-Stopp), speicherte das Projekt, öffnete es bei 390 px wieder
+und verlinkte den bearbeiteten und den unveränderten Kontrollstand. Die Karten
+blieben antippbar, ohne Überbreite. Nur die geprüften fünf Werte und die neu
+importierte Raumtonressource änderten sich. Das Spielformat blieb unverändert.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47506019987/artifacts/15927168842)
+spielte exakt diese Ressourcen. Der gehaltene Ausschnitt wechselte von X480
+auf X472 und von 6,084 auf 9,117 Sekunden; die Pilotin stand bei X499,75
+statt X503,75. Der Ersatzton mit 1250 Hz war in Normal- und Escape-Pfad
+messbar, der alte 880-Hz-Ton fiel dort auf unter 1 % seines Kontrollpegels.
+Der Normal- und Escape-Pfad erreichten denselben erforderlichen Zustand;
+beide ursprünglichen Endläufe bestanden vor und nach der Änderung.
+Ergebnis, Export-Hashes und Projektvergleich wurden unabhängig nachgeprüft.
+
+Der zusammenhängende Ablauf ist auf diesem Vorbereitungszweig belegt. Er
+ist weder auf `main` integriert noch als Pflichtabnahme gezählt. Gemäß
+Roadmap folgt die Integration erst nach der vollständigen Phase-2-Abnahme.
