@@ -53,9 +53,11 @@ ist `MAXS` 38 Bytes groß. Das ist der Pfad, auf dem
 [ScummVM 2.9.0 v6](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/resource.cpp#L1297-L1312)
 50 dynamische Namensplätze anlegt. Eine neue Benennung desselben Objekts
 verwendet wieder einen Platz; die 50 sind **keine** Zahl erlaubter Aktionen
-im Studio. Lokalisierte Namen nutzen denselben Vorrat. Wann Plätze in
-einem Spielverlauf frei werden und welche größere Projektkonfiguration
-die Grenze tatsächlich erreicht, ist noch nicht praktisch geprüft.
+im Studio. Lokalisierte Namen nutzen denselben Vorrat. [Beim Raumwechsel](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L1082-L1109)
+entfernt die Engine Namen von Objekten, die einem Raum oder niemandem
+gehören, aber nicht die von weiterhin besessenen Inventarobjekten. Welche
+größere Projektkonfiguration die Grenze tatsächlich erreicht, ist noch
+nicht praktisch geprüft.
 
 Für die Kombination mit Übersetzung im selben Zwei-Sprachen-Spiel:
 1. Vor dem Auslösen der Aktion prüfen, dass das Objekt und ein zweites
@@ -67,3 +69,16 @@ Für die Kombination mit Übersetzung im selben Zwei-Sprachen-Spiel:
 3. Die derzeitige Namensauffrischung schreibt aus dem Katalog bei
    Raumeintritt und beim Sprachwechsel. Erst wenn die Kollisionsprüfung
    durchläuft, diese Kombination als abgenommen werten.
+
+
+Der Rückweg in der vorhandenen Leuchtturm-Regression verwendet die
+Hafennotiz nach dem Aufheben. Ein gleiches Ergebnis für eine **im Raum
+verbliebene** umbenannte Notiz folgt daraus nicht. Dafür muss ein eigener
+Test nach Rückkehr die sichtbare Bezeichnung erneut abfragen. Wenn der
+Autorenablauf einen raumübergreifend enthüllten Namen verlangt, genügt
+beim Export der zuletzt gewählte Namensindex pro tatsächlich
+umbenanntem Objekt: beim Eintritt diesen Namen wiederherstellen, beim
+Sprachwechsel nicht durch den ursprünglichen Katalognamen ersetzen.
+Mehrere mögliche Namen desselben Objekts dürfen nicht zu einem
+einzigen Wahrheitswert zusammenfallen. Das ist zunächst ein
+Nachweisentwurf, kein neuer Editor-Schalter.
