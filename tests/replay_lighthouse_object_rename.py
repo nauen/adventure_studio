@@ -164,6 +164,11 @@ def run(output, source, *, browser, reference_routes=False):
             returned = command_at(directory, point, "route-label-after-return")
             count = difference(returned, after)
             assert count <= 15 and difference(returned, before) >= 80
+            # This observer selected Close and hovered an inventory icon.
+            # Give the native mouse watcher a neutral frame before the
+            # reference harness switches back to Walk and clicks the exit.
+            move((10, 10))
+            time.sleep(.35)
             return {"returned_label_delta": count}
 
         regression = play_lighthouse(game, output / "gameplay", reward_rgb=(255, 220, 75),
