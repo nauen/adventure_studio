@@ -29,6 +29,7 @@ from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
+                                     OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
                                      INVENTORY_COUNT_TARGET, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -4400,6 +4401,10 @@ def _native_condition_label(predicate: RuntimePredicate) -> str:
         return f"Inventaranzahl {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorFacingPredicate):
         return f"{predicate.subject} blickt nach {ACTOR_FACING_LABELS[predicate.direction]}"
+    if isinstance(predicate, ObjectClassPredicate):
+        if predicate.class_id == UNTOUCHABLE_CLASS:
+            return f"{predicate.subject} ist {'unanklickbar' if predicate.want else 'anklickbar'}"
+        return f"{predicate.subject} {'hat' if predicate.want else 'hat nicht'} Objektklasse {predicate.class_id}"
     if isinstance(predicate, RoomPositionPredicate):
         resource, axis, _ = ROOM_POSITION[predicate.kind]
         label = "Raum" if resource == "actor" else "Anlaufpunkt"
@@ -4453,6 +4458,8 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     if isinstance(sequence.condition_native, (InventoryCountPredicate, RoomPositionPredicate)):
         target, state, operator = (native_predicate_target(sequence.condition_native),
                                    sequence.condition_native.value, sequence.condition_native.operator)
+    elif isinstance(sequence.condition_native, ObjectClassPredicate):
+        target, state = native_predicate_target(sequence.condition_native), sequence.condition_native.class_id
     elif isinstance(sequence.condition_native, ActorFacingPredicate):
         target, state = native_predicate_target(sequence.condition_native), 1
     elif sequence.condition_native is not None:
@@ -4540,6 +4547,18 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         actor, _, direction = selected.partition(":")
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=ActorFacingPredicate(actor, direction))
+    if isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:"):
+        _, _, selected = target.split(":", 2)
+        subject, _, mode = selected.partition(":")
+        if mode not in ("untouchable", "clickable", "has", "lacks"):
+            raise ValueError("Bitte ein Objekt und eine Objektklasse wählen.")
+        if mode in ("untouchable", "clickable"):
+            state = UNTOUCHABLE_CLASS
+        if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
+            raise ValueError("Objektklasse benötigt eine ganze Klassen-ID.")
+        predicate = ObjectClassPredicate(subject, int(state), mode in ("untouchable", "has"))
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=predicate)
     if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
         raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
     if not isinstance(target, str):
@@ -4618,6 +4637,8 @@ def _identity(sequence: InteractionSequence) -> str:
         predicate = sequence.condition_native
         if isinstance(predicate, (InventoryCountPredicate, RoomPositionPredicate)):
             base += f"|{native_predicate_target(predicate)}|{predicate.value}|{predicate.operator}"
+        elif isinstance(predicate, ObjectClassPredicate):
+            base += f"|{native_predicate_target(predicate)}|{predicate.class_id}"
         elif isinstance(predicate, ActorFacingPredicate):
             base += f"|{native_predicate_target(predicate)}"
         else:

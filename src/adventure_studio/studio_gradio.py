@@ -4135,18 +4135,25 @@ def make_app():
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
         from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
-                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED)
+                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS)
 
         def is_motion_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:")
 
+        def is_object_class_condition(target):
+            return isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:")
+
         def has_named_condition_value(target):
-            return is_motion_condition(target) or (isinstance(target, str) and target.startswith(f"native:{ACTOR_FACING}:"))
+            return (is_motion_condition(target)
+                    or (isinstance(target, str) and target.startswith(f"native:{ACTOR_FACING}:"))
+                    or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
 
         def is_costume_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_COSTUME}:")
 
         def condition_value_label(target):
+            if is_object_class_condition(target):
+                return "Objektklasse (1–32)"
             if isinstance(target, str) and target.startswith(ROOM_POSITION_PREFIXES):
                 kind = target.split(":", 2)[1]
                 axis = kind[-1].upper()
@@ -4220,6 +4227,12 @@ def make_app():
                                  f"native:object-position-{axis}:{item.id}")
                                 for item in room_asset.hotspots
                                 for axis, label in (("x", "horizontal (X)"), ("y", "vertikal (Y)"))]
+            object_classes = [(f"{item.label} ({item.id}): {label}", f"native:{OBJECT_CLASS}:{item.id}:{mode}")
+                              for item in room_asset.hotspots
+                              for mode, label in (("clickable", "ist anklickbar"),
+                                                  ("untouchable", "ist unanklickbar"),
+                                                  ("has", "hat Objektklasse"),
+                                                  ("lacks", "hat nicht Objektklasse"))]
             actor_facings = [(f"{actor.display_name or actor.id}: blickt nach {label}",
                               f"native:{ACTOR_FACING}:{actor.id}:{direction}")
                              for actor in document.actors for direction, label in ACTOR_FACING_LABELS.items()]
@@ -4228,7 +4241,7 @@ def make_app():
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *object_positions, *actor_facings, *actor_costumes]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *object_positions, *object_classes, *actor_facings, *actor_costumes]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
@@ -4251,7 +4264,7 @@ def make_app():
             selection = " / ".join(identity.split("|")[:3]) if identity else ""
             return (gr.update(choices=primary_choices, value=target),
                     gr.update(value=state, visible=not named_value, label=condition_value_label(target)),
-                    gr.update(value=operator, visible=not named_value),
+                    gr.update(value=operator, visible=not named_value and not is_object_class_condition(target)),
                     gr.update(choices=secondary_choices, value=second), value, second_operator, join,
                     condition_resource_widget(document, boxes, target, box), context, selection)
 
@@ -4278,7 +4291,7 @@ def make_app():
             return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
                                               target, None),
                     gr.update(visible=fields_visible, label=condition_value_label(target)),
-                    gr.update(visible=fields_visible))
+                    gr.update(visible=fields_visible and not is_object_class_condition(target)))
 
         native_condition_object.input(refresh_condition_resource,
             [native_state, native_condition_object, native_sequence, native_room],
