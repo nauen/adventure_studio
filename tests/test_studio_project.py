@@ -28,6 +28,35 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
 class StudioProjectPersistenceTests(unittest.TestCase):
+    def test_translation_catalog_survives_combined_save_and_reopen(self):
+        from adventure_studio.localization import LanguageCatalog, LocalizedLine, canonical_catalog_json
+        from adventure_studio.story_localization import story_text_inventory, validate_story_catalog
+        from adventure_studio import studio_project
+
+        story = (EXAMPLES / "mini_story.json").read_text(encoding="utf-8")
+        native = compose_story_project(story)
+        translated = LanguageCatalog("en", ("de", "en"), tuple(
+            LocalizedLine(key, (("de", "Übersetzt"), ("en", value)))
+            for key, value in story_text_inventory(parse_document(native)).items()))
+        catalog = canonical_catalog_json(translated)
+        validate_story_catalog(parse_document(native), translated)
+
+        old = canonical_studio_project(story, native)
+        new = canonical_studio_project(story, native, language_catalog_raw=catalog)
+        self.assertEqual(json.loads(old)["format_version"], 1)
+        self.assertEqual(json.loads(new)["format_version"], 2)
+        restored_story, restored_native, restored_catalog = studio_project.parse_studio_project_with_catalog(new)
+        self.assertEqual(restored_catalog, catalog)
+        self.assertEqual((restored_story, restored_native), parse_studio_project(old))
+        self.assertEqual(parse_studio_project(new), parse_studio_project(old))
+        self.assertIsNone(studio_project.parse_studio_project_with_catalog(old)[2])
+        self.assertEqual(canonical_studio_project(restored_story, restored_native, restored_catalog), new)
+
+        broken = json.loads(new)
+        broken["language_catalog"]["languages"] = []
+        with self.assertRaises(ValueError):
+            parse_studio_project(json.dumps(broken))
+
     def test_native_model_fields_are_explicitly_accounted_for(self):
         # Story owns the identity, room list and generated narrative rules.
         # Every other top-level field and room authoring field needs a

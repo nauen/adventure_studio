@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 
+from .localization import canonical_catalog_json, parse_catalog
 from .scumm_project import GameDocument, canonical_json, parse_document
 from .story_document import canonical_story_json, parse_story_document
 from .studio_sequences import compose_story_project, validate_background_width
@@ -33,7 +34,8 @@ def _require_embedded_music(document: GameDocument) -> None:
             raise ValueError(f"Missing Studio music asset: {room.name}/{room.music_id}")
 
 
-def canonical_studio_project(story_raw: str, native_raw: str | None = None) -> str:
+def canonical_studio_project(story_raw: str, native_raw: str | None = None,
+                             language_catalog_raw: str | None = None) -> str:
     """Store the current validated Story plus native authoring data in one file."""
     story = canonical_story_json(parse_story_document(story_raw))
     native = compose_story_project(story, native_raw)
@@ -56,19 +58,35 @@ def canonical_studio_project(story_raw: str, native_raw: str | None = None) -> s
             overrides[room["name"]] = fields
     if overrides:
         layer["room_overrides"] = overrides
-    return json.dumps({"format_version": 1, "story": json.loads(story), "native": layer},
-                      sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n"
+    data = {"format_version": 1, "story": json.loads(story), "native": layer}
+    if language_catalog_raw is not None:
+        data["format_version"] = 2
+        data["language_catalog"] = json.loads(canonical_catalog_json(parse_catalog(language_catalog_raw)))
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n"
 
 
 def parse_studio_project(raw: str) -> tuple[str, str]:
-    """Return the editable Story and native GameDocument; reject stale references."""
+    """Return the editable Story and native GameDocument."""
+    story, native, _ = parse_studio_project_with_catalog(raw)
+    return story, native
+
+
+def parse_studio_project_with_catalog(raw: str) -> tuple[str, str, str | None]:
+    """Restore the shared Story, native authoring layer and optional translation catalog."""
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid Studio project JSON") from error
-    if (not isinstance(data, dict) or set(data) != {"format_version", "story", "native"}
-            or type(data["format_version"]) is not int or data["format_version"] != 1):
+    fields = {"format_version", "story", "native"}
+    version = data.get("format_version") if isinstance(data, dict) else None
+    if type(version) is not int or (version != 1 and version != 2):
         raise ValueError("Unsupported Studio project document")
+    if version == 2:
+        fields.add("language_catalog")
+    if set(data) != fields:
+        raise ValueError("Unsupported Studio project document")
+    catalog = (canonical_catalog_json(parse_catalog(json.dumps(data["language_catalog"], ensure_ascii=False, separators=(",", ":"))))
+               if version == 2 else None)
     layer = data["native"]
     if not isinstance(layer, dict) or set(layer) - (NATIVE_FIELDS | {"room_overrides"}):
         raise ValueError("Unknown native Studio authoring field")
@@ -104,4 +122,4 @@ def parse_studio_project(raw: str) -> tuple[str, str]:
         generated["interaction_sequences"] = sequences
     document = parse_document(json.dumps(generated))
     _require_embedded_music(document)
-    return story, canonical_json(document)
+    return story, canonical_json(document), catalog

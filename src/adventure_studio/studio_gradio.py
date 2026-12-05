@@ -117,7 +117,7 @@ from .studio_sequences import (dialogue_ending_animation_selection,
 from .scumm_project import canonical_json as canonical_project_json, parse_document
 from .scumm_project import game_variable_names
 from .studio_room_workspace import room_workspace_preview
-from .studio_project import canonical_studio_project, parse_studio_project
+from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
 from .studio_actors import (add_actor, actor_summary, costume_names, costume_summary,
                             create_costume, add_costume_frame, set_costume_animation,
                             costume_frame_names, set_costume_speaking_pose,
@@ -918,18 +918,24 @@ def make_app():
         if not file_path:
             raise gr.Error("Bitte eine Studio-Projektdatei auswählen")
         try:
-            story_raw, native_raw = parse_studio_project(Path(file_path).read_text(encoding="utf-8"))
+            story_raw, native_raw, catalog = parse_studio_project_with_catalog(Path(file_path).read_text(encoding="utf-8"))
+            catalog_path = None
+            if catalog is not None:
+                saved_catalog = Path(tempfile.mkdtemp(prefix="adventure-studio-language-")) / "language-catalog.json"
+                saved_catalog.write_text(catalog, encoding="utf-8")
+                catalog_path = str(saved_catalog)
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_selectors(native_raw),
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
-                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None)
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path)
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
-    def studio_download(story_raw, native_raw):
+    def studio_download(story_raw, native_raw, translation_file):
         try:
-            combined = canonical_studio_project(story_raw, native_raw)
-        except ValueError as error:
+            catalog = Path(translation_file).read_text(encoding="utf-8") if translation_file else None
+            combined = canonical_studio_project(story_raw, native_raw, catalog)
+        except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht gespeichert werden: {error}") from error
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-authoring-")) / "adventure.studio.json"
         path.write_text(combined, encoding="utf-8")
@@ -2229,7 +2235,7 @@ def make_app():
             native_translation_file = gr.File(
                 label="Optional: vollständiger Story-Sprachkatalog (language-catalog.json)",
                 file_types=[".json"], type="filepath", elem_id="native-localization-catalog")
-            gr.Markdown("Wird ein Sprachkatalog geladen, übersetzt der native Export Story-Texte und VOC-Untertitel gemeinsam. Die Quellsprache muss der VOC-Standardsprache entsprechen; jede VOC-Sprache muss im Katalog stehen.")
+            gr.Markdown("Der Sprachkatalog bleibt beim Speichern im gemeinsamen Studio-Projekt. Der native Export übersetzt Story-Texte und VOC-Untertitel gemeinsam. Die Quellsprache muss der VOC-Standardsprache entsprechen; jede VOC-Sprache muss im Katalog stehen.")
             build_charset_preview_controls(gr, native_translation_file, native_state, scummc_path)
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
@@ -6276,8 +6282,9 @@ def make_app():
         walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
                                       [state, pending, *refreshed, report,
                                        native_state, native_linked, *native_outputs, native_report,
-                                       native_dialogue_template_select, native_scal_loaded], native_state)
-        studio_save_button.click(studio_download, [state, native_state], [studio_download_file])
+                                       native_dialogue_template_select, native_scal_loaded, native_translation_file],
+                                      native_state)
+        studio_save_button.click(studio_download, [state, native_state, native_translation_file], [studio_download_file])
     return app
 
 
