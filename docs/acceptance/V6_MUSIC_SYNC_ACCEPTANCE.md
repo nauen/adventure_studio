@@ -1,10 +1,9 @@
 # Station 7: Ein sichtbares Ereignis auf die laufende Musik abstimmen
 
-**Vorbereitung, keine Abnahme und kein Phasenwechsel.** Erst den laufenden
-Nachweis für Sprung und Fortsetzen abschließen. Beim Inszenieren soll ein
-Lichtwechsel auf einem Musikschlag landen, auch wenn die Musik vorher
-springt oder sich das Tempo unterscheidet. Eine feste Sekundenpause reicht
-dafür nicht.
+**Abgenommen für den laufenden Vorwärtsdurchlauf in Station 7.** Im normalen
+Interaktionseditor „Auf Musikschlag warten“ zwischen zwei Lichtaktionen
+einfügen. Der fertige Ablauf reagiert auf die tatsächliche Musikposition,
+nicht auf eine feste Sekundenpause.
 
 ## Kleinste vollständige Variante
 
@@ -74,3 +73,26 @@ Der Export verarbeitet diese vor dem Zugriff auf `VAR_SOUNDRESULT`
 ausdrücklich mit `soundKludge([-1])`. Jede noch ausstehende Abfrage gibt
 mit `breakScript()` einen Spieltick frei. Das ist zunächst ein
 Quell-/Modellbeleg, keine native Abnahme.
+
+## Abnahme auf identischem Browser- und Spielstand
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47532333842/artifacts/15938860526) hat zwei aus dem bestehenden Station-7-Projekt
+erstellte Fassungen gespeichert, frisch geöffnet, Schlag 15 im zweiten
+Schritt geprüft und jeweils ohne Handarbeit verlinkt.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47532333842/artifacts/15938334786) spielte genau diese Dateien.
+
+| Tempo | Hörbarer Zielschlag nach Musikbeginn | Lichtwechsel nach dem Ton |
+| --- | ---: | ---: |
+| 120 BPM | 6,85 s | 0,093 s |
+| rund 86 BPM | 9,65 s | 0,101 s |
+
+Der Zielschlag verschob sich um 2,80 s; der Lichtwechsel blieb am Ton.
+Escape führte den Zielzustand innerhalb von 0,047 s aus, ohne den
+Schlag abzuwarten. Wenn der Schlag schon vorbei oder die Raummusik
+bereits beendet war, erschien die Zielaktion nach normaler Eingabelatenz.
+Beide bisherigen Spielenden wurden im gleichen schnellen Export erreicht,
+eins nach nativem Laden. 24 gezielte Modell-/Exporttests sind grün.
+
+Nicht getrennt in ScummVM provoziert: Stopp oder Rücksprung während
+einer gerade aktiven Warteaktion sowie andere MIDI-Player/Abfrageparameter.
+Diese Fälle bleiben im Abgleich offen. Kein Nachweis aller iMUSE-Kommandos.
