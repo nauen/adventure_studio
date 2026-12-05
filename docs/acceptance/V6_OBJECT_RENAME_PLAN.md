@@ -112,3 +112,26 @@ sichtbar (jeweils 0 abweichende Textpixel). Der getrennte normale
 Regressionstest spielte beide ursprünglichen Endläufe mit genau diesen
 Spieldateien. Das ist noch keine Freigabe für fest im Raum verbliebene
 oder gleichzeitig lokalisierte Gegenstände.
+
+## Gemeinsamer Nachweis mit Sprachwahl, 05.12.2026
+
+Ein gespeichertes Leuchtturm-Projekt mit deutschem und englischem
+Sprachkatalog **ohne** Sprachaufnahmen stellte in der ersten
+[ScummVM-Probe](https://github.com/nauen/adventure_studio/actions/runs/47559279849)
+beide sichtbaren Sprachschalter nicht dar. Der Spiellauf war intakt;
+die bisherige grafische Wahl war an Sprachvarianten in Tonaufnahmen
+gekoppelt. Der normale Studio-Export verwendet für mehrsprachige
+Kataloge innerhalb des bereits geprüften Bildschirmlayouts nun
+dieselben Sprachschalter mit und ohne Aufnahmen. Umfangreichere
+Kataloge behalten ihre bisherige Bedienung und bleiben separat offen.
+
+Im [Stock-ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47559475439)
+zeigt die Satzzeile vor der Enthüllung „Close Notiz“ bzw. „Close
+Hafennotiz“. Danach bleibt „Close Signalplan“ in beiden Sprachen und
+nach Laden eines echten Spielstands exakt sichtbar (0 abweichende
+Pixel). Die andere Beschriftung reagiert weiterhin: „Close the exit“
+wird zu „Close Kellertor“. Die sichtbare deutsche Auswahl blieb
+markiert. Dieser getrennte native Versuch nutzte die normale
+Studio-Datei und den normalen Export, aber keine Browser-Eingaben.
+Sein ZIP-SHA-256 lautet
+`e38cc10b28b767bd845cc104769f11ac8832dc725d8815d0bed2e537ce111f48`.
