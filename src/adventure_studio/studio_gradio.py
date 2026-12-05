@@ -1641,7 +1641,7 @@ def make_app():
             with gr.Row():
                 native_condition_object = gr.Dropdown(
                     label="Interaktion nur bei Objektzustand, Spielvariable oder nativer Bedingung", choices=[("Immer ausführen", None)], allow_custom_value=True, elem_id="native-condition-object")
-                native_condition_operator = gr.Dropdown(label="Vergleich (Spielvariable oder Inventaranzahl)",
+                native_condition_operator = gr.Dropdown(label="Vergleich",
                     choices=["==", "!=", "<", "<=", ">", ">="], value="==", elem_id="native-condition-operator")
                 native_condition_state = gr.Number(label="Wert (bei Ja/Nein-Bedingungen: 0 oder 1)",
                                                    value=0, precision=0, elem_id="native-condition-state")
@@ -4134,13 +4134,20 @@ def make_app():
                                if raw is not None and identity else False,
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
-        from .scumm_native_predicates import ACTOR_COSTUME, ACTOR_MOVING, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED
+        from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_MOVING, ACTOR_POSITION_PREFIXES,
+                                              INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED)
 
         def is_motion_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:")
 
         def is_costume_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_COSTUME}:")
+
+        def condition_value_label(target):
+            if isinstance(target, str) and target.startswith(ACTOR_POSITION_PREFIXES):
+                axis = target.split(":", 2)[1][-1].upper()
+                return f"Raumkoordinate {axis}"
+            return "Wert (bei Ja/Nein-Bedingungen: 0 oder 1)"
 
         def condition_box_target(raw, target, box, room):
             if is_costume_condition(target):
@@ -4201,12 +4208,16 @@ def make_app():
                              f"native:{ACTOR_MOVING}:{actor.id}:{state}")
                             for actor in document.actors
                             for state, label in (("moving", "in Bewegung"), ("standing", "steht"))]
+            actor_positions = [(f"{actor.display_name or actor.id}: Position {label}",
+                                f"native:actor-position-{axis}:{actor.id}")
+                               for actor in document.actors
+                               for axis, label in (("x", "horizontal (X)"), ("y", "vertikal (Y)"))]
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_costumes]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *actor_costumes]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
@@ -4228,7 +4239,7 @@ def make_app():
                     target = target.rpartition(":")[0]
             selection = " / ".join(identity.split("|")[:3]) if identity else ""
             return (gr.update(choices=primary_choices, value=target),
-                    gr.update(value=state, visible=not motion),
+                    gr.update(value=state, visible=not motion, label=condition_value_label(target)),
                     gr.update(value=operator, visible=not motion),
                     gr.update(choices=secondary_choices, value=second), value, second_operator, join,
                     condition_resource_widget(document, boxes, target, box), context, selection)
@@ -4255,7 +4266,8 @@ def make_app():
             fields_visible = not is_motion_condition(target)
             return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
                                               target, None),
-                    gr.update(visible=fields_visible), gr.update(visible=fields_visible))
+                    gr.update(visible=fields_visible, label=condition_value_label(target)),
+                    gr.update(visible=fields_visible))
 
         native_condition_object.input(refresh_condition_resource,
             [native_state, native_condition_object, native_sequence, native_room],
