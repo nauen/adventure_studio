@@ -587,7 +587,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
-                                FollowActorCameraStep, PanCameraStep, WaitCameraStep,
+                                FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -819,6 +819,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            }\n")
             elif isinstance(step, PanCameraStep):
                 instructions.append(f"            panCameraTo({step.x});\n")
+            elif isinstance(step, SetCameraStep):
+                instructions.append(f"            setCameraAt({step.x});\n")
             elif isinstance(step, WaitCameraStep):
                 instructions.append("            waitForCamera();\n")
             elif isinstance(step, ActorZClipStep):
@@ -1002,7 +1004,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_talk_positions[step.actor_id] = (step.x, step.y)
             elif isinstance(step, FaceActorStep):
                 end_directions[step.actor_id] = step.direction
-            elif isinstance(step, (FollowActorCameraStep, PanCameraStep)):
+            elif isinstance(step, (FollowActorCameraStep, PanCameraStep, SetCameraStep)):
                 final_camera = step
                 final_camera_wait = False
             elif isinstance(step, WaitCameraStep):
@@ -1131,6 +1133,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if isinstance(final_camera, PanCameraStep):
             commit += f"                panCameraTo({final_camera.x});\n"
             commit += "                waitForCamera();\n"
+        elif isinstance(final_camera, SetCameraStep):
+            commit += f"                setCameraAt({final_camera.x});\n"
         elif isinstance(final_camera, FollowActorCameraStep):
             actor = final_camera.actor_id
             commit += (f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"

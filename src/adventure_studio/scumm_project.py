@@ -192,6 +192,12 @@ class PanCameraStep:
 
 
 @dataclass(frozen=True)
+class SetCameraStep:
+    """Cut immediately to world X without following the previous Actor."""
+    x: int
+
+
+@dataclass(frozen=True)
 class WaitCameraStep:
     """Block the native sequence until the engine completes camera travel."""
 
@@ -374,7 +380,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -555,6 +561,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, FollowActorCameraStep)
                                                    else {"type": "pan_camera", **vars(step)}
                                                    if isinstance(step, PanCameraStep)
+                                                   else {"type": "set_camera", **vars(step)}
+                                                   if isinstance(step, SetCameraStep)
                                                    else {"type": "wait_camera"}
                                                    if isinstance(step, WaitCameraStep)
                                                    else {"type": "wait_actor", **vars(step)}
@@ -1473,9 +1481,9 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                                      (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Native camera follow requires an Actor in the sequence room")
-            elif isinstance(step, PanCameraStep):
+            elif isinstance(step, (PanCameraStep, SetCameraStep)):
                 if type(step.x) is not int or not 0 <= step.x < room.geometry.room_width:
-                    raise ValueError("Native interaction camera pan requires a world X in this room")
+                    raise ValueError("Native interaction camera requires a world X in this room")
             elif isinstance(step, WaitCameraStep):
                 pass
             elif isinstance(step, WaitActorStep):
@@ -1839,6 +1847,9 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "pan_camera":
                 step = _only(raw_step, {"type", "x"}, {"type", "x"})
                 steps.append(PanCameraStep(step["x"]))
+            elif kind == "set_camera":
+                step = _only(raw_step, {"type", "x"}, {"type", "x"})
+                steps.append(SetCameraStep(step["x"]))
             elif kind == "wait_camera":
                 _only(raw_step, {"type"}, {"type"})
                 steps.append(WaitCameraStep())
