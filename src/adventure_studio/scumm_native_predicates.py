@@ -13,9 +13,10 @@ ACTOR_COSTUME = "actor-costume"
 ACTOR_MOVING = "actor-moving"
 ACTOR_FACING = "actor-facing"
 ACTOR_FACING_LABELS = {"N": "Norden", "E": "Osten", "S": "Süden", "W": "Westen"}
-ACTOR_POSITION = {"actor-position-x": ("x", "getObjectX"),
-                  "actor-position-y": ("y", "getObjectY")}
-ACTOR_POSITION_PREFIXES = tuple(f"native:{kind}:" for kind in ACTOR_POSITION)
+ROOM_POSITION = {f"{subject}-position-{axis}": (subject, axis, query)
+                 for subject in ("actor", "object")
+                 for axis, query in (("x", "getObjectX"), ("y", "getObjectY"))}
+ROOM_POSITION_PREFIXES = tuple(f"native:{kind}:" for kind in ROOM_POSITION)
 ASSIGNED_WALKBOX = "actor-on-walkbox"
 GEOMETRIC_WALKBOX = "actor-geometrically-in-walkbox"
 WALKBOX_PREDICATES = (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX)
@@ -55,16 +56,16 @@ class ActorCostumePredicate:
 
 
 @dataclass(frozen=True)
-class ActorPositionPredicate:
+class RoomPositionPredicate:
     kind: str
     subject: str
     operator: str
     value: int
 
     def __post_init__(self):
-        if not isinstance(self.kind, str) or self.kind not in ACTOR_POSITION or self.operator not in ("==", "!=", "<", "<=", ">", ">="):
-            raise ValueError("Figurenposition benötigt eine Achse und einen Vergleich.")
-        # limit: native: stock SCUMM v6 uses signed 16-bit actor position coordinates.
+        if not isinstance(self.kind, str) or self.kind not in ROOM_POSITION or self.operator not in ("==", "!=", "<", "<=", ">", ">="):
+            raise ValueError("Raumposition benötigt eine Achse und einen Vergleich.")
+        # limit: native: stock SCUMM v6 uses signed 16-bit comparison operands.
         if type(self.value) is not int or not -32768 <= self.value <= 32767:
             raise ValueError("Raumkoordinate benötigt eine ganze Zahl zwischen -32768 und 32767.")
 
@@ -82,7 +83,7 @@ class ActorFacingPredicate:
 
 
 RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate
-                    | ActorPositionPredicate | ActorFacingPredicate)
+                    | RoomPositionPredicate | ActorFacingPredicate)
 
 
 def has_walkbox_reference(sequence, room):
@@ -99,7 +100,7 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
         return f"{base}:{predicate.costume}"
     if isinstance(predicate, ActorFacingPredicate):
         return f"{base}:{predicate.direction}"
-    if isinstance(predicate, ActorPositionPredicate):
+    if isinstance(predicate, RoomPositionPredicate):
         return base
     return f"{base}:{predicate.box_index}" if predicate.box_index is not None else base
 
@@ -107,7 +108,7 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
 def native_predicate_dict(predicate: RuntimePredicate) -> dict:
     if isinstance(predicate, InventoryCountPredicate):
         return {"kind": predicate.kind, "operator": predicate.operator, "value": predicate.value}
-    if isinstance(predicate, ActorPositionPredicate):
+    if isinstance(predicate, RoomPositionPredicate):
         return {"kind": predicate.kind, "subject": predicate.subject,
                 "operator": predicate.operator, "value": predicate.value}
     if isinstance(predicate, ActorFacingPredicate):
@@ -129,12 +130,22 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
         actor, angle = predicate.subject, actor_facing_angle(predicate.direction)
         return f"(getActorRoom({actor}) == VAR_ROOM && getObjectNewDir({actor}) == {angle})"
-    if isinstance(predicate, ActorPositionPredicate):
-        if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
-            raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
-        actor = predicate.subject
-        _, builtin = ACTOR_POSITION[predicate.kind]
-        return f"(getActorRoom({actor}) == VAR_ROOM && {builtin}({actor}) {predicate.operator} {predicate.value})"
+    if isinstance(predicate, RoomPositionPredicate):
+        subject = predicate.subject
+        resource, _, builtin = ROOM_POSITION[predicate.kind]
+        if resource == "actor":
+            if not isinstance(subject, str) or subject not in actor_ids:
+                raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {subject}")
+            present = f"getActorRoom({subject}) == VAR_ROOM"
+        else:
+            if not isinstance(subject, str) or not any(
+                    room.name == room_name and any(item.id == subject for item in room.hotspots)
+                    for room in inventory_rooms):
+                raise ValueError(f"Die Objektposition benötigt ein Objekt aus diesem Raum: {subject}")
+            # ScummVM 2.8 scumm.cpp:1483–1486: v6 room ownership is 0x0F.
+            # Otherwise getObjectX/Y may report a carrier's location.
+            present = f"getObjectOwner({subject}) == 0xF"
+        return f"({present} && {builtin}({subject}) {predicate.operator} {predicate.value})"
     if isinstance(predicate, ActorCostumePredicate):
         if (not isinstance(predicate.subject, str) or predicate.subject not in actor_ids
                 or not isinstance(predicate.costume, str) or predicate.costume not in costume_ids

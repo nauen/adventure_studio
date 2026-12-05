@@ -27,10 +27,10 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_direction import actor_facing_angle
-from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ACTOR_POSITION,
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT,
                                      ActorCostumePredicate, ActorFacingPredicate,
-                                     ActorPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
+                                     RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
@@ -1562,12 +1562,13 @@ def _validate_document(document: GameDocument) -> None:
                 present = ("actor-in-current-room", predicate.subject)
                 left = [{**value, present: (1, 1)}
                         for value in regions(first, "==", actor_facing_angle(predicate.direction))]
-            elif isinstance(predicate, ActorPositionPredicate):
-                axis, _ = ACTOR_POSITION[predicate.kind]
-                present = ("actor-in-current-room", predicate.subject)
-                coordinate = ("actor-room-coordinate", predicate.subject, axis)
-                left = [{**value, present: (1, 1)}
-                        for value in regions(coordinate, predicate.operator, predicate.value)]
+            elif isinstance(predicate, RoomPositionPredicate):
+                resource, axis, _ = ROOM_POSITION[predicate.kind]
+                coordinate = (f"{resource}-room-coordinate", predicate.subject, axis)
+                left = regions(coordinate, predicate.operator, predicate.value)
+                if resource == "actor":
+                    present = ("actor-in-current-room", predicate.subject)
+                    left = [{**value, present: (1, 1)} for value in left]
             elif predicate.kind == ACTOR_MOVING:
                 present = ("actor-in-current-room", predicate.subject)
                 left = [{**value, present: (1, 1)}
@@ -1950,9 +1951,9 @@ def parse_document(source: str) -> GameDocument:
                 comparison = _only(native, fields, fields)
                 condition_native = InventoryCountPredicate(comparison["operator"], comparison["value"])
             elif (isinstance(native, dict) and isinstance(native.get("kind"), str)
-                  and native["kind"] in ACTOR_POSITION):
+                  and native["kind"] in ROOM_POSITION):
                 fields = {"kind", "subject", "operator", "value"}
-                condition_native = ActorPositionPredicate(**_only(native, fields, fields))
+                condition_native = RoomPositionPredicate(**_only(native, fields, fields))
             elif isinstance(native, dict) and native.get("kind") == ACTOR_FACING:
                 fields = {"kind", "subject", "direction"}
                 facing = _only(native, fields, fields)
