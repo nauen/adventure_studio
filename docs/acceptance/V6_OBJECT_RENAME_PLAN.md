@@ -82,3 +82,16 @@ Sprachwechsel nicht durch den ursprünglichen Katalognamen ersetzen.
 Mehrere mögliche Namen desselben Objekts dürfen nicht zu einem
 einzigen Wahrheitswert zusammenfallen. Das ist zunächst ein
 Nachweisentwurf, kein neuer Editor-Schalter.
+
+Für Eingabetext sind zwei Dinge getrennt zu prüfen. `setObjectName`
+liest [den String aus dem Spielskript](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1940-L1943).
+Die vorgesehene Satzzeile expandiert **Verb, bis zu zwei Objektbezeichnungen
+und Präposition zusammen**. Im v6-Renderer ist der dafür verwendete
+[Puffer 270 Bytes groß](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L1212-L1225);
+der [Objektname wird beim Rendern expandiert](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L1690-L1707).
+Die bisher wiederverwendete 160-Zeichen-Prüfung ist damit weder die
+native Namensgrenze noch eine Prüfung für den vollständigen Satz.
+Belege lange tatsächlich kodierbare Namen mit der normalen Satzzeile
+und die Glyphen für „Ölstand“ mit dem im Projekt eingebundenen Zeichensatz.
+Eine nachgewiesene Grenze als Satz-/Zeichensatzgrenze erklären, nicht
+als willkürliche Zeichenanzahl im neuen Editor.
