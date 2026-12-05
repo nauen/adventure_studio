@@ -1997,8 +1997,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 frame = "recipe-pickup-ready"
                 for index, rgb in enumerate(ingredient_rgbs):
                     center = authored_item_center(output, frame, rgb)
-                    _click(328, 506)
-                    _click(*center)
+                    # Allow the stock mouse watcher to sample each target.
+                    # Without this, this route can walk to the ingredient
+                    # with the previous verb instead of picking it up.
+                    _run(["xdotool", "mousemove", "328", "506", "sleep", "0.15", "click", "1",
+                          "sleep", "0.25", "mousemove", *map(str, center), "sleep", "0.15", "click", "1"],
+                         timeout=5)
                     frame = f"ingredient-{index}"
                     await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
                                 and colored_item_pixels(output, f, rgb) < 10)
