@@ -2976,6 +2976,9 @@ def make_app():
             return (*result, *native_use_fields(result[0], room, target,
                                                None if remove else source, None))
         def native_use_response_for_source(room, target, source, published):
+            print("USE_SELECTION_TRACE", repr((room, target, source,
+                  None if published is None else (published[0][:2], published[0][3], published[1]))),
+                  flush=True)
             if published is None:
                 return gr.skip(), gr.skip()
             context, previous_source = published
