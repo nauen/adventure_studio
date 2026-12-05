@@ -5241,7 +5241,10 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
                      if _identity(item) == identity), None)
     if sequence is None or int(step_number) not in range(len(sequence.steps)):
         return empty
-    step = sequence.steps[int(step_number)]
+    return _step_fields(sequence.steps[int(step_number)])
+
+
+def _step_fields(step):
     if isinstance(step, AnimateActorStep):
         return ("Actor animieren", step.actor_id, step.animation, None, 1, 320, 100, "S")
     if isinstance(step, MoveActorStep):

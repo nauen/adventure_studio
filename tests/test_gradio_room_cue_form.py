@@ -1,0 +1,50 @@
+"""Normal Studio controls exercise the same room cue model as stock exports."""
+import importlib.util
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from examples.build_station import EXAMPLE, author_project
+from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import ROOM_CUE_START, sequence_choices
+
+
+@unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
+class RoomCueFormTest(unittest.TestCase):
+    def test_normal_editor_creates_labels_and_only_offers_cues_in_the_current_room(self):
+        from adventure_studio.studio_gradio import make_app
+
+        with TemporaryDirectory() as work:
+            _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        app = make_app()
+        components = {item["props"].get("elem_id"): item for item in app.config["components"]}
+        self.assertIn("room-cue-editor", components)
+        self.assertIn((ROOM_CUE_START, ROOM_CUE_START),
+                      map(tuple, components["native-action-kind"]["props"]["choices"]))
+
+        def handler(name):
+            dep, = [dep for dep in app.config["dependencies"]
+                    if getattr(app.fns[dep["id"]].fn, "__name__", "") == name]
+            return dep, app.fns[dep["id"]].fn
+
+        _, name_action = handler("name_action")
+        raw, pick, label, _step, _state, status = name_action(raw, "Service", None, "Warnsignal", "steps", None)
+        self.assertEqual(label, "Warnsignal")
+        self.assertEqual(status, "Hintergrundablauf gespeichert.")
+        cue_id = pick["value"]
+
+        _, target_choices = handler("refresh_action_target_options")
+        self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None)["choices"],
+                         [("Warnsignal", cue_id)])
+        self.assertEqual(target_choices(raw, "Control", ROOM_CUE_START, None)["choices"], [])
+        labels, describe = handler("native_action_labels")
+        outputs = dict(zip(labels["outputs"], describe(ROOM_CUE_START), strict=True))
+        self.assertFalse(outputs[components["native-action-target"]["id"]]["allow_custom_value"])
+        self.assertFalse(outputs[components["native-action-x"]["id"]]["visible"])
+
+        identity = next(key for caption, key in sequence_choices(raw)
+                        if caption.startswith("Service / StatusPanel / Push"))
+        _, condition_choices = handler("native_condition_update")
+        state_values = condition_choices(raw, identity, "Service", None, None)[0]["choices"]
+        self.assertIn(("Warnsignal läuft", f"native:room-cue-running:{cue_id}:running"), state_values)
+        self.assertIn(("Warnsignal läuft nicht", f"native:room-cue-running:{cue_id}:stopped"), state_values)
