@@ -14,6 +14,7 @@ from .scumm_direction import actor_facing_angle
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
 LANGUAGE_VERB_ROW = 193
+SCREEN_LANGUAGE_GUI_MAX = 5
 
 
 def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
@@ -210,7 +211,7 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
     from .localization import validate_catalog
 
     validate_catalog(catalog)
-    if not (1 <= len(catalog.languages) <= 5):
+    if not (1 <= len(catalog.languages) <= SCREEN_LANGUAGE_GUI_MAX):
         raise ValueError("Screen language GUI supports one to five languages")
     verbs = [(f"Language{language.title()}", language,
               int.from_bytes(language.encode("ascii"), "big"))
