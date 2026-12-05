@@ -22,7 +22,8 @@ def run(evidence, bound=False, exercise_bind=False):
     if existing_bindings:
         # This smoke checks the Use form, not the unrelated action-kind picker.
         # Use the known persisted shape with two distinguishable bindings.
-        initial = author_use_rule(initial, "Workshop", "Console", "TokenB", "Ready to revise.")
+        initial = author_use_rule(initial, "Workshop", "Console", "TokenB", "Ready to revise.",
+                                  source_item_id="TokenB")
         for item, seconds in (("TokenA", 1), ("TokenB", 2)):
             initial = append_sequence_step(initial, "Workshop", "Console", "Use", "Warten",
                                            None, None, None, seconds, use_item_id=item)
