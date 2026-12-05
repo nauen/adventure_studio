@@ -304,6 +304,31 @@ class MusicCueStep:
     operation: str  # start or stop the room's declared music
 
 
+MUSIC_LEVEL_KIND = "Musiklautstärke ändern"
+
+
+@dataclass(frozen=True)
+class MusicLevelStep:
+    percent: int
+    centiseconds: int
+
+    def __post_init__(self):
+        if type(self.percent) is not int or not 1 <= self.percent <= 100:
+            raise ValueError("Musiklautstärke: 1–100 %. Für Stille die Musik stoppen.")
+        if type(self.centiseconds) is not int or self.centiseconds < 0:
+            raise ValueError("Überblendzeit: eine nichtnegative Dauer in Hundertstelsekunden.")
+        # Stock v6 interpolates signed 32-bit delta × elapsed microseconds.
+        # The current resource level can be any valid native level.
+        largest_delta = max(self.native_volume, 127 - self.native_volume)
+        maximum = 0x7FFFFFFF // (largest_delta * 10_000)
+        if self.centiseconds > maximum:
+            raise ValueError(f"Überblendzeit bei diesem Zielpegel höchstens {maximum / 100:g} Sekunden.")
+
+    @property
+    def native_volume(self) -> int:
+        return (self.percent * 127 + 50) // 100
+
+
 @dataclass(frozen=True)
 class SoundEffectStep:
     sound_id: str
@@ -384,7 +409,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -615,6 +640,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, RoomPaletteSwitch)
                                                    else {"type": "music_cue", **vars(step)}
                                                    if isinstance(step, MusicCueStep)
+                                                   else {"type": "music_level", **vars(step)}
+                                                   if isinstance(step, MusicLevelStep)
                                                    else {"type": "sound_effect", **vars(step)}
                                                    if isinstance(step, SoundEffectStep)
                                                    else {"type": "voice_line", "sound_id": step.sound_id,
@@ -1385,6 +1412,9 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Invalid interaction music operation")
                 if step.operation == "start" and room.music_id is None:
                     raise ValueError("Interaction music start requires music in the sequence room")
+            elif isinstance(step, MusicLevelStep):
+                if room.music_id is None:
+                    raise ValueError("Musiklautstärke benötigt eine MIDI-Musik im Raum.")
             elif isinstance(step, SoundEffectStep):
                 if (step.operation not in ("start", "stop") or not isinstance(step.sound_id, str)
                         or step.sound_id not in {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
@@ -1938,6 +1968,9 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "music_cue":
                 step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
                 steps.append(MusicCueStep(step["operation"]))
+            elif kind == "music_level":
+                step = _only(raw_step, {"type", "percent", "centiseconds"}, {"type", "percent", "centiseconds"})
+                steps.append(MusicLevelStep(step["percent"], step["centiseconds"]))
             elif kind == "sound_effect":
                 step = _only(raw_step, {"type", "sound_id", "operation"},
                              {"type", "sound_id", "operation"})

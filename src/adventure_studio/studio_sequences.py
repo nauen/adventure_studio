@@ -15,7 +15,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
-                            CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                            CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate,
@@ -4732,6 +4732,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
     if isinstance(step, MusicCueStep):
         return "Musik starten" if step.operation == "start" else "Musik stoppen"
+    if isinstance(step, MusicLevelStep):
+        return f"Musiklautstärke auf {step.percent} % ({step.centiseconds / 100:g} s)"
     if isinstance(step, SoundEffectStep):
         return f"Sound {step.sound_id}: {'starten' if step.operation == 'start' else 'stoppen'}"
     if isinstance(step, VoiceLineStep):
@@ -4907,6 +4909,16 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = MusicCueStep("start")
     elif kind == "Musik stoppen":
         step = MusicCueStep("stop")
+    elif kind == MUSIC_LEVEL_KIND:
+        from decimal import Decimal
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Musiklautstärke als ganze Prozentzahl angeben.")
+        if type(x) not in (int, float) or not isfinite(x):
+            raise ValueError("Überblendzeit in Sekunden angeben (0 = sofort).")
+        centiseconds = Decimal(str(x)) * 100
+        if centiseconds != int(centiseconds):
+            raise ValueError("Überblendzeit in Sekunden mit höchstens zwei Nachkommastellen angeben.")
+        step = MusicLevelStep(int(amount), int(centiseconds))
     elif kind == "Sound starten":
         step = SoundEffectStep(target_id, "start")
     elif kind == "Sound stoppen":
@@ -5167,6 +5179,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
     if isinstance(step, MusicCueStep):
         return ("Musik starten" if step.operation == "start" else "Musik stoppen",
                 None, None, None, 1, 320, 100, "S")
+    if isinstance(step, MusicLevelStep):
+        return (MUSIC_LEVEL_KIND, None, None, None, step.percent, step.centiseconds / 100, 100, "S")
     if isinstance(step, SoundEffectStep):
         return ("Sound starten" if step.operation == "start" else "Sound stoppen",
                 None, None, step.sound_id, 1, 320, 100, "S")
