@@ -585,7 +585,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
-    from .scumm_music_loop import ClearMusicLoopStep, MusicLoopStep, music_loop_arguments
+    from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
+                                   music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
@@ -762,19 +763,39 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return (f"{indent}setObjectState({hotspot},0);\n"
                 f"{indent}drawObjectAt({hotspot},{x // 8},{y // 8});\n")
 
+    def room_midi(sound):
+        asset = next((asset for asset in music_assets if asset.id == sound), None)
+        if asset is None:
+            raise ValueError("Music cue requires the assigned MIDI asset")
+        return asset.midi
+
     def native_music_loop(step):
         sound = room_asset.music_id
         if isinstance(step, ClearMusicLoopStep):
             return f"imPlayerClearLoop({sound});"
-        asset = next((asset for asset in music_assets if asset.id == sound), None)
-        if asset is None:
-            raise ValueError("Music phrase requires the assigned MIDI asset")
-        args = ", ".join(map(str, music_loop_arguments(step, asset.midi)))
+        args = ", ".join(map(str, music_loop_arguments(step, room_midi(sound))))
         return f"imPlayerSetLoop({sound}, {args});"
 
-    def instructions_for(sequence):
+    def native_music_position(step):
+        sound = room_asset.music_id
+        (beat, tick), = music_beat_coordinates(room_midi(sound), step.beat)
+        command = "imPlayerJump" if step.operation == "jump" else "imPlayerScan"
+        return f"{command}({sound}, 0, {beat}, {tick});"
+
+    def pending_music_position(sequence):
+        if not sequence.skippable:
+            return None
+        index = operation = None
+        for i, step in enumerate(sequence.steps):
+            if isinstance(step, MusicCueStep):
+                operation, index = step.operation, None
+            elif isinstance(step, MusicPositionStep) and operation != "stop":
+                index = i
+        return index
+
+    def instructions_for(sequence, last_position):
         instructions = []
-        for step in sequence.steps:
+        for index, step in enumerate(sequence.steps):
             if isinstance(step, (ChangeRoomStep, EndGameStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
             if isinstance(step, AnimateActorStep):
@@ -890,6 +911,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     if step.operation == "start" else "            stopMusic();\n")
             elif isinstance(step, MusicLevelStep):
                 instructions.append(f"            imPlayerFade({room_asset.music_id}, {step.native_volume}, {step.centiseconds});\n")
+            elif isinstance(step, MusicPositionStep):
+                instructions.append(f"            {native_music_position(step)}\n")
+                if index == last_position:
+                    instructions.append("            ASMusicPositionDone = 1;\n")
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)):
                 instructions.append(f"            {native_music_loop(step)}\n")
             elif isinstance(step, SoundEffectStep):
@@ -933,7 +958,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return "".join(instructions)
 
     def playable_sequence(sequence):
-        actions = instructions_for(sequence)
+        last_position = pending_music_position(sequence)
+        actions = instructions_for(sequence, last_position)
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
                       "            shutdown();\n" if isinstance(sequence.steps[-1], EndGameStep) else "")
@@ -1067,7 +1093,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():
             commit += move_object_code(hotspot, x, y, "                ")
-        snapshot = ""
+        snapshot = "            ASMusicPositionDone = 0;\n" if last_position is not None else ""
         for name, operations in end_game_variables.items():
             symbol = game_variable_symbol(name)
             last_set = max((i for i, step in enumerate(operations) if not step.relative), default=-1)
@@ -1182,7 +1208,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if final_shake is not None:
             commit += ("                setShakeOn();\n" if final_shake == "start"
                        else "                setShakeOff();\n")
-        if final_music == "start" and (final_music_level is not None or final_music_loop is not None):
+        if final_music == "start" and (final_music_level is not None or final_music_loop is not None
+                                       or last_position is not None):
             # A skipped start can still be necessary. Never restart a
             # track already playing when settling an authored music cue.
             commit += (f"                if (!isSoundRunning({room_asset.music_id})) {{\n"
@@ -1195,6 +1222,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                imPlayerFade({room_asset.music_id}, {final_music_level.native_volume}, 0);\n"
         if final_music_loop is not None:
             commit += f"                {native_music_loop(final_music_loop)}\n"
+        if last_position is not None:
+            commit += ("                if (!ASMusicPositionDone) {\n"
+                       f"                    {native_music_position(sequence.steps[last_position])}\n"
+                       "                }\n")
         for sound_id, operation in final_sounds.items():
             commit += f"                {operation}Sound({sound_id});\n"
         return (snapshot + "            cutscene(0) {\n"
@@ -1321,11 +1352,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                               if isinstance(step, SetGameVariableStep) and step.relative})
         declarations = "".join(f"            int ASBefore_{name};\n" for name in local_names
                                if f"int ASBefore_{name};" not in segment)
+        if (any(item.hotspot_id == sequence.hotspot_id and pending_music_position(item) is not None
+                for item in active) and "int ASMusicPositionDone;" not in segment):
+            declarations += "            int ASMusicPositionDone;\n"
         if declarations:
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
         insertion = segment.index(verb_marker) + len(verb_marker)
-        while segment.startswith(("            int ASBefore_", "            int ASUseVariant;"), insertion):
+        while segment.startswith(("            int ASBefore_", "            int ASUseVariant;",
+                                  "            int ASMusicPositionDone;"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk:
             insertion = segment.index(case_marker) + len(case_marker)
