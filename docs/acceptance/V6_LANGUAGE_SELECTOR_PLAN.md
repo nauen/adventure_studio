@@ -31,3 +31,19 @@ Der strenge Sichttest ist zusätzlich zur bestehenden funktionalen
 Speicherprobe auszuführen, nicht an deren Stelle. Erst Platzierung und
 echtes Redraw getrennt vergleichen, dann gegebenenfalls den kleinsten
 benötigten Umbau der Verb-Anzeige wählen.
+
+## Abnahme
+
+Die Sprachkürzel liegen unter den drei bestehenden Verbreihen (y=193).
+Wenn die Maus ein anderes kontextabhängiges Verb aktiviert, werden die
+Sprachkürzel mit ihrer bisherigen Auswahl erneut gezeichnet. Ohne diesen
+Schritt verschwanden bei „Close“ einzelne Zeilen von DE.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47544522885)
+zeigt nach dem Export des exakt im Browser gespeicherten Leuchtturm-Projekts
+beide Kürzel vollständig: beim Start, neben „Close Hafennotiz“ und nach
+dem Laden. Dieselbe deutsche Auswahl, Objektbeschriftung, Stimme und
+Untertitel sind nach dem Neustart erhalten. Das separate Beispiel erlaubt
+alle fünf Sprachklicks; die Anzeige bleibt über einen Raumwechsel hinweg
+unverändert. Keine zusätzliche Anzahl von Sprachen und kein weiterer
+Übersetzungsworkflow werden mit dieser Korrektur abgenommen.

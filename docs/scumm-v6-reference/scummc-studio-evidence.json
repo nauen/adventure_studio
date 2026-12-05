@@ -942,12 +942,13 @@
       "bereich": "Objekte und Inventar",
       "studio": "Story-Sprachkatalog im regulären Studio anhängen und im gemeinsamen Projekt speichern. Nach Wiederöffnen ist der Katalog ohne erneuten Upload im nativen Export verfügbar.",
       "export": "Der Leuchtturm-Hafen wechselt in ScummVM zwischen „Close Notiz“ und „Close Hafennotiz“. Nach nativem Spielstand und Neustart bleibt der deutsche Name erhalten.",
-      "offen": "Bewusstes Umbenennen im Rätsel unabhängig von der Sprache und sichtbare Sprachanzeige nach Spielstart und Laden separat abnehmen.",
+      "offen": "Bewusstes Umbenennen im Rätsel unabhängig von der Sprache separat abnehmen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L302",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247",
         "https://github.com/nauen/adventure_studio/actions/runs/47538306913",
-        "https://github.com/nauen/adventure_studio/actions/runs/47541555873"
+        "https://github.com/nauen/adventure_studio/actions/runs/47541555873",
+        "https://github.com/nauen/adventure_studio/actions/runs/47544522885"
       ]
     },
     "builtin:egoSay": {
@@ -955,12 +956,13 @@
       "bereich": "Dialog und Sprache",
       "studio": "Native Interaktionsabläufe → Gesprochene Zeile ohne ausgewählten Actor. Im normalen Formular Text und optional eine VOC-Sprachvariante für die Spielfigur eintragen.",
       "export": "Im nativen Hafen zeigt der zugehörige deutsche Spieltest „Ich höre die Glocke.“ als Zeile der Spielfigur; Stimme ist hörbar und verstummt bei Escape. Der Vergleich benutzt denselben Sprachschalter wie der sichtbare Objektname. Im Leuchtturm bleiben beide VOC-Sprachvarianten und die jeweiligen Untertitel nach Wiederöffnen im Studio exportierbar; Deutsch ist nach nativem Neustart ohne erneute Auswahl hör- und lesbar.",
-      "offen": "Weitere Autorenkontexte und andere Textbefehle separat belegen. Die Sprachanzeige nach Spielstart und Laden erfordert einen getrennten Sichtnachweis.",
+      "offen": "Weitere Autorenkontexte und andere Textbefehle separat belegen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L790",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247",
         "https://github.com/nauen/adventure_studio/actions/runs/47538306913",
-        "https://github.com/nauen/adventure_studio/actions/runs/47541555873"
+        "https://github.com/nauen/adventure_studio/actions/runs/47541555873",
+        "https://github.com/nauen/adventure_studio/actions/runs/47544522885"
       ]
     },
     "builtin:soundKludge": {
