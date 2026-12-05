@@ -15,6 +15,7 @@ from adventure_studio.scumm_dialogue_probe import (
     _capture, _click, _manual_save_paths, _new_manual_save, authored_item_center,
     run as play_lighthouse,
 )
+from adventure_studio.scumm_launch import door_center
 from adventure_studio.scumm_save_load_probe import open_native_global_menu, verify_global_menu_ready
 from adventure_studio.scumm_project import RenameObjectStep, parse_document
 from adventure_studio.studio_export import export_native_project
@@ -27,7 +28,7 @@ NOTE_BORDER = (432, 384, 464, 416)
 SENTENCE = (320, 472, 706, 492)
 
 
-def run(output, source, *, browser, reference_routes=False):
+def run(output, source, *, browser, reference_routes=False, room_object=False):
     output.mkdir(parents=True, exist_ok=True)
     if browser:
         saved = source / "lighthouse-rename.studio.json"
@@ -40,6 +41,9 @@ def run(output, source, *, browser, reference_routes=False):
             story, native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
         native = append_sequence_step(native, "Harbor", "HarborNote", "Close", "Objekt umbenennen",
                                       None, None, "HarborNote", None, subtitle="Signalplan")
+        if room_object:
+            native = append_sequence_step(native, "Harbor", "HarborNote", "Close", "Objekt umbenennen",
+                                          None, None, "Door", None, subtitle="Signalsteg")
         saved = output / "lighthouse-rename.studio.json"
         saved.write_text(canonical_studio_project(story, native), encoding="utf-8")
         story, native = parse_studio_project(saved.read_text(encoding="utf-8"))
@@ -48,7 +52,10 @@ def run(output, source, *, browser, reference_routes=False):
     project = parse_document(native)
     sequence, = [s for s in project.interaction_sequences
                  if (s.room, s.hotspot_id, s.verb) == ("Harbor", "HarborNote", "Close")]
-    assert sequence.steps == (RenameObjectStep("HarborNote", "Signalplan"),)
+    expected = (RenameObjectStep("HarborNote", "Signalplan"),)
+    if room_object:
+        expected += (RenameObjectStep("Door", "Signalsteg"),)
+    assert sequence.steps == expected
     game, slots, frames = (output / name for name in ("game", "saves", "frames"))
     for directory in (game, slots, frames):
         directory.mkdir()
@@ -149,7 +156,12 @@ def run(output, source, *, browser, reference_routes=False):
             _capture(directory, label)
             return directory / f"scummvm-{label}.png"
 
+        door_frames = {}
+
         def rename_before_pickup(directory, process, note):
+            if room_object:
+                door = door_center(directory, "reward-repeated")
+                door_frames["original"] = command_at(directory, door, "fixed-door-before")
             still_original = command_at(directory, note, "route-label-before")
             assert difference(still_original, before) <= 15
             _click(*note)
@@ -157,6 +169,9 @@ def run(output, source, *, browser, reference_routes=False):
             renamed = command_at(directory, note, "route-label-renamed")
             count = difference(renamed, after)
             assert count <= 15
+            if room_object:
+                door_frames["renamed"] = command_at(directory, door, "fixed-door-renamed")
+                assert difference(door_frames["original"], door_frames["renamed"]) >= 80
             return {"renamed_label_delta": count}
 
         def read_name_after_travel(directory, process, door):
@@ -164,6 +179,16 @@ def run(output, source, *, browser, reference_routes=False):
             returned = command_at(directory, point, "route-label-after-return")
             count = difference(returned, after)
             assert count <= 15 and difference(returned, before) >= 80
+            if room_object:
+                door_frames["returned"] = command_at(directory, door, "fixed-door-after-return")
+                static = {
+                    "renamed_vs_original": difference(door_frames["original"], door_frames["renamed"]),
+                    "returned_vs_original": difference(door_frames["original"], door_frames["returned"]),
+                    "returned_vs_renamed": difference(door_frames["renamed"], door_frames["returned"]),
+                    "linked_sha256": hashes,
+                }
+                (output / "fixed-room-object-rename.json").write_text(json.dumps(static, indent=2) + "\n")
+                assert static["returned_vs_renamed"] <= 15, f"Room-owned name was not restored: {static}"
             return {"returned_label_delta": count}
 
         stock = {"reward_rgb": (255, 220, 75), "bound_actor_rgb": (195, 40, 45),
@@ -200,6 +225,9 @@ if __name__ == "__main__":
     command.add_argument("scummc_or_browser_dir", type=Path)
     command.add_argument("--browser", action="store_true")
     command.add_argument("--reference-routes", action="store_true")
+    command.add_argument("--room-object", action="store_true",
+                         help="Also require a non-pickup room object to retain its new name across travel")
     options = command.parse_args()
     run(options.output, options.scummc_or_browser_dir, browser=options.browser,
-        reference_routes=options.browser or options.reference_routes)
+        reference_routes=options.browser or options.reference_routes or options.room_object,
+        room_object=options.room_object)
