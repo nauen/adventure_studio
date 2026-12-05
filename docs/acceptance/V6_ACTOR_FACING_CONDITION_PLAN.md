@@ -1,6 +1,6 @@
 # Station 7: Ein Rätsel reagiert auf die Blickrichtung einer Figur
 
-Vorbereitung für **2-V6**. Kein weiterer Statuswert: Benannte Figur und
+Nachgewiesener Teilablauf für **2-V6**; die vollständige Abdeckung bleibt offen. Kein weiterer Statuswert: Benannte Figur und
 Himmelsrichtung im normalen Interaktionseditor wählen. Eine abwesende
 Figur löst keine der Varianten aus. Eine andere als die ausgewählte
 Richtung löst diese Variante nicht aus.
@@ -23,3 +23,14 @@ Richtung löst diese Variante nicht aus.
   Endläufe separat prüfen.
 - Native Repräsentationen jenseits der vier Himmelsrichtungen und
   Objekt-/Hotspot-Richtung nur nach eigener Prüfung als abgedeckt führen.
+
+## Abnahme
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47480614383/job/145550394650)
+legt West und Ost im regulären Editor an und öffnet beide Varianten nach dem
+Speichern erneut. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47480614383/job/145553663021)
+verwendet exakt dieselben verlinkten Bytes. Bei unveränderter Figurenposition
+bestätigt die jeweilige Kostümpose West → Ost → Nord → West unabhängig
+vom Interaktionsmarker. Nord löst keinen der Zweige aus. Beide bisherigen
+Endläufe enden korrekt. Die vorbereitete Kostümgrafik dient als Messzeuge;
+sie ist nicht Gegenstand der Browser-Abnahme.
