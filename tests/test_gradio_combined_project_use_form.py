@@ -57,7 +57,7 @@ class CombinedProjectUseFormTest(unittest.TestCase):
         context = output[change["outputs"][1]]
         different = "TokenB" if source["value"] == "TokenA" else "TokenA"
         answer, updated = callback("Workshop", "Console", different, context)
-        self.assertEqual(answer, defaults[different])
+        self.assertEqual(answer["value"], defaults[different])
         import gradio as gr
         self.assertEqual(callback("Workshop", "Console", different, updated), (gr.skip(), gr.skip()))
         self.assertEqual(callback("Workshop", "DoorLocalFinish", different, updated),

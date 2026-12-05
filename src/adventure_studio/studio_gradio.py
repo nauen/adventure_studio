@@ -2982,7 +2982,8 @@ def make_app():
             if (room, target) != context[:2] or source == previous_source:
                 return gr.skip(), gr.skip()
             rules = context[3]
-            return next((answer for item, answer in rules if item == source), ""), (context, source)
+            answer = next((answer for item, answer in rules if item == source), "")
+            return gr.update(value=answer), (context, source)
         # A committed value change covers both keyboard and mouse. Its
         # in-memory lookup must not wait behind queued project refreshes.
         # Programmatic refreshes of an answer already loaded are no-ops.
