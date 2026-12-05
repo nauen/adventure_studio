@@ -37,7 +37,10 @@ kein digitales iMUSE aus v7.
    eigene längere Original-MIDI-Datei normal im Studio importieren:
    wiederholte identische Töne mit konstantem Anschlag für den Pegel, dazu
    ein klar hörbarer Wechsel an einem bekannten Zeitpunkt, um einen
-   unbeabsichtigten Neustart zu erkennen.
+   unbeabsichtigten Neustart zu erkennen. Die [Testphrase](../../tests/station_imuse_fixture.py)
+   verwendet 24 Sekunden identische Anschläge mit einem Oktavwechsel bei
+   Sekunde 16; [der Strukturtest](../../tests/test_station_imuse_fixture.py)
+   prüft die MIDI-Ereignisse unabhängig. Das ist noch kein Laufzeitnachweis.
 2. Im regulären Editor während der Musik eine Pegelabsenkung mit Dauer
    einfügen, den Funkhinweis beibehalten, anschließend auf den Ausgangspegel
    zurückkehren. Die Szene speichern und frisch öffnen, dann verlinken.
