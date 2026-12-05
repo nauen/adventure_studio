@@ -1,0 +1,35 @@
+"""Small RED probe: valid voice catalogs must reach the native language menu."""
+import unittest
+
+from adventure_studio.localization import LanguageCatalog, LocalizedLine, validate_catalog
+from adventure_studio.scumm_bootstrap import inject_language_keys, inject_screen_language_verbs
+
+
+# The same upstream insertion hooks as the existing five-language control.
+SOURCE = (
+    "script keyboardHandler(int key) {\n        switch(key) {\n        }\n    }\n"
+    "        setupActors();\n        setupVerbs();\n"
+    "        dimInt(invObj,8);\n"
+    "    // turn on all the verb for the interface\n"
+    "        verbsOn = !!show;\n"
+    "        // A verb was clicked\n"
+)
+HEADER = "// Dialog string list\n// The inventory arrows\n"
+LANGUAGES = ("da", "de", "en", "es", "fi", "fr", "it", "nl", "pl", "sv")
+
+
+class LocalizationCapacityTests(unittest.TestCase):
+    def test_valid_catalog_can_offer_each_language_in_the_native_menu(self):
+        for count in (5, 6, 10):
+            with self.subTest(count=count):
+                languages = LANGUAGES[:count]
+                catalog = LanguageCatalog("en", languages, (
+                    LocalizedLine("probe", tuple((language, f"Sound {language}") for language in languages)),
+                ))
+                validate_catalog(catalog)
+                source, header = inject_language_keys(SOURCE, HEADER, catalog)
+                source, header = inject_screen_language_verbs(source, header, catalog)
+                for language in languages:
+                    code = int.from_bytes(language.encode("ascii"), "big")
+                    self.assertIn(f'"{language.upper()}"', source)
+                    self.assertIn(f"GameLanguage = {code};", source)
