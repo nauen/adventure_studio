@@ -38,3 +38,14 @@ Quelle; für den ersten Beleg reicht eine eindeutige aktive Spur.
    wurde er schon ausgeführt, nicht ungefragt denselben Punkt neu starten.
    Gegenüber belegter Schleifenfreigabe den Positionswechsel einzeln
    zuordnen und keinen anderen iMUSE-Befehl mitrechnen.
+
+## Kleine RED-Tests vor der Umsetzung
+
+[Editor-/Compiler-Vertrag](../../tests/test_native_music_position.py) auf
+dem unveränderten Produktstand geprüft: Beide Aktionen fehlen und wurden
+mit „Unbekannter Aktionstyp“ abgewiesen. Die Tests verlangen getrennte
+Befehle, unveränderte gespeicherte Werte und die Escape-Regel. Ein lokales
+Flag pro Verbkontext soll nur den letzten noch nicht ausgeführten Wechsel
+abschließen. Eine bereits erreichte Stelle darf beim Überspringen nicht
+erneut aufgefrischt werden. Die Flag-Scope-Logik bleibt innerhalb
+der vorhandenen nativen Verbdeklarationen, ohne Projektvariable.
