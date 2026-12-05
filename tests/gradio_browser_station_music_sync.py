@@ -82,11 +82,14 @@ def run(output):
         def color(rgb):
             select("native-action-kind", COLOR)
             field = page.locator("#native-action-subtitle textarea, #native-action-subtitle input")
-            expect(field).to_be_visible()
+            # The action selector applies the palette defaults asynchronously.
+            expect(amount).to_have_value("1")
+            expect(field).to_have_value("#ffffff")
+            amount.fill(str(INDEX))
             field.fill(rgb)
             field.press("Tab")
             expect(field).to_have_value(rgb)
-            number(INDEX)
+            expect(amount).to_have_value(str(INDEX))
             click("native-action-add")
 
         parent, expected_raw = source, raw
