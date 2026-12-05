@@ -21,12 +21,25 @@ from test_station_imuse_position_fixture import original_position_phrase
 
 JUMP, RESUME = "Musik zu Schlag springen", "Musik bei Schlag fortsetzen"
 TARGET = ("Control", "Tool")
-ROUTES = {"Pull": ((JUMP, 11),), "Push": (("Warten", 1), (RESUME, 11), ("Warten", 7))}
+COLOR = "Raumfarbe setzen"
+INDEX = 10  # Spot (208, 224) in the original Control painting.
+ARMED, LANDED, ORIGINAL = "#aa5522", "#2b9ba0", "#415878"
+ROUTES = {
+    "Pull": ((JUMP, 19, None), (COLOR, INDEX, LANDED)),
+    "Push": ((COLOR, INDEX, ARMED), ("Warten", 3, None), (RESUME, 19, None),
+             (COLOR, INDEX, LANDED), ("Warten", 7, None), (COLOR, INDEX, ORIGINAL)),
+}
 
 
 def step_summary(steps):
-    return "\n".join(f"{i}. {'Warten: ' + str(value) + ' s' if kind == 'Warten' else kind + ' ' + str(value)}"
-                     for i, (kind, value) in enumerate(steps, 1))
+    def text(kind, value, rgb):
+        if kind == COLOR:
+            return f"Raumfarbe: Platz {value} → {rgb}"
+        if kind == "Warten":
+            return f"Warten: {value} s"
+        return f"{kind} {value}"
+
+    return "\n".join(f"{i}. {text(*spec)}" for i, spec in enumerate(steps, 1))
 
 
 def run(output):
@@ -39,8 +52,8 @@ def run(output):
     midi.write_bytes(original_position_phrase())
     expected = import_room_music(raw, "Control", "ControlPosition", str(midi))
     for verb, steps in ROUTES.items():
-        for kind, value in steps:
-            expected = append_sequence_step(expected, *TARGET, verb, kind, None, None, None, value)
+        for kind, value, rgb in steps:
+            expected = append_sequence_step(expected, *TARGET, verb, kind, None, None, None, value, subtitle=rgb)
     expected = set_sequence_skippable(expected, "|".join((*TARGET, "Push")), True)
     expected = parse_document(compose_story_project(story, expected))
 
@@ -108,11 +121,17 @@ def run(output):
             view = page.locator("#native-action-steps textarea")
             for verb, specs in ROUTES.items():
                 select("native-action-verb", verb)
-                for i, (kind, amount) in enumerate(specs, 1):
+                for i, (kind, amount, rgb) in enumerate(specs, 1):
                     select("native-action-kind", kind)
                     if kind in (JUMP, RESUME):
                         expect(page.get_by_text("Zielschlag der Musik", exact=True)).to_be_visible()
                         expect(page.locator("#native-action-amount input")).to_have_value("1")
+                    if kind == COLOR:
+                        field = page.locator("#native-action-subtitle textarea, #native-action-subtitle input")
+                        expect(field).to_have_value("#ffffff")
+                        field.fill(rgb)
+                        field.press("Tab")
+                        expect(field).to_have_value(rgb)
                     number("native-action-amount", amount)
                     click("native-action-add")
                     expect(view).to_have_value(step_summary(specs[:i]))
@@ -131,7 +150,7 @@ def run(output):
                 expect(page.locator("#native-action-steps textarea")).to_have_value(step_summary(specs))
                 if verb == "Pull":
                     expect(page.locator("#native-action-kind input").first).to_have_value(JUMP)
-                    expect(page.locator("#native-action-amount input")).to_have_value("11")
+                    expect(page.locator("#native-action-amount input")).to_have_value("19")
                 else:
                     expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
             print("Reopened both authored positions", flush=True)
