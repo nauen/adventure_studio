@@ -3385,8 +3385,8 @@ def make_app():
                 return gr.update(value=50), gr.update(value=1), gr.skip()
             if kind == MUSIC_LOOP_KIND:
                 return gr.update(value=1), gr.update(value=1), gr.update(value=3)
-            if kind in (MUSIC_JUMP_KIND, MUSIC_RESUME_KIND):
-                return gr.update(value=1), gr.skip(), gr.skip()
+            # Position actions share the already editable number. A queued
+            # reset after the new label appears would discard the typed beat.
             return gr.skip(), gr.skip(), gr.skip()
 
         native_kind.input(music_action_defaults, [native_kind], [native_amount, native_move_x, native_move_y],

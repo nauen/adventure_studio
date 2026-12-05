@@ -125,8 +125,8 @@ def run(output):
                     select("native-action-kind", kind)
                     if kind in (JUMP, RESUME):
                         expect(page.get_by_text("Zielschlag der Musik", exact=True)).to_be_visible()
-                        expect(page.locator("#native-action-amount input")).to_have_value("1")
                     if kind == COLOR:
+                        expect(page.get_by_text("Palettenplatz (0–255)", exact=True)).to_be_visible()
                         field = page.locator("#native-action-subtitle textarea, #native-action-subtitle input")
                         expect(field).to_be_visible()
                         field.fill(rgb)
