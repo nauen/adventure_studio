@@ -62,3 +62,20 @@ def prove_replaced_tone(control_channels, candidate_channels, rate, before_hz=88
     if min(before, after) < 60 or after < old_remaining * 3:
         raise AssertionError(f"Replacement tone not observed: before={before:.0f}, after={after:.0f}, old={old_remaining:.0f}")
     return before, after, old_remaining
+
+
+def compare_full_projects(before_path, after_path, reopened_path, tone_id, voc):
+    from adventure_studio.scumm_project import SoundAsset, parse_document
+    from adventure_studio.studio_project import parse_studio_project
+
+    base_story, base_raw = parse_studio_project(before_path.read_text())
+    edited_story, edited_raw = parse_studio_project(after_path.read_text())
+    reopened_story, reopened_raw = parse_studio_project(reopened_path.read_text())
+    if base_story != edited_story or edited_story != reopened_story:
+        raise AssertionError("Original Station story changed")
+    base, edited, reopened = map(parse_document, (base_raw, edited_raw, reopened_raw))
+    expected = replace(base, sound_assets=(*base.sound_assets, SoundAsset(tone_id, "Airlock", voc)),
+                       interaction_sequences=tuple(expected_extra_steps(seq, tone_id)
+                                                   if (seq.room, seq.hotspot_id, seq.verb) == TARGET else seq
+                                                   for seq in base.interaction_sequences))
+    assert edited == reopened == expected, "The reopened project changed outside the selected five cue values and one sound asset"

@@ -13,7 +13,7 @@ from .scumm_project import (
     ScreenTransitionStep, SetCameraStep, SoundEffectStep, TransferActorZClipStep, VoiceLineStep,
     WaitActorStep, WaitCameraStep, WalkActorStep, parse_document,
 )
-from .studio_sequences import CAMERA_PAN_KIND, CAMERA_SET_KIND, _describe, _identity, replace_sequence_step
+from .studio_sequences import _describe, _identity
 
 _LANES = (
     ("camera", (FollowActorCameraStep, PanCameraStep, SetCameraStep)),
@@ -74,36 +74,20 @@ def resolve_timeline_cue(document: GameDocument, identity: str, token: str) -> i
     raise ValueError("Die Auswahl der Timeline ist nicht mehr aktuell.")
 
 
-def edit_timeline_value(raw: str, identity: str, token: str, value: int) -> str:
-    """Edit a numeric camera target or explicit hold using the native editor's validator."""
-    document = parse_document(raw)
-    index = resolve_timeline_cue(document, identity, token)
-    seq = next(item for item in document.interaction_sequences if _identity(item) == identity)
-    step = seq.steps[index]
-    if isinstance(step, (PanCameraStep, SetCameraStep)):
-        kind = CAMERA_SET_KIND if isinstance(step, SetCameraStep) else CAMERA_PAN_KIND
-        return replace_sequence_step(raw, identity, index, kind, None, None, None, 1, x=value)
-    if isinstance(step, DelayStep):
-        return replace_sequence_step(raw, identity, index, "Warten", None, None, None, value)
-    raise ValueError("Für diesen Schritt gibt es keinen numerischen Zielwert.")
-
-
 _LANE_TITLE = {
     "camera": "Kamera", "actor": "Figur", "audio": "Ton", "screen": "Bild",
     "sync": "Wartepunkte", "result": "Ergebnis",
 }
 
 
-def timeline_view(raw: str | None, identity: str | None) -> tuple[str, list]:
-    """Build readable cards and expose only genuinely editable numeric fields."""
+def timeline_markup(raw: str | None, identity: str | None) -> str:
+    """Expose every real step as a labelled button targeting the same editor."""
     if raw is None or not identity:
-        return "<p>Wähle einen Interaktionsablauf.</p>", []
-    document = parse_document(raw)
-    timeline = project_timeline(document, identity)
+        return "<p>Wähle einen Interaktionsablauf.</p>"
+    timeline = project_timeline(parse_document(raw), identity)
     if not timeline.cues:
-        return "<p>Dieser Ablauf enthält noch keine Schritte.</p>", []
-    sequence = next(item for item in document.interaction_sequences if _identity(item) == identity)
-    ordered, editable = [], []
+        return "<p>Dieser Ablauf enthält noch keine Schritte.</p>"
+    ordered = []
     for cue in timeline.cues:
         title = _LANE_TITLE[cue.lane]
         summary = escape(cue.title)
@@ -111,10 +95,7 @@ def timeline_view(raw: str | None, identity: str | None) -> tuple[str, list]:
             summary = summary.rsplit(" ", 1)[0] + "&nbsp;s"
         ordered.append(
             f'<li value="{cue.source_index + 1}" class="studio-timeline-cue" '
-            f'data-lane="{cue.lane}"><strong>{title}</strong> <span>{summary}</span></li>'
+            f'data-lane="{cue.lane}"><button type="button" data-cue="{cue.token}">'
+            f'<strong>{title}</strong> <span>{summary}</span></button></li>'
         )
-        step = sequence.steps[cue.source_index]
-        if isinstance(step, (DelayStep, PanCameraStep, SetCameraStep)):
-            value = step.seconds if isinstance(step, DelayStep) else step.x
-            editable.append((f"{cue.source_index + 1}. {title}: {cue.title}", cue.token, value))
-    return '<ol aria-label="Geordnete Timeline-Schritte">' + "".join(ordered) + "</ol>", editable
+    return '<ol aria-label="Geordnete Timeline-Schritte">' + "".join(ordered) + "</ol>"

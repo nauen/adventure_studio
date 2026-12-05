@@ -1,4 +1,4 @@
-"""Reopen the Station 7 timeline and edit the camera and music hold in the Studio."""
+"""Edit camera, actor, tone and hold by clicking the real scene cards."""
 from hashlib import sha256
 import json
 import os
@@ -12,10 +12,12 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.scumm_voc_fixture import original_voc_effect
 from adventure_studio.studio_sequences import compose_story_project, sequence_choices
 from examples.build_station import EXAMPLE, author_project
-from station_st06_timeline_oracle import compare_projects
+from station_st06_actor_tone_contract import compare_full_projects
 
+TONE = "AlternateEvacuationSignal"
 IDENTITY = "Airlock|EvacuationPanel|Push|var:AirlockOpened|1|==|and|var:EvacuationReady|==|0"
 
 
@@ -24,6 +26,8 @@ def run(output):
     source = output / "station-existing.studio.json"
     with TemporaryDirectory() as work:
         source.write_text(author_project(EXAMPLE.read_text(), Path(work)))
+    tone = output / "alternate-signal.voc"
+    tone.write_bytes(original_voc_effect(frequency=1250, duration_ms=5000))
     _, raw = parse_studio_project(source.read_text())
     label = next(name for name, value in sequence_choices(raw) if value == IDENTITY)
     expect.set_options(timeout=120000)
@@ -83,15 +87,24 @@ def run(output):
                 print("Station evacuation sequence selected", flush=True)
             return page, page.locator("#native-scene-timeline")
 
-        def edit(page, option, current, desired):
-            print(f"Editing {option} to {desired}", flush=True)
-            select(page, "native-timeline-cue", option)
-            number = page.locator("#native-timeline-number input")
-            expect(number).to_have_value(str(current))
-            number.fill(str(desired))
-            number.press("Tab")
-            expect(number).to_have_value(str(desired))
-            page.locator("#native-timeline-apply").click()
+        def edit(page, timeline, cue, kind, before, after, *, number_control=None, value=None, sound=None):
+            print(f"Editing cue {cue}: {before} → {after}", flush=True)
+            row = timeline.locator(f'li[value="{cue}"]')
+            expect(row).to_contain_text(before)
+            row.get_by_role("button").click(timeout=90000, no_wait_after=True)
+            expect(page.locator("#native-action-step-selection textarea, #native-action-step-selection input")
+                   ).to_have_value(f"Airlock / EvacuationPanel / Push / Schritt {cue}")
+            expect(page.locator("#native-action-kind input").first).to_have_value(kind)
+            if number_control:
+                field = page.locator(f"#{number_control} input")
+                field.fill(str(value), timeout=90000)
+                field.press("Tab")
+                expect(field).to_have_value(str(value))
+            if sound:
+                select(page, "native-action-target", f"Sound: {sound}")
+            page.locator("#native-action-replace").click(timeout=90000, no_wait_after=True)
+            expect(row).to_contain_text(after)
+            expect(row).not_to_contain_text(before)
 
         def download(page, button, wrapper, path):
             page.locator("#" + button).click(timeout=90000, no_wait_after=True)
@@ -118,47 +131,43 @@ def run(output):
 
         compiler = os.environ.get("ADVENTURE_STUDIO_SCUMMC")
         saved = output / "station-timeline.studio.json"
-        resume = os.environ.get("ADVENTURE_STUDIO_TIMELINE_RESUME")
-        if resume:
-            # The prior real Chrome run finished desktop authoring; only its
-            # mobile navigation failed. Reuse those immutable studio bytes on
-            # the same production tree without waiving reopen or export.
-            previous = Path(resume)
-            source_hash = "ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c"
-            saved_hash = "31a81b86a3787def9f1522e3ba356f14a54650252efdaee0e21db56f23540412"
-            artifact_source = (previous / source.name).read_bytes()
-            data = (previous / saved.name).read_bytes()
-            assert sha256(artifact_source).hexdigest() == sha256(source.read_bytes()).hexdigest() == source_hash
-            assert sha256(data).hexdigest() == saved_hash
-            saved.write_bytes(data)
-            compare_projects(source, saved, saved)
-        else:
-            page, timeline = open_timeline(source, 1440)
-            try:
-                expect(timeline.locator("li")).to_have_count(21)
-            except AssertionError:
-                print("Timeline cards:", timeline.locator("li").all_text_contents(), flush=True)
-                print("Selected option:", page.locator("#native-condition-sequence input").first.input_value(), flush=True)
-                print("Canonical step list:", page.locator("#native-action-steps textarea").input_value(), flush=True)
-                page.screenshot(path=str(output / "station-timeline-selection.png"))
-                raise
-            expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=480")
-            expect(timeline.locator('li[value="9"]')).to_contain_text("Auf Kamera warten")
-            edit(page, "8. Kamera: Kamera zu X=480", 480, 472)
-            expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=472")
-            edit(page, "12. Wartepunkte: Warten: 6 s", 6, 9)
-            expect(timeline.locator('li[value="12"]')).to_contain_text(re.compile(r"Warten:\s*9\s*s"))
-
-            download_project(page, saved)
-            page.close()
+        page, timeline = open_timeline(source, 1440, select_scene=False)
+        select(page, "native-room", "Airlock")
+        field = page.get_by_role("textbox", name="Sound-ID", exact=True)
+        expect(field).to_be_editable()
+        field.fill(TONE)
+        page.locator("#native-voc-file input[type=file]").set_input_files(str(tone))
+        page.get_by_role("button", name="VOC dem Raum zuweisen").click(timeout=90000, no_wait_after=True)
+        expect(page.locator("#native-project-report textarea, #native-project-report input")
+               ).to_have_value(re.compile(f"VOC {TONE} für Airlock gespeichert"))
+        select(page, "native-condition-sequence", label)
+        expect(timeline.get_by_role("button")).to_have_count(21)
+        expect(timeline.locator('li[value="9"]')).to_contain_text("Auf Kamera warten")
+        edit(page, timeline, 8, "Kamera schwenken", "Kamera zu X=480", "Kamera zu X=472",
+             number_control="native-action-x", value=472)
+        edit(page, timeline, 12, "Warten", re.compile(r"Warten:\s*6\s*s"), re.compile(r"Warten:\s*9\s*s"),
+             number_control="native-action-amount", value=9)
+        edit(page, timeline, 4, "Actor laufen lassen", "(504, 132)", "(500, 132)",
+             number_control="native-action-x", value=500)
+        edit(page, timeline, 2, "Sound starten", "Sound EvacuationSignal: starten",
+             f"Sound {TONE}: starten", sound=TONE)
+        edit(page, timeline, 6, "Sound stoppen", "Sound EvacuationSignal: stoppen",
+             f"Sound {TONE}: stoppen", sound=TONE)
+        download_project(page, saved)
+        page.close()
         page, timeline = open_timeline(saved, 390)
         expect(timeline.locator("li")).to_have_count(21)
         expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=472")
         expect(timeline.locator('li[value="12"]')).to_contain_text(re.compile(r"Warten:\s*9\s*s"))
+        expect(timeline.locator('li[value="4"]')).to_contain_text("(500, 132)")
+        expect(timeline.locator('li[value="2"]')).to_contain_text(TONE)
+        expect(timeline.locator('li[value="6"]')).to_contain_text(TONE)
         assert timeline.evaluate("e => e.scrollWidth <= e.clientWidth")
+        # Real tap-sized controls, not text styled like buttons.
+        assert timeline.get_by_role("button").first.evaluate("e => e.getBoundingClientRect().height >= 44")
         reopened = output / "station-reopened.studio.json"
         download_project(page, reopened)
-        compare_projects(source, saved, reopened)
+        compare_full_projects(source, saved, reopened, TONE, tone.read_bytes())
         if compiler:
             hashes = export(page, reopened, "adventure.zip")
             page.close()

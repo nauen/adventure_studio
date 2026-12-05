@@ -468,7 +468,7 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
-        post_alarm_observer=None, service_check_only=False) -> dict:
+        post_alarm_observer=None, service_check_only=False, capture_rate=None) -> dict:
     if service_check_only and service_observer is None:
         raise ValueError("A service-only check needs an observer")
     if not os.environ.get("DISPLAY"):
@@ -492,6 +492,10 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
     args = ["scummvm", f"--path={game.resolve()}", f"--savepath={saves.resolve()}",
             f"--config={saves.resolve() / 'scummvm.ini'}", "--music-driver=fluidsynth",
             f"--soundfont={soundfonts[0]}", "--music-volume=255"]
+    if capture_rate is not None:
+        if type(capture_rate) is not int or capture_rate <= 0:
+            raise ValueError("A positive SDL capture sample rate is required")
+        args.append(f"--output-rate={capture_rate}")
     report = {"game": "Station7", "passed": False, "music_driver": "fluidsynth"}
     trace = []
     evacuation_traces = {}

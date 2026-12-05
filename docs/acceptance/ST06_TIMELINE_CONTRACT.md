@@ -84,3 +84,21 @@ die ursprünglichen Schrittpositionen, die tatsächlich gemessene Änderung
 der Figurenposition im gehaltenen Shot und den neuen Ton anstelle des alten.
 Tests mit erzeugten Negativdaten ersetzen die Browser- und Spielabnahme
 dieser zwei Spuren nicht.
+
+## Gemessen: erster Durchlauf für Kamera und Wartepunkt
+
+Die [erste Browserprobe](https://github.com/nauen/adventure_studio/actions/runs/47498842090/artifacts/15923947523)
+speicherte den vorhandenen Ablauf nach X480 → X472 und 6 → 9 Sekunden.
+[Chrome bei 390 px](https://github.com/nauen/adventure_studio/actions/runs/47501049336/artifacts/15924897022)
+öffnete genau diesen Stand über die reguläre Menü-Navigation und linkte
+ihn erneut. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47501049336/artifacts/15925522045)
+spielte dieselben Ressourcen: Das Bild hielt bei X472 rund 9,1 Sekunden
+statt rund 6,0 Sekunden bei X480 im Kontrolllauf. Escape kürzte weiter
+ab und beide ursprünglichen Endläufe bestanden. Das ist der erste
+Teilnachweis, nicht die Abnahme der Figuren- und Tonspur.
+
+Die neue Kartenbedienung lädt den regulären Aktionseditor. Sie speichert
+keine zweite Schrittfolge und zeigt Änderungen erst nach dem vorhandenen
+„Ausgewählten Schritt speichern“. Die nächste Browser- und Spielprüfung
+bearbeitet diese Karten direkt und prüft zusätzlich Positions- und
+Tonänderungen. Die Phase bleibt bis dahin offen.

@@ -59,55 +59,30 @@ class TimelineProjectionTest(unittest.TestCase):
         self.assertEqual(project_timeline(only_one, IDENTITY), view)
         self.assertEqual(resolve_timeline_cue(only_one, IDENTITY, view.cues[7].token), 7)
 
-    def test_edit_visible_shots_and_holds_keeps_order_and_rejects_stale_card(self):
+    def test_every_visible_card_targets_the_same_regular_step_form(self):
         from adventure_studio.scumm_project import canonical_json
-        from adventure_studio.studio_native_timeline import edit_timeline_value
+        from adventure_studio.studio_native_timeline import timeline_markup
+        from adventure_studio.studio_sequences import sequence_step_fields
 
-        camera = project_timeline(self.document, IDENTITY, lanes=("camera",))
-        shot = next(cue for cue in camera.cues if cue.source_index == 7)
-        hold = next(cue for cue in camera.cues if cue.source_index == 11)
+        view = project_timeline(self.document, IDENTITY)
         raw = canonical_json(self.document)
-        changed = edit_timeline_value(raw, IDENTITY, shot.token, 472)
-        changed_document = parse_document(changed)
-        new = project_timeline(changed_document, IDENTITY, lanes=("camera",))
-        self.assertEqual(next(cue.title for cue in new.cues if cue.source_index == 7), "Kamera zu X=472")
-        with self.assertRaisesRegex(ValueError, "nicht mehr aktuell"):
-            edit_timeline_value(changed, IDENTITY, hold.token, 9)
-        hold = next(cue for cue in new.cues if cue.source_index == 11)
-        final = project_timeline(parse_document(edit_timeline_value(changed, IDENTITY, hold.token, 9)), IDENTITY)
-        original = project_timeline(self.document, IDENTITY)
-        self.assertEqual([(cue.source_index, cue.step_type) for cue in final.cues],
-                         [(cue.source_index, cue.step_type) for cue in original.cues])
-        self.assertEqual([i for i, (new, old) in enumerate(zip(final.cues, original.cues))
-                          if new.title != old.title], [7, 11])
-        self.assertEqual(final.cues[11].explicit_seconds, 9)
-        motor_wait = original.cues[8]
-        with self.assertRaisesRegex(ValueError, "Zielwert"):
-            edit_timeline_value(raw, IDENTITY, motor_wait.token, 7)
-        for value in (True, 1.5, 640):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                edit_timeline_value(raw, IDENTITY, shot.token, value)
-
-    def test_timeline_view_exposes_named_lanes_and_real_edit_values(self):
-        from adventure_studio.studio_native_timeline import timeline_view
-        from adventure_studio.scumm_project import canonical_json
-
-        raw = canonical_json(self.document)
-        markup, fields = timeline_view(raw, IDENTITY)
+        markup = timeline_markup(raw, IDENTITY)
         for label in ("Kamera", "Figur", "Ton", "Wartepunkte", "Ergebnis"):
             self.assertIn(label, markup)
         self.assertIn("6&nbsp;s", markup)
         self.assertNotIn("480&nbsp;s", markup)
         self.assertIn("Auf Kamera warten", markup)
-        by_kind = {value: label for label, _, value in fields}
-        self.assertIn("X=480", by_kind[480])
-        self.assertIn("6 s", by_kind[6])
-        self.assertTrue(all(token for _, token, _ in fields))
-        self.assertEqual(timeline_view(raw, "fehlend")[1], [])
+        self.assertEqual(markup.count('type="button"'), len(view.cues))
+        for index, kind in ((1, "Sound starten"), (3, "Actor laufen lassen"), (7, "Kamera schwenken"), (11, "Warten")):
+            token = view.cues[index].token
+            self.assertIn(f'data-cue="{token}"', markup)
+            number = resolve_timeline_cue(self.document, IDENTITY, token)
+            self.assertEqual(sequence_step_fields(raw, IDENTITY, number)[0], kind)
+        self.assertNotIn('type="button"', timeline_markup(raw, "fehlend"))
 
     def test_direct_camera_cut_stays_a_cut_when_edited_in_camera_lane(self):
         from adventure_studio.scumm_project import SetCameraStep, canonical_json
-        from adventure_studio.studio_native_timeline import edit_timeline_value
+        from adventure_studio.studio_sequences import replace_sequence_step
 
         sequence = next(seq for seq in self.document.interaction_sequences
                         if (seq.room, seq.hotspot_id, seq.verb) == ("Airlock", "EvacuationPanel", "Push"))
@@ -119,7 +94,9 @@ class TimelineProjectionTest(unittest.TestCase):
         view = project_timeline(doc, IDENTITY, lanes=("camera",))
         card = next(cue for cue in view.cues if cue.source_index == 7)
         self.assertEqual((card.lane, card.step_type, card.title), ("camera", "SetCameraStep", "Kamera direkt zu X=480"))
-        new_doc = parse_document(edit_timeline_value(canonical_json(doc), IDENTITY, card.token, 472))
+        number = resolve_timeline_cue(doc, IDENTITY, card.token)
+        new_doc = parse_document(replace_sequence_step(
+            canonical_json(doc), IDENTITY, number, "Kamera direkt setzen", None, None, None, 1, x=472))
         new_view = project_timeline(new_doc, IDENTITY, lanes=("camera",))
         new_card = next(cue for cue in new_view.cues if cue.source_index == 7)
         self.assertEqual((new_card.step_type, new_card.title), ("SetCameraStep", "Kamera direkt zu X=472"))
