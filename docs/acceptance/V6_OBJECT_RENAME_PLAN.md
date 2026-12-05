@@ -146,7 +146,10 @@ eine native gespeicherte Auswahl der zuletzt verwendeten Benennung.
 [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47558986167)
 bestätigt den neuen Namen auf der Rückkehr (0 abweichende Textpixel),
 den Namen der getragenen Notiz nach Rückkehr und echtem Laden sowie
-beide unveränderten Endläufe. Der [aktuelle Chrome-Test](https://github.com/nauen/adventure_studio/actions/runs/47559321486)
-prüft beide Schritte im normalen Studio und ihren gemeinsamen Export.
-Die unabhängige native Referenz hat den ZIP-SHA-256
+beide unveränderten Endläufe. [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47561490397/artifacts/15951205171)
+hat beide Schritte im normalen Studio angelegt bzw. geändert, gespeichert,
+nach erneutem Öffnen einzeln angezeigt und den Export heruntergeladen.
+Beim Abgleich mit dem unabhängig erzeugten und gespielten ScummVM-Export
+stimmten Projektdatei, ZIP und beide Spieldateien bytegenau überein.
+Beide ZIPs haben den SHA-256
 `beff450d2734d4637a74d9b191b6a6ad99f29b5bc92574db86e15626dcc0fdd8`.
