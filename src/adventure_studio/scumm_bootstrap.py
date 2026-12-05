@@ -12,6 +12,9 @@ from pathlib import Path
 
 from .scumm_direction import actor_facing_angle
 
+# Bottom HUD row, below the three standard verbs and outside the room bitmap.
+LANGUAGE_VERB_ROW = 193
+
 
 def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", room_name):
@@ -231,7 +234,7 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
         f"        setCurrentVerb({name});\n"
         f"        initVerb();\n"
         f'        setVerbName("{language.upper()}");\n'
-        f"        setVerbXY({10 + index * 26},141);\n"
+        f"        setVerbXY({10 + index * 26},{LANGUAGE_VERB_ROW});\n"
         "        setVerbColor(VERB_COLOR);\n"
         "        setVerbHiColor(VERB_HI_COLOR);\n"
         for index, (name, language, _code) in enumerate(verbs))

@@ -52,14 +52,14 @@ class LanguageRuntimeProbeTests(unittest.TestCase):
             self.assertEqual(compare_fixed_language_gui_across_rooms(before, after)["changed_pixels"], 0)
             self.assertTrue(verify_fixed_language_gui_across_rooms(
                 before, after)["screen_fixed_gui_stable_across_rooms"])
-            picture.paste((210, 90, 40), (210, 474, 230, 486))
+            picture.paste((210, 90, 40), (210, 571, 230, 583))
             picture.save(after)
             self.assertEqual(compare_fixed_language_gui_across_rooms(before, after)["changed_pixels"], 240)
             with self.assertRaisesRegex(ValueError, "changed across rooms"):
                 verify_fixed_language_gui_across_rooms(before, after)
             # A regression only in the far-right PL control must also fail.
             rightmost = Image.new("RGB", (1024, 768), (15, 15, 15))
-            rightmost.paste((210, 90, 40), (420, 474, 440, 486))
+            rightmost.paste((210, 90, 40), (420, 571, 440, 583))
             rightmost.save(after)
             self.assertEqual(compare_fixed_language_gui_across_rooms(before, after)["changed_pixels"], 240)
             with self.assertRaisesRegex(ValueError, "changed across rooms"):
@@ -142,11 +142,11 @@ class LanguageRuntimeProbeTests(unittest.TestCase):
                 verify_language_button_change(before, before)
             fixed = Image.new("RGB", (1024, 768), (10, 20, 30))
             for x in range(215, 235):
-                for y in range(463, 480):
+                for y in range(571, 583):
                     fixed.putpixel((x, y), (100, 220, 30))
             fixed.save(after)
             self.assertGreaterEqual(verify_language_button_change(
-                before, after, screen_fixed=True)["changed_pixels"], 300)
+                before, after, screen_fixed=True)["changed_pixels"], 240)
 
     def test_missing_display_fails_without_spawning_engine(self):
         with patch.dict("os.environ", {"DISPLAY": ""}):

@@ -92,7 +92,8 @@ class BootstrapTests(unittest.TestCase):
         fixed, fixed_header = inject_screen_language_verbs(source, header, catalog)
         self.assertIn("verb LanguageJa @ 123;", fixed_header)
         self.assertIn('setVerbName("PL");', fixed)
-        self.assertIn("setVerbXY(114,141);", fixed)
+        for x in (10, 36, 62, 88, 114):
+            self.assertIn(f"setVerbXY({x},193);", fixed)
         self.assertIn("if(cmd == LanguageDe)", fixed)
         self.assertIn("GameLanguage = 25701;", fixed)
         self.assertIn("refreshLanguageVerbs();", fixed)

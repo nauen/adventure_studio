@@ -51,7 +51,7 @@ class SaveLoadMenuProbeTests(unittest.TestCase):
                 Image.new("RGB", (1024, 768), (20, 70, 110)).save(screenshot)
             for screenshot in (selected, loaded):
                 image = Image.open(screenshot).convert("RGB")
-                image.paste((240, 150, 20), (200, 465, 220, 475))
+                image.paste((240, 150, 20), (210, 571, 230, 581))
                 image.save(screenshot)
             result = verify_loaded_language_selection(default, selected, loaded)
             self.assertTrue(result["load_restored_language_verified"])
