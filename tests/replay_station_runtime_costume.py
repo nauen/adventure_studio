@@ -23,7 +23,11 @@ def observe(output, process):
         frame = None
         while time.monotonic() < deadline and process.poll() is None:
             frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-            if color_mask(frame, TECH_REGION, wanted, 8).histogram()[255] >= 900:
+            # Wait for the in-game cursor, not just the X11 pointer. The
+            # first native frame can still have the cursor covering the robot.
+            cursor = color_mask(frame, (799, 216, 829, 248), (65, 129, 189), 8)
+            if (cursor.histogram()[255] >= 30
+                    and color_mask(frame, TECH_REGION, wanted, 8).histogram()[255] >= 900):
                 frame.save(output / f"station-costume-{label}.png")
                 return frame
             time.sleep(.15)
@@ -43,8 +47,7 @@ def observe(output, process):
     click_panel()
     changed = capture("disguise", BLUE)
     time.sleep(1.0)
-    settled = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-    settled.save(output / "station-costume-settled.png")
+    settled = capture("settled", BLUE)
     click_panel()
     restored = capture("restored", ORANGE)
     verify_costume_transition(original, changed, settled, restored)

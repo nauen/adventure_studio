@@ -1,4 +1,4 @@
-name: Station 7 runtime costume in regular Studio and native export
+name: Replay the exact Studio-linked Station 7 disguise in stock ScummVM
 on:
   push:
     branches: ['diagnostics/station-v6-runtime-costume']
@@ -6,61 +6,37 @@ permissions:
   contents: read
   actions: read
 jobs:
-  handoff:
-    name: Author a costume puzzle and link the reopened project
+  native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio browser and native tools
-        timeout-minutes: 18
+      - name: Install stock ScummVM and its screenshot dependencies
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install 'Pillow>=10,<13'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build the managed ScummC v6 profile
-        timeout-minutes: 20
-        run: |
-          bash .devcontainer/install-scummc.sh
-          echo "ADVENTURE_STUDIO_SCUMMC=$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1" >> "$GITHUB_ENV"
-      - name: Verify the focused model and bound condition tests
-        run: PYTHONPATH=tests:. python -m unittest test_native_actor_costume_change test_station_runtime_costume_oracle test_scumm_project_costumes test_native_inventory_handoff test_native_inventory_count_condition test_gradio_condition_draft_context test_gradio_step_draft_context test_native_geometric_walkbox_condition
-      - name: Start regular Studio with the unchanged reference game
-        env:
-          CODESPACES: 'true'
-        run: |
-          mkdir -p /tmp/station-costume
-          python examples/build_station.py /tmp/station-reference
-          nohup python -m adventure_studio.studio_gradio >/tmp/station-costume/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/station-costume/gradio.log
-          exit 1
-      - name: Fetch the byte-exact project authored by the previous Chrome run
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Retrieve the exact saved and linked browser evidence
         uses: actions/download-artifact@v4
         with:
           name: station-v6-runtime-costume
-          run-id: 47445399160
+          run-id: 47449268046
           github-token: ${{ github.token }}
-          path: /tmp/station-costume-source
-      - name: Reopen the two actual authored variants and link their export
-        timeout-minutes: 30
+          path: /tmp/station-costume-browser
+      - name: Measure both outfits and replay the unchanged endings
+        env:
+          PYTHONPATH: src
         run: |
-          echo '9b52fabfbcb86861535d928301185e6cadce239b2dc88b8c2c17b32a2cc946ac  /tmp/station-costume-source/station-runtime-costume.studio.json' | sha256sum --check
-          PYTHONPATH=tests:. python tests/gradio_browser_station_runtime_costume.py /tmp/station-reference/station.studio.json /tmp/station-costume /tmp/station-costume-source/station-runtime-costume.studio.json
-      - name: Play that same linked game in stock ScummVM
-        timeout-minutes: 22
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_runtime_costume.py /tmp/station-costume
+          mkdir -p /tmp/station-costume
+          cp /tmp/station-costume-browser/{adventure.zip,browser-runtime-costume.json,station-runtime-costume.studio.json} /tmp/station-costume/
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_runtime_costume.py /tmp/station-costume
       - name: Keep the exact browser files and runtime observations
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: station-v6-runtime-costume
+          name: station-v6-runtime-costume-native
           path: /tmp/station-costume/
           if-no-files-found: ignore
