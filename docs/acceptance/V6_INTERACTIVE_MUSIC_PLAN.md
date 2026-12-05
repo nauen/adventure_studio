@@ -1,0 +1,58 @@
+# Station 7: Musik an der laufenden Szene ausrichten
+
+Vorbereitung für **2-V6** (U02). Die vorhandenen Aktionen zum Starten und
+Stoppen einer MIDI-Ressource bleiben unverändert. Im normalen Interaktionseditor
+soll eine laufende Musikspur leiser werden, damit ein Funkhinweis über ihr
+verständlich bleibt, und danach wieder lauter werden. Die Musik darf dabei
+nicht neu starten. Kein allgemeines Befehlsfeld, keine Audio-Nachbearbeitung und
+kein digitales iMUSE aus v7.
+
+## Nativer Vertrag der festgelegten Laufzeit
+
+- [ScummVM 2.8: soundKludge](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/sound.cpp#L1183-L1203)
+  reiht MIDI-Befehle ein; das ist kein synchroner Pegelzugriff auf den Mixer.
+- [iMUSE-Spieler](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse.cpp#L855-L865)
+  benötigt die bereits aktive Soundressource. 0x0102 setzt
+  [die Lautstärke der Ressource](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse.cpp#L907-L919),
+  nicht einen globalen Menüwert. Der [zulässige Pegel](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse_player.cpp#L795-L808)
+  ist 0–127.
+- 0x010D startet den
+  [nativen Fader](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse.cpp#L950-L954).
+  Die [Dauer](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse_player.cpp#L975-L983)
+  wird in Hundertstelsekunden aufgelöst. Eine
+  [Fahrt auf null](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse_player.cpp#L1005-L1015)
+  beendet den iMUSE-Spieler; sie ist kein still laufender Track. Daher
+  „ausblenden und stoppen“ von „leiser und weiter“ unterscheiden.
+  [Null mit Dauer null](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/imuse/imuse_player.cpp#L917-L929)
+  ist wiederum ein nativer Sonderfall; nicht stillschweigend mit Stoppen
+  gleichsetzen. Ein neuer Fader beginnt am bisherigen Faderziel, wenn er
+  einen noch aktiven Fader ersetzt. Escape muss einen laufenden Fader
+  nachweisbar beenden und den vorgesehenen Endpegel setzen; ein einfacher
+  Pegelbefehl ist ohne Spielnachweis dafür nicht ausreichend.
+
+## Beobachtbare Abnahme
+
+1. Im vorhandenen Station-Projekt eine zusammenhängende Musikphase wählen.
+   Wenn die kurze Melodie keinen vergleichbaren Messabschnitt erlaubt, eine
+   eigene längere Original-MIDI-Datei normal im Studio importieren:
+   wiederholte identische Töne mit konstantem Anschlag für den Pegel, dazu
+   ein klar hörbarer Wechsel an einem bekannten Zeitpunkt, um einen
+   unbeabsichtigten Neustart zu erkennen.
+2. Im regulären Editor während der Musik eine Pegelabsenkung mit Dauer
+   einfügen, den Funkhinweis beibehalten, anschließend auf den Ausgangspegel
+   zurückkehren. Die Szene speichern und frisch öffnen, dann verlinken.
+3. In unverändertem ScummVM dasselbe Exportpaket spielen. In einer
+   ungeschnittenen Tonaufnahme zuerst hohe und dann niedrige Musikintervalle
+   vergleichen, einen vorhandenen Funkhinweis separat vom Musiksignal
+   messen und den musikalischen Wechsel in ursprünglicher Abspielreihenfolge
+   erkennen. Ein bloßer Pegelabfall (Musik könnte gestoppt sein) reicht nicht.
+   Ein Kontrolllauf derselben Tondatei mit unverändertem Pegel dient der
+   Unterscheidung vom natürlichen Abklingen einzelner Instrumente.
+4. Normale Fortsetzung und Escape mitten in der Absenkung müssen denselben
+   vorgesehenen Endpegel erreichen. Nach Escape noch mehrere Sekunden prüfen,
+   damit ein weiterlaufender alter Fader nicht nur zufällig kurz passt.
+   Beide bisherigen Spielenden müssen erreichbar bleiben.
+
+Noch offen: Autorenweg, genaue Endzustandsbehandlung und realer Audiobeleg.
+Weitere iMUSE-Befehle bleiben im Umfang, zählen aber nicht über diese Probe
+als umgesetzt.
