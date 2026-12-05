@@ -19,7 +19,11 @@ from test_native_actor_position_condition import ACTOR, CASES
 
 
 MARKER = 12
-BRANCHES = (("<", "#fa3060"), (">=", "#30faf0"))
+BRANCHES = {"x": (("<", "#fa3060"), (">=", "#30faf0")),
+            "y": (("<", "#ffc060"), (">=", "#c060fa"))}
+# Separate real interactions position the robot exactly on both limits and
+# then below both. The old alarm and acknowledgement are never replaced.
+POSITION_STEPS = (("Open", 172, 116), ("Pull", 100, 96))
 
 
 def run(source, evidence):
@@ -106,7 +110,7 @@ def run(source, evidence):
                 room, hotspot, verb = panel
                 identity = "|".join(panel)
                 target = f"native:actor-position-{axis}:{ACTOR}"
-                first, second = BRANCHES
+                first, second = BRANCHES[axis]
                 select("native-hotspot", hotspot)
                 select("native-action-verb", verb)
                 select("native-action-kind", "Raumfarbe setzen")
@@ -139,13 +143,26 @@ def run(source, evidence):
                                             "Raumfarbe setzen", None, None, None, MARKER, subtitle=second[1])
                 print(f"Authored both {axis.upper()} variants", flush=True)
 
+            select("native-hotspot", "AlarmPanel")
+            for verb, x, y in POSITION_STEPS:
+                select("native-action-verb", verb)
+                select("native-action-kind", "Actor versetzen")
+                select("native-action-actor", ACTOR)
+                fill("native-action-x", x)
+                fill("native-action-y", y)
+                page.locator("#native-action-add").click(no_wait_after=True)
+                select("native-condition-sequence", f"Service / AlarmPanel / {verb} [sonst/immer]")
+                expect(steps).to_have_value(re.compile(rf"1\. .*{ACTOR}.*{x}.*{y}"))
+                raw = append_sequence_step(raw, "Service", "AlarmPanel", verb, "Actor versetzen",
+                                           ACTOR, None, None, None, x, y)
+
             download("studio-project-save", "studio-project-download", saved)
             new_story, new_raw = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(new_raw) == parse_document(raw)
             open_project(saved)
             steps = page.locator("#native-action-steps textarea")
             for panel, axis, threshold, _ in CASES:
-                for operator, color in BRANCHES:
+                for operator, color in BRANCHES[axis]:
                     select("native-condition-sequence", selection(panel, axis, threshold, operator))
                     expect(steps).to_have_value(summary(color))
                     expect(field("native-condition-object")).to_have_value(condition_name(axis))
