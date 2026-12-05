@@ -1,4 +1,4 @@
-"""Read-only timeline projection of the native interaction sequence."""
+"""Timeline view and targeted edits of the existing native interaction sequence."""
 
 from dataclasses import dataclass
 from hashlib import sha256
@@ -10,9 +10,9 @@ from .scumm_project import (
     MoveActorStep, MusicCueStep, PanCameraStep, RoomColor, RoomCycleSpeed,
     RoomLight, RoomPaletteSwitch, ScreenFadeStep, ScreenShakeStep,
     ScreenTransitionStep, SoundEffectStep, TransferActorZClipStep, VoiceLineStep,
-    WaitActorStep, WaitCameraStep, WalkActorStep,
+    WaitActorStep, WaitCameraStep, WalkActorStep, parse_document,
 )
-from .studio_sequences import _describe, _identity
+from .studio_sequences import CAMERA_PAN_KIND, _describe, _identity, replace_sequence_step
 
 _LANES = (
     ("camera", (FollowActorCameraStep, PanCameraStep)),
@@ -71,3 +71,16 @@ def resolve_timeline_cue(document: GameDocument, identity: str, token: str) -> i
         if card.token == token:
             return card.source_index
     raise ValueError("Die Auswahl der Timeline ist nicht mehr aktuell.")
+
+
+def edit_timeline_value(raw: str, identity: str, token: str, value: int) -> str:
+    """Edit a numeric camera target or explicit hold using the native editor's validator."""
+    document = parse_document(raw)
+    index = resolve_timeline_cue(document, identity, token)
+    seq = next(item for item in document.interaction_sequences if _identity(item) == identity)
+    step = seq.steps[index]
+    if isinstance(step, PanCameraStep):
+        return replace_sequence_step(raw, identity, index, CAMERA_PAN_KIND, None, None, None, 1, x=value)
+    if isinstance(step, DelayStep):
+        return replace_sequence_step(raw, identity, index, "Warten", None, None, None, value)
+    raise ValueError("Für diesen Schritt gibt es keinen numerischen Zielwert.")
