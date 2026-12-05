@@ -49,6 +49,10 @@ def run(evidence, bound=False):
             # target of both rules, so don't reopen its selected dropdown.
             expect(room_picker).to_have_value("Workshop", timeout=30000)
             expect(hotspot_picker).to_have_value("Console", timeout=30000)
+            # Project-ready and derived Use-form-ready are separate callbacks.
+            expect(response).to_have_value(re.compile(r"^(First|Second) token accepted\.$"), timeout=30000)
+            expect(page.locator("#native-use-source").get_by_role("combobox")).to_have_value(
+                re.compile(r"^Workshop: Token[AB]$"), timeout=30000)
 
         def select(control, label):
             dropdown = page.locator(f"#{control}")
@@ -113,12 +117,15 @@ def run(evidence, bound=False):
                     ("TokenA", (DelayStep(1),)), ("TokenB", (DelayStep(2),))]
 
             load(saved)
+            expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S), timeout=30000)
+            report["reopened_use_form_ready"] = True
             select("native-use-source", "Workshop: TokenB")
             expect(response).to_have_value("Second token accepted.", timeout=30000)
-            page.screenshot(path=str(evidence / "multiple-use-reopened.png"), full_page=True)
+            response.screenshot(path=str(evidence / "multiple-use-reopened.png"))
             if bound:
                 select("native-condition-sequence", "Workshop / Console / Use [sonst/immer] [Quelle: TokenB]")
-                page.screenshot(path=str(evidence / "bound-sequence-reopened.png"), full_page=True)
+                page.locator("#native-condition-sequence").screenshot(
+                    path=str(evidence / "bound-sequence-reopened.png"))
                 assert save(evidence / "reopened.studio.json") == (raw, native)
                 report.update(passed=True, reopened=True, explicit_source_binding=True)
                 return
