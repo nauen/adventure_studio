@@ -13,11 +13,17 @@ import tempfile
 import time
 from pathlib import Path
 
+from .scumm_bootstrap import LANGUAGE_VERB_ROW
+
 
 LANGUAGE_PROBE_KEYS = (("1", "de"), ("2", "en"), ("3", "fr"),
                        ("4", "ja"), ("5", "pl"))
 SCREEN_GUI_CLICK_TARGETS = (("de", 215), ("en", 267), ("fr", 319),
                             ("ja", 371), ("pl", 423))
+# The native fixture is 320x200 at 2x with perspective-independent HUD.
+SCREEN_GUI_ROW_TOP = 184 + 2 * LANGUAGE_VERB_ROW
+SCREEN_GUI_CLICK_Y = SCREEN_GUI_ROW_TOP + 4
+SCREEN_GUI_LABEL_REGION = (200, SCREEN_GUI_ROW_TOP, 460, 584)
 
 
 def compare_screenshots(before: Path, after: Path) -> dict:
@@ -60,9 +66,7 @@ def verify_language_button_change(before: Path, after: Path,
     with Image.open(before) as old, Image.open(after) as new:
         if old.size != new.size:
             raise ValueError("Language button screenshots have different sizes")
-        # 1024x768 Xvfb: room sprites start at (192,184); the shared
-        # verb interface is drawn around virtual y=141 (screen y=466).
-        region = (192, 460, 480, 490) if screen_fixed else (192, 184, 392, 218)
+        region = SCREEN_GUI_LABEL_REGION if screen_fixed else (192, 184, 392, 218)
         if old.width < region[2] or old.height < region[3]:
             raise ValueError("Language button viewport is too small")
         with tempfile.TemporaryDirectory() as temp:
@@ -98,11 +102,8 @@ def compare_fixed_language_gui_across_rooms(before: Path, after: Path) -> dict:
     """
     from PIL import Image
 
-    # The 640x288 game scene occupies Xvfb y=184..471. Sampling from y=460
-    # would mix twelve rows of scrolling scenery into the fixed GUI result.
-    # Five verbs use logical x positions 10,36,62,88,114 at 2x scale.
-    # Include the rightmost JA and PL entries, not just DE/EN/FR.
-    region = (200, 472, 460, 490)
+    # The room scene occupies y=184..471; sample all five entries below it.
+    region = SCREEN_GUI_LABEL_REGION
     with Image.open(before) as original, Image.open(after) as changed:
         if original.size != changed.size or original.width < region[2] or original.height < region[3]:
             raise ValueError("Fixed language GUI screenshot dimensions are incompatible")
@@ -193,7 +194,7 @@ def language_runtime_probe(game: Path, output: Path,
                 capture("pl_button_before", process)
                 targets = (SCREEN_GUI_CLICK_TARGETS if screen_language_gui else (("de", 217),))
                 for language, button_x in targets:
-                    button_y = 470 if screen_language_gui else 202
+                    button_y = SCREEN_GUI_CLICK_Y if screen_language_gui else 202
                     subprocess.run(["xdotool", "mousemove", str(button_x), str(button_y), "click", "1"],
                                    check=True, timeout=10)
                     time.sleep(2)

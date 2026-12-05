@@ -11,6 +11,7 @@ from zipfile import ZipFile
 from PIL import Image, ImageChops
 
 from adventure_studio.scumm_dialogue_probe import _capture, _click, _manual_save_paths, _new_manual_save
+from adventure_studio.scumm_language_runtime_probe import SCREEN_GUI_CLICK_Y, SCREEN_GUI_LABEL_REGION
 from adventure_studio.scumm_save_load_probe import (
     open_native_global_menu, verify_global_menu_ready, verify_loaded_language_selection,
 )
@@ -21,6 +22,19 @@ NOTE = (225, 80, 180)
 NOTE_REGION = (432, 384, 464, 416)
 CAPTION_REGION = (270, 230, 625, 305)
 PITCH = {"en": 440, "de": 660}
+
+
+def visible_language_labels(path):
+    """Both authored test labels must paint actual pixels in the verb HUD."""
+    _, top, _, bottom = SCREEN_GUI_LABEL_REGION
+    with Image.open(path) as frame:
+        rgb = frame.convert("RGB")
+        background = rgb.getpixel((198, top + 2))
+        return [
+            sum(max(abs(a - b) for a, b in zip(pixel, background)) > 20
+                for pixel in rgb.crop((left, top, left + 31, bottom)).getdata())
+            for left in (210, 262)
+        ]
 
 
 def run(output, require_visible_selector=False):
@@ -73,6 +87,12 @@ def run(output, require_visible_selector=False):
     def snapshot(name):
         _capture(frames, name)
         return frames / (f"scummvm-{name}.png")
+
+    def wait_language_labels(name):
+        def read_labels():
+            frame = snapshot(name)
+            return frame if min(visible_language_labels(frame)) >= 24 else None
+        return wait(read_labels, f"both language labels: {name}")
 
     def note(name):
         def draw():
@@ -127,11 +147,13 @@ def run(output, require_visible_selector=False):
         with (output / "scummvm.log").open("w") as log:
             start(log)
             note("boot")
+            if require_visible_selector:
+                initial = wait_language_labels("language-initial")
             en_name, en_caption, en_latency = speak("en", "en")
             key("mousemove", "10", "10")
             time.sleep(.25)
             default = snapshot("language-en")
-            _click(215, 475)  # Native DE verb; no external catalog in this process.
+            _click(215, SCREEN_GUI_CLICK_Y)  # Native DE verb; no external catalog in this process.
             key("mousemove", "10", "10")
             time.sleep(.8)
             selected = snapshot("language-de")
@@ -171,6 +193,16 @@ def run(output, require_visible_selector=False):
             time.sleep(.25)
             snapshot("language-restored-after-action")
             try:
+                if require_visible_selector:
+                    initial_counts = visible_language_labels(initial)
+                    labels = {name: visible_language_labels(frame) for name, frame in (
+                        ("default", default), ("selected", selected), ("restored", loaded),
+                        ("English object label", en_name), ("German object label", de_name),
+                        ("restored object label", loaded_name),
+                    )}
+                    if any(any(abs(now - want) > 4 for now, want in zip(counts, initial_counts))
+                           for counts in labels.values()):
+                        raise ValueError(f"A regular verb clipped a language label: startup {initial_counts}; {labels}")
                 persistence = verify_loaded_language_selection(default, selected, loaded)
                 selector = {"verified": True, **persistence}
             except ValueError as error:

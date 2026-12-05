@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from adventure_studio.scumm_language_runtime_probe import (
-    compare_screenshots, verify_capture_visible, verify_room_transition,
+    SCREEN_GUI_LABEL_REGION, compare_screenshots, verify_capture_visible, verify_room_transition,
 )
 
 
@@ -89,7 +89,7 @@ def verify_loaded_language_selection(default: Path, selected: Path, loaded: Path
     """Compare the active-language highlight in ScummVM's fixed verb strip."""
     from PIL import Image
 
-    region = (192, 460, 480, 490)
+    region = SCREEN_GUI_LABEL_REGION
     with tempfile.TemporaryDirectory() as directory:
         crops = []
         for index, screenshot in enumerate((default, selected, loaded)):

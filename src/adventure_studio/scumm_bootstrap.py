@@ -12,6 +12,9 @@ from pathlib import Path
 
 from .scumm_direction import actor_facing_angle
 
+# Bottom HUD row, below the three standard verbs and outside the room bitmap.
+LANGUAGE_VERB_ROW = 193
+
 
 def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", room_name):
@@ -219,6 +222,7 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
         (source, "        verbsOn = !!show;\n"),
         (source, "        // A verb was clicked\n"),
         (source, "        setupVerbs();\n"),
+        (source, "                altVerb = alt;\n"),
     )
     if any(body.count(marker) != 1 for body, marker in markers):
         raise ValueError("Unexpected upstream screen-language GUI layout")
@@ -231,7 +235,7 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
         f"        setCurrentVerb({name});\n"
         f"        initVerb();\n"
         f'        setVerbName("{language.upper()}");\n'
-        f"        setVerbXY({10 + index * 26},141);\n"
+        f"        setVerbXY({10 + index * 26},{LANGUAGE_VERB_ROW});\n"
         "        setVerbColor(VERB_COLOR);\n"
         "        setVerbHiColor(VERB_HI_COLOR);\n"
         for index, (name, language, _code) in enumerate(verbs))
@@ -266,6 +270,11 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
                             clicks + "        // A verb was clicked\n", 1)
     source = source.replace("        setupVerbs();\n",
                             "        setupVerbs();\n        refreshLanguageVerbs();\n", 1)
+    # The upstream mouse watcher redraws adjacent verbs on hotspot changes.
+    # Their erased font box can include the first rows of the language labels.
+    source = source.replace("                altVerb = alt;\n",
+                            "                altVerb = alt;\n"
+                            "                if(verbsOn) refreshLanguageVerbs();\n", 1)
     for _name, _language, code in verbs:
         marker = f"            GameLanguage = {code};\n            egoSay("
         if source.count(marker) != 1:

@@ -86,17 +86,20 @@ class BootstrapTests(unittest.TestCase):
             "    // turn on all the verb for the interface\n"
             "        verbsOn = !!show;\n"
             "        // A verb was clicked\n"
+            "                altVerb = alt;\n"
         )
         header = "// Dialog string list\n// The inventory arrows\n"
         source, header = inject_language_keys(source, header, catalog)
         fixed, fixed_header = inject_screen_language_verbs(source, header, catalog)
         self.assertIn("verb LanguageJa @ 123;", fixed_header)
         self.assertIn('setVerbName("PL");', fixed)
-        self.assertIn("setVerbXY(114,141);", fixed)
+        for x in (10, 36, 62, 88, 114):
+            self.assertIn(f"setVerbXY({x},193);", fixed)
         self.assertIn("if(cmd == LanguageDe)", fixed)
         self.assertIn("GameLanguage = 25701;", fixed)
         self.assertIn("refreshLanguageVerbs();", fixed)
         self.assertIn("setVerbOn();", fixed)
+        self.assertIn("altVerb = alt;\n                if(verbsOn) refreshLanguageVerbs();", fixed)
         # Every GUI control must select its own persistent language, and the
         # keyboard path must refresh the same selection highlight.
         for index, language in enumerate(catalog.languages, 1):

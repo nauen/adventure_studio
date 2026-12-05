@@ -28,7 +28,7 @@ einem nativen Spielstand und Neustart spielt die Notiz ohne erneute Auswahl
 wieder den deutschen Untertitel und die deutsche Stimme. Der native
 Lauf vergleicht Objektname, Untertitel und Audiosignal.
 
-**Offen, getrennt vom Speichern:** Der bereits vorhandene
-Sprachwahlschalter ist im Leuchtturm am Rand der Spielfläche abgeschnitten
-und nach dem Laden nicht wieder sichtbar, obwohl das Spiel Deutsch
-benutzt. Die strenge Sichtprüfung bleibt als separater Test erhalten.
+**Separate Sichtprüfung:** Der [Sprachschalter](V6_LANGUAGE_SELECTOR_PLAN.md)
+liegt unten im festen Verb-Bereich. Die strenge Prüfung verlangt
+vollständige Kürzel beim Start, neben der normalen Aktionszeile und nach
+dem Laden, einschließlich der markierten Sprache.
