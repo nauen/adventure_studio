@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 from adventure_studio.scumm_project import DelayStep, PanCameraStep, parse_document
 from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import compose_story_project
 
 
 TARGET = ("Airlock", "EvacuationPanel", "Push")
@@ -50,7 +51,7 @@ def compare_linked_export(reopened_path, linked_path, browser_report, native_rep
     assert sha256(reopened).hexdigest() == browser["reopened_sha256"], "Wrong reopened file"
     with ZipFile(linked_path) as bundle:
         assert bundle.read("story.json").decode() == story, "Exported story changed"
-        assert parse_document(bundle.read("project.json").decode()) == parse_document(raw), (
+        assert parse_document(bundle.read("project.json").decode()) == parse_document(compose_story_project(story, raw)), (
             "The linked game was not exported from the reopened edit"
         )
         hashes = {name: sha256(bundle.read(name)).hexdigest()

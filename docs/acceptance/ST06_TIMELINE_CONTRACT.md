@@ -60,3 +60,13 @@ werden überholte Karten nicht weiter bearbeitet. Der Desktop-/Mobil-Test
 bearbeitet X=480 → 472 und 6 → 9 Sekunden, speichert und öffnet erneut.
 Die eigentliche ST06-Abnahme braucht zusätzlich den daraus verlinkten,
 in unverändertem ScummVM gespielten Export und beide Endpfade.
+
+Die getrennte [Browserprobe](../../tests/gradio_browser_station_timeline.py)
+kann mit der regulären Compiler-Konfiguration sowohl den frisch geöffneten
+Kandidaten als auch das unveränderte Projekt im Studio verlinken.
+[Der Spieltest](../../tests/replay_station_timeline.py) erhält genau diese
+zwei ZIPs, vergleicht ihre Ressourcen-Hashes vor und nach ScummVM und
+prüft die Kamerabilder, Musikdauer, die Escape-Abkürzung und beide Endläufe.
+Der Diagnosezweig verändert die Produktpipeline nicht. Die vollständige
+Timeline-Abnahme bleibt offen, bis auch Figuren- und Tonänderungen regulär
+aus der Timeline heraus authoriert und nachgewiesen sind.

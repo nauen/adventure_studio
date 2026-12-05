@@ -1636,13 +1636,13 @@ def make_app():
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
             gr.Markdown("### Szenen-Timeline\nSchritte laufen in dieser Reihenfolge ab. Wartepunkte können an Figur oder Kamera gebunden sein.")
-            native_timeline = gr.HTML(elem_id="native-scene-timeline")
             with gr.Row():
                 native_timeline_cue = gr.Dropdown(label="Schritt in der Timeline", elem_id="native-timeline-cue",
                                                    choices=[], interactive=True)
                 native_timeline_number = gr.Number(label="Neuer Wert", interactive=False,
                                                    elem_id="native-timeline-number")
                 native_timeline_apply = gr.Button("Schritt übernehmen", elem_id="native-timeline-apply", interactive=False)
+            native_timeline = gr.HTML(elem_id="native-scene-timeline")
 
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
             gr.Markdown("Bei Use gilt die oben gewählte Inventarquelle. Eine bestehende eindeutige Altsequenz kann vor Anlage einer weiteren Use-Regel explizit gebunden werden.")
