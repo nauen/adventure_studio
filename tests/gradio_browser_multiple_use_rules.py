@@ -97,6 +97,23 @@ def run(evidence, bound=False):
             report["last_picker"]["stage"] = "selected"
             expect(combo).to_have_value(label, timeout=30000)
 
+        def expect_answer(expected):
+            deadline = time.monotonic() + 10
+            started = time.monotonic()
+            actual = None
+            while time.monotonic() < deadline:
+                actual = page.evaluate("""() => {
+                    const field = document.querySelector('#native-use-response textarea, #native-use-response input');
+                    return field?.checkVisibility() ? field.value : null;
+                }""")
+                if actual == expected:
+                    report.setdefault("visible_answers", []).append(
+                        {"answer": actual, "milliseconds": round(1000 * (time.monotonic() - started))}
+                    )
+                    return
+                time.sleep(.05)
+            raise AssertionError(f"Visible Use answer: expected {expected!r}, got {actual!r}")
+
         def save(path):
             previous = link.get_attribute("href") if link.count() else None
             page.locator("#studio-project-save").click()
@@ -110,7 +127,7 @@ def run(evidence, bound=False):
 
         try:
             load(fixture)
-            expect(response).to_have_value("First token accepted.", timeout=30000)
+            expect_answer("First token accepted.")
             report["initial_native_answer_loaded"] = True
             if bound:
                 select("native-action-verb", "Use")
@@ -121,13 +138,13 @@ def run(evidence, bound=False):
                 page.locator("#native-bind-use").click()
                 expect(status).to_have_value("Interaktionsablauf geändert und validiert", timeout=30000)
             select("native-use-source", "Workshop: TokenB")
-            expect(response).to_have_value("", timeout=30000)
+            expect_answer("")
             response.fill("Second token accepted.")
             page.locator("#native-use-save").click()
             expect(status).to_have_value("Use-Regel gespeichert", timeout=30000)
             expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*behalten", re.S), timeout=30000)
             select("native-use-source", "Workshop: TokenB")
-            expect(response).to_have_value("Second token accepted.", timeout=30000)
+            expect_answer("Second token accepted.")
             page.locator("#native-use-consume").click()
             expect(status).to_have_value(re.compile("TokenB.*verbrauchen"), timeout=30000)
             expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S), timeout=30000)
@@ -157,9 +174,9 @@ def run(evidence, bound=False):
             expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S), timeout=30000)
             report["reopened_use_form_ready"] = True
             select("native-use-source", "Workshop: TokenA")
-            expect(response).to_have_value("First token accepted.", timeout=30000)
+            expect_answer("First token accepted.")
             select("native-use-source", "Workshop: TokenB")
-            expect(response).to_have_value("Second token accepted.", timeout=30000)
+            expect_answer("Second token accepted.")
             source_picker = page.locator("#native-use-source").get_by_role("combobox")
             click_picker("native-use-source")
             expect(source_picker).to_be_focused()
@@ -171,9 +188,9 @@ def run(evidence, bound=False):
                 page.keyboard.press("ArrowDown")
             page.keyboard.press("Enter")
             expect(source_picker).to_have_value("Workshop: TokenA", timeout=30000)
-            expect(response).to_have_value("First token accepted.", timeout=30000)
+            expect_answer("First token accepted.")
             select("native-use-source", "Workshop: TokenB")
-            expect(response).to_have_value("Second token accepted.", timeout=30000)
+            expect_answer("Second token accepted.")
             response.screenshot(path=str(evidence / "multiple-use-reopened.png"))
             if bound:
                 select("native-condition-sequence", "Workshop / Console / Use [sonst/immer] [Quelle: TokenB]")
