@@ -89,7 +89,7 @@ def run(output):
         select("native-hotspot", KEY[1])
         select("native-action-verb", KEY[2])
         select("native-action-kind", ACTION)
-        select("native-action-target", KEY[1])
+        select("native-action-target", "Notiz")
         name_field().fill("Signalhinweis")
         page.locator("#native-action-add").click(no_wait_after=True)
         expect(page.locator("#native-action-steps textarea")).to_have_value(
