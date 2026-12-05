@@ -16,10 +16,10 @@ from adventure_studio.studio_sequences import append_sequence_step, compose_stor
 from lighthouse_camera_cut_contract import SEQUENCE, SHOTS
 
 
-def run(source, evidence):
+def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut"):
     evidence.mkdir(parents=True, exist_ok=True)
     story, raw = parse_studio_project(source.read_text())
-    room, hotspot, verb = SEQUENCE
+    room, hotspot, verb = sequence
     expect.set_options(timeout=180000)
     with sync_playwright() as pw:
         executable = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
@@ -70,14 +70,14 @@ def run(source, evidence):
             field.press("Tab")
 
         try:
-            saved = evidence / "lighthouse-camera-cut.studio.json"
+            saved = evidence / f"lighthouse-{proof}.studio.json"
             open_project(source)
             select("native-room", room)
             select("native-hotspot", hotspot)
             select("native-action-verb", verb)
             steps = page.locator("#native-action-steps textarea")
             summary = []
-            for number, (kind, value, label) in enumerate(SHOTS, 1):
+            for number, (kind, value, label) in enumerate(shots, 1):
                 select("native-action-kind", kind)
                 x = None
                 duration = 1
@@ -92,14 +92,14 @@ def run(source, evidence):
                 page.locator("#native-action-add").click(no_wait_after=True)
                 summary.append(f"{number}. {label}")
                 expect(steps).to_have_value("\n".join(summary))
-                raw = append_sequence_step(raw, *SEQUENCE, kind, None, None, None, duration, x=x)
+                raw = append_sequence_step(raw, *sequence, kind, None, None, None, duration, x=x)
             select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
             skip = page.get_by_role("checkbox", name="Mit Escape überspringbar")
             skip.check()
             expect(skip).to_be_checked()
             page.get_by_role("button", name="Skip-Einstellung speichern").click(no_wait_after=True)
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value("Escape-Überspringen gespeichert")
-            raw = set_sequence_skippable(raw, "|".join(SEQUENCE), True)
+            raw = set_sequence_skippable(raw, "|".join(sequence), True)
             download("studio-project-save", "studio-project-download", saved)
             new_story, new_raw = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(new_raw) == parse_document(raw)
@@ -112,7 +112,7 @@ def run(source, evidence):
             with ZipFile(linked) as bundle:
                 assert parse_document(bundle.read("project.json").decode()) == parse_document(compose_story_project(new_story, new_raw))
                 hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
-            (evidence / "browser-camera-cut.json").write_text(json.dumps({
+            (evidence / f"browser-{proof}.json").write_text(json.dumps({
                 "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "linked_sha256": hashes,
             }, indent=2) + "\n")

@@ -814,8 +814,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     f"                waitForActor({step.actor_id});\n"
                                     "            }\n")
             elif isinstance(step, FollowActorCameraStep):
-                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
-                                    f"                cameraFollowActor({step.actor_id});\n"
+                actor = step.actor_symbol
+                instructions.append(f"            if (getActorRoom({actor}) == VAR_ROOM) {{\n"
+                                    f"                cameraFollowActor({actor});\n"
                                     "            }\n")
             elif isinstance(step, PanCameraStep):
                 instructions.append(f"            panCameraTo({step.x});\n")
@@ -1136,7 +1137,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         elif isinstance(final_camera, SetCameraStep):
             commit += f"                setCameraAt({final_camera.x});\n"
         elif isinstance(final_camera, FollowActorCameraStep):
-            actor = final_camera.actor_id
+            actor = final_camera.actor_symbol
             commit += (f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"
                        f"                    cameraFollowActor({actor});\n"
                        + ("                    waitForCamera();\n" if final_camera_wait else "")
