@@ -1,10 +1,12 @@
 """Contract for the Lighthouse rename controls in the ordinary editor."""
+from dataclasses import replace
 import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 
 from examples.build_lighthouse import EXAMPLE, author_project
+from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.studio_project import parse_studio_project
 
 
@@ -40,3 +42,19 @@ class ObjectRenameFormTest(unittest.TestCase):
             "Hafenmeisterin": "HarborMaster", "Werkstattschluessel": "WorkshopKey",
             "Notiz": "HarborNote", "the exit": "Door",
         })
+
+
+        # Titles are what authors see. Two objects may legitimately use the
+        # same title, so only collisions need their identifiers displayed.
+        document = parse_document(native)
+        harbor = document.rooms[0]
+        self.assertEqual(harbor.name, "Harbor")
+        crowded_harbor = replace(harbor, hotspots=tuple(
+            replace(obj, label="Notiz") if obj.id == "Door" else obj
+            for obj in harbor.hotspots
+        ))
+        crowded = canonical_json(replace(document, rooms=(crowded_harbor, *document.rooms[1:])))
+        choices = dict(target_choices(crowded, "Harbor", kind, "HarborNote")["choices"])
+        self.assertEqual(choices["Notiz (HarborNote)"], "HarborNote")
+        self.assertEqual(choices["Notiz (Door)"], "Door")
+        self.assertEqual(choices["Hafenmeisterin"], "HarborMaster")
