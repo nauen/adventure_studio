@@ -31,6 +31,8 @@ def run(output):
                                       subtitle="Signalhinweis")
     final_model = replace_sequence_step(first_model, IDENTITY, 0, ACTION, None, None,
                                         KEY[1], None, subtitle="Signalplan")
+    final_model = append_sequence_step(final_model, *KEY, ACTION, None, None, "Door", None,
+                                       subtitle="Signalsteg")
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -105,6 +107,15 @@ def run(output):
         page.locator("#native-action-replace").click(no_wait_after=True)
         expect(page.locator("#native-action-steps textarea")).to_have_value(
             "1. Objekt HarborNote: Name „Signalplan“")
+        select("native-room", KEY[0])
+        select("native-hotspot", KEY[1])
+        select("native-action-verb", KEY[2])
+        select("native-action-kind", ACTION)
+        select("native-action-target", "the exit")
+        name_field().fill("Signalsteg")
+        page.locator("#native-action-add").click(no_wait_after=True)
+        expect(page.locator("#native-action-steps textarea")).to_have_value(
+            "1. Objekt HarborNote: Name „Signalplan“\n2. Objekt Door: Name „Signalsteg“")
         saved = output / "lighthouse-rename.studio.json"
         download("studio-project-save", "studio-project-download", saved)
         inspect_saved_model(saved, final_model)
@@ -112,6 +123,13 @@ def run(output):
         open_project(saved)
         open_saved_step()
         expect(name_field()).to_have_value("Signalplan")
+        saved_step = page.get_by_role("combobox", name="Schritt auswählen")
+        saved_step.click(no_wait_after=True)
+        page.get_by_role("option", name="2. Objekt Door: Name „Signalsteg“", exact=True).click(no_wait_after=True)
+        expect(page.locator("#native-action-step-selection textarea, #native-action-step-selection input")
+               ).to_have_value(f"{SEQUENCE} / Schritt 2")
+        expect(name_field()).to_have_value("Signalsteg")
+        expect(page.locator("#native-action-target").get_by_role("combobox")).to_have_value("the exit")
         page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click(no_wait_after=True)
         page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(os.environ["ADVENTURE_STUDIO_SCUMMC"])
         linked = output / "adventure.zip"
