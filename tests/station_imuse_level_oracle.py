@@ -49,7 +49,33 @@ def _band(capture, start, end, pitch):
                   for i in range(left, right - length + 1, length))
 
 
-def prove_level_change(control, candidate, *, control_start, candidate_start, windows):
+def prove_continuous_marker(control, candidate, *, control_start, candidate_start, windows):
+    # The stock organ preset is not a sine generator: even the opening note
+    # has strong octave harmonics, and the marker has a suboctave. Compare
+    # both bands to the actually recorded untouched score at the same time.
+    opening_pitch, marker_pitch = 261.625565, 523.251131
+
+    def spectrum(recording, start, interval):
+        lo, hi = interval
+        low = _band(recording, start + lo, start + hi, opening_pitch)
+        high = _band(recording, start + lo, start + hi, marker_pitch)
+        if low + high < 10:
+            raise AssertionError("Later score marker did not arrive without a restart or pause")
+        return low / (low + high), high
+
+    opening_shape, _ = spectrum(control, control_start, windows.baseline)
+    control_shape, control_level = spectrum(control, control_start, windows.marker)
+    actual_shape, actual_level = spectrum(candidate, candidate_start, windows.marker)
+    separation = abs(control_shape - opening_shape)
+    if separation < .14 or control_level < 10:
+        raise AssertionError("Untouched score does not supply a distinct later marker")
+    if abs(actual_shape - control_shape) > .3 * separation or not .75 <= actual_level / control_level <= 1.25:
+        raise AssertionError("Later score marker did not arrive without a restart or pause: "
+                             f"opening {opening_shape:.3f}, expected {control_shape:.3f}, "
+                             f"actual {actual_shape:.3f}")
+
+
+def prove_level_change(control, candidate, *, control_start, candidate_start, windows, native_level):
     """Compare equal authored score positions in two uncut native captures.
 
     Sync to the audible first note once. Do not separately align the later
@@ -68,8 +94,14 @@ def prove_level_change(control, candidate, *, control_start, candidate_start, wi
 
     if not 0.75 <= levels["baseline"] <= 1.25:
         raise AssertionError(f"Candidate does not start at the control level: {levels}")
-    if not 0.12 <= levels["ducked"] <= 0.70:
-        raise AssertionError(f"Music must be quieter but stay audible: {levels}")
+    # This capture uses FluidSynth, not linear PCM gain. ScummVM's iMUSE
+    # Player::setVolume applies (vol+1)/128, and FluidSynth's SF2.01 CC7
+    # attenuation (default_att_mod + gen_conv.c) squares the level in amplitude.
+    # Quantization, reverb tail and note phase allow a small relative band.
+    expected_amplitude = ((native_level + 1) / 128) ** 2
+    if not 0.75 * expected_amplitude <= levels["ducked"] <= 1.25 * expected_amplitude:
+        raise AssertionError(f"Music must be quieter but stay audible at the authored level: "
+                             f"expected amplitude {expected_amplitude:.3f}, got {levels}")
     recovery_begin, recovery_end = windows.recovered
     middle = (recovery_begin + recovery_end) / 2
     for lo, hi in ((recovery_begin, middle), (middle, recovery_end)):
@@ -78,9 +110,6 @@ def prove_level_change(control, candidate, *, control_start, candidate_start, wi
         if reference < 10 or not 0.75 * reference <= value <= 1.25 * reference:
             raise AssertionError(f"Music level did not recover and stay stable at {lo:g}–{hi:g}s: {levels}")
 
-    lo, hi = windows.marker
-    wrong_pitch = _band(candidate, lo + candidate_start, hi + candidate_start, pitches[0])
-    right_pitch = _band(candidate, lo + candidate_start, hi + candidate_start, pitches[1])
-    if not 0.75 <= levels["marker"] <= 1.25 or wrong_pitch >= right_pitch * 0.55:
-        raise AssertionError(f"Later score marker did not arrive without a restart or pause: {levels}")
+    prove_continuous_marker(control, candidate, control_start=control_start,
+                            candidate_start=candidate_start, windows=windows)
     return levels

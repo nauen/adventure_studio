@@ -14,7 +14,8 @@ from PIL import ImageGrab
 from adventure_studio.scumm_dialogue_probe import _click
 from adventure_studio.scumm_station_probe import close_rgb, run as play_station
 from check_station_midi_prepared_audio import read_stereo_s16le
-from station_imuse_level_oracle import LevelWindows, _band, _tone, prove_level_change
+from station_imuse_level_oracle import (LevelWindows, _band, _tone,
+                                        prove_continuous_marker, prove_level_change)
 
 RATE = 44100
 LOW, MARKER, RADIO = 261.625565, 523.251131, 880
@@ -118,7 +119,8 @@ def run(output):
     control, normal, escape = (capture(output / mode / "runtime.raw") for mode in ("control", "normal", "escape"))
     cue = normal_radio - normal_at
     windows = LevelWindows((1, 2), (cue + 3, cue + 3.85), (cue + 5.25, cue + 7.25))
-    result = prove_level_change(control, normal, control_start=control_at, candidate_start=normal_at, windows=windows)
+    result = prove_level_change(control, normal, control_start=control_at, candidate_start=normal_at,
+                                windows=windows, native_level=38)
     plain = _band(normal, normal_radio + 1, normal_radio + 2, RADIO)
     early = _band(escape, escape_radio, escape_radio + .55, RADIO)
     stopped = _band(escape, escape_radio + 1.1, escape_radio + 2.0, RADIO)
@@ -130,9 +132,8 @@ def run(output):
         actual = _band(escape, escape_at + a, escape_at + b, frequency)
         assert score > 10 and .75 <= actual / score <= 1.25, (key, actual, score)
         recovered[key] = actual / score
-    wrong_pitch = _band(escape, escape_at + 16.25, escape_at + 17.75, LOW)
-    right_pitch = _band(escape, escape_at + 16.25, escape_at + 17.75, MARKER)
-    assert wrong_pitch < right_pitch * .55, (wrong_pitch, right_pitch)
+    prove_continuous_marker(control, escape, control_start=control_at,
+                            candidate_start=escape_at, windows=windows)
 
     # The long diagnostic score is independent of the original alarm-effect
     # thresholds. Let it finish before measuring the Service room sound.

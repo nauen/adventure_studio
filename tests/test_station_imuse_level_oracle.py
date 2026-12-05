@@ -22,6 +22,8 @@ class LevelOracleTest(unittest.TestCase):
             pitch = 523.251131 if marker else 261.625565
             level = (3000 if t >= 0 else 0) * (1 if score_t % .5 < .4 else .06)
             if 5 <= t < 6 and mode in ("duck", "restart", "unstable"):
+                level *= .093
+            if 5 <= t < 6 and mode == "wrong_level":
                 level *= .33
             if (5 <= t < 6 and mode == "silent") or (12.05 <= t < 13.1 and mode == "unstable"):
                 level = 0
@@ -33,7 +35,7 @@ class LevelOracleTest(unittest.TestCase):
 
     def measure(self, mode):
         return prove_level_change(self.capture("control", .2), self.capture(mode, .4),
-                                  control_start=.2, candidate_start=.4, windows=self.windows)
+                                  control_start=.2, candidate_start=.4, windows=self.windows, native_level=38)
 
     def test_wav_reader_preserves_stereo_and_validates_geometry(self):
         with TemporaryDirectory() as output:
@@ -61,10 +63,10 @@ class LevelOracleTest(unittest.TestCase):
 
     def test_duck_and_restore_with_original_score_marker(self):
         levels = self.measure("duck")
-        self.assertAlmostEqual(levels["ducked"], .33, delta=.06)
+        self.assertAlmostEqual(levels["ducked"], .093, delta=.012)
 
-    def test_unchanged_music_and_muting_fail(self):
-        for mode in ("control", "silent"):
+    def test_unchanged_wrong_level_and_muting_fail(self):
+        for mode in ("control", "wrong_level", "silent"):
             with self.subTest(mode=mode), self.assertRaisesRegex(AssertionError, "quieter but stay audible"):
                 self.measure(mode)
 

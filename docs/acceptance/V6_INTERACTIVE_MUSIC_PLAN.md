@@ -103,3 +103,23 @@ und den Export in unverändertem ScummVM [hören und messen](../../tests/replay_
 Die ursprünglichen Station-Spielpfade bleiben eine getrennte Regression im
 selben exakten Export. Bis Browserverlauf und Spieltest grün sind, ist diese
 Funktion nicht abgenommen.
+
+## Browser-Export und Korrektur des Audio-Maßstabs
+
+Der [Chrome-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47506018329/artifacts/15926743672)
+hat die Wirkung als 30 % für 2,75 Sekunden gespeichert, exakt wieder geöffnet
+und verlinkt. Der Prozentwert bezeichnet den nativen iMUSE-Regler, nicht
+lineare PCM-Amplitude. [ScummVM](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/imuse/imuse_player.cpp#L795-L805)
+skaliert mit (Pegel + 1) / 128. [FluidSynths CC7-Standardmodulator](https://github.com/FluidSynth/fluidsynth/blob/v2.3.4/src/synth/fluid_synth.c)
+und [Pegelkurve](https://github.com/FluidSynth/fluidsynth/blob/v2.3.4/src/gentables/gen_conv.c)
+ergeben im verwendeten SoundFont-Profil etwa 9,3 % Amplitude bei nativem
+Pegel 38. Die Testprobe prüft dieses Ziel von beiden Seiten, nicht nur
+„leiser“. Auch der späte Ton wird mit dem Spektrum am selben Zeitpunkt
+im unveränderten Kontrolllauf verglichen: Die Orgel hat schon am Anfang
+Obertöne und im Markerton einen tiefen Anteil. Unveränderte Musik,
+Stummschalten, falscher Pegel, Neustart und instabile Rückkehr bleiben rot.
+
+Die vorhandene Aufnahme misst 9,23 % und bestätigt die spätere Rückkehr
+zur ursprünglichen Lautstärke. Die Neuprüfung nutzt denselben
+Chrome-Export ohne erneutes Kompilieren; die ursprünglichen Station-Enden
+aus demselben Spiel sind weiterhin Pflicht.
