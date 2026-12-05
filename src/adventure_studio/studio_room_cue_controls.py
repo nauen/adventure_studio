@@ -50,8 +50,12 @@ def build_room_cue_controls(gr):
             if identity == loaded:
                 return (gr.skip(),) * 4
             options = [(f"{i+1}. {_describe(action)}", i) for i, action in enumerate(actions)]
+            # Selecting an existing cue may load its title. A passive project,
+            # section or room refresh with no cue must not erase a typed name.
+            name = item.label if item is not None and (loaded is None or
+                (loaded[0], loaded[2]) != (selected_room, selected_cue)) else gr.skip()
             return (gr.update(choices=[(value.label, value.id) for value in cues], value=item.id if item else None),
-                    item.label if item else "", gr.update(choices=options,
+                    name, gr.update(choices=options,
                     value=selected_step if selected_step in range(len(actions)) else None), identity)
 
         inputs = [native, room, cue, section, step, snapshot]
@@ -110,8 +114,8 @@ def build_room_cue_controls(gr):
         def delete_action(raw, selected_room, selected_cue, selected_section):
             try:
                 new = remove_room_cue(raw, selected_room, selected_cue)
-                return (new, *view(new, selected_room, None, selected_section, None, None),
-                        "Hintergrundablauf gelöscht.")
+                choice, _, action, loaded = view(new, selected_room, None, selected_section, None, None)
+                return (new, choice, "", action, loaded, "Hintergrundablauf gelöscht.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
 
@@ -130,8 +134,10 @@ def build_room_cue_controls(gr):
                                               amount=value, x=start, y=end, subtitle=text)
                     position = (number + (-1 if operation == "up" else 1)
                                 if operation in ("up", "down") and type(number) is int else number)
-                    return (new, *view(new, selected_room, selected_cue, selected_section, position, None),
-                            "Aktionen gespeichert.")
+                    choice, _, action, loaded = view(new, selected_room, selected_cue, selected_section, position, None)
+                    count = len(action["choices"])
+                    return (new, choice, gr.skip(), action, loaded,
+                            f"Aktionen gespeichert: {count} {'Schritt' if count == 1 else 'Schritte'}.")
                 except ValueError as exc:
                     raise gr.Error(str(exc)) from exc
             return apply

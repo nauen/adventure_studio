@@ -82,11 +82,16 @@ def run(output):
             if color:
                 value("room-cue-color", color)
             click("room-cue-add")
-            expect(field("room-cue-status")).to_have_value("Aktionen gespeichert.")
-            select("room-cue-step", re.compile(rendered_label))
+            count = int(rendered_label[0])
+            expect(field("room-cue-status")).to_have_value(
+                f"Aktionen gespeichert: {count} {'Schritt' if count == 1 else 'Schritte'}.")
+            chooser = page.locator("#room-cue-step")
+            chooser.get_by_role("combobox").click(no_wait_after=True)
+            expect(chooser.get_by_role("option", name=re.compile(rendered_label))).to_be_visible()
+            chooser.get_by_role("combobox").press("Escape")
 
         load(source)
-        field("room-cue-name").fill("Warnsignal")
+        value("room-cue-name", "Warnsignal")
         click("room-cue-save")
         expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
         expect(field("room-cue-select")).to_have_value("Warnsignal")
