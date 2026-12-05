@@ -4147,16 +4147,8 @@ def make_app():
                     gr.update(interactive=selected is not None))
 
         scene_timeline_outputs = [native_timeline, native_timeline_cue, native_timeline_number, native_timeline_apply]
-        # Bind deliberate selection separately from model import. An import also
-        # updates native_state and may have queued an older sequence identity.
-        native_sequence.input(refresh_timeline, [native_state, native_sequence], scene_timeline_outputs,
-                              trigger_mode="always_last", show_progress="hidden")
         native_timeline_cue.input(load_timeline_value, [native_state, native_sequence, native_timeline_cue],
                                   [native_timeline_number, native_timeline_apply], show_progress="hidden")
-        native_timeline_apply.click(lambda *args: native_edit(edit_timeline_value, *args),
-                                     [native_state, native_sequence, native_timeline_cue, native_timeline_number],
-                                     [native_state, *native_outputs, native_report]).success(
-            refresh_timeline, [native_state, native_sequence], scene_timeline_outputs, show_progress="hidden")
 
         def native_sequence_update(raw, identity):
             steps = sequence_steps(raw, identity) if raw is not None and identity else ()
@@ -4391,12 +4383,13 @@ def make_app():
                      native_subtitle, native_movement_draft, native_step_loaded, native_step_selection]
         def native_choose_sequence(raw, identity):
             view = native_sequence_update(raw, identity)
-            return (*view, *native_step_update(raw, identity, view[0]["value"]))
+            return (*view, *native_step_update(raw, identity, view[0]["value"]),
+                    *refresh_timeline(raw, identity))
 
         # Gradio change also fires for programmatic updates. Only an explicit
         # choice or the completed mutation that owns the form should load it.
         native_sequence.input(native_choose_sequence, [native_state, native_sequence],
-                              [native_step, native_steps, native_skippable, *step_form],
+                              [native_step, native_steps, native_skippable, *step_form, *scene_timeline_outputs],
                               trigger_mode="always_last", concurrency_id="native-step-editor",
                               concurrency_limit=1, show_progress="hidden")
         native_step.input(native_step_update,
@@ -4404,7 +4397,7 @@ def make_app():
                           trigger_mode="always_last", concurrency_id="native-step-editor",
                           concurrency_limit=1, show_progress="hidden")
         variant_outputs = [native_state, *native_outputs, native_report]
-        action_outputs = list(dict.fromkeys([*variant_outputs, *step_form]))
+        action_outputs = list(dict.fromkeys([*variant_outputs, *step_form, *scene_timeline_outputs]))
 
         def publish_action(result, number=None):
             data = dict(zip(variant_outputs, result))
@@ -4413,7 +4406,18 @@ def make_app():
             number = None if not choices else choices[-1][1] if number is None else number
             data[native_step] = gr.update(choices=choices, value=number)
             data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
+            data.update(zip(scene_timeline_outputs, refresh_timeline(data[native_state], identity)))
             return data
+
+        def apply_timeline_edit(raw, identity, token, value):
+            if not token:
+                raise gr.Error("Bitte zuerst einen Schritt der Timeline wählen.")
+            return publish_action(native_edit(edit_timeline_value, raw, identity, token, value),
+                                  int(token.rpartition(":")[2]))
+
+        native_timeline_apply.click(apply_timeline_edit,
+                                     [native_state, native_sequence, native_timeline_cue, native_timeline_number],
+                                     action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
 
         native_condition_save.click(native_condition_save_form,
                                     [native_state, native_sequence, native_condition_object, native_condition_box,
