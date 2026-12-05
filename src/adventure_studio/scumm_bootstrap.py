@@ -592,7 +592,8 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
-                                 default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=()) -> str:
+                                 default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
+                                 runtime_object_names=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -826,8 +827,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return index
 
     def rename_object_code(hotspot, name):
-        from .scumm_assets import _scumm_string
-        return f"setObjectName({hotspot},{_scumm_string(name)});"
+        from .scumm_assets import _scumm_string, runtime_object_name_symbol
+        names = (runtime_object_names or {}).get(hotspot)
+        prefix = (f"{runtime_object_name_symbol(room_name, hotspot)} = {names.index(name) + 1}; "
+                  if names else "")
+        return f"{prefix}setObjectName({hotspot},{_scumm_string(name)});"
 
     def instructions_for(sequence, last_position):
         instructions = []

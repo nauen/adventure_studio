@@ -194,7 +194,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
     bootstrap = retarget_upstream_bootstrap(original, start)
-    from .scumm_project import ActorCostumeStep
+    from .scumm_project import ActorCostumeStep, RenameObjectStep
     from .scumm_native_predicates import ActorCostumePredicate
     runtime_costumes = {step.costume for sequence in document.interaction_sequences
                         for step in sequence.steps if isinstance(step, ActorCostumeStep)}
@@ -225,6 +225,20 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
+    from .scumm_assets import runtime_object_name_symbol
+    renamed_objects: dict[str, dict[str, list[str]]] = {}
+    for sequence in document.interaction_sequences:
+        for step in sequence.steps:
+            if isinstance(step, RenameObjectStep):
+                names = renamed_objects.setdefault(sequence.room, {}).setdefault(step.hotspot_id, [])
+                if step.name not in names:
+                    names.append(step.name)
+    for room_name, objects in renamed_objects.items():
+        for hotspot in objects:
+            symbol = runtime_object_name_symbol(room_name, hotspot)
+            if symbol in header or symbol in bootstrap:
+                raise ValueError(f"Native object name symbol conflicts with bootstrap: {symbol}")
+            header += f"\nint {symbol};\n"
     used_costumes = {actor.costume for actor in document.actors} | runtime_costumes
     if document.ego_costume is not None:
         used_costumes.add(document.ego_costume)
@@ -300,10 +314,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not custom_font.exists():
             bootstrap = inject_multilingual_charset(bootstrap)
         _stage_assigned_charset(document.custom_charset, resources, road, language_catalog)
-    if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues:
+    if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
         from .scumm_assets import inventory_use_sources, room_combination_bindings, scummc_room_source
         sources = inventory_use_sources(document.rooms)
         for room in document.rooms:
+            if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
+                    or room.name in renamed_objects):
+                continue
             (resources / f"{room.name}.scc").write_text(
                 scummc_room_source(room, language_catalog if localize_story else None,
                                    graphical_language_buttons=graphical_language_buttons,
@@ -313,7 +330,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    authored_arrival=room.name in arrival_rooms,
                                    use_source_ids={item for owner, item in sources if owner == room.name},
                                    combination_bindings=room_combination_bindings(room.name, document.rooms),
-                                   traversed_passages=traversed_passages),
+                                   traversed_passages=traversed_passages,
+                                   runtime_object_names=renamed_objects.get(room.name)),
                 encoding="utf-8")
     if localize_story:
         if language_catalog is None:
@@ -372,7 +390,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 (*document.sound_assets, *document.device_sound_assets), voice_charset,
                                                 document.default_voice_language, classic_voices,
                                                 inventory_rooms=document.rooms,
-                                                music_assets=document.music_assets)
+                                                music_assets=document.music_assets,
+                                                runtime_object_names=renamed_objects.get(room.name))
         room_source.write_text(rendered, encoding="utf-8")
         compiler_source = room_source
         if room.palette_cycles:
