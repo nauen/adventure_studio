@@ -3355,14 +3355,15 @@ def make_app():
             if kind in (ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS):
                 target_label = "Neues Kostüm" if kind == ACTOR_COSTUME_CHANGE_KIND else "Inventargegenstand"
                 return (*[gr.update(visible=False) for _ in range(5)],
-                        gr.update(label=target_label), gr.update(label="Figur"), gr.update(visible=False))
+                        gr.update(label=target_label, visible=True), gr.update(label="Figur", visible=True), gr.update(visible=False))
             return (gr.update(label=amount, visible=kind not in (ROOM_TINT_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_WALK_PACE_KIND)),
                     gr.update(label=x, precision=0, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, *ACTOR_SCALE_KINDS, ACTOR_ANIM_CADENCE_KIND)),
                     gr.update(label=y, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS, ACTOR_ANIM_CADENCE_KIND)),
                     gr.update(label=text, placeholder=placeholder,
                               visible=kind not in (ROOM_BRIGHTNESS_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS)),
                     gr.update(visible=kind in ROOM_PALETTE_ACTION_KINDS),
-                    gr.update(label="Zielobjekt / Zielraum / Spielvariable (var:Name)"), gr.update(label="Actor"),
+                    gr.update(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", visible=True),
+                    gr.update(label="Actor", visible=True),
                     gr.update(visible=True))
 
         native_kind.change(native_action_labels, [native_kind],
@@ -4360,7 +4361,7 @@ def make_app():
                     gr.update(choices=animations, value=fields[2]),
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]),
                               value=fields[3]),
-                    fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None,
+                    fields[4], gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], fields[7], fields[8] if len(fields) > 8 else "", None,
                     context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target,

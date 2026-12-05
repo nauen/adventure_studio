@@ -148,7 +148,11 @@ def run(output):
             open_project(saved)
             select("native-condition-sequence", variant)
             expect(page.locator("#native-action-steps textarea")).to_have_value("\n".join(summary))
+            expect(page.locator("#native-action-kind input").first).to_have_value(TITLE)
+            expect(page.locator("#native-action-amount input")).to_have_value("30")
+            expect(page.locator("#native-action-x input")).to_have_value("2.75")
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
+            print("Reopened the authored music envelope with exact duration", flush=True)
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click(no_wait_after=True)
             page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(os.environ["ADVENTURE_STUDIO_SCUMMC"])
             linked = output / "adventure.zip"
