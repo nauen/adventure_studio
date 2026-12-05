@@ -94,7 +94,14 @@ def run(output):
             row.get_by_role("button").click(timeout=90000, no_wait_after=True)
             expect(page.locator("#native-action-step-selection textarea, #native-action-step-selection input")
                    ).to_have_value(f"Airlock / EvacuationPanel / Push / Schritt {cue}")
-            expect(page.locator("#native-action-kind input").first).to_have_value(kind)
+            kind_box = page.locator("#native-action-kind input").first
+            try:
+                expect(kind_box).to_have_value(kind, timeout=15000)
+            except AssertionError:
+                print(f"Actual action input: {kind_box.input_value(timeout=1000)!r}", flush=True)
+                page.screenshot(path=str(output / f"station-cue-{cue}-failure.png"),
+                                timeout=20000, animations="disabled")
+                raise
             if number_control:
                 field = page.locator(f"#{number_control} input")
                 field.fill(str(value), timeout=90000)

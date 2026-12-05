@@ -1657,9 +1657,13 @@ def make_app():
                         const card = event.target.closest("button[data-cue]");
                         if (!card || !element.contains(card)) return;
                         trigger("click", { cue: card.dataset.cue });
-                        const editor = document.querySelector("#native-action-kind input");
-                        editor?.scrollIntoView({ block: "center" });
-                        editor?.focus({ preventScroll: true });
+                        // Focusing the dropdown input would start filtering with its old value.
+                        const editor = document.getElementById("native-action-kind");
+                        if (editor) {
+                            editor.tabIndex = -1;
+                            editor.scrollIntoView({ block: "center" });
+                            editor.focus({ preventScroll: true });
+                        }
                     });
                 """,
             )
