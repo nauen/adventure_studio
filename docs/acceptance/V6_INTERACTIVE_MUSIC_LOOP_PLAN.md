@@ -48,3 +48,20 @@ Anlegen, Wiederöffnung der Daten, alte Musikaktionen, beide Zeitbasen
 und die Freigabe im Escape-Zweig. Der [echte Chrome-Export](../../tests/gradio_browser_station_music_loop.py)
 und der [Stock-Lauf](../../tests/replay_station_music_loop.py) sollen
 den musikalischen Ablauf unabhängig von der erzeugten Skriptzeile bestätigen.
+
+## Für Station 7 nachgewiesen
+
+[Regulärer Chrome-Autorenablauf](https://github.com/nauen/adventure_studio/actions/runs/47511408202/artifacts/15928894756): MIDI zuweisen, bei der
+vorhandenen Interaktion zwei Wiederholungen von Schlag 7 bis vor Schlag
+15 setzen, speichern, mit genau diesen Werten neu öffnen und exportieren.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47511408202/artifacts/15929428591) spielte genau dieselben verlinkten
+Ressourcen. Die Kontrolle ohne Auslösung ergab A·B·C·D. Normal waren
+A·B·B·B·C·D hörbar; Escape beendete die Wiederholung während B, so dass
+A·B·B·C·D statt eines Musikneustarts zu hören war. Beide ursprünglichen
+Station-Endläufe bestanden im selben Export.
+
+Geprüfter Umfang: ganze Schläge einer laufenden, dem Raum zugewiesenen
+MIDI-Musik. Die Umrechnung einer zweiten MIDI-Zeitbasis ist im Test bis
+zu den Compiler-Operanden belegt, nicht im Spiel gehört. Freie
+Teil-Schläge, weitere Spur-/Geräteprofile und andere iMUSE-Parameter
+bleiben offen.
