@@ -126,6 +126,18 @@ def run(evidence, bound=False):
             expect(response).to_have_value("First token accepted.", timeout=30000)
             select("native-use-source", "Workshop: TokenB")
             expect(response).to_have_value("Second token accepted.", timeout=30000)
+            source_picker = page.locator("#native-use-source").get_by_role("combobox")
+            source_picker.press("Home")
+            choices = page.locator("#native-use-source").get_by_role("option")
+            expect(choices.filter(has_text=re.compile(r"^Workshop: TokenA$"))).to_be_visible()
+            labels = [label.strip() for label in choices.all_text_contents()]
+            for _ in range(labels.index("Workshop: TokenA")):
+                source_picker.press("ArrowDown")
+            source_picker.press("Enter")
+            expect(source_picker).to_have_value("Workshop: TokenA", timeout=30000)
+            expect(response).to_have_value("First token accepted.", timeout=30000)
+            select("native-use-source", "Workshop: TokenB")
+            expect(response).to_have_value("Second token accepted.", timeout=30000)
             response.screenshot(path=str(evidence / "multiple-use-reopened.png"))
             if bound:
                 select("native-condition-sequence", "Workshop / Console / Use [sonst/immer] [Quelle: TokenB]")
