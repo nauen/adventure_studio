@@ -10,6 +10,7 @@ import re
 import tempfile
 import unicodedata
 
+from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
@@ -25,7 +26,8 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import (ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
+from .scumm_native_predicates import (ACTOR_COSTUME, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
+                                     ActorCostumePredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      INVENTORY_COUNT_TARGET, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -4397,6 +4399,8 @@ def _native_condition_label(predicate: RuntimePredicate) -> str:
         return f"Inventaranzahl {predicate.operator} {predicate.value}"
     if predicate.kind == INVENTORY_POSSESSED:
         return f"{predicate.subject} {'im Inventar' if predicate.want else 'nicht im Inventar'}"
+    if isinstance(predicate, ActorCostumePredicate):
+        return f"{predicate.subject} trägt {'nicht ' if not predicate.want else ''}{predicate.costume}"
     if predicate.kind == GEOMETRIC_WALKBOX:
         place = "innerhalb" if predicate.want else "nicht innerhalb"
         return f"Actor {predicate.subject} {place} von Laufbereich {predicate.box_index}"
@@ -4527,6 +4531,12 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         if len(fields) != 3 or state not in (0, 1) or operator != "==":
             raise ValueError("Native Bedingung benötigt eine Ressource und 0 (nein) oder 1 (ja)")
         _, kind, subject = fields
+        if kind == ACTOR_COSTUME:
+            actor, separator, costume = subject.partition(":")
+            if not separator or not actor or not costume:
+                raise ValueError("Bitte eine Figur und ein Kostüm wählen.")
+            return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                        condition_operator="==", condition_native=ActorCostumePredicate(actor, costume, bool(state)))
         box_index = None
         if kind in WALKBOX_PREDICATES:
             subject, separator, box = subject.partition(":")
@@ -4628,6 +4638,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ActorScaleStep):
         scale = ("Walkbox-Perspektive" if step.scale is None else f"feste Größe {step.scale}/255")
         return f"Actor {step.actor_id}: {scale}"
+    if isinstance(step, ActorCostumeStep):
+        return f"{step.actor_id}: Kostüm wechseln zu {step.costume}"
     if isinstance(step, ActorPaletteStep):
         color = f"→ Raumfarbe {step.color}" if step.color is not None else "wiederherstellen"
         if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
@@ -4895,6 +4907,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
                 raise ValueError("Die native Figurengröße muss ganzzahlig sein.")
             step = ActorScaleStep(actor_id, int(amount))
+    elif kind == ACTOR_COSTUME_CHANGE_KIND:
+        step = ActorCostumeStep(actor_id, target_id)
     elif kind == ACTOR_PALETTE_KIND:
         if any(type(n) not in (int, float) or not isfinite(n) or n != int(n) for n in (amount, x)):
             raise ValueError("Kostüm- und Raumfarbe brauchen ganzzahlige Palettenplätze.")
@@ -5045,6 +5059,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         if step.scale is None:
             return (ACTOR_WALKBOX_SCALE_KIND, step.actor_id, None, None, 255, 0, 0, "S")
         return (ACTOR_FIXED_SCALE_KIND, step.actor_id, None, None, step.scale, 0, 0, "S")
+    if isinstance(step, ActorCostumeStep):
+        return (ACTOR_COSTUME_CHANGE_KIND, step.actor_id, None, step.costume, 0, 0, 0, "S")
     if isinstance(step, ActorPaletteStep):
         return (ACTOR_PALETTE_KIND, step.actor_id, None, None, step.slot,
                 -1 if step.color is None else step.color, 0, "S")
