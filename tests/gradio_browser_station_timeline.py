@@ -60,7 +60,23 @@ def run(output):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(project))
             expect(page.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            name = "Native Interaktionsabläufe"
+            tab = page.get_by_role("tab", name=name, exact=True)
+            more = page.get_by_role("button", name="More tabs", exact=True)
+            try:
+                # The stock Gradio nav collapses later tabs on narrow screens.
+                expect(tab.or_(more).first).to_be_visible(timeout=60000)
+                if tab.is_visible():
+                    tab.click(timeout=60000, no_wait_after=True)
+                else:
+                    more.click(timeout=60000, no_wait_after=True)
+                    page.get_by_role("button", name=name, exact=True).click(timeout=60000, no_wait_after=True)
+                expect(tab).to_have_attribute("aria-selected", "true", timeout=60000)
+            except Exception:
+                print(page.get_by_role("tablist").all_text_contents(), flush=True)
+                page.screenshot(path=str(output / f"station-navigation-{width}-failure.png"),
+                                timeout=20000, animations="disabled")
+                raise
             select(page, "native-condition-sequence", label)
             print("Station evacuation sequence selected", flush=True)
             return page, page.locator("#native-scene-timeline")
