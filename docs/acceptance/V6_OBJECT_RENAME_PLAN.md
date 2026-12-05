@@ -27,3 +27,15 @@ verrät ihren eigentlichen Inhalt erst nach dem Untersuchen.
    vollständige Abdeckung gezählt wird.
 
 Referenz: [ScummC v6, setObjectName](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L302).
+
+## Native Quellspur
+
+[ScummVM 2.9.0](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/object.cpp#L1289-L1312)
+speichert neue Namen als dynamische Objektressourcen und aktualisiert
+das Inventar. [Die Spielstandlogik](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/saveload.cpp#L2337-L2374)
+speichert und liest diese Daten. Das ist noch kein Abnahmenachweis für
+den Leuchtturm. Den gemeinsamen Speicherplatz mit lokalisierten Namen
+berücksichtigen; keine eigene Mengen- oder Formatgrenze aus dieser
+Quellspur ableiten. Im mehrsprachigen Export darf die Aktualisierung
+der übersetzten Ausgangsnamen einen bereits enthüllten Namen nicht
+stillschweigend zurücksetzen.

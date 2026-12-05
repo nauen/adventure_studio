@@ -596,7 +596,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -825,6 +825,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 index = i
         return index
 
+    def rename_object_code(hotspot, name):
+        from .scumm_assets import _scumm_string
+        return f"setObjectName({hotspot},{_scumm_string(name)});"
+
     def instructions_for(sequence, last_position):
         instructions = []
         for index, step in enumerate(sequence.steps):
@@ -846,6 +850,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
             elif isinstance(step, MoveObjectStep):
                 instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
+            elif isinstance(step, RenameObjectStep):
+                instructions.append(f"            {rename_object_code(step.hotspot_id, step.name)}\n")
             elif isinstance(step, ObjectStateStep):
                 instructions.append(f"            setObjectState({step.hotspot_id},{step.state});\n")
             elif isinstance(step, (PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)):
@@ -1003,6 +1009,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # opcodes. Escape jumps to override; every persistent effect must be
         # committed there even when the ordinary action list did not finish.
         end_states = {}
+        end_object_names = {}
         end_object_positions = {}
         end_object_classes = {}
         end_game_variables = {}
@@ -1042,6 +1049,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_states[step.hotspot_id] = 1
             elif isinstance(step, ObjectStateStep):
                 end_states[step.hotspot_id] = step.state
+            elif isinstance(step, RenameObjectStep):
+                end_object_names[step.hotspot_id] = step.name
             elif isinstance(step, AnimateActorStep):
                 # Only an explicitly authored final stand is an end pose.
                 # Other animation cues remain transient and are not replayed.
@@ -1144,6 +1153,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                setObjectClass({hotspot},[{value}]);\n"
         for hotspot, state in end_states.items():
             commit += f"                setObjectState({hotspot},{state});\n"
+        for hotspot, name in end_object_names.items():
+            commit += f"                {rename_object_code(hotspot, name)}\n"
         for actor, (x, y, destination, require_presence) in end_positions.items():
             if require_presence:
                 commit += f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"

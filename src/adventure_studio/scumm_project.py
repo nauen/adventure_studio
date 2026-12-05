@@ -139,6 +139,12 @@ class MoveObjectStep:
 
 
 @dataclass(frozen=True)
+class RenameObjectStep:
+    hotspot_id: str
+    name: str
+
+
+@dataclass(frozen=True)
 class ObjectStateStep:
     hotspot_id: str
     state: int
@@ -411,7 +417,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -578,6 +584,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, ObjectClassStep)
                                                    else {"type": "move_object", **vars(step)}
                                                    if isinstance(step, MoveObjectStep)
+                                                   else {"type": "rename_object", **vars(step)}
+                                                   if isinstance(step, RenameObjectStep)
                                                    else {"type": "set_object_state", **vars(step)}
                                                    if isinstance(step, ObjectStateStep)
                                                    else {"type": "timed_object_state", **vars(step)}
@@ -1375,6 +1383,15 @@ def _validate_document(document: GameDocument) -> None:
                         or step.x + hotspot.width > room.geometry.room_width
                         or step.y + hotspot.height > room.geometry.room_height):
                     raise ValueError("Object movement requires an in-room destination on the native 8-pixel grid")
+            elif isinstance(step, RenameObjectStep):
+                if (not isinstance(step.hotspot_id, str)
+                        or step.hotspot_id not in {hotspot.id for hotspot in room.hotspots}):
+                    raise ValueError("Für den neuen Namen ein vorhandenes Zielobjekt im Raum wählen.")
+                if not isinstance(step.name, str) or not step.name.strip():
+                    raise ValueError("Der neue Objektname darf nicht leer sein.")
+                # Reuse the game's regular single-byte label text contract.
+                from .scumm_assets import _scumm_string
+                _scumm_string(step.name)
             elif isinstance(step, ObjectStateStep):
                 if (not isinstance(step.hotspot_id, str)
                         or step.hotspot_id not in {hotspot.id for hotspot in room.hotspots}
@@ -1870,6 +1887,9 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "move_object":
                 step = _only(raw_step, {"type", "hotspot_id", "x", "y"}, {"type", "hotspot_id", "x", "y"})
                 steps.append(MoveObjectStep(step["hotspot_id"], step["x"], step["y"]))
+            elif kind == "rename_object":
+                step = _only(raw_step, {"type", "hotspot_id", "name"}, {"type", "hotspot_id", "name"})
+                steps.append(RenameObjectStep(step["hotspot_id"], step["name"]))
             elif kind == "set_object_state":
                 step = _only(raw_step, {"type", "hotspot_id", "state"},
                              {"type", "hotspot_id", "state"})
