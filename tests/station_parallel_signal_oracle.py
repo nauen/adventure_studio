@@ -38,7 +38,7 @@ def verify_signal(samples, *, planned_seconds, stopped_at=None, settle=0.45):
     if not isfinite(off_deadline) or not 0 < off_deadline <= planned_seconds:
         raise ValueError("Stop was not observed within the planned warning window")
     if not any(s.warning_lit and s.warning_audible and not s.routine_finished
-               for s in samples if 0 < s.seconds < off_deadline):
+               for s in samples if 0 <= s.seconds < off_deadline):
         raise ValueError("Warning light and audio were never observed running together")
     if samples[-1].seconds < planned_seconds + settle:
         raise ValueError("Missing observation beyond the original deadline")

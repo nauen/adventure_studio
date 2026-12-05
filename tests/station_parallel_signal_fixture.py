@@ -5,6 +5,9 @@ must build the same behavior from normal persisted Studio actions.
 """
 
 
+COMPLETION_RGB = (222, 80, 170)
+
+
 def research_service_source(source):
     start = "            startSound(StationSiren);\n"
     acknowledgement = "            ASGameVar_AlarmAcknowledged = 1;\n"
@@ -18,7 +21,7 @@ def research_service_source(source):
         "        delaySeconds(3);\n"
         "        stopSound(StationSiren);\n"
         "        setObjectState(AlarmPanel,1);\n"
-        '        egoSay("Warnsignal beendet");\n'
+        f"        setRoomColor({','.join(map(str, COMPLETION_RGB))},9);\n"
         "    }\n"
     )
     for marker in (start, acknowledgement, alarm_sound):

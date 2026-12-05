@@ -30,13 +30,13 @@ class StationParallelSignalFixtureTests(unittest.TestCase):
         )
         helper = patched.split("local script S02ParallelSignal() {", 1)[1].split("    }", 1)[0]
         self.assertLess(helper.index("startSound(StationSiren);"), helper.index("delaySeconds(3);"))
-        self.assertLess(helper.index("delaySeconds(3);"), helper.index('egoSay("Warnsignal beendet");'))
+        self.assertLess(helper.index("delaySeconds(3);"), helper.index('setRoomColor(222,80,170,9);'))
         alarm = patched.split("object AlarmPanel {", 1)[1].split("    object ", 1)[0]
         self.assertIn("isScriptRunning(S02ParallelSignal)", alarm)
         self.assertNotIn("delaySeconds", alarm)
         status = patched.split("object StatusPanel {", 1)[1].split("    object ", 1)[0]
         self.assertIn("ASGameVar_AlarmAcknowledged = 1;", status)
         self.assertLess(status.index("stopScript(S02ParallelSignal);"), status.index("stopSound(StationSiren);"))
-        self.assertNotIn('egoSay("Warnsignal beendet")', status)
+        self.assertNotIn('setRoomColor(222,80,170,9)', status)
         with self.assertRaisesRegex(ValueError, "Unexpected Station source layout"):
             research_service_source(patched)
