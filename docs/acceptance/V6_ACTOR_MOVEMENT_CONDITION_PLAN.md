@@ -1,6 +1,6 @@
 # Station 7: Ein Rätsel reagiert auf tatsächliche Figurenbewegung
 
-Vorbereitung für **2-V6**, nicht abgenommen. Der Ablauf darf auf einen
+Dieser Teilablauf für **2-V6** ist nachgewiesen; vollständige v6-Abdeckung bleibt offen. Der Ablauf darf auf einen
 angelaufenen Patrouillenweg reagieren, ohne einen Timer oder eine separate
 Variable zu pflegen. Die schon vorhandene Aktion „Auf Actor warten“
 blockiert ihre Folgeaktion; eine Bewegungsbedingung entscheidet dagegen
@@ -34,3 +34,12 @@ sofort, welcher von mehreren sichtbaren Rätselwegen gerade gilt.
   Vorbereitung verwendet keine andere Referenzdatei und startet
   keinen parallelen Editor-Umbau. Andere Bewegungsflags oder externe
   Räume nur nach separater Prüfung als belegt führen.
+
+## Abnahme
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47466465965/job/145504388664)
+speichert, öffnet erneut und exportiert beide regulär angelegten Varianten.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47469603946/job/145514712131)
+prüft genau diesen Export über dessen Dateiprüfsummen: cyan bei X287,75,
+rot mitten auf dem Weg bei X118,75 und erneut cyan am Ziel bei X55,75.
+Der alte Alarm bleibt sichtbar und hörbar. Beide bisherigen Endläufe bestanden.
