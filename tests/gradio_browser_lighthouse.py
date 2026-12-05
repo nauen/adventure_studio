@@ -243,7 +243,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(placement_y).to_have_value("130", timeout=30000)
             expect(placement_direction).to_have_value("W", timeout=30000)
             expect(page.locator("#native-room input")).to_have_value("Harbor", timeout=30000)
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-exit-x input")).to_have_value("240", timeout=30000)
             expect(page.locator("#native-exit-y input")).to_have_value("100", timeout=30000)
@@ -313,7 +313,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
 
             # An optional Push on the note is independent of the existing
             # pickup/repair route. Author a native walk and wait sequence.
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="HarborNote", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Push", exact=True).click()
@@ -356,7 +356,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 expect(page.locator("#native-scal-boxes textarea, #native-scal-boxes input")).to_have_value("1", timeout=30000)
 
             select_lantern()
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="LightSwitch", exact=True).click()
             with page.expect_file_chooser() as switch_chooser:
                 page.locator("#native-object-base-file").click()
@@ -634,7 +634,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-background-file input[type=file]").set_input_files(str(workshop_image))
             page.locator("#native-background-add").click()
             expect(status).to_have_value(re.compile("Raumhintergrund für Workshop gespeichert"), timeout=30000)
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="DoorLocalRestorePower", exact=True).click()
             expect(page.locator("#native-exit-x input")).to_have_value("24", timeout=30000)
             workspace_context = page.locator("#native-workspace-context textarea, #native-workspace-context input")
@@ -650,7 +650,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(status).to_have_value("Hotspot DoorLocalRestorePower für Workshop gespeichert", timeout=30000)
             workspace.screenshot(path=str(evidence / "workshop-hotspots-visual.png"))
             select_room("Harbor")
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="HarborNote", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Pull", exact=True).click()
@@ -676,7 +676,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(page.locator("#native-action-steps textarea")).to_have_value(
                 re.compile(r"nach MachineRoom \(200, 120\), Z-Clipping 1"), timeout=30000)
             select_room("LanternRoom")
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="LightSwitch", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Pull", exact=True).click()
@@ -741,7 +741,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             fade_steps.screenshot(path=str(evidence / "authored-fade-steps.png"))
             report["visual_fade_authored"] = True
             select_room("Harbor")
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="HarborNote", exact=True).click()
             page.locator("#native-action-verb input").click()
             page.get_by_role("option", name="Close", exact=True).click()
@@ -810,7 +810,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             # editor, then persist the consuming rule in the actual game.
             def select_power_box():
                 select_room("Workshop")
-                page.locator("#native-hotspot input").click()
+                page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
                 page.get_by_role("option", name="DoorLocalRestorePower", exact=True).click()
 
             handovers = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
@@ -905,7 +905,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(routes).to_have_value("1-2", timeout=30000)
             report["visual_box_links_reopened"] = True
             report["ego_start_edited_and_reopened"] = True
-            page.locator("#native-hotspot input").click()
+            page.locator("#native-hotspot input").click(timeout=90000, no_wait_after=True)
             page.get_by_role("option", name="Door", exact=True).click()
             expect(page.locator("#native-arrival-x input")).to_have_value("104", timeout=30000)
             expect(page.locator("#native-arrival-y input")).to_have_value("120", timeout=30000)

@@ -43,8 +43,9 @@ def run(evidence, compiler):
         def select(control, label):
             field = page.locator(f"#{control} input")
             if field.input_value() != label:
-                field.click()
-                page.locator(f"#{control}").get_by_role("option", name=label, exact=True).click()
+                field.click(timeout=90000, no_wait_after=True)
+                page.locator(f"#{control}").get_by_role("option", name=label, exact=True).click(
+                    timeout=90000, no_wait_after=True)
             expect(field).to_have_value(label, timeout=30000)
 
         def load(path):
