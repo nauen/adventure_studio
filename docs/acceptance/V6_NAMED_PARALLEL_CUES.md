@@ -50,7 +50,22 @@ Laufabfrage und kooperatives Weitergeben getrennt. Das bestehende
 benutzt bereits ein natives, raumlokales Script. Zuerst diesen
 Exportpfad mit typisierten Studio-Schritten verallgemeinern, nicht
 zusätzlich die gleichen Daten in der Timeline speichern. Für die
-Laufabfrage die v6-Raumscript-Variante am verlinkten Spiel prüfen;
-Objekt-/Globalausführungen, Freeze-Schutz und Wiederbetretbarkeit
-sind separate semantische Fälle. Das Warnsignal bleibt ein
-kleines abnehmbares Teilpaket, keine pauschale S02-Abnahme.
+Laufabfrage den generierten Namen mit `isScriptRunning` verwenden
+und im verlinkten Spiel belegen. [ScummVM 2.9.0](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L1499-L1515)
+sucht damit globale **und lokale** Script-Slots. Das ähnlich benannte
+`isRoomScriptRunning` prüft stattdessen den separaten Raumobjekt-Slot.
+[stopScript](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L262-L291)
+stoppt einen passenden globalen/lokalen Slot, bricht aber bei aktivem
+Cutscene-Override im betreffenden Script ab. Der kleine Warnablauf
+ist deshalb kein noch laufender, überspringbarer Evakuierungsfilm.
+Die [Raumwechselbereinigung](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L1058-L1080)
+tötet lokale Slots; sie belegt nicht automatisch das Ende bereits
+erzeugter Ton- oder Sichtwirkungen. Diese Fälle im Spiel beobachten,
+nicht aus dem Namen des Opcodes folgern.
+
+Das [Prüforakel](../../tests/station_parallel_signal_oracle.py)
+unterscheidet einen hör- und sichtbaren Start, normalen Abschluss und
+echten frühen Stopp ohne verzögerte Folgewirkung. Seine fünf
+Testfälle prüfen die Abnahmelogik; sie sind noch kein Stock-ScummVM-Lauf.
+Globalausführungen, Freeze-Schutz und Wiederbetretbarkeit bleiben
+eigene Fälle, keine pauschale S02-Abnahme.
