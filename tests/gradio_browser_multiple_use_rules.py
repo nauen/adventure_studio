@@ -21,24 +21,47 @@ def run(evidence, bound=False):
     fixture.write_text(canonical_studio_project(story, initial), encoding="utf-8")
     report = {"passed": False}
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        exe = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
+        browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"],
+                                             **({"executable_path": exe} if exe else {"channel": "chrome"}))
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+        page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
         status = page.locator("#native-project-report textarea, #native-project-report input")
         link = page.locator("#studio-project-download a[download]").first
+        room_picker = page.locator("#native-room").get_by_role("combobox")
+        hotspot_picker = page.locator("#native-hotspot").get_by_role("combobox")
         response = page.locator("#native-use-response textarea, #native-use-response input")
         summary = page.locator("#native-use-consumptions textarea, #native-use-consumptions input")
 
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            expect(page.locator("#story-change-report textarea")).to_have_value(
+                "Gemeinsames Studio-Projekt geladen", timeout=60000)
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+            tab.click(no_wait_after=True)
+            expect(tab).to_have_attribute("aria-selected", "true", timeout=30000)
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
-            page.locator("#native-sync").click()
-            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+            # This is a combined Studio project. It already contains the
+            # authored native rules; conversion from a Story-only file is
+            # a different workflow. This fixture opens on the actual
+            # target of both rules, so don't reopen its selected dropdown.
+            expect(room_picker).to_have_value("Workshop", timeout=30000)
+            expect(hotspot_picker).to_have_value("Console", timeout=30000)
+            # Project-ready and derived Use-form-ready are separate callbacks.
+            expect(response).to_have_value(re.compile(r"^(First|Second) token accepted\.$"), timeout=30000)
+            expect(page.locator("#native-use-source").get_by_role("combobox")).to_have_value(
+                re.compile(r"^Workshop: Token[AB]$"), timeout=30000)
 
         def select(control, label):
-            page.locator(f"#{control} input").click(no_wait_after=True)
-            page.get_by_role("option", name=label, exact=True).click(no_wait_after=True)
+            dropdown = page.locator(f"#{control}")
+            combo = dropdown.get_by_role("combobox")
+            if combo.input_value() == label:
+                return
+            combo.press("ArrowDown")
+            dropdown.get_by_role("option", name=label, exact=True).click(no_wait_after=True)
+            expect(combo).to_have_value(label, timeout=30000)
 
         def save(path):
             previous = link.get_attribute("href") if link.count() else None
@@ -53,8 +76,8 @@ def run(evidence, bound=False):
 
         try:
             load(fixture)
-            select("native-hotspot", "Console")
             expect(response).to_have_value("First token accepted.", timeout=30000)
+            report["initial_native_answer_loaded"] = True
             if bound:
                 select("native-action-verb", "Use")
                 select("native-action-kind", "Warten")
@@ -94,13 +117,17 @@ def run(evidence, bound=False):
                     ("TokenA", (DelayStep(1),)), ("TokenB", (DelayStep(2),))]
 
             load(saved)
-            select("native-hotspot", "Console")
+            expect(summary).to_have_value(re.compile("TokenA.*behalten.*TokenB.*verbrauchen", re.S), timeout=30000)
+            report["reopened_use_form_ready"] = True
+            select("native-use-source", "Workshop: TokenA")
+            expect(response).to_have_value("First token accepted.", timeout=30000)
             select("native-use-source", "Workshop: TokenB")
             expect(response).to_have_value("Second token accepted.", timeout=30000)
-            page.screenshot(path=str(evidence / "multiple-use-reopened.png"), full_page=True)
+            response.screenshot(path=str(evidence / "multiple-use-reopened.png"))
             if bound:
                 select("native-condition-sequence", "Workshop / Console / Use [sonst/immer] [Quelle: TokenB]")
-                page.screenshot(path=str(evidence / "bound-sequence-reopened.png"), full_page=True)
+                page.locator("#native-condition-sequence").screenshot(
+                    path=str(evidence / "bound-sequence-reopened.png"))
                 assert save(evidence / "reopened.studio.json") == (raw, native)
                 report.update(passed=True, reopened=True, explicit_source_binding=True)
                 return
@@ -114,7 +141,10 @@ def run(evidence, bound=False):
         finally:
             (evidence / "browser-report.json").write_text(json.dumps(report, indent=2) + "\n")
             if not report["passed"]:
-                page.screenshot(path=str(evidence / "failure.png"), full_page=True)
+                try:
+                    page.screenshot(path=str(evidence / "failure.png"), timeout=5000, animations="disabled")
+                except Exception:
+                    pass  # Keep the original assertion if diagnostics cannot render.
             browser.close()
 
 

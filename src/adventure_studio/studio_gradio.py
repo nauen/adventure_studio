@@ -924,10 +924,14 @@ def make_app():
                 saved_catalog = Path(tempfile.mkdtemp(prefix="adventure-studio-language-")) / "language-catalog.json"
                 saved_catalog.write_text(catalog, encoding="utf-8")
                 catalog_path = str(saved_catalog)
+            native_choices = native_selectors(native_raw)
+            use_form = native_use_fields(native_raw, native_choices[0]["value"],
+                                         native_choices[1]["value"], None, None)
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
-                    native_raw, True, *native_selectors(native_raw),
+                    native_raw, True, *native_choices,
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
-                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path)
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path,
+                    *use_form)
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
@@ -6282,8 +6286,8 @@ def make_app():
         walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
                                       [state, pending, *refreshed, report,
                                        native_state, native_linked, *native_outputs, native_report,
-                                       native_dialogue_template_select, native_scal_loaded, native_translation_file],
-                                      native_state)
+                                       native_dialogue_template_select, native_scal_loaded, native_translation_file,
+                                       *native_use_form], native_state)
         studio_save_button.click(studio_download, [state, native_state, native_translation_file], [studio_download_file])
     return app
 
