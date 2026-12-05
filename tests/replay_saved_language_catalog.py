@@ -148,7 +148,7 @@ def run(output, require_visible_selector=False):
             start(log)
             note("boot")
             if require_visible_selector:
-                wait_language_labels("language-initial")
+                initial = wait_language_labels("language-initial")
             en_name, en_caption, en_latency = speak("en", "en")
             key("mousemove", "10", "10")
             time.sleep(.25)
@@ -194,10 +194,15 @@ def run(output, require_visible_selector=False):
             snapshot("language-restored-after-action")
             try:
                 if require_visible_selector:
-                    labels = {name: visible_language_labels(frame) for name, frame in
-                              (("default", default), ("selected", selected), ("restored", loaded))}
-                    if any(min(counts) < 24 for counts in labels.values()):
-                        raise ValueError(f"Language labels not fully visible: {labels}")
+                    initial_counts = visible_language_labels(initial)
+                    labels = {name: visible_language_labels(frame) for name, frame in (
+                        ("default", default), ("selected", selected), ("restored", loaded),
+                        ("English object label", en_name), ("German object label", de_name),
+                        ("restored object label", loaded_name),
+                    )}
+                    if any(any(abs(now - want) > 4 for now, want in zip(counts, initial_counts))
+                           for counts in labels.values()):
+                        raise ValueError(f"A regular verb clipped a language label: startup {initial_counts}; {labels}")
                 persistence = verify_loaded_language_selection(default, selected, loaded)
                 selector = {"verified": True, **persistence}
             except ValueError as error:
