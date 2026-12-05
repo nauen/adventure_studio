@@ -784,14 +784,15 @@
       "status": "Teilbelegt",
       "bereich": "Figuren, Objekte und Animation",
       "studio": "Interaktionsvariante → horizontale oder vertikale Position einer Figur → Raumkoordinate X. Raumobjekte: Anlaufpunkt X im Interaktionsraum.",
-      "export": "Station 7: Das regulär gespeicherte Spiel vergleicht Raum-X im exakt verlinkten ScummVM-Export unterhalb, oberhalb und genau an der Grenze. Leuchtturm: verschobene Lampe unterhalb, genau an und oberhalb der Grenze; beide bisherigen Endläufe bestanden.",
+      "export": "Station 7: Das regulär gespeicherte Spiel vergleicht Raum-X im exakt verlinkten ScummVM-Export unterhalb, oberhalb und genau an der Grenze. Leuchtturm: verschobene Lampe unterhalb, genau an und oberhalb der Grenze; beide bisherigen Endläufe bestanden. Zusätzliche native Modellprobe: dieselbe Positionsbedingung löst auf dem Boden aus, weder im Inventar noch nach Verbrauch; keine zusätzliche Browserabnahme.",
       "offen": "Besitzwechsel bei einem Inventargegenstand und weitere Varianten des zustandsabhängigen Anlaufpunkts getrennt nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L275-L280",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145540612488",
         "https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145545854578",
         "https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145558526910",
-        "https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145561631979"
+        "https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145561631979",
+        "https://github.com/nauen/adventure_studio/actions/runs/47485690484/artifacts/15918462643"
       ]
     },
     "builtin:getObjectY": {
@@ -818,6 +819,30 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47480614383/job/145550394650",
         "https://github.com/nauen/adventure_studio/actions/runs/47480614383/job/145553663021"
+      ]
+    },
+    "builtin:isObjectOfClass": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Rätsel",
+      "studio": "Interaktionsvarianten → Raumobjekt ist anklickbar/unanklickbar oder hat/hat nicht eine Klasse; speichern und erneut öffnen.",
+      "export": "Leuchtturm: Der Rückweg reagiert vor der Sperre, währenddessen und nach Freigabe auf die tatsächliche Klasse des Lichtschalters. Beide Endläufe bestanden.",
+      "offen": "Kombinierte Klassen und weitere Zielobjekte mit kleinen Tests belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L203-L208",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918597515",
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904"
+      ]
+    },
+    "builtin:setObjectClass": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Rätsel",
+      "studio": "Interaktionsaktionen → Objekt anklickbar/unanklickbar; eigene Objektklasse setzen/entfernen.",
+      "export": "Leuchtturm: Der Lichtschalter funktioniert zunächst, löst während der Sperre nichts aus und bewegt die Lampenabdeckung nach Freigabe wieder. Beide Endläufe bestanden.",
+      "offen": "Andere Klassen, mehrere Klassen in einem Aufruf sowie native Sonderobjekte separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L203-L208",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918597515",
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904"
       ]
     }
   },

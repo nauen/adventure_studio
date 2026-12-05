@@ -11,6 +11,8 @@ INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
 INVENTORY_POSSESSED = "inventory-possessed"
 ACTOR_COSTUME = "actor-costume"
 ACTOR_MOVING = "actor-moving"
+OBJECT_CLASS = "object-class"
+UNTOUCHABLE_CLASS = 32
 ACTOR_FACING = "actor-facing"
 ACTOR_FACING_LABELS = {"N": "Norden", "E": "Osten", "S": "Süden", "W": "Westen"}
 ROOM_POSITION = {f"{subject}-position-{axis}": (subject, axis, query)
@@ -82,8 +84,22 @@ class ActorFacingPredicate:
             raise ValueError("Blickrichtung benötigt Norden, Osten, Süden oder Westen.")
 
 
+@dataclass(frozen=True)
+class ObjectClassPredicate:
+    subject: str
+    class_id: int
+    want: bool
+
+    kind = OBJECT_CLASS
+
+    def __post_init__(self):
+        # limit: native: ScummVM 2.8 object.cpp getClass asserts 1 through 32.
+        if type(self.class_id) is not int or not 1 <= self.class_id <= 32 or type(self.want) is not bool:
+            raise ValueError("Objektklasse benötigt eine ganze Klassen-ID von 1 bis 32 und einen Klassenwert.")
+
+
 RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate
-                    | RoomPositionPredicate | ActorFacingPredicate)
+                    | RoomPositionPredicate | ActorFacingPredicate | ObjectClassPredicate)
 
 
 def has_walkbox_reference(sequence, room):
@@ -100,6 +116,10 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
         return f"{base}:{predicate.costume}"
     if isinstance(predicate, ActorFacingPredicate):
         return f"{base}:{predicate.direction}"
+    if isinstance(predicate, ObjectClassPredicate):
+        if predicate.class_id == UNTOUCHABLE_CLASS:
+            return f"{base}:{'untouchable' if predicate.want else 'clickable'}"
+        return f"{base}:{'has' if predicate.want else 'lacks'}"
     if isinstance(predicate, RoomPositionPredicate):
         return base
     return f"{base}:{predicate.box_index}" if predicate.box_index is not None else base
@@ -113,12 +133,22 @@ def native_predicate_dict(predicate: RuntimePredicate) -> dict:
                 "operator": predicate.operator, "value": predicate.value}
     if isinstance(predicate, ActorFacingPredicate):
         return {"kind": predicate.kind, "subject": predicate.subject, "direction": predicate.direction}
+    if isinstance(predicate, ObjectClassPredicate):
+        return {"kind": predicate.kind, "subject": predicate.subject,
+                "class_id": predicate.class_id, "want": predicate.want}
     fields = {"kind": predicate.kind, "subject": predicate.subject, "want": predicate.want}
     if isinstance(predicate, ActorCostumePredicate):
         return {**fields, "costume": predicate.costume}
     if predicate.box_index is not None:
         fields["box_index"] = predicate.box_index
     return fields
+
+
+def _require_room_object(subject, inventory_rooms, room_name):
+    if not isinstance(subject, str) or not any(
+            room.name == room_name and any(item.id == subject for item in room.hotspots)
+            for room in inventory_rooms):
+        raise ValueError(f"Die Objektbedingung benötigt ein Objekt aus diesem Raum: {subject}")
 
 
 def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids=(), walkbox_count=0,
@@ -130,6 +160,10 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
         actor, angle = predicate.subject, actor_facing_angle(predicate.direction)
         return f"(getActorRoom({actor}) == VAR_ROOM && getObjectNewDir({actor}) == {angle})"
+    if isinstance(predicate, ObjectClassPredicate):
+        _require_room_object(predicate.subject, inventory_rooms, room_name)
+        flag = predicate.class_id | (128 if predicate.want else 0)
+        return f"isObjectOfClass({predicate.subject},[{flag}])"
     if isinstance(predicate, RoomPositionPredicate):
         subject = predicate.subject
         resource, _, builtin = ROOM_POSITION[predicate.kind]
@@ -138,10 +172,7 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
                 raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {subject}")
             present = f"getActorRoom({subject}) == VAR_ROOM"
         else:
-            if not isinstance(subject, str) or not any(
-                    room.name == room_name and any(item.id == subject for item in room.hotspots)
-                    for room in inventory_rooms):
-                raise ValueError(f"Die Objektposition benötigt ein Objekt aus diesem Raum: {subject}")
+            _require_room_object(subject, inventory_rooms, room_name)
             # ScummVM 2.8 scumm.cpp:1483–1486: v6 room ownership is 0x0F.
             # Otherwise getObjectX/Y may report a carrier's location.
             present = f"getObjectOwner({subject}) == 0xF"
