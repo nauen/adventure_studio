@@ -209,8 +209,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["recipe_edited_and_synced"] = True
             # Selecting an unrelated room for interaction editing must not
             # change the existing NPC's target room or saved coordinates.
-            page.locator("#native-room input").click()
-            page.get_by_role("option", name="Workshop", exact=True).click()
+            page.locator("#native-room input").click(no_wait_after=True)
+            page.get_by_role("option", name="Workshop", exact=True).click(no_wait_after=True)
             placement_actor = page.locator("#native-placement-actor input")
             placement_room = page.locator("#native-placement-room input")
             placement_x = page.locator("#native-placement-x input")
@@ -265,8 +265,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.locator("#native-exit-save").click()
             expect(status).to_have_value("Raumausgang Door für Harbor gespeichert", timeout=30000)
             def select_room(room):
-                page.locator("#native-room input").click()
-                page.get_by_role("option", name=room, exact=True).click()
+                page.locator("#native-room input").click(no_wait_after=True)
+                page.get_by_role("option", name=room, exact=True).click(no_wait_after=True)
+                expect(page.locator("#native-room input")).to_have_value(room, timeout=30000)
 
             ego_preview = page.locator("#native-camera-ego-preview img").first
             ego_x = page.locator("#native-camera-ego-x input")

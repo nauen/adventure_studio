@@ -53,7 +53,7 @@ def run(evidence, compiler):
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                          timeout=60000)
-            page.locator("#native-sync").click()
+            page.locator("#native-sync").click(no_wait_after=True)
             expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
 
         def save_download(selector, path, timeout=60000):
