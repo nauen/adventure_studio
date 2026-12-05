@@ -686,7 +686,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
               for index, step in enumerate(step for sequence in active for step in sequence.steps
                                            if isinstance(step, TimedObjectStateStep))}
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
-               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
+               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, RenameObjectStep,
+                                    PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
     for step in (step for sequence in active for step in sequence.steps
                  if isinstance(step, CombineInventoryStep)):
         targets.add(step.result_id)

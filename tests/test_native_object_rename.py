@@ -47,6 +47,11 @@ class NativeObjectRenameTest(unittest.TestCase):
                                                    document.actors, document.costumes, room,
                                                    inventory_rooms=document.rooms)
 
+    def test_rename_can_target_another_object_declared_later_in_the_room(self):
+        _, code = self.source(self.append(target="Door", name="Signalsteg"))
+        self.assertLess(code.index("    object Door;"), code.index("    object HarborNote {"))
+        self.assertLess(code.index('setObjectName(Door,"Signalsteg");'), code.index("    object Door {"))
+
     def test_literal_percent_and_escape_completion(self):
         changed = set_sequence_skippable(self.append(name="Signalplan 100%"),
                                          "|".join(INTERACTION), True)
