@@ -1,10 +1,12 @@
 """Measure runtime music ducking without mistaking silence or a restart for success."""
 from dataclasses import dataclass
-from math import cos, pi, sqrt
+from math import sqrt
 from statistics import median
 import struct
 import wave
 
+
+from check_station_midi_prepared_audio import _energy, read_stereo_s16le
 
 @dataclass(frozen=True)
 class LevelWindows:
@@ -26,12 +28,13 @@ def read_wav(path):
     return rate, tuple(samples[channel::channels] for channel in range(channels))
 
 
+def read_sdl_capture(path, *, rate):
+    """Use the explicitly configured capture rate; raw PCM has no header."""
+    return rate, read_stereo_s16le(path.read_bytes(), rate)
+
+
 def _tone(samples, rate, pitch):
-    coefficient = 2 * cos(2 * pi * pitch / rate)
-    last = older = 0.0
-    for sample in samples:
-        older, last = last, sample + coefficient * last - older
-    return 2 * sqrt(max(0.0, last * last + older * older - coefficient * last * older)) / len(samples)
+    return 2 * sqrt(max(0.0, _energy(samples, rate, pitch))) / len(samples)
 
 
 def _band(capture, start, end, pitch):

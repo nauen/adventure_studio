@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 import wave
 
-from station_imuse_level_oracle import LevelWindows, prove_level_change, read_wav
+from station_imuse_level_oracle import LevelWindows, prove_level_change, read_sdl_capture, read_wav
 
 
 class LevelOracleTest(unittest.TestCase):
@@ -47,6 +47,17 @@ class LevelOracleTest(unittest.TestCase):
                 target.writeframes(bytes([128, 128]))
             with self.assertRaisesRegex(ValueError, "16-bit"):
                 read_wav(path)
+
+    def test_sdl_input_uses_explicit_rate_and_complete_stereo_frames(self):
+        with TemporaryDirectory() as output:
+            path = Path(output) / "native.raw"
+            path.write_bytes(struct.pack("<4h", 13, -13, -8, 8))
+            rate, samples = read_sdl_capture(path, rate=44100)
+            self.assertEqual(rate, 44100)
+            self.assertEqual(tuple(map(tuple, samples)), ((13, -8), (-13, 8)))
+            path.write_bytes(b"abc")
+            with self.assertRaisesRegex(ValueError, "complete stereo"):
+                read_sdl_capture(path, rate=44100)
 
     def test_duck_and_restore_with_original_score_marker(self):
         levels = self.measure("duck")
