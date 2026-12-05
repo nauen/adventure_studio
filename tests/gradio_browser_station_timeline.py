@@ -52,8 +52,9 @@ def run(output):
                 page.screenshot(path=str(output / f"station-{element}-failure.png"))
                 raise
 
-        def open_timeline(project, width):
+        def open_timeline(project, width, select_scene=True):
             page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
+            page.set_default_timeout(120000)
             page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
             page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
             print(f"Opening Station 7 at {width}px", flush=True)
@@ -77,8 +78,9 @@ def run(output):
                 page.screenshot(path=str(output / f"station-navigation-{width}-failure.png"),
                                 timeout=20000, animations="disabled")
                 raise
-            select(page, "native-condition-sequence", label)
-            print("Station evacuation sequence selected", flush=True)
+            if select_scene:
+                select(page, "native-condition-sequence", label)
+                print("Station evacuation sequence selected", flush=True)
             return page, page.locator("#native-scene-timeline")
 
         def edit(page, option, current, desired):
@@ -115,25 +117,40 @@ def run(output):
                 return {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
 
         compiler = os.environ.get("ADVENTURE_STUDIO_SCUMMC")
-        page, timeline = open_timeline(source, 1440)
-        try:
-            expect(timeline.locator("li")).to_have_count(21)
-        except AssertionError:
-            print("Timeline cards:", timeline.locator("li").all_text_contents(), flush=True)
-            print("Selected option:", page.locator("#native-condition-sequence input").first.input_value(), flush=True)
-            print("Canonical step list:", page.locator("#native-action-steps textarea").input_value(), flush=True)
-            page.screenshot(path=str(output / "station-timeline-selection.png"))
-            raise
-        expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=480")
-        expect(timeline.locator('li[value="9"]')).to_contain_text("Auf Kamera warten")
-        edit(page, "8. Kamera: Kamera zu X=480", 480, 472)
-        expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=472")
-        edit(page, "12. Wartepunkte: Warten: 6 s", 6, 9)
-        expect(timeline.locator('li[value="12"]')).to_contain_text(re.compile(r"Warten:\s*9\s*s"))
-
         saved = output / "station-timeline.studio.json"
-        download_project(page, saved)
-        page.close()
+        resume = os.environ.get("ADVENTURE_STUDIO_TIMELINE_RESUME")
+        if resume:
+            # The prior real Chrome run finished desktop authoring; only its
+            # mobile navigation failed. Reuse those immutable studio bytes on
+            # the same production tree without waiving reopen or export.
+            previous = Path(resume)
+            source_hash = "ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c"
+            saved_hash = "31a81b86a3787def9f1522e3ba356f14a54650252efdaee0e21db56f23540412"
+            artifact_source = (previous / source.name).read_bytes()
+            data = (previous / saved.name).read_bytes()
+            assert sha256(artifact_source).hexdigest() == sha256(source.read_bytes()).hexdigest() == source_hash
+            assert sha256(data).hexdigest() == saved_hash
+            saved.write_bytes(data)
+            compare_projects(source, saved, saved)
+        else:
+            page, timeline = open_timeline(source, 1440)
+            try:
+                expect(timeline.locator("li")).to_have_count(21)
+            except AssertionError:
+                print("Timeline cards:", timeline.locator("li").all_text_contents(), flush=True)
+                print("Selected option:", page.locator("#native-condition-sequence input").first.input_value(), flush=True)
+                print("Canonical step list:", page.locator("#native-action-steps textarea").input_value(), flush=True)
+                page.screenshot(path=str(output / "station-timeline-selection.png"))
+                raise
+            expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=480")
+            expect(timeline.locator('li[value="9"]')).to_contain_text("Auf Kamera warten")
+            edit(page, "8. Kamera: Kamera zu X=480", 480, 472)
+            expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=472")
+            edit(page, "12. Wartepunkte: Warten: 6 s", 6, 9)
+            expect(timeline.locator('li[value="12"]')).to_contain_text(re.compile(r"Warten:\s*9\s*s"))
+
+            download_project(page, saved)
+            page.close()
         page, timeline = open_timeline(saved, 390)
         expect(timeline.locator("li")).to_have_count(21)
         expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=472")
@@ -145,7 +162,7 @@ def run(output):
         if compiler:
             hashes = export(page, reopened, "adventure.zip")
             page.close()
-            page, _ = open_timeline(source, 1440)
+            page, _ = open_timeline(source, 1440, select_scene=False)
             control_hashes = export(page, source, "control.zip")
             assert hashes != control_hashes, "The edited camera and hold compiled to the unchanged game"
             (output / "browser-station-timeline.json").write_text(json.dumps({

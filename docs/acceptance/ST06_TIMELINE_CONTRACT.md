@@ -70,3 +70,17 @@ prüft die Kamerabilder, Musikdauer, die Escape-Abkürzung und beide Endläufe.
 Der Diagnosezweig verändert die Produktpipeline nicht. Die vollständige
 Timeline-Abnahme bleibt offen, bis auch Figuren- und Tonänderungen regulär
 aus der Timeline heraus authoriert und nachgewiesen sind.
+
+## Erweiterte Probe für Figur und Ton
+
+Für den vollständigen Ablauf soll ein Autor über dieselbe Timeline die
+erste Bewegung der Pilotin von Welt-X504 nach X500 verlegen und das
+bestehende Funksignal durch eine neu importierte 1250-Hz-Testton ersetzen
+(Start- und Stoppziel gemeinsam). Die Rückkehr der Figur nach X216, der
+Musikstopp und die beiden Spielenden bleiben unverändert. Kamera und
+Wartepunkt folgen dem ersten Szenario oben. Der
+[erweiterte Vertrag](../../tests/station_st06_actor_tone_contract.py) prüft
+die ursprünglichen Schrittpositionen, die tatsächlich gemessene Änderung
+der Figurenposition im gehaltenen Shot und den neuen Ton anstelle des alten.
+Tests mit erzeugten Negativdaten ersetzen die Browser- und Spielabnahme
+dieser zwei Spuren nicht.
