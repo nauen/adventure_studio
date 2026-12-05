@@ -169,6 +169,17 @@ def run(output, scummc, browser_output=None):
         if not report["service_check_passed"] or report["passed"]:
             raise AssertionError("This is an isolated native service witness, not a full reference regression")
         results[mode] = report["service_observation"]
+    if browser_output is not None:
+        # Keep the new focused check separate from the entire original story.
+        # Only the warning light expectation changes; both original endings,
+        # their save/load retry and the other inventory/actor gates stay on.
+        full = play_station(game, output / "both-endings", game / "project.json", alarm_stopped_by_ack=True)
+        if not full["passed"] or not full.get("native_both_endings_same_visible_consequence"):
+            raise AssertionError("The exact browser export did not preserve both Station endings")
+        results["both_endings"] = {
+            "passed": True, "same_visible_consequence": True,
+            "checkpoint_unchanged": full["native_checkpoint_unchanged"],
+        }
     (output / "native-parallel-signal.json").write_text(json.dumps({
         "passed": True, "editor_browser_verified": browser_output is not None, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
         "zip_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,

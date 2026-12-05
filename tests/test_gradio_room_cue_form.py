@@ -27,11 +27,21 @@ class RoomCueFormTest(unittest.TestCase):
                     if getattr(app.fns[dep["id"]].fn, "__name__", "") == name]
             return dep, app.fns[dep["id"]].fn
 
+        # A queued room/project refresh may complete after the user has
+        # already typed a name. It must not publish an empty textbox value.
+        _, refresh = handler("view")
+        fresh = refresh(raw, "Service", None, "steps", None, None)
+        self.assertEqual(fresh[1], {"__type__": "update"})
+
         _, name_action = handler("name_action")
         raw, pick, label, _step, _state, status = name_action(raw, "Service", None, "Warnsignal", "steps", None)
         self.assertEqual(label, "Warnsignal")
         self.assertEqual(status, "Hintergrundablauf gespeichert.")
         cue_id = pick["value"]
+        # Editing its name is also independent of choosing the cleanup panel.
+        loaded = refresh(raw, "Service", cue_id, "steps", None, None)[3]
+        switched = refresh(raw, "Service", cue_id, "on_cancel", None, loaded)
+        self.assertEqual(switched[1], {"__type__": "update"})
 
         _, target_choices = handler("refresh_action_target_options")
         self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None)["choices"],
