@@ -589,7 +589,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
         workshop_observer=None, harbor_observer=None, professor_office_observer=None,
         lantern_observer=None, workshop_inventory_observer=None,
-        workshop_handoff_observer=None) -> dict:
+        workshop_handoff_observer=None, lighthouse_before_note_observer=None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -1601,6 +1601,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 # A deliberately optional pickup is neither a door requirement
                 # nor a decoration. Try it on the locked door in this same game.
                 note = authored_item_center(output, "reward-repeated", note_rgb)
+                if lighthouse_before_note_observer is not None:
+                    report["harbor_note_observation"] = lighthouse_before_note_observer(output, process, note)
                 _click(328, 506)
                 _click(*note)
                 def note_picked(frame):
