@@ -52,6 +52,7 @@ class CombinedProjectUseFormTest(unittest.TestCase):
                           for component, event_name in event["targets"])]
         self.assertEqual(len(changes), 1)
         change = changes[0]
+        self.assertFalse(change["queue"], "An in-memory answer should not wait in the project queue")
         callback = app.fns[change["id"]].fn
         context = output[change["outputs"][1]]
         different = "TokenB" if source["value"] == "TokenA" else "TokenA"
