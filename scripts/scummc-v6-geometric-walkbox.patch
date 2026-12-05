@@ -1,0 +1,12 @@
+diff --git a/scc_func.h b/scc_func.h
+--- a/scc_func.h
++++ b/scc_func.h
+@@ -757,7 +757,7 @@
+     {}
+   },{
+ 
+-    "isActorInBox", 0xAF, 1, 1, 0,
++    "isActorInBox", 0xAF, 1, 2, 0,
+     { SCC_FA_VAL, SCC_FA_VAL }
+   },{
+     "delay", 0xB0, 0, 1, 0,

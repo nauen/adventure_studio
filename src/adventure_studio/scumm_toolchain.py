@@ -147,6 +147,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        stock_fonts_probe: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
+    from .scumm_native_predicates import GEOMETRIC_WALKBOX
+    compiler = _tool(upstream, "scc")
+    if any((predicate := seq.condition_native) is not None
+           and predicate.kind == GEOMETRIC_WALKBOX for seq in document.interaction_sequences):
+        from .scumm_walkbox_compiler_profile import verify_geometric_walkbox_compiler
+        verify_geometric_walkbox_compiler(compiler, runner)
     from .scumm_classic_voice_link import project_classic_voice_plan, validate_classic_sou
     classic_voices = project_classic_voice_plan(document)
     resources = build_directory / "resources"
@@ -188,10 +194,18 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
     bootstrap = retarget_upstream_bootstrap(original, start)
+    from .scumm_project import ActorCostumeStep
+    from .scumm_native_predicates import ActorCostumePredicate
+    runtime_costumes = {step.costume for sequence in document.interaction_sequences
+                        for step in sequence.steps if isinstance(step, ActorCostumeStep)}
+    runtime_costumes.update(sequence.condition_native.costume
+                            for sequence in document.interaction_sequences
+                            if isinstance(sequence.condition_native, ActorCostumePredicate))
     bootstrap, header = inject_actor_bindings(
         bootstrap, header, document.actors, document.costumes,
         tuple(room.name for room in document.rooms), document.ego_costume,
-        tuple(room.name for room in document.rooms if not room.walkboxes))
+        tuple(room.name for room in document.rooms if not room.walkboxes),
+        runtime_costumes=runtime_costumes)
     header = inject_actor_initial_flags(header, document.actors)
     arrival_rooms = {h.exit_destination for room in document.rooms for h in room.hotspots
                      if h.arrival_position is not None}
@@ -211,7 +225,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
-    used_costumes = {actor.costume for actor in document.actors}
+    used_costumes = {actor.costume for actor in document.actors} | runtime_costumes
     if document.ego_costume is not None:
         used_costumes.add(document.ego_costume)
     if used_costumes:
@@ -333,7 +347,6 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             raise ValueError(f"Missing inventory icon: {name}")
         shutil.copyfile(icon, road / icon.name)
 
-    compiler = _tool(upstream, "scc")
     linker = _tool(upstream, "sld")
     include_args = ["-I", str(upstream / "include"), "-I", str(resources), "-I", str(road)]
     objects = []
@@ -357,7 +370,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 sequences,
                                                 document.actors, document.costumes, room,
                                                 (*document.sound_assets, *document.device_sound_assets), voice_charset,
-                                                document.default_voice_language, classic_voices)
+                                                document.default_voice_language, classic_voices,
+                                                inventory_rooms=document.rooms)
         room_source.write_text(rendered, encoding="utf-8")
         compiler_source = room_source
         if room.palette_cycles:

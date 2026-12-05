@@ -588,7 +588,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         professor_added_route: bool = False, workshop_exchange_scale: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
         workshop_observer=None, harbor_observer=None, professor_office_observer=None,
-        lantern_observer=None) -> dict:
+        lantern_observer=None, workshop_inventory_observer=None,
+        workshop_handoff_observer=None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -1903,67 +1904,6 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     return inventory_marker_pixels(
                         output, frame, (*ingredient_rgbs, result_rgb, reward_rgb, note_rgb))
 
-                _capture(output, "recipe-ready")
-                wrong_fuse_before = recipe_inventory("recipe-ready")
-                report["wrong_fuse_before_inventory"] = wrong_fuse_before
-                if (not close_rgb(scene_pixel(output, "recipe-ready"), (120, 70, 180))
-                        or not box_state("recipe-ready")
-                        or max(wrong_fuse_before[:3]) >= 10
-                        or wrong_fuse_before[3:] != [pixels, note_pixels]):
-                    raise RuntimeError("Unexpected Workshop state before wrong fuse use")
-                for point in ((408, 506),
-                              authored_item_center(output, "recipe-ready", note_rgb, inventory=True),
-                              box_click):
-                    _click(*point)
-                    time.sleep(0.3)
-                time.sleep(3)
-                _capture(output, "wrong-fuse")
-                wrong_fuse_after = recipe_inventory("wrong-fuse")
-                report["wrong_fuse_after_inventory"] = wrong_fuse_after
-                if (not close_rgb(scene_pixel(output, "wrong-fuse"), (120, 70, 180))
-                        or not box_state("wrong-fuse")
-                        or wrong_fuse_after != wrong_fuse_before):
-                    raise RuntimeError("Wrong item changed the fuse box or inventory")
-                report["wrong_fuse_preserved"] = True
-                # Preserve the pre-action recipe-ready screenshot for
-                # diagnosis of the recorded wrong_fuse_before_inventory.
-                _capture(output, "recipe-pickup-ready")
-                if colored_item_pixels(output, "recipe-pickup-ready", result_rgb, inventory=True) >= 10 or (
-                        colored_item_pixels(output, "recipe-pickup-ready", result_rgb) >= 10):
-                    raise RuntimeError("Crafted result already exists before the recipe")
-                frame = "recipe-pickup-ready"
-                for index, rgb in enumerate(ingredient_rgbs):
-                    center = authored_item_center(output, frame, rgb)
-                    _click(328, 506)
-                    _click(*center)
-                    frame = f"ingredient-{index}"
-                    await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
-                                and colored_item_pixels(output, f, rgb) < 10)
-                _run(["xdotool", "mousemove", "10", "10"])
-                _capture(output, "recipe-before-combination")
-                frame = "recipe-before-combination"
-                before_recipe = recipe_inventory(frame)
-                report["wrong_recipe_before_inventory"] = before_recipe
-                if (any(count < 40 for count in before_recipe[:2])
-                        or before_recipe[2] >= 10 or before_recipe[3:] != [pixels, note_pixels]):
-                    raise RuntimeError("Recipe ingredients or unrelated inventory missing before combination")
-                # Wrong pair: one ingredient and the previously collected note.
-                for point in ((408, 506),
-                              authored_item_center(output, frame, ingredient_rgbs[0], inventory=True),
-                              authored_item_center(output, frame, note_rgb, inventory=True)):
-                    _click(*point)
-                    time.sleep(0.3)
-                _run(["xdotool", "mousemove", "10", "10"])
-                time.sleep(3)
-                _capture(output, "wrong-recipe")
-                wrong_recipe_after = recipe_inventory("wrong-recipe")
-                report["wrong_recipe_after_inventory"] = wrong_recipe_after
-                if (not close_rgb(scene_pixel(output, "wrong-recipe"), (120, 70, 180))
-                        or not box_state("wrong-recipe")
-                        or wrong_recipe_after != before_recipe):
-                    raise RuntimeError("Wrong combination modified the Workshop or inventory")
-                report["wrong_recipe_preserved"] = True
-
                 from .scumm_save_load_probe import (
                     open_native_global_menu, verify_global_menu_ready,
                     verify_no_original_menu_behind_gmm, verify_save_menu_open,
@@ -1994,6 +1934,100 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     if saved is None:
                         raise RuntimeError("New native manual save disappeared")
                     return saved
+
+                def reload_checkpoint(slot):
+                    nonlocal process
+                    # Intentional probe restart, not a game ending.
+                    process.terminate()
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=5)
+                    process = subprocess.Popen([*args, f"--save-slot={int(slot.suffix[2:])}", "tentacle"],
+                                               stdout=log, stderr=subprocess.STDOUT, env=environment)
+
+                def observe_handoff(stage):
+                    if workshop_handoff_observer is None:
+                        return
+                    observations = workshop_handoff_observer(
+                        output, stage, await_frame, save_checkpoint, reload_checkpoint,
+                        (ingredient_rgbs, reward_rgb, note_rgb), return_click,
+                        (bound_actor_rgb, bound_actor_region))
+                    report.setdefault("workshop_handoff_observation", {}).update(observations or {})
+
+                _capture(output, "recipe-ready")
+                wrong_fuse_before = recipe_inventory("recipe-ready")
+                report["wrong_fuse_before_inventory"] = wrong_fuse_before
+                if (not close_rgb(scene_pixel(output, "recipe-ready"), (120, 70, 180))
+                        or not box_state("recipe-ready")
+                        or max(wrong_fuse_before[:3]) >= 10
+                        or wrong_fuse_before[3:] != [pixels, note_pixels]):
+                    raise RuntimeError("Unexpected Workshop state before wrong fuse use")
+                for point in ((408, 506),
+                              authored_item_center(output, "recipe-ready", note_rgb, inventory=True),
+                              box_click):
+                    _click(*point)
+                    time.sleep(0.3)
+                time.sleep(3)
+                _capture(output, "wrong-fuse")
+                wrong_fuse_after = recipe_inventory("wrong-fuse")
+                report["wrong_fuse_after_inventory"] = wrong_fuse_after
+                if (not close_rgb(scene_pixel(output, "wrong-fuse"), (120, 70, 180))
+                        or not box_state("wrong-fuse")
+                        or wrong_fuse_after != wrong_fuse_before):
+                    raise RuntimeError("Wrong item changed the fuse box or inventory")
+                report["wrong_fuse_preserved"] = True
+                # Preserve the pre-action recipe-ready screenshot for
+                # diagnosis of the recorded wrong_fuse_before_inventory.
+                _capture(output, "recipe-pickup-ready")
+                if colored_item_pixels(output, "recipe-pickup-ready", result_rgb, inventory=True) >= 10 or (
+                        colored_item_pixels(output, "recipe-pickup-ready", result_rgb) >= 10):
+                    raise RuntimeError("Crafted result already exists before the recipe")
+                if workshop_inventory_observer is not None:
+                    report["workshop_inventory_observation"] = {
+                        "before": workshop_inventory_observer(output, process, "before"),
+                    }
+                    _capture(output, "recipe-pickup-ready")
+                if workshop_handoff_observer is not None:
+                    observe_handoff("before-pickup")
+                    _capture(output, "recipe-pickup-ready")
+                frame = "recipe-pickup-ready"
+                for index, rgb in enumerate(ingredient_rgbs):
+                    center = authored_item_center(output, frame, rgb)
+                    _click(328, 506)
+                    _click(*center)
+                    frame = f"ingredient-{index}"
+                    await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
+                                and colored_item_pixels(output, f, rgb) < 10)
+                _run(["xdotool", "mousemove", "10", "10"])
+                if workshop_inventory_observer is not None:
+                    report["workshop_inventory_observation"]["held"] = workshop_inventory_observer(
+                        output, process, "held")
+                observe_handoff("after-pickup")
+                _capture(output, "recipe-before-combination")
+                frame = "recipe-before-combination"
+                before_recipe = recipe_inventory(frame)
+                report["wrong_recipe_before_inventory"] = before_recipe
+                if (any(count < 40 for count in before_recipe[:2])
+                        or before_recipe[2] >= 10 or before_recipe[3:] != [pixels, note_pixels]):
+                    raise RuntimeError("Recipe ingredients or unrelated inventory missing before combination")
+                # Wrong pair: one ingredient and the previously collected note.
+                for point in ((408, 506),
+                              authored_item_center(output, frame, ingredient_rgbs[0], inventory=True),
+                              authored_item_center(output, frame, note_rgb, inventory=True)):
+                    _click(*point)
+                    time.sleep(0.3)
+                _run(["xdotool", "mousemove", "10", "10"])
+                time.sleep(3)
+                _capture(output, "wrong-recipe")
+                wrong_recipe_after = recipe_inventory("wrong-recipe")
+                report["wrong_recipe_after_inventory"] = wrong_recipe_after
+                if (not close_rgb(scene_pixel(output, "wrong-recipe"), (120, 70, 180))
+                        or not box_state("wrong-recipe")
+                        or wrong_recipe_after != before_recipe):
+                    raise RuntimeError("Wrong combination modified the Workshop or inventory")
+                report["wrong_recipe_preserved"] = True
 
                 def recipe_ready(frame):
                     return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
@@ -2031,15 +2065,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 forward = combine_recipe("recipe-saved-checkpoint", (0, 1), "recipe-forward")
                 if hashlib.sha256(recipe_slot.read_bytes()).hexdigest() != recipe_digest:
                     raise RuntimeError("Recipe changed its saved checkpoint")
-                # This is an intentional probe restart, not a game ending.
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
-                process = subprocess.Popen([*args, f"--save-slot={int(recipe_slot.suffix[2:])}", "tentacle"],
-                                           stdout=log, stderr=subprocess.STDOUT, env=environment)
+                reload_checkpoint(recipe_slot)
                 await_frame("recipe-loaded", recipe_ready, timeout=75)
                 report["recipe_loaded_inventory"] = recipe_inventory("recipe-loaded")
                 reverse = combine_recipe("recipe-loaded", (1, 0), "repaired-fuse")
@@ -2054,6 +2080,9 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 report["recipe_replays"] = [forward, reverse]
                 report["recipe_combined"] = True
                 result_pixels = reverse["inventory"][2]
+                if workshop_inventory_observer is not None:
+                    report["workshop_inventory_observation"]["consumed"] = workshop_inventory_observer(
+                        output, process, "consumed")
                 def harbor_with_inventory(frame, *, repaired_fuse_present):
                     if not close_rgb(scene_pixel(output, frame), (70, 130, 190)):
                         return False

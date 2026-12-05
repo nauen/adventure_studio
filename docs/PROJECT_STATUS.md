@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 04.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 05.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -14,15 +14,16 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | Phase | Status | Nachweis bzw. offenes Ziel |
 | --- | --- | --- |
 | 1 | abgenommen | [LH/PF/Vollregression](https://github.com/nauen/adventure_studio/actions/runs/46968475873), [ST/Core-Recheck](https://github.com/nauen/adventure_studio/actions/runs/46970766153), [Integration](https://github.com/nauen/adventure_studio/commit/7b1f448769056c8244dafe96bb0d2371fc12ddf5). |
-| 2 | in Arbeit | Künstliche Grenzen, vollständige native Abdeckung und visueller Editor noch offen. |
+| 2 | in Arbeit | Die erfassten visuellen Autorenabläufe sind abgenommen; vollständige ScummC-v6-Abdeckung bleibt offen. |
 | 3 | offen | Cineastischer Editor als Gesamtphase nicht abgenommen. |
 | 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
 | 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
 
-**Abnahmefortschritt: 20 % (1 von 5 Produktphasen).**
-Jede vollständig abgenommene Phase zählt gleich viel. Teilpakete und
-laufende Phasen erhöhen diesen Wert erst bei vollständiger Phasenabnahme.
-Er misst weder verbleibenden Aufwand noch die Kalenderzeit bis zur Fertigstellung.
+**1 von 5 Produktphasen vollständig abgenommen.**
+Für die detaillierte Zählung gilt die [Liste der Pflichtabnahmen](PRODUCT_ACCEPTANCE.md).
+`python .github/scripts/check_completion.py --progress` zählt die abgenommenen
+Abläufe je Phase. Beide Zählungen sind keine Schätzung des verbleibenden Aufwands
+oder der Kalenderzeit bis zur Fertigstellung.
 
 Für die **technische ScummC-v6-Abdeckung** gibt es noch keinen belastbaren
 Prozentwert. Die [Quellinventur](scumm-v6-reference/SCUMMC_COVERAGE.md)
@@ -35,7 +36,11 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktuelle Abnahmen und nächste Arbeit (04.12.):**
+**Aktuelle Abnahmen und nächste Arbeit (05.12.):**
+- **Leuchtturm:** [Rätsel reagieren auf tatsächlichen Inventarbesitz](acceptance/V6_INVENTORY_POSSESSION.md). Regulär angelegt, gespeichert, wieder geöffnet und exportiert; unverändertes ScummVM bestätigt die Reaktion vor Aufnahme, mit Draht und nach Verbrauch. [Inventaranzahl als Bedingung](acceptance/V6_INVENTORY_COUNT_PLAN.md) ist ebenfalls abgenommen: dieselbe Aktion reagiert in unverändertem ScummVM auf 2 → 4 → 3 Gegenstände. [Übergabe und Rückgabe durch eine Figur](acceptance/V6_INVENTORY_HANDOFF_PLAN.md) sind jetzt ebenfalls abgenommen, einschließlich nativem Laden, ausbleibendem Duplikat und ursprünglichem Rezept. Die Pflichtabnahme 2-V6 bleibt offen.
+- **Station 7:** [Kostüm wechseln und Verkleidung als Rätselbedingung](acceptance/V6_RUNTIME_COSTUME_DISGUISE_PLAN.md) im regulären Editor abgenommen; Original → Verkleidung → stabil → Original in Stock ScummVM, beide Endläufe unverändert. [Bewegung als native Rätselbedingung](acceptance/V6_ACTOR_MOVEMENT_CONDITION_PLAN.md) ist ebenfalls nachgewiesen: Das Statuspanel reagiert auf denselben Roboter am Start, mitten auf dem Weg und am Ziel. Beide Endläufe bestanden. [Rätselbedingungen anhand tatsächlicher X/Y-Raumpositionen](acceptance/V6_ACTOR_POSITION_CONDITION_PLAN.md) sind jetzt im regulären Editor und in Stock ScummVM nachgewiesen, auch genau an beiden Grenzen. Beide Endläufe bestanden. [Rätselbedingungen anhand der tatsächlichen Blickrichtung](acceptance/V6_ACTOR_FACING_CONDITION_PLAN.md) sind ebenfalls abgenommen: West und Ost lösen getrennte Reaktionen aus, Nord keine. Die Position und die beiden ursprünglichen Endläufe bleiben unverändert. [Tatsächliche Anlaufposition verschobener Raumobjekte](acceptance/V6_OBJECT_POSITION_CONDITION_PLAN.md) im regulären Editor ergänzt und in Leuchtturm nativ geprüft.
+- **Leuchtturm:** [Rätselbedingungen anhand tatsächlicher Objektklassen](acceptance/V6_OBJECT_CLASS_CONDITION_PLAN.md) sind für die Anklickbarkeit nativ abgenommen. Vor der Sperre und nach Freigabe bewegt der Lichtschalter die Lampe, während der Sperre nicht; die passende Variante ist jeweils sichtbar. Beide Endläufe bestanden.
+- **Leuchtturm:** [Kameraschnitt und Schwenk im laufenden Spiel](acceptance/V6_CAMERA_CUT_PLAN.md) sind im regulären Editor abgenommen. Unverändertes ScummVM bestätigt direkte Bildwechsel, 29 unterscheidbare Zwischenpositionen beim Schwenk und denselben Endausschnitt nach Escape. Beide Endläufe bestanden. Weiter: Kamera und Figurenführung für zusammenhängende Szenen belegen; vollständige ScummC-v6-Abdeckung bleibt offen.
 - **Leuchtturm:** Die [Perspektivvorschau](https://github.com/nauen/adventure_studio/pull/596) behält den Entwurf beim Bearbeiten eines anderen Objekts. Der [Chrome-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47265417869/artifacts/15808606902) zeigt nach frischem Öffnen und erneutem Laden im selben Tab denselben gespeicherten Wert (167/255).
 - **Dialogeditor:** [Sprechpose und Kostümkopie](https://github.com/nauen/adventure_studio/pull/597) sind wieder zuverlässig speicherbar. [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47266305191/artifacts/15809342940) bestätigt das eigene Kostüm der Zeugin im Download; das Kostüm der anderen Figur, die Frames und die Dialogbindungen bleiben erhalten.
 - **Station 7:** [Kostümfarbe setzen und zurücksetzen](https://github.com/nauen/adventure_studio/actions/runs/47266273158/artifacts/15809497978) ist im Studio und im exakt verlinkten ScummVM-Spiel belegt. Der Schutzanzug färbt sich Orange → Magenta → Orange, auch nach Escape. Beide Endläufe funktionieren. [Abnahme und Restumfang](acceptance/V6_ACTOR_PALETTE_REMAP.md).
@@ -50,7 +55,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 - **Station 7:** [Native Figurenanwesenheit](https://github.com/nauen/adventure_studio/actions/runs/47305212795/artifacts/15827440169) aus dem regulären Studio gespeichert, wieder geöffnet und exportiert. Dieselbe Figur wird im Service-Raum als anwesend und in der Luftschleuse als abwesend geprüft. Soundbedingungen und beide bisherigen Endläufe bleiben erhalten. [Abnahme und Restumfang](acceptance/V6_NATIVE_LIVE_CONDITIONS_PLAN.md).
 - **Leuchtturm:** [Bewegtes Objekt ohne Restbild](https://github.com/nauen/adventure_studio/actions/runs/47309887800/artifacts/15829165945): Das Bild der Lampe und das Klickziel wechseln zusammen an den neuen Ort. Am alten Ort bleibt kein Restbild; er ist nicht mehr anklickbar. Ein Klick am neuen Ort stellt den Ausgangszustand wieder her. Beide bisherigen Endläufe bleiben erhalten.
 - **Station 7:** [Zugewiesene Laufbox als Bedingung](https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024). Der Roboter wechselt beim Alarm zwischen zwei verbundenen Boxen. Dieselbe Interaktion schaltet ohne Spiegelvariable um; Sound, Figurenanwesenheit und beide bisherigen Endläufe bleiben erhalten.
-- **Nächster nativer Autorenpfad:** Geometrische Laufbox-Bedingung, unabhängig von der Zuweisung. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47312459429/artifacts/15830410510) und [korrigierte Compilerprobe](https://github.com/nauen/adventure_studio/actions/runs/47314623251/artifacts/15829298944) sind belegt. Ein regulär unterstütztes Compilerprofil und der Studio-Rundlauf fehlen noch.
+- **Station 7:** [Geometrische Laufbox-Bedingung](https://github.com/nauen/adventure_studio/actions/runs/47379403974/artifacts/15862339216). Der Roboter ist Box 2 zugewiesen und liegt gleichzeitig in der unsichtbaren Box 3. Beide Varianten wurden im Studio angelegt, gespeichert und wieder geöffnet; der reguläre Export und beide bisherigen Enden liefen in unverändertem ScummVM.
 - **Tägliche CI:** Die [Inventar-Regression](https://github.com/nauen/adventure_studio/pull/601) erreichte den nativen Endraum; nur der Abschluss lief ins Zeitlimit. Der [Paket-Cache](https://github.com/nauen/adventure_studio/pull/602) funktioniert wieder auf einem frischen Runner. Prüfungen, Takt und Produktgrenzen bleiben unverändert.
 
 **Abgenommen: benannte Raumpaletten als Spielaktion (R13).** [Im Studio](https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15805190452) zwei Werkstattpaletten mit eigener Vorschau gespeichert und an einen Hotspot gebunden. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15804426727) bestätigt Nacht, Morgen und Rückkehr zur Grundpalette, denselben Escape-Endzustand und beide ursprünglichen Endläufe. [Abnahme und Restumfang](acceptance/V6_ROOM_PALETTE_SETS.md).

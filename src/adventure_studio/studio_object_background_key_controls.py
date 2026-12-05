@@ -78,12 +78,13 @@ def build_object_background_key_controls(gr):
             raise gr.Error(str(error)) from error
 
     def bind(native_state, room, hotspot):
-        # Refresh the saved selection only after target or stored data changes;
-        # paging between states must not discard a not-yet-applied key field.
+        # The room and its hotspot choices arrive in separate updates.
+        # This read-only callback validates the pair itself and can clear a
+        # stale preview. Keep normal preprocessing on explicit edits.
         gr.on([native_state.change, room.change, hotspot.change],
               get_selected, [native_state, room, hotspot, show_state],
               [selection, show_state, key_index, original, composite, status, preview, save],
-              trigger_mode="always_last", show_progress="hidden")
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         inputs = [native_state, room, hotspot, selection, show_state, key_index]
         preview.click(show, inputs, [original, composite, status])
         show_state.input(show, inputs, [original, composite, status])

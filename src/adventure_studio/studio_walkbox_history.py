@@ -2,7 +2,7 @@
 from dataclasses import dataclass, fields, replace
 
 from .scumm_assets import RoomAsset, _room_matrix_bytes
-from .scumm_native_predicates import has_assigned_walkbox
+from .scumm_native_predicates import has_walkbox_reference
 from .scumm_project import InteractionSequence, GameDocument, canonical_json, parse_document
 
 
@@ -44,7 +44,7 @@ def room_walkbox_state(room: RoomAsset, sequences=()) -> RoomWalkboxState:
     if len({key for key, _, _ in gates}) != len(gates):
         raise ValueError("Rätselsperren dieser Walkbox-Aktion sind nicht eindeutig.")
     # Match the referencing rule but leave independently edited actions untouched.
-    guards = tuple(replace(item, steps=()) for item in sequences if has_assigned_walkbox(item, room.name))
+    guards = tuple(replace(item, steps=()) for item in sequences if has_walkbox_reference(item, room.name))
     return RoomWalkboxState(values, gates, guards)
 
 
@@ -88,7 +88,7 @@ def _restore(raw: str, change: WalkboxChange, *, undo: bool) -> str:
     updated = replace(room, **dict(target.values), use_rules=tuple(rules))
     references = iter(target.guards)
     sequences = tuple(replace(item, condition_native=next(references).condition_native)
-                      if has_assigned_walkbox(item, room.name) else item
+                      if has_walkbox_reference(item, room.name) else item
                       for item in document.interaction_sequences)
     output = canonical_json(replace(document, rooms=tuple(
         updated if item.name == room.name else item for item in document.rooms),

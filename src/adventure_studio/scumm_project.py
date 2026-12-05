@@ -26,7 +26,12 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
-from .scumm_native_predicates import NativePredicate, native_predicate_dict, native_predicate_source
+from .scumm_direction import actor_facing_angle
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
+                                     ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
+                                     ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
+                                     RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
+                                     native_predicate_dict, native_predicate_source)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -187,6 +192,12 @@ class PanCameraStep:
 
 
 @dataclass(frozen=True)
+class SetCameraStep:
+    """Cut immediately to world X without following the previous Actor."""
+    x: int
+
+
+@dataclass(frozen=True)
 class WaitCameraStep:
     """Block the native sequence until the engine completes camera travel."""
 
@@ -224,6 +235,27 @@ class FaceActorStep:
 @dataclass(frozen=True)
 class PickupObjectStep:
     hotspot_id: str
+
+
+INVENTORY_GIVE_KIND = "Gegenstand an Figur geben"
+INVENTORY_RETURN_KIND = "Gegenstand von Figur zurückholen"
+INVENTORY_HANDOFF_KINDS = (INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND)
+
+
+ACTOR_COSTUME_CHANGE_KIND = "Kostüm wechseln"
+
+
+@dataclass(frozen=True)
+class ActorCostumeStep:
+    actor_id: str
+    costume: str
+
+
+@dataclass(frozen=True)
+class InventoryHandoffStep:
+    hotspot_id: str
+    actor_id: str
+    to_actor: bool
 
 
 @dataclass(frozen=True)
@@ -348,7 +380,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | SoundEffectStep | VoiceLineStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -361,7 +393,7 @@ class InteractionSequence:
     requires_inventory: tuple[str, ...] = ()
     story_generated: bool = False  # derived from the Story final puzzle, not an authored override
     use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
-    condition_native: NativePredicate | None = None
+    condition_native: RuntimePredicate | None = None
 
     @property
     def has_condition(self) -> bool:
@@ -529,6 +561,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, FollowActorCameraStep)
                                                    else {"type": "pan_camera", **vars(step)}
                                                    if isinstance(step, PanCameraStep)
+                                                   else {"type": "set_camera", **vars(step)}
+                                                   if isinstance(step, SetCameraStep)
                                                    else {"type": "wait_camera"}
                                                    if isinstance(step, WaitCameraStep)
                                                    else {"type": "wait_actor", **vars(step)}
@@ -543,6 +577,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, ActorScaleStep)
                                                    else {"type": "actor_palette", **vars(step)}
                                                    if isinstance(step, ActorPaletteStep)
+                                                   else {"type": "actor_costume_change", **vars(step)}
+                                                   if isinstance(step, ActorCostumeStep)
                                                    else {"type": "actor_talk_color", **vars(step)}
                                                    if isinstance(step, ActorTalkColorStep)
                                                    else {"type": "actor_talk_position", **vars(step)}
@@ -551,6 +587,8 @@ def document_dict(document: GameDocument) -> dict:
                                                    if isinstance(step, FaceActorStep)
                                                    else {"type": "pickup_object", **vars(step)}
                                                    if isinstance(step, PickupObjectStep)
+                                                   else {"type": "inventory_handoff", **vars(step)}
+                                                   if isinstance(step, InventoryHandoffStep)
                                                    else {"type": "combine_inventory", **vars(step)}
                                                    if isinstance(step, CombineInventoryStep)
                                                    else {"type": "change_room", **vars(step)}
@@ -1225,7 +1263,9 @@ def _validate_document(document: GameDocument) -> None:
             native_predicate_source(sequence.condition_native,
                                     (asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                                      if asset.room == room.name), actor_ids=actors_by_id,
-                                    walkbox_count=len(room.walkboxes))
+                                    walkbox_count=len(room.walkboxes),
+                                    inventory_rooms=document.rooms, room_name=room.name,
+                                    costume_ids=costumes_by_name)
         if sequence.condition_variable is not None:
             game_variable_symbol(sequence.condition_variable)
             if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int
@@ -1303,6 +1343,11 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, PickupObjectStep):
                 if not valid_pickup(room, step.hotspot_id):
                     raise ValueError("Interaction pickup requires a pickable room object")
+            elif isinstance(step, InventoryHandoffStep):
+                if (not valid_pickup(room, step.hotspot_id)
+                        or not isinstance(step.actor_id, str)
+                        or step.actor_id not in actors_by_id or type(step.to_actor) is not bool):
+                    raise ValueError("Inventory handoff requires a pickable object, a project actor and a direction")
             elif isinstance(step, CombineInventoryStep):
                 if not isinstance(step.result_id, str) or step.result_id not in {
                         rule.result_id for rule in room.combine_rules}:
@@ -1436,9 +1481,9 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                                      (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Native camera follow requires an Actor in the sequence room")
-            elif isinstance(step, PanCameraStep):
+            elif isinstance(step, (PanCameraStep, SetCameraStep)):
                 if type(step.x) is not int or not 0 <= step.x < room.geometry.room_width:
-                    raise ValueError("Native interaction camera pan requires a world X in this room")
+                    raise ValueError("Native interaction camera requires a world X in this room")
             elif isinstance(step, WaitCameraStep):
                 pass
             elif isinstance(step, WaitActorStep):
@@ -1465,6 +1510,10 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Figurengröße erfordert einen Actor im gewählten Raum.")
+            elif isinstance(step, ActorCostumeStep):
+                if (not isinstance(step.actor_id, str) or step.actor_id not in actors_by_id
+                        or not isinstance(step.costume, str) or step.costume not in costumes_by_name):
+                    raise ValueError("Kostümwechsel benötigt eine Figur und ein Kostüm des Projekts.")
             elif isinstance(step, ActorPaletteStep):
                 actor = actors_by_id.get(step.actor_id)
                 if actor is None or (actor.room != room.name and
@@ -1508,7 +1557,33 @@ def _validate_document(document: GameDocument) -> None:
         if item.condition_native is not None:
             predicate = item.condition_native
             first = (predicate.kind, predicate.subject)
-            if predicate.kind == "actor-on-walkbox":
+            if isinstance(predicate, InventoryCountPredicate):
+                left = [{first: (max(0, lo), hi)}
+                        for lo, hi in comparison_ranges(predicate.operator, predicate.value)
+                        if max(0, lo) <= hi]
+            elif isinstance(predicate, ActorCostumePredicate):
+                # Ordered positions only establish disjoint authored symbols;
+                # the linker, not the document, assigns actual resource IDs.
+                symbol_rank = tuple(costumes_by_name).index(predicate.costume) + 1
+                left = regions(first, "==" if predicate.want else "!=", symbol_rank)
+            elif isinstance(predicate, ActorFacingPredicate):
+                present = ("actor-in-current-room", predicate.subject)
+                left = [{**value, present: (1, 1)}
+                        for value in regions(first, "==", actor_facing_angle(predicate.direction))]
+            elif isinstance(predicate, ObjectClassPredicate):
+                left = regions((*first, predicate.class_id), "==", int(predicate.want))
+            elif isinstance(predicate, RoomPositionPredicate):
+                resource, axis, _ = ROOM_POSITION[predicate.kind]
+                coordinate = (f"{resource}-room-coordinate", predicate.subject, axis)
+                left = regions(coordinate, predicate.operator, predicate.value)
+                if resource == "actor":
+                    present = ("actor-in-current-room", predicate.subject)
+                    left = [{**value, present: (1, 1)} for value in left]
+            elif predicate.kind == ACTOR_MOVING:
+                present = ("actor-in-current-room", predicate.subject)
+                left = [{**value, present: (1, 1)}
+                        for value in regions(first, "==", int(predicate.want))]
+            elif predicate.kind == ASSIGNED_WALKBOX:
                 # Assigned boxes share one numeric domain and imply current-room presence.
                 present = ("actor-in-current-room", predicate.subject)
                 operator = "==" if predicate.want else "!="
@@ -1516,6 +1591,21 @@ def _validate_document(document: GameDocument) -> None:
                         for value in regions(first, operator, predicate.box_index)]
                 if not predicate.want:
                     left += [{present: (0, 0)}]
+            elif predicate.kind == GEOMETRIC_WALKBOX:
+                # Different polygons can simultaneously contain the same point.
+                first = (*first, predicate.box_index)
+                present = ("actor-in-current-room", predicate.subject)
+                left = [{**value, present: (1, 1)}
+                        for value in regions(first, "==", int(predicate.want))]
+                if not predicate.want:
+                    left += [{present: (0, 0)}]
+                else:
+                    # Stock v6 rejects points outside the corner extents before testing edges.
+                    # Let provably separated regions coexist; touching ranges are still ambiguous.
+                    box = rooms_by_name[item.room].walkboxes[predicate.box_index-1]
+                    for dimension, coords in zip(("x", "y"), zip(*box.corners)):
+                        for area in left:
+                            area[("actor-room-coordinate", predicate.subject, dimension)] = (min(coords), max(coords))
             else:
                 left = regions(first, "==", int(predicate.want))
         else:
@@ -1757,6 +1847,9 @@ def parse_document(source: str) -> GameDocument:
             elif kind == "pan_camera":
                 step = _only(raw_step, {"type", "x"}, {"type", "x"})
                 steps.append(PanCameraStep(step["x"]))
+            elif kind == "set_camera":
+                step = _only(raw_step, {"type", "x"}, {"type", "x"})
+                steps.append(SetCameraStep(step["x"]))
             elif kind == "wait_camera":
                 _only(raw_step, {"type"}, {"type"})
                 steps.append(WaitCameraStep())
@@ -1792,9 +1885,16 @@ def parse_document(source: str) -> GameDocument:
                 step = _only(raw_step, {"type", "actor_id", "direction"},
                              {"type", "actor_id", "direction"})
                 steps.append(FaceActorStep(step["actor_id"], step["direction"]))
+            elif kind == "actor_costume_change":
+                step = _only(raw_step, {"type", "actor_id", "costume"}, {"type", "actor_id", "costume"})
+                steps.append(ActorCostumeStep(step["actor_id"], step["costume"]))
             elif kind == "pickup_object":
                 step = _only(raw_step, {"type", "hotspot_id"}, {"type", "hotspot_id"})
                 steps.append(PickupObjectStep(step["hotspot_id"]))
+            elif kind == "inventory_handoff":
+                fields = {"type", "hotspot_id", "actor_id", "to_actor"}
+                step = _only(raw_step, fields, fields)
+                steps.append(InventoryHandoffStep(step["hotspot_id"], step["actor_id"], step["to_actor"]))
             elif kind == "combine_inventory":
                 step = _only(raw_step, {"type", "result_id"}, {"type", "result_id"})
                 steps.append(CombineInventoryStep(step["result_id"]))
@@ -1858,8 +1958,31 @@ def parse_document(source: str) -> GameDocument:
             raise ValueError("Interaction inventory requirements must be a list of IDs")
         condition_native = None
         if "condition_native" in item:
-            fields = {"kind", "subject", "want"}
-            condition_native = NativePredicate(**_only(item["condition_native"], fields | {"box_index"}, fields))
+            native = item["condition_native"]
+            if isinstance(native, dict) and native.get("kind") == INVENTORY_COUNT:
+                fields = {"kind", "operator", "value"}
+                comparison = _only(native, fields, fields)
+                condition_native = InventoryCountPredicate(comparison["operator"], comparison["value"])
+            elif (isinstance(native, dict) and isinstance(native.get("kind"), str)
+                  and native["kind"] in ROOM_POSITION):
+                fields = {"kind", "subject", "operator", "value"}
+                condition_native = RoomPositionPredicate(**_only(native, fields, fields))
+            elif isinstance(native, dict) and native.get("kind") == OBJECT_CLASS:
+                fields = {"kind", "subject", "class_id", "want"}
+                selected = _only(native, fields, fields)
+                condition_native = ObjectClassPredicate(selected["subject"], selected["class_id"], selected["want"])
+            elif isinstance(native, dict) and native.get("kind") == ACTOR_FACING:
+                fields = {"kind", "subject", "direction"}
+                facing = _only(native, fields, fields)
+                condition_native = ActorFacingPredicate(facing["subject"], facing["direction"])
+            elif isinstance(native, dict) and native.get("kind") == ACTOR_COSTUME:
+                selected = _only(native, {"kind", "subject", "costume", "want"},
+                                 {"kind", "subject", "costume", "want"})
+                condition_native = ActorCostumePredicate(
+                    selected["subject"], selected["costume"], selected["want"])
+            else:
+                fields = {"kind", "subject", "want"}
+                condition_native = NativePredicate(**_only(native, fields | {"box_index"}, fields))
         interaction_sequences.append(InteractionSequence(item["room"], item["hotspot_id"],
                                                          item["verb"], tuple(steps),
                                                          item.get("condition_hotspot_id"),

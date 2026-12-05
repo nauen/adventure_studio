@@ -1,0 +1,130 @@
+"""Author a camera cut and pan sequence in the ordinary Lighthouse Studio."""
+from contextlib import suppress
+import json
+import os
+from hashlib import sha256
+from pathlib import Path
+import re
+import sys
+from zipfile import ZipFile
+
+from playwright.sync_api import Error as BrowserError, expect, sync_playwright
+
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step, compose_story_project, set_sequence_skippable
+from lighthouse_camera_cut_contract import SEQUENCE, SHOTS
+
+
+def run(source, evidence):
+    evidence.mkdir(parents=True, exist_ok=True)
+    story, raw = parse_studio_project(source.read_text())
+    room, hotspot, verb = SEQUENCE
+    expect.set_options(timeout=180000)
+    with sync_playwright() as pw:
+        executable = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
+        browser = pw.chromium.launch(headless=True, args=["--no-sandbox"],
+                                     **({"executable_path": executable} if executable else {"channel": "chrome"}))
+        page = None
+
+        def open_project(path):
+            nonlocal page
+            if page is not None:
+                page.close()
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            page.set_default_timeout(120000)
+            page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+            page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
+            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+            expect(page.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
+            tab.click()
+            expect(tab).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
+
+        def select(control, label):
+            print(f"Selecting {control}: {label}", flush=True)
+            wrapper = page.locator("#" + control)
+            box = wrapper.locator("input").first
+            current = box.input_value()
+            if current != label:
+                box.click(no_wait_after=True)
+                option = wrapper.get_by_role("option", name=label, exact=True)
+                expect(option).to_be_visible()
+                option.click(no_wait_after=True)
+            expect(box).to_have_value(label)
+
+        def download(button, wrapper, file):
+            page.locator("#" + button).click(timeout=90000, no_wait_after=True)
+            link = page.locator(f"#{wrapper} a[download]").first
+            expect(link).to_be_visible(timeout=240000)
+            with page.expect_download(timeout=60000) as artifact:
+                link.click(timeout=90000, no_wait_after=True)
+            artifact.value.save_as(str(file))
+
+        def fill(control, value):
+            field = page.locator(f"#{control} input, #{control} textarea").first
+            field.fill(str(value))
+            field.press("Tab")
+
+        try:
+            saved = evidence / "lighthouse-camera-cut.studio.json"
+            open_project(source)
+            select("native-room", room)
+            select("native-hotspot", hotspot)
+            select("native-action-verb", verb)
+            steps = page.locator("#native-action-steps textarea")
+            summary = []
+            for number, (kind, value, label) in enumerate(SHOTS, 1):
+                select("native-action-kind", kind)
+                x = None
+                duration = 1
+                if kind in ("Kamera direkt setzen", "Kamera schwenken"):
+                    x = value
+                    fill("native-action-x", x)
+                    camera = page.locator("#native-action-camera-pan-info textarea, #native-action-camera-pan-info input")
+                    expect(camera).to_have_value(re.compile(f"Wunsch-X {x}; begrenzte Mitte X{x};"))
+                elif kind == "Warten":
+                    duration = value
+                    fill("native-action-amount", duration)
+                page.locator("#native-action-add").click(no_wait_after=True)
+                summary.append(f"{number}. {label}")
+                expect(steps).to_have_value("\n".join(summary))
+                raw = append_sequence_step(raw, *SEQUENCE, kind, None, None, None, duration, x=x)
+            select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
+            skip = page.get_by_role("checkbox", name="Mit Escape überspringbar")
+            skip.check()
+            expect(skip).to_be_checked()
+            page.get_by_role("button", name="Skip-Einstellung speichern").click(no_wait_after=True)
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value("Escape-Überspringen gespeichert")
+            raw = set_sequence_skippable(raw, "|".join(SEQUENCE), True)
+            download("studio-project-save", "studio-project-download", saved)
+            new_story, new_raw = parse_studio_project(saved.read_text())
+            assert new_story == story and parse_document(new_raw) == parse_document(raw)
+            open_project(saved)
+            select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
+            expect(page.locator("#native-action-steps textarea")).to_have_value("\n".join(summary))
+            expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
+            linked = evidence / "adventure.zip"
+            download("native-game-export-button", "native-game-export-file", linked)
+            with ZipFile(linked) as bundle:
+                assert parse_document(bundle.read("project.json").decode()) == parse_document(compose_story_project(new_story, new_raw))
+                hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
+            (evidence / "browser-camera-cut.json").write_text(json.dumps({
+                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "linked_sha256": hashes,
+            }, indent=2) + "\n")
+        except Exception:
+            if page is not None:
+                # A screenshot failure must not mask the real assertion.
+                with suppress(BrowserError):
+                    page.screenshot(path=str(evidence / "browser-last.png"), timeout=20000, animations="disabled")
+            raise
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    run(Path(sys.argv[1]), Path(sys.argv[2]))

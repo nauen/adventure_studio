@@ -10,9 +10,11 @@ import re
 import tempfile
 import unicodedata
 
+from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
-                            FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, WaitCameraStep, GameDocument,
+                            FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, PickupObjectStep,
+                            InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
@@ -24,7 +26,12 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import NativePredicate, native_predicate_target
+from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_POSITION,
+                                     ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
+                                     ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
+                                     OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
+                                     INVENTORY_COUNT_TARGET, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
+                                     RuntimePredicate, native_predicate_target)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
@@ -193,12 +200,14 @@ ACTOR_TRANSFER_KIND = "Actor-Raumtransfer mit Z-Clipping"
 ACTOR_MOVEMENT_KINDS = ("Actor laufen lassen", "Actor versetzen", ACTOR_TRANSFER_KIND)
 OBJECT_MOVEMENT_KIND = "Objekt versetzen"
 CAMERA_PAN_KIND = "Kamera schwenken"
+CAMERA_SET_KIND = "Kamera direkt setzen"
+CAMERA_POSITION_KINDS = (CAMERA_PAN_KIND, CAMERA_SET_KIND)
 
 
 def action_movement_room(room_name: str, kind: str, target: str | None) -> str | None:
     if kind == ACTOR_TRANSFER_KIND:
         return target if target and target != room_name else None
-    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND) else None
+    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, *CAMERA_POSITION_KINDS) else None
 
 
 def transfer_plane_choices(raw: str, source: str, destination: str, actor_id: str | None):
@@ -359,8 +368,8 @@ def render_camera_pan_preview(raw: str, room_name: str, world_x: int | None = No
 def validate_action_movement_draft(room_name: str, kind: str, x, y, draft, *, target=None) -> None:
     """A picked point cannot be silently applied in another room or to another object."""
     expected = (room_name, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (
-        (room_name, x) if kind == CAMERA_PAN_KIND else (room_name, x, y))
-    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND) and draft is not None and draft != expected:
+        (room_name, x) if kind in CAMERA_POSITION_KINDS else (room_name, x, y))
+    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, *CAMERA_POSITION_KINDS) and draft is not None and draft != expected:
         raise ValueError("Bewegungsziel erneut im vorgesehenen Raum wählen oder X/Y direkt eingeben")
 
 
@@ -4389,9 +4398,30 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     return canonical_json(composed)
 
 
-def _native_condition_label(predicate: NativePredicate) -> str:
-    if predicate.kind == "actor-on-walkbox":
+def _native_condition_label(predicate: RuntimePredicate) -> str:
+    if isinstance(predicate, InventoryCountPredicate):
+        return f"Inventaranzahl {predicate.operator} {predicate.value}"
+    if isinstance(predicate, ActorFacingPredicate):
+        return f"{predicate.subject} blickt nach {ACTOR_FACING_LABELS[predicate.direction]}"
+    if isinstance(predicate, ObjectClassPredicate):
+        if predicate.class_id == UNTOUCHABLE_CLASS:
+            return f"{predicate.subject} ist {'unanklickbar' if predicate.want else 'anklickbar'}"
+        return f"{predicate.subject} {'hat' if predicate.want else 'hat nicht'} Objektklasse {predicate.class_id}"
+    if isinstance(predicate, RoomPositionPredicate):
+        resource, axis, _ = ROOM_POSITION[predicate.kind]
+        label = "Raum" if resource == "actor" else "Anlaufpunkt"
+        return f"{predicate.subject}: {label}-{axis.upper()} {predicate.operator} {predicate.value}"
+    if predicate.kind == INVENTORY_POSSESSED:
+        return f"{predicate.subject} {'im Inventar' if predicate.want else 'nicht im Inventar'}"
+    if isinstance(predicate, ActorCostumePredicate):
+        return f"{predicate.subject} trägt {'nicht ' if not predicate.want else ''}{predicate.costume}"
+    if predicate.kind == GEOMETRIC_WALKBOX:
+        place = "innerhalb" if predicate.want else "nicht innerhalb"
+        return f"Actor {predicate.subject} {place} von Laufbereich {predicate.box_index}"
+    if predicate.kind == ASSIGNED_WALKBOX:
         return f"Actor {predicate.subject} {'auf' if predicate.want else 'nicht auf'} Laufbox {predicate.box_index}"
+    if predicate.kind == ACTOR_MOVING:
+        return f"{predicate.subject} {'in Bewegung' if predicate.want else 'steht'} im Raum"
     if predicate.kind == "actor-in-current-room":
         return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}"
     return f"Sound {predicate.subject} {'aktiv' if predicate.want else 'aus'}"
@@ -4426,14 +4456,22 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
     if sequence is None:
         return (None, 0, "==", None, 0, "==", "and")
-    if sequence.condition_native is not None:
+    operator = sequence.condition_operator
+    if isinstance(sequence.condition_native, (InventoryCountPredicate, RoomPositionPredicate)):
+        target, state, operator = (native_predicate_target(sequence.condition_native),
+                                   sequence.condition_native.value, sequence.condition_native.operator)
+    elif isinstance(sequence.condition_native, ObjectClassPredicate):
+        target, state = native_predicate_target(sequence.condition_native), sequence.condition_native.class_id
+    elif isinstance(sequence.condition_native, ActorFacingPredicate):
+        target, state = native_predicate_target(sequence.condition_native), 1
+    elif sequence.condition_native is not None:
         target = native_predicate_target(sequence.condition_native)
         state = int(sequence.condition_native.want)
     elif sequence.condition_variable is not None:
         target, state = "var:" + sequence.condition_variable, sequence.condition_state
     else:
         target, state = sequence.condition_hotspot_id, sequence.condition_state or 0
-    return (target, state, sequence.condition_operator, sequence.condition_second_target,
+    return (target, state, operator, sequence.condition_second_target,
             sequence.condition_second_value or 0, sequence.condition_second_operator, sequence.condition_join)
 
 
@@ -4501,17 +4539,52 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target is None:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=None)
+    if isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:"):
+        # The visual choices name the two states instead of asking for 0/1.
+        operand, separator, motion = target.rpartition(":")
+        if separator and motion in ("moving", "standing"):
+            target, state, operator = operand, int(motion == "moving"), "=="
+    if isinstance(target, str) and target.startswith(f"native:{ACTOR_FACING}:"):
+        _, _, selected = target.split(":", 2)
+        actor, _, direction = selected.partition(":")
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=ActorFacingPredicate(actor, direction))
+    if isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:"):
+        _, _, selected = target.split(":", 2)
+        subject, _, mode = selected.partition(":")
+        if mode not in ("untouchable", "clickable", "has", "lacks"):
+            raise ValueError("Bitte ein Objekt und eine Objektklasse wählen.")
+        if mode in ("untouchable", "clickable"):
+            state = UNTOUCHABLE_CLASS
+        if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
+            raise ValueError("Objektklasse benötigt eine ganze Klassen-ID.")
+        predicate = ObjectClassPredicate(subject, int(state), mode in ("untouchable", "has"))
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=predicate)
     if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
         raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
     if not isinstance(target, str):
         raise ValueError("Bedingung benötigt eine gültige Ressourcen-ID")
+    if target == INVENTORY_COUNT_TARGET:
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=InventoryCountPredicate(operator, int(state)))
+    if target.startswith(ROOM_POSITION_PREFIXES):
+        _, kind, subject = target.split(":", 2)
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=RoomPositionPredicate(kind, subject, operator, int(state)))
     if target.startswith("native:"):
         fields = target.split(":", 2)
         if len(fields) != 3 or state not in (0, 1) or operator != "==":
             raise ValueError("Native Bedingung benötigt eine Ressource und 0 (nein) oder 1 (ja)")
         _, kind, subject = fields
+        if kind == ACTOR_COSTUME:
+            actor, separator, costume = subject.partition(":")
+            if not separator or not actor or not costume:
+                raise ValueError("Bitte eine Figur und ein Kostüm wählen.")
+            return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                        condition_operator="==", condition_native=ActorCostumePredicate(actor, costume, bool(state)))
         box_index = None
-        if kind == "actor-on-walkbox":
+        if kind in WALKBOX_PREDICATES:
             subject, separator, box = subject.partition(":")
             if not separator or not re.fullmatch(r"[1-9][0-9]*", box):
                 raise ValueError("Bitte eine Laufbox des Interaktionsraums wählen")
@@ -4564,7 +4637,14 @@ def _identity(sequence: InteractionSequence) -> str:
         base += f"|item:{sequence.use_item_id}"
     if sequence.condition_native is not None:
         predicate = sequence.condition_native
-        base += f"|{native_predicate_target(predicate)}|{int(predicate.want)}"
+        if isinstance(predicate, (InventoryCountPredicate, RoomPositionPredicate)):
+            base += f"|{native_predicate_target(predicate)}|{predicate.value}|{predicate.operator}"
+        elif isinstance(predicate, ObjectClassPredicate):
+            base += f"|{native_predicate_target(predicate)}|{predicate.class_id}"
+        elif isinstance(predicate, ActorFacingPredicate):
+            base += f"|{native_predicate_target(predicate)}"
+        else:
+            base += f"|{native_predicate_target(predicate)}|{int(predicate.want)}"
         if sequence.condition_second_target is not None:
             base += f"|{sequence.condition_join}|{sequence.condition_second_target}|{sequence.condition_second_operator}|{sequence.condition_second_value}"
         return base
@@ -4597,6 +4677,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Kamera folgt Actor {step.actor_id}"
     if isinstance(step, PanCameraStep):
         return f"Kamera zu X={step.x}"
+    if isinstance(step, SetCameraStep):
+        return f"Kamera direkt zu X={step.x}"
     if isinstance(step, WaitCameraStep):
         return "Auf Kamera warten"
     if isinstance(step, ActorZClipStep):
@@ -4608,6 +4690,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ActorScaleStep):
         scale = ("Walkbox-Perspektive" if step.scale is None else f"feste Größe {step.scale}/255")
         return f"Actor {step.actor_id}: {scale}"
+    if isinstance(step, ActorCostumeStep):
+        return f"{step.actor_id}: Kostüm wechseln zu {step.costume}"
     if isinstance(step, ActorPaletteStep):
         color = f"→ Raumfarbe {step.color}" if step.color is not None else "wiederherstellen"
         if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
@@ -4621,6 +4705,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Actor {step.actor_id}: Richtung {step.direction}"
     if isinstance(step, PickupObjectStep):
         return f"Inventar: {step.hotspot_id} aufnehmen"
+    if isinstance(step, InventoryHandoffStep):
+        return f"{step.hotspot_id} " + (f"an {step.actor_id} geben" if step.to_actor else f"von {step.actor_id} zurückholen")
     if isinstance(step, CombineInventoryStep):
         return f"Inventar: zu {step.result_id} kombinieren"
     if isinstance(step, ChangeRoomStep):
@@ -4797,6 +4883,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = ObjectStateStep(target_id, int(amount))
     elif kind == "Gegenstand aufnehmen":
         step = PickupObjectStep(target_id)
+    elif kind in INVENTORY_HANDOFF_KINDS:
+        step = InventoryHandoffStep(target_id, actor_id, kind == INVENTORY_GIVE_KIND)
     elif kind == "Inventar kombinieren":
         step = CombineInventoryStep(target_id)
     elif kind == "Raum wechseln":
@@ -4846,10 +4934,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = WaitActorStep(actor_id)
     elif kind == "Kamera folgt Actor":
         step = FollowActorCameraStep(actor_id)
-    elif kind == "Kamera schwenken":
-        if type(x) not in (int, float) or int(x) != x:
+    elif kind in CAMERA_POSITION_KINDS:
+        if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
             raise ValueError("Kamera-X benötigt eine ganze Pixelkoordinate")
-        step = PanCameraStep(int(x))
+        step = (PanCameraStep if kind == CAMERA_PAN_KIND else SetCameraStep)(int(x))
     elif kind == "Auf Kamera warten":
         step = WaitCameraStep()
     elif kind == "Actor Z-Clipping":
@@ -4871,6 +4959,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
                 raise ValueError("Die native Figurengröße muss ganzzahlig sein.")
             step = ActorScaleStep(actor_id, int(amount))
+    elif kind == ACTOR_COSTUME_CHANGE_KIND:
+        step = ActorCostumeStep(actor_id, target_id)
     elif kind == ACTOR_PALETTE_KIND:
         if any(type(n) not in (int, float) or not isfinite(n) or n != int(n) for n in (amount, x)):
             raise ValueError("Kostüm- und Raumfarbe brauchen ganzzahlige Palettenplätze.")
@@ -5008,7 +5098,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
     if isinstance(step, FollowActorCameraStep):
         return ("Kamera folgt Actor", step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, PanCameraStep):
-        return ("Kamera schwenken", None, None, None, 1, step.x, 100, "S")
+        return (CAMERA_PAN_KIND, None, None, None, 1, step.x, 100, "S")
+    if isinstance(step, SetCameraStep):
+        return (CAMERA_SET_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, WaitCameraStep):
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")
     if isinstance(step, ActorZClipStep):
@@ -5021,6 +5113,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         if step.scale is None:
             return (ACTOR_WALKBOX_SCALE_KIND, step.actor_id, None, None, 255, 0, 0, "S")
         return (ACTOR_FIXED_SCALE_KIND, step.actor_id, None, None, step.scale, 0, 0, "S")
+    if isinstance(step, ActorCostumeStep):
+        return (ACTOR_COSTUME_CHANGE_KIND, step.actor_id, None, step.costume, 0, 0, 0, "S")
     if isinstance(step, ActorPaletteStep):
         return (ACTOR_PALETTE_KIND, step.actor_id, None, None, step.slot,
                 -1 if step.color is None else step.color, 0, "S")
@@ -5037,6 +5131,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
                 step.active_state, step.expired_state, "S")
     if isinstance(step, PickupObjectStep):
         return ("Gegenstand aufnehmen", None, None, step.hotspot_id, 1, 320, 100, "S")
+    if isinstance(step, InventoryHandoffStep):
+        kind = INVENTORY_GIVE_KIND if step.to_actor else INVENTORY_RETURN_KIND
+        return (kind, step.actor_id, None, step.hotspot_id, 1, 320, 100, "S")
     if isinstance(step, CombineInventoryStep):
         return ("Inventar kombinieren", None, None, step.result_id, 1, 320, 100, "S")
     if isinstance(step, ChangeRoomStep):

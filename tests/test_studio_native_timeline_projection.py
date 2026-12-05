@@ -104,3 +104,22 @@ class TimelineProjectionTest(unittest.TestCase):
         self.assertIn("6 s", by_kind[6])
         self.assertTrue(all(token for _, token, _ in fields))
         self.assertEqual(timeline_view(raw, "fehlend")[1], [])
+
+    def test_direct_camera_cut_stays_a_cut_when_edited_in_camera_lane(self):
+        from adventure_studio.scumm_project import SetCameraStep, canonical_json
+        from adventure_studio.studio_native_timeline import edit_timeline_value
+
+        sequence = next(seq for seq in self.document.interaction_sequences
+                        if (seq.room, seq.hotspot_id, seq.verb) == ("Airlock", "EvacuationPanel", "Push"))
+        steps = list(sequence.steps)
+        steps[7] = SetCameraStep(480)
+        doc = replace(self.document, interaction_sequences=tuple(
+            replace(seq, steps=tuple(steps)) if seq is sequence else seq
+            for seq in self.document.interaction_sequences))
+        view = project_timeline(doc, IDENTITY, lanes=("camera",))
+        card = next(cue for cue in view.cues if cue.source_index == 7)
+        self.assertEqual((card.lane, card.step_type, card.title), ("camera", "SetCameraStep", "Kamera direkt zu X=480"))
+        new_doc = parse_document(edit_timeline_value(canonical_json(doc), IDENTITY, card.token, 472))
+        new_view = project_timeline(new_doc, IDENTITY, lanes=("camera",))
+        new_card = next(cue for cue in new_view.cues if cue.source_index == 7)
+        self.assertEqual((new_card.step_type, new_card.title), ("SetCameraStep", "Kamera direkt zu X=472"))

@@ -288,7 +288,7 @@ def inject_inventory_declarations(header: str, icon_ids: tuple[str, ...]) -> str
 
 def inject_actor_bindings(source: str, header: str, actors, costumes, room_names: tuple[str, ...],
                           ego_costume: str | None = None,
-                          unboxed_rooms: tuple[str, ...] = ()) -> tuple[str, str]:
+                          unboxed_rooms: tuple[str, ...] = (), *, runtime_costumes=()) -> tuple[str, str]:
     """Bind authored Actors through native ScummC symbols and ResRoom setup.
 
     This adapter targets the verified upstream Road bootstrap. The project
@@ -332,7 +332,13 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
         f'room {name};\n' for name in room_names[1:]), 1)
     header = header.replace(header_marker, header_marker + ''.join(
         f'actor {actor.id};\n' for actor in actors), 1)
-    needed = {actor.costume for actor in actors}
+    needed = {actor.costume for actor in actors} | set(runtime_costumes)
+    if runtime_costumes:
+        marker = "room ResRoom {\n"
+        if header.count(marker) != 1:
+            raise ValueError("Missing native costume declarations in ResRoom")
+        header = header.replace(marker, marker + "".join(
+            f"    cost {name}Cost;\n" for name in sorted(runtime_costumes)), 1)
     definitions = ''.join(
         f'    cost {name}Cost = "{name}.cost";\n' for name in sorted(needed))
     source = source.replace(cost_marker, cost_marker + definitions, 1)
@@ -577,12 +583,12 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
-                                 default_voice_language="en", classic_voices=()) -> str:
+                                 default_voice_language="en", classic_voices=(), *, inventory_rooms=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
-                                FollowActorCameraStep, PanCameraStep, WaitCameraStep,
-                                PickupObjectStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, resolve_sequence_use_rule)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
@@ -597,6 +603,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return (f"{indent}if (getActorRoom({step.actor_id}) == {room}) {{\n"
                 f"{indent}    setCurrentActor({step.actor_id});\n"
                 f"{op}{indent}    setCurrentActor(VAR_EGO);\n{indent}}}\n")
+
+    def costume_change(step, indent):
+        frames = {row.name: row.index for row in costumes_by_name[step.costume].animations}
+        roles = (("Init", frames.get("init", frames.get("stand", 1))),
+                 ("Walk", frames.get("walk", 2)), ("Stand", frames.get("stand", 3)))
+        return "".join(f"{indent}{line}\n" for line in (
+            f"setCurrentActor({step.actor_id});",
+            *(f"setActor{role}Frame({index});" for role, index in roles),
+            f"setActorTalkFrame({frames.get('talk_start', 4)},{frames.get('talk_stop', 5)});",
+            f"setActorCostume(ResRoom::{step.costume}Cost);",
+            "setCurrentActor(VAR_EGO);",
+        ))
 
     def palette_command(step):
         if isinstance(step, RoomPaletteSwitch):
@@ -656,7 +674,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
               for index, step in enumerate(step for sequence in active for step in sequence.steps
                                            if isinstance(step, TimedObjectStateStep))}
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
-               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep, TimedObjectStateStep))}
+               if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
     for step in (step for sequence in active for step in sequence.steps
                  if isinstance(step, CombineInventoryStep)):
         targets.add(step.result_id)
@@ -721,6 +739,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return (f"{indent}if(getObjectOwner({step.hotspot_id}) != VAR_EGO) "
                     f"pickupObject({step.hotspot_id},{origin});\n"
                     f"{indent}setObjectState({step.hotspot_id},0);\n")
+        if isinstance(step, InventoryHandoffStep):
+            source, recipient = (("VAR_EGO", step.actor_id) if step.to_actor
+                                 else (step.actor_id, "VAR_EGO"))
+            return (f"{indent}if(getObjectOwner({step.hotspot_id}) == {source}) "
+                    f"setObjectOwner({step.hotspot_id},{recipient});\n")
         recipe = recipes.get(step.result_id)
         if recipe is None:
             raise ValueError(f"Missing native combination recipe: {step.result_id}")
@@ -761,7 +784,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
             elif isinstance(step, ObjectStateStep):
                 instructions.append(f"            setObjectState({step.hotspot_id},{step.state});\n")
-            elif isinstance(step, (PickupObjectStep, CombineInventoryStep)):
+            elif isinstance(step, (PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)):
                 instructions.append(inventory_action(step, "            "))
             elif isinstance(step, DelayStep):
                 instructions.append(f"            delaySeconds({step.seconds});\n")
@@ -796,6 +819,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            }\n")
             elif isinstance(step, PanCameraStep):
                 instructions.append(f"            panCameraTo({step.x});\n")
+            elif isinstance(step, SetCameraStep):
+                instructions.append(f"            setCameraAt({step.x});\n")
             elif isinstance(step, WaitCameraStep):
                 instructions.append("            waitForCamera();\n")
             elif isinstance(step, ActorZClipStep):
@@ -809,6 +834,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      "            }\n"))
             elif isinstance(step, (ActorScaleStep, ActorWalkPaceStep, ActorAnimationCadenceStep)):
                 instructions.append(actor_setting_code(step, "            "))
+            elif isinstance(step, ActorCostumeStep):
+                instructions.append(costume_change(step, "            "))
             elif isinstance(step, ActorPaletteStep):
                 color = 255 if step.color is None else step.color
                 instructions.extend((f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n",
@@ -906,6 +933,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_positions = {}
         end_directions = {}
         final_stands = {}
+        end_costumes = {}
         end_costume_colors = {}
         end_talk_colors = {}
         end_talk_positions = {}
@@ -962,6 +990,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 # Both Classic box-mode operations clear force-clip themselves.
                 # Only a subsequently authored clip belongs in the override.
                 end_clipping.pop(step.actor_id, None)
+            elif isinstance(step, ActorCostumeStep):
+                end_costumes[step.actor_id] = step
+                final_stands.pop(step.actor_id, None)
+                for key in tuple(end_costume_colors):
+                    if key[0] == step.actor_id:
+                        del end_costume_colors[key]
             elif isinstance(step, ActorPaletteStep):
                 end_costume_colors[step.actor_id, step.slot] = 255 if step.color is None else step.color
             elif isinstance(step, ActorTalkColorStep):
@@ -970,7 +1004,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_talk_positions[step.actor_id] = (step.x, step.y)
             elif isinstance(step, FaceActorStep):
                 end_directions[step.actor_id] = step.direction
-            elif isinstance(step, (FollowActorCameraStep, PanCameraStep)):
+            elif isinstance(step, (FollowActorCameraStep, PanCameraStep, SetCameraStep)):
                 final_camera = step
                 final_camera_wait = False
             elif isinstance(step, WaitCameraStep):
@@ -978,7 +1012,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, PickupObjectStep):
                 inventory_steps.append(step)
                 end_states[step.hotspot_id] = 0
-            elif isinstance(step, CombineInventoryStep):
+            elif isinstance(step, (InventoryHandoffStep, CombineInventoryStep)):
                 inventory_steps.append(step)
             elif isinstance(step, ScreenFadeStep):
                 # Out(0) changes the interpreter's fade flag, not its visible image.
@@ -1054,6 +1088,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        f"                    setActorDirection({native_direction});\n"
                        "                    setCurrentActor(VAR_EGO);\n"
                        "                }\n")
+        for step in end_costumes.values():
+            commit += costume_change(step, "                ")
         for actor, index in final_stands.items():
             commit += (f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"
                        f"                    animateActor({actor},{index});\n"
@@ -1097,6 +1133,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if isinstance(final_camera, PanCameraStep):
             commit += f"                panCameraTo({final_camera.x});\n"
             commit += "                waitForCamera();\n"
+        elif isinstance(final_camera, SetCameraStep):
+            commit += f"                setCameraAt({final_camera.x});\n"
         elif isinstance(final_camera, FollowActorCameraStep):
             actor = final_camera.actor_id
             commit += (f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"
@@ -1148,7 +1186,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             from .scumm_native_predicates import native_predicate_source
             expression = native_predicate_source(sequence.condition_native, (item.id for item in room_sounds),
                                                  actor_ids=(actor.id for actor in actors),
-                                                 walkbox_count=len(room_asset.walkboxes) if room_asset else 0)
+                                                 walkbox_count=len(room_asset.walkboxes) if room_asset else 0,
+                                                 inventory_rooms=inventory_rooms, room_name=room_name,
+                                                 costume_ids=costumes_by_name)
         else:
             first = condition_expression(sequence)
             if first is None:

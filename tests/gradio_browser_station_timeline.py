@@ -60,7 +60,14 @@ def run(output):
             page.locator("#native-timeline-apply").click()
 
         page, timeline = open_timeline(source, 1440)
-        expect(timeline.locator("li")).to_have_count(21)
+        try:
+            expect(timeline.locator("li")).to_have_count(21)
+        except AssertionError:
+            print("Timeline cards:", timeline.locator("li").all_text_contents(), flush=True)
+            print("Selected option:", page.locator("#native-condition-sequence input").first.input_value(), flush=True)
+            print("Canonical step list:", page.locator("#native-action-steps textarea").input_value(), flush=True)
+            page.screenshot(path=str(output / "station-timeline-selection.png"))
+            raise
         expect(timeline.locator('li[value="8"]')).to_contain_text("Kamera zu X=480")
         expect(timeline.locator('li[value="9"]')).to_contain_text("Auf Kamera warten")
         edit(page, "8. Kamera: Kamera zu X=480", 480, 472)

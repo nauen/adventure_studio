@@ -6,11 +6,13 @@
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
       "studio": "Native Interaktionsabläufe → Kamera schwenken.",
-      "export": "Horizontaler Kameraschwenk mit Wartepunkt in Station 7.",
+      "export": "Horizontaler Kameraschwenk mit Wartepunkt in Station 7. Im Leuchtturm wurde im selben Browserexport eine wirkliche Fahrt X480 → X240 mit 29 tatsächlich sichtbaren Zwischenpositionen beobachtet, klar vom vorherigen und folgenden Schnitt unterschieden.",
       "offen": "Kamerafahrt als frei kombinierbare Timeline-Spur und Skip-Endzustände separat nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/panCameraTo.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729"
+        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729",
+        "https://github.com/nauen/adventure_studio/actions/runs/47488311746/artifacts/15919916118",
+        "https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223"
       ]
     },
     "builtin:waitForCamera": {
@@ -279,6 +281,33 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47217103841/artifacts/15779124062"
       ]
     },
+    "builtin:pickupObject": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Im Story-Editor einen Gegenstand als Fundstück anlegen oder als Ergebnis eines Inventarrezepts wählen. Die regulären nativen Interaktionen bieten außerdem den Schritt Gegenstand aufnehmen.",
+      "export": "Im exakt verlinkten Leuchtturm sind Draht und defekte Sicherung getrennt aufnehmbar. Beide Reihenfolgen des im Studio geänderten und wieder geöffneten Rezepts erzeugen genau eine nutzbare reparierte Sicherung; falsche Kombinationen erzeugen kein Objekt. Beide Endläufe und Save/Load bestehen.",
+      "offen": "Den frei gesetzten Schritt im regulären Interaktionseditor für weitere Ursprungsräume und Auslöser separat nachweisen; bereits gehaltene und zuvor verbrauchte Objekte als getrennte Fälle.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L974-L978",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15656385035",
+        "https://github.com/nauen/adventure_studio/actions/runs/47406421989/artifacts/15880695558"
+      ]
+    },
+    "builtin:setObjectOwner": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Im Story-Editor ein Inventarrezept mit zwei Zutaten und einem Ergebnis bearbeiten. Beim erfolgreichen Kombinieren verbraucht der Export beide Zutaten. Für passende Use-Regeln lässt sich der Verbrauch des eingesetzten Gegenstands separat einstellen. Im Interaktionseditor kann eine Figur einen Gegenstand übernehmen und an die Spielfigur zurückgeben.",
+      "export": "Das im Leuchtturm-Editor geänderte und wieder geöffnete Rezept wurde exakt so in ScummVM gespielt: Eine falsche Kombination lässt beide Zutaten im Inventar; beide richtigen Reihenfolgen ersetzen sie durch genau eine reparierte Sicherung. Laden vor dem Kombinieren und beide Endläufe bestanden. Separater Nachweis für selektiven Use-Verbrauch. Der exakt verlinkte Leuchtturm bestätigt Übergabe, natives Speichern/Laden, Rückgabe ohne Duplikat und das ursprüngliche Rezept.",
+      "offen": "Übergabe zwischen Nebenfiguren und tatsächliches Ablegen im Raum getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L215-L220",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15656385035",
+        "https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15408318409",
+        "https://github.com/nauen/adventure_studio/actions/runs/46484096084/artifacts/15409843024",
+        "https://github.com/nauen/adventure_studio/actions/runs/47431840349/artifacts/15893890159",
+        "https://github.com/nauen/adventure_studio/actions/runs/47436254307/artifacts/15896191567"
+      ]
+    },
     "builtin:setObjectState": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
@@ -288,6 +317,19 @@
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L209-L213",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729"
+      ]
+    },
+    "builtin:getObjectOwner": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Interaktionseditor → Im Inventar: Gegenstand. Auf vorhandenen oder fehlenden Besitz der Spielfigur reagieren, auch bei Gegenständen aus anderen Räumen. Die Rückgabe prüft den tatsächlichen Besitz der gewählten Nebenfigur.",
+      "export": "Leuchtturm: Beide Varianten in Chrome gespeichert, frisch geöffnet und exportiert. Exakt dieser Export zeigt in unverändertem ScummVM drei sichtbare Reaktionen: fehlt → vorhanden → fehlt nach Verbrauch. Beide bisherigen Endläufe bestanden. Der Besitzervergleich bei der Rückgabe funktioniert auch nach nativem Laden.",
+      "offen": "Frei konfigurierte Besitzerbedingungen außerhalb der Übergabe und Nutzung des Besitzerwerts in anderen Autorenabläufen prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L215-L220",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47401329472/artifacts/15877626207",
+        "https://github.com/nauen/adventure_studio/actions/runs/47406421989/artifacts/15880695558",
+        "https://github.com/nauen/adventure_studio/actions/runs/47436254307/artifacts/15896191567"
       ]
     },
     "builtin:getObjectState": {
@@ -566,17 +608,245 @@
       ]
     },
     "builtin:isActorInBox": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Geometrische Bedingung noch offen.",
-      "export": "Der gepinnte ScummC lehnt zwei Argumente ab. Ein korrigiertes Probeprofil erzeugt zwei Operanden für 0xAF. In unverändertem ScummVM schaltet die Geometrie auch ohne zugewiesene Box richtig. Noch kein Studio-Export.",
-      "offen": "Regulär nutzbares Compilerprofil verifizieren und positive wie negative Geometrie-Regeln im Studio speichern, neu öffnen und exportieren.",
+      "studio": "Interaktionseditor → Nativer Actor geometrisch im Laufbereich; Figur, Laufbereich und innerhalb/außerhalb wählen.",
+      "export": "Station 7: dieselbe Figur gehört zu Box 2 und liegt zugleich in der überlappenden unsichtbaren Box 3. Beide geometrischen Varianten bleiben nach dem Wiederöffnen erhalten und schalten in Stock ScummVM korrekt. Beide Spielenden bestanden.",
+      "offen": "Weitere Grenzpunkte und überlappende geometrische Bedingungen separat prüfen. Externe Compiler müssen das korrekte v6-Argumentformat bereitstellen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47312459429/artifacts/15830410510",
-        "https://github.com/nauen/adventure_studio/actions/runs/47314623251/artifacts/15829298944",
-        "https://github.com/nauen/adventure_studio/actions/runs/47310023083/artifacts/15828851052",
-        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp"
+        "https://github.com/nauen/adventure_studio/actions/runs/47373868110/artifacts/15861262574",
+        "https://github.com/nauen/adventure_studio/actions/runs/47379403974/artifacts/15862339216"
+      ]
+    },
+    "builtin:animateActor": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → Actor animieren; Figur und benannte Costume-Animation wählen.",
+      "export": "In der gespeicherten Station-Szene zeigt die Pilotin ihre Geste und kehrt zur Standpose zurück. Im unveränderten ScummVM normal und mit Escape beobachtet.",
+      "offen": "Weitere eingebaute Animationsnummern, abweichende Kostüme und Aufrufkontexte separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024"
+      ]
+    },
+    "builtin:shutdown": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Native Interaktionsabläufe → Spiel beenden als letzten Schritt setzen.",
+      "export": "Der Start der Rettungskapsel und der Abschlussbildschirm führen bei beiden geprüften Endläufen zu Exit 0.",
+      "offen": "Andere Aufrufkontexte und zusätzliche Endvarianten separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024"
+      ]
+    },
+    "builtin:startMusic": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Native Interaktionsabläufe → Musik starten; verwendet die Musik des Raums.",
+      "export": "In der gespeicherten Evakuierung ist nach dem Hinweiston eine getrennte MIDI-Phase hörbar, auch auf dem getesteten Escape-Weg.",
+      "offen": "Auswahl einer beliebigen Musikressource außerhalb der Raummusik und weitere Gerätetests getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024"
+      ]
+    },
+    "builtin:stopMusic": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Native Interaktionsabläufe → Musik stoppen.",
+      "export": "Die hörbare MIDI-Phase der gespeicherten Evakuierung fällt normal und mit Escape wieder auf den Grundpegel. Verlinktes Spiel mit beiden Endläufen geprüft.",
+      "offen": "Musikstopp außerhalb dieser gemeinsamen Cue-Folge und das Verhalten bei anderen Geräten separat prüfen. Stoppen eines einzelnen Effekts ist ein eigener Befehl.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024"
+      ]
+    },
+    "builtin:stopSound": {
+      "status": "Teilbelegt",
+      "bereich": "Ton und Musik",
+      "studio": "Interaktionseditor → Sound stoppen → VOC-Raumsound wählen; im Studio-Projekt speichern und wieder öffnen.",
+      "export": "Exakter Studio-Export in Stock ScummVM: Station 7 stoppt den Ton nach 0,89 s statt nach natürlichem Ablauf von 5,06 s. Der Ton startet erneut; beide bisherigen Enden erreicht.",
+      "offen": "Weitere Geräteprofile sowie mehrere voneinander unabhängige Sounds und Escape-Endzustand getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47346656049/artifacts/15849350166",
+        "https://github.com/nauen/adventure_studio/actions/runs/47351344105/artifacts/15849948697"
+      ]
+    },
+    "builtin:getInventoryCount": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich und Zahl. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur.",
+      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt.",
+      "offen": "Inventar anderer Besitzer und Verwendung der Anzahl außerhalb der regulären Bedingung sind nicht abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158",
+        "https://github.com/nauen/adventure_studio/actions/runs/47422011848/artifacts/15889013326",
+        "https://github.com/nauen/adventure_studio/actions/runs/47426714603/artifacts/15891265938"
+      ]
+    },
+    "builtin:findInventory": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Der native Export ordnet eingesammelte Gegenstände automatisch den klickbaren Inventarplätzen zu.",
+      "export": "Nach dem Blättern wählt das Spiel tatsächlich das neunte Objekt; es öffnet die native Sperre. Keine alten Symbole auf Seite 2.",
+      "offen": "Der Lookup nach Position wirkt bisher im Inventar; als frei nutzbare Abfrage im Rätsel-Editor und für andere Träger nicht belegt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158"
+      ]
+    },
+    "builtin:getActorCostume": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Interaktionsbedingung „Kostüm von …“; vorhandenes Kostüm auswählen.",
+      "export": "Station 7: Zwei Varianten verzweigen anhand der wirklichen Costume-Ressource.",
+      "offen": "Weitere Aufrufkontexte, Spielerfigur und Zustand über Raumwechsel bzw. Speichern/Laden prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L288",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47449268046/artifacts/15902515518",
+        "https://github.com/nauen/adventure_studio/actions/runs/47453099247/artifacts/15902873213"
+      ]
+    },
+    "builtin:setActorCostume": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Aktion „Kostüm wechseln“ im Interaktionseditor: Figur und vorhandenes Kostüm auswählen.",
+      "export": "Station 7: Sichtbare Nebenfigur nimmt zwei vorhandene Classic-COST-Ressourcen an und wechselt zurück.",
+      "offen": "Spielerfigur, Deaktivierung, andere Animationsrollen und Speichern/Laden separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L416",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47449268046/artifacts/15902515518",
+        "https://github.com/nauen/adventure_studio/actions/runs/47453099247/artifacts/15902873213"
+      ]
+    },
+    "builtin:setActorDirection": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Interaktionsschritt „Actor drehen“; Dialogzeilen können je Sprecher eine Blickrichtung festlegen.",
+      "export": "Im nativen Leuchtturm-Dialog wurden die gespeicherten West-/Ost-Vorgaben kompiliert und das Gespräch in ScummVM gespielt.",
+      "offen": "Den sichtbaren Wechsel einer richtungsabhängigen Pose einzeln prüfen; freie Richtungswinkel sind nicht belegt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L514",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/42545583240/job/128929742865"
+      ]
+    },
+    "builtin:setCurrentActor": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Die Figur direkt an der jeweiligen Aktion auswählen, z. B. „Kostüm wechseln“; kein separater Auswahlbefehl nötig.",
+      "export": "Der exportierte Ablauf bindet die Technikerin für den Kostümwechsel und stellt danach die Spielfigur als Kontext wieder her. Station 7 beobachtet den Wechsel an der gewählten Figur, der sichtbare zweite Roboter bleibt unverändert.",
+      "offen": "Weitere Aufrufkontexte und verschachtelte Animationsabläufe noch separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L413",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47449268046/artifacts/15902515518",
+        "https://github.com/nauen/adventure_studio/actions/runs/47453099247/artifacts/15902873213"
+      ]
+    },
+    "builtin:setActorZClip": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Figur im Raumprofil oder in „Actor Z-Clipping“ wählen; beim Raumtransfer gilt die gewählte Ebene oder Automatik.",
+      "export": "Leuchtturm: Maskierte und transparente Kontrolle sowie Rückkehr zum Raumprofil im normalen Ablauf und nach Escape; sichtbare Figurenbewegung nach dem Transfer in Stock ScummVM.",
+      "offen": "Nicht jede Ebenenwahl und deren Kombination mit Bewegung ist einzeln nativ abgenommen. Stock-v6-Grenze von vier verwendbaren Vordergrundmasken getrennt von der Editorabdeckung führen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L470",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/45785194352",
+        "https://github.com/nauen/adventure_studio/actions/runs/45803967171"
+      ]
+    },
+    "builtin:setCameraAt": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Kamera direkt setzen im Interaktionsablauf: horizontalen Ausschnitt auf dem Raumhintergrund wählen, speichern und erneut öffnen. Auch als Kameraaktion beim Raumeintritt vorhanden.",
+      "export": "Derselbe Browserexport springt im laufenden Leuchtturm-Spiel unmittelbar X160 → X480 und X240 → X160. Escape von X480 erreicht direkt X160. Beide Endläufe bestanden.",
+      "offen": "Aufruf in weiteren Ressourcenkontexten und der visuellen Timeline separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15655166525",
+        "https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15656796588",
+        "https://github.com/nauen/adventure_studio/actions/runs/47488311746/artifacts/15919916118",
+        "https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223"
+      ]
+    },
+    "builtin:isActorMoving": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Interaktionsvariante → Figur: in Bewegung oder steht, im aktuellen Raum.",
+      "export": "Station 7: Ein Statuspanel reagiert im exakt verlinkten ScummVM-Spiel vor, während und nach dem Roboterweg korrekt. Beide bisherigen Endläufe bestanden.",
+      "offen": "Andere geführte Bewegungsabläufe und Zustände getrennt prüfen; Editor erlaubt keine direkte Auswertung der einzelnen nativen Flags.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L260-L268",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47466465965/job/145504388664",
+        "https://github.com/nauen/adventure_studio/actions/runs/47469603946/job/145514712131"
+      ]
+    },
+    "builtin:getObjectX": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren, Objekte und Animation",
+      "studio": "Interaktionsvariante → horizontale oder vertikale Position einer Figur → Raumkoordinate X. Raumobjekte: Anlaufpunkt X im Interaktionsraum.",
+      "export": "Station 7: Das regulär gespeicherte Spiel vergleicht Raum-X im exakt verlinkten ScummVM-Export unterhalb, oberhalb und genau an der Grenze. Leuchtturm: verschobene Lampe unterhalb, genau an und oberhalb der Grenze; beide bisherigen Endläufe bestanden. Zusätzliche native Modellprobe: dieselbe Positionsbedingung löst auf dem Boden aus, weder im Inventar noch nach Verbrauch; keine zusätzliche Browserabnahme.",
+      "offen": "Besitzwechsel bei einem Inventargegenstand und weitere Varianten des zustandsabhängigen Anlaufpunkts getrennt nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L275-L280",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145540612488",
+        "https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145545854578",
+        "https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145558526910",
+        "https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145561631979",
+        "https://github.com/nauen/adventure_studio/actions/runs/47485690484/artifacts/15918462643"
+      ]
+    },
+    "builtin:getObjectY": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren, Objekte und Animation",
+      "studio": "Interaktionsvariante → horizontale oder vertikale Position einer Figur → Raumkoordinate Y. Raumobjekte: Anlaufpunkt Y im Interaktionsraum.",
+      "export": "Station 7: Das regulär gespeicherte Spiel vergleicht Raum-Y im exakt verlinkten ScummVM-Export unterhalb, oberhalb und genau an der Grenze. Leuchtturm: verschobene Lampe unterhalb, genau an und oberhalb der Grenze; beide bisherigen Endläufe bestanden.",
+      "offen": "Besitzwechsel bei einem Inventargegenstand und weitere Varianten des zustandsabhängigen Anlaufpunkts getrennt nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L275-L280",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145540612488",
+        "https://github.com/nauen/adventure_studio/actions/runs/47477582098/job/145545854578",
+        "https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145558526910",
+        "https://github.com/nauen/adventure_studio/actions/runs/47483142147/job/145561631979"
+      ]
+    },
+    "builtin:getObjectNewDir": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Interaktionsvariante → Figur: blickt nach Norden, Osten, Süden oder Westen.",
+      "export": "Station 7: Bei unveränderter Figurenposition reagieren West und Ost getrennt, Norden auf keinen Zweig. Der exakt verlinkte ScummVM-Export behält beide ursprünglichen Endläufe.",
+      "offen": "Weitere Richtungen im Spiel, Objekt-/Hotspot-Richtung und native Winkel jenseits der vier Himmelsrichtungen getrennt nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47480614383/job/145550394650",
+        "https://github.com/nauen/adventure_studio/actions/runs/47480614383/job/145553663021"
+      ]
+    },
+    "builtin:isObjectOfClass": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Rätsel",
+      "studio": "Interaktionsvarianten → Raumobjekt ist anklickbar/unanklickbar oder hat/hat nicht eine Klasse; speichern und erneut öffnen.",
+      "export": "Leuchtturm: Der Rückweg reagiert vor der Sperre, währenddessen und nach Freigabe auf die tatsächliche Klasse des Lichtschalters. Beide Endläufe bestanden.",
+      "offen": "Kombinierte Klassen und weitere Zielobjekte mit kleinen Tests belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L203-L208",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918597515",
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904"
+      ]
+    },
+    "builtin:setObjectClass": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Rätsel",
+      "studio": "Interaktionsaktionen → Objekt anklickbar/unanklickbar; eigene Objektklasse setzen/entfernen.",
+      "export": "Leuchtturm: Der Lichtschalter funktioniert zunächst, löst während der Sperre nichts aus und bewegt die Lampenabdeckung nach Freigabe wieder. Beide Endläufe bestanden.",
+      "offen": "Andere Klassen, mehrere Klassen in einem Aufruf sowie native Sonderobjekte separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L203-L208",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918597515",
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904"
       ]
     }
   },

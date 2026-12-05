@@ -10,13 +10,13 @@ from .scumm_project import (
     AnimateActorStep, DelayStep, FaceActorStep, FollowActorCameraStep, GameDocument,
     MoveActorStep, MusicCueStep, PanCameraStep, RoomColor, RoomCycleSpeed,
     RoomLight, RoomPaletteSwitch, ScreenFadeStep, ScreenShakeStep,
-    ScreenTransitionStep, SoundEffectStep, TransferActorZClipStep, VoiceLineStep,
+    ScreenTransitionStep, SetCameraStep, SoundEffectStep, TransferActorZClipStep, VoiceLineStep,
     WaitActorStep, WaitCameraStep, WalkActorStep, parse_document,
 )
-from .studio_sequences import CAMERA_PAN_KIND, _describe, _identity, replace_sequence_step
+from .studio_sequences import CAMERA_PAN_KIND, CAMERA_SET_KIND, _describe, _identity, replace_sequence_step
 
 _LANES = (
-    ("camera", (FollowActorCameraStep, PanCameraStep)),
+    ("camera", (FollowActorCameraStep, PanCameraStep, SetCameraStep)),
     ("actor", (AnimateActorStep, MoveActorStep, WalkActorStep, FaceActorStep,
                TransferActorZClipStep, ActorScaleStep, ActorZClipStep,
                ActorPaletteStep, ActorWalkPaceStep, ActorAnimationCadenceStep,
@@ -80,8 +80,9 @@ def edit_timeline_value(raw: str, identity: str, token: str, value: int) -> str:
     index = resolve_timeline_cue(document, identity, token)
     seq = next(item for item in document.interaction_sequences if _identity(item) == identity)
     step = seq.steps[index]
-    if isinstance(step, PanCameraStep):
-        return replace_sequence_step(raw, identity, index, CAMERA_PAN_KIND, None, None, None, 1, x=value)
+    if isinstance(step, (PanCameraStep, SetCameraStep)):
+        kind = CAMERA_SET_KIND if isinstance(step, SetCameraStep) else CAMERA_PAN_KIND
+        return replace_sequence_step(raw, identity, index, kind, None, None, None, 1, x=value)
     if isinstance(step, DelayStep):
         return replace_sequence_step(raw, identity, index, "Warten", None, None, None, value)
     raise ValueError("Für diesen Schritt gibt es keinen numerischen Zielwert.")
@@ -113,7 +114,7 @@ def timeline_view(raw: str | None, identity: str | None) -> tuple[str, list]:
             f'data-lane="{cue.lane}"><strong>{title}</strong> <span>{summary}</span></li>'
         )
         step = sequence.steps[cue.source_index]
-        if isinstance(step, (DelayStep, PanCameraStep)):
+        if isinstance(step, (DelayStep, PanCameraStep, SetCameraStep)):
             value = step.seconds if isinstance(step, DelayStep) else step.x
             editable.append((f"{cue.source_index + 1}. {title}: {cue.title}", cue.token, value))
     return '<ol aria-label="Geordnete Timeline-Schritte">' + "".join(ordered) + "</ol>", editable

@@ -18,7 +18,8 @@ from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .studio_sequences import sequence_condition_form
-from .studio_walkbox_predicate_choices import PREFIX as WALKBOX_PREDICATE_PREFIX, walkbox_condition_choices, walkbox_condition_target
+from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walkbox_condition_choices,
+                                               walkbox_condition_target)
 from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_naming_controls import build_walkbox_naming_controls
 from .studio_raw_pcm_sound_controls import build_raw_pcm_controls
@@ -46,7 +47,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_PAN_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_POSITION_KINDS, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids, room_action_sound_ids, assign_room_device_sound, room_device_sound_scope,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -441,6 +442,8 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
+    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS
+
     def action_target_choices(raw, room, kind=None):
         rooms, objects, _ = project_choices(raw, room)
         if kind == "Gesprochene Zeile":
@@ -448,6 +451,12 @@ def make_app():
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
+        if kind == ACTOR_COSTUME_CHANGE_KIND:
+            return [(costume.name, costume.name) for costume in document.costumes]
+        if kind in INVENTORY_HANDOFF_KINDS:
+            return [(f"{area.name}: {item.label or item.id} ({item.id})",
+                     item.id if area.name == active_room.name else f"{area.name}::{item.id}")
+                    for area in document.rooms for item in area.hotspots if item.pickup]
         cycles = [(f"Zyklus: {item.name}", "cycle:" + item.name) for item in active_room.palette_cycles]
         palettes = [("Grundpalette", "palette:"), *((f"Palette: {item.name}", "palette:" + item.name)
                                                     for item in active_room.palette_sets)]
@@ -1576,7 +1585,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", "Kamera schwenken", "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", "Kamera folgt Actor", *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", "Sound starten", "Sound stoppen", "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -1640,12 +1649,14 @@ def make_app():
             with gr.Row():
                 native_condition_object = gr.Dropdown(
                     label="Interaktion nur bei Objektzustand, Spielvariable oder nativer Bedingung", choices=[("Immer ausführen", None)], allow_custom_value=True, elem_id="native-condition-object")
-                native_condition_operator = gr.Dropdown(label="Vergleich (Spielvariable)",
-                    choices=["==", "!=", "<", "<=", ">", ">="], value="==")
-                native_condition_state = gr.Number(label="Wert: Objekt 0–3, Spielvariable oder native Bedingung (0 nein, 1 ja)",
+                native_condition_operator = gr.Dropdown(label="Vergleich",
+                    choices=["==", "!=", "<", "<=", ">", ">="], value="==", elem_id="native-condition-operator")
+                native_condition_state = gr.Number(label="Wert (bei Ja/Nein-Bedingungen: 0 oder 1)",
                                                    value=0, precision=0, elem_id="native-condition-state")
+                # Gradio may still hold the previous list when submitted; the selected
+                # resource and draft revision are checked against the project on save.
                 native_condition_box = gr.Dropdown(label="Laufbox (für Actor auf Laufbox)", choices=[],
-                                                   elem_id="native-condition-box")
+                                                   allow_custom_value=True, elem_id="native-condition-box")
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
                 native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
             native_condition_loaded = gr.State(None)
@@ -1668,6 +1679,9 @@ def make_app():
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums.")
             gr.Markdown("*Sound starten/stoppen* verwendet einen zuvor für den Raum importierten VOC-Effekt. Mehrere Effekte bleiben unabhängig; beim Escape wird der jeweils letzte Zustand pro Sound gesetzt.")
             native_step = gr.Dropdown(label="Schritt auswählen")
+            native_step_loaded = gr.State(None)
+            native_step_selection = gr.Textbox(label="Geladener Aktionsschritt", interactive=False,
+                                               elem_id="native-action-step-selection")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
@@ -2602,16 +2616,18 @@ def make_app():
         native_connection_remove.click(lambda raw, room, hotspot: native_connection_author(raw, room, hotspot, None),
                                        [native_state, native_room, native_hotspot],
                                        [native_state, native_report])
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_connection_fields, [native_state, native_room, native_hotspot],
-                           [native_connection_target])
+        # Room and hotspot arrive in separate browser updates. These read-only
+        # previews already ignore mismatched pairs; leave write validation intact.
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_connection_fields, [native_state, native_room, native_hotspot], [native_connection_target],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y],
                                [native_state, native_report])
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_exit_fields, [native_state, native_room, native_hotspot],
-                           [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_exit_fields, [native_state, native_room, native_hotspot], [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def native_arrival_view(raw, room, hotspot):
             info = exit_arrival_info(raw, room, hotspot) if raw else None
             if info is None:
@@ -2636,9 +2652,9 @@ def make_app():
                 raise gr.Error("Bitte einen vorhandenen Raumausgang wählen")
             return None, None, render_exit_arrival_preview(raw, room, hotspot, info[2])
 
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_arrival_view, [native_state, native_room, native_hotspot],
-                           [native_arrival_preview, native_arrival_target])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_arrival_view, [native_state, native_room, native_hotspot], [native_arrival_preview, native_arrival_target],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_arrival_pick.__annotations__["evt"] = gr.SelectData
         native_arrival_preview.select(native_arrival_pick, [native_state, native_room, native_hotspot],
                                       [native_arrival_x, native_arrival_y, native_arrival_preview])
@@ -2681,9 +2697,9 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        for trigger in (native_state, native_room, native_hotspot):
-            trigger.change(native_hotspot_view, [native_state, native_room, native_hotspot],
-                           [native_hotspot_preview, native_hotspot_size])
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              native_hotspot_view, [native_state, native_room, native_hotspot], [native_hotspot_preview, native_hotspot_size],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_hotspot_pick.__annotations__["evt"] = gr.SelectData
         native_hotspot_preview.select(native_hotspot_pick, [native_state, native_room, native_hotspot],
                                       [native_exit_x, native_exit_y, native_hotspot_preview])
@@ -2827,8 +2843,9 @@ def make_app():
         object_mask_inputs = [native_state, native_room, native_hotspot,
                               native_object_zplane_state, native_object_zplane_layer]
         object_mask_outputs = [native_object_zplane_draft, native_object_zplane_preview]
-        for control in object_mask_inputs:
-            control.change(native_object_mask_load, object_mask_inputs, object_mask_outputs)
+        gr.on([control.change for control in object_mask_inputs], native_object_mask_load,
+              object_mask_inputs, object_mask_outputs, preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
         native_object_zplane_new.click(native_object_mask_new, object_mask_inputs, object_mask_outputs)
         native_object_zplane_reset.click(native_object_mask_load, object_mask_inputs, object_mask_outputs)
         native_object_mask_click.__annotations__["evt"] = gr.SelectData
@@ -3254,7 +3271,7 @@ def make_app():
                             if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
                     gr.update(choices=action_target_choices(raw, room, kind),
-                              value=None if kind in ("Gesprochene Zeile", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND)
+                              value=None if kind in ("Gesprochene Zeile", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND)
                               else objects[0] if objects else room),
                     gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(item, item) for item in actors]],
                               value=actors[0] if actors else None),
@@ -3264,7 +3281,7 @@ def make_app():
 
         def native_action_actor_ids(raw, room, kind):
             document = parse_document(raw)
-            if kind == "Actor-Raumtransfer mit Z-Clipping":
+            if kind in ("Actor-Raumtransfer mit Z-Clipping", ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS):
                 actors = tuple(a.id for a in document.actors)
             elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
@@ -3339,15 +3356,21 @@ def make_app():
                     text, placeholder = "Neue Farbe als Hexwert", "#c81efa"
                 else:
                     text, placeholder = "Rot-, Grün- und Blaufaktor (255 = normal)", "128, 64, 255"
+            if kind in (ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS):
+                target_label = "Neues Kostüm" if kind == ACTOR_COSTUME_CHANGE_KIND else "Inventargegenstand"
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label=target_label), gr.update(label="Figur"), gr.update(visible=False))
             return (gr.update(label=amount, visible=kind not in (ROOM_TINT_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_WALK_PACE_KIND)),
                     gr.update(label=x, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, *ACTOR_SCALE_KINDS, ACTOR_ANIM_CADENCE_KIND)),
                     gr.update(label=y, visible=kind not in (ROOM_COLOR_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS, ACTOR_ANIM_CADENCE_KIND)),
                     gr.update(label=text, placeholder=placeholder,
                               visible=kind not in (ROOM_BRIGHTNESS_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS)),
-                    gr.update(visible=kind in ROOM_PALETTE_ACTION_KINDS))
+                    gr.update(visible=kind in ROOM_PALETTE_ACTION_KINDS),
+                    gr.update(label="Zielobjekt / Zielraum / Spielvariable (var:Name)"), gr.update(label="Actor"),
+                    gr.update(visible=True))
 
         native_kind.change(native_action_labels, [native_kind],
-                           [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light],
+                           [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light, native_target, native_actor, native_animation],
                            trigger_mode="always_last", show_progress="hidden")
 
         def cycle_speed_hint(kind, speed):
@@ -3398,7 +3421,8 @@ def make_app():
 
         actor_palette_inputs = [native_state, native_room, native_kind, native_actor, native_amount, native_move_x]
         gr.on([c.change for c in actor_palette_inputs], actor_palette_hint, actor_palette_inputs,
-              [native_actor_palette_help], trigger_mode="always_last", show_progress="hidden")
+              [native_actor_palette_help], preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
 
         def native_action_initial_values(kind):
             if kind == ACTOR_WALK_PACE_KIND:
@@ -3434,7 +3458,7 @@ def make_app():
             if raw is None:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind)
-            if kind in ("Gesprochene Zeile", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
@@ -4096,13 +4120,17 @@ def make_app():
                               value=initial))
 
         native_actor.change(native_actor_update, [native_state, native_actor],
-                            [native_animation, native_actor_initial])
+                            [native_animation, native_actor_initial], preprocess=False,
+                            trigger_mode="always_last", show_progress="hidden")
         def native_actor_zclip_update(raw, actor_id):
             actor = next((actor for actor in parse_document(raw).actors if actor.id == actor_id), None) if raw is not None else None
             return (actor.initial_zclip, actor.reset_zclip_on_room_entry) if actor else (0, False)
 
-        native_actor.change(native_actor_zclip_update, [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset])
-        native_state.change(native_actor_zclip_update, [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset])
+        # While rooms change, a queued read can see an earlier Actor after
+        # the dropdown choices reset. Let read-only views handle the snapshot.
+        gr.on([native_actor.change, native_state.change], native_actor_zclip_update,
+              [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         from .studio_native_timeline import edit_timeline_value, timeline_view
 
         def refresh_timeline(raw, identity):
@@ -4137,12 +4165,42 @@ def make_app():
                     "\n".join(f"{i+1}. {text}" for i, text in enumerate(steps)) or "Noch keine Schritte",
                     sequence_skip_enabled(raw, identity) if raw is not None and identity else False)
 
-        # Refresh the Escape setting in the same response as the selected
-        # interaction's steps, so a separate queued handler cannot leave stale UI.
-        native_sequence.change(native_sequence_update, [native_state, native_sequence],
-                               [native_step, native_steps, native_skippable], trigger_mode="always_last")
+        native_sequence.change(lambda raw, identity: sequence_skip_enabled(raw, identity)
+                               if raw is not None and identity else False,
+                               [native_state, native_sequence], [native_skippable],
+                               trigger_mode="always_last", show_progress="hidden")
+        from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
+                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS)
+
+        def is_motion_condition(target):
+            return isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:")
+
+        def is_object_class_condition(target):
+            return isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:")
+
+        def has_named_condition_value(target):
+            return (is_motion_condition(target)
+                    or (isinstance(target, str) and target.startswith(f"native:{ACTOR_FACING}:"))
+                    or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
+
+        def is_costume_condition(target):
+            return isinstance(target, str) and target.startswith(f"native:{ACTOR_COSTUME}:")
+
+        def condition_value_label(target):
+            if is_object_class_condition(target):
+                return "Objektklasse (1–32)"
+            if isinstance(target, str) and target.startswith(ROOM_POSITION_PREFIXES):
+                kind = target.split(":", 2)[1]
+                axis = kind[-1].upper()
+                return f"Anlaufkoordinate {axis}" if kind.startswith("object-") else f"Raumkoordinate {axis}"
+            return "Wert (bei Ja/Nein-Bedingungen: 0 oder 1)"
+
         def condition_box_target(raw, target, box, room):
-            if not isinstance(target, str) or not target.startswith(WALKBOX_PREDICATE_PREFIX):
+            if is_costume_condition(target):
+                if not box or not any(item.name == box for item in parse_document(raw).costumes):
+                    raise gr.Error("Bitte das getragene Kostüm wählen.")
+                return f"{target}:{box}"
+            if not is_walkbox_condition_target(target):
                 return target
             try:
                 return walkbox_condition_target(parse_document(raw), target, box, room)
@@ -4150,15 +4208,25 @@ def make_app():
                 raise gr.Error(str(error)) from error
 
         def stored_box_token(choices, room, target):
-            if target and target.startswith(WALKBOX_PREDICATE_PREFIX):
+            if is_walkbox_condition_target(target):
                 _, _, index = target.rpartition(":")
                 prefix = f"{room}:{index}:"
                 return next((token for _, token in choices if token.startswith(prefix)), None)
             return None
 
+        def condition_resource_widget(document, boxes, target, value):
+            if is_costume_condition(target):
+                choices = [(costume.name, costume.name) for costume in document.costumes]
+                label = "Getragenes Kostüm"
+            else:
+                choices, label = boxes, "Laufbox (für Actor auf Laufbox)"
+            return gr.update(label=label, choices=choices,
+                             value=value if value in {item for _, item in choices} else None)
+
         def native_condition_update(raw, identity, action_room, loaded, current_box):
             if raw is None:
-                return (gr.update(choices=[("Immer ausführen", None)], value=None), 0, "==",
+                return (gr.update(choices=[("Immer ausführen", None)], value=None),
+                        gr.update(value=0, visible=True), gr.update(value="==", visible=True),
                         gr.update(choices=[("Keine", None)], value=None), 0, "==", "and",
                         gr.update(choices=[], value=None), None, "")
             document = parse_document(raw)
@@ -4177,36 +4245,92 @@ def make_app():
                            for actor in document.actors]
             actor_walkboxes = [(f"Nativer Actor auf Laufbox: {actor.id}", f"native:actor-on-walkbox:{actor.id}")
                                for actor in document.actors]
+            actor_regions = [(f"Nativer Actor geometrisch im Laufbereich: {actor.id}",
+                              f"native:actor-geometrically-in-walkbox:{actor.id}")
+                             for actor in document.actors]
+            actor_costumes = [(f"Kostüm von {actor.display_name or actor.id}",
+                                f"native:{ACTOR_COSTUME}:{actor.id}") for actor in document.actors]
+            actor_motion = [(f"{actor.display_name or actor.id}: {label}",
+                             f"native:{ACTOR_MOVING}:{actor.id}:{state}")
+                            for actor in document.actors
+                            for state, label in (("moving", "in Bewegung"), ("standing", "steht"))]
+            actor_positions = [(f"{actor.display_name or actor.id}: Position {label}",
+                                f"native:actor-position-{axis}:{actor.id}")
+                               for actor in document.actors
+                               for axis, label in (("x", "horizontal (X)"), ("y", "vertikal (Y)"))]
+            object_positions = [(f"{item.label} ({item.id}): Anlaufpunkt {label}",
+                                 f"native:object-position-{axis}:{item.id}")
+                                for item in room_asset.hotspots
+                                for axis, label in (("x", "horizontal (X)"), ("y", "vertikal (Y)"))]
+            object_classes = [(f"{item.label} ({item.id}): {label}", f"native:{OBJECT_CLASS}:{item.id}:{mode}")
+                              for item in room_asset.hotspots
+                              for mode, label in (("clickable", "ist anklickbar"),
+                                                  ("untouchable", "ist unanklickbar"),
+                                                  ("has", "hat Objektklasse"),
+                                                  ("lacks", "hat nicht Objektklasse"))]
+            actor_facings = [(f"{actor.display_name or actor.id}: blickt nach {label}",
+                              f"native:{ACTOR_FACING}:{actor.id}:{direction}")
+                             for actor in document.actors for direction, label in ACTOR_FACING_LABELS.items()]
             boxes = walkbox_condition_choices(document, room, action_room)
-            primary_choices = [("Immer ausführen", None), *choices, *sounds, *actor_rooms, *actor_walkboxes]
+            inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
+                         for origin in document.rooms for item in origin.hotspots if item.pickup]
+            primary_choices = [("Immer ausführen", None), *choices,
+                               ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *object_positions, *object_classes, *actor_facings, *actor_costumes]
             secondary_choices = [("Keine", None), *choices]
-            context = (identity, form, tuple(primary_choices), tuple(secondary_choices), tuple(boxes))
+            context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
                 return (gr.skip(),) * 10
             if loaded is not None and context[:2] == loaded[:2]:
                 # Refresh available resources without replacing a pending condition edit.
                 return (gr.update(choices=primary_choices), gr.skip(), gr.skip(),
                         gr.update(choices=secondary_choices), gr.skip(), gr.skip(), gr.skip(),
-                        gr.update(choices=boxes, value=current_box if current_box in {value for _, value in boxes} else None),
+                        condition_resource_widget(document, boxes, target, current_box),
                         context, gr.skip())
-            box = stored_box_token(boxes, room, target)
-            if box is not None:
-                target = target.rpartition(":")[0]
+            named_value = has_named_condition_value(target)
+            if is_motion_condition(target):
+                target = f"{target}:{'moving' if state else 'standing'}"
+            if is_costume_condition(target):
+                target, _, box = target.rpartition(":")
+            else:
+                box = stored_box_token(boxes, room, target)
+                if box is not None:
+                    target = target.rpartition(":")[0]
             selection = " / ".join(identity.split("|")[:3]) if identity else ""
-            return (gr.update(choices=primary_choices, value=target), state, operator,
+            return (gr.update(choices=primary_choices, value=target),
+                    gr.update(value=state, visible=not named_value, label=condition_value_label(target)),
+                    gr.update(value=operator, visible=not named_value and not is_object_class_condition(target)),
                     gr.update(choices=secondary_choices, value=second), value, second_operator, join,
-                    gr.update(choices=boxes, value=box), context, selection)
+                    condition_resource_widget(document, boxes, target, box), context, selection)
 
+        condition_outputs = [
+            native_condition_object, native_condition_state, native_condition_operator,
+            native_second_target, native_second_value, native_second_operator, native_condition_join,
+            native_condition_box, native_condition_loaded, native_condition_selection]
         gr.on([native_sequence.change, native_state.change, native_room.change], native_condition_update,
               [native_state, native_sequence, native_room, native_condition_loaded, native_condition_box],
-              [native_condition_object, native_condition_state, native_condition_operator,
-               native_second_target, native_second_value, native_second_operator, native_condition_join,
-               native_condition_box, native_condition_loaded, native_condition_selection],
-              trigger_mode="always_last", concurrency_id="native-condition-editor", concurrency_limit=1,
-              show_progress="hidden")
-        native_condition_object.input(
-            lambda target: gr.skip() if target and target.startswith(WALKBOX_PREDICATE_PREFIX) else None,
-            [native_condition_object], [native_condition_box], show_progress="hidden")
+              condition_outputs, trigger_mode="always_last",
+              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
+        def publish_condition(data, action_room):
+            data.update(zip(condition_outputs, native_condition_update(
+                data[native_state], data[native_sequence]["value"], action_room, None, None)))
+            return data
+
+        def refresh_condition_resource(raw, target, identity, action_room):
+            if not raw:
+                return (gr.skip(),) * 3
+            document = parse_document(raw)
+            room = identity.split("|", 1)[0] if identity else action_room
+            fields_visible = not has_named_condition_value(target)
+            return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
+                                              target, None),
+                    gr.update(visible=fields_visible, label=condition_value_label(target)),
+                    gr.update(visible=fields_visible and not is_object_class_condition(target)))
+
+        native_condition_object.input(refresh_condition_resource,
+            [native_state, native_condition_object, native_sequence, native_room],
+            [native_condition_box, native_condition_state, native_condition_operator], show_progress="hidden")
         def native_exit_inventory_update(raw, identity):
             if not raw or not identity:
                 return gr.update(choices=[], value=[], interactive=False)
@@ -4231,20 +4355,26 @@ def make_app():
                     identity, sequence_condition_form(parse_document(raw), identity)):
                 raise gr.Error("Bitte zuerst den Bedingungsentwurf der ausgewählten Interaktion laden.")
 
-        def native_condition_save_form(raw, identity, target, box, loaded, *args):
+        def native_condition_save_form(raw, identity, target, box, loaded, action_room, *args):
             validate_condition_selection(raw, identity, loaded)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
-            return native_edit(set_sequence_condition, raw, identity, target, *args)
+            result = native_edit(set_sequence_condition, raw, identity, target, *args)
+            return publish_condition(publish_action(result, 0), action_room)
 
-        native_condition_save.click(native_condition_save_form,
-                                    [native_state, native_sequence, native_condition_object, native_condition_box,
-                                     native_condition_loaded, native_condition_state, native_condition_operator,
-                                     native_second_target, native_second_value, native_second_operator, native_condition_join],
-                                    [native_state, *native_outputs, native_report])
-        def native_step_update(raw, identity, number):
-            fields = sequence_step_fields(raw, identity, number)
+        def native_step_context(raw, identity, number):
+            return (identity, number, sequence_step_fields(raw, identity, number))
+
+        def native_step_update(raw, identity, number, loaded=None):
+            context = native_step_context(raw, identity, number)
+            if context == loaded:
+                # The variant action already supplied these fields. A queued
+                # refresh of the same step must not overwrite an in-progress edit.
+                return (gr.skip(),) * len(step_form)
+            fields = context[2]
+            selection = (" / ".join(identity.split("|")[:3]) + f" / Schritt {int(number)+1}"
+                         if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
             actors = native_action_actor_ids(raw, sequence_room, fields[0])
             animations = actor_animations(raw, fields[1]) if fields[1] else ()
@@ -4253,31 +4383,59 @@ def make_app():
                     gr.update(choices=animations, value=fields[2]),
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]),
                               value=fields[3]),
-                    fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None)
+                    fields[4], fields[5], fields[6], fields[7], fields[8] if len(fields) > 8 else "", None,
+                    context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
-                     native_subtitle, native_movement_draft]
-        native_step.change(native_step_update, [native_state, native_sequence, native_step], step_form)
-        variant_outputs = [native_state, *native_outputs, native_report]
+                     native_subtitle, native_movement_draft, native_step_loaded, native_step_selection]
+        def native_choose_sequence(raw, identity):
+            view = native_sequence_update(raw, identity)
+            return (*view, *native_step_update(raw, identity, view[0]["value"]))
 
-        def native_duplicate_variant(raw, identity, target, box, loaded, *args):
+        # Gradio change also fires for programmatic updates. Only an explicit
+        # choice or the completed mutation that owns the form should load it.
+        native_sequence.input(native_choose_sequence, [native_state, native_sequence],
+                              [native_step, native_steps, native_skippable, *step_form],
+                              trigger_mode="always_last", concurrency_id="native-step-editor",
+                              concurrency_limit=1, show_progress="hidden")
+        native_step.input(native_step_update,
+                          [native_state, native_sequence, native_step, native_step_loaded], step_form,
+                          trigger_mode="always_last", concurrency_id="native-step-editor",
+                          concurrency_limit=1, show_progress="hidden")
+        variant_outputs = [native_state, *native_outputs, native_report]
+        action_outputs = list(dict.fromkeys([*variant_outputs, *step_form]))
+
+        def publish_action(result, number=None):
+            data = dict(zip(variant_outputs, result))
+            identity = data[native_sequence]["value"]
+            choices = data[native_step]["choices"]
+            number = None if not choices else choices[-1][1] if number is None else number
+            data[native_step] = gr.update(choices=choices, value=number)
+            data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
+            return data
+
+        native_condition_save.click(native_condition_save_form,
+                                    [native_state, native_sequence, native_condition_object, native_condition_box,
+                                     native_condition_loaded, native_room, native_condition_state, native_condition_operator,
+                                     native_second_target, native_second_value, native_second_operator, native_condition_join],
+                                    list(dict.fromkeys([*action_outputs, *condition_outputs])),
+                                    concurrency_id="native-step-editor", concurrency_limit=1)
+
+        def native_duplicate_variant(raw, identity, target, box, loaded, action_room, *args):
             validate_condition_selection(raw, identity, loaded)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
-            result = dict(zip(variant_outputs, native_edit(duplicate_sequence_variant, raw, identity, target, *args)))
-            identity = result[native_sequence]["value"]
-            # Publish the selected variant and its inherited step together.
-            # The generic room selectors must not supply a default speaker.
-            result.update(zip(step_form, native_step_update(result[native_state], identity, 0)))
-            return result
+            result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target, *args), 0)
+            return publish_condition(result, action_room)
 
         native_variant_add.click(native_duplicate_variant,
                                  [native_state, native_sequence, native_condition_object, native_condition_box,
-                                  native_condition_loaded, native_condition_state, native_condition_operator,
+                                  native_condition_loaded, native_room, native_condition_state, native_condition_operator,
                                   native_second_target, native_second_value, native_second_operator, native_condition_join],
-                                 list(dict.fromkeys([*variant_outputs, *step_form])))
+                                 list(dict.fromkeys([*action_outputs, *condition_outputs])),
+                                 concurrency_id="native-step-editor", concurrency_limit=1)
         native_room.change(
             lambda raw, room: gr.update(choices=room_sound_ids(raw, room) if raw else (),
                                         value=None),
@@ -5940,7 +6098,7 @@ def make_app():
             if not raw or not destination:
                 return gr.update(value=None, visible=False), None, hidden_info, ""
             selection = f"{destination}: {kind}"
-            if kind == CAMERA_PAN_KIND:
+            if kind in CAMERA_POSITION_KINDS:
                 world_x = None
                 info = "Kameramitte per Bildklick oder Welt-X wählen (Y wird nicht verwendet)."
                 if ((picked is None or picked == (destination, x))
@@ -5994,7 +6152,7 @@ def make_app():
                native_move_x, native_move_y, native_movement_draft],
               [native_movement_preview, native_movement_view, native_camera_pan_info,
                native_movement_selection],
-              concurrency_id="movement-editor", concurrency_limit=1,
+              concurrency_id="movement-editor", concurrency_limit=1, preprocess=False,
               trigger_mode="always_last", show_progress="hidden")
 
         def transfer_plane_fields(raw, room, kind, target, actor, amount):
@@ -6004,10 +6162,10 @@ def make_app():
             return gr.update(choices=choices, value=amount if amount in {value for _, value in choices} else None,
                              visible=True)
 
-        for trigger in (native_state, native_room, native_kind, native_target, native_actor, native_amount):
-            trigger.change(transfer_plane_fields,
-                [native_state, native_room, native_kind, native_target, native_actor, native_amount],
-                [native_transfer_plane])
+        transfer_inputs = [native_state, native_room, native_kind, native_target, native_actor, native_amount]
+        gr.on([control.change for control in transfer_inputs], transfer_plane_fields,
+              transfer_inputs, [native_transfer_plane], preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
 
         def transfer_plane_pick(raw, room, kind, target, actor, plane):
             if not raw or kind != ACTOR_TRANSFER_KIND or plane not in {
@@ -6025,7 +6183,7 @@ def make_app():
             if not raw or not destination or view != expected:
                 raise gr.Error("Bitte zuerst Raum, Bewegungsaktion und gegebenenfalls Zielobjekt auswählen")
             try:
-                if kind == CAMERA_PAN_KIND:
+                if kind in CAMERA_POSITION_KINDS:
                     x = camera_pan_click_x(raw, destination, evt.index)
                     return x, gr.skip(), (destination, x)
                 if kind == OBJECT_MOVEMENT_KIND:
@@ -6071,7 +6229,7 @@ def make_app():
                     if source not in {r.item_id for r in rules}:
                         raise gr.Error("Bitte eine vorhandene Use-Quelle wählen")
                     args = (*args, source)
-            return movement_guarded_edit(append_sequence_step, draft, raw, *args)
+            return publish_action(movement_guarded_edit(append_sequence_step, draft, raw, *args))
 
         native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
                               [native_state, native_sequence, native_use_source],
@@ -6081,24 +6239,32 @@ def make_app():
                           native_kind, native_actor, native_animation, native_target, native_amount,
                           native_move_x, native_move_y, native_face_direction, native_subtitle,
                           native_condition_object, native_condition_box, native_condition_state, native_use_source],
-                         [native_state, *native_outputs, native_report])
-        native_add_selected.click(lambda *args: movement_guarded_edit(append_selected_sequence_step, *args),
+                         action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+        native_add_selected.click(lambda *args: publish_action(
+            movement_guarded_edit(append_selected_sequence_step, *args)),
                                   [native_movement_draft, native_state, native_sequence, native_kind, native_actor,
                                    native_animation, native_target, native_amount, native_move_x,
                                    native_move_y, native_face_direction, native_subtitle],
-                                  [native_state, *native_outputs, native_report])
-        native_replace.click(lambda *args: movement_guarded_edit(replace_sequence_step, *args),
-                             [native_movement_draft, native_state, native_sequence, native_step,
+                                  action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+        def native_replace_step(draft, raw, identity, number, loaded, *args):
+            if (not raw or not identity or number is None
+                    or native_step_context(raw, identity, number) != loaded):
+                raise gr.Error("Bitte den ausgewählten Aktionsschritt abwarten.")
+            return publish_action(movement_guarded_edit(
+                replace_sequence_step, draft, raw, identity, number, *args), int(number))
+
+        native_replace.click(native_replace_step,
+                             [native_movement_draft, native_state, native_sequence, native_step, native_step_loaded,
                               native_kind, native_actor, native_animation, native_target,
                               native_amount, native_move_x, native_move_y, native_face_direction,
                               native_subtitle],
-                             [native_state, *native_outputs, native_report])
+                             action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
         for button, operation in ((native_up, "Nach oben"), (native_down, "Nach unten"),
                                   (native_remove, "Entfernen")):
-            button.click(lambda raw, identity, step, op=operation: native_edit(
-                modify_sequence_step, raw, identity, step, op),
-                [native_state, native_sequence, native_step],
-                [native_state, *native_outputs, native_report])
+            button.click(lambda raw, identity, step, op=operation: publish_action(
+                native_edit(modify_sequence_step, raw, identity, step, op), 0),
+                [native_state, native_sequence, native_step], action_outputs,
+                concurrency_id="native-step-editor", concurrency_limit=1)
         native_json_button.click(native_download, [native_state, native_linked, state], [native_json_download])
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
                                                native_translation_file],
