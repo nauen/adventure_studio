@@ -24,9 +24,13 @@ def room_trns_from_form(value: str | None):
     value = value.strip()
     if not value:
         return None
-    if not (len(value) <= 3 and value.isascii() and value.isdecimal()):
+    if not (value.isascii() and value.isdecimal()):
         raise ValueError("Bitte einen ganzen Palettenplatz von 0 bis 255 angeben.")
-    return validate_room_transparent_index(int(value))
+    digits = value.lstrip("0") or "0"
+    # limit: native: Classic SCUMM v6 TRNS stores one palette byte, 0 to 255.
+    if len(digits) > 3:
+        raise ValueError("Bitte einen ganzen Palettenplatz von 0 bis 255 angeben.")
+    return validate_room_transparent_index(int(digits))
 
 
 def read_classic_room_trns(chunk_bytes: bytes) -> int:

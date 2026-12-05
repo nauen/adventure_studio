@@ -20,6 +20,14 @@ class RoomTRNSTest(unittest.TestCase):
             with self.subTest(text=text),self.assertRaises(ValueError):
                 room_trns_from_form(text)
 
+    def test_leading_zeroes_do_not_limit_the_native_value(self):
+        for text, expected in (("0000", 0), ("0018", 18), ("000255", 255), ("0" * 5000 + "7", 7)):
+            with self.subTest(length=len(text), expected=expected):
+                self.assertEqual(room_trns_from_form(text), expected)
+        for text in ("000256", "9" * 5000):
+            with self.subTest(length=len(text)), self.assertRaisesRegex(ValueError, "0 bis 255"):
+                room_trns_from_form(text)
+
     def test_parses_only_the_classic_low_byte_metadata(self):
         header = b"TRNS\x00\x00\x00\x0a"
         for index in (0,18,255):
