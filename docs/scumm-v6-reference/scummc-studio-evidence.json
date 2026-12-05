@@ -934,6 +934,28 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918597515",
         "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904"
       ]
+    },
+    "builtin:setObjectName": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Im regulären Export einen Story-Sprachkatalog mit übersetzten Objektnamen laden. Der Compiler wechselt den sichtbaren Namen bei der Sprachauswahl; der Katalog wird dem Export separat zugewiesen.",
+      "export": "Im nativen Hafen zeigt die Aktionszeile „Close Schlüssel“. Der mitgelieferte Export setzt den Namen auf Deutsch zu „Schlüssel“ und auf Englisch zu „the key“. Das ist ein belegter Export, kein Browser-Rundlauf für den Katalog.",
+      "offen": "Dauerhaft mit dem Studio-Projekt gespeicherten Katalog und bewusstes Umbenennen im Rätselablauf unabhängig von der Sprache separat nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L302",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247"
+      ]
+    },
+    "builtin:egoSay": {
+      "status": "Teilbelegt",
+      "bereich": "Dialog und Sprache",
+      "studio": "Native Interaktionsabläufe → Gesprochene Zeile ohne ausgewählten Actor. Im normalen Formular Text und optional eine VOC-Sprachvariante für die Spielfigur eintragen.",
+      "export": "Im nativen Hafen zeigt der zugehörige deutsche Spieltest „Ich höre die Glocke.“ als Zeile der Spielfigur; Stimme ist hörbar und verstummt bei Escape. Der Vergleich benutzt denselben Sprachschalter wie der sichtbare Objektname.",
+      "offen": "Weitere Autorenkontexte und Stimmenvarianten aus dem regulären Editor direkt speichern, wieder öffnen und in exakt diesem Spiel prüfen; andere Textbefehle nicht als abgedeckt zählen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L790",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/42531065406/artifacts/13637262247"
+      ]
     }
   },
   "ressourcen": {
