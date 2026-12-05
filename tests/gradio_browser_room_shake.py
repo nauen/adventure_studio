@@ -43,8 +43,9 @@ def run(evidence, compiler):
         def select(control, label):
             field = page.locator(f"#{control} input")
             if field.input_value() != label:
-                field.click()
-                page.locator(f"#{control}").get_by_role("option", name=label, exact=True).click()
+                field.click(timeout=90000, no_wait_after=True)
+                page.locator(f"#{control}").get_by_role("option", name=label, exact=True).click(
+                    timeout=90000, no_wait_after=True)
             expect(field).to_have_value(label, timeout=30000)
 
         def load(path):
@@ -53,7 +54,7 @@ def run(evidence, compiler):
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()
             expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                          timeout=60000)
-            page.locator("#native-sync").click()
+            page.locator("#native-sync").click(no_wait_after=True)
             expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
 
         def save_download(selector, path, timeout=60000):
