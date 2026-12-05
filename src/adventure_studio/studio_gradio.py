@@ -840,8 +840,7 @@ def make_app():
         try:
             updated = author_use_rule(raw, room, target, item, response,
                                       source_item_id=source if source is not None else item)
-            return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=target),
-                    "Use-Regel gespeichert" if item is not None else "Use-Regel entfernt")
+            return updated, "Use-Regel gespeichert" if item is not None else "Use-Regel entfernt"
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
@@ -853,8 +852,7 @@ def make_app():
             rule = next(rule for item in parse_document(updated).rooms if item.name == room
                         for rule in item.use_rules if rule.target_id == target
                         and (source is None or rule.item_id == source))
-            return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=target),
-                    f"{rule.item_id} bei erfolgreichem Use mit {target}: "
+            return (updated, f"{rule.item_id} bei erfolgreichem Use mit {target}: "
                     + ("verbrauchen" if consume else "behalten"))
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
@@ -926,10 +924,14 @@ def make_app():
                 saved_catalog = Path(tempfile.mkdtemp(prefix="adventure-studio-language-")) / "language-catalog.json"
                 saved_catalog.write_text(catalog, encoding="utf-8")
                 catalog_path = str(saved_catalog)
+            native_choices = native_selectors(native_raw)
+            use_form = native_use_fields(native_raw, native_choices[0]["value"],
+                                         native_choices[1]["value"], None, None)
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
-                    native_raw, True, *native_selectors(native_raw),
+                    native_raw, True, *native_choices,
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
-                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path)
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path,
+                    *use_form, inventory_handover_summary(native_raw))
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
@@ -1232,7 +1234,7 @@ def make_app():
                         "Inventargegenstand (auch aus anderem Raum) und Antwort festlegen. "
                         "Jedes Gegenstandspaar hat eine eigene Regel; zum Anlegen eine andere Quelle wählen. "
                         "Story-generierte Rätselregeln werden nicht überschrieben.")
-            native_use_context = gr.State()
+            native_use_context = gr.Textbox(visible=False)
             native_use_source = gr.Dropdown(label="Inventargegenstand für Use", elem_id="native-use-source")
             native_use_response = gr.Textbox(label="Antwort bei erfolgreichem Use", elem_id="native-use-response")
             with gr.Row():
@@ -2958,7 +2960,7 @@ def make_app():
                             for r in document.rooms for h in r.hotspots if h.pickup)
             rules = [(rule.item_id, rule.response) for r in document.rooms if r.name == room
                      for rule in r.use_rules if rule.target_id == target]
-            context = (room, target, sources, tuple(rules))
+            context = json.dumps((room, target, sources, rules), ensure_ascii=False)
             if previous == context:
                 # A queued refresh of the context the editor already shows
                 # must not overwrite the chosen source or an unsaved answer.
@@ -2972,35 +2974,50 @@ def make_app():
             # Publish the rule, the edited operand and its answer together.
             # State refreshes then see the same context and leave the form alone.
             return (*result, *native_use_fields(result[0], room, target,
-                                               None if remove else source, None))
-        def native_use_response_for_source(raw, room, target, source):
-            if not raw:
-                return ""
-            return next((rule.response for r in parse_document(raw).rooms if r.name == room
-                         for rule in r.use_rules if rule.target_id == target and rule.item_id == source), "")
-        native_use_source.input(native_use_response_for_source,
-                                [native_state, native_room, native_hotspot, native_use_source],
-                                [native_use_response])
+                                               None if remove else source, None),
+                    inventory_handover_summary(result[0]))
+        # Loading/refreshing publishes the selected source and its answer together.
+        # Only a committed user selection should replace text in the current form.
+        # All answers for this target are already present, so the browser can
+        # resolve the selection without a server response arriving out of order.
+        use_answer_js = """(room, target, source, snapshot, current) => {
+            if (!snapshot) return current;
+            const [loadedRoom, loadedTarget, , rules] = JSON.parse(snapshot);
+            if (loadedRoom !== room || loadedTarget !== target) return current;
+            return rules.find(([item]) => item === source)?.[1] ?? "";
+        }"""
+        native_use_source.input(
+            fn=None, inputs=[native_room, native_hotspot, native_use_source, native_use_context, native_use_response],
+            outputs=[native_use_response], js=use_answer_js, queue=False, show_progress="hidden")
         native_use_form = [native_use_source, native_use_response, native_use_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],
-              native_use_form, preprocess=False, trigger_mode="always_last")
+              native_use_form, preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_use_save.click(native_use_rule_edit,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
-                              [native_state, *native_outputs, native_report, *native_use_form])
+                              [native_state, native_report, *native_use_form, native_use_consumptions],
+                              show_progress="minimal", show_progress_on=[native_use_consumptions])
         native_use_remove.click(lambda raw, room, target, source: native_use_rule_edit(raw, room, target, source, "", True),
                                 [native_state, native_room, native_hotspot, native_use_source],
-                                [native_state, *native_outputs, native_report, *native_use_form])
+                                [native_state, native_report, *native_use_form, native_use_consumptions],
+                                show_progress="minimal", show_progress_on=[native_use_consumptions])
+
+        def native_use_consumption_edit(raw, room, target, source, consumes):
+            result = native_use_consumption_author(raw, room, target, consumes, source)
+            return (*result, inventory_handover_summary(result[0]))
+
         native_use_consume.click(
-            lambda raw, room, target, source: native_use_consumption_author(raw, room, target, True, source),
+            lambda raw, room, target, source: native_use_consumption_edit(raw, room, target, source, True),
             [native_state, native_room, native_hotspot, native_use_source],
-            [native_state, *native_outputs, native_report])
+            [native_state, native_report, native_use_consumptions],
+            show_progress="minimal", show_progress_on=[native_use_consumptions])
         native_use_keep.click(
-            lambda raw, room, target, source: native_use_consumption_author(raw, room, target, False, source),
+            lambda raw, room, target, source: native_use_consumption_edit(raw, room, target, source, False),
             [native_state, native_room, native_hotspot, native_use_source],
-            [native_state, *native_outputs, native_report])
+            [native_state, native_report, native_use_consumptions],
+            show_progress="minimal", show_progress_on=[native_use_consumptions])
         native_state.change(inventory_handover_summary,
-                            [native_state], [native_use_consumptions])
+                            [native_state], [native_use_consumptions], show_progress="hidden")
         walkbox_history.track(native_scal_add.click, native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,
                                native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes, native_scal_loaded],
@@ -6297,8 +6314,8 @@ def make_app():
         walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
                                       [state, pending, *refreshed, report,
                                        native_state, native_linked, *native_outputs, native_report,
-                                       native_dialogue_template_select, native_scal_loaded, native_translation_file],
-                                      native_state)
+                                       native_dialogue_template_select, native_scal_loaded, native_translation_file,
+                                       *native_use_form, native_use_consumptions], native_state)
         studio_save_button.click(studio_download, [state, native_state, native_translation_file], [studio_download_file])
     return app
 
