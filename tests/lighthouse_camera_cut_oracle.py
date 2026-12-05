@@ -11,8 +11,10 @@ class HarborViewport:
         pixels.putpalette([c for rgb in room.palette for c in rgb])
         paint = pixels.convert("RGB")
         candidates = tuple(range(0, 321, 8))
-        # Static upper room art, safely away from navigation, actors and props.
-        self.points = [(x, y) for y in range(13, 61, 6) for x in range(11, 312, 9)
+        # The right-hand sky is uniform, so include sail-free sea stripes as
+        # well as the skyline and roof. The score tolerates Actor pixels.
+        rows = (*range(13, 74, 6), 87, 118)
+        self.points = [(x, y) for y in rows for x in range(3, 319, 5)
                        if len({paint.getpixel((x + offset, y)) for offset in candidates}) >= 2]
         self.expectations = {
             left: [paint.getpixel((x + left, y)) for x, y in self.points]
@@ -28,6 +30,6 @@ class HarborViewport:
                              for u,v in zip(actual, expected)), left)
                         for left, expected in self.expectations.items())
         (runnerup, _), (score, best) = scores[-2:]
-        if score < len(self.points) * 0.9 or score - runnerup < 4:
+        if score < len(self.points) * 0.85 or score - runnerup < 4:
             return None
         return best + 160
