@@ -38,6 +38,14 @@ def run(evidence, bound=False):
             if request.method != "POST" or not any(path in request.url for path in ("/queue/join", "/run/")):
                 return
             body = request.post_data_json
+            event = report.get("mutation_handlers", {}).get(body.get("fn_index"))
+            if event:
+                data = body.get("data") or []
+                report.setdefault("mutation_requests", []).append(
+                    {"event": event, "room": data[1] if len(data) > 1 else None,
+                     "target": data[2] if len(data) > 2 else None,
+                     "source": data[3] if len(data) > 3 else None}
+                )
             if body.get("fn_index") in report.get("use_handler_ids", []):
                 report.setdefault("actual_use_queue", []).append(body["data"][:3])
 
@@ -60,6 +68,16 @@ def run(evidence, bound=False):
                 if message.type in ("error", "warning") else None)
         page.add_init_script("""(() => {
             window.inventoryTextWrites = [];
+            window.inventoryMouseEvents = [];
+            for (const type of ['pointerdown', 'pointerup', 'click']) {
+                document.addEventListener(type, event => {
+                    const el = event.target.closest('button');
+                    if (!el || !/native-use-(save|consume|keep|remove)/.test(el.id)) return;
+                    window.inventoryMouseEvents.push({
+                        type, id: el.id, trusted: event.isTrusted, time: performance.now(),
+                        disabled: el.disabled, pressed: el.getAttribute('aria-busy')});
+                }, true);
+            }
             const proto = HTMLTextAreaElement.prototype;
             const descriptor = Object.getOwnPropertyDescriptor(proto, 'value');
             Object.defineProperty(proto, 'value', {
@@ -79,6 +97,12 @@ def run(evidence, bound=False):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
             assert page.evaluate("Array.isArray(window.inventoryTextWrites)"), "Textbox diagnostic did not install"
             config = page.request.get("http://127.0.0.1:7860/config").json()
+            controls = {row["id"]: row["props"].get("elem_id") for row in config["components"]
+                        if row["props"].get("elem_id") in {
+                            "native-use-save", "native-use-consume", "native-use-keep", "native-use-remove"}}
+            report["mutation_handlers"] = {row["id"]: controls[key] for row in config["dependencies"]
+                                            for key, event in row["targets"]
+                                            if key in controls and event == "click"}
             state_ids = {row["id"] for row in config["components"]
                          if row["props"].get("elem_id") in ("native-use-response", "native-use-source")}
             report["use_handler_ids"] = [row["id"] for row in config["dependencies"]
@@ -125,6 +149,8 @@ def run(evidence, bound=False):
             while time.monotonic() < deadline:
                 geometry = page.evaluate(find_target, target)
                 if geometry and geometry["enabled"] and geometry["hits"]:
+                    if control in {"native-use-save", "native-use-consume", "native-use-keep", "native-use-remove"}:
+                        report.setdefault("button_hit_tests", []).append({"control": control, **geometry})
                     page.mouse.click(geometry["x"], geometry["y"])
                     return geometry
                 time.sleep(.1)
@@ -283,6 +309,10 @@ def run(evidence, bound=False):
         finally:
             try:
                 report["text_writes"] = page.evaluate("window.inventoryTextWrites")
+                report["actual_mouse_events"] = page.evaluate("window.inventoryMouseEvents")
+                report["visible_status_on_exit"] = visible_control_value(status_selector)
+                report["visible_summary_on_exit"] = visible_control_value(summary)
+                report["gradio_alerts_on_exit"] = page.get_by_role("alert").all_text_contents()
             except Exception:
                 pass
             (evidence / "browser-report.json").write_text(json.dumps(report, indent=2) + "\n")

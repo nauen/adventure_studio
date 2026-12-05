@@ -838,8 +838,7 @@ def make_app():
         try:
             updated = author_use_rule(raw, room, target, item, response,
                                       source_item_id=source if source is not None else item)
-            return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=target),
-                    "Use-Regel gespeichert" if item is not None else "Use-Regel entfernt")
+            return updated, "Use-Regel gespeichert" if item is not None else "Use-Regel entfernt"
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
@@ -851,8 +850,7 @@ def make_app():
             rule = next(rule for item in parse_document(updated).rooms if item.name == room
                         for rule in item.use_rules if rule.target_id == target
                         and (source is None or rule.item_id == source))
-            return (updated, *native_selectors(updated, selected_room=room, selected_hotspot=target),
-                    f"{rule.item_id} bei erfolgreichem Use mit {target}: "
+            return (updated, f"{rule.item_id} bei erfolgreichem Use mit {target}: "
                     + ("verbrauchen" if consume else "behalten"))
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
@@ -3000,10 +2998,10 @@ def make_app():
               native_use_form, preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_use_save.click(native_use_rule_edit,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
-                              [native_state, *native_outputs, native_report, *native_use_form, native_use_consumptions])
+                              [native_state, native_report, *native_use_form, native_use_consumptions])
         native_use_remove.click(lambda raw, room, target, source: native_use_rule_edit(raw, room, target, source, "", True),
                                 [native_state, native_room, native_hotspot, native_use_source],
-                                [native_state, *native_outputs, native_report, *native_use_form, native_use_consumptions])
+                                [native_state, native_report, *native_use_form, native_use_consumptions])
 
         def native_use_consumption_edit(raw, room, target, source, consumes):
             result = native_use_consumption_author(raw, room, target, consumes, source)
@@ -3012,11 +3010,11 @@ def make_app():
         native_use_consume.click(
             lambda raw, room, target, source: native_use_consumption_edit(raw, room, target, source, True),
             [native_state, native_room, native_hotspot, native_use_source],
-            [native_state, *native_outputs, native_report, native_use_consumptions])
+            [native_state, native_report, native_use_consumptions])
         native_use_keep.click(
             lambda raw, room, target, source: native_use_consumption_edit(raw, room, target, source, False),
             [native_state, native_room, native_hotspot, native_use_source],
-            [native_state, *native_outputs, native_report, native_use_consumptions])
+            [native_state, native_report, native_use_consumptions])
         native_state.change(inventory_handover_summary,
                             [native_state], [native_use_consumptions], show_progress="hidden")
         walkbox_history.track(native_scal_add.click, native_scal_author,

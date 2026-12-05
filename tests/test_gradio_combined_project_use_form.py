@@ -78,6 +78,9 @@ class CombinedProjectUseFormTest(unittest.TestCase):
             result = app.fns[event["id"]].fn(*values)
             outputs = dict(zip(event["outputs"], result, strict=True))
             self.assertIn(summary_id, outputs)
+            for unrelated in ("native-room", "native-hotspot", "native-action-kind", "native-condition-sequence"):
+                self.assertNotIn(ids[unrelated], outputs,
+                                 f"{control} must not reset {unrelated} when only a Use rule changes")
             return result[0], outputs[summary_id]
 
         raw, updated_summary = click("native-use-save", native, "Workshop", "Console",
