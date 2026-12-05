@@ -34,15 +34,20 @@ def run(output):
             try:
                 dropdown.scroll_into_view_if_needed(timeout=15000)
                 expect(box).to_be_visible(timeout=20000)
-            except Exception as problem:
+                if box.input_value() != text:
+                    box.click(no_wait_after=True)
+                    # Use the visible search field to keep a long list from
+                    # hiding the chosen row below the browser scroll viewport.
+                    box.fill(text)
+                    option = dropdown.get_by_role("option", name=text, exact=True)
+                    expect(option).to_be_visible(timeout=20000)
+                    option.click(timeout=20000, no_wait_after=True)
+                expect(box).to_have_value(text)
+            except Exception:
                 print(element, dropdown.evaluate("el => el.outerHTML") if dropdown.count() else "missing wrapper",
                       flush=True)
                 page.screenshot(path=str(output / f"station-{element}-failure.png"))
-                raise problem
-            if box.input_value() != text:
-                box.click()
-                dropdown.get_by_role("option", name=text, exact=True).click()
-            expect(box).to_have_value(text)
+                raise
 
         def open_timeline(project, width):
             page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)

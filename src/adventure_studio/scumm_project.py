@@ -181,8 +181,12 @@ class WalkActorStep:
 
 @dataclass(frozen=True)
 class FollowActorCameraStep:
-    """Follow a named room Actor during native interaction choreography."""
-    actor_id: str
+    """Follow a named room Actor, or the current player when no fixed ID is stored."""
+    actor_id: str | None
+
+    @property
+    def actor_symbol(self) -> str:
+        return "VAR_EGO" if self.actor_id is None else self.actor_id
 
 
 @dataclass(frozen=True)
@@ -1477,6 +1481,8 @@ def _validate_document(document: GameDocument) -> None:
                         or not 0 <= step.y < room.geometry.room_height):
                     raise ValueError("Interaction movement requires an Actor and position in the sequence room")
             elif isinstance(step, FollowActorCameraStep):
+                if step.actor_id is None:  # The engine resolves the active character at runtime.
+                    continue
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
                                      (actor.id, room.name) not in transfer_destinations):

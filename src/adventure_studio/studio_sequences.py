@@ -199,6 +199,7 @@ def render_ego_start_preview(raw: str, room_name: str,
 ACTOR_TRANSFER_KIND = "Actor-Raumtransfer mit Z-Clipping"
 ACTOR_MOVEMENT_KINDS = ("Actor laufen lassen", "Actor versetzen", ACTOR_TRANSFER_KIND)
 OBJECT_MOVEMENT_KIND = "Objekt versetzen"
+CAMERA_FOLLOW_EGO_KIND = "Kamera folgt Spielfigur"
 CAMERA_PAN_KIND = "Kamera schwenken"
 CAMERA_SET_KIND = "Kamera direkt setzen"
 CAMERA_POSITION_KINDS = (CAMERA_PAN_KIND, CAMERA_SET_KIND)
@@ -4674,7 +4675,7 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, WaitActorStep):
         return f"Auf Actor {step.actor_id} warten"
     if isinstance(step, FollowActorCameraStep):
-        return f"Kamera folgt Actor {step.actor_id}"
+        return CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else f"Kamera folgt Actor {step.actor_id}"
     if isinstance(step, PanCameraStep):
         return f"Kamera zu X={step.x}"
     if isinstance(step, SetCameraStep):
@@ -4932,7 +4933,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 else WalkActorStep(actor_id, int(x), int(y)))
     elif kind == "Auf Actor warten":
         step = WaitActorStep(actor_id)
+    elif kind == CAMERA_FOLLOW_EGO_KIND:
+        step = FollowActorCameraStep(None)
     elif kind == "Kamera folgt Actor":
+        if not actor_id:
+            raise ValueError("Bitte eine Figur wählen.")
         step = FollowActorCameraStep(actor_id)
     elif kind in CAMERA_POSITION_KINDS:
         if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
@@ -5096,7 +5101,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
     if isinstance(step, WaitActorStep):
         return ("Auf Actor warten", step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, FollowActorCameraStep):
-        return ("Kamera folgt Actor", step.actor_id, None, None, 1, 320, 100, "S")
+        kind = CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else "Kamera folgt Actor"
+        return (kind, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, PanCameraStep):
         return (CAMERA_PAN_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, SetCameraStep):
