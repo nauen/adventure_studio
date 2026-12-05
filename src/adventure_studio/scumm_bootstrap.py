@@ -222,6 +222,7 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
         (source, "        verbsOn = !!show;\n"),
         (source, "        // A verb was clicked\n"),
         (source, "        setupVerbs();\n"),
+        (source, "                altVerb = alt;\n"),
     )
     if any(body.count(marker) != 1 for body, marker in markers):
         raise ValueError("Unexpected upstream screen-language GUI layout")
@@ -269,6 +270,11 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
                             clicks + "        // A verb was clicked\n", 1)
     source = source.replace("        setupVerbs();\n",
                             "        setupVerbs();\n        refreshLanguageVerbs();\n", 1)
+    # The upstream mouse watcher redraws adjacent verbs on hotspot changes.
+    # Their erased font box can include the first rows of the language labels.
+    source = source.replace("                altVerb = alt;\n",
+                            "                altVerb = alt;\n"
+                            "                if(verbsOn) refreshLanguageVerbs();\n", 1)
     for _name, _language, code in verbs:
         marker = f"            GameLanguage = {code};\n            egoSay("
         if source.count(marker) != 1:
