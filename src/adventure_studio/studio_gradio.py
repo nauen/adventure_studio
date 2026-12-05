@@ -2977,6 +2977,9 @@ def make_app():
                                                None if remove else source, None),
                     inventory_handover_summary(result[0]))
         def native_use_response_for_source(room, target, source, published):
+            print("USE_SELECTION_TRACE", repr((room, target, source,
+                  None if published is None else (published[0][:2], published[0][3], published[1]))),
+                  flush=True)
             if published is None:
                 return gr.skip(), gr.skip()
             context, previous_source = published
@@ -2985,9 +2988,8 @@ def make_app():
             rules = context[3]
             answer = next((answer for item, answer in rules if item == source), "")
             return gr.update(value=answer), (context, source)
-        # A committed value change covers both keyboard and mouse. Its
-        # in-memory lookup must not wait behind queued project refreshes.
-        # Programmatic refreshes of an answer already loaded are no-ops.
+        # A committed value change covers both keyboard and mouse. Ignore
+        # programmatic refreshes of a source whose answer is already loaded.
         native_use_source.change(native_use_response_for_source,
                                  [native_room, native_hotspot, native_use_source, native_use_context],
                                  [native_use_response, native_use_context], trigger_mode="always_last",
