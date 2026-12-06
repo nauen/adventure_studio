@@ -1,7 +1,7 @@
 name: Author and load the 129th game variable in Station 7
 on:
   push:
-    branches: ['diagnostics/diagnostics/station-authored-global-capacity']
+    branches: ['diagnostics/station-authored-global-capacity']
 permissions:
   contents: read
 jobs:
