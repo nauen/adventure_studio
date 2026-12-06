@@ -43,3 +43,11 @@ Eine ausdrücklich raumgebundene Aussage muss das getrennt prüfen.
 Die kleinen Oracle-Werte sind ein Quellen-/Testvertrag, noch keine
 Produktabnahme. Erst realer UI-Rundlauf und Stock-Ausführung markieren
 die getestete Variante im ScummC-Abgleich.
+
+Für die bestehende Bedingungsausgabe ist kein Hilfsskript nötig:
+[ScummC generiert bei `&&` zunächst beide Operanden](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_code.c#L572-L590).
+Dagegen setzt der Compiler
+[beim bedingten Ausdruck einen echten Sprung](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_code.c#L726-L763).
+Der spätere Export muss die sichere Prüfung als kontrollierenden Zweig
+verwenden, nicht nur links neben einen möglicherweise unsicheren Aufruf
+schreiben.
