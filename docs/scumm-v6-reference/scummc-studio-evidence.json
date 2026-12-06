@@ -1110,6 +1110,100 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47654464502/artifacts/15989194219",
         "https://github.com/nauen/adventure_studio/actions/runs/47654966015/artifacts/15990009414"
       ]
+    },
+    "builtin:createBoxMatrix": {
+      "status": "Teilbelegt",
+      "bereich": "Räume, Grafik und Laufwege",
+      "studio": "Am Raumobjekt eine vorhandene Walkbox als reversibles Tor für die Benutzen-Regel wählen.",
+      "export": "Der reguläre Export aktualisiert die Wegematrix sofort nach dem Ändern der Walkbox-Flags. Zwei getrennte Tore funktionieren auch nach der Raumrückkehr.",
+      "offen": "Allgemeines Neuberechnen an anderen Ablaufstellen und die übrigen zulässigen Layouts nicht aus dem Tor-Test ableiten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L311",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/45064059570",
+        "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/tests/test_scumm_room_primitives.py#L1919-L1968"
+      ]
+    },
+    "builtin:waitForMessage": {
+      "status": "Teilbelegt",
+      "bereich": "Dialog und Ton",
+      "studio": "Eine vorhandene klassische Sprachausgabe als normale gesprochene Zeile zuweisen. Der Export bindet das Abwarten ans Ende der Zeile.",
+      "export": "Ein erzeugter Sprecher- oder Ego-Aufruf wird unmittelbar vor weiteren Szenenschritten durch die Sprachwarteaktion abgeschlossen. Die tatsächliche exportierte Professor-Zeile mit Audio und Mundmarkern wurde in ScummVM gespielt.",
+      "offen": "Separat frei authorierbarer Wait-Schritt oder verschiedene gleichzeitig aktive Sprecher nicht nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L625",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/src/adventure_studio/scumm_classic_voice_source.py#L22-L29",
+        "https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904"
+      ]
+    },
+    "builtin:setActorTalkColor": {
+      "status": "Teilbelegt",
+      "bereich": "Dialog und Ton",
+      "studio": "Native Interaktionsabläufe → Actor Sprechfarbe; eine vorhandene Figur für den Schritt wählen.",
+      "export": "Der Modell-/Quelltest ändert den Farbindex (42 auf 21); beim normalen und Escape-Pfad steht der neue Wert nach der Raumprüfung im Script.",
+      "offen": "Gezielte Sichtprobe für Farbe/Position im unveränderten ScummVM fehlt; kein Nachweis für zusätzliche Portrait- oder Layoutfunktionen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L452",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/tests/test_studio_sequences.py#L807-L844"
+      ]
+    },
+    "builtin:setActorTalkPos": {
+      "status": "Teilbelegt",
+      "bereich": "Dialog und Ton",
+      "studio": "Native Interaktionsabläufe → Actor Sprechtext-Position; eine vorhandene Figur für den Schritt wählen.",
+      "export": "Der Modell-/Quelltest speichert beide signierten Offsets (-8/-32) und emittiert sie nach der Raumprüfung auch im Escape-Pfad.",
+      "offen": "Gezielte Sichtprobe für Farbe/Position im unveränderten ScummVM fehlt; kein Nachweis für zusätzliche Portrait- oder Layoutfunktionen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L485",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/tests/test_studio_sequences.py#L807-L844"
+      ]
+    },
+    "builtin:initVerb": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Der vorhandene Sprachkatalog steuert die erzeugte Sprachauswahl im normalen v6-Export. Kontrollslots und Farbstile entstehen automatisch.",
+      "export": "Die exportierte sichtbare Sprachanzeige verwendet die erzeugten Controls; Öffnen und Seitenwechsel funktionieren im unveränderten v6-Spiel.",
+      "offen": "Freie Wahl und Initialisierung beliebiger eigener Verben bzw. eigene Menüfarben bleiben separat zu prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L557",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/src/adventure_studio/scumm_bootstrap.py#L214-L222",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718"
+      ]
+    },
+    "builtin:setCurrentVerb": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Der vorhandene Sprachkatalog steuert die erzeugte Sprachauswahl im normalen v6-Export. Kontrollslots und Farbstile entstehen automatisch.",
+      "export": "Der Export wählt den richtigen Control-Slot für seine Initialisierung; die auf verschiedenen Seiten wiederverwendeten Plätze schalten die geprüfte Sprache.",
+      "offen": "Freie Wahl und Initialisierung beliebiger eigener Verben bzw. eigene Menüfarben bleiben separat zu prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L530",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/src/adventure_studio/scumm_bootstrap.py#L214-L222",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718"
+      ]
+    },
+    "builtin:setVerbColor": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Der vorhandene Sprachkatalog steuert die erzeugte Sprachauswahl im normalen v6-Export. Kontrollslots und Farbstile entstehen automatisch.",
+      "export": "Die Controls für normale Sprachplätze haben eine vom Export gesetzte Farbe; die sichtbaren Menüplätze und tatsächlichen Sprachwechsel sind belegt.",
+      "offen": "Freie Wahl und Initialisierung beliebiger eigener Verben bzw. eigene Menüfarben bleiben separat zu prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L539",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/src/adventure_studio/scumm_bootstrap.py#L214-L222",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718"
+      ]
+    },
+    "builtin:setVerbHiColor": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Der vorhandene Sprachkatalog steuert die erzeugte Sprachauswahl im normalen v6-Export. Kontrollslots und Farbstile entstehen automatisch.",
+      "export": "Der Export weist beim Erzeugen der Sprachcontrols die Hervorhebungsfarbe zu; separates freies Editieren und eine gezielte Hover-Farbmessung sind nicht belegt.",
+      "offen": "Freie Wahl und Initialisierung beliebiger eigener Verben bzw. eigene Menüfarben bleiben separat zu prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L542",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/src/adventure_studio/scumm_bootstrap.py#L214-L222",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718"
+      ]
     }
   },
   "ressourcen": {
