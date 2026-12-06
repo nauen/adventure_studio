@@ -1520,7 +1520,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         extend_talk = sequence.verb == "TalkTo" and segment.count(case_marker) == 1
         extend_use = sequence.verb == "Use" and segment.count(case_marker) == 1
         extend_walk = sequence.verb == "WalkTo" and segment.count(case_marker) == 1
-        if segment.count(verb_marker) != 1 or (case_marker in segment and not (extend_talk or extend_use or extend_walk)):
+        extend_look = sequence.verb == "LookAt" and segment.count(case_marker) == 1
+        if segment.count(verb_marker) != 1 or (case_marker in segment and not (extend_talk or extend_use or extend_walk or extend_look)):
             raise ValueError(f"Conflicting native interaction verb on {sequence.hotspot_id}")
         if sequence.verb == "TalkTo" and (not extend_talk or any(
                 not item.has_condition for item in group)):
@@ -1554,14 +1555,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if not extend_use or room_asset is None:
                 raise ValueError("Use sequence requires an existing guarded Use branch")
             native = ""  # Insert each sequence into its own operand branch below.
-        elif extend_talk:
-            # A matching alternative returns before the original generated
-            # dialogue. With no match, continue the original case unchanged.
+        elif extend_talk or extend_look:
+            # A matching alternative returns before the original description
+            # or dialogue. With no match, leave the original case unchanged.
             native = ""
-            for branch in group:
+            for branch in (item for item in group if item.has_condition):
                 native += (f"            if({full_condition(branch)}) {{\n"
                            + "".join("    " + line for line in playable_sequence(branch).splitlines(True))
                            + "                return;\n            }\n")
+            unconditional = next((item for item in group if not item.has_condition), None)
+            if unconditional is not None:
+                native += playable_sequence(unconditional) + "            return;\n"
         elif len(group) == 1:
             expression = condition_expression(sequence)
             inverse = {"==": "!=", "!=": "==", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
@@ -1615,7 +1619,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
                                   "            int ASRandomStepsDone;"), insertion):
             insertion = segment.index("\n", insertion) + 1
-        if extend_talk or extend_walk:
+        if extend_talk or extend_walk or extend_look:
             insertion = segment.index(case_marker) + len(case_marker)
             if extend_walk and target.return_of is not None:
                 from .scumm_assets import return_guard_source

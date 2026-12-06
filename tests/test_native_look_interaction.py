@@ -1,0 +1,50 @@
+"""The regular Look at verb has an authored response and its original fallback."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from adventure_studio.scumm_assets import scummc_room_source
+from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+from examples.build_station import EXAMPLE, author_project
+
+ROOM, PANEL = "Service", "StatusPanel"
+
+
+class NativeLookInteractionTest(unittest.TestCase):
+    def test_unconditional_look_replaces_the_default_without_a_fake_guard(self):
+        with TemporaryDirectory() as work:
+            _story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        updated = append_sequence_step(raw, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
+                                       None, None, None, None, 120, 45, subtitle="CODE 739")
+        document = parse_document(updated)
+        room = next(room for room in document.rooms if room.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                               document.interaction_sequences,
+                                               document.actors, document.costumes, room)
+        witness = emitted.split(f"    object {PANEL} {{", 1)[1].split("    object ", 1)[0]
+        self.assertEqual(witness.count("case LookAt:"), 1)
+        self.assertNotIn("if(None)", witness)
+        self.assertIn("CODE 739", witness)
+
+    def test_look_at_guard_keeps_original_description_as_fallback(self):
+        with TemporaryDirectory() as work:
+            story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        updated = append_sequence_step(raw, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
+                                       None, None, None, None, 120, 45, subtitle="CODE 739")
+        updated = set_sequence_condition(updated, f"{ROOM}|{PANEL}|LookAt", "var:CodeVisible", 1)
+        story, updated = parse_studio_project(canonical_studio_project(story, updated))
+        document = parse_document(updated)
+        room = next(room for room in document.rooms if room.name == ROOM)
+        start = f"    object {PANEL} {{"
+        base = scummc_room_source(room)
+        emitted = inject_interaction_sequences(base, room.name, document.interaction_sequences,
+                                               document.actors, document.costumes, room)
+        original = base.split(start, 1)[1].split("case LookAt:", 1)[1].split("case ", 1)[0].split("return;", 1)[0].strip()
+        witness = emitted.split(start, 1)[1].split("    object ", 1)[0]
+        self.assertEqual(witness.count("case LookAt:"), 1)
+        self.assertIn("if(ASGameVar_CodeVisible == 1)", witness)
+        self.assertLess(witness.index('CODE 739'), witness.index(original))
+        self.assertLess(witness.index('return;', witness.index('CODE 739')), witness.index(original))

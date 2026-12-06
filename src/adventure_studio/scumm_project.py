@@ -484,6 +484,9 @@ class RoomCue:
     on_cancel: tuple[RoomCueAction, ...] = ()
 
 
+INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
+
+
 @dataclass(frozen=True)
 class InteractionSequence:
     """Ordered native actions initiated by a room object verb."""
@@ -1377,7 +1380,7 @@ def _validate_document(document: GameDocument) -> None:
         if room is None or not isinstance(sequence.hotspot_id, str) or sequence.hotspot_id not in {
                 hotspot.id for hotspot in room.hotspots}:
             raise ValueError("Interaction sequence requires an existing room hotspot")
-        if sequence.verb not in ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo"):
+        if sequence.verb not in INTERACTION_SEQUENCE_VERBS:
             raise ValueError("Unsupported interaction sequence verb")
         if sequence.verb == "TalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
