@@ -81,3 +81,17 @@ Spielerpaket ohne Studio-Projekt und Story-JSON, eine reguläre Spielkennung
 außerhalb des vorläufigen DOTT-Profils und die Abnahme des vorgesehenen
 Release-Standes. Keine Veröffentlichung und kein Abschluss von 5-BUILD
 oder 5-RELEASE.
+
+### Von bearbeitbaren Projektdateien getrennt
+
+[Ein weiterer Stock-ScummVM-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47619551877/artifacts/15975101743)
+benutzte denselben eingefrorenen Leuchtturm-Export. Im Spielerordner
+lagen ausschließlich die beiden unveränderten Dateien `tentacle.000`
+und `tentacle.001`; die Prüfdaten lagen getrennt außerhalb des
+ScummVM-Pfads. Der Ablauf löste die Rätsel, speicherte, lud in einem
+neuen Prozess und erreichte in beiden Läufen das Spielende. Ein
+Spieler-ZIP muss folglich für dieses Profil keine bearbeitbaren
+Projektdateien oder internen Zielbeschreibungen enthalten.
+Bei einem vertonten Export gehört gegebenenfalls auch die erzeugte
+`tentacle.sou` zur Spielseite; eine entsprechende getrennte Abnahme
+und die eigenständige Erkennung bleiben offen. Kein Release.
