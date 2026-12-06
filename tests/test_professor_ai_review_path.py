@@ -6,7 +6,7 @@ import unittest
 
 from examples.build_professor import EXAMPLE, author_project
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.story_ai import preview_ai_response, propose_story_change
+from adventure_studio.story_ai import preview_ai_response, propose_story_change, review_combined_proposal
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_service import accept_proposal
@@ -88,3 +88,16 @@ class ProfessorAiReviewPath(unittest.TestCase):
         # alternative in this combined project depends on the photo.
         with self.assertRaisesRegex(ValueError, "Photo|authored Use"):
             compose_story_project(proposal.edit.story_json, self.native)
+
+    def test_preview_names_visible_dialogue_changes_and_checks_native_project(self):
+        proposal = preview_ai_response(self.story, operations())
+        text = review_combined_proposal(proposal, self.native)
+        for expected in ("Assistentin", "Notizbuch", "Wie komme ich ins Labor?", MODEL_TEXT):
+            self.assertIn(expected, text)
+        self.assertNotIn(CHOICE, {row.id for row in parse_story_document(self.story).dialogue_choices})
+        broken = preview_ai_response(self.story, json.dumps({"operations": [
+            {"op": "delete", "kind": "placement", "id": "Photo"},
+            {"op": "delete", "kind": "item", "id": "Photo"},
+        ]}))
+        with self.assertRaisesRegex(ValueError, "Photo|authored Use"):
+            review_combined_proposal(broken, self.native)
