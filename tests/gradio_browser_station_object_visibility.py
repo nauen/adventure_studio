@@ -92,9 +92,12 @@ def run(output):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(field("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen", timeout=60000)
-            tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
-            tab.click()
-            expect(tab).to_have_attribute("aria-selected", "true")
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+            if tab.is_visible():
+                tab.click()
+            else:
+                page.get_by_role("button", name="More tabs", exact=True).click()
+                page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
             expect(field("native-project-report")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             choose("native-room", ROOM)
