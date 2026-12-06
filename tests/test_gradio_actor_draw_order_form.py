@@ -20,9 +20,19 @@ class ActorDrawOrderFormTest(unittest.TestCase):
             return {getattr(control, "elem_id", None): update
                     for control, update in zip(bound.outputs, result, strict=True)}
 
-        room = callbacks["native_room_update"].fn(raw, ROOM, KIND)
+        refresh = callbacks["native_room_update"]
+        room_id = next(c._id for c in refresh.inputs if getattr(c, "elem_id", None) == "native-room")
+        self.assertIn((room_id, "change"), refresh.targets)
+        self.assertFalse(refresh.queue)
+        room = refresh.fn(raw, ROOM, KIND, "Tool", "Tool", None, None)
         self.assertIn(PANEL, room[0]["choices"])
         self.assertEqual(room[0]["value"], "AlarmPanel")
+        preserved = refresh.fn(raw, ROOM, KIND, PANEL, PANEL, ACTOR, None)
+        self.assertEqual(preserved[0]["value"], PANEL)
+        self.assertEqual(preserved[1]["value"], PANEL)
+        self.assertEqual(preserved[2]["value"], ACTOR)
+        ego = refresh.fn(raw, ROOM, "Gesprochene Zeile", PANEL, None, None, None)
+        self.assertIsNone(ego[2]["value"])
         select = callbacks["native_choose_sequence"]
         labels = callbacks["native_action_labels"]
         controls = fields(labels, labels.fn(KIND, raw, ROOM))

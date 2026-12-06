@@ -3286,20 +3286,28 @@ def make_app():
         native_profile_save.click(lambda raw, actor, room, plane, restore: native_asset_edit(set_actor_room_zclip, raw, actor, room, plane, restore),
                                   [native_state, native_profile_actor, native_profile_room, native_profile_plane, native_profile_restore],
                                   [native_state, *native_outputs, native_report])
-        def native_room_update(raw, room, kind):
+        def native_room_update(raw, room, kind, hotspot, target, actor, animation):
             if raw is None:
-                return gr.update(), gr.update(), gr.update(), gr.update(), gr.update()
-            rooms, objects, actors = project_choices(raw, room)
-            animations = actor_animations(raw, actors[0] if actors else None)
-            initial = next((actor.initial_animation for actor in parse_document(raw).actors
-                            if actors and actor.id == actors[0]), None)
-            return (gr.update(choices=objects, value=objects[0] if objects else None),
-                    gr.update(choices=action_target_choices(raw, room, kind),
-                              value=None if kind in ("Gesprochene Zeile", "Objekt umbenennen", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND)
-                              else objects[0] if objects else room),
+                return (gr.skip(),) * 5
+            _, objects, _ = project_choices(raw, room)
+            targets = action_target_choices(raw, room, kind)
+            actors = native_action_actor_ids(raw, room, kind)
+            chosen = actor if actor in actors else (actors[0] if actors and kind != "Gesprochene Zeile" else None)
+            animations = actor_animations(raw, chosen)
+            initial = next((item.initial_animation for item in parse_document(raw).actors
+                            if item.id == chosen), None)
+            default_target = (None if kind in ("Gesprochene Zeile", "Objekt umbenennen",
+                              ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
+                              ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS)
+                              else objects[0] if objects else room)
+            return (gr.update(choices=objects, value=hotspot if hotspot in objects else
+                              objects[0] if objects else None),
+                    gr.update(choices=targets, value=target if any(target == value for _, value in targets)
+                              else default_target),
                     gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(item, item) for item in actors]],
-                              value=actors[0] if actors else None),
-                    gr.update(choices=animations, value=animations[0] if animations else None),
+                              value=chosen),
+                    gr.update(choices=animations, value=animation if animation in animations else
+                              animations[0] if animations else None),
                     gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
                               value=initial))
 
@@ -3591,14 +3599,13 @@ def make_app():
         # queued refresh must never restore the actor from the previous step.
         native_state.change(refresh_action_actor_options, [native_state, native_room, native_kind],
                             [native_actor], preprocess=False, show_progress="hidden")
-        # native_selectors already refreshes these fields on programmatic room changes.
-        # A queued duplicate refresh can overwrite the next user hotspot selection.
-        native_room_selection = native_room.input(
-            native_room_update, [native_state, native_room, native_kind],
-            [native_hotspot, native_target, native_actor, native_animation, native_actor_initial])
-        native_room_selection.then(
-            native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
-            [native_actor], preprocess=False, show_progress="hidden")
+        # Gradio can emit a change without an input for a dropdown selection.
+        # Update immediately and keep choices that already belong to this room.
+        native_room.change(
+            native_room_update, [native_state, native_room, native_kind, native_hotspot, native_target,
+                                 native_actor, native_animation],
+            [native_hotspot, native_target, native_actor, native_animation, native_actor_initial],
+            queue=False, preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def native_camera_fields(raw, room):
             if raw is None:
                 return None, None, "", False, None, None, gr.update(choices=[], value=None), "follow_ego", None
@@ -3986,9 +3993,6 @@ def make_app():
         for control in (native_room, native_state, native_scal_slot, native_scal_loaded):
             control.change(native_scal_fields, scal_form_inputs, scal_form_outputs,
                            concurrency_id="scal-form", trigger_mode="always_last", show_progress="hidden")
-        # A manual Room selection can change choices without dispatching Dropdown.change.
-        native_room_selection.then(native_scal_fields, scal_form_inputs, scal_form_outputs,
-                                   concurrency_id="scal-form", show_progress="hidden")
 
         def scal_actor_choices(raw, selected):
             choices = [("Referenzfigur", "")]
