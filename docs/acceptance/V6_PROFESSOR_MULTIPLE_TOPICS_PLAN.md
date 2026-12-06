@@ -1,25 +1,23 @@
-# Professor: Ein weiteres Gesprächsthema derselben Figur
+# Professor: Weitere Gesprächsthemen für dieselbe Figur
 
-**Kandidat für Phase 2, noch keine Produktabnahme.** Das vorhandene
-Gespräch der Assistentin, seine Antwortpositionen und native Sprecher-
-Zuordnung bleiben erhalten. Die Autorin legt im normalen Dialogeditor
-ein separat editierbares Thema mit eigener Einstiegszeile an. Ein
-optionales Inventar-Erfordernis verwendet denselben nativen Antwort-
-Mechanismus wie bestehende Antworten, nicht einen neuen Script-Typ.
+Im Reiter **Dialogzeilen** eine Zeile des Hauptgesprächs wählen und unter
+**Gesprächsthema** den sichtbaren Antworttext und die erste Sprechzeile
+eingeben. Ein optionaler Inventargegenstand macht das Thema erst nach
+dem Fund sichtbar. Zum Bearbeiten eine Zeile des Themas auswählen.
+Ein Thema bleibt mit eigenen Sprechzeilen und möglichen Folgeknoten im
+gespeicherten Story-Modell; das Hauptgespräch und seine Antwort-IDs
+bleiben bestehen.
 
-## Abnahme
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47683579142/artifacts/16001767155) legt für die vorhandene Assistentin und den Archivar
+je ein Thema an, ändert den Namen, speichert und öffnet das Projekt wieder.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47683237297/artifacts/16001884580) spielt denselben Export: Die Assistentin
+zeigt den neuen Eintrag erst mit Notizbuch, und der Archivar kann sein
+neues Thema nach Übergabe der Archivkarte ausführen. Die Karte bleibt im Inventar, und die
+ursprünglichen Antworten bleiben erhalten. Die bewachte alte Auskunft bleibt
+nach dem Rätsel erreichbar; dabei bleibt kein früheres Themenmenü stehen.
+Die beiden vorhandenen Endläufe bleiben spielbar.
 
-1. Im unveränderten Professor-Beispiel ein Thema anlegen, seinen Namen
-   ändern, das Projekt speichern und die geänderte Auswahl wieder öffnen.
-2. Der reguläre Export muss im unveränderten ScummVM am selben NPC
-   vorhandene Optionen unverändert zeigen. Der neue Eintrag ist ohne
-   Notizbuch unsichtbar und auch an seiner Position nicht anklickbar.
-3. Mit Notizbuch erscheint der neue Eintrag und spricht seine eigene
-   Zeile. Die Aufnahme bleibt im Inventar. Beide bestehenden Endläufe
-   (direkt und nach Laden) bleiben spielbar.
-4. Steuerung durch die gespeicherte Story; kein manuell gepatchtes Spiel.
-   Keine Umnummerierung bisheriger Antworten oder Sprechzeilen im
-   vorhandenen verzweigten Hauptdialog. Beim zuvor linearen Archivar
-   bleiben seine alte Einstiegszeile und deren IDs erhalten. Prüfen,
-   dass seine vorhandene Zustandsalternative sichtbar bleibt und die
-   zuvor geöffnete Themenauswahl nicht stehen lässt.
+Die bisherigen IDs für die Einstiegszeilen des zuvor linearen NPC bleiben
+für Sprach- und Animationseinstellungen erhalten. Das belegt keine
+beliebigen zusätzlichen Bedingungsausdrücke für Themen und ist keine
+Gesamtabnahme des Dialogsystems oder des vollständigen v6-Umfangs.
