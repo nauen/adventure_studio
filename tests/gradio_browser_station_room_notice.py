@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND
+from adventure_studio.scumm_room_notice import RASTER_TEXT_KIND, ROOM_NOTICE_KIND
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, compose_story_project
 from examples.build_station import EXAMPLE, author_project
@@ -19,13 +19,18 @@ ROOM, PANEL = "Service", "StatusPanel"
 TEXT = "RELAY READY"
 
 
-def run(output):
+def run(output, *, raster=False):
+    first_kind = RASTER_TEXT_KIND if raster else ROOM_NOTICE_KIND
+    first_text, first_y = ("RASTER LABEL", "54") if raster else (TEXT, "76")
+    second_text = "ORDINARY NOTICE" if raster else TEXT
+    second_x, second_y = ("120", "28") if raster else ("", "")
+    report_name = "browser-raster-text.json" if raster else "browser-room-notice.json"
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     with TemporaryDirectory() as work:
         source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
     initial_story, initial_native = parse_studio_project(source.read_text())
-    saved = output / "station-room-notice.studio.json"
+    saved = output / ("station-raster-text.studio.json" if raster else "station-room-notice.studio.json")
     archive = output / "adventure.zip"
 
     with sync_playwright() as pw:
@@ -80,10 +85,10 @@ def run(output):
             expect(control("native-condition-selection")).to_have_value(f"{ROOM} / {PANEL} / {verb}")
             expect(control("native-notice-text")).to_be_visible()
 
-        def add(verb, text, x="", y=""):
+        def add(verb, text, x="", y="", kind=ROOM_NOTICE_KIND):
             choose("native-hotspot", PANEL)
             choose("native-action-verb", verb)
-            choose("native-action-kind", ROOM_NOTICE_KIND)
+            choose("native-action-kind", kind)
             field("native-notice-text", text)
             field("native-notice-x", x)
             field("native-notice-y", y)
@@ -91,7 +96,7 @@ def run(output):
             expect(page.locator("#native-action-subtitle")).to_be_hidden()
             page.locator("#native-action-add").click()
             select_notice(verb)
-            expect(control("native-action-steps")).to_have_value(re.compile(f"Raummeldung.*{text}"))
+            expect(control("native-action-steps")).to_have_value(re.compile(f"(Raummeldung|Bildtext).*{text}"))
 
         def download(button, box, path):
             page.locator(f"#{button}").click()
@@ -103,24 +108,27 @@ def run(output):
 
         try:
             load(source)
-            add("Pull", "PRELIMINARY", "120", "76")
+            add("Pull", "PRELIMINARY", "120", first_y, first_kind)
             expect(control("native-notice-x")).to_have_value("120")
-            expect(control("native-notice-y")).to_have_value("76")
-            field("native-notice-text", TEXT)
+            expect(control("native-notice-y")).to_have_value(first_y)
+            field("native-notice-text", first_text)
             page.locator("#native-action-replace").click()
-            expect(control("native-action-steps")).to_have_value(re.compile("Raummeldung.*RELAY READY"))
-            add("Close", TEXT)
+            expect(control("native-action-steps")).to_have_value(re.compile(re.escape(first_text)))
+            add("Close", second_text, second_x, second_y)
             download("studio-project-save", "studio-project-download", saved)
             story, raw = parse_studio_project(saved.read_text())
             expected = initial_native
-            for verb, x, y in (("Pull", 120, 76), ("Close", None, None)):
-                expected = append_sequence_step(expected, ROOM, PANEL, verb, ROOM_NOTICE_KIND,
-                                                None, None, None, None, x, y, subtitle=TEXT)
+            rows = (("Pull", first_kind, first_text, "120", first_y),
+                    ("Close", ROOM_NOTICE_KIND, second_text, second_x, second_y))
+            for verb, kind, text, x, y in rows:
+                expected = append_sequence_step(expected, ROOM, PANEL, verb, kind, None, None, None, None,
+                                                int(x) if x else None, int(y) if y else None, subtitle=text)
             assert story == initial_story and parse_document(raw) == parse_document(expected)
             load(saved)
-            for verb, x, y in (("Pull", "120", "76"), ("Close", "", "")):
+            for verb, kind, text, x, y in rows:
                 select_notice(verb)
-                expect(control("native-notice-text")).to_have_value(TEXT)
+                expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(kind)
+                expect(control("native-notice-text")).to_have_value(text)
                 expect(control("native-notice-x")).to_have_value(x)
                 expect(control("native-notice-y")).to_have_value(y)
             download("native-game-export-button", "native-game-export-file", archive)
@@ -128,7 +136,7 @@ def run(output):
                 assert parse_document(linked.read("project.json").decode()) == parse_document(
                     compose_story_project(story, expected))
                 hashes = {name: sha256(linked.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
-            (output / "browser-room-notice.json").write_text(json.dumps({
+            (output / report_name).write_text(json.dumps({
                 "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
@@ -142,4 +150,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), raster="--raster" in sys.argv[2:])

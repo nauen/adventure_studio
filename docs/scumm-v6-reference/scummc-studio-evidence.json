@@ -2,6 +2,42 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:cursorPrint": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Aktion „Bildtext zeichnen“ ohne sprechende Figur oder Wartezeit.",
+      "export": "Station 7 zeichnet Bildtext und eine getrennte Raummeldung sichtbar im selben Export.",
+      "offen": "Weitere Zeichenattribute, Redraw- und Escape-Kontexte prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L777",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47675880159/artifacts/15998039680",
+        "https://github.com/nauen/adventure_studio/actions/runs/47676295313/artifacts/15998359288"
+      ]
+    },
+    "builtin:cursorPrintAt": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Im Bildtext die Bildschirmposition eingeben.",
+      "export": "Die explizite Position (120, 54) erscheint in unverändertem ScummVM getrennt von der folgenden Meldung.",
+      "offen": "Weitere Zeichenattribute, Redraw- und Escape-Kontexte prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L777",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47675880159/artifacts/15998039680",
+        "https://github.com/nauen/adventure_studio/actions/runs/47676295313/artifacts/15998359288"
+      ]
+    },
+    "builtin:cursorPrintBegin": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Der Bildtextschritt lädt den Standard des unabhängigen Bildtextkanals.",
+      "export": "Der Studio-Export verwendet den Bildtextkanal und danach die unabhängig ausgeführte Raummeldung.",
+      "offen": "Weitere Zeichenattribute, Redraw- und Escape-Kontexte prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L777",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47675880159/artifacts/15998039680",
+        "https://github.com/nauen/adventure_studio/actions/runs/47676295313/artifacts/15998359288"
+      ]
+    },
     "builtin:panCameraTo": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
