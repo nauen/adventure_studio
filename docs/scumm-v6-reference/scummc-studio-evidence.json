@@ -863,13 +863,15 @@
     "builtin:getActorAnimCounter1": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Native Interaktionsabläufe → Figur: Animationsmarker; Vergleich und Anzahl im normalen Bedingungsformular setzen, speichern und neu öffnen.",
-      "export": "Station 7 reagiert im identischen Chrome-Export vor und ab dem zweiten COST-Marker mit verschiedenen Farben, auch nach Animationsneustart und bei zwei Tempi. Beide Endläufe bleiben.",
-      "offen": "Markerabfrage als Warteschritt oder außerhalb normaler Interaktionsvarianten und die Weiterverwendung des Zahlenwerts sind nicht nachgewiesen.",
+      "studio": "Native Interaktionsabläufe → Figur: Animationsmarker; Vergleich und Anzahl im normalen Bedingungsformular setzen, speichern und neu öffnen. In einer bestehenden Interaktion zusätzlich Auf Animationsmarker warten mit Figur, Zielwert und Höchstdauer.",
+      "export": "Station 7 reagiert im identischen Chrome-Export vor und ab dem zweiten COST-Marker mit verschiedenen Farben, auch nach Animationsneustart und bei zwei Tempi. Beide Endläufe bleiben. Im getrennten Wartepunkt-Nachweis setzt die Szene bei 1,58 bzw. 4,80 s am echten zweiten Marker fort; Frist nach 2,02 s und Escape separat belegt.",
+      "offen": "Weitere native Kontexte sowie Weiterverwendung des Zahlenwerts außerhalb von Bedingung und Wartepunkt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47627192009/artifacts/15978746152",
-        "https://github.com/nauen/adventure_studio/actions/runs/47627192009/artifacts/15978522256"
+        "https://github.com/nauen/adventure_studio/actions/runs/47627192009/artifacts/15978522256",
+        "https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984530434",
+        "https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984716003"
       ]
     },
     "builtin:isActorMoving": {
@@ -1088,6 +1090,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
         "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+      ]
+    },
+    "builtin:breakScript": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Native Interaktionsabläufe → Auf Animationsmarker warten; Figur, Marker und Höchstdauer im normalen Editor.",
+      "export": "Der Export gibt die laufende Sequenz während des Wartens pro Frame frei. Im exakt gespeicherten Spiel läuft die COST-Animation bei beiden Rhythmen sichtbar bis zum Marker weiter; Timeout und Escape kommen aus derselben Sequenz.",
+      "offen": "Allgemeines Fortsetzen eines Skripts im nächsten Frame außerhalb der gebundenen Warteaktion ist nicht frei authorierbar.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L200",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984530434",
+        "https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984716003"
       ]
     }
   },

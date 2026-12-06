@@ -26,5 +26,24 @@ Der Export liest das native [`VAR_TIMER`-Delta pro Bild](https://github.com/scum
 statt Bilder zu zählen. Die Obergrenze des einzeln übergebenen
 Sekundenwerts folgt dem vorzeichenbehafteten
 [ScummC-Wortliteral](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L489-L491);
-die Berechnung in Ticks geschieht erst im Skript. Browser und Laufzeit
-sind für dieses Paket noch nicht abgenommen.
+die Berechnung in Ticks geschieht erst im Skript.
+
+## Nachweis
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984530434) hat drei Wartepunkte und ihre Folgeaktionen
+im normalen Interaktionseditor angelegt, gespeichert, neu geöffnet und
+über das sichtbare Studio-Element exportiert. Projekt-SHA-256:
+`8c5522a11d2655190b757e3c92d98ee3e8490614a9ea2d93e04d1f10a239b494`.
+ZIP-SHA-256: `2eb1528c111f6d117119d004d0c64f599bba693701c0537b19515297483aca57`.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984716003) hat genau diese .000/.001-Dateien
+gespielt. Bei schneller Animation wurde die neue Farbe mit dem zweiten
+Marker nach 1,58 s sichtbar, bei langsamer Animation ebenfalls am Marker
+nach 4,80 s. Bei unerreichbarem Marker 3 wurde der nächste Schritt nach
+2,02 s ausgeführt. Escape erreichte denselben Endzustand nach 0,27 s,
+bevor der Marker erschien. Beide bisherigen Spielenden und der bestehende
+Speicherprüfpunkt blieben unverändert.
+
+Der Raum-Austritt der Figur ist im erzeugten Ausdruck abgesichert, hier
+aber nicht als eigener Laufzeitfall geprüft. Dies belegt weder allgemeine
+Skript-Wartepunkte noch die visuelle Timeline als Ganzes.
