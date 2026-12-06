@@ -100,10 +100,13 @@ def run(output, *, author_only=False):
                 # The visible component caption is the readiness signal; a
                 # remounted input need not retain the old accessible label.
                 visible(root, re.compile("^" + re.escape(label) + r"(?:\s|$)"))
-            if visible(box)["current"] != name:
+            current = visible(box)["current"]
+            already_selected = name.search(current) is not None if isinstance(name, re.Pattern) else current == name
+            if not already_selected:
                 visible(box, action="click")
                 visible(root + " [role=option]", name, action="click")
             visible(box, expected=name)
+            return not already_selected
 
         def download(button, wrapper, file):
             click(button)
@@ -168,16 +171,20 @@ def run(output, *, author_only=False):
         append("Sound stoppen", r"1[.] Sound StationSiren: stoppen", target="StationSiren")
         append("Objektzustand setzen", r"2[.] .*AlarmPanel.*", number=1, target="Alarm ausloesen (AlarmPanel)")
 
-        select("native-condition-sequence", re.compile("^Service / AlarmPanel / Push"))
+        if select("native-condition-sequence", re.compile("^Service / AlarmPanel / Push")):
+            visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 1")
         visible("[role=combobox]", "Schritt auswählen", action="click")
         visible("[role=option]", "3. Sound StationSiren: starten", action="click")
         visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
         select("native-action-kind", "Hintergrundablauf starten")
         select("native-action-target", "Warnsignal", label="Hintergrundablauf")
+        visible("[role=combobox]", "Schritt auswählen", expected="3. Sound StationSiren: starten")
+        visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
         click("native-action-replace")
         visible(field("native-action-steps"), expected=re.compile("3[.] Hintergrundablauf starten: Warnsignal"))
 
-        select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
+        if select("native-condition-sequence", re.compile("^Service / StatusPanel / Push")):
+            visible(field("native-action-step-selection"), expected="Service / StatusPanel / Push / Schritt 1")
         select("native-action-kind", "Hintergrundablauf stoppen")
         select("native-action-target", "Warnsignal", label="Hintergrundablauf")
         click("native-action-add-selected")

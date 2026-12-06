@@ -49,12 +49,19 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertNotIn("value", fresh[0])
 
         _, target_choices = handler("refresh_action_target_options")
-        self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None)["choices"],
-                         [("Warnsignal", cue_id)])
-        self.assertEqual(target_choices(raw, "Control", ROOM_CUE_START, None)["choices"], [])
+        # A cue target must get label and choices from one callback. A
+        # second queued choices-only response can clear a newly clicked cue.
+        self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None), {"__type__": "update"})
         labels, describe = handler("native_action_labels")
-        outputs = dict(zip(labels["outputs"], describe(ROOM_CUE_START), strict=True))
-        self.assertFalse(outputs[components["native-action-target"]["id"]]["allow_custom_value"])
+        def target(room, current):
+            outputs = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, room, current), strict=True))
+            return outputs[components["native-action-target"]["id"]]
+        self.assertEqual(target("Service", None)["choices"], [("Warnsignal", cue_id)])
+        self.assertIsNone(target("Service", "StationSiren")["value"])
+        self.assertEqual(target("Service", cue_id)["value"], cue_id)
+        self.assertEqual(target("Control", None)["choices"], [])
+        self.assertFalse(target("Service", None)["allow_custom_value"])
+        outputs = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, "Service", None), strict=True))
         self.assertFalse(outputs[components["native-action-x"]["id"]]["visible"])
 
         identity = next(key for caption, key in sequence_choices(raw)
@@ -63,3 +70,19 @@ class RoomCueFormTest(unittest.TestCase):
         state_values = condition_choices(raw, identity, "Service", None, None)[0]["choices"]
         self.assertIn(("Warnsignal läuft", f"native:room-cue-running:{cue_id}:running"), state_values)
         self.assertIn(("Warnsignal läuft nicht", f"native:room-cue-running:{cue_id}:stopped"), state_values)
+
+        # Send the real selected cue ID and previously loaded true step to
+        # the bound Replace callback, not a bypass through the model helper.
+        alarm = next(key for caption, key in sequence_choices(raw)
+                     if caption.startswith("Service / AlarmPanel / Push"))
+        _, read_step = handler("native_step_update")
+        loaded = read_step(raw, alarm, 2)[-2]
+        _, replace = handler("native_replace_step")
+        result = replace(None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
+                         cue_id, None, None, None, None, "")
+        from adventure_studio.studio_sequences import sequence_steps
+        native_state_id = handler("name_action")[0]["outputs"][0]
+        updated = next(value for comp, value in result.items() if comp._id == native_state_id)
+        self.assertEqual(sequence_steps(updated, alarm)[2], "Hintergrundablauf starten: Warnsignal")
+        self.assertEqual(sequence_steps(updated, alarm)[:2], sequence_steps(raw, alarm)[:2])
+        self.assertEqual(sequence_steps(updated, alarm)[3:], sequence_steps(raw, alarm)[3:])
