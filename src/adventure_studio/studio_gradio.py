@@ -3250,7 +3250,9 @@ def make_app():
             result = native_asset_edit(edit_costume_timeline, raw, name, animation, direction,
                                        int(step) if step is not None else None, operation, command, layer=layer)
             context = (result[0], name, animation, direction, layer)
-            return (*result, *open_timeline(*context))
+            feedback = {"Anhängen": "Schritt angehängt.", "Nach oben": "Schritt nach links verschoben.",
+                        "Nach unten": "Schritt nach rechts verschoben.", "Entfernen": "Schritt entfernt."}
+            return (*result[:-1], feedback[operation], *open_timeline(*context))
 
         timeline_outputs = [native_state, *native_outputs, native_report, *timeline_form, *timeline_cards]
         for button, operation in ((native_timeline_append, "Anhängen"),
