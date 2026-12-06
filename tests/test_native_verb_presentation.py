@@ -42,6 +42,7 @@ class NativeVerbPresentationTest(unittest.TestCase):
         raw = append_sequence_step(self.raw, ROOM, PANEL, "Close", KIND, None, None,
                                    "verb:Open", None, direction="Keine Taste")
         self.assertEqual(sequence_step_fields(raw, f"{ROOM}|{PANEL}|Close", 0)[7], "Keine Taste")
-        with self.assertRaises(ValueError):
-            append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
-                                 "verb:Unknown", None, direction="x", subtitle="Scan")
+        for unavailable_verb in ("Unknown", "WalkTo"):
+            with self.subTest(unavailable_verb=unavailable_verb), self.assertRaises(ValueError):
+                append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                     f"verb:{unavailable_verb}", None, direction="x", subtitle="Scan")

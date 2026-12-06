@@ -5,11 +5,12 @@ from .scumm_room_notice import RoomNoticeStep, room_notice_literal
 
 
 VERB_PRESENTATION_KIND = "Spielverb beschriften oder Taste ändern"
-# The classic bootstrap declares these actual screen and default verb IDs.
+# Only visible classic verbs: the Road bootstrap keeps WalkTo as the
+# default sentence action but never turns its verb slot on.
 SCREEN_VERBS = {
     "Give": "Geben", "PickUp": "Aufnehmen", "Use": "Benutzen", "Open": "Öffnen",
     "LookAt": "Ansehen", "Push": "Drücken", "Close": "Schließen", "TalkTo": "Sprechen",
-    "Pull": "Ziehen", "WalkTo": "Gehen",
+    "Pull": "Ziehen",
 }
 SPECIAL_KEYS = {"Keine Taste": 0, "Rücktaste": 8, "Tab": 9, "Enter": 13,
                 "Leertaste": 32, "Entf": 127}
