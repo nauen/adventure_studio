@@ -293,10 +293,11 @@ def acknowledgement_visible(frame: dict, *, alarm_stopped: bool = False, settled
         if settled:
             return all(p >= 900 for p in frame["panels"].values())
         return panel_active(frame, "alarm") and panel_active(frame, "status")
-    # Require positive evidence of the original cover, not merely an
-    # invisible alarm (which might be obscured by the actor or pointer).
-    return (panel_active(frame, "status") and frame["panels"]["alarm"] < 10
-            and frame["panel_covers"]["alarm"] >= (900 if settled else 512))
+    # The green cover has a one-source-pixel border inside its 32x32
+    # screen box: a complete cover is 28x28, unlike the lit artwork.
+    status = frame["panels"]["status"] >= 900 if settled else panel_active(frame, "status")
+    return (status and frame["panels"]["alarm"] < 10
+            and frame["panel_covers"]["alarm"] >= (28 * 28 if settled else 512))
 
 
 def verify_motion(trace: list[dict], ack_index: int) -> dict:
