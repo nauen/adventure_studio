@@ -116,8 +116,11 @@ def run(output, previously_authored=None, *, point=False):
 
         def color(value):
             select("native-action-kind", "Raumfarbe setzen")
+            expect(field("native-action-amount")).to_have_accessible_name("Palettenplatz (0–255)", timeout=30000)
             fill("native-action-amount", 12)
             fill("native-action-subtitle", value)
+            expect(field("native-action-amount")).to_have_value("12")
+            expect(field("native-action-subtitle")).to_have_value(value)
             return f"Raumfarbe: Platz 12 → {value}"
 
         def select_rule(operator):

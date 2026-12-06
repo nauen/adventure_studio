@@ -3717,8 +3717,8 @@ def make_app():
                 return 255, 0, 0, ""
             if kind == ACTOR_PALETTE_KIND:
                 return 0, -1, 0, ""
-            if kind == ROOM_COLOR_KIND:
-                return 1, 0, 0, "#ffffff"
+            # Room colors keep the draft. A separate preset response can arrive
+            # after the author has entered a palette slot and hex color.
             if kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND):
                 return 255, 0, 255, "128, 64, 255" if kind == ROOM_TINT_KIND else ""
             return (gr.skip(),) * 4
