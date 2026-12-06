@@ -9,6 +9,21 @@ from playwright.sync_api import expect, sync_playwright
 from adventure_studio.studio_project import parse_studio_project
 
 
+def click_export_control(page, selector, text):
+    # Avoid Playwright's actionability wait over the very large native form.
+    # Scroll to the same visible DOM target, then use an unobstructed pointer.
+    target = page.locator(selector).filter(has_text=text)
+    point = target.evaluate("""node => {
+        node.scrollIntoView({block: "center", inline: "center"});
+        const r = node.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        if (!r.width || !r.height || node.disabled || !node.contains(document.elementFromPoint(x, y)))
+            throw new Error("Export control is not visible and unobstructed");
+        return {x, y};
+    }""")
+    page.mouse.click(point["x"], point["y"])
+
+
 def run(fixture: Path, output: Path) -> None:
     original = fixture.read_bytes()
     story, native = parse_studio_project(original.decode())
@@ -16,15 +31,20 @@ def run(fixture: Path, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True)
-        page = browser.new_page(accept_downloads=True)
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+            page.route(f"https://{host}/**", lambda route: route.abort())
         try:
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(fixture))
             expect(page.locator("#story-change-report textarea, #story-change-report input")).to_have_value(
                 "Gemeinsames Studio-Projekt geladen", timeout=60_000
             )
-            page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True).click()
-            page.get_by_role("button", name="Natives SCUMM-ZIP bauen", exact=True).click()
+            click_export_control(page, "button[role=tab]", "Native Interaktionsabläufe")
+            expect(page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)).to_have_attribute(
+                "aria-selected", "true"
+            )
+            click_export_control(page, "#native-game-export-button", "Natives SCUMM-ZIP bauen")
             link = page.locator("#native-game-export-file a[download]")
             expect(link).to_be_visible(timeout=180_000)
             with page.expect_download() as downloaded:
