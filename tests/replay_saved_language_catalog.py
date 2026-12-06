@@ -37,9 +37,13 @@ def visible_language_labels(path):
         ]
 
 
-def run(output, require_visible_selector=False):
+def run(output, require_visible_selector=False, paged=False):
     proof = json.loads((output / "browser-localization.json").read_text())
     assert proof["passed"]
+    pitch = {**PITCH, "fi": 550, "nl": 770} if paged else PITCH
+    if paged:
+        assert proof["languages"] == ["cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl"]
+        assert sha256((output / "adventure.zip").read_bytes()).hexdigest() == proof["archive_sha256"]
     assert sha256((output / "lighthouse-with-language.studio.json").read_bytes()).hexdigest() == proof["saved_sha256"]
     game, saves, frames = (output / name for name in ("game", "saves", "frames"))
     for directory in (game, saves, frames):
@@ -55,6 +59,8 @@ def run(output, require_visible_selector=False):
     raw = output / "voice-first.raw"
     args = ["scummvm", f"--path={game.resolve()}", f"--savepath={saves.resolve()}",
             f"--config={(output / 'native.ini').resolve()}", f"--output-rate={RATE}", "--sfx-volume=255"]
+    if paged:
+        args.append("--music-driver=fluidsynth")
     proc = None
 
     def stop():
@@ -121,10 +127,10 @@ def run(output, require_visible_selector=False):
         def listen():
             if raw.stat().st_size / (RATE * 4) < before + .35:
                 return None
-            return first_tone(capture(raw), PITCH[language], before)
+            return first_tone(capture(raw), pitch[language], before)
         heard = wait(listen, "the chosen language's audible reply")
-        alternate = "de" if language == "en" else "en"
-        assert first_tone(capture(raw), PITCH[alternate], before, heard + .15) is None
+        for alternate in pitch.keys() - {language}:
+            assert first_tone(capture(raw), pitch[alternate], before, heard + .15) is None
         def caption():
             frame = snapshot(label + "-subtitle")
             return frame if changes(command_label, frame, CAPTION_REGION) > 25 else None
@@ -147,22 +153,46 @@ def run(output, require_visible_selector=False):
         with (output / "scummvm.log").open("w") as log:
             start(log)
             note("boot")
-            if require_visible_selector:
+            if require_visible_selector and not paged:
                 initial = wait_language_labels("language-initial")
             en_name, en_caption, en_latency = speak("en", "en")
             key("mousemove", "10", "10")
             time.sleep(.25)
             default = snapshot("language-en")
-            _click(215, SCREEN_GUI_CLICK_Y)  # Native DE verb; no external catalog in this process.
-            key("mousemove", "10", "10")
-            time.sleep(.8)
-            selected = snapshot("language-de")
-            de_name, de_caption, de_latency = speak("de", "de")
+            def click_language(x):
+                # ScummVM samples the pointer before the native mouse event.
+                key("mousemove", str(x), str(SCREEN_GUI_CLICK_Y), "sleep", ".2", "click", "1")
+                key("mousemove", "10", "10")
+                time.sleep(.35)
+
+            if paged:
+                click_language(423)
+                page_two = snapshot("language-page-two")
+                assert changes(default, page_two, SCREEN_GUI_LABEL_REGION) > 40
+                click_language(267)  # Finnish, second slot on page two.
+                fi_name, fi_caption, fi_latency = speak("fi", "fi")
+                assert changes(en_name, fi_name, (300, 472, 680, 492)) > 25
+                assert changes(en_caption, fi_caption, CAPTION_REGION) > 25
+                click_language(423)
+                click_language(267)  # Dutch, second slot on page three.
+                chosen = "nl"
+            else:
+                click_language(215)
+                chosen = "de"
+            selected = snapshot(f"language-{chosen}")
+            chosen_name, chosen_caption, chosen_latency = speak(chosen, chosen)
+            if paged:
+                click_language(319)  # Empty third slot on the last page.
+                assert changes(selected, snapshot("after-empty-language-slot"), SCREEN_GUI_LABEL_REGION) < 20
+                empty_name, empty_caption, _ = speak(chosen, "empty-slot-retains-language")
+                assert changes(chosen_name, empty_name, (300, 472, 680, 492)) < 20
+                assert changes(en_caption, empty_caption, CAPTION_REGION) > 25
+                assert changes(fi_caption, chosen_caption, CAPTION_REGION) > 25
 
             names = (300, 472, 680, 492)
             captions = (192, 184, 832, 440)
-            assert changes(en_name, de_name, names) > 25
-            assert changes(en_caption, de_caption, captions) > 25
+            assert changes(en_name, chosen_name, names) > 25
+            assert changes(en_caption, chosen_caption, captions) > 25
 
             slots = _manual_save_paths(saves)
             time.sleep(2)
@@ -173,7 +203,7 @@ def run(output, require_visible_selector=False):
             time.sleep(1.5)
             _click(298, 285)
             time.sleep(1.5)
-            key("type", "Lighthouse Deutsch")
+            key("type", f"Lighthouse {chosen.upper()}")
             _click(618, 414)
             saved = wait(lambda: _new_manual_save(saves, slots), "a new native save slot")
             stop()
@@ -182,8 +212,8 @@ def run(output, require_visible_selector=False):
             time.sleep(.4)
             key("mousemove", "10", "10")
             loaded = snapshot("language-restored")
-            loaded_name, loaded_caption, loaded_latency = speak("de", "loaded")
-            assert changes(de_name, loaded_name, names) < 20
+            loaded_name, loaded_caption, loaded_latency = speak(chosen, "loaded")
+            assert changes(chosen_name, loaded_name, names) < 20
             assert changes(en_caption, loaded_caption, CAPTION_REGION) > 25
             (output / "restored-speech.json").write_text(json.dumps({
                 "slot": saved.name, "restored_reply_seconds": loaded_latency,
@@ -193,11 +223,11 @@ def run(output, require_visible_selector=False):
             time.sleep(.25)
             snapshot("language-restored-after-action")
             try:
-                if require_visible_selector:
+                if require_visible_selector and not paged:
                     initial_counts = visible_language_labels(initial)
                     labels = {name: visible_language_labels(frame) for name, frame in (
                         ("default", default), ("selected", selected), ("restored", loaded),
-                        ("English object label", en_name), ("German object label", de_name),
+                        ("English object label", en_name), ("German object label", chosen_name),
                         ("restored object label", loaded_name),
                     )}
                     if any(any(abs(now - want) > 4 for now, want in zip(counts, initial_counts))
@@ -216,11 +246,14 @@ def run(output, require_visible_selector=False):
 
     (output / "native-localization.json").write_text(json.dumps({
         "passed": True, "linked_sha256": proof["linked_sha256"], "slot": saved.name,
-        "en_reply_seconds": en_latency, "de_reply_seconds": de_latency, "restored_reply_seconds": loaded_latency,
+        "en_reply_seconds": en_latency, f"{chosen}_reply_seconds": chosen_latency,
+        **({"fi_reply_seconds": fi_latency, "empty_slot_retained_language": True} if paged else {}),
+        "restored_reply_seconds": loaded_latency,
         "restored_language_via_subtitle_label_and_audio": True,
         "visible_language_selector": selector,
     }, indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), require_visible_selector="--strict-language-selector" in sys.argv[2:])
+    run(Path(sys.argv[1]), require_visible_selector="--strict-language-selector" in sys.argv[2:],
+        paged="--paged-language-selector" in sys.argv[2:])

@@ -47,3 +47,5 @@ Untertitel sind nach dem Neustart erhalten. Das separate Beispiel erlaubt
 alle fünf Sprachklicks; die Anzeige bleibt über einen Raumwechsel hinweg
 unverändert. Keine zusätzliche Anzahl von Sprachen und kein weiterer
 Übersetzungsworkflow werden mit dieser Korrektur abgenommen.
+
+Die separate [Erweiterung für größere Kataloge](V6_LANGUAGE_CAPACITY_PLAN.md) belegt den zusätzlichen Seiten- und Sprachpfad.
