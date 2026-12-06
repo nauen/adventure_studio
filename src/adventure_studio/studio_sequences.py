@@ -20,6 +20,7 @@ from .scumm_verb_presentation import (SCREEN_VERBS, VERB_PRESENTATION_KIND, Verb
                                      key_for_form, key_from_form)
 from .scumm_walk_target import (
     FACE_ACTOR_KIND, FACE_OBJECT_KIND, FACE_TARGET_KINDS, FaceActorTargetStep,
+    PLACE_OBJECT_KIND, PlaceActorAtObjectStep,
     WALK_TARGET_KINDS, WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND, WalkActorTargetStep,
 )
 
@@ -4809,7 +4810,7 @@ def _identity(sequence: InteractionSequence) -> str:
 WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4827,6 +4828,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{step.actor_id} zu {step.target_id} laufen lassen{ending}"
     if isinstance(step, FaceActorTargetStep):
         return f"{step.actor_id} zu {step.target_id} drehen"
+    if isinstance(step, PlaceActorAtObjectStep):
+        return f"{step.actor_id} bei {step.target_id} platzieren"
     if isinstance(step, WaitActorStep):
         return f"Auf Actor {step.actor_id} warten"
     if isinstance(step, WaitAnimationMarkerStep):
@@ -5189,6 +5192,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                                    target_id, int(distance))
     elif kind in FACE_TARGET_KINDS:
         step = FaceActorTargetStep(actor_id, "actor" if kind == FACE_ACTOR_KIND else "object", target_id)
+    elif kind == PLACE_OBJECT_KIND:
+        step = PlaceActorAtObjectStep(actor_id, target_id)
     elif kind == "Auf Actor warten":
         step = WaitActorStep(actor_id)
     elif kind == WAIT_ANIMATION_MARKER_KIND:
@@ -5379,6 +5384,8 @@ def _step_fields(step):
     if isinstance(step, FaceActorTargetStep):
         kind = FACE_ACTOR_KIND if step.target_kind == "actor" else FACE_OBJECT_KIND
         return (kind, step.actor_id, None, step.target_id, 0, 0, 0, "S")
+    if isinstance(step, PlaceActorAtObjectStep):
+        return (PLACE_OBJECT_KIND, step.actor_id, None, step.target_id, 0, 0, 0, "S")
     if isinstance(step, WaitActorStep):
         return ("Auf Actor warten", step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitAnimationMarkerStep):

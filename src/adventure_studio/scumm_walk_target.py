@@ -12,7 +12,8 @@ WALK_TARGET_KINDS = (WALK_TO_OBJECT_KIND, WALK_TO_ACTOR_KIND)
 FACE_OBJECT_KIND = "Zu einem Raumobjekt drehen"
 FACE_ACTOR_KIND = "Zu einer Figur drehen"
 FACE_TARGET_KINDS = (FACE_OBJECT_KIND, FACE_ACTOR_KIND)
-NAMED_TARGET_KINDS = (*WALK_TARGET_KINDS, *FACE_TARGET_KINDS)
+PLACE_OBJECT_KIND = "An einem Raumobjekt platzieren"
+NAMED_TARGET_KINDS = (*WALK_TARGET_KINDS, *FACE_TARGET_KINDS, PLACE_OBJECT_KIND)
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,11 @@ class WalkActorTargetStep:
 class FaceActorTargetStep:
     actor_id: str
     target_kind: str
+    target_id: str
+
+@dataclass(frozen=True)
+class PlaceActorAtObjectStep:
+    actor_id: str
     target_id: str
 
 
@@ -60,6 +66,15 @@ def walk_actor_target_source(step: WalkActorTargetStep, indent: str = "") -> str
         raise ValueError("Invalid native walking symbols or offset")
     return (f"{indent}if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
             f"{indent}    walkActorToObj({step.actor_id}, {step.target_id}, {step.distance});\n"
+            f"{indent}}}\n")
+
+def place_actor_at_object_source(step: PlaceActorAtObjectStep, room: str, indent: str) -> str:
+    if not all(_SYMBOL.fullmatch(symbol) for symbol in (step.actor_id, step.target_id, room)):
+        raise ValueError("Invalid native placement symbols")
+    # Classic v6's room owner is 0x0F. A carried or absent object must not
+    # trigger the interpreter's default 160,120 placement.
+    return (f"{indent}if (VAR_ROOM == {room} && getObjectOwner({step.target_id}) == 15) {{\n"
+            f"{indent}    putActorAtObject({step.actor_id}, {step.target_id}, VAR_ROOM);\n"
             f"{indent}}}\n")
 
 

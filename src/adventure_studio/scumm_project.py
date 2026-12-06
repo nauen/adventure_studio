@@ -36,7 +36,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
-from .scumm_walk_target import FaceActorTargetStep, WalkActorTargetStep, validate_actor_target
+from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
@@ -517,7 +517,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -624,6 +624,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, WalkActorTargetStep)
         else {"type": "face_actor_target", **vars(step)}
         if isinstance(step, FaceActorTargetStep)
+        else {"type": "place_actor_at_object", **vars(step)}
+        if isinstance(step, PlaceActorAtObjectStep)
         else {"type": "follow_actor_camera", **vars(step)}
         if isinstance(step, FollowActorCameraStep)
         else {"type": "pan_camera", **vars(step)}
@@ -1725,6 +1727,11 @@ def _validate_document(document: GameDocument) -> None:
                 local_actors = {actor.id for actor in document.actors if
                                 actor.room == room.name or (actor.id, room.name) in transfer_destinations}
                 validate_actor_target(step, local_actors, {object.id for object in room.hotspots})
+            elif isinstance(step, PlaceActorAtObjectStep):
+                if (not isinstance(step.actor_id, str) or step.actor_id not in actors_by_id
+                        or not isinstance(step.target_id, str)
+                        or step.target_id not in {item.id for item in room.hotspots}):
+                    raise ValueError("Bitte eine Figur und ein Objekt im Raum zum Platzieren wählen.")
             elif isinstance(step, (MoveActorStep, WalkActorStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if (actor is None or (actor.room != room.name and
@@ -2023,6 +2030,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id", "target_kind", "target_id"}
             step = _only(raw_step, fields, fields)
             steps.append(FaceActorTargetStep(step["actor_id"], step["target_kind"], step["target_id"]))
+        elif kind == "place_actor_at_object":
+            fields = {"type", "actor_id", "target_id"}
+            step = _only(raw_step, fields, fields)
+            steps.append(PlaceActorAtObjectStep(step["actor_id"], step["target_id"]))
         elif kind == "follow_actor_camera":
             step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
             steps.append(FollowActorCameraStep(step["actor_id"]))

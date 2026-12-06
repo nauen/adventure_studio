@@ -14,7 +14,8 @@ from hashlib import sha256
 from math import isfinite
 from pathlib import Path
 
-from .scumm_walk_target import FACE_ACTOR_KIND, FACE_OBJECT_KIND, NAMED_TARGET_KINDS, WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND
+from .scumm_walk_target import (FACE_ACTOR_KIND, FACE_OBJECT_KIND, NAMED_TARGET_KINDS, PLACE_OBJECT_KIND,
+                                WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND)
 
 from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
@@ -466,7 +467,7 @@ def make_app():
         if kind == "Objekt umbenennen":
             return list(object_rename_target_choices(document, room))
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
-        if kind in (WALK_TO_OBJECT_KIND, FACE_OBJECT_KIND):
+        if kind in (WALK_TO_OBJECT_KIND, FACE_OBJECT_KIND, PLACE_OBJECT_KIND):
             return [(item.label or item.id, item.id) for item in active_room.hotspots]
         if kind in (WALK_TO_ACTOR_KIND, FACE_ACTOR_KIND):
             from .scumm_project import TransferActorZClipStep
@@ -3431,7 +3432,7 @@ def make_app():
 
         def native_action_actor_ids(raw, room, kind):
             document = parse_document(raw)
-            if kind in ("Actor-Raumtransfer mit Z-Clipping", ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS):
+            if kind in ("Actor-Raumtransfer mit Z-Clipping", ACTOR_COSTUME_CHANGE_KIND, PLACE_OBJECT_KIND, *INVENTORY_HANDOFF_KINDS):
                 actors = tuple(a.id for a in document.actors)
             elif kind in ("Actor Z-Clipping", "Actor laufen lassen", *NAMED_TARGET_KINDS, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
