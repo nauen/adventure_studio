@@ -1022,12 +1022,14 @@
     "builtin:isScriptRunning": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Native Interaktionsabläufe → Zustandsbedingung „Hintergrundablauf läuft“ oder „läuft nicht“.",
-      "export": "Natives Testspiel belegt getrennte Varianten am selben Statusfeld während eines nachweisbar aktiven lokalen Scripts und nach dessen vollständigem Ablauf.",
+      "studio": "Native Interaktionsabläufe → Zustandsbedingung „Hintergrundablauf läuft“ oder „läuft nicht“. Im normalen Studio gibt es außerdem „Auf Hintergrundablauf warten“ mit gewähltem Raumablauf und Frist.",
+      "export": "Natives Testspiel belegt getrennte Varianten am selben Statusfeld während eines nachweisbar aktiven lokalen Scripts und nach dessen vollständigem Ablauf. Der exakte Chrome-Export setzt die Szene fort, sobald das ausgewählte Warnsignal endet, während das unabhängige Relais weiterläuft.",
       "offen": "Die reguläre Browser-Abnahme für das Anlegen der Bedingung sowie andere Script-Geltungsbereiche separat nachweisen; isRoomScriptRunning ist eine eigene Zeile.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L270",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47589548166/artifacts/15961324914"
+        "https://github.com/nauen/adventure_studio/actions/runs/47589548166/artifacts/15961324914",
+        "https://github.com/nauen/adventure_studio/actions/runs/47654464502/artifacts/15989194219",
+        "https://github.com/nauen/adventure_studio/actions/runs/47654966015/artifacts/15990009414"
       ]
     },
     "builtin:setVerbName": {
@@ -1098,13 +1100,15 @@
     "builtin:breakScript": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Native Interaktionsabläufe → Auf Animationsmarker warten; Figur, Marker und Höchstdauer im normalen Editor.",
-      "export": "Der Export gibt die laufende Sequenz während des Wartens pro Frame frei. Im exakt gespeicherten Spiel läuft die COST-Animation bei beiden Rhythmen sichtbar bis zum Marker weiter; Timeout und Escape kommen aus derselben Sequenz.",
+      "studio": "Native Interaktionsabläufe → Auf Animationsmarker warten; Figur, Marker und Höchstdauer im normalen Editor. Dieselbe Freigabe nutzt „Auf Hintergrundablauf warten“.",
+      "export": "Der Export gibt die laufende Sequenz während des Wartens pro Frame frei. Im exakt gespeicherten Spiel läuft die COST-Animation bei beiden Rhythmen sichtbar bis zum Marker weiter; Timeout und Escape kommen aus derselben Sequenz. Beim Warten auf das Warnsignal laufen unabhängige lokale Skripte weiter, auch nach Frist oder Escape.",
       "offen": "Allgemeines Fortsetzen eines Skripts im nächsten Frame außerhalb der gebundenen Warteaktion ist nicht frei authorierbar.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L200",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984530434",
-        "https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984716003"
+        "https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984716003",
+        "https://github.com/nauen/adventure_studio/actions/runs/47654464502/artifacts/15989194219",
+        "https://github.com/nauen/adventure_studio/actions/runs/47654966015/artifacts/15990009414"
       ]
     }
   },

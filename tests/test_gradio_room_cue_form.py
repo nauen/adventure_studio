@@ -53,15 +53,19 @@ class RoomCueFormTest(unittest.TestCase):
         # action operand. Changing kind no longer repurposes that control.
         self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None), {"__type__": "update"})
         labels, describe = handler("native_action_labels")
-        def controls(room, current):
-            updates = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, room, current), strict=True))
+        cue_control = components["native-action-cue"]["id"]
+
+        def controls(room):
+            updates = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, room), strict=True))
             self.assertFalse(updates[components["native-action-target"]["id"]]["visible"])
             self.assertFalse(updates[components["native-action-x"]["id"]]["visible"])
-            return updates[components["native-action-cue"]["id"]]
-        self.assertEqual(controls("Service", None)["choices"], [("Warnsignal", cue_id)])
-        self.assertIsNone(controls("Service", "StationSiren")["value"])
-        self.assertEqual(controls("Service", cue_id)["value"], cue_id)
-        self.assertEqual(controls("Control", None)["choices"], [])
+            return updates[cue_control]
+
+        self.assertEqual(controls("Service")["choices"], [("Warnsignal", cue_id)])
+        # A late action-kind response must not clear a selection the author
+        # has already made, or restore a previously selected cue.
+        self.assertNotIn("value", controls("Service"))
+        self.assertEqual(controls("Control")["choices"], [])
 
         identity = next(key for caption, key in sequence_choices(raw)
                         if caption.startswith("Service / StatusPanel / Push"))

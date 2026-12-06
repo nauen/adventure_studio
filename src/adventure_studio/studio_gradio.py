@@ -443,7 +443,7 @@ def make_app():
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
     from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS
-    from .studio_sequences import ROOM_CUE_KINDS
+    from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
 
     def action_target_choices(raw, room, kind=None):
         rooms, objects, _ = project_choices(raw, room)
@@ -3351,6 +3351,9 @@ def make_app():
             if kind == WAIT_ANIMATION_MARKER_KIND:
                 return gr.update(value="Die Szene läuft weiter, sobald die Figur den Marker erreicht, "
                                        "den Raum verlässt oder die maximale Wartezeit abläuft.", visible=True)
+            if kind == ROOM_CUE_WAIT:
+                return gr.update(value="Die Szene läuft weiter, wenn dieser Hintergrundablauf endet "
+                                       "oder die Frist abläuft. Die Warteaktion stoppt ihn nicht.", visible=True)
             if kind not in ("Bild ausblenden", "Bild einblenden"):
                 return gr.update(visible=False)
             direction = ("129 = sofort in Raumfarbe 0 ausblenden; nur mit schwarzer Raumfarbe 0 wird das Bild schwarz. 0 blendet nicht sichtbar aus."
@@ -3363,6 +3366,9 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind == ROOM_CUE_WAIT:
+                return (gr.update(label="Maximale Wartezeit (Sekunden)", visible=True),
+                        *[gr.update(visible=False) for _ in range(7)])
             if kind in ROOM_CUE_KINDS:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(visible=False),
@@ -3430,12 +3436,13 @@ def make_app():
                     gr.update(label="Actor", visible=True),
                     gr.update(visible=True))
 
-        def native_cue_options(raw, room, kind, current):
+        def native_cue_options(raw, room, kind):
             if kind not in ROOM_CUE_KINDS:
                 return gr.update(visible=False)
             choices = action_target_choices(raw, room, kind) if raw else []
-            return gr.update(visible=True, choices=choices,
-                             value=current if current in {value for _, value in choices} else None)
+            # An action-kind refresh owns the available choices, not the
+            # author's draft selection. A late response must not clear it.
+            return gr.update(visible=True, choices=choices)
 
         def action_animation_choices(raw, actor, kind, current):
             if kind != "Actor animieren":
@@ -3446,16 +3453,16 @@ def make_app():
             return gr.update(visible=True, allow_custom_value=False, choices=animations,
                              value=current if current in animations else animations[0] if animations else None)
 
-        def native_action_labels(kind, raw=None, room=None, current=None, actor=None, animation=None):
+        def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
             updates = list(native_action_field_labels(kind))
             if kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
             return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS)),
-                    native_cue_options(raw, room, kind, current))
+                    native_cue_options(raw, room, kind))
 
         native_kind.change(native_action_labels,
-                           [native_kind, native_state, native_room, native_cue_target, native_actor, native_animation],
+                           [native_kind, native_state, native_room, native_actor, native_animation],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
                             native_target, native_actor, native_animation, native_face_direction, native_cue_target],
                            preprocess=False, trigger_mode="always_last", show_progress="hidden")
@@ -4394,7 +4401,7 @@ def make_app():
             native_condition_object, native_condition_state, native_condition_operator,
             native_second_target, native_second_value, native_second_operator, native_condition_join,
             native_condition_box, native_condition_loaded, native_condition_selection]
-        gr.on([native_sequence.change, native_state.change, native_room.change], native_condition_update,
+        gr.on([native_state.change, native_room.change], native_condition_update,
               [native_state, native_sequence, native_room, native_condition_loaded, native_condition_box],
               condition_outputs, trigger_mode="always_last",
               concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
@@ -4465,28 +4472,34 @@ def make_app():
             sequence_room = identity.split("|", 1)[0] if identity else None
             actors = native_action_actor_ids(raw, sequence_room, fields[0])
             animations = actor_animations(raw, fields[1]) if fields[1] else ()
+            cue = native_cue_options(raw, sequence_room, fields[0])
+            if fields[0] in ROOM_CUE_KINDS:
+                # The selected stored step, unlike a label refresh, owns
+                # the cue shown in the editor.
+                cue["value"] = fields[3]
             return (fields[0], gr.update(choices=[("Ego (für gesprochene Zeile)", None),
                                                  *[(item, item) for item in actors]], value=fields[1]),
                     gr.update(choices=animations, value=fields[2]),
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
-                    native_cue_options(raw, sequence_room, fields[0], fields[3]),
+                    cue,
                     fields[4], gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], fields[7], fields[8] if len(fields) > 8 else "", None,
                     context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_step_loaded, native_step_selection]
-        def native_choose_sequence(raw, identity):
+        def native_choose_sequence(raw, identity, room=None):
             view = native_sequence_update(raw, identity)
-            return (*view, *native_step_update(raw, identity, view[0]["value"]))
+            condition = native_condition_update(raw, identity, room, None, None)
+            return (*view, *condition, *native_step_update(raw, identity, view[0]["value"]))
 
-        # Gradio change also fires for programmatic updates. Only an explicit
-        # choice or the completed mutation that owns the form should load it.
-        native_sequence.input(native_choose_sequence, [native_state, native_sequence],
-                              [native_step, native_steps, native_skippable, *step_form],
-                              trigger_mode="always_last", concurrency_id="native-step-editor",
-                              concurrency_limit=1, show_progress="hidden")
+        # Selecting an existing interaction only reads the document. Return
+        # both drafts together without waiting behind room preview refreshes.
+        # Edits still validate their loaded identity against the project.
+        native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room],
+                              [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
+                              queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,
                           [native_state, native_sequence, native_step, native_step_loaded], step_form,
                           trigger_mode="always_last", concurrency_id="native-step-editor",
