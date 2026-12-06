@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 05.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 06.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -36,7 +36,8 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktuelle Abnahmen und nächste Arbeit (05.12.):**
+**Aktuelle Abnahmen und nächste Arbeit (06.12.):**
+- **Station 7:** [Ein Warnsignal parallel laufen lassen](acceptance/V6_STATION_ROOM_CUE.md). Eigene Hintergrundabläufe im normalen Interaktionseditor anlegen und starten; am Statusfeld stoppen oder beim Raumwechsel beenden. Derselbe in Chrome gespeicherte, neu geöffnete und exportierte Spielstand hat alle drei Wege sowie beide bisherigen Enden in unverändertem ScummVM bestanden. S02 bleibt teilweise belegt; vollständige v6-Abdeckung und Timeline-Abnahme bleiben offen.
 - **Inventareditor:** [Zwei Regeln für dasselbe Ziel](acceptance/V6_INVENTORY_RULE_FORM.md) laden mit ihren eigenen Antworten. Chrome bestätigt getrennte Bedienung per Maus und Tastatur, gezielten Verbrauch und gezieltes Entfernen. Gebundene Erfolgsabläufe bleiben dabei unverändert.
 - **Leuchtturm:** [Objekte während eines Rätsels umbenennen](acceptance/V6_OBJECT_RENAME_PLAN.md). Die Notiz und der feste Ausgang werden im normalen Interaktionsformular geändert. ScummVM zeigt die neuen Namen nach Rückkehr; ein separates übersetztes Spiel behält den enthüllten Namen bei Sprachwechsel und nach Laden. Ein anderer Objektname folgt weiterhin der Sprache.
 - **Dialogeditor:** Nach dem Import mehrerer PNGs wird die Duplikatwarnung sofort mit dem gespeicherten Stand angezeigt. [Echter Chrome-Test](https://github.com/nauen/adventure_studio/actions/runs/47516052730) prüft den gesperrten zweiten Import vor und nach dem Download; beide Frames sind im Projekt exakt einmal enthalten und der Gesamtdatei-Hash bleibt gleich.
