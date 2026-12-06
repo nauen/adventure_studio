@@ -151,9 +151,10 @@ def run(output):
                 ui(field("native-action-step-selection"), value=identity(verb) + " / Schritt 2")
                 choose("native-action-kind", ROOM_CUE_WAIT)
                 ui("#native-action-cue label", WARNING, click=True)
-                expect(page.locator("#native-action-cue").get_by_role(
-                    "radio", name=WARNING, exact=True)).to_be_checked()
+                radio = page.locator("#native-action-cue").get_by_role("radio", name=WARNING, exact=True)
+                expect(radio).to_be_checked()
                 enter("native-action-amount", "Maximale Wartezeit (Sekunden)", seconds)
+                expect(radio).to_be_checked()
                 ui("#native-action-replace", click=True)
                 expect(steps()).to_have_value(re.compile(rf"Auf Hintergrundablauf warten: {WARNING}, höchstens {seconds} s"))
                 expect(steps()).to_have_value(re.compile(re.escape(CONTINUED)))

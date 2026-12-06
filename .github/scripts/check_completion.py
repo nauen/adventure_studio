@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Check documented phase consistency; --release requires every recorded phase accepted."""
 import argparse
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 import re
 import sys
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 def phase_rows(document, section):
@@ -79,6 +83,11 @@ class CompletionTests(unittest.TestCase):
     roadmap = "## Verbindliche Produktphasen und Abnahme\n\n| 1 | Workflow | Evidence |\n| 2 | Editor | Evidence |\n"
     status = "## Produktphasen – Abnahmestand\n\n| 1 | abgenommen | [Run](https://github.com/nauen/adventure_studio/actions/runs/123) |\n| 2 | offen | Noch nicht abgenommen |\n"
 
+    manifest = ("## Pflichtabnahmen\n| ID | Name | Test | Stand | Nachweis |\n"
+                    "| 1-OLD | Alt | Speichern | Abgenommen | https://github.com/nauen/adventure_studio/actions/runs/10 |\n"
+                    "| 1-NEW | Neu | Öffnen | Umgesetzt | https://github.com/nauen/adventure_studio/pull/20 |\n"
+                    "| 2-EDITOR | Aktion | Export | Offen | Noch nicht vollständig. |")
+
     def test_partial_not_complete(self):
         self.assertEqual(check(self.roadmap, self.status), ["2"])
         with self.assertRaisesRegex(ValueError, "Release blocked"):
@@ -96,15 +105,26 @@ class CompletionTests(unittest.TestCase):
 
 
     def test_acceptance_separates_implemented_from_accepted(self):
-        manifest = ("## Pflichtabnahmen\n| ID | Name | Test | Stand | Nachweis |\n"
-                    "| 1-OLD | Alt | Speichern | Abgenommen | https://github.com/nauen/adventure_studio/actions/runs/10 |\n"
-                    "| 1-NEW | Neu | Öffnen | Umgesetzt | https://github.com/nauen/adventure_studio/pull/20 |\n"
-                    "| 2-EDITOR | Aktion | Export | Offen | Noch nicht vollständig. |")
-        self.assertEqual(acceptance_counts(manifest, ("1", "2")), {"1": [2, 2, 1], "2": [1, 0, 0]})
+        self.assertEqual(acceptance_counts(self.manifest, ("1", "2")), {"1": [2, 2, 1], "2": [1, 0, 0]})
         with self.assertRaisesRegex(ValueError, "lacks evidence"):
-            acceptance_counts(manifest.replace("Umgesetzt", "Abgenommen"), ("1", "2"))
+            acceptance_counts(self.manifest.replace("Umgesetzt", "Abgenommen"), ("1", "2"))
         with self.assertRaisesRegex(ValueError, "duplicate acceptance"):
-            acceptance_counts(manifest.replace("1-NEW", "1-OLD"), ("1", "2"))
+            acceptance_counts(self.manifest.replace("1-NEW", "1-OLD"), ("1", "2"))
+
+
+    def test_progress_totals_do_not_confuse_accepted_with_implemented(self):
+        with TemporaryDirectory() as folder:
+            docs = Path(folder) / "docs"
+            docs.mkdir()
+            (docs / "roadmap.md").write_text(self.roadmap, encoding="utf-8")
+            (docs / "PROJECT_STATUS.md").write_text(self.status, encoding="utf-8")
+            (docs / "PRODUCT_ACCEPTANCE.md").write_text(self.manifest, encoding="utf-8")
+            stdout = StringIO()
+            with patch.object(sys, "argv", ["check_completion", "--progress", "--root", folder]), redirect_stdout(stdout):
+                self.assertEqual(main(), 0)
+        self.assertIn("Pflichtabnahmen gesamt: 2/3 umgesetzt; 1/3 abgenommen (33 % der Pflichtabnahmen).",
+                      stdout.getvalue())
+        self.assertIn("kein Gesamtprozentsatz", stdout.getvalue())
 
 
 def main():
@@ -126,6 +146,9 @@ def main():
             print("Pflichtabnahmen je Phase (Messbasis; kein Gesamtprozentsatz):")
             for phase, (total, implemented, accepted) in rows.items():
                 print(f"Phase {phase}: {implemented}/{total} umgesetzt; {accepted}/{total} abgenommen")
+            total, implemented, accepted = map(sum, zip(*rows.values()))
+            print(f"Pflichtabnahmen gesamt: {implemented}/{total} umgesetzt; "
+                  f"{accepted}/{total} abgenommen ({100 * accepted / total:.0f} % der Pflichtabnahmen).")
     except (ValueError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 1
