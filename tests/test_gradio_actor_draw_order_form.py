@@ -23,6 +23,8 @@ class ActorDrawOrderFormTest(unittest.TestCase):
         refresh = callbacks["native_room_update"]
         room_id = next(c._id for c in refresh.inputs if getattr(c, "elem_id", None) == "native-room")
         self.assertIn((room_id, "change"), refresh.targets)
+        first_room_change = next(cb for cb in app.fns.values() if (room_id, "change") in cb.targets)
+        self.assertIs(first_room_change, refresh, "Preview callbacks must not delay interaction choices")
         self.assertFalse(refresh.queue)
         room = refresh.fn(raw, ROOM, KIND, "Tool", "Tool", None, None)
         self.assertIn(PANEL, room[0]["choices"])
