@@ -4,6 +4,7 @@ on:
     branches: ['diagnostics/v6-language-picker-pages']
 permissions:
   contents: read
+  actions: read
 jobs:
   language-picker:
     runs-on: ubuntu-24.04
@@ -15,48 +16,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install original compiler and runtime prerequisites
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-language-picker-evidence
+          path: /tmp/language-picker
+          github-token: ${{ github.token }}
+          run-id: 47614665123
+      - name: Install the stock runtime and display capture
         run: |
           bash .github/scripts/prepare-native-apt.sh
-          sudo apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool fonts-dejavu-core
-          bash .devcontainer/setup.sh
-      - name: Compile real native exports for compact and larger language catalogs
+          sudo apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick x11-apps timgm6mb-soundfont
+          python -m pip install 'Pillow>=10,<13'
+          (cd /tmp/language-picker/10
+           echo 'acdbe258c76ab74d3f188e0f7ae6cd266d96a768e503d64d5dd0ce48d5af6dd5  test.zip' | sha256sum -c -
+           rm -f failed-*.png
+           unzip -o -q test.zip tentacle.000 tentacle.001)
+      - name: Start the unchanged five-language geometry as a display control
+        continue-on-error: true
         run: |
-          python -m unittest test_v6_localization_capacity test_scumm_bootstrap test_scumm_toolchain test_studio_export
-          mkdir -p /tmp/language-picker
-          python - <<'PY'
-          from hashlib import sha256
+          export PYTHONPATH="$GITHUB_WORKSPACE/src"
+          cd /tmp/language-picker/5
+          echo '184b08b1ff169f56ff6d40834e55420fc97a48a80b3d3f57cf6b117cc720ddb1  test.zip' | sha256sum -c -
+          unzip -o -q test.zip tentacle.000 tentacle.001
+          cat > /tmp/language-control-visible.py <<'PY'
           from pathlib import Path
-          from zipfile import ZipFile
-          from adventure_studio.localization import LanguageCatalog, LocalizedLine, canonical_catalog_json
-          from adventure_studio.scumm_project import parse_document
-          from adventure_studio.story_localization import story_text_inventory, validate_story_catalog
-          from adventure_studio.studio_export import export_native_project
-          from adventure_studio.studio_sequences import compose_story_project
-
-          story = Path("examples/mini_story_language_en.json").read_text()
-          native = compose_story_project(story)
-          model = parse_document(native)
-          compiler = Path.home() / ".cache/adventure-studio/scummc-v6-walkbox-abi1"
-          codes = ("cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl", "no", "pl", "pt", "ro", "sk", "sv")
-          for count in (5, 6, 10, 16):
-              languages = codes[:count]
-              catalog = LanguageCatalog("en", languages, tuple(
-                  LocalizedLine(key, tuple((language, value if language == "en" else f"{language.upper()} {value}")
-                                            for language in languages))
-                  for key, value in story_text_inventory(model).items()))
-              validate_story_catalog(model, catalog)
-              folder = Path("/tmp/language-picker") / str(count)
-              folder.mkdir()
-              archive = export_native_project(native, compiler, folder / "test.zip", story_raw=story,
-                                              language_catalog_raw=canonical_catalog_json(catalog))
-              with ZipFile(archive) as bundle:
-                  for name in ("tentacle.000", "tentacle.001"):
-                      data = bundle.read(name)
-                      assert data
-                      (folder / name).write_bytes(data)
-              print(count, sha256(archive.read_bytes()).hexdigest())
+          from adventure_studio.scumm_language_runtime_probe import verify_capture_visible
+          verify_capture_visible(Path("control.png"))
           PY
+          xvfb-run -a -s '-screen 0 1024x768x24' bash -c '
+            SDL_AUDIODRIVER=dummy scummvm --path="$PWD" --config="$PWD/control.ini" --music-driver=fluidsynth tentacle >control.log 2>&1 &
+            p=$!; trap "kill $p" EXIT
+            for i in {1..15}; do
+              xwd -root -silent -out control.xwd && convert control.xwd control.png
+              python /tmp/language-control-visible.py 2>/dev/null && exit 0
+              kill -0 "$p" || exit 1
+              sleep 2
+            done
+            exit 1'
       - name: Inspect real page drawing and empty slots in stock ScummVM
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python - <<'PY'
@@ -64,20 +60,31 @@ jobs:
           from pathlib import Path
           import subprocess
           import time
-          from PIL import ImageGrab
+          from PIL import Image
+          from adventure_studio.scumm_language_runtime_probe import verify_capture_visible
           from adventure_studio.scumm_language_runtime_probe import SCREEN_GUI_CLICK_Y, SCREEN_GUI_ROW_TOP
 
           root = Path("/tmp/language-picker/10")
           with (root / "scummvm.log").open("w") as log:
-              proc = subprocess.Popen(["scummvm", f"--path={root}", f"--config={root / 'native.ini'}", "tentacle"],
+              proc = subprocess.Popen(["scummvm", f"--path={root}", f"--config={root / 'native-recheck.ini'}", "--music-driver=fluidsynth", "tentacle"],
                                       env={**environ, "SDL_AUDIODRIVER": "dummy"}, stdout=log, stderr=subprocess.STDOUT)
               try:
                   def frame(label, count, previous=None):
-                      deadline = time.monotonic() + 10
+                      deadline = time.monotonic() + (45 if previous is None else 10)
+                      image = None
                       while time.monotonic() < deadline:
                           if proc.poll() is not None:
                               break
-                          image = ImageGrab.grab().convert("RGB")
+                          raw, png = root / "screen.xwd", root / "screen.png"
+                          subprocess.run(["xwd", "-root", "-silent", "-out", str(raw)], check=True, timeout=10)
+                          subprocess.run(["convert", str(raw), str(png)], check=True, timeout=10)
+                          try:
+                              verify_capture_visible(png)
+                          except ValueError:
+                              time.sleep(.25)
+                              continue
+                          with Image.open(png) as screen:
+                              image = screen.convert("RGB")
                           top = SCREEN_GUI_ROW_TOP
                           bg = image.getpixel((198, top + 2))
                           labels = [tuple((i, rgb) for i, rgb in enumerate(image.crop((x, top, x + 36, top + 12)).getdata())
@@ -87,7 +94,10 @@ jobs:
                               image.save(root / f"{label}.png")
                               return labels
                           time.sleep(.15)
-                      image.save(root / f"failed-{label}.png")
+                      if image is not None:
+                          image.save(root / f"failed-{label}.png")
+                      else:
+                          raise RuntimeError(f"No rendered startup frame; process exit={proc.poll()}")
                       raise RuntimeError(f"No observable {label} language page with {count} choices")
 
                   def next_page():
@@ -108,6 +118,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-language-picker-evidence
-          path: /tmp/language-picker
+          name: native-language-picker-recheck
+          path: |
+            /tmp/language-picker/5/control.*
+            /tmp/language-picker/10
           if-no-files-found: warn
