@@ -154,7 +154,7 @@ def run(output, previous=None):
             # Fold the unrelated live preview as a Studio author can do.
             workspace = "#native-room-workspace"
             if page.locator(f"{workspace} button.label-wrap.open").count():
-                ui(f"{workspace} button.label-wrap.open", "Visueller Raumeditor", click=True)
+                ui(f"{workspace} button.label-wrap.open", click=True)
             expect(page.locator(f"{workspace} [data-testid='accordion-content']").first).to_be_hidden()
             choose("native-room", "Service")
             # Room selection repopulates and selects the first interaction.
