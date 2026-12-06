@@ -49,20 +49,19 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertNotIn("value", fresh[0])
 
         _, target_choices = handler("refresh_action_target_options")
-        # A cue target must get label and choices from one callback. A
-        # second queued choices-only response can clear a newly clicked cue.
+        # The named cue uses a real choice, not the shared free-text
+        # action operand. Changing kind no longer repurposes that control.
         self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None), {"__type__": "update"})
         labels, describe = handler("native_action_labels")
-        def target(room, current):
-            outputs = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, room, current), strict=True))
-            return outputs[components["native-action-target"]["id"]]
-        self.assertEqual(target("Service", None)["choices"], [("Warnsignal", cue_id)])
-        self.assertIsNone(target("Service", "StationSiren")["value"])
-        self.assertEqual(target("Service", cue_id)["value"], cue_id)
-        self.assertEqual(target("Control", None)["choices"], [])
-        self.assertFalse(target("Service", None)["allow_custom_value"])
-        outputs = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, "Service", None), strict=True))
-        self.assertFalse(outputs[components["native-action-x"]["id"]]["visible"])
+        def controls(room, current):
+            updates = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, room, current), strict=True))
+            self.assertFalse(updates[components["native-action-target"]["id"]]["visible"])
+            self.assertFalse(updates[components["native-action-x"]["id"]]["visible"])
+            return updates[components["native-action-cue"]["id"]]
+        self.assertEqual(controls("Service", None)["choices"], [("Warnsignal", cue_id)])
+        self.assertIsNone(controls("Service", "StationSiren")["value"])
+        self.assertEqual(controls("Service", cue_id)["value"], cue_id)
+        self.assertEqual(controls("Control", None)["choices"], [])
 
         identity = next(key for caption, key in sequence_choices(raw)
                         if caption.startswith("Service / StatusPanel / Push"))
