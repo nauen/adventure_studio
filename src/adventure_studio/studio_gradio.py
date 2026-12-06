@@ -444,7 +444,7 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
-    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND
+    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND
     from .scumm_room_notice import MODAL_TEXT_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_PRESENTATION_KIND
     from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
@@ -1615,7 +1615,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen", VERB_PRESENTATION_KIND, "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen", VERB_PRESENTATION_KIND, "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -3350,7 +3350,7 @@ def make_app():
             document = parse_document(raw)
             if kind in ("Actor-Raumtransfer mit Z-Clipping", ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS):
                 actors = tuple(a.id for a in document.actors)
-            elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
+            elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
                 transferred = {step.actor_id for sequence in document.interaction_sequences
                                for step in sequence.steps
@@ -3382,6 +3382,9 @@ def make_app():
                           preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def action_runtime_help(kind):
+            if kind == ACTOR_ELEVATION_KIND:
+                return gr.update(value="Positive Werte heben das Bild an, negative senken es ab. "
+                                       "Bodenposition, Laufzone und Größe bleiben unverändert.", visible=True)
             if kind == ACTOR_DRAW_LAYER_KIND:
                 return gr.update(value="0 zeichnet nach Bodenhöhe. Kleinere Werte zeichnen weiter vorn, "
                                        "größere weiter hinten. Die Raumverdeckung bleibt unverändert.", visible=True)
@@ -3427,8 +3430,10 @@ def make_app():
                         gr.update(visible=False), gr.update(visible=False))
             if kind in ROOM_NOTICE_KINDS:
                 return tuple(gr.update(visible=False) for _ in range(8))
-            if kind == ACTOR_DRAW_LAYER_KIND:
-                return (gr.update(label="Zeichenreihenfolge (0 = nach Bodenhöhe)", precision=0, visible=True),
+            if kind in (ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND):
+                label = ("Höhe über dem Boden (Pixel, 0 = Bodenhöhe)" if kind == ACTOR_ELEVATION_KIND
+                         else "Zeichenreihenfolge (0 = nach Bodenhöhe)")
+                return (gr.update(label=label, precision=0, visible=True),
                         *[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Figur", visible=True), gr.update(visible=False))
             if kind == ROOM_CUE_WAIT:
@@ -3527,7 +3532,7 @@ def make_app():
                           "Text des Bestätigungsfensters" if kind == MODAL_TEXT_KIND else
                           "Taste (leer: unverändert)" if kind == VERB_PRESENTATION_KIND else "Text der Raummeldung")
             text_placeholder = "Zum Beispiel x; Keine Taste entfernt die Belegung" if kind == VERB_PRESENTATION_KIND else ""
-            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, VERB_PRESENTATION_KIND, "Spielvariable zufällig setzen", *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS)),
+            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, VERB_PRESENTATION_KIND, "Spielvariable zufällig setzen", *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS)),
                     native_cue_options(raw, room, kind),
                     gr.update(label=text_label, placeholder=text_placeholder),
                     gr.update(visible=kind not in (MODAL_TEXT_KIND, VERB_PRESENTATION_KIND)),
@@ -4322,7 +4327,7 @@ def make_app():
                                if raw is not None and identity else False,
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
-        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
+        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               ROOM_CUE_RUNNING)
 
@@ -4350,6 +4355,8 @@ def make_app():
                 return "Animationsmarker (Anzahl)"
             if isinstance(target, str) and target.startswith(ACTOR_LAYER_PREFIX):
                 return "Zeichenebene (0 = nach Bodenhöhe)"
+            if isinstance(target, str) and target.startswith(ACTOR_ELEVATION_PREFIX):
+                return "Höhe über dem Boden (Pixel, 0 = Bodenhöhe)"
             if isinstance(target, str) and target.startswith(ROOM_POSITION_PREFIXES):
                 kind = target.split(":", 2)[1]
                 axis = kind[-1].upper()
@@ -4419,8 +4426,10 @@ def make_app():
                                 f"native:actor-position-{axis}:{actor.id}")
                                for actor in document.actors
                                for axis, label in (("x", "horizontal (X)"), ("y", "vertikal (Y)"))]
-            actor_layers = [(f"{actor.display_name or actor.id}: Zeichenebene",
-                             f"{ACTOR_LAYER_PREFIX}{actor.id}") for actor in document.actors]
+            actor_depths = [(f"{actor.display_name or actor.id}: {label}", f"{prefix}{actor.id}")
+                            for actor in document.actors
+                            for prefix, label in ((ACTOR_LAYER_PREFIX, "Zeichenebene"),
+                                                  (ACTOR_ELEVATION_PREFIX, "Höhe über dem Boden"))]
             actor_markers = [(f"{actor.display_name or actor.id}: Animationsmarker",
                               f"{ACTOR_ANIMATION_COUNT_PREFIX}{actor.id}") for actor in document.actors]
             object_positions = [(f"{item.label} ({item.id}): Anlaufpunkt {label}",
@@ -4444,7 +4453,7 @@ def make_app():
                           for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_layers, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
