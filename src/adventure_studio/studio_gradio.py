@@ -1307,6 +1307,8 @@ def make_app():
                             "Raumausgänge und eigenständige native Projekte lassen sich direkt speichern.")
                 native_hotspot_preview = gr.Image(label="Hotspots über Raumhintergrund", height=300,
                     interactive=False, format="png", elem_id="native-hotspot-preview")
+                from .studio_object_visibility_controls import build_object_visibility_controls
+                bind_object_visibility = build_object_visibility_controls(gr)
                 native_hotspot_size = gr.Textbox(label="Ausgewählte Objektgröße", interactive=False,
                     elem_id="native-hotspot-size")
                 with gr.Row():
@@ -2761,6 +2763,7 @@ def make_app():
         bind_palette_cycles(native_state, native_room)
         bind_palette_sets(native_state, native_room)
         bind_room_trns(native_state,native_room,native_report)
+        bind_object_visibility(native_state, native_room, native_hotspot, native_report)
         bind_object_background_key(native_state, native_room, native_hotspot)
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,

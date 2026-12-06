@@ -59,6 +59,8 @@ class RoomHotspot:
     authored_hotspot_position: bool = False  # explicit native placement of a generated hotspot
     object_background_key: int | None = None  # ScummC replaces this index with the static room bitmap
     indexed_sprite_states: tuple[int, ...] = ()  # explicitly authored exact palette slots
+    parent_id: str | None = None
+    parent_state: int | None = None
 
 
 @dataclass(frozen=True)
@@ -214,6 +216,35 @@ def _valid_inventory_reference(reference: str, pickups: set[str]) -> bool:
              and all(_IDENTIFIER.fullmatch(part) for part in reference.split("::")))))
 
 
+def _validate_object_parents(room: RoomAsset) -> None:
+    indices = {obj.id: i for i, obj in enumerate(room.hotspots, 1)}
+    parents = {}
+    for obj in room.hotspots:
+        parent, state = obj.parent_id, obj.parent_state
+        if parent is None and state is None:
+            continue
+        if parent is None or state is None:
+            raise ValueError(f"{obj.id}: Objekt und Sichtbarkeitszustand gemeinsam wählen.")
+        if not isinstance(parent, str) or parent not in indices:
+            raise ValueError(f"{obj.id}: Die Sichtbarkeit benötigt ein Objekt im selben Raum.")
+        # ScummC scc_roobj_make_obj_parent / CDHD: one-based room index written as a byte.
+        if indices[parent] > 255:
+            raise ValueError(f"{parent}: Die lokale Objektnummer passt nicht in das SCUMM-Elternfeld.")
+        # Stock ScummVM object.cpp (v6) decodes the low four state bits.
+        if type(state) is not int or not 0 <= state <= 15:
+            raise ValueError(f"{obj.id}: Der native Sichtbarkeitszustand muss von 0 bis 15 reichen.")
+        parents[obj.id] = parent
+    checked = set()
+    for child in parents:
+        path = set()
+        while child in parents and child not in checked:
+            if child in path:
+                raise ValueError(f"{child}: Sichtbarkeitsabhängigkeiten dürfen keinen Kreis bilden.")
+            path.add(child)
+            child = parents[child]
+        checked.update(path)
+
+
 def _validate(room: RoomAsset) -> None:
     from .scumm_room_trns import validate_room_transparent_index
 
@@ -317,6 +348,7 @@ def _validate(room: RoomAsset) -> None:
             raise ValueError("Camera wait/follow must not have X or tick parameters")
     if room.goal_text is not None:
         _scumm_string(room.goal_text)
+    _validate_object_parents(room)
     ids: set[str] = set()
     pickups: set[str] = set()
     for hotspot in room.hotspots:
@@ -1134,11 +1166,13 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     # ScummC resolves object symbols as it parses each script body. Explicit
     # forward declarations keep the generated helper independent of object
     # layout order (the complete object definitions follow below).
+    choices = {choice.object_id for rule in room.talk_rules
+               for stage in (rule, *rule.stages) for choice in stage.choices}
+    parents = {obj.parent_id for obj in room.hotspots if obj.parent_id is not None}
     for item_id in sorted({rule.result_id for rule in room.combine_rules} | rewards
-                          | (requirements - external)):
+                          | (requirements - external) | (parents - choices)):
         parts.append(f"    object {item_id};\n")
-    for item_id in sorted({choice.object_id for rule in room.talk_rules
-                           for stage in (rule, *rule.stages) for choice in stage.choices}):
+    for item_id in sorted(choices):
         parts.append(f"    object {item_id};\n")
     for index, (owner, canonical_index, rule) in enumerate(bindings):
         parts.extend([
@@ -1172,6 +1206,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             f"        w = {hotspot.width};\n        h = {hotspot.height};\n",
             f"        name = {_scumm_string(hotspot.label)};\n",
         ])
+        if hotspot.parent_id is not None:
+            parts.append(f"        parent = {hotspot.parent_id};\n        parent_state = {hotspot.parent_state};\n")
         if hotspot.object_background_key is not None:
             parts.append(f"        trans = {hotspot.object_background_key};\n")
         if hotspot.sprite_pixels is not None:
