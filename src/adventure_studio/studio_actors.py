@@ -514,7 +514,7 @@ def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
             raise ValueError("Bitte einen gültigen Animationsschritt auswählen")
         index = int(step_number)
         if operation == "Entfernen":
-            if len(commands) == 1 and layer == "body" and not selected.layers:
+            if len(commands) == 1 and layer == "body":
                 raise ValueError("Eine native Richtung benötigt mindestens einen Animationsschritt")
             commands.pop(index)
         elif operation in ("Nach oben", "Nach unten"):

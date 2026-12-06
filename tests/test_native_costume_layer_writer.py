@@ -101,6 +101,9 @@ class NativeCostumeLayerWriterTest(unittest.TestCase):
         doc = GameDocument("layered", (scrolling_fixture(), destination_fixture()), costumes=(primitive_costume(),))
         raw = add_costume_layer(canonical_json(doc), "Pilot", "SignalArm", "body")
         raw = set_costume_animation(raw, "Pilot", "walk", 8, "S", "Fist,Signal", False, "SignalArm")
+        with self.assertRaisesRegex(ValueError, "mindestens einen Animationsschritt"):
+            edit_costume_timeline(raw, "Pilot", "walk", "S", 0, "Entfernen")
+
         self.assertEqual(costume_animation_steps(raw, "Pilot", "walk", "S", "SignalArm"), ("Fist", "Signal"))
         self.assertEqual(tuple(label for _, label in costume_timeline_images(raw, "Pilot", "walk", "S", "SignalArm")),
                          ("1. Fist", "2. Signal"))
