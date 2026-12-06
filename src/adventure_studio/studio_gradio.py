@@ -3436,12 +3436,13 @@ def make_app():
                     gr.update(label="Actor", visible=True),
                     gr.update(visible=True))
 
-        def native_cue_options(raw, room, kind, current):
+        def native_cue_options(raw, room, kind):
             if kind not in ROOM_CUE_KINDS:
                 return gr.update(visible=False)
             choices = action_target_choices(raw, room, kind) if raw else []
-            return gr.update(visible=True, choices=choices,
-                             value=current if current in {value for _, value in choices} else None)
+            # An action-kind refresh owns the available choices, not the
+            # author's draft selection. A late response must not clear it.
+            return gr.update(visible=True, choices=choices)
 
         def action_animation_choices(raw, actor, kind, current):
             if kind != "Actor animieren":
@@ -3452,16 +3453,16 @@ def make_app():
             return gr.update(visible=True, allow_custom_value=False, choices=animations,
                              value=current if current in animations else animations[0] if animations else None)
 
-        def native_action_labels(kind, raw=None, room=None, current=None, actor=None, animation=None):
+        def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
             updates = list(native_action_field_labels(kind))
             if kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
             return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS)),
-                    native_cue_options(raw, room, kind, current))
+                    native_cue_options(raw, room, kind))
 
         native_kind.change(native_action_labels,
-                           [native_kind, native_state, native_room, native_cue_target, native_actor, native_animation],
+                           [native_kind, native_state, native_room, native_actor, native_animation],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
                             native_target, native_actor, native_animation, native_face_direction, native_cue_target],
                            preprocess=False, trigger_mode="always_last", show_progress="hidden")
@@ -4471,12 +4472,17 @@ def make_app():
             sequence_room = identity.split("|", 1)[0] if identity else None
             actors = native_action_actor_ids(raw, sequence_room, fields[0])
             animations = actor_animations(raw, fields[1]) if fields[1] else ()
+            cue = native_cue_options(raw, sequence_room, fields[0])
+            if fields[0] in ROOM_CUE_KINDS:
+                # The selected stored step, unlike a label refresh, owns
+                # the cue shown in the editor.
+                cue["value"] = fields[3]
             return (fields[0], gr.update(choices=[("Ego (für gesprochene Zeile)", None),
                                                  *[(item, item) for item in actors]], value=fields[1]),
                     gr.update(choices=animations, value=fields[2]),
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
-                    native_cue_options(raw, sequence_room, fields[0], fields[3]),
+                    cue,
                     fields[4], gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], fields[7], fields[8] if len(fields) > 8 else "", None,
                     context, selection)
 
