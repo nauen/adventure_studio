@@ -1,7 +1,7 @@
 # Station 7: Zwei Figuren stehen vor oder hintereinander
 
 **Autorenablauf abgenommen; R11 und 2-V6 bleiben teilweise bzw. offen.**
-Im regulären Interaktionseditor „Zeichenreihenfolge ändern“ wählen,
+Im regulären Interaktionseditor „Zeichenreihenfolge der Figur ändern“ wählen,
 Figur und Ebene einstellen. Ebene 0 verwendet die normale Sortierung nach
 Bodenhöhe. Kleinere Ebenen zeichnen weiter vorn, größere weiter hinten.
 Die Aktion ändert weder Positionen noch Kostüme oder Raumverdeckung.
@@ -35,5 +35,5 @@ exportiert; das breitere Interpreterfeld ist nicht damit gleichzusetzen.
 Kein stilles Überlaufen und kein aus dem Beispiel abgeleitetes Limit.
 Belegt ist das gewählte DOTT-kompatible Profil; die
 [Sortierung in Sam & Max](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/actor.cpp#L2232-L2293)
-verwendet einen eigenen Pfad. `getActorLayer`, andere Aufrufkontexte und
-größere Ausdrücke sind durch diesen Schreibablauf nicht belegt.
+verwendet einen eigenen Pfad. Die [lesende Bedingung](V6_ACTOR_LAYER_CONDITION_PLAN.md)
+ist getrennt geprüft. Andere Aufrufkontexte und größere Ausdrücke bleiben offen.
