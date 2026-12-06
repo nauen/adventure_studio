@@ -3137,9 +3137,14 @@ def make_app():
             layers = costume_layer_names(raw, name) if raw and name else ()
             named = [("Körper" if key == "body" else key, key) for key in layers]
             positions = [(f"Vor {label}", key) for label, key in named]
-            return (gr.update(choices=named, value=selected if selected in layers else ("body" if layers else None)),
-                    gr.update(choices=[*positions, ("Ganz hinten", "")],
-                              value=before if before in (*layers, "") else ("body" if layers else "")))
+            # Refresh available layers without writing back a stale existing
+            # selection if the author changed it while the project was loading.
+            selection = (gr.update(choices=named) if selected in layers
+                         else gr.update(choices=named, value="body" if layers else None))
+            before_choices = [*positions, ("Ganz hinten", "")]
+            insertion = (gr.update(choices=before_choices) if before in (*layers, "")
+                         else gr.update(choices=before_choices, value="body" if layers else ""))
+            return selection, insertion
 
         gr.on([native_state.change, native_costume_select.change],
               costume_layers, [native_state, native_costume_select, native_anim_layer, native_costume_layer_before],
