@@ -28,7 +28,7 @@ def run(output, *, gallery=False):
         source.write_text(author_project(EXAMPLE.read_text(), Path(work)))
     story, initial = parse_studio_project(source.read_text())
     expected = add_costume_layer(initial, COSTUME, LAYER, "body")
-    expected = set_costume_animation(expected, COSTUME, "walk", 8, "S", "Signal,Stride", True, LAYER)
+    expected = set_costume_animation(expected, COSTUME, "walk", 8, "E", "Signal,Stride", True, LAYER)
     expected = set_costume_animation(expected, COSTUME, "stand", 12, "W", "", False, LAYER)
 
     with sync_playwright() as pw:
@@ -88,13 +88,13 @@ def run(output, *, gallery=False):
             expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             fill("native-animation-name", "walk")
             fill("native-animation-index", "8")
-            choose("native-animation-direction", "S")
+            choose("native-animation-direction", "E")
             choose("native-animation-layer", LAYER)
             expect(field("native-animation-commands")).to_have_value("")
             fill("native-animation-commands", "Signal,Stride")
             page.locator("#native-animation-loop input").check()
             page.locator("#native-animation-save").click()
-            expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: walk / S gespeichert.")
+            expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: walk / E gespeichert.")
             if gallery:
                 choose("native-timeline-animation", "walk")
                 expect(field("native-timeline-step")).to_have_value("1. Signal")
@@ -111,7 +111,7 @@ def run(output, *, gallery=False):
                 choose("native-timeline-step", "3. NOP")
                 page.locator("#native-timeline-remove").click()
                 expect(field("native-animation-commands")).to_have_value("Stride, Signal")
-                expected = set_costume_animation(expected, COSTUME, "walk", 8, "S", "Stride,Signal", True, LAYER)
+                expected = set_costume_animation(expected, COSTUME, "walk", 8, "E", "Stride,Signal", True, LAYER)
             fill("native-animation-name", "stand")
             fill("native-animation-index", "12")
             choose("native-animation-direction", "W")
@@ -126,7 +126,7 @@ def run(output, *, gallery=False):
             for width in (390, 1440):
                 load(saved, width)
                 fill("native-animation-name", "walk")
-                choose("native-animation-direction", "S")
+                choose("native-animation-direction", "E")
                 choose("native-animation-layer", LAYER)
                 expect(field("native-animation-commands")).to_have_value(
                     "Stride, Signal" if gallery else "Signal, Stride")
