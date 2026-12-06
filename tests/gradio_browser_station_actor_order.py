@@ -27,6 +27,7 @@ def run(output, *, room_probe=False):
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = None
         recent = []
+        started = time.monotonic()
         routes = {}
         writers = {}
         replies = []
@@ -40,7 +41,8 @@ def run(output, *, room_probe=False):
                 index = body.get("fn_index")
                 if index in routes:
                     payload = dict(zip(routes[index], body.get("data", ())))
-                    recent.append({"index": index, "url": request.url.split("/gradio_api/")[-1],
+                    recent.append({"seconds": round(time.monotonic() - started, 3),
+                                   "index": index, "url": request.url.split("/gradio_api/")[-1],
                                    "inputs": {name: data for name, data in payload.items()
                                               if name in watched and isinstance(data, str)}})
 
@@ -218,7 +220,7 @@ def run(output, *, room_probe=False):
         finally:
             summary = []
             for index, response in replies:
-                record = {"index": index, "status": response.status}
+                record = {"index": index, "status": response.status, "timing": response.request.timing}
                 with suppress(ValueError, BrowserError):
                     body = response.json()
                     if "data" in body:

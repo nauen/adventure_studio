@@ -2639,7 +2639,7 @@ def make_app():
             native_room_update, [native_state, native_room, native_kind, native_hotspot, native_target,
                                  native_actor, native_animation],
             [native_hotspot, native_target, native_actor, native_animation, native_actor_initial],
-            queue=False, preprocess=False, trigger_mode="always_last", show_progress="hidden")
+            queue=True, preprocess=False, trigger_mode="always_last", show_progress="hidden")
         bind_room_cues(native_state, native_room)
         bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
                          native_outputs, native_report)
