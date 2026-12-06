@@ -58,7 +58,7 @@ def run(output):
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(field("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen", timeout=60000)
             tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
-            tab.click(timeout=60000)
+            click("[role=tab]", "Native Interaktionsabläufe")
             expect(tab).to_have_attribute("aria-selected", "true", timeout=30000)
             workspace = "#native-room-workspace"
             if page.locator(f"{workspace} button.label-wrap.open").count():
