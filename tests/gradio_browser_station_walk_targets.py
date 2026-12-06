@@ -23,7 +23,7 @@ ROOM, TECH, ROBOT = "Service", "SpeakerTechnician", "SpeakerRobot"
 STEPS = {
     "StatusPanel": WalkActorTargetStep(TECH, "actor", ROBOT, 24),
     "AlarmPanel": WalkActorTargetStep(TECH, "object", "Door2"),
-    "Relay": MoveActorStep(ROBOT, 185, 135),
+    "Relay": MoveActorStep(ROBOT, 64, 135),
 }
 
 
