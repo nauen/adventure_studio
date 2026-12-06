@@ -1,6 +1,6 @@
 # Station 7: Ein bestehendes SCUMM-Kostüm in Bewegung ansehen
 
-**Konfliktfreie Vorbereitung; weder Editorintegration noch Produktabnahme.**
+**Im normalen Studio teilweise nachgewiesen.** [Originaldaten und Browserbilder](https://github.com/nauen/adventure_studio/actions/runs/47691223570/artifacts/16005126385)
 Wer eine vorhandene COST-Ressource öffnet, soll neben einem Einzelbild
 eine vorhandene Animation in der passenden Blickrichtung auswählen,
 Schritt für Schritt prüfen können. Die schon gewählte
@@ -21,11 +21,16 @@ werden geändert; die Vorschau erzeugt keinen neuen Spielstand.
   Der schon vorhandene Einzelbilddecoder reproduziert sie mit der
   Raumpalette bytegenau. Der UI-Test prüft diese Reihenfolge im
   breiten und mobilen Figurenbereich.
-- Noch getrennt offen: selbstlaufende Vorschau und mehrere parallele Ebenen
-  inklusive transparenten Übermalens, die originale Spiegelung sowie
-  eine Folge aus Bild, COUNT und Ton getrennt prüfen. Renderzustand und
-  Ausführung von Spiellogik nicht verwechseln. Bereits laufende
-  Animationen anderer Figuren werden nicht berührt.
+- Der [kleine native Compiler-Test](https://github.com/nauen/adventure_studio/actions/runs/47691296776/artifacts/16004694545)
+  prüft zwei gleichzeitig gezeichnete Ebenen. Der transparente
+  Vordergrund lässt je nach Schritt 49 bzw. 55 Hintergrundpixel frei;
+  der gemeinsame Anker bleibt bei (−4, −4). HIDE und SHOW erscheinen
+  in der nativen Ressource, sind aber noch nicht als Zustandswechsel
+  im Studio abgespielt.
+- Offen bleiben selbstlaufende Vorschau, mehrstufige Ebenen- und
+  Originalzustandswechsel, ein expliziter Browser-Beleg für Spiegelung
+  sowie eine Folge aus Bild, COUNT und Ton. Renderzustand und
+  Spiellogik sind getrennt.
 
 ## Native Entscheidung
 
