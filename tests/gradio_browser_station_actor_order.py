@@ -128,9 +128,6 @@ def run(output, *, room_probe=False):
                                           if refs.get(item) in {"native-hotspot", "native-room"}}
                             for entry in config["dependencies"]
                             if any(refs.get(item) in {"native-hotspot", "native-room"} for item in entry["outputs"])})
-            if "--dedup-status-probe" in sys.argv[2:]:
-                from test_only_loading_status_probe import install_status_diagnostic
-                install_status_diagnostic(page, lambda asset: recent.append({"diagnostic_asset": asset}))
             page.on("request", trace)
             page.on("response", trace_reply)
             page.on("pageerror", lambda error: recent.append({"page_error": str(error)}))
@@ -178,8 +175,6 @@ def run(output, *, room_probe=False):
 
         try:
             load(source)
-            if "--dedup-status-probe" in sys.argv[2:]:
-                assert any("diagnostic_asset" in event for event in recent)
             if room_probe:
                 hotspot = page.locator("#native-hotspot [role=combobox]")
                 # Inspect the actual available options, not just the input caption.

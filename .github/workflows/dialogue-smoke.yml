@@ -1,4 +1,4 @@
-name: Trace Station 7 room and object selection in real Chrome
+name: Author figure draw order at Station 7 and replay the exact export
 on:
   push:
     branches: ['diagnostics/station-authored-actor-order']
@@ -17,9 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Set up the regular browser Studio
+      - name: Set up the regular browser Studio and its pinned managed compiler
         run: |
-          python -m pip install -e '.[studio]' 'gradio==6.33.0'
+          bash .devcontainer/setup.sh
           python -m pip install 'playwright>=1.55,<2'
           bash .devcontainer/start-studio.sh
           for i in {1..60}; do
@@ -28,15 +28,45 @@ jobs:
           done
           cat /tmp/adventure-studio/gradio.log
           exit 1
-      - name: Choose a room and check its actual editable objects
+      - name: Change and reset the foreground figure through normal Studio controls
         run: |
           mkdir -p /tmp/station-layer
           trap 'cp /tmp/adventure-studio/gradio.log /tmp/station-layer/studio.log || true' EXIT
-          python tests/gradio_browser_station_actor_order.py /tmp/station-layer --room-probe --dedup-status-probe
-          test -s /tmp/station-layer/room-probe.json
+          python tests/gradio_browser_station_actor_order.py /tmp/station-layer
+          test -s /tmp/station-layer/browser-actor-order.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: station-actor-order-browser
           path: /tmp/station-layer
+          if-no-files-found: warn
+  stock-player:
+    needs: chrome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      PYTHONPATH: 'src:tests:.'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: station-actor-order-browser
+          path: /tmp/station-layer
+      - name: Install stock ScummVM and stock display and capture dependencies
+        run: |
+          bash .github/scripts/prepare-native-apt.sh
+          sudo apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick x11-apps timgm6mb-soundfont
+          python -m pip install 'Pillow>=10,<13' 'fonttools>=4'
+      - name: Exercise draw order, restored foreground and both endings from the same Studio export
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_actor_order.py /tmp/station-layer /tmp/station-layer-native
+          test -s /tmp/station-layer-native/native-actor-order.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: station-actor-order-native
+          path: /tmp/station-layer-native
           if-no-files-found: warn

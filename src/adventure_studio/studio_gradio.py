@@ -6424,9 +6424,13 @@ def make_app():
 
 
 def main() -> None:
+    from starlette.middleware import Middleware
+    from .studio_gradio_status_compat import GradioLoadingStateCompatibility
+
     codespaces = os.environ.get("CODESPACES", "").lower() == "true"
     make_app().launch(server_name="0.0.0.0" if codespaces else "127.0.0.1",
                       server_port=7860, share=False, inbrowser=not codespaces,
+                      app_kwargs={"middleware": [Middleware(GradioLoadingStateCompatibility)]},
                       head=_SPEAKING_DRAFT_UNLOAD_GUARD,
                       css=("#native-dialogue-session-unsaved, "
                            "#native-dialogue-saved-sequence {display:none !important;}"))
