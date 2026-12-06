@@ -30,6 +30,15 @@ def run(output):
         expect.set_options(timeout=60000)
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        page.on("pageerror", lambda error: print(f"Chrome exception: {error}", flush=True))
+        def trace_selection(request):
+            if request.method != "POST" or "/queue/join" not in request.url:
+                return
+            body = request.post_data_json
+            data = [v for v in body.get("data", []) if isinstance(v, str) and len(v) < 160]
+            if any("|" in v or v == "Service" for v in data):
+                print(f"Selection callback #{body.get('fn_index')}: {data}", flush=True)
+        page.on("request", trace_selection)
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
 
@@ -102,6 +111,12 @@ def run(output):
 
         def select(verb):
             choose("native-condition-sequence", identity(verb) + " [sonst/immer]")
+            callbacks = page.evaluate("""() => window.gradio_config?.dependencies.filter(d =>
+                ["native_choose_sequence", "native_condition_update", "native_room_update"].some(
+                    name => d.api_name?.startsWith(name))).map(d => [d.id, d.api_name, d.targets])""")
+            print(f"Interaction selection routes: {callbacks}", flush=True)
+            print(f"Draft after choosing {verb}: {ui(field('native-condition-selection'))}; "
+                  f"steps: {steps().input_value(timeout=10000)!r}", flush=True)
             ui(field("native-condition-selection"), value=identity(verb))
             # The selected variant owns the form. A room's default object is
             # unrelated and can legitimately be retained from previous edits.
