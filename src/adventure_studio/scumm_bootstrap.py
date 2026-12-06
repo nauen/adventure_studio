@@ -1270,7 +1270,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_music_loop = step
             elif isinstance(step, SoundEffectStep):
                 final_sounds[step.sound_id] = step.operation
-            elif isinstance(step, RoomNoticeStep):
+            elif isinstance(step, RoomNoticeStep) and step.presentation == "notice":
                 stop_native_talk = True
                 restore_room_notice = True
             elif isinstance(step, VoiceLineStep):
