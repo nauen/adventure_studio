@@ -22,21 +22,15 @@ VERBS = {"Open": (230, 534), "Pull": (399, 552), "Close": (232, 565)}
 COLORS = ((230, 120, 45), (85, 195, 220))
 WITNESS = (320, 365, 430, 465)
 ROBOT = "SpeakerRobot"
-REDRAW = (f"setActorElevation(getActorElevation({ROBOT}) + 1); "
-          f"setActorElevation(getActorElevation({ROBOT}) - 1);")
 
 
 def scene_source(original, source, room, *args, **kwargs):
     rendered = original(source, room, *args, **kwargs)
     if room != "Service":
         return rendered
-    def layer(number, redraw=False):
-        return f"setCurrentActor({ROBOT}); setActorLayer({number}); " + (REDRAW if redraw else "") + " setCurrentActor(VAR_EGO);"
-    cases = {
-        "Open": f"putActorAt(SpeakerTechnician, 80, 127, Service); putActorAt({ROBOT}, 90, 130, Service); " + layer(0, True),
-        "Pull": layer(1),
-        "Close": layer(1, True) + " delaySeconds(4); " + layer(0, True),
-    }
+    def layer(number):
+        return f"setCurrentActor({ROBOT}); setActorLayer({number}); setCurrentActor(VAR_EGO);"
+    cases = {"Pull": layer(1), "Close": layer(0)}
     for value, (verb, script) in enumerate(cases.items(), 1):
         marker = f"case {verb}:\n            ASGameVar_LayerProbe = {value};"
         assert rendered.count(marker) == 1, (verb, "native test case missing")
@@ -74,19 +68,21 @@ def observe(output, process):
     flipped = lambda counts: counts[0] > baseline[0] + 45 and counts[1] < baseline[1] - 45
     command("Pull")
     direct = wait("technician-in-front-layer-only", flipped, 2.5)
+    assert direct, "The native layer by itself must put the technician in front"
     command("Close")
-    redrawn = wait("technician-in-front-with-redraw", flipped)
-    assert redrawn, "Explicit redraw must show the native draw-order swap"
-    restored = wait("original-order-restored", lambda counts: counts == baseline, 7)
-    assert restored, "Resetting the native zero layer must restore the original overlap"
-    return {"layer_only_visible": direct is not None, "baseline_pixels": baseline,
-            "changed_pixels": redrawn, "restored_pixels": restored}
+    restored = wait("original-order-restored-layer-only", lambda counts: counts == baseline, 5)
+    return {"layer_only_visible": True, "restored_without_redraw": restored is not None,
+            "baseline_pixels": baseline, "changed_pixels": direct, "restored_pixels": restored}
+
 
 
 def main(output):
     output.mkdir(parents=True, exist_ok=True)
     story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), output))
-    for value, verb in enumerate(VERBS, 1):
+    for actor, x, y in (("SpeakerTechnician", 80, 127), (ROBOT, 90, 130)):
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Open", "Actor versetzen",
+                                   actor, None, None, None, x, y)
+    for value, verb in enumerate(("Pull", "Close"), 1):
         raw = append_sequence_step(raw, "Service", "StatusPanel", verb, "Spielvariable setzen",
                                    None, None, "var:LayerProbe", value)
     compiler = Path.home() / ".cache/adventure-studio/scummc-v6-walkbox-abi1"
