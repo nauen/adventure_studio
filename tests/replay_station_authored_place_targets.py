@@ -17,11 +17,13 @@ def observe(output, process, early=False):
     if not early:
         use(PANELS["alarm"][2])
         result["original_relay"] = position("placed-at-relay", tech=96, robot=288)
+        use(ITEMS["relay"][2])
+        result["original_exit"] = position("placed-at-original-exit", tech=16, robot=288)
         use((800, 400))
-        use(PANELS["alarm"][2])
-        result["moved_relay"] = position("placed-at-moved-relay", tech=72, robot=288)
+        use(ITEMS["relay"][2])
+        result["moved_exit"] = position("placed-at-moved-exit", tech=72, robot=288)
         click(328, 506)
-        click(352, 408)
+        click(*ITEMS["relay"][2])
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
             image, _ = measure()

@@ -23,7 +23,8 @@ ROOM, TECH, ROBOT = "Service", "SpeakerTechnician", "SpeakerRobot"
 STEPS = {
     "AlarmPanel": (PlaceActorAtObjectStep(TECH, "Relay"),),
     "StatusPanel": (MoveActorStep(TECH, 48, 82), DelayStep(4), PlaceActorAtObjectStep(TECH, "Door2")),
-    "Door2": (MoveObjectStep("Relay", 72, 104),),
+    "Door2": (MoveObjectStep("Back2", 72, 104),),
+    "Relay": (PlaceActorAtObjectStep(TECH, "Back2"),),
     "Robot": (MoveActorStep(TECH, 40, 85),),
 }
 ESCAPE_HOTSPOT = "StatusPanel"
