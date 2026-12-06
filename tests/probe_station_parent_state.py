@@ -44,6 +44,9 @@ QUERY = f"""        case Open:
 
 
 def put_query(source):
+    room_marker = f"room {ROOM} {{\n"
+    assert source.count(room_marker) == 1
+    source = source.replace(room_marker, room_marker + f"    object {COVER};\n    object {CHILD};\n", 1)
     start = source.index("    object StatusPanel {")
     end = source.index("    object ", start + len("    object StatusPanel {"))
     panel = source[start:end]
