@@ -3627,11 +3627,12 @@ def make_app():
                     gr.update(visible=kind not in (MODAL_TEXT_KIND, VERB_PRESENTATION_KIND)),
                     gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND))
 
+        # Paint the selected action's fields without waiting behind preview work.
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
                             native_target, native_actor, native_animation, native_face_direction, native_cue_target, native_notice_text, native_notice_position, native_notice],
-                           preprocess=False, trigger_mode="always_last", show_progress="hidden")
+                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def music_action_defaults(kind):
             if kind == MUSIC_LEVEL_KIND:
