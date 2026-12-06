@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.scumm_room_notice import RASTER_TEXT_KIND, ROOM_NOTICE_KIND
+from adventure_studio.scumm_room_notice import MODAL_TEXT_KIND, RASTER_TEXT_KIND, ROOM_NOTICE_KIND
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, compose_story_project
 from examples.build_station import EXAMPLE, author_project
@@ -19,18 +19,21 @@ ROOM, PANEL = "Service", "StatusPanel"
 TEXT = "RELAY READY"
 
 
-def run(output, *, raster=False):
-    first_kind = RASTER_TEXT_KIND if raster else ROOM_NOTICE_KIND
-    first_text, first_y = ("RASTER LABEL", "54") if raster else (TEXT, "76")
-    second_text = "ORDINARY NOTICE" if raster else TEXT
-    second_x, second_y = ("120", "28") if raster else ("", "")
-    report_name = "browser-raster-text.json" if raster else "browser-room-notice.json"
+def run(output, *, raster=False, modal=False):
+    first_kind = MODAL_TEXT_KIND if modal else RASTER_TEXT_KIND if raster else ROOM_NOTICE_KIND
+    first_text = "CONFIRM 100% READY" if modal else "RASTER LABEL" if raster else TEXT
+    first_x, first_y = ("", "") if modal else ("120", "54" if raster else "76")
+    first_verb = "Close" if modal else "Pull"
+    second_text = "TERMINAL CONFIRMED" if modal else "ORDINARY NOTICE" if raster else TEXT
+    second_x, second_y = ("120", "28") if modal or raster else ("", "")
+    artifact_kind = "modal-message" if modal else "raster-text" if raster else "room-notice"
+    report_name = f"browser-{artifact_kind}.json"
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     with TemporaryDirectory() as work:
         source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
     initial_story, initial_native = parse_studio_project(source.read_text())
-    saved = output / ("station-raster-text.studio.json" if raster else "station-room-notice.studio.json")
+    saved = output / f"station-{artifact_kind}.studio.json"
     archive = output / "adventure.zip"
 
     with sync_playwright() as pw:
@@ -90,13 +93,17 @@ def run(output, *, raster=False):
             choose("native-action-verb", verb)
             choose("native-action-kind", kind)
             field("native-notice-text", text)
-            field("native-notice-x", x)
-            field("native-notice-y", y)
+            if kind == MODAL_TEXT_KIND:
+                expect(control("native-notice-x")).to_be_hidden()
+                expect(control("native-notice-y")).to_be_hidden()
+            else:
+                field("native-notice-x", x)
+                field("native-notice-y", y)
             expect(page.locator("#native-action-actor")).to_be_hidden()
             expect(page.locator("#native-action-subtitle")).to_be_hidden()
             page.locator("#native-action-add").click()
             select_notice(verb)
-            expect(control("native-action-steps")).to_have_value(re.compile(f"(Raummeldung|Bildtext).*{text}"))
+            expect(control("native-action-steps")).to_have_value(re.compile(f"(Raummeldung|Bildtext|Bestätigung).*{re.escape(text)}"))
 
         def download(button, box, path):
             page.locator(f"#{button}").click()
@@ -108,9 +115,12 @@ def run(output, *, raster=False):
 
         try:
             load(source)
-            add("Pull", "PRELIMINARY", "120", first_y, first_kind)
-            expect(control("native-notice-x")).to_have_value("120")
-            expect(control("native-notice-y")).to_have_value(first_y)
+            add(first_verb, "PRELIMINARY", first_x, first_y, first_kind)
+            if modal:
+                expect(control("native-notice-x")).to_be_hidden()
+            else:
+                expect(control("native-notice-x")).to_have_value(first_x)
+                expect(control("native-notice-y")).to_have_value(first_y)
             field("native-notice-text", first_text)
             page.locator("#native-action-replace").click()
             expect(control("native-action-steps")).to_have_value(re.compile(re.escape(first_text)))
@@ -118,7 +128,7 @@ def run(output, *, raster=False):
             download("studio-project-save", "studio-project-download", saved)
             story, raw = parse_studio_project(saved.read_text())
             expected = initial_native
-            rows = (("Pull", first_kind, first_text, "120", first_y),
+            rows = ((first_verb, first_kind, first_text, first_x, first_y),
                     ("Close", ROOM_NOTICE_KIND, second_text, second_x, second_y))
             for verb, kind, text, x, y in rows:
                 expected = append_sequence_step(expected, ROOM, PANEL, verb, kind, None, None, None, None,
@@ -127,10 +137,17 @@ def run(output, *, raster=False):
             load(saved)
             for verb, kind, text, x, y in rows:
                 select_notice(verb)
+                if modal:
+                    caption = (f"1. Bestätigung: {text}" if kind == MODAL_TEXT_KIND else
+                               f"2. Raummeldung (120, 28): {text}")
+                    choose("native-action-step-pick", caption)
                 expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(kind)
                 expect(control("native-notice-text")).to_have_value(text)
-                expect(control("native-notice-x")).to_have_value(x)
-                expect(control("native-notice-y")).to_have_value(y)
+                if kind == MODAL_TEXT_KIND:
+                    expect(control("native-notice-x")).to_be_hidden()
+                else:
+                    expect(control("native-notice-x")).to_have_value(x)
+                    expect(control("native-notice-y")).to_have_value(y)
             download("native-game-export-button", "native-game-export-file", archive)
             with ZipFile(archive) as linked:
                 assert parse_document(linked.read("project.json").decode()) == parse_document(
@@ -150,4 +167,4 @@ def run(output, *, raster=False):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), raster="--raster" in sys.argv[2:])
+    run(Path(sys.argv[1]), raster="--raster" in sys.argv[2:], modal="--modal" in sys.argv[2:])

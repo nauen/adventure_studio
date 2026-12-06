@@ -4,13 +4,16 @@ from dataclasses import dataclass
 
 ROOM_NOTICE_KIND = "Raummeldung anzeigen"
 RASTER_TEXT_KIND = "Bildtext zeichnen"
-ROOM_NOTICE_KINDS = {ROOM_NOTICE_KIND: "notice", RASTER_TEXT_KIND: "raster"}
+MODAL_TEXT_KIND = "Bestätigung anzeigen"
+ROOM_NOTICE_KINDS = {ROOM_NOTICE_KIND: "notice", RASTER_TEXT_KIND: "raster", MODAL_TEXT_KIND: "modal"}
 # Stock v6 actorTalk passes its 512-byte charset buffer to the conversion
 # routine, which needs a terminator. This is bytes after SCUMM encoding.
 NOTICE_BYTES = 511
 # Stock v6 drawString uses a distinct 270-byte conversion buffer.
 RASTER_BYTES = 269
-TEXT_LIMITS = {"notice": NOTICE_BYTES, "raster": RASTER_BYTES}
+# Stock v6 showMessageDialog has a 500-byte input buffer, including NUL.
+MODAL_BYTES = 499
+TEXT_LIMITS = {"notice": NOTICE_BYTES, "raster": RASTER_BYTES, "modal": MODAL_BYTES}
 
 
 @dataclass(frozen=True)
@@ -22,7 +25,7 @@ class RoomNoticeStep:
 
     @property
     def action_kind(self):
-        return RASTER_TEXT_KIND if self.presentation == "raster" else ROOM_NOTICE_KIND
+        return next(kind for kind, value in ROOM_NOTICE_KINDS.items() if value == self.presentation)
 
     def __post_init__(self):
         if not isinstance(self.presentation, str) or self.presentation not in TEXT_LIMITS:
@@ -32,8 +35,12 @@ class RoomNoticeStep:
         if any(char != "\n" and (ord(char) < 32 or 127 <= ord(char) <= 159) for char in self.text):
             raise ValueError("Die Raummeldung enthält ein nicht unterstütztes Steuerzeichen.")
         limit = TEXT_LIMITS[self.presentation]
-        if len(self.text) + self.text.count("\n") > limit:
+        modal = self.presentation == "modal"
+        controls = self.text.count("%") if modal else self.text.count("\n")
+        if len(self.text) + controls > limit:
             raise ValueError(f"Der Text belegt mehr als {limit} SCUMM-Textbytes.")
+        if modal and (self.x is not None or self.y is not None):
+            raise ValueError("Die Position des Bestätigungsfensters legt das Spiel fest.")
         if (self.x is None) != (self.y is None):
             raise ValueError("Für eine eigene Position beide Koordinaten angeben.")
         if self.x is not None and any(type(value) is not int or not -32768 <= value <= 32767
@@ -41,14 +48,14 @@ class RoomNoticeStep:
             raise ValueError("Die Position muss als vorzeichenbehafteter SCUMM-Wert darstellbar sein.")
 
 
-def room_notice_literal(text, byte_for=None, *, limit=NOTICE_BYTES):
+def room_notice_literal(text, byte_for=None, *, limit=NOTICE_BYTES, formatted_banner=False):
     """Quote ordinary author text without permitting compiler substitutions."""
     result = []
     size = 0
     for char in text:
         if char == "\n":
-            result.append(r"\n")
-            size += 2
+            result.append(r"\x0a" if formatted_banner else r"\n")
+            size += 1 if formatted_banner else 2
             continue
         value = byte_for(char) if byte_for is not None else ord(char) if char.isascii() else None
         if type(value) is not int or not 32 <= value < 255 or value == 127:
@@ -56,7 +63,10 @@ def room_notice_literal(text, byte_for=None, *, limit=NOTICE_BYTES):
         if value in (34, 92):
             result.append("\\" + chr(value))
         elif value == 37:
-            result.append("%%")
+            # ScummC first decodes %% to a literal percent. The original
+            # game's banner then formats that string a second time.
+            result.append("%%%%" if formatted_banner else "%%")
+            size += formatted_banner
         elif value >= 128:
             result.append(f"\\x{value:02x}")
         else:
@@ -67,8 +77,28 @@ def room_notice_literal(text, byte_for=None, *, limit=NOTICE_BYTES):
     return '"' + "".join(result) + '"'
 
 
-def emit_room_notice(step, indent, byte_for=None):
-    """Draw directly, or use the independent actorless message slot."""
+def _modal_banner(step, byte_for, palette):
+    if not palette or len(set(palette)) < 2:
+        raise ValueError("Eine Bestätigung braucht zwei unterscheidbare Farben in der Raumpalette.")
+    # Use the authored palette. The original v6 GUI reads slots 25–30 of
+    # VAR_GUI_COLORS; the upstream sample leaves its banner colors unset.
+    def brightness(index):
+        color = palette[index]
+        return (sum(value * weight for value, weight in zip(color, (299, 587, 114))), color)
+
+    fg = max(range(len(palette)), key=brightness)
+    bg = min(range(len(palette)), key=brightness)
+    literal = room_notice_literal(step.text, byte_for, limit=MODAL_BYTES, formatted_banner=True)
+    return ["if (VAR_GUI_COLORS == 0) dimInt(VAR_GUI_COLORS,49);",
+            f"VAR_GUI_COLORS[25] = {fg};", f"VAR_GUI_COLORS[26] = {bg};",
+            *[f"VAR_GUI_COLORS[{slot}] = {bg};" for slot in range(27, 31)],
+            "sysPrintBegin();", f"sysPrint({literal});"]
+
+
+def emit_room_notice(step, indent, byte_for=None, *, palette=None):
+    """Emit the selected speakerless channel."""
+    if step.presentation == "modal":
+        return "".join(indent + command + "\n" for command in _modal_banner(step, byte_for, palette))
     raster = step.presentation == "raster"
     channel = "cursorPrint" if raster else "print"
     commands = [f"{channel}Begin();"]
