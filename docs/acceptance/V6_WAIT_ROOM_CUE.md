@@ -25,5 +25,6 @@ Der belegte [lokale Hintergrundablauf](V6_STATION_ROOM_CUE.md) liefert
 `isScriptRunning` für genau dieses Skript. Für das Zeitlimit den
 [`VAR_TIMER`-Vertrag](V6_WAIT_ANIMATION_MARKER.md) wiederverwenden, falls
 dieser integrierte Stand vorliegt. Keine globalen Skripte und keine neue
-Laufzeitmodellierung. Dies ist ein vorbereiteter Abnahmevertrag, keine
-implementierte Funktion, kein Vorgriff auf die Station-7-Timeline.
+Laufzeitmodellierung. Die Modell- und Exporttests sind bestanden. Chrome-Autorennachweis
+und native Abnahme des exakten Browser-Exports sind noch offen.
+Kein Vorgriff auf die Station-7-Timeline.
