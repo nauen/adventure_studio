@@ -15,7 +15,7 @@ from replay_station_authored_animation_marker import click
 
 
 CLUE = (428, 287, 692, 320)
-SCREEN = (192, 184, 832, 470)
+ORIGINAL_TEXT = (346, 214, 740, 271)
 
 
 def observe(output, process):
@@ -53,13 +53,13 @@ def observe(output, process):
     baseline.save(output / "station-look-baseline.png")
     use((335, 534))
     before = await_frame("look-standard-description", lambda frame:
-                         changed(baseline, frame, SCREEN) >= 300 and changed(baseline, frame, CLUE) < 40)
-    await_frame("look-standard-cleared", lambda frame: changed(baseline, frame, SCREEN) < 40)
+                         changed(baseline, frame, ORIGINAL_TEXT) >= 300 and changed(baseline, frame, CLUE) < 40)
+    await_frame("look-standard-cleared", lambda frame: changed(baseline, frame, ORIGINAL_TEXT) < 40)
     use((399, 552))  # Pull at the same object authorizes the clue.
     time.sleep(.7)
     use((335, 534))
     after = await_frame("look-authored-clue", lambda frame: changed(baseline, frame, CLUE) >= 100)
-    return {"standard_description_pixels": changed(baseline, before, SCREEN),
+    return {"standard_description_pixels": changed(baseline, before, ORIGINAL_TEXT),
             "authored_clue_pixels": changed(baseline, after, CLUE)}
 
 
