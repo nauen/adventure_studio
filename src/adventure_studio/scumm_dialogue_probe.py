@@ -589,7 +589,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         workshop_scale_profile: str = "perspective", workshop_room_transition: bool = False,
         workshop_observer=None, harbor_observer=None, professor_office_observer=None,
         lantern_observer=None, workshop_inventory_observer=None,
-        workshop_handoff_observer=None) -> dict:
+        workshop_handoff_observer=None, runtime_directory: Path | None = None) -> dict:
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
     if reward_rgb is not None:
@@ -610,6 +610,15 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         raise RuntimeError("Virtual X display required")
     if not all((game_directory / f"tentacle.{part}").is_file() for part in ("000", "001")):
         raise ValueError("Linked SCUMM dialogue game is missing")
+    player = game_directory if runtime_directory is None else runtime_directory
+    if runtime_directory is not None:
+        # Keep the observer's design metadata separate from the player's files.
+        linked = {name for name in ("tentacle.000", "tentacle.001", "tentacle.sou")
+                  if (game_directory / name).is_file()}
+        if {path.name for path in player.iterdir()} != linked or any(
+            (player / name).read_bytes() != (game_directory / name).read_bytes() for name in linked
+        ):
+            raise ValueError("Stock player directory must contain only the exact linked game files")
     output.mkdir(parents=True, exist_ok=True)
     report: dict = {"game": "dialogue-choices", "passed": False, "voice": voice,
                     "nested": nested, "multispeaker": multispeaker,
@@ -624,7 +633,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         report["native_project_before_sha256"] = hashlib.sha256(project_bytes).hexdigest()
         report["native_run_context"] = run_context()
     pcm_path = output / "dialogue-voice.raw"
-    args = ["scummvm", f"--path={game_directory.resolve()}"]
+    args = ["scummvm", f"--path={player.resolve()}"]
     if professor_office_observer is not None:
         args += ["--subtitles", "--speech-volume=255"]
     capture_speech = voice or professor_office_observer is not None

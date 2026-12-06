@@ -1,7 +1,7 @@
-name: Play the exact fresh-install Lighthouse archive
+name: Stock Lighthouse play with only native player files
 on:
   push:
-    branches: ['diagnostics/lighthouse-player-replay']
+    branches: ['diagnostics/lighthouse-player-files']
 permissions:
   contents: read
   actions: read
@@ -22,34 +22,20 @@ jobs:
           path: /tmp/lighthouse-download
           github-token: ${{ github.token }}
           run-id: 47607316701
-      - name: Install only the stock player and test observer
+      - name: Install stock ScummVM and observation dependencies only
         run: |
           bash .github/scripts/prepare-native-apt.sh
           sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps
           python -m pip install 'Pillow>=10' 'fonttools>=4'
           ! command -v scc
           ! python -m pip show gradio
-          mkdir -p /tmp/lighthouse-play
-          scummvm --version >/tmp/lighthouse-play/scummvm.txt
-      - name: Verify the archive and play original and restored saves to the ending
+      - name: Start, save, reload and finish from the binary-only folder
         run: |
-          (cd /tmp/lighthouse-download
-           echo '831ade63c4e38ae1649b1b4e509c514698dfcf188b8b61045de0532c1ab6945e  lighthouse.zip' | sha256sum -c -
-           mkdir -p /tmp/lighthouse-game
-           unzip -q lighthouse.zip tentacle.000 tentacle.001 game-goal.json project.json story.json -d /tmp/lighthouse-game
-           sha256sum lighthouse.zip >/tmp/lighthouse-play/archive.sha256)
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --reward /tmp/lighthouse-game /tmp/lighthouse-play
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          report = json.loads(Path("/tmp/lighthouse-play/dialogue-report.json").read_text())
-          assert report["passed"] and report["native_save_created"]
-          assert report["native_saved_room_power_inventory_restored"] and report["native_loaded_continued_to_end"]
-          assert report["uninterrupted_native_ending_exit_code"] == report["loaded_native_ending_exit_code"] == 0
-          PY
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_lighthouse_player_files.py /tmp/lighthouse-download/lighthouse.zip /tmp/lighthouse-player-proof
+          test -s /tmp/lighthouse-player-proof/player-file-proof.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lighthouse-exact-stock-player
-          path: /tmp/lighthouse-play/
+          name: lighthouse-binary-only-player-proof
+          path: /tmp/lighthouse-player-proof
           if-no-files-found: warn
