@@ -16,7 +16,7 @@ from pathlib import Path
 from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                music_beat_coordinates, music_loop_arguments)
 from .palette_animation import PaletteCycle
-from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection,
+from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection, CostumeLayerTrack,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -731,6 +731,7 @@ def document_dict(document: GameDocument) -> dict:
             "palette": [list(rgb) for rgb in costume.palette],
             "palette_first": costume.palette_first,
             "palette_last": costume.palette_last,
+            **({"layer_order": list(costume.layer_order)} if costume.layer_order != ("body",) else {}),
             "frames": [{"id": frame.id, "width": frame.width, "height": frame.height,
                         "pixels": _encode_pixels(frame.pixels),
                         "offset_x": frame.offset_x, "offset_y": frame.offset_y}
@@ -739,7 +740,10 @@ def document_dict(document: GameDocument) -> dict:
                             **({"index": animation.index} if animation.index is not None else {}),
                             "directions": [{"direction": direction.direction,
                                             "commands": list(direction.commands),
-                                            "loop": direction.loop}
+                                            "loop": direction.loop,
+                                            **({"layers": [{"layer": track.layer, "commands": list(track.commands),
+                                                            "loop": track.loop} for track in direction.layers]}
+                                               if direction.layers else {})}
                                            for direction in animation.directions]}
                            for animation in costume.animations],
         } for costume in document.costumes]} if document.costumes else {}),
@@ -2170,7 +2174,7 @@ def parse_document(source: str) -> GameDocument:
     costumes = []
     for raw_costume in raw_costumes:
         costume = _only(raw_costume, {"name", "palette", "palette_first", "palette_last",
-                                     "frames", "animations"},
+                                     "frames", "animations", "layer_order"},
                         {"name", "palette", "frames", "animations"})
         if not isinstance(costume["frames"], list) or not isinstance(costume["animations"], list):
             raise ValueError("Costume frames and animations must be lists")
@@ -2189,18 +2193,28 @@ def parse_document(source: str) -> GameDocument:
                 raise ValueError("Costume directions must be a list")
             directions = []
             for raw_direction in animation["directions"]:
-                direction = _only(raw_direction, {"direction", "commands", "loop"},
+                direction = _only(raw_direction, {"direction", "commands", "loop", "layers"},
                                   {"direction", "commands"})
-                if not isinstance(direction["commands"], list):
-                    raise ValueError("Costume commands must be a list")
-                directions.append(CostumeDirection(direction["direction"],
-                                                   tuple(direction["commands"]),
-                                                   direction.get("loop", True)))
+                layers = direction.get("layers", [])
+                if not isinstance(direction["commands"], list) or not isinstance(layers, list):
+                    raise ValueError("Costume commands and layers must be lists")
+                tracks = []
+                for item in layers:
+                    track = _only(item, {"layer", "commands", "loop"}, {"layer", "commands"})
+                    if not isinstance(track["commands"], list):
+                        raise ValueError("Costume layer commands must be a list")
+                    tracks.append(CostumeLayerTrack(track["layer"], tuple(track["commands"]), track.get("loop", True)))
+                directions.append(CostumeDirection(direction["direction"], tuple(direction["commands"]),
+                                                   direction.get("loop", True), tuple(tracks)))
             animations.append(CostumeAnimation(animation["name"], tuple(directions),
                                                animation.get("index")))
+        layer_order = costume.get("layer_order", ["body"])
+        if not isinstance(layer_order, list):
+            raise ValueError("Costume layer order must be a list")
         costumes.append(CostumeAsset(costume["name"], tuple(tuple(rgb) for rgb in costume["palette"]),
                                      tuple(frames), tuple(animations),
-                                     costume.get("palette_first", 16), costume.get("palette_last", 47)))
+                                     costume.get("palette_first", 16), costume.get("palette_last", 47),
+                                     tuple(layer_order)))
     raw_actors = data.get("actors", [])
     if not isinstance(raw_actors, list):
         raise ValueError("Actors must be a list")

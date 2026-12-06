@@ -2226,7 +2226,7 @@ def assign_dialogue_ending_sequence(raw: str, line_id: str, direction: str,
         index, base = previous.index, previous
     if base is None or {item.direction for item in base.directions} != {"N", "E", "S", "W"}:
         raise ValueError("Die Abschlussfolge benötigt eine bestehende Animation mit vier Blickrichtungen")
-    directions = tuple(CostumeDirection(item.direction, sequence, True)
+    directions = tuple(replace(item, commands=sequence, loop=True)
                        if item.direction == direction else item
                        for item in base.directions)
     animation = CostumeAnimation(name, directions, index)
@@ -3913,7 +3913,9 @@ def assign_dialogue_speaking_sequence(raw: str, line_id: str, frame_ids: str,
             raise ValueError("Vorhandene Dialoganimation verwendet einen reservierten Animationsslot")
         index = previous.index
     if direction is None:
-        directions = tuple(CostumeDirection(facing, sequence, True)
+        previous_directions = {item.direction: item for item in previous.directions} if previous else {}
+        directions = tuple(replace(previous_directions[facing], commands=sequence, loop=True)
+                           if facing in previous_directions else CostumeDirection(facing, sequence, True)
                            for facing in ("N", "E", "S", "W"))
     else:
         if previous is not None:
@@ -3926,7 +3928,7 @@ def assign_dialogue_speaking_sequence(raw: str, line_id: str, frame_ids: str,
                          if item.name == base_name), None)
         if base is None or {item.direction for item in base.directions} != {"N", "E", "S", "W"}:
             raise ValueError("Die Sprechfolge benötigt eine bestehende Animation mit vier Blickrichtungen")
-        directions = tuple(CostumeDirection(item.direction, sequence, True)
+        directions = tuple(replace(item, commands=sequence, loop=True)
                            if item.direction == direction else item
                            for item in base.directions)
     animation = CostumeAnimation(name, directions, index)

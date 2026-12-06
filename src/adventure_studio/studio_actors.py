@@ -152,6 +152,9 @@ def set_costume_animation(raw: str, costume_name: str, animation_name: str, inde
         animations.append(CostumeAnimation(animation_name, (new_direction,), int(index)))
     else:
         current = animations[position]
+        previous = next((item for item in current.directions if item.direction == direction), None)
+        if previous is not None:
+            new_direction = replace(previous, commands=sequence, loop=loop)
         directions = tuple(item for item in current.directions if item.direction != direction)
         animations[position] = replace(current, index=int(index),
                                        directions=(*directions, new_direction))
@@ -183,13 +186,18 @@ def set_costume_speaking_pose(raw: str, costume_name: str, frame_id: str) -> str
         previous = next((animation for animation in costume.animations if animation.name == name), None)
         if previous is not None and previous.index != index:
             raise ValueError(f"Die native {name}-Animation benötigt Index {index}")
-    gesture = CostumeAnimation("gesture", tuple(
-        CostumeDirection(direction, (frame_id,), True)
-        for direction in ("N", "E", "S", "W")), 24)
-    talk_start = CostumeAnimation("talk_start", gesture.directions, 16)
-    talk_stop = CostumeAnimation("talk_stop", tuple(
-        CostumeDirection(direction.direction, direction.commands, True)
-        for direction in stand.directions), 20)
+
+    def body_directions(animation_name, bodies):
+        previous = next((animation for animation in costume.animations if animation.name == animation_name), None)
+        layers = {item.direction: item.layers for item in previous.directions} if previous else {}
+        return tuple(CostumeDirection(direction, commands, True, layers.get(direction, ()))
+                     for direction, commands in bodies)
+
+    frames = tuple((direction, (frame_id,)) for direction in ("N", "E", "S", "W"))
+    gesture = CostumeAnimation("gesture", body_directions("gesture", frames), 24)
+    talk_start = CostumeAnimation("talk_start", body_directions("talk_start", frames), 16)
+    talk_stop = CostumeAnimation("talk_stop", body_directions("talk_stop", (
+        (direction.direction, direction.commands) for direction in stand.directions)), 20)
     animations = tuple(animation for animation in costume.animations
                        if animation.name not in ("gesture", "talk_start", "talk_stop"))
     updated = replace(costume, animations=(*animations, talk_start, talk_stop, gesture))
@@ -226,9 +234,8 @@ def set_costume_direction_speaking_sequence(raw: str, costume_name: str,
             raise ValueError(f"Die Sprechpose benötigt {name} mit nativem Index {index}")
         if {item.direction for item in animation.directions} != {"N", "E", "S", "W"}:
             raise ValueError(f"Die Animation {name} benötigt alle vier Blickrichtungen")
-    replacement = CostumeDirection(direction, sequence, True)
     animations = tuple(replace(animation, directions=tuple(
-        replacement if item.direction == direction else item
+        replace(item, commands=sequence, loop=True) if item.direction == direction else item
         for item in animation.directions))
         if animation.name in ("gesture", "talk_start") else animation
         for animation in costume.animations)
