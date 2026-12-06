@@ -4,6 +4,7 @@ on:
     branches: ['diagnostics/station-authored-object-visibility']
 permissions:
   contents: read
+  actions: read
 jobs:
   chrome:
     runs-on: ubuntu-24.04
@@ -28,7 +29,16 @@ jobs:
           done
           cat /tmp/adventure-studio/gradio.log
           exit 1
-      - name: Author and reopen a cabinet with a hidden switch
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47688505679
+          name: station-object-visibility-browser
+          path: /tmp/cabinet-browser-authored
+      - name: Reopen the already browser-authored cabinet and export with the redraw fix
+        env:
+          CABINET_AUTHORED_STUDIO: /tmp/cabinet-browser-authored/station-cabinet.studio.json
+          CABINET_AUTHORED_STUDIO_SHA256: d21aca996bfafeca184b56b9fd0964f63bb5240136d28e6ab1272a6041b74d60
         run: |
           mkdir -p /tmp/station-object-visibility
           trap 'cp /tmp/adventure-studio/gradio.log /tmp/station-object-visibility/studio.log || true' EXIT
