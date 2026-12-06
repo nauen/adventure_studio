@@ -32,7 +32,7 @@ STEPS = {
 }
 
 
-def run(output):
+def run(output, previously_authored=None):
     output.mkdir(parents=True, exist_ok=True)
     source, saved, game = (output / name for name in
                            ("station-existing.studio.json", "station-proximity.studio.json", "adventure.zip"))
@@ -123,39 +123,42 @@ def run(output):
             expect(field("native-condition-operator")).to_have_value(operator)
 
         try:
-            load(source, 1440)
-            for hotspot, steps in STEPS.items():
-                for step in steps:
-                    begin(hotspot, "LookAt")
-                    if isinstance(step, MoveActorStep):
-                        select("native-action-kind", "Actor versetzen")
-                        select("native-action-actor", TECH)
-                        fill("native-action-x", step.x)
-                        fill("native-action-y", step.y)
-                        summary = f"{TECH}: zu ({step.x}, {step.y}) setzen"
-                    else:
-                        summary = color(RESET)
-                    page.locator("#native-action-add").click()
-                    expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
-            begin("StatusPanel", "Close")
-            summary = color(NEAR)
-            page.locator("#native-action-add").click()
-            expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
-            expect(field("native-condition-selection")).to_have_value(f"{ROOM} / StatusPanel / Close")
-            select("native-condition-object", f"Abstand: Technikerin ({TECH})")
-            select("native-condition-box", "Raumobjekt: Ersatzrelais")
-            fill("native-condition-state", 64)
-            select("native-condition-operator", "<=")
-            page.locator("#native-condition-save").click()
-            select_rule("<=")
-            select("native-condition-operator", ">")
-            page.locator("#native-variant-add").click()
-            select_rule(">")
-            expect(field("native-action-step-selection")).to_have_value(f"{ROOM} / StatusPanel / Close / Schritt 1")
-            summary = color(FAR)
-            page.locator("#native-action-replace").click()
-            expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
-            download("studio-project-save", "studio-project-download", saved)
+            if previously_authored is None:
+                load(source, 1440)
+                for hotspot, steps in STEPS.items():
+                    for step in steps:
+                        begin(hotspot, "LookAt")
+                        if isinstance(step, MoveActorStep):
+                            select("native-action-kind", "Actor versetzen")
+                            select("native-action-actor", TECH)
+                            fill("native-action-x", step.x)
+                            fill("native-action-y", step.y)
+                            summary = f"{TECH}: zu ({step.x}, {step.y}) setzen"
+                        else:
+                            summary = color(RESET)
+                        page.locator("#native-action-add").click()
+                        expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
+                begin("StatusPanel", "Close")
+                summary = color(NEAR)
+                page.locator("#native-action-add").click()
+                expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
+                expect(field("native-condition-selection")).to_have_value(f"{ROOM} / StatusPanel / Close")
+                select("native-condition-object", f"Abstand: Technikerin ({TECH})")
+                select("native-condition-box", "Raumobjekt: Ersatzrelais")
+                fill("native-condition-state", 64)
+                select("native-condition-operator", "<=")
+                page.locator("#native-condition-save").click()
+                select_rule("<=")
+                select("native-condition-operator", ">")
+                page.locator("#native-variant-add").click()
+                select_rule(">")
+                expect(field("native-action-step-selection")).to_have_value(f"{ROOM} / StatusPanel / Close / Schritt 1")
+                summary = color(FAR)
+                page.locator("#native-action-replace").click()
+                expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
+                download("studio-project-save", "studio-project-download", saved)
+            else:
+                saved.write_bytes(previously_authored.read_bytes())
             saved_story, saved_raw = parse_studio_project(saved.read_text())
             assert saved_story == story and parse_document(saved_raw) == parse_document(expected)
             for width in (390, 1440):
@@ -171,7 +174,8 @@ def run(output):
                     compose_story_project(story, saved_raw))
                 hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-proximity.json").write_text(json.dumps({
-                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "passed": True, "authored_here": previously_authored is None,
+                "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(game.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
@@ -183,4 +187,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(*map(Path, sys.argv[1:]))
