@@ -1995,9 +1995,15 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 frame = "recipe-pickup-ready"
                 for index, rgb in enumerate(ingredient_rgbs):
                     center = authored_item_center(output, frame, rgb)
-                    _click(328, 506)
-                    time.sleep(0.25)  # Let ScummVM sample Pick up before moving to the object.
-                    _click(*center)
+                    # Capture actual pointer/verb transitions; SDL reads
+                    # the current sampled pointer on each input event.
+                    for name, point in (("verb", (328, 506)), ("item", center)):
+                        _run(["xdotool", "mousemove", *(str(v) for v in point)], timeout=5)
+                        time.sleep(.2)
+                        _capture(output, f"ingredient-{index}-before-{name}-click")
+                        _run(["xdotool", "click", "1"], timeout=5)
+                        time.sleep(.2)
+                        _capture(output, f"ingredient-{index}-after-{name}-click")
                     frame = f"ingredient-{index}"
                     await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
                                 and colored_item_pixels(output, f, rgb) < 10)
