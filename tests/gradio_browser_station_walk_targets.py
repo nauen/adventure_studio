@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
-from adventure_studio.scumm_project import MoveActorStep, parse_document
+from adventure_studio.scumm_project import DelayStep, MoveActorStep, WaitActorStep, parse_document
 from adventure_studio.scumm_walk_target import (
     WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND, WalkActorTargetStep,
 )
@@ -20,6 +20,10 @@ from examples.build_station import EXAMPLE, author_project
 
 
 ROOM, TECH, ROBOT = "Service", "SpeakerTechnician", "SpeakerRobot"
+ESCAPE_HOTSPOT = "Robot"
+ESCAPE_STEPS = (MoveActorStep(TECH, 48, 82), DelayStep(5),
+                WalkActorTargetStep(TECH, "actor", ROBOT, 24), WaitActorStep(TECH),
+                MoveActorStep(ROBOT, 64, 135))
 STEPS = {
     "StatusPanel": WalkActorTargetStep(TECH, "actor", ROBOT, 24),
     "AlarmPanel": WalkActorTargetStep(TECH, "object", "Door2"),
@@ -86,39 +90,58 @@ def run(output):
                 link.click()
             downloaded.value.save_as(str(destination))
 
+        def append(hotspot, step):
+            select("native-hotspot", hotspot)
+            select("native-action-verb", "LookAt")
+            if isinstance(step, MoveActorStep):
+                select("native-action-kind", "Actor versetzen")
+                select("native-action-actor", step.actor_id)
+                fill("native-action-x", step.x)
+                fill("native-action-y", step.y)
+                expected = f"{step.actor_id}: zu ({step.x}, {step.y}) setzen"
+            elif isinstance(step, DelayStep):
+                select("native-action-kind", "Warten")
+                fill("native-action-amount", step.seconds)
+                expected = f"Warten: {step.seconds} s"
+            elif isinstance(step, WaitActorStep):
+                select("native-action-kind", "Auf Actor warten")
+                select("native-action-actor", TECH)
+                expected = f"Auf Actor {TECH} warten"
+            elif step.target_kind == "actor":
+                select("native-action-kind", WALK_TO_ACTOR_KIND)
+                select("native-action-actor", TECH)
+                select("native-action-target", robot.display_name or robot.id)
+                expect(field("native-action-amount")).to_have_value("0")
+                fill("native-action-amount", step.distance)
+                expected = f"{ROBOT} laufen lassen (Versatz: 24)"
+            else:
+                select("native-action-kind", WALK_TO_OBJECT_KIND)
+                select("native-action-actor", TECH)
+                select("native-action-target", target.label or target.id)
+                expect(field("native-action-amount")).to_be_hidden()
+                expected = f"{target.id} laufen lassen"
+            page.locator("#native-action-add").click()
+            expect(field("native-action-steps")).to_have_value(re.compile(re.escape(expected)), timeout=30000)
+
         try:
             load(source, 1440)
             for hotspot, step in STEPS.items():
-                select("native-hotspot", hotspot)
-                select("native-action-verb", "LookAt")
-                if isinstance(step, MoveActorStep):
-                    select("native-action-kind", "Actor versetzen")
-                    select("native-action-actor", ROBOT)
-                    fill("native-action-x", step.x)
-                    fill("native-action-y", step.y)
-                    expected = f"{ROBOT}: zu"
-                elif step.target_kind == "actor":
-                    select("native-action-kind", WALK_TO_ACTOR_KIND)
-                    select("native-action-actor", TECH)
-                    select("native-action-target", robot.display_name or robot.id)
-                    expect(field("native-action-amount")).to_have_value("0")
-                    fill("native-action-amount", step.distance)
-                    expected = f"{ROBOT} laufen lassen (Versatz: 24)"
-                else:
-                    select("native-action-kind", WALK_TO_OBJECT_KIND)
-                    select("native-action-actor", TECH)
-                    select("native-action-target", target.label or target.id)
-                    expect(field("native-action-amount")).to_be_hidden()
-                    expected = f"{target.id} laufen lassen"
-                page.locator("#native-action-add").click()
-                expect(field("native-action-steps")).to_have_value(re.compile(re.escape(expected)), timeout=30000)
+                append(hotspot, step)
+            for step in ESCAPE_STEPS:
+                append(ESCAPE_HOTSPOT, step)
+            expect(field("native-condition-selection")).to_have_value(f"{ROOM} / {ESCAPE_HOTSPOT} / LookAt")
+            page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True).check()
+            page.get_by_role("button", name="Skip-Einstellung speichern", exact=True).click()
+            expect(field("native-project-report")).to_have_value("Escape-Überspringen gespeichert")
             download("studio-project-save", "studio-project-download", saved)
             saved_story, saved_raw = parse_studio_project(saved.read_text())
             assert saved_story == story
             edited = parse_document(saved_raw)
             added = tuple(s for s in edited.interaction_sequences if s.room == ROOM
-                          and s.verb == "LookAt" and s.hotspot_id in STEPS)
-            assert {s.hotspot_id: s.steps for s in added} == {key: (step,) for key, step in STEPS.items()}
+                          and s.verb == "LookAt" and s.hotspot_id in (*STEPS, ESCAPE_HOTSPOT))
+            assert {s.hotspot_id: s.steps for s in added} == {
+                **{key: (step,) for key, step in STEPS.items()}, ESCAPE_HOTSPOT: ESCAPE_STEPS}
+            assert {s.hotspot_id for s in added if s.skippable} == {ESCAPE_HOTSPOT}
             assert replace(edited, interaction_sequences=tuple(s for s in edited.interaction_sequences if s not in added)) == original
             for width in (390, 1440):
                 load(saved, width)
@@ -133,6 +156,10 @@ def run(output):
                         f"{ROOM} / {hotspot} / LookAt / Schritt 1", timeout=30000)
                     expect(field("native-action-steps")).to_have_value(re.compile(
                         re.escape(STEPS[hotspot].target_id) + " laufen lassen"))
+                select("native-condition-sequence", f"{ROOM} / {ESCAPE_HOTSPOT} / LookAt [sonst/immer]")
+                expect(field("native-condition-selection")).to_have_value(f"{ROOM} / {ESCAPE_HOTSPOT} / LookAt")
+                expect(field("native-action-steps")).to_have_value(re.compile(f"{ROBOT} laufen lassen"))
+                expect(page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True)).to_be_checked()
             download("native-game-export-button", "native-game-export-file", game)
             with ZipFile(game) as bundle:
                 assert parse_document(bundle.read("project.json").decode()) == parse_document(

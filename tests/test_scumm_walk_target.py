@@ -62,6 +62,41 @@ class NamedWalkTargetContractTest(TestCase):
             self.assertIn("waitForActor(Guide);", path)
             self.assertNotIn("putActorAt(Guide", path)
 
+    def test_escape_does_not_move_target_ahead_of_the_authored_walk(self):
+        from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_costume_probe import gesture_fixture
+        from adventure_studio.scumm_project import (
+            ActorAsset, GameDocument, InteractionSequence, MoveActorStep, WaitActorStep,
+        )
+
+        actors = (ActorAsset("Companion", "NativeGesture", "Harbor", 200, 100),
+                  ActorAsset("Guide", "NativeGesture", "Harbor", 300, 100))
+        sequence = InteractionSequence("Harbor", "Key", "Close", (
+            MoveActorStep("Guide", 350, 100),
+            WalkActorTargetStep("Companion", "actor", "Guide", 24),
+            WaitActorStep("Companion"),
+            MoveActorStep("Guide", 600, 100),
+        ), skippable=True)
+        document = GameDocument("Scene", (scrolling_fixture(), destination_fixture()),
+                                (gesture_fixture(),), actors, interaction_sequences=(sequence,))
+        source = ("room Harbor {\n    object Key {\n"
+                  "        verb(int vrb, int objA, int objB) {\n"
+                  "        }\n    }\n"
+                  "    local script entry() {\n    }\n}\n")
+        compiled = inject_interaction_sequences(source, "Harbor", (sequence,), actors, document.costumes)
+        normal, skipped = compiled.split("} override {")
+        operations = ("putActorAt(Guide, 350, 100", "walkActorToObj(Companion, Guide, 24)",
+                      "waitForActor(Companion)", "putActorAt(Guide, 600, 100")
+        for path in (normal, skipped):
+            positions = [path.index(operation) for operation in operations]
+            self.assertEqual(positions, sorted(positions))
+        # Interrupting after the walk has sampled Guide's position must
+        # resume waiting, not start a second walk after Guide was moved.
+        for progress in range(1, 5):
+            self.assertIn(f"ASCommittedSteps = {progress};", normal)
+            self.assertIn(f"if (ASCommittedSteps < {progress})", skipped)
+
     def test_normal_editor_contract_saves_and_reopens_both_target_choices(self):
         from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
         from adventure_studio.scumm_costume_probe import gesture_fixture
