@@ -39,12 +39,12 @@ class NativeRandomValueTest(unittest.TestCase):
                                               doc.interaction_sequences, doc.actors, doc.costumes,
                                               room, doc.sound_assets, inventory_rooms=doc.rooms)
         normal, skipped = emitted.split("case Close:", 1)[1].split("case ", 1)[0].split("override", 1)
-        self.assertRegex(normal, r"ASRandomStepsDone = 0;\s+cutscene")
-        self.assertRegex(normal, r"ASGameVar_Chance = getRandomNumberRange\(-2,0\);\s+ASRandomStepsDone = 1;")
-        self.assertRegex(normal, r"ASGameVar_Other = getRandomNumber\(2\);\s+ASRandomStepsDone = 2;")
-        self.assertRegex(skipped, r"if \(ASRandomStepsDone < 1\) \{\s+ASGameVar_Chance = getRandomNumberRange")
-        self.assertRegex(skipped, r"if \(ASRandomStepsDone < 2\) \{\s+ASGameVar_Other = getRandomNumber")
-        self.assertRegex(skipped, r"if \(ASRandomStepsDone < 3\) \{\s+ASGameVar_Other = ASGameVar_Other \+ \(10\);")
+        self.assertRegex(normal, r"ASCommittedSteps = 0;\s+cutscene")
+        self.assertRegex(normal, r"ASGameVar_Chance = getRandomNumberRange\(-2,0\);\s+ASCommittedSteps = 1;")
+        self.assertRegex(normal, r"ASGameVar_Other = getRandomNumber\(2\);\s+ASCommittedSteps = 2;")
+        self.assertRegex(skipped, r"if \(ASCommittedSteps < 1\) \{\s+ASGameVar_Chance = getRandomNumberRange")
+        self.assertRegex(skipped, r"if \(ASCommittedSteps < 2\) \{\s+ASGameVar_Other = getRandomNumber")
+        self.assertRegex(skipped, r"if \(ASCommittedSteps < 3\) \{\s+ASGameVar_Other = ASGameVar_Other \+ \(10\);")
 
     def test_fixed_value_and_true_15_bit_width_are_checked(self):
         fixed = append_sequence_step(self.original, ROOM, PANEL, "Close", KIND,

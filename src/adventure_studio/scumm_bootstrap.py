@@ -10,6 +10,8 @@ import re
 import sys
 from pathlib import Path
 
+from .scumm_walk_target import WalkActorTargetStep, walk_actor_target_source
+
 from .scumm_direction import actor_facing_angle
 from .scumm_assets import object_state_code, refresh_object_children
 
@@ -795,6 +797,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             targets.update((recipe.first_id, recipe.second_id))
     targets.update(step.hotspot_id for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
+    targets.update(step.target_id for item in active for step in item.steps
+                   if isinstance(step, WalkActorTargetStep) and step.target_kind == "object")
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
@@ -970,10 +974,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             expression = f"getRandomNumberRange({step.value},{step.random_upper})"
         return f"{symbol} = {expression};"
 
-    def instructions_for(sequence, last_position, track_variables):
+    def tracks_named_motion(sequence):
+        return sequence.skippable and any(isinstance(step, WalkActorTargetStep) for step in sequence.steps)
+
+    ordered_motion = (MoveActorStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
+                      WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
+                      InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
+                      ActorCostumeStep, FaceActorStep)
+
+    def instructions_for(sequence, last_position, track_variables, track_motion=False):
         instructions = []
-        completed_variables = 0
+        pending = []
         for index, step in enumerate(sequence.steps):
+            start = len(instructions)
             if isinstance(step, (ChangeRoomStep, EndGameStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
             if isinstance(step, AnimateActorStep):
@@ -985,9 +998,6 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            }\n")
             elif isinstance(step, SetGameVariableStep):
                 instructions.append(f"            {variable_assignment(step)}\n")
-                if track_variables:
-                    completed_variables += 1
-                    instructions.append(f"            ASRandomStepsDone = {completed_variables};\n")
             elif isinstance(step, ObjectClassStep):
                 value = step.class_id | (128 if step.enabled else 0)
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
@@ -1022,6 +1032,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                walkActorTo({step.actor_id}, {step.x}, {step.y});\n"
                                     "            }\n")
+            elif isinstance(step, WalkActorTargetStep):
+                instructions.append(walk_actor_target_source(step, "            "))
             elif isinstance(step, WaitActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                waitForActor({step.actor_id});\n"
@@ -1161,12 +1173,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-        return "".join(instructions)
+            if ((track_variables and isinstance(step, SetGameVariableStep))
+                    or (track_motion and isinstance(step, ordered_motion))):
+                pending.append("".join(instructions[start:]))
+                instructions.append(f"            ASCommittedSteps = {len(pending)};\n")
+        return "".join(instructions), pending
 
     def playable_sequence(sequence):
         last_position = pending_music_position(sequence)
-        track_variables = sequence.skippable and has_random_step(sequence)
-        actions = instructions_for(sequence, last_position, track_variables)
+        track_motion = tracks_named_motion(sequence)
+        track_variables = track_motion or (sequence.skippable and has_random_step(sequence))
+        actions, pending = instructions_for(sequence, last_position, track_variables, track_motion)
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
                       "            shutdown();\n" if isinstance(sequence.steps[-1], EndGameStep) else "")
@@ -1214,6 +1231,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     end_game_variables.setdefault(step.name, []).append(step)
             elif isinstance(step, ObjectClassStep):
                 end_object_classes[(step.hotspot_id, step.class_id)] = step.enabled
+            elif track_motion and isinstance(step, (MoveObjectStep, ObjectStateStep, PickupObjectStep,
+                                                     InventoryHandoffStep, CombineInventoryStep)):
+                continue  # These effects must run in order before or after a named walk.
             elif isinstance(step, MoveObjectStep):
                 end_object_positions[step.hotspot_id] = (step.x, step.y)
                 # drawObjectAt always sets native image state 1. A later
@@ -1233,6 +1253,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         if item.name == "stand")
                 else:
                     final_stands.pop(step.actor_id, None)
+            elif isinstance(step, WalkActorTargetStep):
+                final_stands.pop(step.actor_id, None)
+                end_positions.pop(step.actor_id, None)
             elif isinstance(step, (MoveActorStep, WalkActorStep)):
                 final_stands.pop(step.actor_id, None)
                 end_positions[step.actor_id] = (step.x, step.y, room_name, True)
@@ -1327,14 +1350,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += move_object_code(hotspot, x, y, "                ")
         snapshot = "            ASMusicPositionDone = 0;\n" if last_position is not None else ""
         if track_variables:
-            # Escape completes outstanding variable actions in authored order.
-            # It must never replace a value that the normal path already drew.
-            snapshot += "            ASRandomStepsDone = 0;\n"
-            variable_steps = (step for step in sequence.steps if isinstance(step, SetGameVariableStep))
-            for number, step in enumerate(variable_steps, start=1):
-                commit += (f"                if (ASRandomStepsDone < {number}) {{\n"
-                           f"                    {variable_assignment(step)}\n"
-                           "                }\n")
+            # Escape finishes pending mutations in authored order. Re-issuing
+            # a completed walk would resample its target; rerolling is similar.
+            snapshot += "            ASCommittedSteps = 0;\n"
+            for number, action in enumerate(pending, start=1):
+                commit += (f"                if (ASCommittedSteps < {number}) {{\n"
+                           + "".join("        " + line for line in action.splitlines(True))
+                           + "                }\n")
         for name, operations in end_game_variables.items():
             symbol = game_variable_symbol(name)
             last_set = max((i for i, step in enumerate(operations) if not step.relative), default=-1)
@@ -1353,7 +1375,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += object_state_code(room_asset, hotspot, state, "                ")
         for hotspot, name in end_object_names.items():
             commit += f"                {rename_object_code(hotspot, name)}\n"
-        for actor, (x, y, destination, require_presence) in end_positions.items():
+        for actor, (x, y, destination, require_presence) in (() if track_motion else end_positions.items()):
             if require_presence:
                 commit += f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"
             commit += f"                putActorAt({actor}, {x}, {y}, {destination});\n"
@@ -1364,11 +1386,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # nonzero. Restore walking pace after positioning but before facing,
         # or Escape can restart the path that it was supposed to cancel.
         for step in end_pacing.values():
-            if isinstance(step, ActorWalkPaceStep):
+            if not track_motion and isinstance(step, ActorWalkPaceStep):
                 destination = end_positions.get(step.actor_id)
                 target = destination[2] if destination is not None and destination[2] != room_name else "VAR_ROOM"
                 commit += actor_setting_code(step, "                ", target)
-        for actor, direction in end_directions.items():
+        for actor, direction in (() if track_motion else end_directions.items()):
             native_direction = actor_facing_angle(direction)
             # A later explicit transfer is committed before the facing state.
             # In that case preserve the earlier facing on the moved Actor.
@@ -1381,7 +1403,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        f"                    setActorDirection({native_direction});\n"
                        "                    setCurrentActor(VAR_EGO);\n"
                        "                }\n")
-        for step in end_costumes.values():
+        for step in (() if track_motion else end_costumes.values()):
             commit += costume_change(step, "                ")
         for actor, index in final_stands.items():
             commit += (f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"
@@ -1406,7 +1428,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                            f"                    {command(value)}\n"
                            "                    setCurrentActor(VAR_EGO);\n"
                            "                }\n")
-        for step in (*end_scales.values(), *end_elevations.values(), *(step for step in end_pacing.values()
+        for step in (*(() if track_motion else end_scales.values()), *end_elevations.values(),
+                     *(step for step in end_pacing.values()
                                               if isinstance(step, ActorAnimationCadenceStep))):
             actor = step.actor_id
             destination = end_positions.get(actor)
@@ -1602,7 +1625,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # ScummC declares verb-local variables before the case labels.
         # Insert the snapshots once per object, even with several verbs.
         local_names = sorted({step.name for item in active if item.hotspot_id == sequence.hotspot_id
-                              and item.skippable and not has_random_step(item) for step in item.steps
+                              and item.skippable and not has_random_step(item) and not tracks_named_motion(item) for step in item.steps
                               if isinstance(step, SetGameVariableStep) and step.relative})
         declarations = "".join(f"            int ASBefore_{name};\n" for name in local_names
                                if f"int ASBefore_{name};" not in segment)
@@ -1621,9 +1644,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 for step in item.steps)
                 for item in active) and "int ASAnimationWaitLeft;" not in segment):
             declarations += "            int ASAnimationWaitLeft;\n"
-        if (any(item.hotspot_id == sequence.hotspot_id and item.skippable and has_random_step(item)
-                for item in active) and "int ASRandomStepsDone;" not in segment):
-            declarations += "            int ASRandomStepsDone;\n"
+        if (any(item.hotspot_id == sequence.hotspot_id and item.skippable
+                and (has_random_step(item) or tracks_named_motion(item)) for item in active)
+                and "int ASCommittedSteps;" not in segment):
+            declarations += "            int ASCommittedSteps;\n"
         if declarations:
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
@@ -1631,7 +1655,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         while segment.startswith(("            int ASBefore_", "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
-                                  "            int ASRandomStepsDone;"), insertion):
+                                  "            int ASCommittedSteps;"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk or extend_look:
             insertion = segment.index(case_marker) + len(case_marker)
