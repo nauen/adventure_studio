@@ -1,0 +1,149 @@
+"""Author the two Station animation-marker branches in the normal Studio."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import sys
+from zipfile import ZipFile
+
+from playwright.sync_api import expect, sync_playwright
+
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_project import parse_studio_project
+from station_animation_marker_fixture import (
+    ACTOR, VARIANTS, color_hex, expected_marker_conditions, source_project,
+)
+
+
+def run(output):
+    output.mkdir(parents=True, exist_ok=True)
+    source = output / "station-existing.studio.json"
+    source.write_text(source_project(), encoding="utf-8")
+    story, raw = parse_studio_project(source.read_text())
+    expected = expected_marker_conditions(raw)
+    prefix = "Service / StatusPanel / Close"
+    marker = "Signalgeber: Animationsmarker"
+    saved = output / "station-animation-marker.studio.json"
+    archive = output / "adventure.zip"
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        page.set_default_timeout(60000)
+        for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+            page.route(f"https://{host}/**", lambda route: route.abort())
+
+        def click(locator):
+            locator.wait_for(state="visible")
+            # Gradio remounts this form after server responses. At the point
+            # of the actual click use the live unobstructed native control.
+            locator.evaluate("(node) => node.scrollIntoView({block: 'center'})")
+            handle = locator.bounding_box()
+            assert handle, "The shown input lost its visible pointer bounds."
+            x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
+            assert locator.evaluate("(node,[x,y]) => node.contains(document.elementFromPoint(x,y))", [x, y])
+            page.mouse.click(x, y)
+
+        def field(id):
+            return page.locator(f"#{id} textarea, #{id} input").first
+
+        def select(id, name):
+            print(f"{id}: {name}", flush=True)
+            wrapper = page.locator(f"#{id}")
+            box = wrapper.get_by_role("combobox")
+            if box.input_value() != name:
+                click(box)
+                click(wrapper.get_by_role("option", name=name, exact=True))
+            expect(box).to_have_value(name)
+
+        def step(color):
+            expect(field("native-action-steps")).to_have_value(re.compile(re.escape(f"Raumfarbe: Platz 9 → {color}")))
+
+        def value(id, label, content):
+            expect(page.locator(f"#{id}")).to_contain_text(label)
+            f = field(id)
+            click(f)
+            page.keyboard.press("Control+a")
+            page.keyboard.press("Backspace")
+            page.keyboard.insert_text(str(content))
+            page.keyboard.press("Tab")
+            expect(f).to_have_value(str(content))
+
+        def load(path):
+            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+            expect(field("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen")
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
+            click(tab)
+            expect(tab).to_have_attribute("aria-selected", "true")
+            expect(field("native-project-report")).to_have_value(
+                re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
+            select("native-room", "Service")
+
+        def download(button, download_id, path):
+            click(page.locator(f"#{button}"))
+            link = page.locator(f"#{download_id} a[download]").first
+            expect(link).to_be_visible(timeout=240000)
+            with page.expect_download() as downloaded:
+                click(link)
+            downloaded.value.save_as(str(path))
+
+        def color(hex_value):
+            select("native-action-kind", "Raumfarbe setzen")
+            value("native-action-amount", "Palettenplatz", 9)
+            value("native-action-subtitle", "Neue Farbe als Hexwert", hex_value)
+
+        def condition(operator, button):
+            select("native-condition-object", marker)
+            select("native-condition-operator", operator)
+            value("native-condition-state", "Animationsmarker (Anzahl)", 2)
+            click(page.locator(f"#{button}"))
+            expect(field("native-condition-sequence")).to_have_value(identity(operator))
+
+        def identity(operator):
+            return f"{prefix} [wenn {ACTOR}: Animationsmarker {operator} 2]"
+
+        try:
+            load(source)
+            select("native-hotspot", "StatusPanel")
+            select("native-action-verb", "Close")
+            first, second = (color_hex(rgb) for _, rgb in VARIANTS)
+            color(first)
+            click(page.locator("#native-action-add"))
+            step(first)
+            select("native-condition-sequence", f"{prefix} [sonst/immer]")
+            condition("<", "native-condition-save")
+            condition(">=", "native-variant-add")
+            step(first)
+            color(second)
+            click(page.locator("#native-action-replace"))
+            step(second)
+            download("studio-project-save", "studio-project-download", saved)
+            new_story, new_native = parse_studio_project(saved.read_text())
+            assert new_story == story and parse_document(new_native) == expected
+
+            load(saved)
+            for operator, rgb in VARIANTS:
+                select("native-condition-sequence", identity(operator))
+                expect(field("native-condition-object")).to_have_value(marker)
+                expect(field("native-condition-operator")).to_have_value(operator)
+                expect(field("native-condition-state")).to_have_value("2")
+                step(color_hex(rgb))
+            download("native-game-export-button", "native-game-export-file", archive)
+            with ZipFile(archive) as linked:
+                assert parse_document(linked.read("project.json").decode()) == expected
+                hashes = {n: sha256(linked.read(n)).hexdigest() for n in ("tentacle.000", "tentacle.001")}
+            (output / "browser-animation-marker.json").write_text(json.dumps({
+                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "archive_sha256": sha256(archive.read_bytes()).hexdigest(),
+                "linked_sha256": hashes,
+            }, indent=2) + "\n")
+        except Exception:
+            page.screenshot(path=str(output / "chrome-last.png"), timeout=5000)
+            raise
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    run(Path(sys.argv[1]))
