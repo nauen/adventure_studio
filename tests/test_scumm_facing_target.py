@@ -53,5 +53,6 @@ class FaceTargetTest(unittest.TestCase):
         for path in (normal, skipped):
             indices = [path.index(op) for op in operations]
             self.assertEqual(indices, sorted(indices))
-        self.assertRegex(normal, r"actorFace\(Companion, Guide\);[^;]+;|actorFace\(Companion, Guide\);\s*\}\s*ASCommittedSteps = 1;")
+        self.assertRegex(normal, r"actorFace\(Companion, Guide\);\s*\}\s*ASCommittedSteps = 1;")
+        self.assertRegex(skipped, r"if \(ASCommittedSteps < 1\) \{\s+if .+\{\s+actorFace\(Companion, Guide\);")
         self.assertRegex(skipped, r"if \(ASCommittedSteps < 2\) \{\s+if .+\{\s+waitForTurn\(Companion\);")

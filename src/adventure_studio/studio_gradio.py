@@ -3450,7 +3450,8 @@ def make_app():
             # A late refresh may describe a previous valid actor. Update the
             # choices without restoring that value over the user's new choice.
             choices = [("Ego (für gesprochene Zeile)", None), *[(a, a) for a in actors]]
-            if selected in actors or selected is None and kind == "Gesprochene Zeile":
+            if (kind in NAMED_TARGET_KINDS or selected in actors
+                    or selected is None and kind == "Gesprochene Zeile"):
                 return gr.update(choices=choices)
             fallback = actors[0] if actors and kind != "Gesprochene Zeile" else None
             return gr.update(choices=choices, value=fallback)
@@ -3462,7 +3463,7 @@ def make_app():
         # Only a manual action-kind change needs a separate refresh.
         native_kind.input(native_transfer_actor_choices,
                           [native_state, native_room, native_kind, native_actor], [native_actor],
-                          preprocess=False, trigger_mode="always_last", show_progress="hidden")
+                          preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def action_runtime_help(kind):
             if kind == ACTOR_ELEVATION_KIND:
