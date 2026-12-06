@@ -17,7 +17,7 @@ from .scumm_music_loop import (
 )
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep,
-                            FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
+                            FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -4767,7 +4767,7 @@ def _identity(sequence: InteractionSequence) -> str:
 WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4808,6 +4808,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
             color = "→ nativer Schatten (13)"
         return f"Actor {step.actor_id}: Kostümfarbe {step.slot} {color}"
+    if isinstance(step, ActorDrawLayerStep):
+        return f"Zeichenreihenfolge {step.actor_id}: {step.layer}"
     if isinstance(step, ActorTalkColorStep):
         return f"Actor {step.actor_id}: Sprechfarbe {step.color}"
     if isinstance(step, ActorTalkPositionStep):
@@ -5123,6 +5125,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = (PanCameraStep if kind == CAMERA_PAN_KIND else SetCameraStep)(int(x))
     elif kind == "Auf Kamera warten":
         step = WaitCameraStep()
+    elif kind == ACTOR_DRAW_LAYER_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Die Zeichenreihenfolge braucht eine ganze Zahl.")
+        step = ActorDrawLayerStep(actor_id, int(amount))
     elif kind == "Actor Z-Clipping":
         if type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Z-Ebene muss eine ganze Zahl sein")
@@ -5292,6 +5298,8 @@ def _step_fields(step):
         return (CAMERA_SET_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, WaitCameraStep):
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")
+    if isinstance(step, ActorDrawLayerStep):
+        return (ACTOR_DRAW_LAYER_KIND, step.actor_id, None, None, step.layer, 0, 0, "S")
     if isinstance(step, ActorZClipStep):
         return ("Actor Z-Clipping", step.actor_id, None, None, step.plane, 320, 100, "S")
     if isinstance(step, ActorWalkPaceStep):
