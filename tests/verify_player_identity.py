@@ -22,9 +22,10 @@ def run(lighthouse, station, station_proof, out):
     args = ["scummvm", f"--config={config.resolve()}", f"--savepath={saves.resolve()}"]
 
     def invoke(label, *options):
-        called = subprocess.run([*args, *options], check=True, text=True,
+        called = subprocess.run([*args, *options], text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
         (out / f"{label}.txt").write_text(called.stdout)
+        called.check_returncode()
         return called.stdout
 
     games = {}
@@ -63,16 +64,17 @@ def run(lighthouse, station, station_proof, out):
     for target, path in targets.items():
         manual[target] = {"engineid": "scumm", "gameid": "tentacle", "path": str(path)}
     with config.open("w") as stream:
-        manual.write(stream)
+        manual.write(stream, space_around_delimiters=False)
     with ZipFile(station_proof) as proof:
         checkpoint = next(name for name in proof.namelist() if name.endswith("/tentacle.s01"))
         data = proof.read(checkpoint)
         assert sha256(data).hexdigest() == "fc90c989c48bfeb5bc0832a25ebfe96d242edaeebdd65d2e0350216793b1d886"
     save = saves / "as-station7.s01"
     save.write_bytes(data)
-    station_saves = invoke("list-station-saves", "--list-saves", "--game=as-station7")
-    lighthouse_saves = invoke("list-lighthouse-saves", "--list-saves", "--game=as-lighthouse")
-    assert TITLE in station_saves and TITLE not in lighthouse_saves and save.read_bytes() == data
+    listing = invoke("list-saves", "--list-saves")
+    assert "Save states for target 'as-station7'" in listing
+    assert "Save states for target 'as-lighthouse'" not in listing
+    assert listing.count(TITLE) == 1 and save.read_bytes() == data
     (out / "player-identity.json").write_text(json.dumps({
         "passed": True, "stock_version": invoke("version", "--version").splitlines()[0],
         "renamed_bytes_detected": False, "registered_by_stock_add": detected_targets,
