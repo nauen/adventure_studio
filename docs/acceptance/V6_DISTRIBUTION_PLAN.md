@@ -53,6 +53,31 @@ mit sich selbst oder nur die Dateinamen.
 Das belegt Reproduzierbarkeit für diesen unveränderten Inhalt und zwei
 Testumgebungen. Die Runner wurden über die Entwicklungs-Workflows
 eingerichtet und verwendeten unterschiedliche Kandidaten-Commits.
-Die Abnahmen einer dokumentierten Installation auf dem vorgesehenen
-Release-Stand, des Leuchtturm-Exports und des separaten Spielerpakets
-bleiben offen; es wurde nichts veröffentlicht.
+Die Behandlung als Release bleibt offen; es wurde nichts veröffentlicht.
+
+## Leuchtturm: frisches Setup, bytegleicher Export, Spiel ohne Studio
+
+Zwei isolierte Ubuntu-Runner führten das dokumentierte Setup und den
+dokumentierten Start mit leerem Compiler-Cache aus. In Chrome haben beide
+denselben Leuchtturm (Projekt-SHA-256
+`dce87b23168ada71954bac4bc1acb7741782074bf214e92b0dfccde3be21e993`) geöffnet
+und über den sichtbaren nativen Export gebaut. Der
+[Vergleich beider Archive](https://github.com/nauen/adventure_studio/actions/runs/47609796580)
+bestätigt alle sechs Dateien und das vollständige ZIP bytegleich
+(SHA-256 `831ade63c4e38ae1649b1b4e509c514698dfcf188b8b61045de0532c1ab6945e`).
+Chrome-Version und verwaltetes ScummC-Profil waren identisch; lediglich
+die Diagnoseprogramme und Workflow-Dateien unterschieden sich.
+
+[Das gleiche eingefrorene ZIP](https://github.com/nauen/adventure_studio/actions/runs/47614692661/artifacts/15972657694)
+lief auf einem dritten Runner mit unverändertem ScummVM 2.8.0 ohne
+Studio oder ScummC. Der Test löste das Schlüssel- und Sicherungsrätsel,
+erstellte einen Spielstand, lud Raum, Inventar und Stromzustand in einem
+frischen Interpreter und erreichte das Spielende mit und ohne Laden.
+Beide Prozesse beendeten erfolgreich; der Eingabe-Hash wurde geprüft.
+
+Dieser Nachweis betrifft die dokumentierte Linux-Einrichtung und den
+aktuellen Entwicklungs-Export. Es fehlt weiter ein separates
+Spielerpaket ohne Studio-Projekt und Story-JSON, eine reguläre Spielkennung
+außerhalb des vorläufigen DOTT-Profils und die Abnahme des vorgesehenen
+Release-Standes. Keine Veröffentlichung und kein Abschluss von 5-BUILD
+oder 5-RELEASE.
