@@ -102,7 +102,7 @@ def run(output):
             # Search the long variable list; its off-screen entries are virtualized.
             second = page.locator("#native-second-target").get_by_role("combobox")
             second.click()
-            second.fill(VAR)
+            second.press_sequentially(VAR)
             page.locator("#native-second-target").get_by_role(
                 "option", name=f"Variable: {VAR}", exact=True).click()
             expect(second).to_have_value(f"Variable: {VAR}")
