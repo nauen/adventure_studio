@@ -74,6 +74,24 @@ def read_costume_tracks(costume: bytes, slot: int) -> tuple[NativeCostumeTrack, 
         tracks.append(NativeCostumeTrack(limb, tuple(data[command_start + start:end]), not flags & 0x80))
     return tuple(tracks)
 
+def _visual_frames(track: NativeCostumeTrack):
+    if not track.commands:
+        return ()
+    if track.commands[0] in (0x79, 0x7A):
+        raise ValueError("Dieser Ablauf setzt eine vorherige Pose voraus. "
+                         "Die Vorschau startet mit einem neutralen Kostüm.")
+    if any(c in (0x79, 0x7A) or c > 0x7C for c in track.commands):
+        raise ValueError("Die Folge enthält einen nicht unterstützten Zustandswechsel.")
+    return tuple(c for c in track.commands if c <= 0x70 or c == 0x7B)
+
+
+def costume_preview_length(costume: bytes, slot: int):
+    tracks = tuple((track.loop, _visual_frames(track)) for track in read_costume_tracks(costume, slot))
+    if any(loop and frames for loop, frames in tracks):
+        return None
+    return max((len(frames) for _, frames in tracks), default=0)
+
+
 def preview_costume_step(costume: bytes, palette, slot: int, step: int):
     """Show one visual step from an initially neutral classic-costume preview."""
     from PIL import Image, ImageOps
@@ -87,14 +105,7 @@ def preview_costume_step(costume: bytes, palette, slot: int, step: int):
     bounds = {}
     selected = []
     for track in tracks:
-        if not track.commands:
-            continue
-        if track.commands[0] in (0x79, 0x7A):
-            raise ValueError("Dieser Ablauf setzt eine vorherige Pose voraus. "
-                             "Die Vorschau startet mit einem neutralen Kostüm.")
-        if any(c in (0x79, 0x7A) or c > 0x7C for c in track.commands):
-            raise ValueError("Die Folge enthält einen nicht unterstützten Zustandswechsel.")
-        frames = [c for c in track.commands if c <= 0x70 or c == 0x7B]
+        frames = _visual_frames(track)
         if not frames:
             continue
         for pic in set(frames) - {0x7B}:

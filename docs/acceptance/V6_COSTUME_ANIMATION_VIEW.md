@@ -27,7 +27,7 @@ werden geändert; die Vorschau erzeugt keinen neuen Spielstand.
   der gemeinsame Anker bleibt bei (−4, −4). HIDE und SHOW erscheinen
   in der nativen Ressource, sind aber noch nicht als Zustandswechsel
   im Studio abgespielt.
-- Offen bleiben selbstlaufende Vorschau, mehrstufige Ebenen- und
+- Offen bleiben mehrstufige Ebenen- und
   Originalzustandswechsel, ein expliziter Browser-Beleg für Spiegelung
   sowie eine Folge aus Bild, COUNT und Ton. Renderzustand und
   Spiellogik sind getrennt.
@@ -43,3 +43,15 @@ Modell erhalten und sind keine Bildnummern. Im Renderer ist die
 Zeichenreihenfolge und Spiegelung dem [ScummC-Viewer](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_cost.c#L673-L729)
 bzw. der [Classic-COST-Ausführung in ScummVM](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/costume.cpp#L1012-L1074)
 nachzuweisen. Das erste Prüfmaterial baut keine zweite Spiellaufzeit.
+
+## Automatische Bildvorschau: Abnahme
+
+[Chrome-Beleg auf dem Handy und am Desktop](https://github.com/nauen/adventure_studio/actions/runs/47691720388/artifacts/16005900157): **Abspielen** spielt die sichtbare Laufsequenz
+mit einem festen Vorschautakt. **Pause** hält Schritt und Bild, beim
+Weitermachen bleibt der ausgewählte Einstieg erhalten. Der einmalige
+Signal-Clip endet am letzten Bild, ohne von vorn zu beginnen. Der Takt
+ist eine Studio-Vorschau, keine Aussage zum Tempo einer Figur im Spiel.
+COUNT und Ton werden dabei nicht ausgeführt. Die Prüfschritte laufen
+im breiten und mobilen Chrome mit denselben COST- und
+PALS-Ressourcen wie der Einzelbildtest. Beide Ansichten hielten
+Schritt 3 und setzten bei Schritt 4 fort; das Signal blieb bei Schritt 1.

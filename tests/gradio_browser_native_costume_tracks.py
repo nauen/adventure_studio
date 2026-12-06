@@ -3,6 +3,7 @@
 from hashlib import sha256
 from io import BytesIO
 import json
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -23,6 +24,7 @@ POSES = (
 def run(output):
     output.mkdir(parents=True, exist_ok=True)
     records = []
+    playback = []
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         base = Path(work)
         costume, palette = base / "station-pilot.cost", base / "station.pals"
@@ -86,11 +88,45 @@ def run(output):
                 choose("Animation 24 · West")
                 capture(1, "ohne Wiederholung", POSES[2])
                 capture(4, "ohne Wiederholung", POSES[2])
+                play = page.locator("#native-costume-view-play")
+                choose("Animation 8 · West")
+                capture(1, "mit Wiederholung", POSES[0])
+                expect(play).to_have_text("Abspielen")
+                play.click()
+                expect(play).to_have_text("Pause")
+                expect(status).to_have_value(re.compile(r"Schritt (?:[2-9]|[1-9]\d+) · mit Wiederholung"))
+                play.click()
+                expect(play).to_have_text("Abspielen")
+                paused = status.input_value()
+                step_at_pause = int(paused.split()[1])
+                assert step_at_pause >= 2
+                page.wait_for_timeout(900)
+                expect(status).to_have_value(paused)
+                capture(step_at_pause, "mit Wiederholung", POSES[(step_at_pause - 1) % 2])
+                play.click()
+                expect(play).to_have_text("Pause")
+                page.wait_for_function(
+                    "(last) => Number(document.querySelector('#native-costume-view-animation-step input').value) > last",
+                    arg=step_at_pause)
+                play.click()
+                expect(play).to_have_text("Abspielen")
+                resumed = int(status.input_value().split()[1])
+                assert resumed > step_at_pause
+
+                choose("Animation 24 · West")
+                capture(1, "ohne Wiederholung", POSES[2])
+                play.click()
+                page.wait_for_timeout(650)
+                expect(play).to_have_text("Abspielen")
+                expect(number).to_have_value("1")
+                expect(status).to_have_value("Schritt 1 · ohne Wiederholung · 24 × 32 Pixel · Anker (-12, -31)")
+                playback.append({"viewport": viewport, "loop_paused_at": step_at_pause,
+                                 "loop_resumed_to": resumed, "one_shot_stopped_at": 1})
                 page.screenshot(path=str(output / f"studio-{viewport['width']}.png"))
                 page.close()
             assert costume.read_bytes() == PILOT and palette.read_bytes() == PALS
             (output / "native-costume-tracks-browser.json").write_text(json.dumps({
-                "passed": True, "cost_sha256": sha256(PILOT).hexdigest(), "records": records,
+                "passed": True, "cost_sha256": sha256(PILOT).hexdigest(), "records": records, "playback": playback,
             }, indent=2) + "\n")
         except Exception:
             page.screenshot(path=str(output / "chrome-at-failure.png"), timeout=10000)
