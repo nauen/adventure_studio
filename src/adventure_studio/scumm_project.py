@@ -1907,8 +1907,10 @@ def _validate_document(document: GameDocument) -> None:
     symbols = ({room.name for room in document.rooms}
                | {hotspot.id for room in document.rooms for hotspot in room.hotspots}
                | {actor.id for actor in document.actors})
-    if len(variable_names) > 128 or reserved & symbols:
-        raise ValueError("Too many game variables or native variable symbol conflict")
+    # The linker allocates actual 14-bit global slots, including its own
+    # reserved and generated symbols. Do not impose a separate demo quota.
+    if reserved & symbols:
+        raise ValueError("Native game-variable symbol conflicts with an existing resource")
 
 
 def _parse_steps(raw_steps) -> tuple:
