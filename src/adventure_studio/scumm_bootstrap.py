@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-from .scumm_walk_target import WalkActorTargetStep, walk_actor_target_source
+from .scumm_walk_target import FaceActorTargetStep, WalkActorTargetStep, face_actor_target_source, walk_actor_target_source
 
 from .scumm_direction import actor_facing_angle
 from .scumm_assets import object_state_code, refresh_object_children
@@ -798,7 +798,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets.update(step.hotspot_id for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
     targets.update(step.target_id for item in active for step in item.steps
-                   if isinstance(step, WalkActorTargetStep) and step.target_kind == "object")
+                   if isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object")
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
@@ -975,12 +975,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return f"{symbol} = {expression};"
 
     def tracks_named_motion(sequence):
-        return sequence.skippable and any(isinstance(step, WalkActorTargetStep) for step in sequence.steps)
+        return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) for step in sequence.steps)
 
     ordered_motion = (MoveActorStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
                       WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
-                      ActorCostumeStep, FaceActorStep)
+                      ActorCostumeStep, FaceActorStep, FaceActorTargetStep)
 
     def instructions_for(sequence, last_position, track_variables, track_motion=False):
         instructions = []
@@ -1034,6 +1034,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            }\n")
             elif isinstance(step, WalkActorTargetStep):
                 instructions.append(walk_actor_target_source(step, "            "))
+            elif isinstance(step, FaceActorTargetStep):
+                instructions.extend(face_actor_target_source(step, "            "))
             elif isinstance(step, WaitActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                waitForActor({step.actor_id});\n"
@@ -1175,8 +1177,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, SetGameVariableStep))
                     or (track_motion and isinstance(step, ordered_motion))):
-                pending.append("".join(instructions[start:]))
-                instructions.append(f"            ASCommittedSteps = {len(pending)};\n")
+                actions = instructions[start:]
+                del instructions[start:]
+                # A cut during the native turn wait must not pick a new target.
+                for action in (actions if isinstance(step, FaceActorTargetStep) else ["".join(actions)]):
+                    pending.append(action)
+                    instructions.extend((action, f"            ASCommittedSteps = {len(pending)};\n"))
         return "".join(instructions), pending
 
     def playable_sequence(sequence):
