@@ -1,0 +1,30 @@
+# Station 7: Zwei Figuren stehen vor oder hintereinander
+
+**Vorbereitung für 2-V6, keine Abnahme.** Am Servicefeld sollen zwei
+Figuren am selben Ort zeigen können, wer gerade im Vordergrund steht.
+Die Szene soll dazu nicht ihre Laufwege, Koordinaten, Kostüme oder
+Verdeckung durch die Raumgrafik verändern.
+
+- [ScummC `setActorLayer`](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h)
+  schreibt über [`SO_ACTOR_DEPTH`](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2145-L2147)
+  die Figurenebene. [Die Sortierung im Interpreter](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/actor.cpp#L2232-L2293)
+  unterscheidet den DOTT-kompatiblen Pfad vom Originalprofil Sam & Max.
+  Die Wirkung für unsere exportierten Spiele muss der gewählte
+  Stock-ScummVM-Pfad zeigen; daraus keine Zusage für Sam & Max ableiten.
+- In einer regulären Interaktion eine Figur und ihre Zeichenreihenfolge
+  auswählen, mit verständlicher Normalstellung für die Sortierung nach
+  Bodenhöhe. Keine Z-Maske dafür umdeuten. Nativ begründete Eingabewerte
+  statt eines Beispieldaten-Limits; kein Expertenmodus.
+- Gezielter Nachweis: Eine zweifarbige Überdeckung bei unveränderten
+  Figurenpositionen wechselt von A vor B zu B vor A und auf die
+  ursprüngliche Reihenfolge zurück. Die Randpixel und ein Raum-Maskenpixel
+  bleiben gleich. Die Zielrolle separat testen, statt beide Figuren zu
+  verschieben. Weder ein neuer Screenshot außerhalb des Spiels noch
+  eine Farbänderung allein ist ein Laufzeitnachweis.
+- Normale Studio-Bedienung, Speichern, Öffnen und Export auf derselben
+  Datei. Unverändertes ScummVM: Reihenfolge tatsächlich sichtbar,
+  gegebenenfalls nötige Neuzeichnung ohne Ersatzaktion prüfen; beide
+  bisherigen Station-Enden und den Kontrollspielstand erhalten.
+- `getActorLayer` ist ein eigener Leseweg. Aus dieser Probe weder
+  eine auslesbare Rätselbedingung noch sämtliche Profile als bestätigt
+  führen.
