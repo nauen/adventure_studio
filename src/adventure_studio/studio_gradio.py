@@ -1179,7 +1179,8 @@ def make_app():
                 gr.Markdown("**Animation gestalten:** Frame-IDs in der gewünschten Reihenfolge durch Komma trennen. `COUNT`, `SHOW`, `HIDE` und `NOP` sind native Costume-Kommandos. Der Index muss durch vier teilbar sein; `gesture` verwendet zunächst 24.")
                 gr.Markdown("**Kostümebenen:** Die visuelle Zeitleiste bearbeitet den Körper. Eine Ebene für unabhängig animiertes Zubehör ergänzen, "
                             "dann beim Speichern der Animationsfolge die gewünschte Ebene wählen. "
-                            "Andere Ebenen behalten ihre bisherigen Schritte.")
+                            "Andere Ebenen behalten ihre bisherigen Schritte. Um Zubehör bei einer Animation ganz abzulegen, "
+                            "wähle seine Ebene, lasse die Folge leer und speichere.")
                 with gr.Row():
                     native_costume_layer_name = gr.Textbox(label="Name der neuen Ebene", elem_id="native-layer-name")
                     native_costume_layer_before = gr.Dropdown(label="Neue Ebene einfügen", choices=[],

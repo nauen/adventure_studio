@@ -29,6 +29,7 @@ def run(output):
     story, initial = parse_studio_project(source.read_text())
     expected = add_costume_layer(initial, COSTUME, LAYER, "body")
     expected = set_costume_animation(expected, COSTUME, "walk", 8, "S", "Signal,Stride", True, LAYER)
+    expected = set_costume_animation(expected, COSTUME, "stand", 12, "W", "", False, LAYER)
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -92,6 +93,15 @@ def run(output):
             expect(field("native-animation-commands")).to_have_value("")
             fill("native-animation-commands", "Signal,Stride")
             page.locator("#native-animation-loop input").check()
+            page.locator("#native-animation-save").click()
+            expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+            # An omitted track continues the old native limb. Explicitly clear
+            # the overlay in the unmodified final west-facing stand animation.
+            fill("native-animation-name", "stand")
+            fill("native-animation-index", "12")
+            choose("native-animation-direction", "W")
+            expect(field("native-animation-commands")).to_have_value("")
+            expect(page.locator("#native-animation-loop input")).not_to_be_checked()
             page.locator("#native-animation-save").click()
             expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             download("studio-project-save", "studio-project-download", saved)

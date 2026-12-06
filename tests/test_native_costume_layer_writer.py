@@ -68,6 +68,11 @@ class NativeCostumeLayerWriterTest(unittest.TestCase):
         self.assertEqual(direction.commands, ("Body",))
         self.assertEqual(direction.layers[0].commands, ("Fist", "Signal"))
         self.assertFalse(direction.layers[0].loop)
+        cleared = parse_document(set_costume_animation(track, "Pilot", "gesture", 24,
+                                                       "S", "", False, "SignalArm")).costumes[0]
+        self.assertIn("S = { body(Body) !LOOP, SignalArm() !LOOP };", costume_source(cleared))
+        self.assertEqual(cleared.animations[0], updated.animations[0])
+
 
     def test_editing_existing_body_animation_preserves_the_overlay(self):
         from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
