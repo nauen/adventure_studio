@@ -4401,7 +4401,7 @@ def make_app():
             native_condition_object, native_condition_state, native_condition_operator,
             native_second_target, native_second_value, native_second_operator, native_condition_join,
             native_condition_box, native_condition_loaded, native_condition_selection]
-        gr.on([native_sequence.change, native_state.change, native_room.change], native_condition_update,
+        gr.on([native_state.change, native_room.change], native_condition_update,
               [native_state, native_sequence, native_room, native_condition_loaded, native_condition_box],
               condition_outputs, trigger_mode="always_last",
               concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
@@ -4489,14 +4489,15 @@ def make_app():
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_step_loaded, native_step_selection]
-        def native_choose_sequence(raw, identity):
+        def native_choose_sequence(raw, identity, room=None):
             view = native_sequence_update(raw, identity)
-            return (*view, *native_step_update(raw, identity, view[0]["value"]))
+            condition = native_condition_update(raw, identity, room, None, None)
+            return (*view, *condition, *native_step_update(raw, identity, view[0]["value"]))
 
-        # Gradio change also fires for programmatic updates. Only an explicit
-        # choice or the completed mutation that owns the form should load it.
-        native_sequence.input(native_choose_sequence, [native_state, native_sequence],
-                              [native_step, native_steps, native_skippable, *step_form],
+        # One explicit selection owns both drafts. Independent callbacks
+        # could leave the condition form on the previously selected variant.
+        native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room],
+                              [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
                               trigger_mode="always_last", concurrency_id="native-step-editor",
                               concurrency_limit=1, show_progress="hidden")
         native_step.input(native_step_update,
