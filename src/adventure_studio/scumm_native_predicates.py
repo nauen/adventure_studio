@@ -11,6 +11,8 @@ INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
 INVENTORY_POSSESSED = "inventory-possessed"
 ACTOR_COSTUME = "actor-costume"
 ACTOR_MOVING = "actor-moving"
+ACTOR_ANIMATION_COUNT = "actor-animation-count"
+ACTOR_ANIMATION_COUNT_PREFIX = f"native:{ACTOR_ANIMATION_COUNT}:"
 ROOM_CUE_RUNNING = "room-cue-running"
 OBJECT_CLASS = "object-class"
 UNTOUCHABLE_CLASS = 32
@@ -47,6 +49,22 @@ class InventoryCountPredicate:
         # limit: native: stock SCUMM v6's signed comparison operands.
         if type(self.value) is not int or not 0 <= self.value <= 32767:
             raise ValueError("Inventaranzahl benötigt eine ganze Zahl zwischen 0 und 32767.")
+
+
+@dataclass(frozen=True)
+class ActorAnimationCountPredicate:
+    subject: str
+    operator: str
+    value: int
+
+    kind = ACTOR_ANIMATION_COUNT
+
+    def __post_init__(self):
+        if self.operator not in ("==", "!=", "<", "<=", ">", ">="):
+            raise ValueError("Animationsmarker benötigt einen Vergleich.")
+        # Classic COST increments the engine's unsigned 16-bit counter.
+        if type(self.value) is not int or not 0 <= self.value <= 65535:
+            raise ValueError("Animationsmarker benötigen eine ganze Zahl zwischen 0 und 65535.")
 
 
 @dataclass(frozen=True)
@@ -100,7 +118,7 @@ class ObjectClassPredicate:
 
 
 RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate
-                    | RoomPositionPredicate | ActorFacingPredicate | ObjectClassPredicate)
+                    | RoomPositionPredicate | ActorAnimationCountPredicate | ActorFacingPredicate | ObjectClassPredicate)
 
 
 def has_walkbox_reference(sequence, room):
@@ -121,7 +139,7 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
         if predicate.class_id == UNTOUCHABLE_CLASS:
             return f"{base}:{'untouchable' if predicate.want else 'clickable'}"
         return f"{base}:{'has' if predicate.want else 'lacks'}"
-    if isinstance(predicate, RoomPositionPredicate):
+    if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate)):
         return base
     return f"{base}:{predicate.box_index}" if predicate.box_index is not None else base
 
@@ -129,7 +147,7 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
 def native_predicate_dict(predicate: RuntimePredicate) -> dict:
     if isinstance(predicate, InventoryCountPredicate):
         return {"kind": predicate.kind, "operator": predicate.operator, "value": predicate.value}
-    if isinstance(predicate, RoomPositionPredicate):
+    if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate)):
         return {"kind": predicate.kind, "subject": predicate.subject,
                 "operator": predicate.operator, "value": predicate.value}
     if isinstance(predicate, ActorFacingPredicate):
@@ -156,6 +174,16 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
                             inventory_rooms=(), room_name=None, costume_ids=(), cue_symbols=None) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return f"getInventoryCount(VAR_EGO) {predicate.operator} {predicate.value}"
+    if isinstance(predicate, ActorAnimationCountPredicate):
+        if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
+            raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
+        actor = predicate.subject
+        marker = f"getActorAnimCounter1({actor})"
+        value = predicate.value
+        if value > 32767:
+            # The getter pushes an unsigned value, but each ScummC literal is signed.
+            marker, value = f"({marker} - 32767 - 1)", value - 32768
+        return f"(getActorRoom({actor}) == VAR_ROOM && {marker} {predicate.operator} {value})"
     if isinstance(predicate, ActorFacingPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
