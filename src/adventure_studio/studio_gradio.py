@@ -346,7 +346,8 @@ def make_app():
                 gr.update(**dialogue_speaker_fields(raw, node_id or "")), *catalog_view(raw),
                 gr.update(choices=[(r.id, r.id) for r in recipes], value=selected_recipe),
                 *recipe_fields(raw, selected_recipe or ""),
-                gr.update(choices=[(title, id_) for id_, title in view.scenes], value=scene))
+                gr.update(choices=[(title, id_) for id_, title in view.scenes], value=scene),
+                *topic_fields(raw, node_id))
 
     def load_file(file_path):
         if not file_path:
@@ -2282,7 +2283,7 @@ def make_app():
                      character_grid, item_grid, puzzle_grid, recipe_grid, dialogue_grid,
                      dialogue_node_grid, dialogue_choice_grid, asset_grid, room_gallery, graph_view,
                      recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result,
-                     recipe_result_scene]
+                     recipe_result_scene, dialogue_topic_title, dialogue_topic_opening, dialogue_topic_items]
         app.load(selectors, inputs=[state], outputs=refreshed)
         def load_and_clear(file_path):
             raw, *rest = load_file(file_path)
@@ -2386,9 +2387,10 @@ def make_app():
                     gr.update(choices=items, value=list(topic.requires_inventory) if topic else []))
         topic_inputs = [state, dialogue_node_select]
         topic_outputs = [dialogue_topic_title, dialogue_topic_opening, dialogue_topic_items]
-        app.load(topic_fields, topic_inputs, topic_outputs)
-        gr.on([state.change, dialogue_node_select.change], topic_fields,
-              topic_inputs, topic_outputs, queue=False, show_progress="hidden", trigger_mode="always_last")
+        # Load the topic with the story and only refresh for an explicit
+        # new selection. Delayed state/change events must not erase a draft.
+        dialogue_node_select.input(topic_fields, topic_inputs, topic_outputs,
+                                   queue=False, show_progress="hidden", trigger_mode="always_last")
         dialogue_topic_add.click(lambda *args: propose(save_dialogue_topic, *args),
                                  [*topic_inputs, *topic_outputs], [pending, report])
         state.change(answer_inventory, [state], [dialogue_answer_items])
