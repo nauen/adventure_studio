@@ -35,15 +35,19 @@ def run(output):
             page.route(f"https://{host}/**", lambda route: route.abort())
 
         def click(locator):
-            locator.wait_for(state="visible")
-            # Gradio remounts this form after server responses. At the point
-            # of the actual click use the live unobstructed native control.
-            locator.evaluate("(node) => node.scrollIntoView({block: 'center'})")
-            handle = locator.bounding_box()
-            assert handle, "The shown input lost its visible pointer bounds."
-            x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
-            assert locator.evaluate("(node,[x,y]) => node.contains(document.elementFromPoint(x,y))", [x, y])
-            page.mouse.click(x, y)
+            locator.click(no_wait_after=True)
+
+        def observe_condition_request(request):
+            if request.method != "POST" or "/queue/join" not in request.url:
+                return
+            body = request.post_data_json
+            values = body.get("data", [])
+            if (len(values) == 12 and isinstance(values[1], str)
+                    and values[1].startswith("Service|StatusPanel|Close")):
+                print(f"Condition editor submitted {values[1:4]}, room={values[5]}, "
+                      f"value={values[6]}, comparison={values[7]}", flush=True)
+
+        page.on("request", observe_condition_request)
 
         def field(id):
             return page.locator(f"#{id} textarea, #{id} input").first
@@ -61,13 +65,10 @@ def run(output):
             expect(field("native-action-steps")).to_have_value(re.compile(re.escape(f"Raumfarbe: Platz 9 → {color}")))
 
         def value(id, label, content):
-            expect(page.locator(f"#{id}")).to_contain_text(label)
             f = field(id)
-            click(f)
-            page.keyboard.press("Control+a")
-            page.keyboard.press("Backspace")
-            page.keyboard.insert_text(str(content))
-            page.keyboard.press("Tab")
+            expect(f).to_have_accessible_name(re.compile(re.escape(label)))
+            f.fill(str(content))
+            f.press("Tab")
             expect(f).to_have_value(str(content))
 
         def load(path):
@@ -80,6 +81,7 @@ def run(output):
             expect(field("native-project-report")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             select("native-room", "Service")
+            expect(field("native-hotspot")).to_have_value("AlarmPanel")
 
         def download(button, download_id, path):
             click(page.locator(f"#{button}"))
@@ -95,9 +97,13 @@ def run(output):
             value("native-action-subtitle", "Neue Farbe als Hexwert", hex_value)
 
         def condition(operator, button):
+            expect(field("native-condition-selection")).to_have_value(prefix)
             select("native-condition-object", marker)
+            expect(field("native-condition-state")).to_have_accessible_name("Animationsmarker (Anzahl)")
             select("native-condition-operator", operator)
             value("native-condition-state", "Animationsmarker (Anzahl)", 2)
+            expect(field("native-condition-object")).to_have_value(marker)
+            expect(field("native-condition-operator")).to_have_value(operator)
             click(page.locator(f"#{button}"))
             expect(field("native-condition-sequence")).to_have_value(identity(operator))
 
@@ -115,6 +121,9 @@ def run(output):
             select("native-condition-sequence", f"{prefix} [sonst/immer]")
             condition("<", "native-condition-save")
             condition(">=", "native-variant-add")
+            select("native-condition-sequence", identity("<"))
+            select("native-condition-sequence", identity(">="))
+            expect(field("native-action-step-selection")).to_have_value(f"{prefix} / Schritt 1")
             step(first)
             color(second)
             click(page.locator("#native-action-replace"))
