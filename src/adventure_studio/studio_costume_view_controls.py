@@ -67,7 +67,7 @@ def build_costume_view_controls(gr):
                      elem_id="native-costume-view-image", height=190)
     status = gr.Textbox(label="Bildgröße und Anker", interactive=False, elem_id="native-costume-view-status")
 
-    def index(path):
+    def index(path, palette_file):
         empty = gr.update(choices=[], value=None, interactive=False)
         clear = gr.update(value=1, interactive=False)
         if not path:
@@ -84,18 +84,19 @@ def build_costume_view_controls(gr):
                      for slot in costume_animation_slots(resource)]
         except ValueError as exc:
             return available, empty, clear, str(exc), None, None, gr.update(interactive=False)
+        rendered, caption = display(path, palette_file, choices[0][1], None, 1, None)
         return (available, gr.update(choices=[("Einzelbild", ""), *clips], value="", interactive=bool(clips)),
-                clear, "", None, None, gr.update(interactive=False))
+                clear, caption, rendered, None, gr.update(interactive=False))
 
-    def choose_clip(costume_file, palette_file, picture_choice, selected, context, number):
+    def choose_clip(costume_file, palette_file, picture_choice, selected, context):
         origin = None
         try:
             if costume_file and selected:
-                previous = (seek_costume_pose(context[2], max(0, (number or 1) - 1))
+                previous = (seek_costume_pose(context[2], context[3] - 1)
                             if context and context[0] == costume_file else ())
                 pose = select_costume_pose(previous, Path(costume_file).read_bytes(), int(selected))
-                origin = (costume_file, selected, pose)
-            rendered, caption = show(costume_file, palette_file, picture_choice, selected, 1, origin)
+                origin = (costume_file, selected, pose, 1)
+            rendered, caption = display(costume_file, palette_file, picture_choice, selected, 1, origin)
         except (ValueError, OSError) as exc:
             rendered, caption = None, str(exc)
         ready = bool(costume_file and palette_file and selected)
@@ -103,9 +104,9 @@ def build_costume_view_controls(gr):
                 *playback_state(None, ready), rendered, caption, origin, gr.update(interactive=bool(origin)))
 
     def reset_clip(costume_file, palette_file, picture_choice, selected):
-        return choose_clip(costume_file, palette_file, picture_choice, selected, None, 1)
+        return choose_clip(costume_file, palette_file, picture_choice, selected, None)
 
-    def show(costume_file, palette_file, selected, clip, number, context):
+    def display(costume_file, palette_file, selected, clip, number, context):
         if not costume_file or not palette_file or selected is None:
             return None, gr.skip()
         try:
@@ -115,15 +116,24 @@ def build_costume_view_controls(gr):
         except (ValueError, OSError) as exc:
             return None, str(exc)
 
+    def viewed_at(context, costume_file, clip, number):
+        if context and context[:2] == (costume_file, clip) and type(number) is int and number >= 1:
+            return (*context[:3], number)
+        return gr.skip()
+
+    def change_picture(costume_file, palette_file, selected, clip, number, context):
+        rendered, caption = display(costume_file, palette_file, selected, clip, number, context)
+        return rendered, caption, viewed_at(context, costume_file, clip, number)
+
     def playback_state(active, ready):
         return active, gr.update(active=active is not None), gr.update(
             value="Pause" if active else "Abspielen", interactive=ready)
 
     def toggle_play(active, costume_file, palette_file, clip, number, context):
         if active:
-            return (*playback_state(None, bool(costume_file and palette_file and clip)), *([gr.skip()] * 3))
+            return (*playback_state(None, bool(costume_file and palette_file and clip)), *([gr.skip()] * 4))
         if not (costume_file and palette_file and clip):
-            return (*playback_state(None, False), *([gr.skip()] * 3))
+            return (*playback_state(None, False), *([gr.skip()] * 4))
         try:
             pose = _animation_pose(costume_file, Path(costume_file).read_bytes(), clip, context)
             limit = costume_pose_length(pose)
@@ -131,15 +141,15 @@ def build_costume_view_controls(gr):
                 number = 1
             image, caption = inspect_costume_animation(costume_file, palette_file, clip, number, context)
             active = (costume_file, palette_file, clip, limit) if limit is None or number < limit else None
-            return (*playback_state(active, True), number, image, caption)
+            return (*playback_state(active, True), number, image, caption, viewed_at(context, costume_file, clip, number))
         except (OSError, ValueError) as exc:
-            return (*playback_state(None, True), gr.skip(), None, str(exc))
+            return (*playback_state(None, True), gr.skip(), None, str(exc), gr.skip())
 
     def advance(active, costume_file, palette_file, clip, number, context):
         if not active:
-            return (gr.skip(),) * 6
+            return (gr.skip(),) * 7
         if active[:3] != (costume_file, palette_file, clip):
-            return (*playback_state(None, bool(costume_file and palette_file and clip)), *([gr.skip()] * 3))
+            return (*playback_state(None, bool(costume_file and palette_file and clip)), *([gr.skip()] * 4))
         try:
             if type(number) is not int or number < 1:
                 raise ValueError("Der Animationsschritt muss eine ganze Zahl ab 1 sein.")
@@ -149,25 +159,25 @@ def build_costume_view_controls(gr):
                 next_step = min(next_step, limit)
             image, caption = inspect_costume_animation(costume_file, palette_file, clip, next_step, context)
             active = active if limit is None or next_step < limit else None
-            return (*playback_state(active, True), next_step, image, caption)
+            return (*playback_state(active, True), next_step, image, caption, viewed_at(context, costume_file, clip, next_step))
         except (OSError, ValueError) as exc:
-            return (*playback_state(None, True), gr.skip(), None, str(exc))
+            return (*playback_state(None, True), gr.skip(), None, str(exc), gr.skip())
 
-    costume.change(index, costume, [picture, animation, step, status, image, pose_context, reset],
-                   show_progress="hidden")
-    gr.on([palette.change, picture.change, step.input],
-          show, [costume, palette, picture, animation, step, pose_context], [image, status],
-          trigger_mode="always_last", show_progress="hidden")
     playback_outputs = [playing, timer, play]
     callbacks = dict(concurrency_id="native-costume-preview", concurrency_limit=1, show_progress="hidden")
+    costume.change(index, [costume, palette], [picture, animation, step, status, image, pose_context, reset],
+                   **callbacks)
+    gr.on([palette.change, picture.input, step.input],
+          change_picture, [costume, palette, picture, animation, step, pose_context],
+          [image, status, pose_context], trigger_mode="always_last", **callbacks)
     clip_inputs = [costume, palette, picture, animation]
     clip_outputs = [picture, step, *playback_outputs, image, status, pose_context, reset]
-    animation.input(choose_clip, [*clip_inputs, pose_context, step], clip_outputs, **callbacks)
+    animation.input(choose_clip, [*clip_inputs, pose_context], clip_outputs, **callbacks)
     reset.click(reset_clip, clip_inputs, clip_outputs, **callbacks)
     gr.on([costume.change, palette.change],
           lambda c, p, a: playback_state(None, bool(c and p and a)),
           [costume, palette, animation], playback_outputs, **callbacks)
     inputs = [playing, costume, palette, animation, step, pose_context]
-    outputs = [*playback_outputs, step, image, status]
+    outputs = [*playback_outputs, step, image, status, pose_context]
     play.click(toggle_play, inputs, outputs, **callbacks)
     timer.tick(advance, inputs, outputs, trigger_mode="once", **callbacks)
