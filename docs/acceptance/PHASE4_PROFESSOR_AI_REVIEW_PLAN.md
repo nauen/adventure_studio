@@ -49,10 +49,10 @@ festem Anbietertest, nicht die gesamte KI-Produktphase. Weitere
 Ressourcenarten, Produktionsanbindung des Anbieters und Integration
 nach den vorherigen Pflichtabnahmen bleiben separat.
 
-## Vorbereitung auf den aktuellen Hauptzweig
+### Erneuter Chrome-Nachweis nach Integration der Phase-2-Platzierung (#711)
 
-Die getrennte Vorbereitung übernimmt auch den inzwischen vorhandenen
-Archiv-Beobachter im gemeinsamen Professor-Spieltest. Die aktuellen
-Editoränderungen für Figuren und Räume bleiben enthalten. Die
-Browserprobe nutzt weiter ausschließlich die feste Antwort aus den
-Testdaten. Phase 4 bleibt offen; es wird kein Anbieter aufgerufen.
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47710635308/artifacts/16013146263)
+prüft auf dem Vorbereitungszweig erneut Verwerfen, Übernehmen, Öffnen und Exportieren.
+Gespeicherte Projektdatei und Spiel-ZIP sind bytegleich zum oben geprüften Export;
+beide Spieldateien stimmen direkt mit den Dateien des ScummVM-Artefakts überein.
+Dieser Lauf ist keine zusätzliche Pflichtabnahme und bleibt außerhalb von main.
