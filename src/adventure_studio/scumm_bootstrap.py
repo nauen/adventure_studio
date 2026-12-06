@@ -665,7 +665,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
-                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
+                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule)
@@ -1039,9 +1039,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"                setActorPalette({step.slot},{color});\n",
                                      "                setCurrentActor(VAR_EGO);\n",
                                      "            }\n"))
-            elif isinstance(step, (ActorTalkColorStep, ActorTalkPositionStep)):
-                command = (f"setActorTalkColor({step.color});" if isinstance(step, ActorTalkColorStep)
-                           else f"setActorTalkPos({step.x},{step.y});")
+            elif isinstance(step, (ActorDrawLayerStep, ActorTalkColorStep, ActorTalkPositionStep)):
+                if isinstance(step, ActorDrawLayerStep):
+                    command = f"setActorLayer({step.layer});"
+                elif isinstance(step, ActorTalkColorStep):
+                    command = f"setActorTalkColor({step.color});"
+                else:
+                    command = f"setActorTalkPos({step.x},{step.y});"
                 instructions.extend((f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n",
                                      f"                setCurrentActor({step.actor_id});\n",
                                      f"                {command}\n",
@@ -1151,6 +1155,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_stands = {}
         end_costumes = {}
         end_costume_colors = {}
+        end_draw_layers = {}
         end_talk_colors = {}
         end_talk_positions = {}
         end_clipping = {}
@@ -1218,6 +1223,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         del end_costume_colors[key]
             elif isinstance(step, ActorPaletteStep):
                 end_costume_colors[step.actor_id, step.slot] = 255 if step.color is None else step.color
+            elif isinstance(step, ActorDrawLayerStep):
+                end_draw_layers[step.actor_id] = step.layer
             elif isinstance(step, ActorTalkColorStep):
                 end_talk_colors[step.actor_id] = step.color
             elif isinstance(step, ActorTalkPositionStep):
@@ -1330,7 +1337,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        f"                    setActorPalette({slot},{color});\n"
                        "                    setCurrentActor(VAR_EGO);\n"
                        "                }\n")
-        for values, command in ((end_talk_colors, lambda color: f"setActorTalkColor({color});"),
+        for values, command in ((end_draw_layers, lambda layer: f"setActorLayer({layer});"),
+                                (end_talk_colors, lambda color: f"setActorTalkColor({color});"),
                                 (end_talk_positions, lambda pos: f"setActorTalkPos({pos[0]},{pos[1]});")):
             for actor, value in values.items():
                 destination = end_positions.get(actor)

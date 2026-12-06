@@ -442,7 +442,7 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
-    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS
+    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND
     from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
 
     def action_target_choices(raw, room, kind=None):
@@ -1600,7 +1600,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -2607,6 +2607,39 @@ def make_app():
         native_sync_button.click(native_sync, [state, native_state],
                                  [native_state, native_linked, *native_outputs, native_report,
                                   native_dialogue_template_select])
+        def native_room_update(raw, room, kind, hotspot, target, actor, animation):
+            if raw is None:
+                return (gr.skip(),) * 5
+            _, objects, _ = project_choices(raw, room)
+            targets = action_target_choices(raw, room, kind)
+            actors = native_action_actor_ids(raw, room, kind)
+            chosen = actor if actor in actors else (actors[0] if actors and kind != "Gesprochene Zeile" else None)
+            animations = actor_animations(raw, chosen)
+            initial = next((item.initial_animation for item in parse_document(raw).actors
+                            if item.id == chosen), None)
+            default_target = (None if kind in ("Gesprochene Zeile", "Objekt umbenennen",
+                              ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
+                              ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS)
+                              else objects[0] if objects else room)
+            return (gr.update(choices=objects, value=hotspot if hotspot in objects else
+                              objects[0] if objects else None),
+                    gr.update(choices=targets, value=target if any(target == value for _, value in targets)
+                              else default_target),
+                    gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(item, item) for item in actors]],
+                              value=chosen),
+                    gr.update(choices=animations, value=animation if animation in animations else
+                              animations[0] if animations else None),
+                    gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
+                              value=initial))
+
+        # Gradio can emit a change without an input for a dropdown selection.
+        # Gradio dispatches listeners in registration order. Resolve these
+        # selectors before slower room previews and keep still-valid choices.
+        native_room.change(
+            native_room_update, [native_state, native_room, native_kind, native_hotspot, native_target,
+                                 native_actor, native_animation],
+            [native_hotspot, native_target, native_actor, native_animation, native_actor_initial],
+            queue=False, preprocess=False, trigger_mode="always_last", show_progress="hidden")
         bind_room_cues(native_state, native_room)
         bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
                          native_outputs, native_report)
@@ -3286,28 +3319,11 @@ def make_app():
         native_profile_save.click(lambda raw, actor, room, plane, restore: native_asset_edit(set_actor_room_zclip, raw, actor, room, plane, restore),
                                   [native_state, native_profile_actor, native_profile_room, native_profile_plane, native_profile_restore],
                                   [native_state, *native_outputs, native_report])
-        def native_room_update(raw, room, kind):
-            if raw is None:
-                return gr.update(), gr.update(), gr.update(), gr.update(), gr.update()
-            rooms, objects, actors = project_choices(raw, room)
-            animations = actor_animations(raw, actors[0] if actors else None)
-            initial = next((actor.initial_animation for actor in parse_document(raw).actors
-                            if actors and actor.id == actors[0]), None)
-            return (gr.update(choices=objects, value=objects[0] if objects else None),
-                    gr.update(choices=action_target_choices(raw, room, kind),
-                              value=None if kind in ("Gesprochene Zeile", "Objekt umbenennen", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND)
-                              else objects[0] if objects else room),
-                    gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(item, item) for item in actors]],
-                              value=actors[0] if actors else None),
-                    gr.update(choices=animations, value=animations[0] if animations else None),
-                    gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
-                              value=initial))
-
         def native_action_actor_ids(raw, room, kind):
             document = parse_document(raw)
             if kind in ("Actor-Raumtransfer mit Z-Clipping", ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS):
                 actors = tuple(a.id for a in document.actors)
-            elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
+            elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
                 transferred = {step.actor_id for sequence in document.interaction_sequences
                                for step in sequence.steps
@@ -3337,6 +3353,9 @@ def make_app():
                           preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def action_runtime_help(kind):
+            if kind == ACTOR_DRAW_LAYER_KIND:
+                return gr.update(value="0 zeichnet nach Bodenhöhe. Kleinere Werte zeichnen weiter vorn, "
+                                       "größere weiter hinten. Die Raumverdeckung bleibt unverändert.", visible=True)
             if kind == MUSIC_WAIT_KIND:
                 return gr.update(value="Die Szene wartet auf die laufende Raummusik. Ist der Schlag "
                                        "schon erreicht, stoppt die Musik oder springt sie zurück, "
@@ -3366,6 +3385,10 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind == ACTOR_DRAW_LAYER_KIND:
+                return (gr.update(label="Zeichenreihenfolge (0 = nach Bodenhöhe)", precision=0, visible=True),
+                        *[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Figur", visible=True), gr.update(visible=False))
             if kind == ROOM_CUE_WAIT:
                 return (gr.update(label="Maximale Wartezeit (Sekunden)", visible=True),
                         *[gr.update(visible=False) for _ in range(7)])
@@ -3458,7 +3481,7 @@ def make_app():
             if kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
-            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS)),
+            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, *ROOM_CUE_KINDS)),
                     native_cue_options(raw, room, kind))
 
         native_kind.change(native_action_labels,
@@ -3584,14 +3607,6 @@ def make_app():
         # queued refresh must never restore the actor from the previous step.
         native_state.change(refresh_action_actor_options, [native_state, native_room, native_kind],
                             [native_actor], preprocess=False, show_progress="hidden")
-        # native_selectors already refreshes these fields on programmatic room changes.
-        # A queued duplicate refresh can overwrite the next user hotspot selection.
-        native_room_selection = native_room.input(
-            native_room_update, [native_state, native_room, native_kind],
-            [native_hotspot, native_target, native_actor, native_animation, native_actor_initial])
-        native_room_selection.then(
-            native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
-            [native_actor], preprocess=False, show_progress="hidden")
         def native_camera_fields(raw, room):
             if raw is None:
                 return None, None, "", False, None, None, gr.update(choices=[], value=None), "follow_ego", None
@@ -3979,9 +3994,6 @@ def make_app():
         for control in (native_room, native_state, native_scal_slot, native_scal_loaded):
             control.change(native_scal_fields, scal_form_inputs, scal_form_outputs,
                            concurrency_id="scal-form", trigger_mode="always_last", show_progress="hidden")
-        # A manual Room selection can change choices without dispatching Dropdown.change.
-        native_room_selection.then(native_scal_fields, scal_form_inputs, scal_form_outputs,
-                                   concurrency_id="scal-form", show_progress="hidden")
 
         def scal_actor_choices(raw, selected):
             choices = [("Referenzfigur", "")]
