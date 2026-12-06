@@ -71,7 +71,7 @@ def _picture_offsets(data: bytes):
 
     # The limb tables are packed before the first bitmap. Stop scanning as
     # soon as an entry points to the first bitmap, not at a fixed frame count.
-    image_start = len(data)
+    image_start = min(len(data), 0x10000)
     for position in range(tables[0], len(data) - 1, 2):
         if position >= image_start:
             break
@@ -87,6 +87,9 @@ def _picture_offsets(data: bytes):
         end = next((p for p in tables if p > head), image_start)
         if end <= head or (end - head) % 2:
             raise ValueError("Ungültige COST-Bildtabelle.")
+        # ScummC scc_cost.h represents a picture number as an unsigned byte.
+        if (end - head) // 2 > 256:
+            raise ValueError("COST-Bildnummer passt nicht in die native Bildtabelle.")
         for picture, position in enumerate(range(head, end, 2)):
             offset = unpack_from("<H", data, position)[0]
             if offset:

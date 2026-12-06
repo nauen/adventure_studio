@@ -64,6 +64,17 @@ class ScummCostumeViewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             fmt.preview(palette[:16])
 
+    def test_viewer_rejects_unaddressable_picture_indices_in_a_limb(self):
+        from adventure_studio.scumm_costume_view import costume_pictures
+
+        original = COST[8:]
+        table, bitmap = 570, 572
+        larger = original[:table] + (table + 257 * 2).to_bytes(2, "little") * 257 + original[bitmap:]
+        larger = len(larger).to_bytes(4, "little") + larger[4:]
+        malformed = b"COST" + (8 + len(larger)).to_bytes(4, "big") + larger
+        with self.assertRaisesRegex(ValueError, "Bildnummer"):
+            costume_pictures(malformed)
+
     def test_rejects_bad_envelope_offsets_and_truncated_run(self):
         from adventure_studio.scumm_costume_view import costume_pictures, read_costume_picture
 
