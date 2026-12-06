@@ -1,22 +1,23 @@
-# Station 7: Ein Spielverb verständlich beschriften und per Taste auslösen
+# Station 7: Ein Spielverb beschriften und per Taste auslösen
 
-**Vorbereitung, keine Abnahme.** Das Statusfeld weist der vorhandenen
-Aktion „Öffnen“ vorübergehend einen anderen Namen und eine andere Taste
-zu. Dieselbe Objekt-Interaktion bleibt zuständig; kein neues
-Steuerungs- oder Skriptsystem.
+**Nachgewiesener Teilfall für die klassische v6-Verbleiste.** Im normalen
+Interaktionseditor eine Aktion anlegen: **Spielverb beschriften oder Taste
+ändern**, vorhandenes Verb wählen, Name und/oder Taste eingeben. Ein
+leeres Feld lässt die sichtbare Beschriftung bzw. Taste unverändert;
+„Keine Taste“ entfernt eine Tastenbelegung im Modell. Die Objektregeln
+und ihre Verb-ID bleiben dieselben. Die neun vorhandenen sichtbaren
+Verben stehen zur Wahl; das nicht angezeigte Standard-Gehen ist kein
+Schaltknopf und wird hier nicht angeboten.
 
-- [ScummC](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L530-L582):
-  den bestehenden Verb-Slot auswählen, Namen und Schlüssel ändern und den
-  Slot neu zeichnen. Verben, Bilder, Position, Farben, Dimmen und
-  Sichtbarkeit liegen im selben Autorenbereich, sind aber eigenständig
-  nachzuweisen. Das Sprachmenü ist kein Ersatzbeleg.
-- Der kleine Stock-Test bestätigt vor der Umstellung den echten Tastendruck
-  O. Anschließend muss die sichtbare Beschriftung „Scan“ erscheinen.
-  O darf den Effekt nicht mehr auslösen, X muss den gleichen Objektablauf
-  erreichen. Nach Rückstellung gilt O wieder und X nicht mehr. Die beiden
-  ursprünglichen Enden bleiben erhalten.
-- Erst nach positivem Nachweis einen normalen Studio-Autorenweg für
-  eine vorhandene Aktion vorsehen. Name und Taste sind optionale
-  Eigenschaften, kein Expertenmodus. Tastenkonflikte verständlich machen,
-  statt numerische Engine-Codes zu verlangen. Weitere Tastentypen,
-  Spielerprofile und save/load separat belegen.
+Station 7: Beim Ziehen am Statusfeld ändert sich „Open“ in „Scan“ und
+O wird durch X ersetzt. Schließen setzt Namen und O zurück. Im
+[normalen Studio gespeichert und wieder geöffnet](https://github.com/nauen/adventure_studio/actions/runs/47680140830/artifacts/16000697352).
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47679155414/artifacts/15999439411) testet denselben Spiel-Export:
+O funktioniert zuvor und danach, X nur während der Umstellung.
+Beide bisherigen Spielenden und der Kontrollspielstand bleiben erhalten.
+Der [kleine separate Quelltest](https://github.com/nauen/adventure_studio/actions/runs/47678520163/artifacts/15999318777) prüft den Verb-Slot zusätzlich.
+
+Dies belegt keine beliebigen Sondertasten, konkurrierende Kürzel,
+benutzerdefinierte Eingabeprofile, neue Verb-IDs, Bildverben, Farbmodi
+oder Verhalten nach Laden eines in der Umstellung erstellten Spielstands.
+Die Nachweise ändern keine Produktabnahme-Grenze.
