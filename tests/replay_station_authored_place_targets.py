@@ -12,18 +12,39 @@ from replay_station_authored_walk_targets import actor_walk_controls
 
 
 def observe(output, process, early=False):
-    measure, use, position = actor_walk_controls(output, process)
+    measure, _, position = actor_walk_controls(output, process)
+
+    def use(point, verb=(335, 534)):
+        click(*verb)
+        # Native SCUMM reads the verb click before the world click.
+        time.sleep(.18)
+        click(*point)
+        _run(["xdotool", "mousemove", "813", "232"])
+
+    def await_moved_exit():
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            image, _ = measure()
+            old = _measure(image, (224, 384, 255, 415), (57, 222, 90))[0]
+            moved = _measure(image, (336, 392, 368, 424), (57, 222, 90))[0]
+            if old < 10 and moved >= 500:
+                image.save(output / "exit-visibly-moved.png")
+                return
+            time.sleep(.08)
+        image.save(output / "exit-move-not-observed.png")
+        raise AssertionError(f"Native move must be observed before placing again (old={old}, moved={moved})")
+
     result = {"original": position("original", tech=32, robot=288)}
     if not early:
         use(PANELS["alarm"][2])
         result["original_relay"] = position("placed-at-relay", tech=96, robot=288)
         use(ITEMS["relay"][2])
         result["original_exit"] = position("placed-at-original-exit", tech=16, robot=288)
-        use((800, 400))
+        use((808, 396))
+        await_moved_exit()
         use(ITEMS["relay"][2])
         result["moved_exit"] = position("placed-at-moved-exit", tech=72, robot=288)
-        click(328, 506)
-        click(*ITEMS["relay"][2])
+        use(ITEMS["relay"][2], verb=(328, 506))
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
             image, _ = measure()
