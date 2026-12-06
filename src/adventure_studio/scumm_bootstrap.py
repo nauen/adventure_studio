@@ -1099,7 +1099,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
             elif isinstance(step, RoomNoticeStep):
                 instructions.append(emit_room_notice(step, "            ",
-                                                     voice_charset.byte_for if voice_charset else None))
+                                                     voice_charset.byte_for if voice_charset else None,
+                                                     palette=room_asset.palette if room_asset else None))
             elif isinstance(step, VoiceLineStep):
                 # The dialogue message owns the subtitle lifetime; the VOC
                 # plays alongside it and is stopped once the message ends.
