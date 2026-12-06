@@ -28,8 +28,15 @@ if test -e "$SCUMMC_DIRECTORY"; then
   exit 1
 fi
 
-sudo apt-get -o Acquire::Retries=4 -o Acquire::http::Timeout=45 update
-sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=4 -o Acquire::http::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev
+# The managed toolchain needs only the base Debian archive. An unrelated
+# repository shipped by the Dev Container (such as Yarn) need not be usable.
+# This changes only these invocations; signature checks and system sources stay intact.
+apt_sources=()
+if [[ -f /etc/apt/sources.list.d/debian.sources ]]; then
+  apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/debian.sources -o Dir::Etc::sourceparts=-)
+fi
+sudo apt-get "${apt_sources[@]}" -o Acquire::Retries=4 -o Acquire::http::Timeout=45 update
+sudo env DEBIAN_FRONTEND=noninteractive apt-get "${apt_sources[@]}" -y --no-install-recommends -o Acquire::Retries=4 -o Acquire::http::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev
 mkdir -p "$SCUMMC_ROOT"
 stage="$(mktemp -d "$SCUMMC_ROOT/.scummc-$SCUMMC_PROFILE.XXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
