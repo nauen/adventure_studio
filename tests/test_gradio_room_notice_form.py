@@ -1,0 +1,51 @@
+"""Verify direct and selected interaction editing use the notice fields."""
+import importlib.util
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND
+from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import sequence_steps
+from examples.build_station import EXAMPLE, author_project
+
+
+@unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
+class RoomNoticeFormTest(unittest.TestCase):
+    def test_notice_has_an_independent_draft_and_round_trips_both_positions(self):
+        import gradio as gr
+        from adventure_studio.studio_gradio import make_app
+
+        with TemporaryDirectory() as work:
+            _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        callbacks = {getattr(entry.fn, "__name__", ""): entry for entry in make_app().fns.values()}
+        labels = callbacks["native_action_labels"]
+        updates = {getattr(c, "elem_id", None): update
+                   for c, update in zip(labels.outputs, labels.fn(ROOM_NOTICE_KIND, raw, "Service"), strict=True)}
+        for id in ("native-action-subtitle", "native-action-x", "native-action-y",
+                   "native-action-target", "native-action-actor"):
+            self.assertFalse(updates[id]["visible"])
+        self.assertEqual(labels.fn(ROOM_NOTICE_KIND, raw, "Service")[-1], gr.update(visible=True))
+
+        add = callbacks["add_with_use_source"]
+        # Hidden legacy fields contain deliberately conflicting coordinates and text.
+        for verb, x, y, expected in (("Pull", 120, 76, "Raummeldung (120, 76): RELAY"),
+                                    ("Close", None, None, "Raummeldung: RELAY")):
+            result = add.fn(None, raw, "Service", "StatusPanel", verb, ROOM_NOTICE_KIND,
+                            None, None, None, 25, 320, 100, "S", "wrong", None, None, None, None, None,
+                            "RELAY", x, y)
+            raw = result[add.outputs[0]]
+            self.assertEqual(sequence_steps(raw, f"Service|StatusPanel|{verb}"), (expected,))
+
+        loaded = callbacks["native_step_update"]
+        form = loaded.fn(raw, "Service|StatusPanel|Pull", 0)
+        self.assertEqual(form[-5:-2], ("RELAY", 120, 76))
+        self.assertEqual(loaded.fn(raw, "Service|StatusPanel|Close", 0)[-5:-2], ("RELAY", None, None))
+        self.assertEqual(loaded.fn(raw, "Service|StatusPanel|Pull", 0, form[-2]),
+                         (gr.skip(),) * len(form))
+        replace = callbacks["native_replace_step"]
+        edited = replace.fn(None, raw, "Service|StatusPanel|Pull", 0, form[-2], ROOM_NOTICE_KIND,
+                            None, None, None, 25, 320, 100, "S", "wrong", None,
+                            "RELAY READY", 120, 76)[replace.outputs[0]]
+        self.assertEqual(sequence_steps(edited, "Service|StatusPanel|Pull"),
+                         ("Raummeldung (120, 76): RELAY READY",))

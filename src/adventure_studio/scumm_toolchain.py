@@ -25,6 +25,7 @@ from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_ob
                               inject_language_keys, inject_language_room_probe, inject_multilingual_charset,
                               inject_screen_language_verbs, retarget_upstream_bootstrap)
 from .scumm_font_probe import verify_char_resource
+from .scumm_room_notice import RoomNoticeStep
 from .scumm_project import (VoiceLineStep, actor_palette_export_sequences, parse_document,
                             game_variable_names, game_variable_symbol)
 
@@ -42,6 +43,10 @@ def _voice_charset(document, resources: Path, upstream: Path,
     texts = [value for step in lines
              for value in (step.text, *(item.text for item in step.variants))]
     texts += [cue.source_text for cue in dialogue_cues]
+    notice_glyphs = sorted({char for sequence in document.interaction_sequences
+                            for step in sequence.steps if isinstance(step, RoomNoticeStep)
+                            for char in step.text if ord(char) > 126})
+    texts.extend(notice_glyphs)
     if not has_variants and not any(ord(char) > 126 for text in texts for char in text):
         return None
     languages = (story_catalog.languages if story_catalog is not None else
@@ -49,7 +54,7 @@ def _voice_charset(document, resources: Path, upstream: Path,
                                *(variant.language for line in lines for variant in line.variants),
                                *(language for cue in dialogue_cues for language, _sound in cue.variants)})))
     if story_catalog is not None:
-        if story_catalog.source_language != document.default_voice_language:
+        if (lines or dialogue_cues) and story_catalog.source_language != document.default_voice_language:
             raise ValueError("Story source language differs from default voice language")
         unknown = sorted(({variant.language for line in lines for variant in line.variants}
                           | {language for cue in dialogue_cues for language, _sound in cue.variants})
@@ -65,7 +70,11 @@ def _voice_charset(document, resources: Path, upstream: Path,
     for index, cue in enumerate(dialogue_cues):
         catalog_lines.append(LocalizedLine(f"dialogue_voice_{index:04d}",
                           tuple((language, cue.source_text) for language in languages)))
-    catalog = LanguageCatalog(document.default_voice_language, languages,
+    if notice_glyphs:
+        catalog_lines.append(LocalizedLine("room_notice_glyphs",
+                                           tuple((language, "".join(notice_glyphs)) for language in languages)))
+    source_language = story_catalog.source_language if story_catalog else document.default_voice_language
+    catalog = LanguageCatalog(source_language, languages,
                               (*story_catalog.lines, *catalog_lines) if story_catalog is not None
                               else tuple(catalog_lines))
     plan = charset_plan(catalog)

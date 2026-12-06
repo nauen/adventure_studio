@@ -15,6 +15,7 @@ from .scumm_music_loop import (
     MUSIC_POSITION_KINDS, MUSIC_POSITION_LABELS, MUSIC_WAIT_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_LOOP_KIND,
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
+from .scumm_room_notice import ROOM_NOTICE_KIND, RoomNoticeStep
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
@@ -4854,6 +4855,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Musiklautstärke auf {step.percent} % ({step.centiseconds / 100:g} s)"
     if isinstance(step, SoundEffectStep):
         return f"Sound {step.sound_id}: {'starten' if step.operation == 'start' else 'stoppen'}"
+    if isinstance(step, RoomNoticeStep):
+        position = f" ({step.x}, {step.y})" if step.x is not None else ""
+        return f"Raummeldung{position}: {step.text}"
     if isinstance(step, VoiceLineStep):
         native = (f"native Sprachzeile ({len(step.native_mouth_ticks)} Mundmarken)"
                   if step.native_mouth_ticks is not None else "Sprachzeile")
@@ -5085,6 +5089,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = SoundEffectStep(target_id, "start")
     elif kind == "Sound stoppen":
         step = SoundEffectStep(target_id, "stop")
+    elif kind == ROOM_NOTICE_KIND:
+        if any(value is not None and (type(value) not in (int, float)
+               or not isfinite(value) or int(value) != value) for value in (x, y)):
+            raise ValueError("Die Position benötigt ganze Pixelkoordinaten.")
+        step = RoomNoticeStep(subtitle, None if x is None else int(x), None if y is None else int(y))
     elif kind == "Gesprochene Zeile":
         step = VoiceLineStep(target_id or None, subtitle, actor_id)
     elif kind == "Objekt-Zeitfenster starten":
@@ -5373,6 +5382,8 @@ def _step_fields(step):
     if isinstance(step, SoundEffectStep):
         return ("Sound starten" if step.operation == "start" else "Sound stoppen",
                 None, None, step.sound_id, 1, 320, 100, "S")
+    if isinstance(step, RoomNoticeStep):
+        return (ROOM_NOTICE_KIND, None, None, None, None, step.x, step.y, "S", step.text)
     if isinstance(step, VoiceLineStep):
         return ("Gesprochene Zeile", step.actor_id, None, step.sound_id,
                 1, 320, 100, "S", step.text)

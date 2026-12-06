@@ -42,7 +42,7 @@ class StepDraftContextTest(unittest.TestCase):
         self.assertEqual(updater.fn(raw, no, 0, shown[-2]), (gr.skip(),) * len(shown))
         self.assertNotEqual(updater.fn(raw, yes, 0, shown[-2])[-2], shown[-2])
         replace_step = callbacks["native_replace_step"].fn
-        args = ("Objektzustand setzen", None, None, "StatusPanel", 1, 320, 100, "S", "", None)
+        args = ("Objektzustand setzen", None, None, "StatusPanel", 1, 320, 100, "S", "", None, "", None, None)
         with self.assertRaises(gr.Error):
             replace_step(None, raw, yes, 0, shown[-2], *args)
         edited = next(iter(replace_step(None, raw, no, 0, shown[-2], *args).values()))
