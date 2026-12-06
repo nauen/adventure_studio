@@ -127,6 +127,7 @@ def story_authoring_template(story, source_language: str = "en") -> dict:
         *(puzzle.title for puzzle in story.puzzles),
         *(recipe.title for recipe in story.recipes),
         *(node.text for node in story.dialogue_nodes),
+        *(topic.topic_title for topic in story.dialogues if topic.topic_title is not None),
         *(choice.text for choice in story.dialogue_choices),
     ):
         try:

@@ -16,7 +16,7 @@ from .scumm_assets import CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkR
 from .scumm_project import (ActorAsset, EndGameStep, GameDocument, InteractionSequence,
                             VoiceLineStep)
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
-from .story import Story, verify_story
+from .story import DialogueChoice, Story, verify_story
 from .studio_preview import (automatic_position, dialogue_answer_position, preview_room_width,
                              ordered_room_inventory, primary_route, room_exit_layout,
                              room_return_layout, rooted_room_tree, legacy_goal_room_id)
@@ -83,17 +83,29 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
             raise ValueError("Character ID is not a valid SCUMM identifier")
         dialogues = [d for d in story.dialogues if d.scene_id == scene_id and
                      next(n for n in story.dialogue_nodes if n.id == d.entry_node_id).speaker_id == actor.id]
-        if len(dialogues) > 1:
-            raise ValueError(f"Only one dialogue per character is supported: {actor.id}")
         lines = []
         line_speakers = []
         linear_actor_ids: tuple[str, ...] = ()
         linear_directions: tuple[str | None, ...] = ()
         if dialogues:
-            dialogue = dialogues[0]
-            nodes = {n.id: n for n in story.dialogue_nodes if n.dialogue_id == dialogue.id}
+            # Existing untitled dialogue remains the initial conversation even
+            # when a newly authored topic sorts earlier by ID elsewhere.
+            dialogue = next((d for d in dialogues if d.topic_title is None), dialogues[0])
+            dialogues = [dialogue, *(d for d in dialogues if d != dialogue)]
+            dialogue_ids = {d.id for d in dialogues}
+            nodes = {n.id: n for n in story.dialogue_nodes if n.dialogue_id in dialogue_ids}
             by_node = {node_id: [c for c in story.dialogue_choices if c.node_id == node_id]
                        for node_id in nodes}
+            if len(dialogues) > 1:
+                # Keep the original questions in order; added topics reuse the
+                # normal answer/stage lifecycle instead of a second speaker.
+                menu = dialogue.entry_node_id
+                while not by_node[menu] and nodes[menu].next_node_id is not None:
+                    menu = nodes[menu].next_node_id
+                by_node[menu].extend(DialogueChoice(
+                    d.id, menu, d.topic_title or nodes[d.entry_node_id].text,
+                    d.entry_node_id, d.requires_inventory)
+                    for d in dialogues[1:])
             entry_choice_node = None
 
             multi = (len({n.speaker_id for n in nodes.values()}) > 1
@@ -145,7 +157,9 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                 pending = [current]
                 processed = set()
                 stage_numbers = {node_id: number + 1 for number, node_id in enumerate(
-                    sorted(node_id for node_id in nodes if by_node[node_id]))}
+                    node_id for conversation in dialogues
+                    for node_id in sorted(n.id for n in nodes.values()
+                                          if n.dialogue_id == conversation.id and by_node[n.id]))}
                 while pending:
                     node_id = pending.pop(0)
                     if node_id in processed:
