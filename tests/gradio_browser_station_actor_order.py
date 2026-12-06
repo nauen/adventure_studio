@@ -26,6 +26,21 @@ def run(output):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = None
+        recent = []
+        routes = {}
+        watched = {"native-room", "native-hotspot", "native-condition-sequence", "native-action-kind"}
+
+        def trace(request):
+            if request.method != "POST" or "/gradio_api/" not in request.url:
+                return
+            with suppress(ValueError, BrowserError):
+                body = json.loads(request.post_data or "{}")
+                index = body.get("fn_index")
+                if index in routes:
+                    payload = dict(zip(routes[index], body.get("data", ())))
+                    recent.append({"index": index, "url": request.url.split("/gradio_api/")[-1],
+                                   "inputs": {name: data for name, data in payload.items()
+                                              if name in watched and isinstance(data, str)}})
 
         def click(selector, text=None):
             # Real pointer input, but wait for the control to be hit-testable
@@ -57,6 +72,13 @@ def run(output):
             if page is not None:
                 page.context.close()
             page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            config = page.request.get("http://127.0.0.1:7860/config").json()
+            refs = {item["id"]: item["props"].get("elem_id") for item in config["components"]}
+            routes.update({entry["id"]: [refs.get(item) for item in entry["inputs"]]
+                           for entry in config["dependencies"]
+                           if any(refs.get(item) in watched for item in entry["inputs"] + entry["outputs"])})
+            page.on("request", trace)
+            page.on("pageerror", lambda error: recent.append({"page_error": str(error)}))
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
@@ -81,9 +103,14 @@ def run(output):
             print(f"{id}: {label}", flush=True)
             if control.input_value() != label:
                 click(f"#{id} [role=combobox]")
-                option = page.locator(f"#{id}").get_by_role("option", name=label, exact=True)
-                expect(option).to_be_visible(timeout=5000)
-                option.click(timeout=5000)
+                if id == "native-room":
+                    # Use the same normal pointer path as the verified
+                    # warm/fresh room-cue acceptance.
+                    click(f"#{id} [role=option]", label)
+                else:
+                    option = page.locator(f"#{id}").get_by_role("option", name=label, exact=True)
+                    expect(option).to_be_visible(timeout=5000)
+                    option.click(timeout=5000)
             expect(control).to_have_value(label, timeout=30000)
 
         def download(button, box, path):
@@ -111,6 +138,7 @@ def run(output):
                 choose("native-action-actor", ACTOR)
                 amount = field("native-action-amount")
                 expect(amount).to_have_accessible_name(re.compile("Zeichenreihenfolge"))
+                expect(page.locator("#native-action-face-direction")).to_be_hidden()
                 click("#native-action-amount input")
                 amount.press("Control+a")
                 page.keyboard.insert_text(str(layer))
@@ -140,6 +168,7 @@ def run(output):
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
+            (output / "chrome-selection-events.json").write_text(json.dumps(recent, indent=2))
             if page is not None:
                 with suppress(BrowserError):
                     (output / "native-room-options.json").write_text(json.dumps(
