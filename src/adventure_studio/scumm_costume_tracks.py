@@ -13,6 +13,19 @@ class NativeCostumeTrack:
     loop: bool
 
 
+def costume_step_label(command: int) -> str:
+    if 0 <= command <= 0x70:
+        return f"Bild {command}"
+    if 0x71 <= command <= 0x78:
+        return f"Figurenton {command - 0x70}"
+    return {
+        0x79: "Ebene ausblenden",
+        0x7A: "Ebene einblenden",
+        0x7B: "Leeres Bild",
+        0x7C: "Animationszähler erhöhen",
+    }.get(command, "Nicht unterstützter Animationsschritt")
+
+
 def _animation_index(costume: bytes):
     payload, palette, _ = _picture_offsets(costume)
     control = 8 + len(palette)

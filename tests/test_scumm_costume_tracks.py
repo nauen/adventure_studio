@@ -54,6 +54,14 @@ class ScummCostumeTracksTest(unittest.TestCase):
             "6c4c17760a2f1c731c43301920577d09a5c785f089f96bac4097403174ca92c6",
         ))
 
+    def test_native_commands_have_readable_labels_not_fake_picture_numbers(self):
+        from adventure_studio.scumm_costume_tracks import costume_step_label
+        self.assertEqual(tuple(map(costume_step_label, (0, 0x71, 0x78, 0x79, 0x7A, 0x7B, 0x7C))), (
+            "Bild 0", "Figurenton 1", "Figurenton 8", "Ebene ausblenden", "Ebene einblenden",
+            "Leeres Bild", "Animationszähler erhöhen",
+        ))
+        self.assertEqual(costume_step_label(0x7F), "Nicht unterstützter Animationsschritt")
+
     def test_rejects_missing_animation_and_offset_outside_command_table(self):
         from adventure_studio.scumm_costume_tracks import read_costume_tracks
         with self.assertRaisesRegex(ValueError, "nicht vorhanden"):
