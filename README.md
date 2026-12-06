@@ -1,22 +1,42 @@
-# Adventure Studio – deterministic core (prototype)
+# Adventure Studio
 
-Story-first adventure creation, with a strictly data-driven, testable engine.
+Gestalte klassische Point-and-Click-Adventures im Browser und exportiere
+native **SCUMM-v6**-Spieldaten für ScummVM. Zum Bearbeiten, Speichern und
+Exportieren musst du weder generierte Dateien nachbearbeiten noch einen
+KI-Anbieter einrichten.
 
-**Documentation:** [Start here – thematic documentation index](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md)
-(German). Find source audits, the room/export contract, the canonical
-[SCUMM-v6 capability matrix](docs/SCUMM_V6_CAPABILITIES.md), and the
-[current project status](docs/PROJECT_STATUS.md) there.
+**[Studio starten](#studio-im-browser-starten)** ·
+**[Mit einem Referenzspiel beginnen](docs/REFERENCE_ADVENTURES.md)** ·
+[Nachgewiesener Projektstand](docs/PRODUCT_ACCEPTANCE.md)
 
-Project milestones and acceptance criteria: [`docs/roadmap.md`](docs/roadmap.md).
+## Vom Projekt zum spielbaren Adventure
 
-## Product target
+1. Starte das [Studio im Browser](#studio-im-browser-starten).
+2. Nutze **Gemeinsames Studio-Projekt öffnen**, wenn du bereits eine
+   Projektdatei hast. Zum Einstieg kannst du unter **Story-JSON öffnen**
+   etwa die [Professor-Story](examples/professor_story.json) laden. Die drei
+   [Referenzspiele](docs/REFERENCE_ADVENTURES.md) zeigen Rätsel und Laden
+   (**Leuchtturm**), alternative Wege (**Professor**) und Timing und
+   Inszenierung (**Station 7**).
+3. Nutze **Gesamtes Studio-Projekt speichern** zum Weiterbearbeiten. Wähle
+   **Spielbares SCUMM-ZIP erzeugen** für den eigentlichen Spiel-Export.
+   Das Projekt und das Spiel-ZIP erfüllen verschiedene Zwecke.
+4. Entpacke das ZIP und folge der beiliegenden Startanleitung für
+   unverändertes ScummVM. Die aktuelle DOTT-Kompatibilitätskennung ist
+   noch keine eigene Spielkennung und kein freigegebenes Release.
 
-**Produce original SCUMM v6 game data that runs in ScummVM.** The author never
-needs to know about compilers or game file formats. Compatibility with an
-original DOS SCUMM interpreter is a *separate optional goal*, not an assumption.
-AGS is **not** an export target. The first integration candidate is ScummC;
-its outputs and game recognition must be tested with unmodified ScummVM before
-we can claim a working exporter. See `docs/room-and-export-contract.md`.
+Die belegten Autorenabläufe und offenen Produktgates stehen in
+[PRODUCT_ACCEPTANCE.md](docs/PRODUCT_ACCEPTANCE.md); der
+[ScummC-v6-Abgleich](docs/scumm-v6-reference/SCUMMC_ABGLEICH.md)
+führt die technischen Nachweise getrennt. Das Zielprofil ist SCUMM v6,
+nicht v7 oder AGS. Kompatibilität mit historischen DOS-Interpretern
+ist nicht Teil der vorliegenden ScummVM-Nachweise.
+
+---
+
+[Entwicklungs-Roadmap](docs/roadmap.md) ·
+[Technischer Dokumentationsindex](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md) ·
+[Projektstatus](docs/PROJECT_STATUS.md)
 
 ## Run tests
 
@@ -24,19 +44,14 @@ we can claim a working exporter. See `docs/room-and-export-contract.md`.
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-The current proof of concept supports Boolean state, atomic actions, reachability,
-dead-end detection, typed object/action changes, orphan consolidation with
-container dependencies, structured change reports and atomic JSON persistence
-with revision checks. It now also includes a story bible (`story.py`) with
-chapters, scenes, characters, items and puzzles, a deterministic story compiler,
-typed story changes and a strict JSON protocol for untrusted AI proposals.
-It does **not** yet include an actual AI provider or a visual editor. It now
-generates experimental SCUMM-v6 graphics, room scripts and linked game fixtures.
-The linked fixture still uses an external GPL ScummC bootstrap and a temporary
-ScummVM game identity, so it is not a standalone release-ready export.
-`targets.py` defines the SCUMM v6 target policy and a fail-closed export gate.
+The automated tests cover the validated Story model, the native exporter
+and the editing service. Product acceptance additionally verifies the
+exact authoring and gameplay flows listed above.
 
-## SCUMM toolchain research
+## Historical SCUMM toolchain probes
+
+The isolated probes below describe early toolchain research. They are not
+the status of the current regular Studio or its reference-game acceptance.
 
 The CLI probe `PYTHONPATH=src python -m adventure_studio.scumm_probe GAME_DIRECTORY`
 checks for non-empty matching `.000`/`.001` files and asks unmodified ScummVM
@@ -75,7 +90,8 @@ The live gameplay probe clicks the original SCUMM verbs and checks rendered
 pixels through the sequence: locked door rejects entry, key pickup moves its
 sprite to the inventory, `Use` opens the door, then a separate click enters
 the goal room. A further research gate tests return to the first room and
-object persistence. Save/load remains unverified.
+object persistence. This early probe does not test save/load; the later
+reference-game checks in [PRODUCT_ACCEPTANCE.md](docs/PRODUCT_ACCEPTANCE.md) do.
 
 ## Story JSON to SCUMM
 
@@ -133,14 +149,12 @@ the guard alone is not a multiprocess lock.
 4. `story_changes.edit_story` applies all operations on a candidate, validates
    the complete result and returns an explicit before/after report.
 
-The current story compiler supports item pickup, scene-unlock puzzles and a
-final puzzle goal. Dialogue trees, multi-step crafting, item consumption,
-positioning and dynamic story generation are deliberately **not** implemented.
+The Story layer defines the semantic design. Native scenes, dialogue,
+inventory and gameplay details are covered by the [capability matrix](docs/SCUMM_V6_CAPABILITIES.md).
+The Story solver checks symbolic reachability; it does not replace playing
+the exported game in ScummVM.
 
-Dead-end analysis uses reverse reachability from winning states, so loops that
-cannot reach a goal are classified as dead ends too. The current model remains
-deliberately small: Boolean flags and predefined actions only.
-# Gradio Studio (erste lokale Vorschau)
+## Studio im Browser starten
 
 **Direkt im Browser über GitHub Codespaces:**
 
@@ -170,7 +184,7 @@ Das verwaltete Linux-Profil ist nach Installation von `.[studio]` über
 `bash .devcontainer/install-scummc.sh` installierbar; es verwendet einen
 separaten Cache-Ordner.
 
-Der erste Editor verwendet dasselbe validierte Storymodell wie der
+Das Studio verwendet dasselbe validierte Storymodell wie der
 deterministische SCUMM-Exporter. In einem Python-3.11+-Environment:
 
 ```bash
@@ -178,31 +192,15 @@ python -m pip install -e '.[studio]'
 python -m adventure_studio.studio_gradio
 ```
 
-Die **Projektübersicht** zeigt die Story als Katalog und Beziehungsgraph:
-Kapitel, Szenen, Charaktere, Gegenstände samt Positionen, Rätsel,
-Inventarbedingungen und Rezeptkombinationen. Eine Galerie zeigt die
-momentan deterministisch erzeugten Raumhintergründe. Nach der Bestätigung
-eines Edits wird die gesamte Übersicht aus dem neuen Storymodell
-aktualisiert. Das ist eine reine Lesesicht; sie fügt keine zweite Datenhaltung
-hinzu. Das Storyformat v4 enthält jetzt Dialogknoten, Antwortverzweigungen
-und referenzierte Bilder und Sprachclips. Die Übersicht zeigt diese Daten,
-aber die Binärbilder werden noch nicht geladen. Der eigentliche SCUMM-Export
-unterstützt **erste lineare Gespräche und experimentelle Antwortauswahl**: Die Figur erscheint
-als anklickbarer Platzhalter-Hotspot und über „Talk to“ wird zeilenweise
-Text angezeigt (noch als Ego-Text, keine echte NPC-Sprechblase). Bei einer
-Auswahl werden bis zu drei Antwortobjekte im Raum ein-/ausgeblendet.
-Die tatsächliche ScummVM-Bedienbarkeit dieser neuen Antworten muss noch
-im neuen CI-Klicktest nachgewiesen werden. Dieser erzeugt ein
-`dialogue-interaction-evidence`-Artefakt mit Vorher-/Nachher-Screenshots,
-JSON-Bericht und Log. Ein separater Workflow **SCUMM dialogue gameplay smoke**
-führt den gleichen Test unabhängig von der großen Forschungsprobe aus und
-liefert `dialogue-game-preview` und `dialogue-evidence`. Verschachtelte Dialoge
-und externe Bild-/Sprach-Assets melden eine explizite
-Exportwarnung. Alte
-Story-Dateien v1/v2/v3 bleiben vollständig lesbar.
-Im Reiter **Dialogzeilen** lassen sich vorhandene Sprechtexte bearbeiten;
-neue Gespräche und Antwortverzweigungen entstehen als geprüfte
-KI-Operationsvorschläge.
+Die **Projektübersicht** zeigt Kapitel, Szenen, Figuren, Gegenstände,
+Rätsel und Dialoge als Katalog und Beziehungsgraph. Der reguläre
+Editor bearbeitet auch Raumgrafiken, Hotspots und Wege, native
+Interaktionen, Dialoge sowie Animationen und Ton. Welche Abläufe
+nachgewiesen sind, steht in der [Funktionsmatrix](docs/SCUMM_V6_CAPABILITIES.md).
+Das gemeinsame Studio-Projekt speichert die Story und die nativen
+Einstellungen zusammen. **Geprüfte Story exportieren** lädt dagegen nur
+die Story als separate JSON-Datei herunter. Ältere Story-Dateien
+v1/v2/v3 bleiben lesbar.
 
 Gradio öffnet eine lokale Oberfläche im Browser. Die Offline-Bearbeitung
 braucht weiterhin weder ComfyUI noch einen API-Key.
@@ -257,7 +255,6 @@ nicht geändert. Das ZIP enthält `tentacle.000`, `tentacle.001`, `story.json`
 und eine Startanleitung. Die verwendete DOTT-Identität ist weiterhin nur
 ein Forschungs-Kompatibilitätstrick, keine eigene ScummVM-Spielerkennung.
 
-Noch nicht enthalten: mehrstufiger KI-Chat, Echtzeit-ScummVM-Spielvorschau, frei ziehbare
-Objektsprites und automatisches ComfyUI. Die Vorschau verwendet
-bewusst die bisherigen technischen Platzhaltergrafiken.
+Die aktuelle Vorschau ist keine eingebettete ScummVM-Instanz.
+Die vollständige Laufzeitprüfung erfolgt am exportierten Spiel.
 
