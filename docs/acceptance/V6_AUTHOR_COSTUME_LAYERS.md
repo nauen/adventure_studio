@@ -1,40 +1,27 @@
 # Station 7: Zwei unabhängige Kostümebenen gestalten
 
-**Vorbereitung; nicht im normalen Studio abgenommen.** Eine Figur soll
-Körper und bewegliches Zubehör getrennt animieren können, statt pro
-Kombination ein neues zusammengesetztes PNG zu benötigen. Die Ebenen
-gehören in die vorhandene Animationsfolge; keine Rohskripte und kein
-zweiter Editor. Eine Animation kann nur eine Ebene ändern, ohne die
-andere zurückzusetzen.
+**Teilabnahme für klassisches COST im regulären Studio; 2-V6 bleibt offen.**
 
-## Kleinster sinnvoller Referenzablauf
+1. Im Figureneditor eine Zeichenebene vor dem Körper des Piloten
+   anlegen. Für den Lauf nach Osten darauf zwei Bilder in Schleife
+   speichern. Für das Stehen nach Osten und Westen die Folge dieser
+   Ebene leeren. Die vorhandene Körperbewegung und Standpose bleiben.
+2. Das gemeinsame Studio-Projekt speichern und am Handy (390 px) und
+   Desktop (1440 px) erneut öffnen. Beide sehen dieselben gespeicherten
+   Schritte und die Wiederholung der Kostümebene.
+3. Das erneut geöffnete Projekt regulär exportieren und genau dessen
+   verlinkte Dateien in unverändertem ScummVM spielen. Beim Gehen zeigt
+   die zusätzliche Ebene einmal 280 sichtbare Signalpixel und einmal
+   0; der Körper bleibt sichtbar. Im Stehen ist das
+   Zubehör abgelegt. Das bisherige Signal, beide Endläufe und der
+   Kontrollspielstand bleiben erhalten.
 
-1. Im vorhandenen Figurenbereich den Piloten am Körper weiterlaufen
-   lassen und eine zusätzliche Zeichenebene „Signalarm“ aus eigenen
-   Bildern danebenlegen. Ihre Reihenfolge und der Anker sind sichtbar;
-   transparente Bildteile lassen die darunterliegende Pose unverändert.
-2. Den Ablauf mit einer Geste verbinden, danach die vordere Ebene
-   ausblenden, ohne den Körper zu verstecken. Speichern und erneut öffnen.
-3. Den aus genau diesem Projekt exportierten Lauf, die Geste und die
-   Rückkehr in unverändertem ScummVM beobachten. Beide bisherigen
-   Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+[Chrome mit gespeichertem Projekt und Export](https://github.com/nauen/adventure_studio/actions/runs/47700123602/artifacts/16008682110) ·
+[ScummVM mit identischen Spieldateien und Bildnachweis](https://github.com/nauen/adventure_studio/actions/runs/47699509388/artifacts/16009575153)
 
-## Kleinster Modellvertrag
-
-- Die vorhandene Körperfolge bleibt als Standard für alle früheren
-  Projekte erhalten. Eine optionale, geordnete Liste benennt die
-  Ebenen; die Reihenfolge gilt für Beschreibung, Vorschau und Export.
-  Die [native Ebenenmaske](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_cost.c#L387-L453)
-  hat 16 Bits. Keine darunterliegende künstliche Mengenbeschränkung.
-- Zusätzliche Spuren gehören zu Animation und Blickrichtung. Fehlende
-  Spur bedeutet „nicht ändern“, eine ausdrücklich gelöschte Spur
-  bedeutet „diese Ebene leeren“. HIDE/SHOW sind native Zustandsbefehle,
-  keine Bildnummern. Die Körperfolge kann unverändert bleiben, wenn
-  nur eine andere Ebene gesteuert wird.
-- Im Code zuerst die bestehenden Frame-/Animierungsmodelle und den
-  vorhandenen ScummC-Exporter erweitern. Anlegen, Umbenennen, Entfernen
-  und Speichern ändern keine fremden Spuren. Alte JSON- und native
-  Exporte bleiben ohne Ebenen bytegleich.
-- Die belegte Compilerprobe des [Zweiebenen-Kostüms](https://github.com/nauen/adventure_studio/actions/runs/47691296776/artifacts/16004694545)
-  belegt Orientierung und Zeichenreihenfolge im Decoder, ist aber keine
-  Abnahme für den künftigen Studio-Writer oder das Gameplay.
+Die optionale Reihenfolge der Ebenen bleibt über Speichern und Export
+erhalten. Ohne zusätzliche Ebenen bleibt der bisherige Quelltext
+unverändert. Die native Ebenenmaske hat 16 Bits. Fehlende Spuren ändern
+ihre Ebene nicht; eine ausdrücklich leere zusätzliche Spur legt Zubehör ab.
+Weitere SHOW/HIDE-Wechsel im selbst gestalteten Spiel, visuelle Bearbeitung
+aller Ebenen und weitere Kostümformate sind eigene Abnahmen.
