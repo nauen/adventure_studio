@@ -41,6 +41,17 @@ class LocalizationCapacityTests(unittest.TestCase):
                 source, header = inject_language_keys(SOURCE, HEADER, catalog)
                 source, header = inject_screen_language_verbs(source, header, catalog)
                 self.assertNotIn("case '10':", source)
+                if count <= 5:
+                    self.assertNotIn("LanguagePage", header)
+                else:
+                    self.assertEqual(header.count("verb LanguageSlot"), 4)
+                    self.assertEqual(header.count("verb LanguageNext"), 1)
+                    self.assertEqual(source.count("switch(LanguagePage)"), 2)
+                    self.assertIn(f"if(LanguagePage == {(count - 1) // 4}) LanguagePage = 0;", source)
+                    if count % 4:
+                        self.assertIn("setCurrentVerb(LanguageSlot3);\n            setVerbOff();", source)
+                    next_click = source.split("if(cmd == LanguageNext)", 1)[1].split("switch(LanguagePage)", 1)[0]
+                    self.assertNotIn("GameLanguage =", next_click)
                 for language in languages:
                     code = int.from_bytes(language.encode("ascii"), "big")
                     self.assertIn(f'"{language.upper()}"', source)

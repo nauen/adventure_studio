@@ -51,7 +51,8 @@ class StudioExportTests(unittest.TestCase):
             (root / "scummc" / "char").touch(mode=0o755)
             cases = ((("en",), False), (("de", "en"), True),
                      (("de", "en", "es", "fr", "it"), True),
-                     (("de", "en", "es", "fr", "it", "pl"), False))
+                     (("de", "en", "es", "fr", "it", "pl"), True),
+                     (("cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl"), True))
             for languages, use_screen in cases:
                 with self.subTest(languages=languages):
                     catalog = canonical_catalog_json(LanguageCatalog("en", languages, (
