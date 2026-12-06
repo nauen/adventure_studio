@@ -1151,6 +1151,8 @@ def make_app():
                     native_costume_button = gr.Button("Costume aus PNG erstellen")
                 native_costume_select = gr.Dropdown(label="Vorhandene Costume", elem_id="native-costume-select")
                 native_costume_summary = gr.Textbox(label="Frames und Animationen", lines=5, interactive=False)
+                from .studio_costume_view_controls import build_costume_view_controls
+                build_costume_view_controls(gr)
                 with gr.Row():
                     native_ego_current = gr.Textbox(label="Aktuelle Spielfigur-Costume", interactive=False, elem_id="native-ego-current")
                     native_ego_save = gr.Button("Gewählte Costume als Spielfigur", elem_id="native-ego-save")
