@@ -30,15 +30,6 @@ def run(output):
         expect.set_options(timeout=60000)
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
-        page.on("pageerror", lambda error: print(f"Chrome exception: {error}", flush=True))
-        def trace_selection(request):
-            if request.method != "POST" or "/queue/join" not in request.url:
-                return
-            body = request.post_data_json
-            data = [v for v in body.get("data", []) if isinstance(v, str) and len(v) < 160]
-            if any("|" in v or v == "Service" for v in data):
-                print(f"Selection callback #{body.get('fn_index')}: {data}", flush=True)
-        page.on("request", trace_selection)
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
 
@@ -111,17 +102,10 @@ def run(output):
 
         def select(verb):
             choose("native-condition-sequence", identity(verb) + " [sonst/immer]")
-            callbacks = page.evaluate("""() => window.gradio_config?.dependencies.filter(d =>
-                ["native_choose_sequence", "native_condition_update", "native_room_update"].some(
-                    name => d.api_name?.startsWith(name))).map(d => [d.id, d.api_name, d.targets])""")
-            print(f"Interaction selection routes: {callbacks}", flush=True)
-            print(f"Draft after choosing {verb}: {ui(field('native-condition-selection'))}; "
-                  f"steps: {steps().input_value(timeout=10000)!r}", flush=True)
-            ui(field("native-condition-selection"), value=identity(verb))
-            # The selected variant owns the form. A room's default object is
-            # unrelated and can legitimately be retained from previous edits.
+            # Editing a step needs the action list for this variant, not the
+            # separately loaded condition draft or the room's default object.
             first_step = sequence_steps(initial_native, f"Service|StatusPanel|{verb}")[0]
-            expect(steps()).to_have_value(re.compile(re.escape(first_step)))
+            expect(steps()).to_have_value(re.compile(r"^1\. " + re.escape(first_step)))
 
         def steps():
             return page.locator(field("native-action-steps")).first
@@ -131,12 +115,16 @@ def run(output):
             for verb, marker, seconds, color, skip in CASES:
                 select(verb)
                 choose("native-action-kind", WAIT)
+                expect(page.locator("#native-action-actor [role=combobox]")).to_have_accessible_name("Figur")
                 choose("native-action-actor", ACTOR)
                 enter("native-action-amount", "Erreichte Animationsmarker", marker)
                 enter("native-action-x", "Maximale Wartezeit (Sekunden)", seconds)
                 ui("#native-action-add-selected", click=True)
                 expect(steps()).to_have_value(re.compile(rf"Auf {ACTOR} warten: Marker {marker}, höchstens {seconds} s"))
                 choose("native-action-kind", "Raumfarbe setzen")
+                # This existing action intentionally supplies a color default.
+                # Wait until that initialization is painted before replacing it.
+                ui(field("native-action-subtitle"), value="#ffffff")
                 enter("native-action-amount", "Palettenplatz", 9)
                 enter("native-action-subtitle", "Neue Farbe als Hexwert", color_hex(color))
                 ui("#native-action-add-selected", click=True)
