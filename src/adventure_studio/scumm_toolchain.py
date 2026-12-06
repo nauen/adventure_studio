@@ -384,12 +384,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             room_source.read_text(encoding="utf-8"), room.name,
             document.actors, document.costumes)
         rendered = inject_actor_room_zclip(rendered, room.name, document.actors)
-        rendered = inject_actor_talk_bindings(rendered, room.name, document.actors)
+        rendered = inject_actor_talk_bindings(rendered, room.name, document.actors, room)
         rendered = inject_actor_count_rules(rendered, room.name,
                                             document.animation_rules,
-                                            document.actors, document.costumes)
+                                            document.actors, document.costumes, room)
         rendered = inject_actor_input_rules(rendered, room.name,
-                                            document.animation_input_rules)
+                                            document.animation_input_rules, room)
         rendered = inject_actor_animation_triggers(rendered, room.name,
                                                    document.animation_triggers,
                                                    document.actors, document.costumes)

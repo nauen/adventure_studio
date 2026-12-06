@@ -418,6 +418,19 @@ def author_hotspot_position(raw: str, room_name: str, hotspot_id: str, x: int, y
         if r.name == room_name else r for r in document.rooms)))
 
 
+def author_object_parent(raw: str, room_name: str, hotspot_id: str,
+                         parent_id: str | None, state: int | None) -> str:
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    if room is None or not any(h.id == hotspot_id for h in room.hotspots):
+        raise ValueError("Bitte ein Objekt im gewählten Raum auswählen.")
+    updated = replace(room, hotspots=tuple(
+        replace(h, parent_id=parent_id, parent_state=state) if h.id == hotspot_id else h
+        for h in room.hotspots))
+    return _checked(replace(document, rooms=tuple(
+        updated if r.name == room_name else r for r in document.rooms)))
+
+
 def render_native_hotspot_preview(raw: str, room_name: str, hotspot_id: str | None,
                                   position: tuple[int, int] | None = None):
     """Show saved interaction rectangles on the real room art, plus an optional draft."""
@@ -4157,6 +4170,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     )
 
     def reject_removed_hotspot(room, removed):
+        if removed.parent_id is not None or any(h.parent_id == removed.id for h in room.hotspots):
+            raise ValueError(f"Story removed object with visibility dependency: {room.name}/{removed.id}")
         if removed.authored_exit_position or removed.arrival_position is not None or removed.authored_exit_connection:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_hotspot_position:
@@ -4275,6 +4290,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if (old_hotspot.authored_hotspot_position
                     and (room.name, hotspot.id) not in story_items):
                 hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y, authored_hotspot_position=True)
+            if old_hotspot.parent_id is not None:
+                hotspot = replace(hotspot, parent_id=old_hotspot.parent_id, parent_state=old_hotspot.parent_state)
             if old_hotspot.authored_exit_connection:
                 if hotspot.exit_destination is not None:
                     raise ValueError(f"Story replaced free exit object: {room.name}/{hotspot.id}")
