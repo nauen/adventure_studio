@@ -13,7 +13,7 @@ from adventure_studio.scumm_dialogue_probe import _click as click, _run
 from adventure_studio.scumm_station_probe import ACTORS, ITEMS, PANELS, _measure_actor, run as play_station
 
 LOOK_AT = (335, 534)
-ROBOT_HOTSPOT = (648, 420)
+ROBOT_CENTER_Y = 420
 SERVICE_ACTOR_REGION = (192, 299, 832, 454)
 
 
@@ -64,8 +64,10 @@ def observe(output, process):
 
 def observe_order(mode, output, process):
     measure, use, await_positions = actor_walk_controls(output, process)
-    await_positions("original", tech=32, robot=288)
-    use(ROBOT_HOTSPOT)
+    initial = await_positions("original", tech=32, robot=288)
+    # The visual actor is bound to the interaction; its original object
+    # rectangle is deliberately untouchable in the native room.
+    use((round(SERVICE_ACTOR_REGION[0] + 2 * initial["robot"]), ROBOT_CENTER_Y))
     await_positions("marked-before-walk", tech=48, robot=288)
     if mode == "early":
         # The changed source position proves the cutscene is active but the
