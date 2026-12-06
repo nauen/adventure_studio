@@ -61,3 +61,28 @@ class NamedWalkTargetContractTest(TestCase):
             self.assertIn("walkActorToObj(Companion, Guide, 24);", path)
             self.assertIn("waitForActor(Guide);", path)
             self.assertNotIn("putActorAt(Guide", path)
+
+    def test_normal_editor_contract_saves_and_reopens_both_target_choices(self):
+        from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
+        from adventure_studio.scumm_costume_probe import gesture_fixture
+        from adventure_studio.scumm_project import ActorAsset, GameDocument, canonical_json, parse_document
+        from adventure_studio.scumm_walk_target import WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND
+        from adventure_studio.studio_sequences import append_sequence_step, sequence_step_fields
+
+        actors = (ActorAsset("Companion", "NativeGesture", "Harbor", 300, 100),
+                  ActorAsset("Guide", "NativeGesture", "Harbor", 400, 100))
+        doc = GameDocument("Scene", (scrolling_fixture(), destination_fixture()), (gesture_fixture(),), actors)
+        raw = canonical_json(doc)
+        for kind, target, amount in ((WALK_TO_OBJECT_KIND, "Door", None),
+                                     (WALK_TO_ACTOR_KIND, "Companion", -24)):
+            raw = append_sequence_step(raw, "Harbor", "Key", "Close", kind,
+                                       "Guide", None, target, amount)
+        project = parse_document(raw)
+        self.assertEqual(project.interaction_sequences[0].steps, (
+            WalkActorTargetStep("Guide", "object", "Door"),
+            WalkActorTargetStep("Guide", "actor", "Companion", -24),
+        ))
+        for index, kind, target, amount in ((0, WALK_TO_OBJECT_KIND, "Door", 0),
+                                            (1, WALK_TO_ACTOR_KIND, "Companion", -24)):
+            fields = sequence_step_fields(raw, "Harbor|Key|Close", index)
+            self.assertEqual(fields[:5], (kind, "Guide", None, target, amount))

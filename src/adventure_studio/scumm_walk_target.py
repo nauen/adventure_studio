@@ -6,6 +6,10 @@ import re
 
 _SYMBOL = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
+WALK_TO_OBJECT_KIND = "Zu einem Raumobjekt laufen"
+WALK_TO_ACTOR_KIND = "Zu einer Figur laufen"
+WALK_TARGET_KINDS = (WALK_TO_OBJECT_KIND, WALK_TO_ACTOR_KIND)
+
 
 @dataclass(frozen=True)
 class WalkActorTargetStep:
