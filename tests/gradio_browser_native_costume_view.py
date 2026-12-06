@@ -40,7 +40,9 @@ def run(output):
                 page.locator("#native-costume-view-palette input[type=file]").set_input_files(str(palette))
                 expect(page.locator("#native-costume-view-status textarea")).to_have_value(
                     "24 × 32 Pixel · Anker (-12, -31)")
-                img = page.locator("#native-costume-view-image img").first
+                viewport_image = page.locator("#native-costume-view-image")
+                viewport_image.scroll_into_view_if_needed()
+                img = viewport_image.locator("img").first
                 expect(img).to_be_visible()
                 rendered = output / f"preview-{viewport['width']}.png"
                 response = page.request.get(img.evaluate("(image) => image.src"))
