@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
       - name: Set up the regular browser Studio
         run: |
-          python -m pip install -e '.[studio]' 'gradio==6.15.1'
+          python -m pip install -e '.[studio]' 'gradio==6.33.0'
           python -m pip install 'playwright>=1.55,<2'
           bash .devcontainer/start-studio.sh
           for i in {1..60}; do
@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p /tmp/station-layer
           trap 'cp /tmp/adventure-studio/gradio.log /tmp/station-layer/studio.log || true' EXIT
-          python tests/gradio_browser_station_actor_order.py /tmp/station-layer --room-probe
+          python tests/gradio_browser_station_actor_order.py /tmp/station-layer --room-probe --dedup-status-probe
           test -s /tmp/station-layer/room-probe.json
       - uses: actions/upload-artifact@v4
         if: always()
