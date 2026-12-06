@@ -23,9 +23,14 @@ def run(fixture, output):
             page.route(f"https://{host}/**", lambda route: route.abort())
         try:
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
-            compiler = page.locator("#studio-scummc-path input, #studio-scummc-path textarea").first
-            expect(compiler).to_have_value(re.compile(r".+/scummc-v6-walkbox-abi1$"), timeout=30000)
-            profile = Path(compiler.input_value()) / ".adventure-studio-revision"
+            # Read the already-configured default without asking an author
+            # to open the optional compiler settings.
+            config = page.request.get("http://127.0.0.1:7860/config")
+            assert config.ok
+            compiler = next(item["props"]["value"] for item in config.json()["components"]
+                            if item.get("props", {}).get("elem_id") == "studio-scummc-path")
+            assert re.fullmatch(r".+/scummc-v6-walkbox-abi1", compiler)
+            profile = Path(compiler) / ".adventure-studio-revision"
             assert profile.read_text().split() == ["2f61ce0f7b5051e920876dc4b71935dc99f38fff", "v6-walkbox-abi1"]
             page.locator("#studio-project-file input[type=file]").set_input_files(str(source))
             expect(page.locator("#story-change-report textarea")).to_have_value(
