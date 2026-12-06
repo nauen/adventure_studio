@@ -11,7 +11,9 @@ from zipfile import ZipFile
 from PIL import ImageGrab
 
 from adventure_studio.scumm_station_probe import PANELS, close_rgb, run as play_station
-from station_animation_marker_fixture import FRAME_COLORS, NEUTRAL_COLOR, RESULT_COLORS
+from station_animation_marker_fixture import (
+    FRAME_COLORS, NEUTRAL_COLOR, RESULT_COLORS, UPPER_BOUND_FALLBACK,
+)
 
 
 def click(point):
@@ -64,6 +66,9 @@ def witness(output, proc):
         output_data[name] = {"early_pose": early_pose, "late_pose": late_pose,
                              "early_result": early_result, "late_result": late_result,
                              "observed_seconds_to_second_marker": round(elapsed, 2)}
+    click(close)
+    click(PANELS["alarm"][2])
+    output_data["upper_bound_fallback"] = wait_for("uint16-fallback", ceiling, UPPER_BOUND_FALLBACK)
     # The second run must enter a distinct, longer real animation state.
     assert output_data["slow"]["observed_seconds_to_second_marker"] > 1.5 * output_data["fast"][
         "observed_seconds_to_second_marker"]

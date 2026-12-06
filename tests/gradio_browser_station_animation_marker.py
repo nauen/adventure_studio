@@ -27,6 +27,7 @@ def run(output):
     archive = output / "adventure.zip"
 
     with sync_playwright() as pw:
+        expect.set_options(timeout=60000)
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         page.set_default_timeout(60000)

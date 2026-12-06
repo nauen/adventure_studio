@@ -62,9 +62,9 @@ class ActorAnimationCountPredicate:
     def __post_init__(self):
         if self.operator not in ("==", "!=", "<", "<=", ">", ">="):
             raise ValueError("Animationsmarker benötigt einen Vergleich.")
-        # SCUMM v6 uses signed 16-bit integers for comparison operands.
-        if type(self.value) is not int or not 0 <= self.value <= 32767:
-            raise ValueError("Animationsmarker benötigen eine ganze Zahl zwischen 0 und 32767.")
+        # Classic COST increments the engine's unsigned 16-bit counter.
+        if type(self.value) is not int or not 0 <= self.value <= 65535:
+            raise ValueError("Animationsmarker benötigen eine ganze Zahl zwischen 0 und 65535.")
 
 
 @dataclass(frozen=True)
@@ -178,8 +178,12 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
         actor = predicate.subject
-        return (f"(getActorRoom({actor}) == VAR_ROOM && "
-                f"getActorAnimCounter1({actor}) {predicate.operator} {predicate.value})")
+        marker = f"getActorAnimCounter1({actor})"
+        value = predicate.value
+        if value > 32767:
+            # The getter pushes an unsigned value, but each ScummC literal is signed.
+            marker, value = f"({marker} - 32767 - 1)", value - 32768
+        return f"(getActorRoom({actor}) == VAR_ROOM && {marker} {predicate.operator} {value})"
     if isinstance(predicate, ActorFacingPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")

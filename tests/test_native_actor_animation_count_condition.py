@@ -55,3 +55,19 @@ class NativeActorAnimationCountConditionTests(unittest.TestCase):
                 ("native:actor-animation-count:MissingActor", 2, "<", "Figur des Projekts")):
             with self.subTest(target=target, value=value, operator=operator), self.assertRaisesRegex(ValueError, error):
                 duplicate_sequence_variant(raw, key, target, value, operator=operator)
+
+    def test_comparison_supports_the_full_native_unsigned_counter(self):
+        from adventure_studio.scumm_native_predicates import (
+            ActorAnimationCountPredicate, native_predicate_source,
+        )
+
+        self.assertIn(f"(getActorAnimCounter1({ACTOR}) - 32767 - 1) >= 32767",
+                      native_predicate_source(ActorAnimationCountPredicate(ACTOR, ">=", 65535),
+                                              (), actor_ids=(ACTOR,)))
+        raw = append_sequence_step(self.original, *PANEL, "Raumfarbe setzen", None, None, None, 12, subtitle="#fa3060")
+        raw = set_sequence_condition(raw, IDENTITY, CONDITION, 32767, ">=")
+        _, key = next(choice for choice in sequence_choices(raw) if choice[1].startswith(IDENTITY + "|"))
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            duplicate_sequence_variant(raw, key, CONDITION, 32767, operator=">")
+        with self.assertRaisesRegex(ValueError, "65535"):
+            set_sequence_condition(raw, key, CONDITION, 65536, ">=")
