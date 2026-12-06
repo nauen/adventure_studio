@@ -68,7 +68,11 @@ belegt den hörbaren und sichtbaren Sprachwechsel der Notiz, nicht eine
 eigenständige Raummeldung. Für diese offene Abnahme bietet sich das
 Statusfeld in Station 7 an: eine sichtbare Meldung ohne sprechende Figur
 speichern, erneut öffnen und im selben Export spielen; eine zweite
-Meldung prüft, ob lokale Einstellungen unerwartet weiterwirken.
+Meldung prüft, ob lokale Einstellungen unerwartet weiterwirken. Der
+[isolierte Stock-Test](https://github.com/nauen/adventure_studio/actions/runs/47664438433/artifacts/15994541436)
+belegt den gesetzten und den Standardort mit gleichen NPC-Bildern und
+beiden bisherigen Enden. Im Abgleich ist der getrennte Studio-Autorenweg
+deshalb als konkrete Restlücke geführt, nicht als Teilabnahme.
 
 ## Fortschritt: drei getrennte Zahlen
 
