@@ -94,7 +94,7 @@ def run(output):
             fill("native-animation-commands", "Signal,Stride")
             page.locator("#native-animation-loop input").check()
             page.locator("#native-animation-save").click()
-            expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+            expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: walk / S gespeichert.")
             # An omitted track continues the old native limb. Explicitly clear
             # the overlay in the unmodified final west-facing stand animation.
             fill("native-animation-name", "stand")
@@ -103,7 +103,7 @@ def run(output):
             expect(field("native-animation-commands")).to_have_value("")
             expect(page.locator("#native-animation-loop input")).not_to_be_checked()
             page.locator("#native-animation-save").click()
-            expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+            expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: stand / W geleert.")
             download("studio-project-save", "studio-project-download", saved)
             saved_story, stored = parse_studio_project(saved.read_text())
             assert saved_story == story and parse_document(stored) == parse_document(expected)

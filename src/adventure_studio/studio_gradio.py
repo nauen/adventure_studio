@@ -3169,7 +3169,13 @@ def make_app():
                                       add_costume_layer, raw, name, layer, before or None),
                                       [native_state, native_costume_select, native_costume_layer_name,
                                        native_costume_layer_before], [native_state, *native_outputs, native_report])
-        native_anim_button.click(lambda *args: native_asset_edit(set_costume_animation, *args),
+        def save_costume_animation(raw, name, animation, index, direction, commands, loop, layer):
+            result = native_asset_edit(set_costume_animation, raw, name, animation, index,
+                                       direction, commands, loop, layer)
+            action = "gespeichert" if commands.strip() else "geleert"
+            return (*result[:-1], f"Kostümebene {layer}: {animation} / {direction} {action}.")
+
+        native_anim_button.click(save_costume_animation,
                                  [native_state, native_costume_select, native_anim_name,
                                   native_anim_index, native_anim_direction, native_anim_commands,
                                   native_anim_loop, native_anim_layer], [native_state, *native_outputs, native_report])
