@@ -115,6 +115,37 @@ class StudioExportTests(unittest.TestCase):
                 self.assertEqual(archive.read("tentacle.000"), b"index")
                 self.assertEqual(archive.read("tentacle.001"), b"data")
 
+    def test_player_package_preserves_binaries_and_optional_voice_without_author_files(self):
+        from unittest.mock import patch
+        from adventure_studio.studio_export import export_native_project
+        from adventure_studio.studio_sequences import compose_story_project
+
+        native = compose_story_project(SAMPLE)
+        for voiced in (False, True):
+            with self.subTest(voiced=voiced), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                upstream = root / "scummc"
+                fake_upstream(upstream)
+
+                def linker(_build, _compiler, game, **_kwargs):
+                    game.mkdir()
+                    for name in ("tentacle.000", "tentacle.001", "game-goal.json"):
+                        (game / name).write_bytes(name.encode())
+                    if voiced:
+                        (game / "tentacle.sou").write_bytes(b"already validated SOU bytes")
+
+                with patch("adventure_studio.studio_export.compile_story_game", linker):
+                    development = export_native_project(native, upstream, root / "development.zip", story_raw=SAMPLE)
+                    first = export_native_project(native, upstream, root / "player.zip", story_raw=SAMPLE, player_package=True)
+                    second = export_native_project(native, upstream, root / "second.zip", story_raw=SAMPLE, player_package=True)
+                self.assertEqual(first.read_bytes(), second.read_bytes())
+                with ZipFile(development) as original, ZipFile(first) as player:
+                    linked = {"tentacle.000", "tentacle.001"} | ({"tentacle.sou"} if voiced else set())
+                    self.assertEqual(set(player.namelist()), {"README.txt", *linked})
+                    for name in linked:
+                        self.assertEqual(player.read(name), original.read(name))
+                    self.assertIn(b"temporary DOTT compatibility identity", player.read("README.txt"))
+
     def test_exports_preserve_destination_created_during_compilation(self):
         from adventure_studio.studio_export import export_native_project
         from adventure_studio.studio_sequences import compose_story_project

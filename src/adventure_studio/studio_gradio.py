@@ -890,16 +890,17 @@ def make_app():
         path.write_text(project, encoding="utf-8")
         return str(path)
 
-    def native_game(raw, scummc_path, linked, story_raw, translation_file):
+    def native_game(raw, scummc_path, linked, story_raw, translation_file, player_package=False):
         if raw is None or not scummc_path.strip():
             raise gr.Error("Native Projektdatei und ScummC-Pfad sind erforderlich")
-        path = Path(tempfile.mkdtemp(prefix="adventure-studio-native-game-")) / "adventure.zip"
+        name = "adventure-spiel.zip" if player_package else "adventure.zip"
+        path = Path(tempfile.mkdtemp(prefix="adventure-studio-native-game-")) / name
         try:
             catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
                            if translation_file else None)
             return str(export_native_project(raw, Path(scummc_path.strip()), path,
                                              story_raw=story_raw if linked else None,
-                                             language_catalog_raw=catalog_raw))
+                                             language_catalog_raw=catalog_raw, player_package=player_package))
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
@@ -2255,6 +2256,8 @@ def make_app():
                 file_types=[".json"], type="filepath", elem_id="native-localization-catalog")
             gr.Markdown("Der Sprachkatalog bleibt beim Speichern im gemeinsamen Studio-Projekt. Der native Export übersetzt Story-Texte und VOC-Untertitel gemeinsam. Die Quellsprache muss der VOC-Standardsprache entsprechen; jede VOC-Sprache muss im Katalog stehen.")
             build_charset_preview_controls(gr, native_translation_file, native_state, scummc_path)
+            native_player_package = gr.Checkbox(label="Nur Spieldateien (ohne Projektdateien)", value=False,
+                                                 elem_id="native-game-player-package")
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
@@ -6409,7 +6412,7 @@ def make_app():
                 concurrency_id="native-step-editor", concurrency_limit=1)
         native_json_button.click(native_download, [native_state, native_linked, state], [native_json_download])
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
-                                               native_translation_file],
+                                               native_translation_file, native_player_package],
                                  [native_game_download])
         walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
                                       [state, pending, *refreshed, report,
