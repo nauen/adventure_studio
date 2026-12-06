@@ -124,7 +124,7 @@ from .studio_actors import (add_actor, actor_summary, costume_names, costume_sum
                             costume_frame_names, set_costume_speaking_pose,
                             set_costume_direction_speaking_pose, set_costume_direction_speaking_sequence,
                             costume_direction_speaking_frame,
-                            move_actor, costume_animation_names, costume_animation_steps,
+                            move_actor, costume_animation_steps,
                             costume_timeline_images, edit_costume_timeline,
                             render_costume_preview, set_actor_initial_animation, set_actor_initial_zclip, set_actor_room_zclip,
                             set_actor_costume, set_ego_costume, set_actor_talk_target)
@@ -570,11 +570,11 @@ def make_app():
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_asset_edit(action, raw, *args):
+    def native_asset_edit(action, raw, *args, **kwargs):
         if raw is None:
             raise gr.Error("Bitte zuerst die Story als natives Projekt übernehmen")
         try:
-            updated = action(raw, *args)
+            updated = action(raw, *args, **kwargs)
             chosen = (args[1] if action is create_costume else args[0]
                       if action in (add_costume_frame, add_costume_layer, set_costume_animation,
                                     set_costume_speaking_pose,
@@ -1179,10 +1179,9 @@ def make_app():
                     native_speaking_sequence = gr.Textbox(label="Sprechframes in Reihenfolge", elem_id="native-speaking-sequence")
                     native_sequence_save = gr.Button("Animierte Sprechfolge speichern", elem_id="native-speaking-sequence-save")
                 gr.Markdown("**Animation gestalten:** Frame-IDs in der gewünschten Reihenfolge durch Komma trennen. `COUNT`, `SHOW`, `HIDE` und `NOP` sind native Costume-Kommandos. Der Index muss durch vier teilbar sein; `gesture` verwendet zunächst 24.")
-                gr.Markdown("**Kostümebenen:** Die visuelle Zeitleiste bearbeitet den Körper. Eine Ebene für unabhängig animiertes Zubehör ergänzen, "
-                            "dann beim Speichern der Animationsfolge die gewünschte Ebene wählen. "
-                            "Andere Ebenen behalten ihre bisherigen Schritte. Um Zubehör bei einer Animation ganz abzulegen, "
-                            "wähle seine Ebene, lasse die Folge leer und speichere.")
+                gr.Markdown("**Kostümebenen:** Ergänze eine Ebene für unabhängig animiertes Zubehör. Wähle die Ebene, deren Bilder du "
+                            "in der visuellen Animationsfolge bearbeiten willst. Andere Ebenen bleiben unverändert. "
+                            "Wenn du den letzten Schritt einer Zubehör-Ebene entfernst, wird sie für diese Animation abgelegt.")
                 with gr.Row():
                     native_costume_layer_name = gr.Textbox(label="Name der neuen Ebene", elem_id="native-layer-name")
                     native_costume_layer_before = gr.Dropdown(label="Neue Ebene einfügen", choices=[],
@@ -1201,17 +1200,17 @@ def make_app():
                     native_anim_loop = gr.Checkbox(label="Wiederholen", value=False, elem_id="native-animation-loop")
                 native_anim_button = gr.Button("Animation für diese Richtung speichern", elem_id="native-animation-save")
                 with gr.Accordion("Visuelle Animationsfolge", open=True):
-                    gr.Markdown("Wähle eine vorhandene Animation und Blickrichtung. Jeder Frame und jedes native COST-Kommando wird in Reihenfolge gezeigt. Du kannst einen Schritt anklicken, verschieben oder entfernen sowie einen Frame bzw. ein Kommando anhängen.")
-                    native_timeline_animation = gr.Dropdown(label="Animation auswählen")
+                    gr.Markdown("Wähle eine vorhandene Animation, Blickrichtung und Kostümebene. Jeder Frame und jedes native COST-Kommando wird in Reihenfolge gezeigt. Du kannst einen Schritt anklicken, verschieben oder entfernen sowie einen Frame bzw. ein Kommando anhängen.")
+                    native_timeline_animation = gr.Dropdown(label="Animation auswählen", elem_id="native-timeline-animation")
                     native_timeline_gallery = gr.Gallery(label="Frame- und Kommando-Timeline", columns=6,
-                                                         object_fit="contain", height=180)
-                    native_timeline_step = gr.Dropdown(label="Schritt der Animation")
-                    native_timeline_command = gr.Dropdown(label="Frame/Kommando anhängen")
+                                                         object_fit="contain", height=180, elem_id="native-timeline-gallery")
+                    native_timeline_step = gr.Dropdown(label="Schritt der Animation", elem_id="native-timeline-step")
+                    native_timeline_command = gr.Dropdown(label="Frame/Kommando anhängen", elem_id="native-timeline-command")
                     with gr.Row():
-                        native_timeline_append = gr.Button("Anhängen")
-                        native_timeline_up = gr.Button("Nach links")
-                        native_timeline_down = gr.Button("Nach rechts")
-                        native_timeline_remove = gr.Button("Entfernen")
+                        native_timeline_append = gr.Button("Anhängen", elem_id="native-timeline-append")
+                        native_timeline_up = gr.Button("Nach links", elem_id="native-timeline-left")
+                        native_timeline_down = gr.Button("Nach rechts", elem_id="native-timeline-right")
+                        native_timeline_remove = gr.Button("Entfernen", elem_id="native-timeline-remove")
                     with gr.Row():
                         native_preview_duration = gr.Number(label="Vorschau-Millisekunden pro Bild",
                                                             value=180, precision=0)
@@ -3139,8 +3138,6 @@ def make_app():
             layers = costume_layer_names(raw, name) if raw and name else ()
             named = [("Körper" if key == "body" else key, key) for key in layers]
             positions = [(f"Vor {label}", key) for label, key in named]
-            # Refresh available layers without writing back a stale existing
-            # selection if the author changed it while the project was loading.
             selection = (gr.update(choices=named) if selected in layers
                          else gr.update(choices=named, value="body" if layers else None))
             before_choices = [*positions, ("Ganz hinten", "")]
@@ -3184,84 +3181,91 @@ def make_app():
         native_costume_select.change(lambda raw, name: costume_summary(raw, name)
                                      if raw is not None else "Bitte ein Projekt laden",
                                      [native_state, native_costume_select], [native_costume_summary])
-        def timeline_choices(raw, name, current):
-            if raw is None:
-                return gr.update(choices=[], value=None), gr.update(choices=[], value=None)
-            animations = costume_animation_names(raw, name)
+        timeline_options = gr.State(((), ()))
+
+        def timeline_choices(raw, name, current, previous):
+            costume = (next((item for item in parse_document(raw).costumes if item.name == name), None)
+                       if raw and name else None)
+            animations = tuple(item.name for item in costume.animations) if costume else ()
+            commands = ((*[frame.id for frame in costume.frames], "COUNT", "SHOW", "HIDE", "NOP")
+                        if costume else ())
             selected = (current if current in animations else "gesture" if "gesture" in animations
                         else animations[0] if animations else None)
-            costume = next((item for item in parse_document(raw).costumes if item.name == name), None)
-            commands = [frame.id for frame in costume.frames] if costume else []
-            commands.extend(("COUNT", "SHOW", "HIDE", "NOP"))
-            return (gr.update(choices=animations, value=selected),
-                    gr.update(choices=commands, value=commands[0] if commands else None))
+            # Saving or editing a track does not alter available animations
+            # or frames. Do not write a stale selection back to either dropdown.
+            return (gr.skip() if animations == previous[0] else gr.update(choices=list(animations), value=selected),
+                    gr.skip() if commands == previous[1] else gr.update(choices=list(commands),
+                                                                       value=commands[0] if commands else None),
+                    (animations, commands))
 
-        native_state.change(timeline_choices, [native_state, native_costume_select,
-                                               native_timeline_animation],
-                            [native_timeline_animation, native_timeline_command])
-        native_costume_select.change(timeline_choices, [native_state, native_costume_select,
-                                                        native_timeline_animation],
-                                     [native_timeline_animation, native_timeline_command])
+        gr.on([native_state.change, native_costume_select.change], timeline_choices,
+              [native_state, native_costume_select, native_timeline_animation, timeline_options],
+              [native_timeline_animation, native_timeline_command, timeline_options],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
-        def timeline_editor(raw, name, animation_name, direction):
-            if raw is None or not name or not animation_name:
+        def timeline_editor(raw, name, animation_name, direction, layer):
+            if raw is None or not name or not animation_name or not layer:
                 return "", 24, "", False
             costume = next((item for item in parse_document(raw).costumes if item.name == name), None)
             animation = next((item for item in costume.animations if item.name == animation_name), None) if costume else None
-            selected = next((item for item in animation.directions if item.direction == direction), None) if animation else None
+            commands, loop = costume_layer_track(raw, name, animation_name, direction, layer)
             return (animation_name, animation.index if animation and animation.index is not None else 24,
-                    ", ".join(selected.commands) if selected else "",
-                    selected.loop if selected else False)
+                    commands, loop)
 
-        def open_body_timeline(raw, name, animation, direction):
-            return (*timeline_editor(raw, name, animation, direction), gr.update(value="body"))
-
-        # Only a deliberate body-timeline selection may take over the animation form.
-        # Room/project refreshes replace its choices but must not overwrite an overlay edit.
-        native_timeline_animation.input(
-            open_body_timeline,
-            [native_state, native_costume_select, native_timeline_animation, native_anim_direction],
-            [native_anim_name, native_anim_index, native_anim_commands, native_anim_loop, native_anim_layer],
-            trigger_mode="always_last", show_progress="hidden")
-
-        def timeline_view(raw, name, animation, direction):
-            if raw is None or not name or not animation:
+        def timeline_view(raw, name, animation, direction, layer):
+            if raw is None or not name or not animation or not layer:
                 return [], gr.update(choices=[], value=None)
-            steps = costume_animation_steps(raw, name, animation, direction)
-            return (costume_timeline_images(raw, name, animation, direction),
-                    gr.update(choices=[(f"{i+1}. {step}", i) for i, step in enumerate(steps)],
-                              value=0 if steps else None))
+            steps = costume_animation_steps(raw, name, animation, direction, layer)
+            return (costume_timeline_images(raw, name, animation, direction, layer),
+                    gr.update(choices=[(f"{i+1}. {step}", str(i)) for i, step in enumerate(steps)],
+                              value="0" if steps else None))
 
-        for component in (native_state, native_costume_select, native_timeline_animation,
-                          native_anim_direction):
-            component.change(timeline_view,
-                             [native_state, native_costume_select, native_timeline_animation,
-                              native_anim_direction], [native_timeline_gallery, native_timeline_step])
+        timeline_context = [native_state, native_costume_select, native_timeline_animation,
+                            native_anim_direction, native_anim_layer]
+        timeline_cards = [native_timeline_gallery, native_timeline_step]
+        timeline_form = [native_anim_name, native_anim_index, native_anim_commands, native_anim_loop]
+
+        # Draw from the same authoritative selection and project state as the
+        # form in one response; a second browser event cannot arrive earlier.
+        def open_timeline(*context):
+            return (*timeline_editor(*context), *timeline_view(*context))
+
+        native_timeline_animation.input(
+            open_timeline, timeline_context, [*timeline_form, *timeline_cards],
+            trigger_mode="always_last", show_progress="hidden")
+        gr.on([native_state.change, native_costume_select.change,
+               native_anim_direction.input, native_anim_layer.input],
+              timeline_view, timeline_context, timeline_cards,
+              trigger_mode="always_last", show_progress="hidden")
+
         def select_timeline_step(evt: gr.SelectData):
             return evt.index if type(evt.index) is int else None
 
-        native_timeline_gallery.select(select_timeline_step, outputs=[native_timeline_step])
+        def select_costume_timeline_step(evt: gr.SelectData):
+            return str(evt.index) if type(evt.index) is int else None
 
-        def timeline_edit(raw, name, animation, direction, step, operation, command):
+        select_costume_timeline_step.__annotations__["evt"] = gr.SelectData
+        native_timeline_gallery.select(select_costume_timeline_step, outputs=[native_timeline_step])
+
+        def timeline_edit(raw, name, animation, direction, layer, step, operation, command):
+            if not layer:
+                raise gr.Error("Bitte zuerst eine Kostümebene auswählen")
             result = native_asset_edit(edit_costume_timeline, raw, name, animation, direction,
-                                       step, operation, command)
-            updated = result[0]
-            return (*result, gr.update(value=animation),
-                    *open_body_timeline(updated, name, animation, direction))
+                                       int(step) if step is not None else None, operation, command, layer=layer)
+            context = (result[0], name, animation, direction, layer)
+            feedback = {"Anhängen": "Schritt angehängt.", "Nach oben": "Schritt nach links verschoben.",
+                        "Nach unten": "Schritt nach rechts verschoben.", "Entfernen": "Schritt entfernt."}
+            return (*result[:-1], feedback[operation], *open_timeline(*context))
 
-        timeline_inputs = [native_state, native_costume_select, native_timeline_animation,
-                           native_anim_direction, native_timeline_step]
-        timeline_outputs = [native_state, *native_outputs, native_report,
-                            native_timeline_animation, native_anim_name, native_anim_index,
-                            native_anim_commands, native_anim_loop, native_anim_layer]
+        timeline_outputs = [native_state, *native_outputs, native_report, *timeline_form, *timeline_cards]
         for button, operation in ((native_timeline_append, "Anhängen"),
                                   (native_timeline_up, "Nach oben"),
                                   (native_timeline_down, "Nach unten"),
                                   (native_timeline_remove, "Entfernen")):
-            button.click(lambda raw, name, animation, direction, step, command,
-                         op=operation: timeline_edit(raw, name, animation, direction,
+            button.click(lambda raw, name, animation, direction, layer, step, command,
+                         op=operation: timeline_edit(raw, name, animation, direction, layer,
                                                      step, op, command),
-                         [*timeline_inputs, native_timeline_command], timeline_outputs)
+                         [*timeline_context, native_timeline_step, native_timeline_command], timeline_outputs)
         native_preview_button.click(native_animation_preview,
                                     [native_state, native_costume_select, native_timeline_animation,
                                      native_anim_direction, native_preview_duration],
