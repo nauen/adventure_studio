@@ -10,6 +10,8 @@ import re
 import sys
 from pathlib import Path
 
+from .scumm_walk_target import WalkActorTargetStep, walk_actor_target_source
+
 from .scumm_direction import actor_facing_angle
 from .scumm_assets import object_state_code, refresh_object_children
 
@@ -795,6 +797,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             targets.update((recipe.first_id, recipe.second_id))
     targets.update(step.hotspot_id for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
+    targets.update(step.target_id for item in active for step in item.steps
+                   if isinstance(step, WalkActorTargetStep) and step.target_kind == "object")
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
@@ -1022,6 +1026,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                walkActorTo({step.actor_id}, {step.x}, {step.y});\n"
                                     "            }\n")
+            elif isinstance(step, WalkActorTargetStep):
+                instructions.append(walk_actor_target_source(step, "            "))
             elif isinstance(step, WaitActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                waitForActor({step.actor_id});\n"
@@ -1181,6 +1187,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_object_classes = {}
         end_game_variables = {}
         end_positions = {}
+        end_walk_targets = {}
         end_directions = {}
         final_stands = {}
         end_costumes = {}
@@ -1233,10 +1240,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         if item.name == "stand")
                 else:
                     final_stands.pop(step.actor_id, None)
+            elif isinstance(step, WalkActorTargetStep):
+                final_stands.pop(step.actor_id, None)
+                end_positions.pop(step.actor_id, None)
+                end_walk_targets[step.actor_id] = step
             elif isinstance(step, (MoveActorStep, WalkActorStep)):
+                end_walk_targets.pop(step.actor_id, None)
                 final_stands.pop(step.actor_id, None)
                 end_positions[step.actor_id] = (step.x, step.y, room_name, True)
             elif isinstance(step, TransferActorZClipStep):
+                end_walk_targets.pop(step.actor_id, None)
                 final_stands.pop(step.actor_id, None)
                 end_positions[step.actor_id] = (step.x, step.y, step.room, False)
                 end_clipping[step.actor_id] = (transfer_plane(step), False)
@@ -1368,6 +1381,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 destination = end_positions.get(step.actor_id)
                 target = destination[2] if destination is not None and destination[2] != room_name else "VAR_ROOM"
                 commit += actor_setting_code(step, "                ", target)
+        for step in end_walk_targets.values():
+            # A named target has no compile-time final coordinate. On Escape
+            # let the same native path settle after fixed positions are restored.
+            commit += walk_actor_target_source(step, "                ")
+            commit += (f"                if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
+                       f"                    waitForActor({step.actor_id});\n"
+                       "                }\n")
         for actor, direction in end_directions.items():
             native_direction = actor_facing_angle(direction)
             # A later explicit transfer is committed before the facing state.
