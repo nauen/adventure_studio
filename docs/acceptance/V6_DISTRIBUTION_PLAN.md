@@ -92,6 +92,19 @@ ScummVM-Pfads. Der Ablauf löste die Rätsel, speicherte, lud in einem
 neuen Prozess und erreichte in beiden Läufen das Spielende. Ein
 Spieler-ZIP muss folglich für dieses Profil keine bearbeitbaren
 Projektdateien oder internen Zielbeschreibungen enthalten.
-Bei einem vertonten Export gehört gegebenenfalls auch die erzeugte
-`tentacle.sou` zur Spielseite; eine entsprechende getrennte Abnahme
-und die eigenständige Erkennung bleiben offen. Kein Release.
+### Professor: Sprache gehört ins Spielerpaket
+
+Ein [separater Lauf mit unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47645809717/artifacts/15985819706)
+packte die drei Binärdateien des [früheren regulären Studio-Exports](https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904)
+mit dem vorbereiteten Paket-Writer zweimal ein. Beide Archive waren
+bytegleich (SHA-256 `397c210a0d2e52c7f5e2493a2448fa63f4edc5adf37059b07afa9c5e3be6c6a4`).
+Neben der Anleitung enthielten sie nur `tentacle.000`, `tentacle.001`
+und die bitgenau erhaltene `tentacle.sou`. ScummVM sah ausschließlich
+diese drei Spieldateien: Stimme und Untertitel waren vorhanden, der Mund
+öffnete sichtbar mehrmals, und Escape beendete die Sprache. Beide
+bisherigen Spielenden liefen mit Status 0.
+
+Das prüft den Paket-Writer mit einem bereits im Studio erzeugten Export,
+nicht den neuen Download im normalen Editor. Dessen Abnahme, die
+eigenständige Spielkennung und die vereinbarte Distribution bleiben offen.
+Kein Release.
