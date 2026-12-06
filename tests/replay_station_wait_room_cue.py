@@ -66,3 +66,42 @@ def observe(output: Path, process, warning_seconds: int):
         ("already_stopped_seconds", idle), ("deadline_seconds", deadline),
         ("natural_seconds", natural), ("escape_seconds", skipped),
     )}
+
+
+def run_browser_archive(browser: Path, output: Path):
+    from functools import partial
+    from hashlib import sha256
+    import json
+    from zipfile import ZipFile
+
+    from adventure_studio.scumm_station_probe import run
+    from station_wait_room_cue_fixture import WARNING_SECONDS
+
+    output.mkdir(parents=True, exist_ok=True)
+    report = json.loads((browser / "browser-cue-waits.json").read_text())
+    archive, saved = browser / "adventure.zip", browser / "station-cue-waits.studio.json"
+    assert report["passed"] and sha256(saved.read_bytes()).hexdigest() == report["saved_sha256"]
+    assert sha256(archive.read_bytes()).hexdigest() == report["archive_sha256"]
+    game = output / "game"
+    game.mkdir()
+    with ZipFile(archive) as linked:
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json", "story.json"):
+            (game / name).write_bytes(linked.read(name))
+    assert {name: sha256((game / name).read_bytes()).hexdigest() for name in (
+        "tentacle.000", "tentacle.001")} == report["linked_sha256"]
+    check = run(game, output / "timing", game / "project.json", service_check_only=True,
+                service_observer=partial(observe, warning_seconds=WARNING_SECONDS))
+    assert check["service_check_passed"]
+    ends = run(game, output / "both-endings", game / "project.json")
+    assert ends["passed"] and ends["native_both_endings_same_visible_consequence"]
+    assert ends["native_checkpoint_unchanged"]
+    (output / "native-cue-waits.json").write_text(json.dumps({
+        **report, "observed": check["service_observation"],
+        "both_endings_passed": True, "checkpoint_unchanged": True,
+    }, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    import sys
+
+    run_browser_archive(Path(sys.argv[1]), Path(sys.argv[2]))
