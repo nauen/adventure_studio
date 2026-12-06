@@ -23,4 +23,9 @@ beobachtete 0 → 1024 Schalterpixel bei Änderung allein der Abdeckung. Der
 Schalter-Hinweis erschien erst nach dem Öffnen. Seine automatische
 Löschprüfung maß auch bewegte Figurenpixel; der Studio-Test prüft dafür
 nur den Textbereich und ergänzt das Schließen ohne zusätzlichen
-Zeichenbefehl. Der Quelltest ist keine Produktabnahme.
+Zeichenbefehl. Der Quelltest ist keine Produktabnahme. Beim ersten regulären Export
+zeigte der native Test nach dem Schließen noch 1024 alte Schalterpixel,
+obwohl die Abdeckung wieder geschlossen war. ScummVM zeichnet bei
+`setObjectState` nur die Streifen des geänderten Objekts neu. Der nächste
+Export markiert deshalb auch abhängige Objektflächen, ohne deren eigenen
+Zustand zu ändern. Die Beobachtung nach Schließen bleibt Pflicht.

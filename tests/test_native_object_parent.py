@@ -42,6 +42,22 @@ class NativeObjectParentTest(unittest.TestCase):
         cleared = author_object_parent(updated, "Service", "Switch", None, None)
         self.assertEqual(parse_document(cleared), parse_document(raw))
 
+    def test_state_write_redraws_children_without_changing_their_state(self):
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.studio_sequences import author_object_parent, append_sequence_step
+
+        room = scrolling_fixture()
+        raw = canonical_json(GameDocument("parent_redraw", (room, destination_fixture())))
+        raw = author_object_parent(raw, "Harbor", "Key", "Door", 2)
+        raw = append_sequence_step(raw, "Harbor", "Door", "Open", "Objektzustand setzen",
+                                   None, None, "Door", 1)
+        document = parse_document(raw)
+        room = document.rooms[0]
+        source = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                              document.interaction_sequences, (), (), room)
+        self.assertIn("            setObjectState(Door,1);\n"
+                      "            setObjectState(Key,getObjectState(Key));\n", source)
+
     def test_rejects_nonlocal_parent_cycle_and_non_native_state(self):
         from adventure_studio.studio_sequences import author_object_parent
 
