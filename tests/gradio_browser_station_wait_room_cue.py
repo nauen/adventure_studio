@@ -51,8 +51,8 @@ def run(output):
             if request.method != "POST" or "/gradio_api/" not in request.url:
                 return
             record = {"endpoint": request.url.split("?")[0].split("/gradio_api/")[-1]}
-            with suppress(ValueError):
-                payload = request.post_data_json
+            with suppress(ValueError, BrowserError):
+                payload = json.loads(request.post_data or "")
                 if isinstance(payload, dict) and "fn_index" in payload:
                     record["fn_index"] = payload["fn_index"]
             recent_events.append(record)
