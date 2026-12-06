@@ -140,6 +140,17 @@ den ScummVM-Handlern häufig **in umgekehrter Reihenfolge** gepoppt.
 | `endCutscene()` | `0x67` | Cutscene-Stack abbauen | Quellpfad abgeglichen |
 | `fadeIn(value)` / `fadeOut(value)` | `0xC9` plus verborgenes Subopcode-Argument in v6-only-Tabelle | Kernel-/Übergangsfunktionen | Stack-/Subopcode-Pfad weiter prüfen |
 
+**Verlinktes Studio-Spiel (Control / Werkzeug / Pull):** In beiden
+[Chrome-Exporten](https://github.com/nauen/adventure_studio/actions/runs/47532333842/artifacts/15938860526)
+sind ZIP und native Dateien bytegleich mit den von
+[Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47532333842/artifacts/15938334786)
+geprüften Dateien. Nach dem XOR-Decoding zeigt der verlinkte `VERB`-Eintrag
+ab Offset 132462 für Pull (ID 9) denselben Einstieg: relativ 21 steht
+`00 00 00 01 68 95 73 9d 00` (Null, Listenlänge eins, Cutscene und
+Override). Relativ 212 steht `96 67 65`: Override-Ende, Cutscene-Ende,
+Rückkehr. Diese Bytes belegen den regulären Studio-Block, nicht beliebige
+Hook-Argumente oder Verschachtelung.
+
 **Besondere Warnung:** `setActorScale` erscheint in `scc_func.h`
 auch als anders encodierte v6-only-Kernel-Funktion (`0xC9` mit
 Subopcode `0x6B` und zwei Werten). Der gleichnamige Eintrag ist daher

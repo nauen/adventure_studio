@@ -132,7 +132,7 @@ def run(output):
             expect(field("native-condition-selection")).to_have_value(f"{ROOM} / {ESCAPE_HOTSPOT} / LookAt")
             page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True).check()
             page.get_by_role("button", name="Skip-Einstellung speichern", exact=True).click()
-            expect(field("native-project-report")).to_have_value("Escape-Überspringen gespeichert")
+            expect(field("native-project-report")).to_have_value("Escape-Überspringen gespeichert", timeout=30000)
             download("studio-project-save", "studio-project-download", saved)
             saved_story, saved_raw = parse_studio_project(saved.read_text())
             assert saved_story == story

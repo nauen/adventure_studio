@@ -3739,10 +3739,10 @@ def make_app():
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
-        # Refresh the choices without resetting a newly selected named target.
+        # Read the previous target as-is when its action's choices just changed.
         native_kind.input(refresh_action_target_options,
                           [native_state, native_room, native_kind, native_target], [native_target],
-                          queue=False, trigger_mode="always_last", show_progress="hidden")
+                          preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def refresh_action_actor_options(raw, room, kind):
             if raw is None:
@@ -4621,7 +4621,9 @@ def make_app():
                                          [native_state, *native_outputs, native_report])
         native_skip_save.click(lambda *args: native_edit(set_sequence_skippable, *args),
                                [native_state, native_sequence, native_skippable],
-                               [native_state, *native_outputs, native_report])
+                               [native_state, *native_outputs, native_report],
+                               concurrency_id="native-step-editor", concurrency_limit=1,
+                               show_progress="hidden")
         def validate_condition_selection(raw, identity, loaded):
             if raw is None or not identity or loaded is None or loaded[:2] != (
                     identity, sequence_condition_form(parse_document(raw), identity)):
