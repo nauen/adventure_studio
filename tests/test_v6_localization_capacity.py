@@ -13,6 +13,7 @@ SOURCE = (
     "    // turn on all the verb for the interface\n"
     "        verbsOn = !!show;\n"
     "        // A verb was clicked\n"
+    "                altVerb = alt;\n"
 )
 HEADER = "// Dialog string list\n// The inventory arrows\n"
 LANGUAGES = ("cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl", "no", "pl", "pt", "ro", "sk", "sv")
@@ -34,3 +35,4 @@ class LocalizationCapacityTests(unittest.TestCase):
                     code = int.from_bytes(language.encode("ascii"), "big")
                     self.assertIn(f'"{language.upper()}"', source)
                     self.assertIn(f"GameLanguage = {code};", source)
+
