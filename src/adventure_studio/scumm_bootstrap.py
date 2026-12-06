@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from .scumm_direction import actor_facing_angle
+from .scumm_assets import object_state_code, refresh_object_children
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
 LANGUAGE_VERB_ROW = 193
@@ -482,7 +483,7 @@ def inject_actor_room_zclip(source: str, room_name: str, actors) -> str:
     return source.replace(marker, marker + calls + "        setCurrentActor(VAR_EGO);\n", 1)
 
 
-def inject_actor_talk_bindings(source: str, room_name: str, actors) -> str:
+def inject_actor_talk_bindings(source: str, room_name: str, actors, room_asset=None) -> str:
     """Use Road's native getActorAt/actorObject dispatch; suppress old object hitboxes."""
     bound = [actor for actor in actors if actor.talk_hotspot is not None]
     if not bound:
@@ -496,7 +497,7 @@ def inject_actor_talk_bindings(source: str, room_name: str, actors) -> str:
         calls.append(f"        actorObject[{actor.id}] = {target};\n")
         if actor.room == room_name:
             # State zero suppresses rendering, class 32 suppresses getObjectAt.
-            calls.extend((f"        setObjectState({target},0);\n",
+            calls.extend((object_state_code(room_asset, target, 0, "        "),
                           f"        setObjectClass({target},[160]);\n"))
     return source.replace(marker, marker + "".join(calls), 1)
 
@@ -541,7 +542,7 @@ def inject_actor_initial_flags(header: str, actors) -> str:
     return header.replace(marker, marker + declaration, 1)
 
 
-def inject_actor_count_rules(source: str, room_name: str, rules, actors, costumes) -> str:
+def inject_actor_count_rules(source: str, room_name: str, rules, actors, costumes, room_asset=None) -> str:
     """Compile typed COUNT conditions and object-state effects as native local scripts."""
     active = [rule for rule in rules if rule.effect.room == room_name]
     if not active:
@@ -567,8 +568,8 @@ def inject_actor_count_rules(source: str, room_name: str, rules, actors, costume
             f"        while(getActorAnimCounter1({actor.id}) < {rule.condition.minimum_count}) {{\n"
             "            breakScript();\n"
             "        }\n"
-            f"        setObjectState({rule.effect.hotspot_id},{rule.effect.state});\n"
-            "    }\n")
+            + object_state_code(room_asset, rule.effect.hotspot_id, rule.effect.state, "        ")
+            + "    }\n")
         calls_by_actor.setdefault(marker, []).append(f"        {name}();\n")
     source = source.replace(entry_marker, "".join(scripts) + entry_marker, 1)
     for marker, calls in calls_by_actor.items():
@@ -576,7 +577,7 @@ def inject_actor_count_rules(source: str, room_name: str, rules, actors, costume
     return source
 
 
-def inject_actor_input_rules(source: str, room_name: str, rules) -> str:
+def inject_actor_input_rules(source: str, room_name: str, rules, room_asset=None) -> str:
     """Add native verb branches for a bounded Actor COUNT input window."""
     active = [rule for rule in rules if rule.room == room_name]
     if not active:
@@ -615,10 +616,10 @@ def inject_actor_input_rules(source: str, room_name: str, rules) -> str:
         native = (
             f"        case {rule.verb}:\n"
             f"            if(getActorAnimCounter1({rule.actor_id}) < {rule.before_count}) {{\n"
-            f"                setObjectState({rule.on_time.hotspot_id},{rule.on_time.state});\n"
-            "            } else {\n"
-            f"                setObjectState({rule.too_late.hotspot_id},{rule.too_late.state});\n"
-            "            }\n"
+            + object_state_code(room_asset, rule.on_time.hotspot_id, rule.on_time.state, "                ")
+            + "            } else {\n"
+            + object_state_code(room_asset, rule.too_late.hotspot_id, rule.too_late.state, "                ")
+            + "            }\n"
             "            return;\n")
         source = source[:start] + segment.replace(marker, marker + native, 1) + source[end:]
     return source
@@ -690,21 +691,21 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         cue_symbols[cue_id] = f"ASRoomCue{number}"
         number += 1
 
-    def cue_action(step):
+    def cue_action(step, indent):
         if isinstance(step, SoundEffectStep):
-            return f"{step.operation}Sound({step.sound_id});"
+            return f"{indent}{step.operation}Sound({step.sound_id});\n"
         if isinstance(step, ObjectStateStep):
-            return f"setObjectState({step.hotspot_id},{step.state});"
+            return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
-            return f"delaySeconds({step.seconds});"
-        return palette_action_scummc(step)
+            return f"{indent}delaySeconds({step.seconds});\n"
+        return f"{indent}{palette_action_scummc(step)}\n"
 
     def cancel_cue(cue_id, indent):
         name = cue_symbols[cue_id]
-        effects = (cue_action(action) for action in cues[cue_id].on_cancel)
+        effects = (cue_action(action, indent + "    ") for action in cues[cue_id].on_cancel)
         return (f"{indent}if (isScriptRunning({name})) {{\n"
                 f"{indent}    stopScript({name});\n"
-                + "".join(f"{indent}    {action}\n" for action in effects)
+                + "".join(effects)
                 + f"{indent}}}\n")
 
     def actor_setting_code(step, indent, room="VAR_ROOM"):
@@ -836,19 +837,21 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             raise ValueError("Missing native entry for timed room state")
         # A local script is discarded when changing rooms. Expire an abandoned
         # active window at the next entry instead of leaving it permanently armed.
-        recovery = "".join(
-            f"        if(getObjectState({target}) == {step.active_state}) setObjectState({target},{step.expired_state});\n"
-            for target, (_, step) in timers.items())
+        def expire_window(target, step):
+            return object_state_code(room_asset, target, step.expired_state, "        ",
+                                     guard=f"getObjectState({target}) == {step.active_state}")
+
+        recovery = "".join(expire_window(target, step) for target, (_, step) in timers.items())
         source = source.replace(entry_marker, entry_marker + recovery, 1)
         declarations += [
             f"    local script {name}() {{\n"
             f"        delaySeconds({step.seconds});\n"
-            f"        if(getObjectState({target}) == {step.active_state}) setObjectState({target},{step.expired_state});\n"
-            "    }\n"
+            + expire_window(target, step)
+            + "    }\n"
             for target, (name, step) in timers.items()]
     for cue_id, cue in cues.items():
         name = cue_symbols[cue_id]
-        body = "".join(f"        {cue_action(step)}\n" for step in cue.steps)
+        body = "".join(cue_action(step, "        ") for step in cue.steps)
         declarations.append(f"    local script {name}() {{\n{body}    }}\n")
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
@@ -860,7 +863,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             origin = step.hotspot_id.split("::", 1)[0] if "::" in step.hotspot_id else "VAR_ROOM"
             return (f"{indent}if(getObjectOwner({step.hotspot_id}) != VAR_EGO) "
                     f"pickupObject({step.hotspot_id},{origin});\n"
-                    f"{indent}setObjectState({step.hotspot_id},0);\n")
+                    + object_state_code(room_asset, step.hotspot_id, 0, indent))
         if isinstance(step, InventoryHandoffStep):
             source, recipient = (("VAR_EGO", step.actor_id) if step.to_actor
                                  else (step.actor_id, "VAR_EGO"))
@@ -875,13 +878,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    setObjectOwner({recipe.second_id},0);\n"
                 f"{indent}    if(getObjectOwner({recipe.result_id}) != VAR_EGO) "
                 f"pickupObject({recipe.result_id},VAR_ROOM);\n"
-                f"{indent}    setObjectState({recipe.result_id},0);\n"
-                f"{indent}}}\n")
+                + object_state_code(room_asset, recipe.result_id, 0, indent + "    ")
+                + f"{indent}}}\n")
 
     def move_object_code(hotspot, x, y, indent):
         # Mark the old strips for redraw before drawObjectAt changes the position.
         return (f"{indent}setObjectState({hotspot},0);\n"
-                f"{indent}drawObjectAt({hotspot},{x // 8},{y // 8});\n")
+                f"{indent}drawObjectAt({hotspot},{x // 8},{y // 8});\n"
+                + refresh_object_children(room_asset, hotspot, indent))
 
     def room_midi(sound):
         asset = next((asset for asset in music_assets if asset.id == sound), None)
@@ -992,7 +996,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, RenameObjectStep):
                 instructions.append(f"            {rename_object_code(step.hotspot_id, step.name)}\n")
             elif isinstance(step, ObjectStateStep):
-                instructions.append(f"            setObjectState({step.hotspot_id},{step.state});\n")
+                instructions.append(object_state_code(room_asset, step.hotspot_id, step.state, "            "))
             elif isinstance(step, (PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)):
                 instructions.append(inventory_action(step, "            "))
             elif isinstance(step, DelayStep):
@@ -1002,7 +1006,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.extend((
                     f"            if(getObjectState({step.hotspot_id}) == {step.active_state}) return;\n",
                     f"            stopScript({name});\n",
-                    f"            setObjectState({step.hotspot_id},{step.active_state});\n",
+                    object_state_code(room_asset, step.hotspot_id, step.active_state, "            "),
                     f"            {name}();\n",
                 ))
             elif isinstance(step, MoveActorStep):
@@ -1346,7 +1350,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             value = class_id | (128 if enabled else 0)
             commit += f"                setObjectClass({hotspot},[{value}]);\n"
         for hotspot, state in end_states.items():
-            commit += f"                setObjectState({hotspot},{state});\n"
+            commit += object_state_code(room_asset, hotspot, state, "                ")
         for hotspot, name in end_object_names.items():
             commit += f"                {rename_object_code(hotspot, name)}\n"
         for actor, (x, y, destination, require_presence) in end_positions.items():
@@ -1564,7 +1568,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             existing = (next((rule for rule in room_asset.talk_rules
                               if rule.speaker_id == sequence.hotspot_id), None)
                         if extend_talk and room_asset else None)
-            close_topics = ("".join(f"                setObjectState({choice.object_id},0);\n"
+            close_topics = ("".join(object_state_code(room_asset, choice.object_id, 0, "                ")
                                     for stage in (existing, *existing.stages) for choice in stage.choices)
                             if existing else "")
             native = ""

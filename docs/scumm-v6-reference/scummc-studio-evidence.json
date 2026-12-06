@@ -1745,6 +1745,22 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47678415259/artifacts/16000041079",
         "https://github.com/nauen/adventure_studio/actions/runs/47677181764/artifacts/16000095488"
       ]
+    },
+    "room-object-parent-state": {
+      "anzeige": "Objekt-Sichtbarkeit nach Zustand eines anderen Raumobjekts",
+      "regeln": [
+        "objectparam"
+      ],
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Visueller Raumeditor → ausgewähltes Objekt → Sichtbar abhängig von und Zielzustand wählen.",
+      "export": "Station 7: Ein Schalter erscheint und reagiert nur bei geöffneter Abdeckung; Zustand und Lage des Schalters ändern sich nicht.",
+      "offen": "Mehrstufige Abhängigkeiten, weitere Objektklassen/Zustände und nativ geladenen Spielstand im neuen Rätsel prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L803-L814",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47689546370/artifacts/16004661097",
+        "https://github.com/nauen/adventure_studio/actions/runs/47689546370/artifacts/16004906106"
+      ]
     }
   }
 }
