@@ -3718,7 +3718,7 @@ def make_app():
 
         native_kind.input(native_action_initial_values, [native_kind],
                           [native_amount, native_move_x, native_move_y, native_subtitle],
-                          show_progress="hidden")
+                          queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def preview_room_light(*args):
             try:
@@ -3735,13 +3735,14 @@ def make_app():
             if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind)
-            if kind in ("Gesprochene Zeile", "Objekt umbenennen", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, VERB_PRESENTATION_KIND, *WALK_TARGET_KINDS, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", "Objekt umbenennen", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, VERB_PRESENTATION_KIND, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
+        # Refresh the choices without resetting a newly selected named target.
         native_kind.input(refresh_action_target_options,
                           [native_state, native_room, native_kind, native_target], [native_target],
-                          trigger_mode="always_last", show_progress="hidden")
+                          queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def refresh_action_actor_options(raw, room, kind):
             if raw is None:
