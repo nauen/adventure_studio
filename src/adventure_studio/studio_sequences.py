@@ -4407,7 +4407,9 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
 
 ROOM_CUE_START = "Hintergrundablauf starten"
 ROOM_CUE_STOP = "Hintergrundablauf stoppen"
-ROOM_CUE_KINDS = (ROOM_CUE_START, ROOM_CUE_STOP)
+ROOM_CUE_WAIT = "Auf Hintergrundablauf warten"
+ROOM_CUE_NAMES = {"start": ROOM_CUE_START, "stop": ROOM_CUE_STOP, "wait": ROOM_CUE_WAIT}
+ROOM_CUE_KINDS = tuple(ROOM_CUE_NAMES.values())
 
 
 def _room_cue_index(document, room, cue_id):
@@ -4542,7 +4544,8 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
     if sequence is None:
         return ()
     labels = {cue.id: cue.label for cue in document.room_cues if cue.room == sequence.room}
-    return tuple(f"{ROOM_CUE_START if step.operation == 'start' else ROOM_CUE_STOP}: {labels[step.cue_id]}"
+    return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
+                 + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")
                  if isinstance(step, RoomCueStep) else _describe(step) for step in sequence.steps)
 
 
@@ -4986,7 +4989,13 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     if kind in ROOM_CUE_KINDS:
         if not isinstance(target_id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", target_id):
             raise ValueError("Wähle einen Hintergrundablauf in diesem Raum.")
-        step = RoomCueStep(target_id, "start" if kind == ROOM_CUE_START else "stop")
+        operation = next(key for key, name in ROOM_CUE_NAMES.items() if name == kind)
+        if operation == "wait":
+            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+                raise ValueError("Die maximale Wartezeit braucht ganze Sekunden.")
+            step = RoomCueStep(target_id, operation, int(amount))
+        else:
+            step = RoomCueStep(target_id, operation)
     elif kind == "Actor animieren":
         step = AnimateActorStep(actor_id, animation)
     elif kind == ROOM_PALETTE_SWITCH_KIND:
@@ -5305,8 +5314,8 @@ def _step_fields(step):
     if isinstance(step, FaceActorStep):
         return ("Actor drehen", step.actor_id, None, None, 1, 320, 100, step.direction)
     if isinstance(step, RoomCueStep):
-        return (ROOM_CUE_START if step.operation == "start" else ROOM_CUE_STOP,
-                None, None, step.cue_id, 0, 0, 0, "S")
+        return (ROOM_CUE_NAMES[step.operation], None, None, step.cue_id,
+                step.timeout_seconds or 0, 0, 0, "S")
     if isinstance(step, DelayStep):
         return ("Warten", None, None, None, step.seconds, 320, 100, "S")
     if isinstance(step, TimedObjectStateStep):

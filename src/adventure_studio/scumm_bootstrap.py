@@ -941,6 +941,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                   if names else "")
         return f"{prefix}setObjectName({hotspot},{_scumm_string(name)});"
 
+    def native_bounded_wait(seconds, pending):
+        # VAR_TIMER reports the native 60 Hz ticks since the last frame.
+        return f"""            ASAnimationWaitLeft = {seconds} * 60;
+            while (ASAnimationWaitLeft > 0 && {pending}) {{
+                breakScript();
+                ASAnimationWaitLeft -= VAR_TIMER;
+            }}
+"""
+
     def instructions_for(sequence, last_position):
         instructions = []
         for index, step in enumerate(sequence.steps):
@@ -998,13 +1007,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, WaitAnimationMarkerStep):
                 pending = native_predicate_source(ActorAnimationCountPredicate(step.actor_id, "<", step.marker),
                                                   (), actor_ids=actors_by_id)
-                # VAR_TIMER reports the native 60 Hz ticks since the last frame.
-                instructions.append(f"""            ASAnimationWaitLeft = {step.timeout_seconds} * 60;
-            while (ASAnimationWaitLeft > 0 && {pending}) {{
-                breakScript();
-                ASAnimationWaitLeft -= VAR_TIMER;
-            }}
-""")
+                instructions.append(native_bounded_wait(step.timeout_seconds, pending))
             elif isinstance(step, FollowActorCameraStep):
                 actor = step.actor_symbol
                 instructions.append(f"            if (getActorRoom({actor}) == VAR_ROOM) {{\n"
@@ -1083,6 +1086,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if step.operation == "start":
                     name = cue_symbols[step.cue_id]
                     instructions.append(f"            if (!isScriptRunning({name})) {name}();\n")
+                elif step.operation == "wait":
+                    instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
                 else:
                     instructions.append(cancel_cue(step.cue_id, "            "))
             elif isinstance(step, SoundEffectStep):
@@ -1534,7 +1539,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                              "            int ASMusicPreviousBeat;\n"
                              "            int ASMusicPreviousTick;\n")
         if (any(item.hotspot_id == sequence.hotspot_id and any(
-                isinstance(step, WaitAnimationMarkerStep) for step in item.steps)
+                isinstance(step, WaitAnimationMarkerStep)
+                or (isinstance(step, RoomCueStep) and step.operation == "wait")
+                for step in item.steps)
                 for item in active) and "int ASAnimationWaitLeft;" not in segment):
             declarations += "            int ASAnimationWaitLeft;\n"
         if declarations:

@@ -443,7 +443,7 @@ def make_app():
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
     from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS
-    from .studio_sequences import ROOM_CUE_KINDS
+    from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
 
     def action_target_choices(raw, room, kind=None):
         rooms, objects, _ = project_choices(raw, room)
@@ -3351,6 +3351,9 @@ def make_app():
             if kind == WAIT_ANIMATION_MARKER_KIND:
                 return gr.update(value="Die Szene läuft weiter, sobald die Figur den Marker erreicht, "
                                        "den Raum verlässt oder die maximale Wartezeit abläuft.", visible=True)
+            if kind == ROOM_CUE_WAIT:
+                return gr.update(value="Die Szene läuft weiter, wenn dieser Hintergrundablauf endet "
+                                       "oder die Frist abläuft. Die Warteaktion stoppt ihn nicht.", visible=True)
             if kind not in ("Bild ausblenden", "Bild einblenden"):
                 return gr.update(visible=False)
             direction = ("129 = sofort in Raumfarbe 0 ausblenden; nur mit schwarzer Raumfarbe 0 wird das Bild schwarz. 0 blendet nicht sichtbar aus."
@@ -3363,6 +3366,9 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind == ROOM_CUE_WAIT:
+                return (gr.update(label="Maximale Wartezeit (Sekunden)", visible=True),
+                        *[gr.update(visible=False) for _ in range(7)])
             if kind in ROOM_CUE_KINDS:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(visible=False),

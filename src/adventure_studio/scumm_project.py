@@ -219,6 +219,12 @@ class WaitActorStep:
     actor_id: str
 
 
+def validate_timed_wait_seconds(seconds):
+    # ScummC pushes the author-entered seconds as a signed literal.
+    if type(seconds) is not int or not 1 <= seconds <= 32767:
+        raise ValueError("Die maximale Wartezeit braucht 1 bis 32767 ganze Sekunden.")
+
+
 @dataclass(frozen=True)
 class WaitAnimationMarkerStep:
     actor_id: str
@@ -227,9 +233,7 @@ class WaitAnimationMarkerStep:
 
     def __post_init__(self):
         ActorAnimationCountPredicate(self.actor_id, ">=", self.marker)
-        # ScummC pushes the author-entered seconds as a signed literal.
-        if type(self.timeout_seconds) is not int or not 1 <= self.timeout_seconds <= 32767:
-            raise ValueError("Die maximale Wartezeit braucht 1 bis 32767 ganze Sekunden.")
+        validate_timed_wait_seconds(self.timeout_seconds)
 
 
 @dataclass(frozen=True)
@@ -425,9 +429,16 @@ class SoundAsset:
 
 @dataclass(frozen=True)
 class RoomCueStep:
-    """Start or stop an authored background cue in the interaction room."""
+    """Start, stop or boundedly await a local authored background cue."""
     cue_id: str
     operation: str
+    timeout_seconds: int | None = None
+
+    def __post_init__(self):
+        if self.operation == "wait":
+            validate_timed_wait_seconds(self.timeout_seconds)
+        elif self.timeout_seconds is not None:
+            raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
 RoomCueAction = DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight
@@ -626,7 +637,8 @@ def _step_dict(step) -> dict:
                                for item in step.variants]}
                  if step.variants else {})}
         if isinstance(step, VoiceLineStep)
-        else {"type": "room_cue", **vars(step)}
+        else {"type": "room_cue", "cue_id": step.cue_id, "operation": step.operation,
+              **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {})}
         if isinstance(step, RoomCueStep)
         else {"type": "delay_seconds", **vars(step)}
     )
@@ -1537,9 +1549,9 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction sound effect requires a room sound and start/stop operation")
             elif isinstance(step, RoomCueStep):
                 if (not isinstance(step.cue_id, str) or (room.name, step.cue_id) not in room_cue_keys
-                        or step.operation not in ("start", "stop")):
+                        or step.operation not in ("start", "stop", "wait")):
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums.")
-                if sequence.skippable:
+                if sequence.skippable and step.operation != "wait":
                     raise ValueError("Hintergrundabläufe können noch nicht aus einem mit Escape überspringbaren Ablauf gesteuert werden.")
             elif isinstance(step, VoiceLineStep):
                 if ((step.sound_id is not None and
@@ -2013,8 +2025,8 @@ def _parse_steps(raw_steps) -> tuple:
             steps.append(SoundEffectStep(step["sound_id"], step["operation"]))
         elif kind == "room_cue":
             fields = {"type", "cue_id", "operation"}
-            step = _only(raw_step, fields, fields)
-            steps.append(RoomCueStep(step["cue_id"], step["operation"]))
+            step = _only(raw_step, fields | {"timeout_seconds"}, fields)
+            steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds")))
         elif kind == "voice_line":
             step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks"},
                          {"type", "sound_id", "text"})
