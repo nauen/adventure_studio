@@ -1024,6 +1024,71 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47589548166/artifacts/15961324914"
       ]
+    },
+    "builtin:setVerbName": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
+      "export": "Die Sprachplätze tragen die Kürzel des gespeicherten Katalogs; beim Blättern erscheinen andere Kürzel in derselben Bildschirmzeile.",
+      "offen": "Frei authorierbare Beschriftung weiterer nativer Verben und andere Schriftprofile.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L536",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+      ]
+    },
+    "builtin:setVerbXY": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
+      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze.",
+      "offen": "Der Export positioniert die Sprachleiste automatisch. Frei gestaltbare Verbpositionen und andere Layouts separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L545",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+      ]
+    },
+    "builtin:setVerbOn": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
+      "export": "Nur vorhandene Spracheinträge der jeweiligen Seite werden als anklickbare Sprachverben angezeigt; Finnisch und Niederländisch sind auf späteren Seiten auswählbar.",
+      "offen": "Explizites Einblenden eigener Spielverben aus normalen Interaktionsabläufen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L548",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+      ]
+    },
+    "builtin:setVerbOff": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
+      "export": "Auf der letzten Seite bleibt der unbenutzte Platz leer und reagiert nicht mit einer Sprachumschaltung.",
+      "offen": "Explizites Ausblenden eigener Spielverben aus normalen Interaktionsabläufen und Verhalten in anderen Betriebszuständen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L551",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+      ]
+    },
+    "builtin:redrawVerb": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
+      "export": "Der native Sprachstreifen wird beim Blättern und beim Laden mit der ausgewählten Seite wieder gezeichnet; der gespeicherte Streifen erscheint pixelgleich.",
+      "offen": "Frei authorierbare grafische Verben und Neuzeichnen in anderen Autorensituationen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L581",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
+        "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+      ]
     }
   },
   "ressourcen": {
