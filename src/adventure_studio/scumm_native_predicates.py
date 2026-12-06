@@ -13,6 +13,8 @@ ACTOR_COSTUME = "actor-costume"
 ACTOR_MOVING = "actor-moving"
 ACTOR_ANIMATION_COUNT = "actor-animation-count"
 ACTOR_ANIMATION_COUNT_PREFIX = f"native:{ACTOR_ANIMATION_COUNT}:"
+ACTOR_LAYER = "actor-layer"
+ACTOR_LAYER_PREFIX = f"native:{ACTOR_LAYER}:"
 ROOM_CUE_RUNNING = "room-cue-running"
 OBJECT_CLASS = "object-class"
 UNTOUCHABLE_CLASS = 32
@@ -68,6 +70,23 @@ class ActorAnimationCountPredicate:
 
 
 @dataclass(frozen=True)
+class ActorLayerPredicate:
+    subject: str
+    operator: str
+    value: int
+
+    kind = ACTOR_LAYER
+
+    def __post_init__(self):
+        if self.operator not in ("==", "!=", "<", "<=", ">", ">="):
+            raise ValueError("Zeichenebene benötigt einen Vergleich.")
+        # One signed ScummC immediate, as in the authored layer action.
+        # The value read from the interpreter may occupy a wider integer.
+        if type(self.value) is not int or not -32768 <= self.value <= 32767:
+            raise ValueError("Die verglichene Zeichenebene benötigt einen vorzeichenbehafteten SCUMM-Wert.")
+
+
+@dataclass(frozen=True)
 class ActorCostumePredicate:
     subject: str
     costume: str
@@ -118,7 +137,7 @@ class ObjectClassPredicate:
 
 
 RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate
-                    | RoomPositionPredicate | ActorAnimationCountPredicate | ActorFacingPredicate | ObjectClassPredicate)
+                    | RoomPositionPredicate | ActorAnimationCountPredicate | ActorLayerPredicate | ActorFacingPredicate | ObjectClassPredicate)
 
 
 def has_walkbox_reference(sequence, room):
@@ -139,7 +158,7 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
         if predicate.class_id == UNTOUCHABLE_CLASS:
             return f"{base}:{'untouchable' if predicate.want else 'clickable'}"
         return f"{base}:{'has' if predicate.want else 'lacks'}"
-    if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate)):
+    if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate)):
         return base
     return f"{base}:{predicate.box_index}" if predicate.box_index is not None else base
 
@@ -147,7 +166,7 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
 def native_predicate_dict(predicate: RuntimePredicate) -> dict:
     if isinstance(predicate, InventoryCountPredicate):
         return {"kind": predicate.kind, "operator": predicate.operator, "value": predicate.value}
-    if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate)):
+    if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate)):
         return {"kind": predicate.kind, "subject": predicate.subject,
                 "operator": predicate.operator, "value": predicate.value}
     if isinstance(predicate, ActorFacingPredicate):
@@ -174,6 +193,10 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
                             inventory_rooms=(), room_name=None, costume_ids=(), cue_symbols=None) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return f"getInventoryCount(VAR_EGO) {predicate.operator} {predicate.value}"
+    if isinstance(predicate, ActorLayerPredicate):
+        if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
+            raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
+        return f"getActorLayer({predicate.subject}) {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorAnimationCountPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
