@@ -4871,6 +4871,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
                 + (" [" + ", ".join(item.language for item in step.variants) + "]"
                    if step.variants else ""))
     if isinstance(step, SetGameVariableStep):
+        if step.random_upper is not None:
+            return f"Spielvariable {step.name}: Zufallswert von {step.value} bis {step.random_upper}"
         return (f"Spielvariable {step.name}: Änderung {step.value:+d}" if step.relative
                 else f"Spielvariable {step.name} = {step.value}")
     if isinstance(step, ObjectClassStep):
@@ -5022,12 +5024,17 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomCycleSpeed(target_id[6:], int(amount))
     elif kind in ROOM_PALETTE_ACTION_KINDS:
         step = palette_action_from_form(kind, amount, x, y, subtitle)
-    elif kind in ("Spielvariable setzen", "Spielvariable ändern"):
+    elif kind in ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
         if type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Variablenwert muss ganzzahlig sein")
-        step = SetGameVariableStep(target_id[4:], int(amount), kind == "Spielvariable ändern")
+        if kind == "Spielvariable zufällig setzen":
+            if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
+                raise ValueError("Der größte Zufallswert muss ganzzahlig sein.")
+            step = SetGameVariableStep(target_id[4:], int(amount), random_upper=int(x))
+        else:
+            step = SetGameVariableStep(target_id[4:], int(amount), kind == "Spielvariable ändern")
     elif kind in ("Objektklasse setzen", "Objektklasse entfernen", "Objekt anklickbar", "Objekt unanklickbar"):
         if kind in ("Objekt anklickbar", "Objekt unanklickbar"):
             step = ObjectClassStep(target_id, 32, kind == "Objekt unanklickbar")
@@ -5394,6 +5401,9 @@ def _step_fields(step):
         return ("Gesprochene Zeile", step.actor_id, None, step.sound_id,
                 1, 320, 100, "S", step.text)
     if isinstance(step, SetGameVariableStep):
+        if step.random_upper is not None:
+            return ("Spielvariable zufällig setzen", None, None, "var:" + step.name,
+                    step.value, step.random_upper, None, "S")
         return ("Spielvariable ändern" if step.relative else "Spielvariable setzen",
                 None, None, "var:" + step.name, step.value, 320, 100, "S")
     if isinstance(step, ObjectClassStep):

@@ -454,6 +454,8 @@ def make_app():
         document = parse_document(raw)
         if kind in ROOM_CUE_KINDS:
             return [(cue.label, cue.id) for cue in document.room_cues if cue.room == room]
+        if kind == "Spielvariable zufällig setzen":
+            return [(name, "var:" + name) for name in game_variable_names(document)]
         if kind == "Objekt umbenennen":
             return list(object_rename_target_choices(document, room))
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
@@ -1601,7 +1603,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, ROOM_NOTICE_KIND, "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, ROOM_NOTICE_KIND, "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -1694,7 +1696,7 @@ def make_app():
             gr.Markdown("*Bildschirmwackeln starten/stoppen* schaltet den nativen Effekt. Für einen kurzen Stoß dazwischen *Warten* einfügen. Beim Überspringen gilt der zuletzt gewählte Zustand.")
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums. *Musiklautstärke ändern* blendet die laufende Raumspur auf den gewählten Pegel, ohne sie neu zu starten.")
             gr.Markdown("*Sound starten/stoppen* verwendet einen zuvor für den Raum importierten VOC-Effekt. Mehrere Effekte bleiben unabhängig; beim Escape wird der jeweils letzte Zustand pro Sound gesetzt.")
-            native_step = gr.Dropdown(label="Schritt auswählen")
+            native_step = gr.Dropdown(label="Schritt auswählen", elem_id="native-action-step-pick")
             native_step_loaded = gr.State(None)
             native_step_selection = gr.Textbox(label="Geladener Aktionsschritt", interactive=False,
                                                elem_id="native-action-step-selection")
@@ -3379,6 +3381,12 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind == "Spielvariable zufällig setzen":
+                return (gr.update(label="Kleinster Zufallswert", visible=True),
+                        gr.update(label="Größter Zufallswert", precision=0, visible=True),
+                        *[gr.update(visible=False) for _ in range(3)],
+                        gr.update(label="Spielvariable (neue Variable als var:Name)", visible=True, allow_custom_value=True),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == ROOM_NOTICE_KIND:
                 return tuple(gr.update(visible=False) for _ in range(8))
             if kind == ACTOR_DRAW_LAYER_KIND:
@@ -3477,7 +3485,7 @@ def make_app():
             if kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
-            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, ROOM_NOTICE_KIND, *ROOM_CUE_KINDS)),
+            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, ROOM_NOTICE_KIND, "Spielvariable zufällig setzen", *ROOM_CUE_KINDS)),
                     native_cue_options(raw, room, kind), gr.update(visible=kind == ROOM_NOTICE_KIND))
 
         native_kind.change(native_action_labels,

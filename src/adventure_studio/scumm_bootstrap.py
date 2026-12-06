@@ -951,8 +951,23 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
-    def instructions_for(sequence, last_position):
+    def has_random_step(sequence):
+        return any(isinstance(step, SetGameVariableStep) and step.random_upper is not None
+                   for step in sequence.steps)
+
+    def variable_assignment(step):
+        symbol = game_variable_symbol(step.name)
+        if step.random_upper is None:
+            expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
+        elif step.value == 0:
+            expression = f"getRandomNumber({step.random_upper})"
+        else:
+            expression = f"getRandomNumberRange({step.value},{step.random_upper})"
+        return f"{symbol} = {expression};"
+
+    def instructions_for(sequence, last_position, track_variables):
         instructions = []
+        completed_variables = 0
         for index, step in enumerate(sequence.steps):
             if isinstance(step, (ChangeRoomStep, EndGameStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
@@ -964,9 +979,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     f"                animateActor({actor.id},{animation.index});\n"
                                     "            }\n")
             elif isinstance(step, SetGameVariableStep):
-                symbol = game_variable_symbol(step.name)
-                expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
-                instructions.append(f"            {symbol} = {expression};\n")
+                instructions.append(f"            {variable_assignment(step)}\n")
+                if track_variables:
+                    completed_variables += 1
+                    instructions.append(f"            ASRandomStepsDone = {completed_variables};\n")
             elif isinstance(step, ObjectClassStep):
                 value = step.class_id | (128 if step.enabled else 0)
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
@@ -1140,7 +1156,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def playable_sequence(sequence):
         last_position = pending_music_position(sequence)
-        actions = instructions_for(sequence, last_position)
+        track_variables = sequence.skippable and has_random_step(sequence)
+        actions = instructions_for(sequence, last_position, track_variables)
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
                       "            shutdown();\n" if isinstance(sequence.steps[-1], EndGameStep) else "")
@@ -1182,7 +1199,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         restore_room_notice = False
         for step in sequence.steps:
             if isinstance(step, SetGameVariableStep):
-                end_game_variables.setdefault(step.name, []).append(step)
+                if not track_variables:
+                    end_game_variables.setdefault(step.name, []).append(step)
             elif isinstance(step, ObjectClassStep):
                 end_object_classes[(step.hotspot_id, step.class_id)] = step.enabled
             elif isinstance(step, MoveObjectStep):
@@ -1287,6 +1305,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for hotspot, (x, y) in end_object_positions.items():
             commit += move_object_code(hotspot, x, y, "                ")
         snapshot = "            ASMusicPositionDone = 0;\n" if last_position is not None else ""
+        if track_variables:
+            # Escape completes outstanding variable actions in authored order.
+            # It must never replace a value that the normal path already drew.
+            snapshot += "            ASRandomStepsDone = 0;\n"
+            variable_steps = (step for step in sequence.steps if isinstance(step, SetGameVariableStep))
+            for number, step in enumerate(variable_steps, start=1):
+                commit += (f"                if (ASRandomStepsDone < {number}) {{\n"
+                           f"                    {variable_assignment(step)}\n"
+                           "                }\n")
         for name, operations in end_game_variables.items():
             symbol = game_variable_symbol(name)
             last_set = max((i for i, step in enumerate(operations) if not step.relative), default=-1)
@@ -1543,7 +1570,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # ScummC declares verb-local variables before the case labels.
         # Insert the snapshots once per object, even with several verbs.
         local_names = sorted({step.name for item in active if item.hotspot_id == sequence.hotspot_id
-                              and item.skippable for step in item.steps
+                              and item.skippable and not has_random_step(item) for step in item.steps
                               if isinstance(step, SetGameVariableStep) and step.relative})
         declarations = "".join(f"            int ASBefore_{name};\n" for name in local_names
                                if f"int ASBefore_{name};" not in segment)
@@ -1562,13 +1589,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 for step in item.steps)
                 for item in active) and "int ASAnimationWaitLeft;" not in segment):
             declarations += "            int ASAnimationWaitLeft;\n"
+        if (any(item.hotspot_id == sequence.hotspot_id and item.skippable and has_random_step(item)
+                for item in active) and "int ASRandomStepsDone;" not in segment):
+            declarations += "            int ASRandomStepsDone;\n"
         if declarations:
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
         insertion = segment.index(verb_marker) + len(verb_marker)
         while segment.startswith(("            int ASBefore_", "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
-                                  "            int ASMusicPrevious", "            int ASAnimationWaitLeft;"), insertion):
+                                  "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
+                                  "            int ASRandomStepsDone;"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk:
             insertion = segment.index(case_marker) + len(case_marker)
