@@ -45,7 +45,9 @@ def run(output: Path):
                 select.get_by_role("option", name=costume.name, exact=True).click()
             expect(box).to_have_value(costume.name)
             page.locator("#native-costume-download-header input").check()
-            page.locator("#native-costume-download-prefix input").fill("PILOT_")
+            prefix = page.locator("#native-costume-download-prefix input, #native-costume-download-prefix textarea").first
+            expect(prefix).to_be_visible()
+            prefix.fill("PILOT_")
             button = page.locator("#native-costume-resource-button")
             button.scroll_into_view_if_needed()
             assert button.bounding_box()["height"] >= (44 if width == 390 else 24)
