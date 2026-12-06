@@ -481,7 +481,8 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
-        post_alarm_observer=None, service_check_only=False, alarm_stopped_by_ack=False) -> dict:
+        post_alarm_observer=None, service_check_only=False, alarm_stopped_by_ack=False,
+        window_timeout_only_seconds=None) -> dict:
     if service_check_only and service_observer is None:
         raise ValueError("A service-only check needs an observer")
     if not os.environ.get("DISPLAY"):
@@ -845,15 +846,28 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             first_visible = time.monotonic()
             time.sleep(4)
             push(WINDOW_CLICK)
+            expected = WINDOW_SECONDS if window_timeout_only_seconds is None else window_timeout_only_seconds
+            if window_timeout_only_seconds is not None:
+                # The exact exported long timer is observed without rewriting
+                # its bytecode or speeding up the stock runtime.
+                deadline = first_visible + expected - 12
+                while time.monotonic() < deadline:
+                    time.sleep(min(5, max(0, deadline - time.monotonic())))
+                    active = capture("long-window-still-active")
+                    if not window_state(active, "active"):
+                        raise RuntimeError("The authored long object time window expired early")
             wait_for("window-expired-first", lambda f: window_state(f, "expired"))
             elapsed = time.monotonic() - first_visible
-            if not WINDOW_SECONDS - 2 <= elapsed <= WINDOW_SECONDS + 2.5:
+            if not expected - 2 <= elapsed <= expected + 2.5:
                 raise RuntimeError(f"Native timer elapsed {elapsed:.3f}s; repeated start may have reset it")
             report["native_window_elapsed_seconds"] = round(elapsed, 3)
             report["native_window_did_not_restart_while_active"] = True
             push(HATCH_CLICK)
             stable_window("hatch-after-timeout-denied", "expired")
             report["native_late_hatch_denied_and_alarm_visible"] = True
+            if window_timeout_only_seconds is not None:
+                report["window_timeout_only_passed"] = True
+                return report
 
             # Abandon a second attempt by leaving during its active window.
             # The next room entry must expire the abandoned state.
