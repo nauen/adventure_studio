@@ -28,6 +28,7 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
+from .scumm_room_notice import RoomNoticeStep
 from .scumm_direction import actor_facing_angle
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
@@ -477,7 +478,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -655,6 +656,9 @@ def _step_dict(step) -> dict:
                                for item in step.variants]}
                  if step.variants else {})}
         if isinstance(step, VoiceLineStep)
+        else {"type": "room_notice", "text": step.text,
+              **({"x": step.x, "y": step.y} if step.x is not None else {})}
+        if isinstance(step, RoomNoticeStep)
         else {"type": "room_cue", "cue_id": step.cue_id, "operation": step.operation,
               **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {})}
         if isinstance(step, RoomCueStep)
@@ -1736,7 +1740,7 @@ def _validate_document(document: GameDocument) -> None:
                         (actor.id, room.name) not in transfer_destinations)
                         or step.direction not in ("N", "E", "S", "W")):
                     raise ValueError("Interaction facing requires an Actor in the room and a cardinal direction")
-            else:
+            elif not isinstance(step, RoomNoticeStep):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         return {"==": ((value, value),), "!=": ((low, value-1), (value+1, high)),
@@ -2054,6 +2058,9 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "cue_id", "operation"}
             step = _only(raw_step, fields | {"timeout_seconds"}, fields)
             steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds")))
+        elif kind == "room_notice":
+            step = _only(raw_step, {"type", "text", "x", "y"}, {"type", "text"})
+            steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y")))
         elif kind == "voice_line":
             step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks"},
                          {"type", "sound_id", "text"})

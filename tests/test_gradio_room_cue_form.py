@@ -83,7 +83,7 @@ class RoomCueFormTest(unittest.TestCase):
         loaded = read_step(raw, alarm, 2)[-2]
         _, change = handler("native_replace_step")
         result = change(None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
-                        "OtherTarget", None, None, None, None, "", cue_id)
+                        "OtherTarget", None, None, None, None, "", cue_id, "", None, None)
         native_state_id = handler("name_action")[0]["outputs"][0]
         updated = next(value for comp, value in result.items() if comp._id == native_state_id)
         self.assertEqual(sequence_steps(updated, alarm)[2], "Hintergrundablauf starten: Warnsignal")
@@ -93,6 +93,6 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertEqual(form[components["native-action-cue"]["id"]]["value"], cue_id)
         _, add = handler("add_with_use_source")
         output = add(None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
-                     None, "OtherTarget", None, None, None, None, "", None, None, None, None, cue_id)
+                     None, "OtherTarget", None, None, None, None, "", None, None, None, None, cue_id, "", None, None)
         added = next(value for comp, value in output.items() if comp._id == native_state_id)
         self.assertEqual(sequence_steps(added, "Service|StatusPanel|Pull"), ("Hintergrundablauf starten: Warnsignal",))

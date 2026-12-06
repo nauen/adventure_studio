@@ -38,7 +38,7 @@ class PositionVariantCallbackTest(unittest.TestCase):
                 self.assertEqual(view[-2][:2], (current, 0))
             changed = callbacks["native_replace_step"](
                 None, both, high_id, 0, view[-2], "Raumfarbe setzen", None,
-                None, None, 12, None, None, "S", "#30faf0", None)
+                None, None, 12, None, None, "S", "#30faf0", None, "", None, None)
             raw = next(iter(changed.values()))
             self.assertIn("#fa3060", sequence_steps(raw, low_id)[0])
             self.assertIn("#30faf0", sequence_steps(raw, high_id)[0])
