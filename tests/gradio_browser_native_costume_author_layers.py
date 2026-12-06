@@ -94,7 +94,7 @@ def run(output, *, gallery=False):
             fill("native-animation-commands", "Signal,Stride")
             page.locator("#native-animation-loop input").check()
             page.locator("#native-animation-save").click()
-            expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+            expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: walk / S gespeichert.")
             if gallery:
                 choose("native-timeline-animation", "walk")
                 expect(field("native-timeline-step")).to_have_value("1. Signal")
@@ -118,7 +118,7 @@ def run(output, *, gallery=False):
             expect(field("native-animation-commands")).to_have_value("")
             expect(page.locator("#native-animation-loop input")).not_to_be_checked()
             page.locator("#native-animation-save").click()
-            expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+            expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: stand / W geleert.")
             download("studio-project-save", "studio-project-download", saved)
             saved_story, stored = parse_studio_project(saved.read_text())
             assert saved_story == story and parse_document(stored) == parse_document(expected)
