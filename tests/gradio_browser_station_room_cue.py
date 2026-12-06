@@ -57,7 +57,8 @@ def run(output, *, author_only=False):
                     const node = nodes.find(el => shown(el) && test(label(el), target));
                     if (!node) return {matches: false, candidates: nodes.slice(0, 5)
                         .map(el => ({label: label(el), shown: shown(el), html: el.outerHTML.slice(0, 260)}))};
-                    const current = node.getAttribute('aria-selected') ?? node.value ?? '';
+                    const current = node.getAttribute('aria-selected') ??
+                        (node.type === 'radio' ? String(node.checked) : node.value) ?? '';
                     if (action !== 'click') return {current, matches: test(current, expected)};
                     node.scrollIntoView({block: 'center', inline: 'nearest'});
                     const rect = node.getBoundingClientRect();
@@ -129,6 +130,10 @@ def run(output, *, author_only=False):
             # label and use the persisted step list to verify the section.
             visible("#room-cue-section label", name, action="click")
 
+        def choose_warning():
+            visible("#native-action-cue label", "Warnsignal", action="click")
+            visible("#native-action-cue input[type=radio]", "Warnsignal", expected="true")
+
         def value(id, data, *, label=None):
             box = field(id)
             visible(box, label, action="click")
@@ -177,7 +182,7 @@ def run(output, *, author_only=False):
         visible("[role=option]", "3. Sound StationSiren: starten", action="click")
         visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
         select("native-action-kind", "Hintergrundablauf starten")
-        select("native-action-target", "Warnsignal", label="Hintergrundablauf")
+        choose_warning()
         visible("[role=combobox]", "Schritt auswählen", expected="3. Sound StationSiren: starten")
         visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
         click("native-action-replace")
@@ -186,7 +191,7 @@ def run(output, *, author_only=False):
         if select("native-condition-sequence", re.compile("^Service / StatusPanel / Push")):
             visible(field("native-action-step-selection"), expected="Service / StatusPanel / Push / Schritt 1")
         select("native-action-kind", "Hintergrundablauf stoppen")
-        select("native-action-target", "Warnsignal", label="Hintergrundablauf")
+        choose_warning()
         click("native-action-add-selected")
         visible(field("native-action-steps"), expected=re.compile("Hintergrundablauf stoppen: Warnsignal"))
 

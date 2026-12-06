@@ -49,20 +49,19 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertNotIn("value", fresh[0])
 
         _, target_choices = handler("refresh_action_target_options")
-        # A cue target must get label and choices from one callback. A
-        # second queued choices-only response can clear a newly clicked cue.
+        # The named cue uses a real choice, not the shared free-text
+        # action operand. Changing kind no longer repurposes that control.
         self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None), {"__type__": "update"})
         labels, describe = handler("native_action_labels")
-        def target(room, current):
-            outputs = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, room, current), strict=True))
-            return outputs[components["native-action-target"]["id"]]
-        self.assertEqual(target("Service", None)["choices"], [("Warnsignal", cue_id)])
-        self.assertIsNone(target("Service", "StationSiren")["value"])
-        self.assertEqual(target("Service", cue_id)["value"], cue_id)
-        self.assertEqual(target("Control", None)["choices"], [])
-        self.assertFalse(target("Service", None)["allow_custom_value"])
-        outputs = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, "Service", None), strict=True))
-        self.assertFalse(outputs[components["native-action-x"]["id"]]["visible"])
+        def controls(room, current):
+            updates = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, room, current), strict=True))
+            self.assertFalse(updates[components["native-action-target"]["id"]]["visible"])
+            self.assertFalse(updates[components["native-action-x"]["id"]]["visible"])
+            return updates[components["native-action-cue"]["id"]]
+        self.assertEqual(controls("Service", None)["choices"], [("Warnsignal", cue_id)])
+        self.assertIsNone(controls("Service", "StationSiren")["value"])
+        self.assertEqual(controls("Service", cue_id)["value"], cue_id)
+        self.assertEqual(controls("Control", None)["choices"], [])
 
         identity = next(key for caption, key in sequence_choices(raw)
                         if caption.startswith("Service / StatusPanel / Push"))
@@ -71,18 +70,25 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertIn(("Warnsignal läuft", f"native:room-cue-running:{cue_id}:running"), state_values)
         self.assertIn(("Warnsignal läuft nicht", f"native:room-cue-running:{cue_id}:stopped"), state_values)
 
-        # Send the real selected cue ID and previously loaded true step to
-        # the bound Replace callback, not a bypass through the model helper.
+        # Exercise the actual editor callbacks, including a deliberately
+        # stale value in the now hidden general-purpose target.
+        from adventure_studio.studio_sequences import sequence_steps
         alarm = next(key for caption, key in sequence_choices(raw)
                      if caption.startswith("Service / AlarmPanel / Push"))
-        _, read_step = handler("native_step_update")
+        binding, read_step = handler("native_step_update")
         loaded = read_step(raw, alarm, 2)[-2]
-        _, replace = handler("native_replace_step")
-        result = replace(None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
-                         cue_id, None, None, None, None, "")
-        from adventure_studio.studio_sequences import sequence_steps
+        _, change = handler("native_replace_step")
+        result = change(None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
+                        "OtherTarget", None, None, None, None, "", cue_id)
         native_state_id = handler("name_action")[0]["outputs"][0]
         updated = next(value for comp, value in result.items() if comp._id == native_state_id)
         self.assertEqual(sequence_steps(updated, alarm)[2], "Hintergrundablauf starten: Warnsignal")
         self.assertEqual(sequence_steps(updated, alarm)[:2], sequence_steps(raw, alarm)[:2])
         self.assertEqual(sequence_steps(updated, alarm)[3:], sequence_steps(raw, alarm)[3:])
+        form = dict(zip(binding["outputs"], read_step(updated, alarm, 2), strict=True))
+        self.assertEqual(form[components["native-action-cue"]["id"]]["value"], cue_id)
+        _, add = handler("add_with_use_source")
+        output = add(None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
+                     None, "OtherTarget", None, None, None, None, "", None, None, None, None, cue_id)
+        added = next(value for comp, value in output.items() if comp._id == native_state_id)
+        self.assertEqual(sequence_steps(added, "Service|StatusPanel|Pull"), ("Hintergrundablauf starten: Warnsignal",))
