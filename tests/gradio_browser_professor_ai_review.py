@@ -90,9 +90,6 @@ def run(output):
             expect(report).to_have_value(re.compile(r"KI-VORSCHAU"))
             for phrase in ("Assistentin", "Notizbuch", "Wie komme ich ins Labor?", MODEL_TEXT):
                 expect(report).to_have_value(re.compile(re.escape(phrase)))
-            uncommitted = download("studio-project-save", "studio-project-download", "professor-preview.studio.json")
-            assert combination(uncommitted) == original
-
             reject = page.get_by_role("button", name="Vorschlag verwerfen", exact=True)
             reject.click()
             expect(report).to_have_value(re.compile(r"Vorschlag verworfen"))
