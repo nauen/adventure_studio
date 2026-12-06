@@ -1,9 +1,10 @@
-name: Check two positions for a speakerless Station 7 message in stock v6
+name: Replay the exact speakerless Station 7 proof with an isolated NPC witness
 on:
   push:
     branches: ['diagnostics/station-room-notice']
 permissions:
   contents: read
+  actions: read
 jobs:
   stock-v6:
     runs-on: ubuntu-24.04
@@ -15,20 +16,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install pinned compiler and unmodified ScummVM
+      - uses: actions/download-artifact@v4
+        with:
+          name: station-room-notice-source-proof
+          run-id: 47664090912
+          github-token: ${{ github.token }}
+          path: /tmp/station-room-notice-source
+      - name: Install stock player dependencies
         run: |
-          bash .devcontainer/setup.sh
           bash .github/scripts/prepare-native-apt.sh
           sudo apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick x11-apps timgm6mb-soundfont
-      - name: Add two diagnostic compiler cases and observe the actual native output
+          python -m pip install 'Pillow>=10,<14'
+      - name: Observe the previously compiled binary
         run: |
           mkdir -p /tmp/station-room-notice
-          python tests/station_room_notice_smoke.py "${HOME}/.cache/adventure-studio/scummc-v6-walkbox-abi1" /tmp/station-room-notice/adventure.zip
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_room_notice.py /tmp/station-room-notice/adventure.zip /tmp/station-room-notice/proof
+          printf '%s  %s\n' 'feac8da6be61904a46093325699f7ea9d71e10d3c5659473bd18cb29c1f1ac76' /tmp/station-room-notice-source/adventure.zip | sha256sum -c -
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_room_notice.py /tmp/station-room-notice-source/adventure.zip /tmp/station-room-notice/proof
           test -s /tmp/station-room-notice/proof/native-room-notice.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: station-room-notice-source-proof
+          name: station-room-notice-source-replay
           path: /tmp/station-room-notice
           if-no-files-found: warn

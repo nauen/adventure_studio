@@ -17,6 +17,9 @@ VERBS = {"Pull": (399, 552), "Close": (232, 565)}
 # 2x viewport at (192,184). The alternate printAt(120,76) starts at (432,336).
 ALTERNATE = (428, 329, 658, 370)
 DEFAULT_TEXT = (192, 184, 832, 261)
+# Check only the authored NPC bodies. Ego crosses the larger native
+# search regions on the way to the panel, even when no NPC changes pose.
+NPC = {"technician": (236, 296, 270, 344), "robot": (748, 391, 788, 444)}
 
 
 def observe(output, process):
@@ -30,7 +33,7 @@ def observe(output, process):
         return sum(colors[20:])
 
     def actors(frame):
-        return {name: sum(close_rgb(pixel, data[0], 10) for pixel in frame.crop(data[1]).getdata())
+        return {name: sum(close_rgb(pixel, data[0], 10) for pixel in frame.crop(NPC[name]).getdata())
                 for name, data in ACTORS.items()}
 
     def caption(verb, wanted, other):
@@ -45,6 +48,8 @@ def observe(output, process):
                 assert changed(baseline, frame, other) < 20, "Unexpected caption in the other region"
                 visible = actors(frame)
                 assert visible == original_actors, f"Normal actor color footprints changed: {visible}"
+                assert all(ImageChops.difference(baseline.crop(zone), frame.crop(zone)).getbbox() is None
+                           for zone in NPC.values()), "An NPC sprite changed while the room displayed text"
                 return changed(baseline, frame, wanted)
             time.sleep(.10)
         frame.save(output / f"{verb.lower()}-notice-missing.png")
