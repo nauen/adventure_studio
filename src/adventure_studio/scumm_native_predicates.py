@@ -15,6 +15,8 @@ ACTOR_ANIMATION_COUNT = "actor-animation-count"
 ACTOR_ANIMATION_COUNT_PREFIX = f"native:{ACTOR_ANIMATION_COUNT}:"
 ACTOR_LAYER = "actor-layer"
 ACTOR_LAYER_PREFIX = f"native:{ACTOR_LAYER}:"
+ACTOR_ELEVATION = "actor-elevation"
+ACTOR_ELEVATION_PREFIX = f"native:{ACTOR_ELEVATION}:"
 ROOM_CUE_RUNNING = "room-cue-running"
 OBJECT_CLASS = "object-class"
 UNTOUCHABLE_CLASS = 32
@@ -76,14 +78,23 @@ class ActorLayerPredicate:
     value: int
 
     kind = ACTOR_LAYER
+    label = "Zeichenebene"
+    getter = "getActorLayer"
 
     def __post_init__(self):
         if self.operator not in ("==", "!=", "<", "<=", ">", ">="):
-            raise ValueError("Zeichenebene benötigt einen Vergleich.")
+            raise ValueError(f"{self.label} benötigt einen Vergleich.")
         # One signed ScummC immediate, as in the authored layer action.
         # The value read from the interpreter may occupy a wider integer.
         if type(self.value) is not int or not -32768 <= self.value <= 32767:
-            raise ValueError("Die verglichene Zeichenebene benötigt einen vorzeichenbehafteten SCUMM-Wert.")
+            raise ValueError(f"{self.label} benötigt einen vorzeichenbehafteten SCUMM-Wert.")
+
+
+@dataclass(frozen=True)
+class ActorElevationPredicate(ActorLayerPredicate):
+    kind = ACTOR_ELEVATION
+    label = "Höhe über dem Boden"
+    getter = "getActorElevation"
 
 
 @dataclass(frozen=True)
@@ -196,7 +207,7 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
     if isinstance(predicate, ActorLayerPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
-        return f"getActorLayer({predicate.subject}) {predicate.operator} {predicate.value}"
+        return f"{predicate.getter}({predicate.subject}) {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorAnimationCountPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")

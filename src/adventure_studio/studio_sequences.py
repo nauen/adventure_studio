@@ -20,7 +20,7 @@ from .scumm_verb_presentation import (SCREEN_VERBS, VERB_PRESENTATION_KIND, Verb
                                      key_for_form, key_from_form)
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep,
-                            FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
+                            FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -34,9 +34,9 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
-                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
+                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
                                      INVENTORY_COUNT_TARGET, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
@@ -4508,7 +4508,7 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
     if isinstance(predicate, ActorAnimationCountPredicate):
         return f"{predicate.subject}: Animationsmarker {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorLayerPredicate):
-        return f"{predicate.subject}: Zeichenebene {predicate.operator} {predicate.value}"
+        return f"{predicate.subject}: {predicate.label} {predicate.operator} {predicate.value}"
     if isinstance(predicate, RoomPositionPredicate):
         resource, axis, _ = ROOM_POSITION[predicate.kind]
         label = "Raum" if resource == "actor" else "Anlaufpunkt"
@@ -4682,10 +4682,12 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target == INVENTORY_COUNT_TARGET:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=InventoryCountPredicate(operator, int(state)))
-    if target.startswith(ACTOR_LAYER_PREFIX):
-        subject = target.removeprefix(ACTOR_LAYER_PREFIX)
-        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
-                    condition_operator="==", condition_native=ActorLayerPredicate(subject, operator, int(state)))
+    for prefix, predicate in ((ACTOR_LAYER_PREFIX, ActorLayerPredicate),
+                              (ACTOR_ELEVATION_PREFIX, ActorElevationPredicate)):
+        if target.startswith(prefix):
+            return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                        condition_operator="==",
+                        condition_native=predicate(target.removeprefix(prefix), operator, int(state)))
     if target.startswith(ACTOR_ANIMATION_COUNT_PREFIX):
         subject = target.removeprefix(ACTOR_ANIMATION_COUNT_PREFIX)
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
@@ -4826,6 +4828,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Actor {step.actor_id}: Kostümfarbe {step.slot} {color}"
     if isinstance(step, ActorDrawLayerStep):
         return f"Zeichenreihenfolge {step.actor_id}: {step.layer}"
+    if isinstance(step, ActorElevationStep):
+        return f"Figurenhöhe {step.actor_id}: {step.height:+d} Pixel"
     if isinstance(step, ActorTalkColorStep):
         return f"Actor {step.actor_id}: Sprechfarbe {step.color}"
     if isinstance(step, ActorTalkPositionStep):
@@ -5172,6 +5176,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Die Zeichenreihenfolge braucht eine ganze Zahl.")
         step = ActorDrawLayerStep(actor_id, int(amount))
+    elif kind == ACTOR_ELEVATION_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Die Höhe braucht eine ganze Pixelzahl.")
+        step = ActorElevationStep(actor_id, int(amount))
     elif kind == "Actor Z-Clipping":
         if type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Z-Ebene muss eine ganze Zahl sein")
@@ -5343,6 +5351,8 @@ def _step_fields(step):
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")
     if isinstance(step, ActorDrawLayerStep):
         return (ACTOR_DRAW_LAYER_KIND, step.actor_id, None, None, step.layer, 0, 0, "S")
+    if isinstance(step, ActorElevationStep):
+        return (ACTOR_ELEVATION_KIND, step.actor_id, None, None, step.height, 0, 0, "S")
     if isinstance(step, ActorZClipStep):
         return ("Actor Z-Clipping", step.actor_id, None, None, step.plane, 320, 100, "S")
     if isinstance(step, ActorWalkPaceStep):
