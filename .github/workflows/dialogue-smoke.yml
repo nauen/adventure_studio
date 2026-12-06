@@ -30,11 +30,20 @@ jobs:
           done
           cat /tmp/adventure-studio/gradio.log
           exit 1
-      - name: Author both proximity branches, then save, reopen, and export
+      - name: Retrieve the unchanged project authored in the first browser trial
+        uses: actions/download-artifact@v4
+        with:
+          name: station-proximity
+          path: /tmp/authored-proximity
+          repository: ${{ github.repository }}
+          run-id: 47710475765
+          github-token: ${{ github.token }}
+      - name: Reopen the exact authored project on both viewports and export
         run: |
           mkdir -p /tmp/station-proximity
           trap 'cp /tmp/adventure-studio/gradio.log /tmp/station-proximity/studio.log || true' EXIT
-          python tests/gradio_browser_station_proximity.py /tmp/station-proximity
+          echo '0d49d7985ba6d296a46f98612b8567eaab6dbe8371795d62eca6ee3287b459ff  /tmp/authored-proximity/station-proximity.studio.json' | sha256sum --check
+          python tests/gradio_browser_station_proximity.py /tmp/station-proximity /tmp/authored-proximity/station-proximity.studio.json
           test -s /tmp/station-proximity/browser-proximity.json
       - uses: actions/upload-artifact@v4
         if: always()
