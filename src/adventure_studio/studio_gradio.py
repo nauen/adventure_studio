@@ -1151,6 +1151,8 @@ def make_app():
                     native_costume_button = gr.Button("Costume aus PNG erstellen")
                 native_costume_select = gr.Dropdown(label="Vorhandene Costume", elem_id="native-costume-select")
                 native_costume_summary = gr.Textbox(label="Frames und Animationen", lines=5, interactive=False)
+                from .studio_costume_resource_controls import build_costume_resource_controls
+                build_costume_resource_controls(gr, native_state, native_costume_select, scummc_path)
                 from .studio_costume_view_controls import build_costume_view_controls
                 build_costume_view_controls(gr)
                 with gr.Row():

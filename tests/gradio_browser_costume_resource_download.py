@@ -31,7 +31,7 @@ def run(output: Path):
             page.set_default_timeout(30000)
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(source))
-            expect(page.locator("#story-change-report textarea")).to_have_value(
+            expect(page.locator("#story-change-report input, #story-change-report textarea").first).to_have_value(
                 "Gemeinsames Studio-Projekt geladen", timeout=60000)
             if width == 390:
                 page.get_by_role("button", name="More tabs", exact=True).click()
