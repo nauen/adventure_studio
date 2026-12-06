@@ -1,12 +1,14 @@
 """Author the two Station animation-marker branches in the normal Studio."""
+from contextlib import suppress
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
 import sys
+import time
 from zipfile import ZipFile
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
@@ -34,8 +36,40 @@ def run(output):
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
 
-        def click(locator):
-            locator.click(no_wait_after=True)
+        def control(selector, name=None, value=None, click=False, timeout=60):
+            # Real pointer action on the currently painted control. Avoid
+            # ElementHandles becoming stale during the Gradio form redraw.
+            args = [selector, name, value, click]
+            def inspect():
+                return page.evaluate("""([selector, target, value, click]) => {
+                    const nodes = [...document.querySelectorAll(selector)];
+                    const n = nodes.find(n => n.getClientRects().length &&
+                        getComputedStyle(n).visibility === 'visible' &&
+                        (target === null || (n.getAttribute('aria-label') ||
+                            [...(n.labels || [])].map(l => l.textContent).join(' ') ||
+                            n.textContent).trim() === target));
+                    if (!n) return {pass: false, candidates: nodes.length};
+                    const current = n.getAttribute('aria-selected') ?? n.value ?? null;
+                    if (!click) return {pass: value === null || current === value, current};
+                    n.scrollIntoView({block: 'center', inline: 'nearest'});
+                    const r = n.getBoundingClientRect();
+                    const x = r.x + r.width / 2, y = r.y + r.height / 2;
+                    const hit = document.elementFromPoint(x, y);
+                    return {pass: !n.disabled && n.getAttribute('aria-disabled') !== 'true'
+                        && n.contains(hit), x, y, hit: hit?.outerHTML.slice(0, 100)};
+                }""", args)
+            end = time.monotonic() + timeout
+            while time.monotonic() < end:
+                state = inspect()
+                if state["pass"]:
+                    if click:
+                        page.mouse.click(state["x"], state["y"])
+                    return state
+                time.sleep(.075)
+            raise AssertionError(f"{selector} {name!r} expecting {value!r} (click={click}): {state}")
+
+        def click(id):
+            control(f"#{id}", click=True)
 
         def observe_condition_request(request):
             if request.method != "POST" or "/queue/join" not in request.url:
@@ -54,12 +88,12 @@ def run(output):
 
         def select(id, name):
             print(f"{id}: {name}", flush=True)
-            wrapper = page.locator(f"#{id}")
-            box = wrapper.get_by_role("combobox")
-            if box.input_value() != name:
-                click(box)
-                click(wrapper.get_by_role("option", name=name, exact=True))
-            expect(box).to_have_value(name)
+            wrapper = f"#{id}"
+            box = wrapper + " [role=combobox]"
+            if control(box)["current"] != name:
+                control(box, click=True)
+                control(wrapper + " [role=option]", name, click=True)
+            control(box, value=name)
 
         def step(color):
             expect(field("native-action-steps")).to_have_value(re.compile(re.escape(f"Raumfarbe: Platz 9 → {color}")))
@@ -67,28 +101,30 @@ def run(output):
         def value(id, label, content):
             f = field(id)
             expect(f).to_have_accessible_name(re.compile(re.escape(label)))
-            f.fill(str(content))
-            f.press("Tab")
+            control(f"#{id} textarea, #{id} input", click=True)
+            page.keyboard.press("Control+a")
+            page.keyboard.press("Backspace")
+            page.keyboard.insert_text(str(content))
+            page.keyboard.press("Tab")
             expect(f).to_have_value(str(content))
 
         def load(path):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(field("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen")
-            tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
-            click(tab)
-            expect(tab).to_have_attribute("aria-selected", "true")
+            control("[role=tab]", "Native Interaktionsabläufe", click=True)
+            control("[role=tab]", "Native Interaktionsabläufe", value="true")
             expect(field("native-project-report")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             select("native-room", "Service")
-            expect(field("native-hotspot")).to_have_value("AlarmPanel")
+            control("#native-hotspot [role=combobox]", value="AlarmPanel")
 
         def download(button, download_id, path):
-            click(page.locator(f"#{button}"))
+            click(button)
             link = page.locator(f"#{download_id} a[download]").first
             expect(link).to_be_visible(timeout=240000)
             with page.expect_download() as downloaded:
-                click(link)
+                control(f"#{download_id} a[download]", click=True)
             downloaded.value.save_as(str(path))
 
         def color(hex_value):
@@ -104,7 +140,7 @@ def run(output):
             value("native-condition-state", "Animationsmarker (Anzahl)", 2)
             expect(field("native-condition-object")).to_have_value(marker)
             expect(field("native-condition-operator")).to_have_value(operator)
-            click(page.locator(f"#{button}"))
+            click(button)
             expect(field("native-condition-sequence")).to_have_value(identity(operator))
 
         def identity(operator):
@@ -116,7 +152,7 @@ def run(output):
             select("native-action-verb", "Close")
             first, second = (color_hex(rgb) for _, rgb in VARIANTS)
             color(first)
-            click(page.locator("#native-action-add"))
+            click("native-action-add")
             step(first)
             select("native-condition-sequence", f"{prefix} [sonst/immer]")
             condition("<", "native-condition-save")
@@ -126,7 +162,7 @@ def run(output):
             expect(field("native-action-step-selection")).to_have_value(f"{prefix} / Schritt 1")
             step(first)
             color(second)
-            click(page.locator("#native-action-replace"))
+            click("native-action-replace")
             step(second)
             download("studio-project-save", "studio-project-download", saved)
             new_story, new_native = parse_studio_project(saved.read_text())
@@ -149,7 +185,8 @@ def run(output):
                 "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
-            page.screenshot(path=str(output / "chrome-last.png"), timeout=5000)
+            with suppress(BrowserError):
+                page.screenshot(path=str(output / "chrome-last.png"), timeout=8000, animations="disabled")
             raise
         finally:
             browser.close()
