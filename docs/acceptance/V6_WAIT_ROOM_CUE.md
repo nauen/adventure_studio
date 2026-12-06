@@ -30,6 +30,12 @@ prüfte beide gespeicherten Werte und exportierte direkt aus dem Studio
 genau dieselbe Projektdatei (SHA-256 `acc68fedb8e0ed2d6f0ab41c55b06a9bbde6ee170bcc97bf5ccdc4026257acb0`).
 [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47654966015/artifacts/15990009414)
 spielte exakt diesen Export (ZIP SHA-256 `541f4fc7b9a946fa3e00c7fa11956c3c341d0a6a53e10c95b43af3f829017c43`).
+Ein [durchgehender Chrome-Nachtest](https://github.com/nauen/adventure_studio/actions/runs/47657650082/artifacts/15991134633)
+legte beide Werte ohne vorigen Download neu an, öffnete sie in einer frischen
+Sitzung und erzeugte bytegleich dieselbe Projektdatei und denselben Spiel-Export.
+Der Browsertest klappt nur die für diesen Ablauf nicht benötigte Raumvorschau
+über deren normalen Schalter zu; die Autoren- und Exportaktionen bleiben unverändert.
+
 Beide ursprünglichen Enden bleiben erreichbar; der Kontrollspielstand
 bleibt unverändert. Eine [separate Test-Fixture](https://github.com/nauen/adventure_studio/actions/runs/47642985850/artifacts/15984768338)
 belegt den Effekt unterschiedlicher Warnlängen (2,62 s gegen 4,62 s).

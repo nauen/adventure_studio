@@ -43,6 +43,8 @@ def run(output, previous=None):
         expect.set_options(timeout=60000)
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         recent_events = []
+        direct_responses = []
+        selection_response_fields = {}
 
         def start_session():
             # Reopening is a new Studio session: the saved file must be
@@ -72,7 +74,22 @@ def run(output, previous=None):
                                       if name in tracked and isinstance(value, str))
                 recent_events.append(record)
 
+            fields = {"native-condition-selection", "native-action-steps", "native-action-step-selection"}
+            for entry in config["dependencies"]:
+                outputs = {i: refs.get(item) for i, item in enumerate(entry["outputs"]) if refs.get(item) in fields}
+                if "native-condition-selection" in outputs.values():
+                    selection_response_fields[entry["id"]] = outputs
+
+            def remember_selection_response(response):
+                if response.request.method != "POST" or "/gradio_api/run/" not in response.url:
+                    return
+                with suppress(ValueError, BrowserError):
+                    body = json.loads(response.request.post_data or "{}")
+                    if body.get("fn_index") in selection_response_fields:
+                        direct_responses.append((body["fn_index"], response))
+
             page.on("request", queue_event)
+            page.on("response", remember_selection_response)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             return page
@@ -133,6 +150,12 @@ def run(output, previous=None):
             ui("[role=tab]", "Native Interaktionsabläufe", value="true")
             expect(page.locator(field("native-project-report")).first).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
+            # This acceptance edits an interaction, not the room drawing.
+            # Fold the unrelated live preview as a Studio author can do.
+            workspace = "#native-room-workspace"
+            if page.locator(f"{workspace} button.label-wrap.open").count():
+                ui(f"{workspace} button.label-wrap.open", click=True)
+            expect(page.locator(f"{workspace} [data-testid='accordion-content']").first).to_be_hidden()
             choose("native-room", "Service")
             # Room selection repopulates and selects the first interaction.
             # Don't use its newly painted choices until the loaded form agrees.
@@ -208,6 +231,17 @@ def run(output, previous=None):
             }, indent=2) + "\n")
         except Exception:
             (output / "chrome-queue-events.json").write_text(json.dumps(recent_events, indent=2))
+            selection_results = []
+            for fn, response in direct_responses:
+                result = {"fn_index": fn, "status": response.status}
+                with suppress(ValueError, BrowserError):
+                    data = response.json()
+                    if "data" in data:
+                        result.update((name, data["data"][i]) for i, name in selection_response_fields[fn].items())
+                    elif "error" in data:
+                        result["error"] = data["error"]
+                selection_results.append(result)
+            (output / "chrome-selection-results.json").write_text(json.dumps(selection_results, indent=2))
             with suppress(BrowserError):
                 page.screenshot(path=str(output / "chrome-last.png"), timeout=8000, animations="disabled")
             raise
