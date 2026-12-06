@@ -860,6 +860,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223"
       ]
     },
+    "builtin:getActorAnimCounter1": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → Figur: Animationsmarker; Vergleich und Anzahl im normalen Bedingungsformular setzen, speichern und neu öffnen.",
+      "export": "Station 7 reagiert im identischen Chrome-Export vor und ab dem zweiten COST-Marker mit verschiedenen Farben, auch nach Animationsneustart und bei zwei Tempi. Beide Endläufe bleiben.",
+      "offen": "Markerabfrage als Warteschritt oder außerhalb normaler Interaktionsvarianten und die Weiterverwendung des Zahlenwerts sind nicht nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47627192009/artifacts/15978746152",
+        "https://github.com/nauen/adventure_studio/actions/runs/47627192009/artifacts/15978522256"
+      ]
+    },
     "builtin:isActorMoving": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",

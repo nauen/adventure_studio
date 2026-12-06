@@ -36,6 +36,22 @@ Die Engine hält den Marker als vorzeichenlosen 16-Bit-Zähler
 ([ScummVM 2.8.1: CostumeData](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/actor.h#L50)).
 Der Getter legt den Wert unverändert auf den Stack, während numerische
 Wortliterale mit Vorzeichen eingelesen werden
-([v6-Interpreter: Getter und pushWord](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L1642-L1645)).
+([Getter](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L1642-L1645), [pushWord](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L489-L491)).
 Schwellen von 32768 bis 65535 vergleichen deshalb nach derselben Verschiebung
 auf beiden Seiten, ohne den native Wertebereich einzuschränken.
+
+## Nachweis
+
+- [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47627192009/artifacts/15978746152): zwei Farbvarianten am Statusfeld im normalen Studio
+  erstellt und bearbeitet, im gemeinsamen Projekt gespeichert, neu geöffnet
+  und als natives Spiel heruntergeladen.
+- [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47627192009/artifacts/15978522256): im identischen ZIP wechselt das Statusfeld
+  nach dem zweiten Marker von Rot zu Türkis. Bei langsamerer Animation ist
+  der Zielmarker erst nach 4,36 statt 1,10 beobachteten Sekunden erreicht.
+  Nach erneutem Start ist die frühe Reaktion wieder möglich. Die Schwelle
+  65535 löst bei einem niedrigen Zähler nicht durch Vorzeichenumbruch aus.
+  Beide bisherigen Endläufe und der gespeicherte Prüfpunkt bleiben erhalten.
+
+Die Anwesenheitsprüfung steht im generierten Code. Ein tatsächlicher
+Raumwechsel der Figur bei derselben Marker-Interaktion und Abfragen in
+laufenden Szenenschritten sind nicht in diesem Nachweis enthalten.
