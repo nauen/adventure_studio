@@ -28,3 +28,20 @@ Verdeckung durch die Raumgrafik verändern.
 - `getActorLayer` ist ein eigener Leseweg. Aus dieser Probe weder
   eine auslesbare Rätselbedingung noch sämtliche Profile als bestätigt
   führen.
+
+## Nativer Vorversuch im vereinbarten DOTT-Profil
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47651566041/artifacts/15988532779)
+zeigt den Wechsel bei bereits überlappenden Figuren, ohne sie während des
+Wechsels zu versetzen: 676 orange und 1280 blaue sichtbare Pixel zuerst,
+danach 1280 orange und 688 blaue, nach Rückkehr zu Ebene 0 exakt der
+ursprüngliche Pixelbefund. Der erste Wechsel war direkt mit
+`setActorLayer(1)` sichtbar, ohne zusätzliche Neuzeichnungsaktion.
+Die Rückkehr wurde im Versuch ausdrücklich neu gezeichnet; die
+kleinste produktive Lösung muss eine solche Zusatzaktion erst bei
+nachgewiesenem Bedarf verwenden.
+
+Der Versuch ergänzt die native Quellprüfung. Das Spiel wurde aus einer
+synthetischen Script-Probe gebaut, nicht mit der normalen Studio-Funktion
+authoriert. Editor, gespeicherte Aktion und die bisherigen Referenzwege
+sind für dieses Paket noch nicht abgenommen.
