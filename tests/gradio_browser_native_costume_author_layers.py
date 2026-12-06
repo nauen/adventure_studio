@@ -20,7 +20,7 @@ COSTUME = "StationPilotCostume"
 LAYER = "SignalArm"
 
 
-def run(output):
+def run(output, *, gallery=False):
     output.mkdir(parents=True, exist_ok=True)
     source, saved, archive = (output / name for name in
                               ("station-existing.studio.json", "station-costume-layers.studio.json", "adventure.zip"))
@@ -94,6 +94,19 @@ def run(output):
             page.locator("#native-animation-loop input").check()
             page.locator("#native-animation-save").click()
             expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+            if gallery:
+                choose("native-timeline-animation", "walk")
+                expect(field("native-timeline-step")).to_have_value("1. Signal")
+                page.locator("#native-timeline-right").click()
+                expect(field("native-animation-commands")).to_have_value("Stride, Signal")
+                expect(field("native-timeline-step")).to_have_value("1. Stride")
+                choose("native-timeline-command", "NOP")
+                page.locator("#native-timeline-append").click()
+                expect(field("native-animation-commands")).to_have_value("Stride, Signal, NOP")
+                choose("native-timeline-step", "3. NOP")
+                page.locator("#native-timeline-remove").click()
+                expect(field("native-animation-commands")).to_have_value("Stride, Signal")
+                expected = set_costume_animation(expected, COSTUME, "walk", 8, "S", "Stride,Signal", True, LAYER)
             download("studio-project-save", "studio-project-download", saved)
             saved_story, stored = parse_studio_project(saved.read_text())
             assert saved_story == story and parse_document(stored) == parse_document(expected)
@@ -103,7 +116,11 @@ def run(output):
                 fill("native-animation-name", "walk")
                 choose("native-animation-direction", "S")
                 choose("native-animation-layer", LAYER)
-                expect(field("native-animation-commands")).to_have_value("Signal, Stride")
+                expect(field("native-animation-commands")).to_have_value(
+                    "Stride, Signal" if gallery else "Signal, Stride")
+                if gallery:
+                    choose("native-timeline-animation", "walk")
+                    expect(field("native-timeline-step")).to_have_value("1. Stride")
                 expect(page.locator("#native-animation-loop input")).to_be_checked()
                 add = page.locator("#native-layer-add")
                 add.scroll_into_view_if_needed()
@@ -126,4 +143,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), gallery="--gallery" in sys.argv[2:])
