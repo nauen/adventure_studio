@@ -228,15 +228,17 @@
     "tool:cost": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten. Das ausgewählte klassische Kostüm mit Originalpalette und optionalen Animationsnamen samt Präfix herunterladen. Eine zusätzliche geordnete Kostümebene anlegen und für dieselbe Animation unabhängig bearbeiten oder leeren.",
-      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft. Station-7-Downloads am Handy und Desktop sind bytegleich und zeigen die Originalpose. Das gespeicherte Projekt bleibt unverändert. Der neu geöffnete Station-7-Export zeigt eine eigene animierte Signalarmebene während der Körperbewegung und legt sie beim Stehen ab; beide bisherigen Endläufe bestanden.",
+      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten. Das ausgewählte klassische Kostüm mit Originalpalette und optionalen Animationsnamen samt Präfix herunterladen. Eine zusätzliche geordnete Kostümebene anlegen und für dieselbe Animation unabhängig bearbeiten oder leeren. In der visuellen Animationsfolge Bilder der gewählten Kostümebene anklicken, verschieben, anhängen oder entfernen.",
+      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft. Station-7-Downloads am Handy und Desktop sind bytegleich und zeigen die Originalpose. Das gespeicherte Projekt bleibt unverändert. Der neu geöffnete Station-7-Export zeigt eine eigene animierte Signalarmebene während der Körperbewegung und legt sie beim Stehen ab; beide bisherigen Endläufe bestanden. Station-7-Signalarm: umgekehrte Reihenfolge mobil und am Desktop erhalten und im bytegleichen nativen Export gespielt.",
       "offen": "Noch fehlende v6-Kostümoptionen einzeln gegen das Werkzeug abgleichen. AKOS/v7 gehört nicht zum Ziel.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/cost.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/blob/main/docs/SCUMM_V6_CAPABILITIES.md#2-actors-costumes-und-animationen",
         "https://github.com/nauen/adventure_studio/actions/runs/47699807682/artifacts/16008137780",
         "https://github.com/nauen/adventure_studio/actions/runs/47700123602/artifacts/16008682110",
-        "https://github.com/nauen/adventure_studio/actions/runs/47699509388/artifacts/16009575153"
+        "https://github.com/nauen/adventure_studio/actions/runs/47699509388/artifacts/16009575153",
+        "https://github.com/nauen/adventure_studio/actions/runs/47700523306/artifacts/16008064016",
+        "https://github.com/nauen/adventure_studio/actions/runs/47699520356/artifacts/16009265911"
       ]
     },
     "tool:scc": {

@@ -288,15 +288,17 @@ def costume_animation_names(raw: str, costume_name: str | None) -> tuple[str, ..
 
 
 def costume_animation_steps(raw: str, costume_name: str | None,
-                            animation_name: str | None, direction: str) -> tuple[str, ...]:
+                            animation_name: str | None, direction: str, layer: str = "body") -> tuple[str, ...]:
     costume = next((item for item in parse_document(raw).costumes if item.name == costume_name), None)
     animation = next((item for item in costume.animations if item.name == animation_name), None) if costume else None
     selected = next((item for item in animation.directions if item.direction == direction), None) if animation else None
+    if selected and layer != "body":
+        selected = next((track for track in selected.layers if track.layer == layer), None)
     return selected.commands if selected else ()
 
 
 def costume_timeline_images(raw: str, costume_name: str | None,
-                            animation_name: str | None, direction: str):
+                            animation_name: str | None, direction: str, layer: str = "body"):
     """Render real authored frame pixels and native command cards in order."""
     from PIL import Image, ImageDraw
 
@@ -305,7 +307,7 @@ def costume_timeline_images(raw: str, costume_name: str | None,
         return []
     frames = {frame.id: frame for frame in costume.frames}
     results = []
-    for index, command in enumerate(costume_animation_steps(raw, costume_name, animation_name, direction)):
+    for index, command in enumerate(costume_animation_steps(raw, costume_name, animation_name, direction, layer)):
         if command in frames:
             frame = frames[command]
             pixels = bytes(component for value in frame.pixels for component in
@@ -485,8 +487,8 @@ def render_costume_frame_sequence_preview(
 
 def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
                           direction: str, step_number: int | float | None,
-                          operation: str, command: str | None = None) -> str:
-    """Edit the selected native command sequence, preserving other directions."""
+                          operation: str, command: str | None = None, *, layer: str = "body") -> str:
+    """Edit a native command sequence without altering other directions or layers."""
     document = parse_document(raw)
     costume = next((item for item in document.costumes if item.name == costume_name), None)
     if costume is None:
@@ -497,7 +499,11 @@ def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
     selected = next((item for item in animation.directions if item.direction == direction), None)
     if selected is None:
         raise ValueError("Die gewählte Animation hat noch keine Folge für diese Richtung")
-    commands = list(selected.commands)
+    if layer not in costume.layer_order:
+        raise ValueError("Bitte eine vorhandene Kostümebene auswählen")
+    track = selected if layer == "body" else next((t for t in selected.layers if t.layer == layer),
+                                                   CostumeLayerTrack(layer, ()))
+    commands = list(track.commands)
     if operation == "Anhängen":
         if command is None:
             raise ValueError("Bitte ein Frame oder COST-Kommando wählen")
@@ -508,7 +514,7 @@ def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
             raise ValueError("Bitte einen gültigen Animationsschritt auswählen")
         index = int(step_number)
         if operation == "Entfernen":
-            if len(commands) == 1:
+            if len(commands) == 1 and layer == "body":
                 raise ValueError("Eine native Richtung benötigt mindestens einen Animationsschritt")
             commands.pop(index)
         elif operation in ("Nach oben", "Nach unten"):
@@ -518,7 +524,11 @@ def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
             commands[index], commands[other] = commands[other], commands[index]
         else:
             raise ValueError("Unbekannte Timeline-Aktion")
-    updated_direction = replace(selected, commands=tuple(commands))
+    if layer == "body":
+        updated_direction = replace(selected, commands=tuple(commands))
+    else:
+        other_tracks = tuple(t for t in selected.layers if t.layer != layer)
+        updated_direction = replace(selected, layers=(*other_tracks, replace(track, commands=tuple(commands))))
     updated_animation = replace(animation, directions=tuple(
         updated_direction if item.direction == direction else item for item in animation.directions))
     updated_costume = replace(costume, animations=tuple(
