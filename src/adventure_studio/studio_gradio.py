@@ -6403,7 +6403,8 @@ def make_app():
                     if source not in {r.item_id for r in rules}:
                         raise gr.Error("Bitte eine vorhandene Use-Quelle wählen")
                     args = (*args, source)
-            return publish_action(movement_guarded_edit(append_sequence_step, draft, raw, *args, cue, *notice))
+            action = publish_action(movement_guarded_edit(append_sequence_step, draft, raw, *args, cue, *notice))
+            return publish_condition(action, args[0])
 
         native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
                               [native_state, native_sequence, native_use_source],
@@ -6414,7 +6415,8 @@ def make_app():
                           native_kind, native_actor, native_animation, native_target, native_amount,
                           native_move_x, native_move_y, native_face_direction, native_subtitle,
                           native_condition_object, native_condition_box, native_condition_state, native_use_source, native_cue_target, *notice_inputs],
-                         action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+                         list(dict.fromkeys([*action_outputs, *condition_outputs])),
+                         concurrency_id="native-step-editor", concurrency_limit=1)
         native_add_selected.click(lambda *args: publish_action(
             movement_guarded_edit(append_selected_sequence_step, *args)),
                                   [native_movement_draft, native_state, native_sequence, native_kind, native_actor,
