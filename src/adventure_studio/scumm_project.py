@@ -117,6 +117,18 @@ class SetGameVariableStep:
     name: str
     value: int
     relative: bool = False
+    random_upper: int | None = None
+
+    def __post_init__(self):
+        if self.random_upper is None:
+            return
+        if (self.relative or type(self.value) is not int or type(self.random_upper) is not int
+                or not -32768 <= self.value <= self.random_upper <= 32767):
+            raise ValueError("Zufallswerte brauchen zwei ganze SCUMM-Grenzen in aufsteigender Reihenfolge.")
+        # The stock v6 opcodes draw one 15-bit value before reducing the
+        # range, so any positions beyond the first 32,768 are unreachable.
+        if self.random_upper - self.value > 32767:
+            raise ValueError("Der native Zufallsbereich kann höchstens 32768 verschiedene Werte erreichen.")
 
 
 def game_variable_symbol(name: str) -> str:
@@ -562,7 +574,8 @@ def _step_dict(step) -> dict:
         {"type": "animate_actor", **vars(step)}
         if isinstance(step, AnimateActorStep)
         else {"type": "set_game_variable", "name": step.name, "value": step.value,
-              **({"relative": True} if step.relative else {})}
+              **({"relative": True} if step.relative else {}),
+              **({"random_upper": step.random_upper} if step.random_upper is not None else {})}
         if isinstance(step, SetGameVariableStep)
         else {"type": "object_class", **vars(step)}
         if isinstance(step, ObjectClassStep)
@@ -1843,7 +1856,8 @@ def _validate_document(document: GameDocument) -> None:
 
     snapshots = {}
     for sequence in document.interaction_sequences:
-        if sequence.skippable:
+        if sequence.skippable and not any(isinstance(step, SetGameVariableStep) and step.random_upper is not None
+                                          for step in sequence.steps):
             names = snapshots.setdefault((sequence.room, sequence.hotspot_id), set())
             names.update(step.name for step in sequence.steps
                          if isinstance(step, SetGameVariableStep) and step.relative)
@@ -1905,8 +1919,9 @@ def _parse_steps(raw_steps) -> tuple:
                          {"type", "actor_id", "animation"})
             steps.append(AnimateActorStep(step["actor_id"], step["animation"]))
         elif kind == "set_game_variable":
-            step = _only(raw_step, {"type", "name", "value", "relative"}, {"type", "name", "value"})
-            steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False)))
+            step = _only(raw_step, {"type", "name", "value", "relative", "random_upper"}, {"type", "name", "value"})
+            steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False),
+                                              step.get("random_upper")))
         elif kind == "object_class":
             step = _only(raw_step, {"type", "hotspot_id", "class_id", "enabled"},
                          {"type", "hotspot_id", "class_id", "enabled"})
