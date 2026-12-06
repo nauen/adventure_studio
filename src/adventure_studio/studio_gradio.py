@@ -3421,13 +3421,19 @@ def make_app():
                     gr.update(label="Actor", visible=True),
                     gr.update(visible=True))
 
-        def native_action_labels(kind):
+        def native_action_labels(kind, raw=None, room=None, current=None):
             updates = list(native_action_field_labels(kind))
-            if kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS):
+            if kind in ROOM_CUE_KINDS:
+                # The caption, valid IDs and selection must be one response.
+                # A separate choices refresh can clear a just-clicked cue.
+                choices = action_target_choices(raw, room, kind) if raw else []
+                updates[5].update(choices=choices,
+                                  value=current if current in {value for _, value in choices} else None)
+            elif kind != "Objekt umbenennen":
                 updates[5].setdefault("allow_custom_value", True)
             return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS)))
 
-        native_kind.change(native_action_labels, [native_kind],
+        native_kind.change(native_action_labels, [native_kind, native_state, native_room, native_target],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
                             native_target, native_actor, native_animation, native_face_direction],
                            trigger_mode="always_last", show_progress="hidden")
@@ -3526,10 +3532,10 @@ def make_app():
                                   [native_light_before, native_light_after])
 
         def refresh_action_target_options(raw, room, kind, current):
-            if raw is None:
+            if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind)
-            if kind in ("Gesprochene Zeile", "Objekt umbenennen", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS, *ROOM_CUE_KINDS) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", "Objekt umbenennen", ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
@@ -6270,6 +6276,11 @@ def make_app():
                 room, kind, target, x, y = (args[0] or "").split("|", 1)[0], args[1], args[4], args[6], args[7]
             else:
                 room, kind, target, x, y = (args[0] or "").split("|", 1)[0], args[2], args[5], args[7], args[8]
+            if kind in ROOM_CUE_KINDS:
+                print("Station cue operand diagnostic:", {
+                    "kind": kind, "submitted": repr(target), "room": room,
+                    "available": action_target_choices(raw, room, kind) if raw else [],
+                }, flush=True)
             try:
                 validate_action_movement_draft(action_movement_room(room, kind, target), kind, x, y, draft, target=target)
             except ValueError as error:
@@ -6310,13 +6321,6 @@ def make_app():
         def native_replace_step(draft, raw, identity, number, loaded, *args):
             if (not raw or not identity or number is None
                     or native_step_context(raw, identity, number) != loaded):
-                print("Station step diagnostic:", {
-                    "selected": (identity, number, type(number).__name__),
-                    "loaded": None if loaded is None else loaded[:2],
-                    "loaded_number_type": None if loaded is None else type(loaded[1]).__name__,
-                    "same_fields": bool(raw and identity and number is not None and loaded is not None
-                                        and sequence_step_fields(raw, identity, number) == loaded[2]),
-                }, flush=True)
                 raise gr.Error("Bitte den ausgewählten Aktionsschritt abwarten.")
             return publish_action(movement_guarded_edit(
                 replace_sequence_step, draft, raw, identity, number, *args), int(number))
