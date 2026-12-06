@@ -30,3 +30,34 @@ class NamedWalkTargetContractTest(TestCase):
             with self.subTest(kind=kind, target=target, offset=offset), self.assertRaises(ValueError):
                 validate_walk_actor_target(WalkActorTargetStep("SpeakerTechnician", kind, target, offset),
                                            self.actors, self.objects)
+
+    def test_roundtrip_and_override_keep_named_targets_dynamic(self):
+        from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_costume_probe import gesture_fixture
+        from adventure_studio.scumm_project import (
+            ActorAsset, GameDocument, InteractionSequence, WaitActorStep,
+            canonical_json, parse_document,
+        )
+        actors = (ActorAsset("Companion", "NativeGesture", "Harbor", 300, 100),
+                  ActorAsset("Guide", "NativeGesture", "Harbor", 400, 100))
+        sequence = InteractionSequence("Harbor", "Key", "Close", (
+            WalkActorTargetStep("Guide", "object", "Door"),
+            WalkActorTargetStep("Companion", "actor", "Guide", 24), WaitActorStep("Guide"),
+        ), skippable=True)
+        document = GameDocument("Scene", (scrolling_fixture(), destination_fixture()),
+                                (gesture_fixture(),), actors, interaction_sequences=(sequence,))
+        self.assertEqual(parse_document(canonical_json(document)), document)
+        source = ("room Harbor {\n    object Key {\n"
+                  "        verb(int vrb, int objA, int objB) {\n"
+                  "        }\n    }\n    object Door {\n"
+                  "        verb(int vrb, int objA, int objB) {\n"
+                  "        }\n    }\n    local script entry() {\n    }\n}\n")
+        compiled = inject_interaction_sequences(source, "Harbor", (sequence,), actors, document.costumes)
+        self.assertIn("object Door;", compiled[:compiled.index("object Key {")])
+        normal, skipped = compiled.split("} override {")
+        for path in (normal, skipped):
+            self.assertIn("walkActorToObj(Guide, Door, 0);", path)
+            self.assertIn("walkActorToObj(Companion, Guide, 24);", path)
+            self.assertIn("waitForActor(Guide);", path)
+            self.assertNotIn("putActorAt(Guide", path)
