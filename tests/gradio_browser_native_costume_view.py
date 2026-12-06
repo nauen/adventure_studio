@@ -23,7 +23,12 @@ def run():
                 for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                     page.route(f"https://{host}/**", lambda route: route.abort())
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
-                page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+                tab = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+                if tab.is_visible():
+                    tab.click()
+                else:
+                    page.get_by_role("button", name="More tabs", exact=True).click()
+                    page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
                 page.locator("#native-costume-view-source input[type=file]").set_input_files(str(costume))
                 picture = page.locator("#native-costume-view-picture input").first
                 expect(picture).to_have_value("Ebene 0 · Bild 0")
