@@ -26,6 +26,7 @@ from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_ob
                               inject_screen_language_verbs, retarget_upstream_bootstrap)
 from .scumm_font_probe import verify_char_resource
 from .scumm_room_notice import RoomNoticeStep
+from .scumm_verb_presentation import VerbPresentationStep
 from .scumm_project import (VoiceLineStep, actor_palette_export_sequences, parse_document,
                             game_variable_names, game_variable_symbol)
 
@@ -43,9 +44,10 @@ def _voice_charset(document, resources: Path, upstream: Path,
     texts = [value for step in lines
              for value in (step.text, *(item.text for item in step.variants))]
     texts += [cue.source_text for cue in dialogue_cues]
-    notice_glyphs = sorted({char for sequence in document.interaction_sequences
-                            for step in sequence.steps if isinstance(step, RoomNoticeStep)
-                            for char in step.text if ord(char) > 126})
+    screen_text = (step.text if isinstance(step, RoomNoticeStep) else step.label or ""
+                   for sequence in document.interaction_sequences for step in sequence.steps
+                   if isinstance(step, (RoomNoticeStep, VerbPresentationStep)))
+    notice_glyphs = sorted({char for value in screen_text for char in value if ord(char) > 126})
     texts.extend(notice_glyphs)
     if not has_variants and not any(ord(char) > 126 for text in texts for char in text):
         return None

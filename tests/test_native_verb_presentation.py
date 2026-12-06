@@ -1,0 +1,47 @@
+"""Existing verbs keep their identity when their display and key are edited."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from adventure_studio.scumm_assets import scummc_room_source
+from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step, sequence_step_fields, set_sequence_skippable
+from examples.build_station import EXAMPLE, author_project
+
+ROOM, PANEL, KIND = "Service", "StatusPanel", "Spielverb beschriften oder Taste ändern"
+
+
+class NativeVerbPresentationTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with TemporaryDirectory() as work:
+            cls.story, cls.raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+
+    def test_existing_verb_settings_are_preserved_after_reopening_and_on_escape(self):
+        raw = append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                   "verb:Open", None, direction="x", subtitle="Scan")
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Warten", None, None, None, 2)
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                   "verb:Open", None, subtitle="Access")
+        raw = set_sequence_skippable(raw, f"{ROOM}|{PANEL}|Pull", True)
+        story, raw = parse_studio_project(canonical_studio_project(self.story, raw))
+        self.assertEqual(story, self.story)
+        self.assertEqual(sequence_step_fields(raw, f"{ROOM}|{PANEL}|Pull", 0)[7:], ("x", "Scan"))
+        doc = parse_document(raw)
+        room = next(item for item in doc.rooms if item.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                               doc.interaction_sequences, doc.actors, doc.costumes,
+                                               room, doc.sound_assets, inventory_rooms=doc.rooms)
+        normal, skipped = emitted.split("case Pull:", 1)[1].split("case ", 1)[0].split("override", 1)
+        self.assertRegex(normal, r'setCurrentVerb\(Open\);\s+setVerbName\("Scan"\);\s+setVerbKey\(120\);\s+redrawVerb\(\);')
+        self.assertRegex(skipped, r'setCurrentVerb\(Open\);\s+setVerbName\("Access"\);\s+setVerbKey\(120\);\s+redrawVerb\(\);')
+
+    def test_key_only_can_be_removed_and_unknown_verb_is_refused(self):
+        raw = append_sequence_step(self.raw, ROOM, PANEL, "Close", KIND, None, None,
+                                   "verb:Open", None, direction="Keine Taste")
+        self.assertEqual(sequence_step_fields(raw, f"{ROOM}|{PANEL}|Close", 0)[7], "Keine Taste")
+        with self.assertRaises(ValueError):
+            append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                 "verb:Unknown", None, direction="x", subtitle="Scan")
