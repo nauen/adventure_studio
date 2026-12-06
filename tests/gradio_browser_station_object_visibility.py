@@ -2,6 +2,7 @@
 from dataclasses import replace
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -116,30 +117,38 @@ def run(output):
             downloaded.value.save_as(str(path))
 
         try:
-            load(source, {"width": 1440, "height": 900})
-            choose("object-visibility-parent", "Abdeckung")
-            choose("object-visibility-state", "2")
-            page.locator("#object-visibility-save").click()
-            expect(field("native-project-report")).to_have_value("Objektsichtbarkeit gespeichert.")
-            page.locator("#native-room-workspace button.label-wrap.open").first.click()
-            expect(field("object-visibility-parent")).to_be_hidden()
-            choose("native-hotspot", "StatusPanel")
-            for verb, state in (("Open", 2), ("Close", 1)):
-                choose("native-action-verb", verb)
-                choose("native-action-kind", "Objektzustand setzen")
-                choose("native-action-target", f"Objekt: {COVER}")
-                fill("native-action-amount", state)
+            reuse = os.environ.get("CABINET_AUTHORED_STUDIO")
+            if reuse:
+                content = Path(reuse).read_bytes()
+                assert sha256(content).hexdigest() == os.environ["CABINET_AUTHORED_STUDIO_SHA256"]
+                saved.write_bytes(content)
+            else:
+                load(source, {"width": 1440, "height": 900})
+                choose("object-visibility-parent", "Abdeckung")
+                choose("object-visibility-state", "2")
+                page.locator("#object-visibility-save").click()
+                expect(field("native-project-report")).to_have_value("Objektsichtbarkeit gespeichert.")
+                page.locator("#native-room-workspace button.label-wrap.open").first.click()
+                expect(field("object-visibility-parent")).to_be_hidden()
+                choose("native-hotspot", "StatusPanel")
+                for verb, state in (("Open", 2), ("Close", 1)):
+                    choose("native-action-verb", verb)
+                    choose("native-action-kind", "Objektzustand setzen")
+                    choose("native-action-target", f"Objekt: {COVER}")
+                    fill("native-action-amount", state)
+                    expect(field("native-action-verb")).to_have_value(verb)
+                    page.locator("#native-action-add").click()
+                    expect(field("native-condition-selection")).to_have_value(f"{ROOM} / StatusPanel / {verb}")
+                    expect(field("native-action-steps")).to_have_value(re.compile(f"{COVER}: Zustand {state}"))
+                choose("native-hotspot", CHILD)
+                choose("native-action-verb", "LookAt")
+                choose("native-action-kind", "Raummeldung anzeigen")
+                fill("native-notice-text", "INNER SWITCH")
+                fill("native-notice-x", 120)
+                fill("native-notice-y", 38)
                 page.locator("#native-action-add").click()
-                expect(field("native-action-steps")).to_have_value(re.compile(f"{COVER}: Zustand {state}"))
-            choose("native-hotspot", CHILD)
-            choose("native-action-verb", "LookAt")
-            choose("native-action-kind", "Raummeldung anzeigen")
-            fill("native-notice-text", "INNER SWITCH")
-            fill("native-notice-x", 120)
-            fill("native-notice-y", 38)
-            page.locator("#native-action-add").click()
-            expect(field("native-action-steps")).to_have_value(re.compile("INNER SWITCH"))
-            download("studio-project-save", "studio-project-download", saved)
+                expect(field("native-action-steps")).to_have_value(re.compile("INNER SWITCH"))
+                download("studio-project-save", "studio-project-download", saved)
             saved_story, stored = parse_studio_project(saved.read_text())
             assert saved_story == story and parse_document(stored) == parse_document(expected)
 
