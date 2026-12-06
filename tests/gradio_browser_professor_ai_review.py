@@ -14,7 +14,7 @@ from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_sequences import compose_story_project
 from test_professor_ai_review_path import (
-    CHOICE, EXAMPLE, MODEL_TEXT, NODE, REQUEST, author_project, operations,
+    CHOICE, EXAMPLE, MODEL_TEXT, NODE, REQUEST, REVIEWED_TEXT, author_project, operations,
 )
 
 
@@ -99,13 +99,20 @@ def run(output):
             expect(confirm).to_be_disabled()
             propose(REQUEST)
             expect(report).to_have_value(re.compile(r"KI-VORSCHAU"))
+            line = page.get_by_role("textbox", name="Text dieser vorgeschlagenen Zeile")
+            expect(line).to_have_value(MODEL_TEXT)
+            line.fill(REVIEWED_TEXT)
+            page.get_by_role("button", name="Geänderte Zeile erneut prüfen", exact=True).click()
+            expect(report).to_have_value(re.compile(re.escape(REVIEWED_TEXT)))
+            revised_preview = download("studio-project-save", "studio-project-download", "professor-revised-preview.studio.json")
+            assert combination(revised_preview) == original
             confirm.click()
             expect(report).to_have_value(re.compile(r"^ÜBERNOMMEN:"))
             saved = download("studio-project-save", "studio-project-download", "professor-ai.studio.json")
             reviewed_story, reviewed = combination(saved)
             reviewed_model = parse_story_document(reviewed_story)
             assert next(item for item in reviewed_model.dialogue_choices if item.id == CHOICE).requires_inventory == ("Notebook",)
-            assert next(item for item in reviewed_model.dialogue_nodes if item.id == NODE).text == MODEL_TEXT
+            assert next(item for item in reviewed_model.dialogue_nodes if item.id == NODE).text == REVIEWED_TEXT
             assert reviewed.actors == original[1].actors and reviewed.costumes == original[1].costumes
 
             open_project(saved)

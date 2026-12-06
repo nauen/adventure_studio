@@ -6,7 +6,7 @@ import unittest
 
 from examples.build_professor import EXAMPLE, author_project
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.story_ai import preview_ai_response, propose_story_change, review_combined_proposal
+from adventure_studio.story_ai import preview_ai_response, propose_story_change, review_combined_proposal, revise_proposed_dialogue
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_service import accept_proposal
@@ -101,3 +101,17 @@ class ProfessorAiReviewPath(unittest.TestCase):
         ]}))
         with self.assertRaisesRegex(ValueError, "Photo|authored Use"):
             review_combined_proposal(broken, self.native)
+
+    def test_author_can_revise_one_pending_dialogue_without_applying_it(self):
+        proposal = preview_ai_response(self.story, operations())
+        revised = revise_proposed_dialogue(proposal, NODE, REVIEWED_TEXT)
+        self.assertEqual(revised.base_json, proposal.base_json)
+        self.assertIn(REVIEWED_TEXT, review_combined_proposal(revised, self.native))
+        self.assertNotIn(MODEL_TEXT, revised.edit.story_json)
+        self.assertIn(MODEL_TEXT, proposal.edit.story_json)
+        expected = preview_ai_response(self.story, operations(REVIEWED_TEXT))
+        self.assertEqual(revised.edit.story_json, expected.edit.story_json)
+        with self.assertRaisesRegex(ValueError, "enthaltene Dialogzeile"):
+            revise_proposed_dialogue(proposal, "Greeting", REVIEWED_TEXT)
+        with self.assertRaisesRegex(ValueError, "nicht leer"):
+            revise_proposed_dialogue(proposal, NODE, " ")

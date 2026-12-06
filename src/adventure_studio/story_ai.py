@@ -108,3 +108,31 @@ def review_combined_proposal(proposal: StudioProposal, native_raw: str | None) -
         if after:
             details.append(f"Neu: {after}")
     return "\n".join((*details, report_text(report)))
+
+
+def proposed_dialogue_lines(proposal: StudioProposal) -> tuple[DialogueNode, ...]:
+    return tuple(change.after for change in proposal.edit.report.changes
+                 if isinstance(change.after, DialogueNode))
+
+
+def revise_proposed_dialogue(proposal: StudioProposal, node_id: str, text: str) -> StudioProposal:
+    """Replace one proposed line without writing the project or losing the original diff."""
+    from .story_changes import DeleteEntity, PutEntity
+
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Die Dialogzeile darf nicht leer sein.")
+    operations = []
+    found = False
+    for change in proposal.edit.report.changes:
+        entity = change.after
+        if isinstance(entity, DialogueNode) and entity.id == node_id:
+            found = True
+            entity = replace(entity, text=text)
+        operations.append(DeleteEntity(change.kind, change.id) if entity is None
+                          else PutEntity(change.kind, entity))
+    if not found:
+        raise ValueError("Bitte eine enthaltene Dialogzeile des Vorschlags wählen.")
+    changed, report = edit_story(parse_story_document(proposal.base_json), tuple(operations))
+    canonical = canonical_story_json(changed)
+    parse_story_document(canonical)
+    return replace(proposal, edit=StudioEdit(canonical, replace(report, export_warning=export_warning(changed))))
