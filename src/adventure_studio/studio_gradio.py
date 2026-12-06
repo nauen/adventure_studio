@@ -120,7 +120,7 @@ from .scumm_project import game_variable_names
 from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
 from .studio_actors import (add_actor, actor_summary, costume_names, costume_summary,
-                            create_costume, add_costume_frame, set_costume_animation,
+                            create_costume, add_costume_frame, add_costume_layer, costume_layer_names, set_costume_animation,
                             costume_frame_names, set_costume_speaking_pose,
                             set_costume_direction_speaking_pose, set_costume_direction_speaking_sequence,
                             costume_direction_speaking_frame,
@@ -576,7 +576,7 @@ def make_app():
         try:
             updated = action(raw, *args)
             chosen = (args[1] if action is create_costume else args[0]
-                      if action in (add_costume_frame, set_costume_animation,
+                      if action in (add_costume_frame, add_costume_layer, set_costume_animation,
                                     set_costume_speaking_pose,
                                     set_costume_direction_speaking_pose,
                                     edit_costume_timeline) else
@@ -1179,13 +1179,27 @@ def make_app():
                     native_speaking_sequence = gr.Textbox(label="Sprechframes in Reihenfolge", elem_id="native-speaking-sequence")
                     native_sequence_save = gr.Button("Animierte Sprechfolge speichern", elem_id="native-speaking-sequence-save")
                 gr.Markdown("**Animation gestalten:** Frame-IDs in der gewünschten Reihenfolge durch Komma trennen. `COUNT`, `SHOW`, `HIDE` und `NOP` sind native Costume-Kommandos. Der Index muss durch vier teilbar sein; `gesture` verwendet zunächst 24.")
+                gr.Markdown("**Kostümebenen:** Die visuelle Zeitleiste bearbeitet den Körper. Eine Ebene für unabhängig animiertes Zubehör ergänzen, "
+                            "dann beim Speichern der Animationsfolge die gewünschte Ebene wählen. "
+                            "Andere Ebenen behalten ihre bisherigen Schritte. Um Zubehör bei einer Animation ganz abzulegen, "
+                            "wähle seine Ebene, lasse die Folge leer und speichere.")
                 with gr.Row():
-                    native_anim_name = gr.Textbox(label="Animationsname", value="gesture")
-                    native_anim_index = gr.Number(label="Nativer Index", value=24, precision=0)
-                    native_anim_direction = gr.Dropdown(label="Animationsrichtung", choices=["N", "E", "S", "W"], value="S")
-                    native_anim_commands = gr.Textbox(label="Frame- und COUNT-Folge", value="Pose0")
-                    native_anim_loop = gr.Checkbox(label="Wiederholen", value=False)
-                native_anim_button = gr.Button("Animation für diese Richtung speichern")
+                    native_costume_layer_name = gr.Textbox(label="Name der neuen Ebene", elem_id="native-layer-name")
+                    native_costume_layer_before = gr.Dropdown(label="Neue Ebene einfügen", choices=[],
+                                                             elem_id="native-layer-before")
+                    native_costume_layer_add = gr.Button("Kostümebene hinzufügen", elem_id="native-layer-add")
+                with gr.Row():
+                    native_anim_layer = gr.Dropdown(label="Ebene der Animationsfolge",
+                                                    choices=[("Körper", "body")], value="body",
+                                                    elem_id="native-animation-layer")
+                    native_anim_name = gr.Textbox(label="Animationsname", value="gesture", elem_id="native-animation-name")
+                    native_anim_index = gr.Number(label="Nativer Index", value=24, precision=0, elem_id="native-animation-index")
+                    native_anim_direction = gr.Dropdown(label="Animationsrichtung", choices=["N", "E", "S", "W"], value="S",
+                                                        elem_id="native-animation-direction")
+                    native_anim_commands = gr.Textbox(label="Frame- und COUNT-Folge", value="Pose0",
+                                                     elem_id="native-animation-commands")
+                    native_anim_loop = gr.Checkbox(label="Wiederholen", value=False, elem_id="native-animation-loop")
+                native_anim_button = gr.Button("Animation für diese Richtung speichern", elem_id="native-animation-save")
                 with gr.Accordion("Visuelle Animationsfolge", open=True):
                     gr.Markdown("Wähle eine vorhandene Animation und Blickrichtung. Jeder Frame und jedes native COST-Kommando wird in Reihenfolge gezeigt. Du kannst einen Schritt anklicken, verschieben oder entfernen sowie einen Frame bzw. ein Kommando anhängen.")
                     native_timeline_animation = gr.Dropdown(label="Animation auswählen")
@@ -3121,10 +3135,52 @@ def make_app():
                             [native_speaking_frame])
         native_costume_select.change(speaking_frame_choices, [native_state, native_costume_select],
                                      [native_speaking_frame])
-        native_anim_button.click(lambda *args: native_asset_edit(set_costume_animation, *args),
+        def costume_layers(raw, name, selected, before):
+            layers = costume_layer_names(raw, name) if raw and name else ()
+            named = [("Körper" if key == "body" else key, key) for key in layers]
+            positions = [(f"Vor {label}", key) for label, key in named]
+            # Refresh available layers without writing back a stale existing
+            # selection if the author changed it while the project was loading.
+            selection = (gr.update(choices=named) if selected in layers
+                         else gr.update(choices=named, value="body" if layers else None))
+            before_choices = [*positions, ("Ganz hinten", "")]
+            insertion = (gr.update(choices=before_choices) if before in (*layers, "")
+                         else gr.update(choices=before_choices, value="body" if layers else ""))
+            return selection, insertion
+
+        gr.on([native_state.change, native_costume_select.change],
+              costume_layers, [native_state, native_costume_select, native_anim_layer, native_costume_layer_before],
+              [native_anim_layer, native_costume_layer_before], preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
+        def costume_layer_track(raw, name, animation, facing, layer):
+            if not raw or not name or not layer:
+                return gr.skip(), gr.skip()
+            selected = next((c for c in parse_document(raw).costumes if c.name == name), None)
+            motion = next((a for a in selected.animations if a.name == animation), None) if selected else None
+            direction = next((d for d in motion.directions if d.direction == facing), None) if motion else None
+            if direction is not None and layer == "body":
+                return ", ".join(direction.commands), direction.loop
+            track = next((t for t in direction.layers if t.layer == layer), None) if direction else None
+            return (", ".join(track.commands), track.loop) if track else ("", False)
+
+        gr.on([native_anim_layer.input, native_anim_direction.input, native_anim_name.change],
+              costume_layer_track, [native_state, native_costume_select, native_anim_name,
+                                     native_anim_direction, native_anim_layer],
+              [native_anim_commands, native_anim_loop], trigger_mode="always_last", show_progress="hidden")
+        native_costume_layer_add.click(lambda raw, name, layer, before: native_asset_edit(
+                                      add_costume_layer, raw, name, layer, before or None),
+                                      [native_state, native_costume_select, native_costume_layer_name,
+                                       native_costume_layer_before], [native_state, *native_outputs, native_report])
+        def save_costume_animation(raw, name, animation, index, direction, commands, loop, layer):
+            result = native_asset_edit(set_costume_animation, raw, name, animation, index,
+                                       direction, commands, loop, layer)
+            action = "gespeichert" if commands.strip() else "geleert"
+            return (*result[:-1], f"Kostümebene {layer}: {animation} / {direction} {action}.")
+
+        native_anim_button.click(save_costume_animation,
                                  [native_state, native_costume_select, native_anim_name,
                                   native_anim_index, native_anim_direction, native_anim_commands,
-                                  native_anim_loop], [native_state, *native_outputs, native_report])
+                                  native_anim_loop, native_anim_layer], [native_state, *native_outputs, native_report])
         native_costume_select.change(lambda raw, name: costume_summary(raw, name)
                                      if raw is not None else "Bitte ein Projekt laden",
                                      [native_state, native_costume_select], [native_costume_summary])
@@ -3157,11 +3213,16 @@ def make_app():
                     ", ".join(selected.commands) if selected else "",
                     selected.loop if selected else False)
 
-        for component in (native_timeline_animation, native_anim_direction):
-            component.change(timeline_editor,
-                             [native_state, native_costume_select, native_timeline_animation,
-                              native_anim_direction],
-                             [native_anim_name, native_anim_index, native_anim_commands, native_anim_loop])
+        def open_body_timeline(raw, name, animation, direction):
+            return (*timeline_editor(raw, name, animation, direction), gr.update(value="body"))
+
+        # Only a deliberate body-timeline selection may take over the animation form.
+        # Room/project refreshes replace its choices but must not overwrite an overlay edit.
+        native_timeline_animation.input(
+            open_body_timeline,
+            [native_state, native_costume_select, native_timeline_animation, native_anim_direction],
+            [native_anim_name, native_anim_index, native_anim_commands, native_anim_loop, native_anim_layer],
+            trigger_mode="always_last", show_progress="hidden")
 
         def timeline_view(raw, name, animation, direction):
             if raw is None or not name or not animation:
@@ -3186,13 +3247,13 @@ def make_app():
                                        step, operation, command)
             updated = result[0]
             return (*result, gr.update(value=animation),
-                    *timeline_editor(updated, name, animation, direction))
+                    *open_body_timeline(updated, name, animation, direction))
 
         timeline_inputs = [native_state, native_costume_select, native_timeline_animation,
                            native_anim_direction, native_timeline_step]
         timeline_outputs = [native_state, *native_outputs, native_report,
                             native_timeline_animation, native_anim_name, native_anim_index,
-                            native_anim_commands, native_anim_loop]
+                            native_anim_commands, native_anim_loop, native_anim_layer]
         for button, operation in ((native_timeline_append, "Anhängen"),
                                   (native_timeline_up, "Nach oben"),
                                   (native_timeline_down, "Nach unten"),
@@ -6511,7 +6572,7 @@ def main() -> None:
                       head=_SPEAKING_DRAFT_UNLOAD_GUARD,
                       css=("#native-dialogue-session-unsaved, "
                            "#native-dialogue-saved-sequence {display:none !important;}"
-                           "#object-visibility-save {min-height:44px;}"))
+                           "#object-visibility-save, #native-layer-add {min-height:44px;}"))
 
 
 if __name__ == "__main__":

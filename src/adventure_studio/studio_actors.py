@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from .scumm_costume import CostumeAnimation, CostumeAsset, CostumeDirection, CostumeFrame
+from .scumm_costume import CostumeAnimation, CostumeAsset, CostumeDirection, CostumeFrame, CostumeLayerTrack
 from .scumm_project import ActorAsset, canonical_json, parse_document
 
 
@@ -131,27 +131,57 @@ def add_costume_frame(raw: str, name: str, png_path: str, frame_id: str) -> str:
     return canonical_json(replace(document, costumes=costumes))
 
 
+def costume_layer_names(raw: str, costume_name: str | None) -> tuple[str, ...]:
+    costume = next((item for item in parse_document(raw).costumes if item.name == costume_name), None)
+    return costume.layer_order if costume else ()
+
+
+def add_costume_layer(raw: str, costume_name: str, layer: str, before: str | None) -> str:
+    document = parse_document(raw)
+    costume = next((item for item in document.costumes if item.name == costume_name), None)
+    if costume is None or (before is not None and before not in costume.layer_order):
+        raise ValueError("Bitte Kostüm und eine vorhandene Ebene auswählen.")
+    if not isinstance(layer, str) or not layer.strip() or layer in costume.layer_order:
+        raise ValueError("Die neue Ebene benötigt einen eigenen Namen.")
+    index = costume.layer_order.index(before) if before is not None else len(costume.layer_order)
+    updated = replace(costume, layer_order=(*costume.layer_order[:index], layer, *costume.layer_order[index:]))
+    return canonical_json(replace(document, costumes=tuple(
+        updated if item.name == costume_name else item for item in document.costumes)))
+
+
 def set_costume_animation(raw: str, costume_name: str, animation_name: str, index: int | float,
-                          direction: str, commands: str, loop: bool) -> str:
-    """Author a native COST command sequence in one direction of a named animation."""
+                          direction: str, commands: str, loop: bool, layer: str = "body") -> str:
+    """Author a native COST command sequence on one layer in one direction."""
     document = parse_document(raw)
     costume = next((item for item in document.costumes if item.name == costume_name), None)
     if costume is None:
         raise ValueError("Bitte eine vorhandene Costume auswählen")
     if type(index) not in (int, float) or int(index) != index:
         raise ValueError("Animationsindex muss eine ganze Zahl sein")
-    if not isinstance(commands, str) or not commands.strip():
+    if layer not in costume.layer_order:
+        raise ValueError("Bitte eine vorhandene Kostümebene auswählen")
+    if not isinstance(commands, str) or (layer == "body" and not commands.strip()):
         raise ValueError("Animation benötigt Frame-IDs oder native COST-Kommandos")
-    sequence = tuple(token.strip() for token in commands.split(","))
+    sequence = tuple(token.strip() for token in commands.split(",")) if commands.strip() else ()
     if any(not token for token in sequence):
         raise ValueError("Animation enthält einen leeren Schritt")
-    new_direction = CostumeDirection(direction, sequence, loop)
+
+    def change_track(previous):
+        if layer == "body":
+            return replace(previous, commands=sequence, loop=loop)
+        other = tuple(track for track in previous.layers if track.layer != layer)
+        return replace(previous, layers=(*other, CostumeLayerTrack(layer, sequence, loop)))
+
+    new_direction = change_track(CostumeDirection(direction, ()))
     animations = list(costume.animations)
     position = next((i for i, item in enumerate(animations) if item.name == animation_name), None)
     if position is None:
         animations.append(CostumeAnimation(animation_name, (new_direction,), int(index)))
     else:
         current = animations[position]
+        previous = next((item for item in current.directions if item.direction == direction), None)
+        if previous is not None:
+            new_direction = change_track(previous)
         directions = tuple(item for item in current.directions if item.direction != direction)
         animations[position] = replace(current, index=int(index),
                                        directions=(*directions, new_direction))
@@ -183,13 +213,18 @@ def set_costume_speaking_pose(raw: str, costume_name: str, frame_id: str) -> str
         previous = next((animation for animation in costume.animations if animation.name == name), None)
         if previous is not None and previous.index != index:
             raise ValueError(f"Die native {name}-Animation benötigt Index {index}")
-    gesture = CostumeAnimation("gesture", tuple(
-        CostumeDirection(direction, (frame_id,), True)
-        for direction in ("N", "E", "S", "W")), 24)
-    talk_start = CostumeAnimation("talk_start", gesture.directions, 16)
-    talk_stop = CostumeAnimation("talk_stop", tuple(
-        CostumeDirection(direction.direction, direction.commands, True)
-        for direction in stand.directions), 20)
+
+    def body_directions(animation_name, bodies):
+        previous = next((animation for animation in costume.animations if animation.name == animation_name), None)
+        layers = {item.direction: item.layers for item in previous.directions} if previous else {}
+        return tuple(CostumeDirection(direction, commands, True, layers.get(direction, ()))
+                     for direction, commands in bodies)
+
+    frames = tuple((direction, (frame_id,)) for direction in ("N", "E", "S", "W"))
+    gesture = CostumeAnimation("gesture", body_directions("gesture", frames), 24)
+    talk_start = CostumeAnimation("talk_start", body_directions("talk_start", frames), 16)
+    talk_stop = CostumeAnimation("talk_stop", body_directions("talk_stop", (
+        (direction.direction, direction.commands) for direction in stand.directions)), 20)
     animations = tuple(animation for animation in costume.animations
                        if animation.name not in ("gesture", "talk_start", "talk_stop"))
     updated = replace(costume, animations=(*animations, talk_start, talk_stop, gesture))
@@ -226,9 +261,8 @@ def set_costume_direction_speaking_sequence(raw: str, costume_name: str,
             raise ValueError(f"Die Sprechpose benötigt {name} mit nativem Index {index}")
         if {item.direction for item in animation.directions} != {"N", "E", "S", "W"}:
             raise ValueError(f"Die Animation {name} benötigt alle vier Blickrichtungen")
-    replacement = CostumeDirection(direction, sequence, True)
     animations = tuple(replace(animation, directions=tuple(
-        replacement if item.direction == direction else item
+        replace(item, commands=sequence, loop=True) if item.direction == direction else item
         for item in animation.directions))
         if animation.name in ("gesture", "talk_start") else animation
         for animation in costume.animations)
