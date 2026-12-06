@@ -1427,12 +1427,13 @@
     "tool:costview": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Actors und Costumes → Vorhandenes SCUMM-Kostüm ansehen; COST und PALS oder indiziertes BMP wählen.",
-      "export": "Unveränderte COST- und PALS-Ressourcen aus einem regulären Studio-Export dienen als Quelle. Originalfarben, Transparenz, Bildmaße und Anker sind für das Station-7-Einzelbild belegt.",
-      "offen": "Native Animationen und mehrere gleichzeitig gespielte Ebenen, spiegelnde Vorschau, alle Classic-COST-Varianten und die übrigen Funktionen des Originalwerkzeugs.",
+      "studio": "Actors und Costumes → Vorhandenes SCUMM-Kostüm ansehen; COST und PALS oder indiziertes BMP wählen. Vorhandene Animation und Blickrichtung wählen und durch die Bilder gehen.",
+      "export": "Unveränderte COST- und PALS-Ressourcen aus einem regulären Studio-Export dienen als Quelle. Originalfarben, Transparenz, Bildmaße und Anker sind für das Station-7-Einzelbild belegt. Der Pilot aus Station 7 zeigt im Browser die native Laufreihenfolge und die stehenbleibende Geste pixelgenau.",
+      "offen": "Selbstlaufende Wiedergabe, zusammengesetzte Ebenen- und Originalzustandsfälle, Spiegelung im Browser sowie weitere klassische Kostümformate.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/costview.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47689660190/artifacts/16004068591"
+        "https://github.com/nauen/adventure_studio/actions/runs/47689660190/artifacts/16004068591",
+        "https://github.com/nauen/adventure_studio/actions/runs/47691223570/artifacts/16005126385"
       ]
     }
   },
