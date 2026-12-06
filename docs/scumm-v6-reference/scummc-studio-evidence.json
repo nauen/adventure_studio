@@ -15,6 +15,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223"
       ]
     },
+    "builtin:setActorLayer": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Aktion „Zeichenreihenfolge ändern“ im Interaktionseditor: Figur und Ebene wählen; 0 stellt die normale Reihenfolge wieder her.",
+      "export": "Station 7: Zwei überlappende Figuren wechseln sichtbar den Vordergrund und zurück. Wand, beide Endläufe und Kontrollspielstand bleiben unverändert.",
+      "offen": "Weitere Aufrufkontexte und größere Ausdrücke; andere Profile und getActorLayer sind nicht durch diesen Ablauf belegt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L505",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47670470632/artifacts/15996970627",
+        "https://github.com/nauen/adventure_studio/actions/runs/47669990620/artifacts/15996576928"
+      ]
+    },
     "builtin:waitForCamera": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
