@@ -4494,12 +4494,12 @@ def make_app():
             condition = native_condition_update(raw, identity, room, None, None)
             return (*view, *condition, *native_step_update(raw, identity, view[0]["value"]))
 
-        # One explicit selection owns both drafts. Independent callbacks
-        # could leave the condition form on the previously selected variant.
+        # Selecting an existing interaction only reads the document. Return
+        # both drafts together without waiting behind room preview refreshes.
+        # Edits still validate their loaded identity against the project.
         native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room],
                               [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
-                              trigger_mode="always_last", concurrency_id="native-step-editor",
-                              concurrency_limit=1, show_progress="hidden")
+                              queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,
                           [native_state, native_sequence, native_step, native_step_loaded], step_form,
                           trigger_mode="always_last", concurrency_id="native-step-editor",

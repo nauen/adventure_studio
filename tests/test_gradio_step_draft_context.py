@@ -60,6 +60,7 @@ class StepDraftContextTest(unittest.TestCase):
         by_name = {getattr(f.fn, "__name__", ""): f for f in app.fns.values()}
         direct = by_name["native_choose_sequence"]
         self.assertIn((sequence._id, "input"), direct.targets)
+        self.assertFalse(direct.queue, "Selecting an interaction must not wait on unrelated refresh jobs")
         self.assertIn(amount, direct.outputs)
         condition_selection = next(c for c in app.blocks.values()
                                    if getattr(c, "elem_id", None) == "native-condition-selection")

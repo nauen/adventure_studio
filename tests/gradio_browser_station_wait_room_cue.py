@@ -1,10 +1,10 @@
 """Author an awaited room cue in the normal Station 7 Studio form."""
 from contextlib import suppress
 from hashlib import sha256
+import argparse
 import json
 from pathlib import Path
 import re
-import sys
 import time
 from zipfile import ZipFile
 
@@ -30,7 +30,7 @@ def expected_project(raw):
     return raw
 
 
-def run(output):
+def run(output, previous=None):
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     source.write_text(input_project(fixed_delay=True), encoding="utf-8")
@@ -162,27 +162,30 @@ def run(output):
             return page.locator(field("native-action-steps")).first
 
         try:
-            load(source)
-            for verb, seconds, skip in CASES:
-                select(verb, pristine=True)
-                ui("[role=combobox]", "Schritt auswählen", click=True)
-                ui("[role=option]", "2. Warten: 1 s", click=True)
-                ui(field("native-action-step-selection"), value=identity(verb) + " / Schritt 2")
-                choose("native-action-kind", ROOM_CUE_WAIT)
-                ui("#native-action-cue label", WARNING, click=True)
-                radio = page.locator("#native-action-cue").get_by_role("radio", name=WARNING, exact=True)
-                expect(radio).to_be_checked()
-                enter("native-action-amount", "Maximale Wartezeit (Sekunden)", seconds)
-                expect(radio).to_be_checked()
-                ui("#native-action-replace", click=True)
-                expect(steps()).to_have_value(re.compile(rf"Auf Hintergrundablauf warten: {WARNING}, höchstens {seconds} s"))
-                expect(steps()).to_have_value(re.compile(re.escape(CONTINUED)))
-                if skip:
-                    ui("input[type=checkbox]", "Mit Escape überspringbar", click=True)
-                    ui("input[type=checkbox]", "Mit Escape überspringbar", value="true")
-                    ui("button", "Skip-Einstellung speichern", click=True)
-                    ui(field("native-project-report"), value="Escape-Überspringen gespeichert")
-            download("studio-project-save", "studio-project-download", saved)
+            if previous is not None:
+                saved.write_bytes(previous.read_bytes())
+            else:
+                load(source)
+                for verb, seconds, skip in CASES:
+                    select(verb, pristine=True)
+                    ui("[role=combobox]", "Schritt auswählen", click=True)
+                    ui("[role=option]", "2. Warten: 1 s", click=True)
+                    ui(field("native-action-step-selection"), value=identity(verb) + " / Schritt 2")
+                    choose("native-action-kind", ROOM_CUE_WAIT)
+                    ui("#native-action-cue label", WARNING, click=True)
+                    radio = page.locator("#native-action-cue").get_by_role("radio", name=WARNING, exact=True)
+                    expect(radio).to_be_checked()
+                    enter("native-action-amount", "Maximale Wartezeit (Sekunden)", seconds)
+                    expect(radio).to_be_checked()
+                    ui("#native-action-replace", click=True)
+                    expect(steps()).to_have_value(re.compile(rf"Auf Hintergrundablauf warten: {WARNING}, höchstens {seconds} s"))
+                    expect(steps()).to_have_value(re.compile(re.escape(CONTINUED)))
+                    if skip:
+                        ui("input[type=checkbox]", "Mit Escape überspringbar", click=True)
+                        ui("input[type=checkbox]", "Mit Escape überspringbar", value="true")
+                        ui("button", "Skip-Einstellung speichern", click=True)
+                        ui(field("native-project-report"), value="Escape-Überspringen gespeichert")
+                download("studio-project-save", "studio-project-download", saved)
             story, raw = parse_studio_project(saved.read_text())
             assert story == initial_story and parse_document(raw) == expected
             print("Reopen the saved project in a new browser session", flush=True)
@@ -200,6 +203,7 @@ def run(output):
                 hashes = {name: sha256(linked.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-cue-waits.json").write_text(json.dumps({
                 "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "continued_from_chrome_download": previous is not None,
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
@@ -212,4 +216,8 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--previous-download", type=Path)
+    args = parser.parse_args()
+    run(args.output, args.previous_download)
