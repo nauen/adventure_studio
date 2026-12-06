@@ -16,7 +16,7 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
-from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep,
+from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep,
                             FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
@@ -4761,7 +4761,10 @@ def _identity(sequence: InteractionSequence) -> str:
             f"{base}|{sequence.condition_hotspot_id}|{sequence.condition_state}")
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
+WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
+
+
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4776,6 +4779,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Actor {step.actor_id}: zu ({step.x}, {step.y}) laufen lassen"
     if isinstance(step, WaitActorStep):
         return f"Auf Actor {step.actor_id} warten"
+    if isinstance(step, WaitAnimationMarkerStep):
+        return f"Auf {step.actor_id} warten: Marker {step.marker}, höchstens {step.timeout_seconds} s"
     if isinstance(step, FollowActorCameraStep):
         return CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else f"Kamera folgt Actor {step.actor_id}"
     if isinstance(step, PanCameraStep):
@@ -5091,6 +5096,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 else WalkActorStep(actor_id, int(x), int(y)))
     elif kind == "Auf Actor warten":
         step = WaitActorStep(actor_id)
+    elif kind == WAIT_ANIMATION_MARKER_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Animationsmarker benötigen eine ganze Zahl.")
+        if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
+            raise ValueError("Die maximale Wartezeit braucht ganze Sekunden.")
+        step = WaitAnimationMarkerStep(actor_id, int(amount), int(x))
     elif kind == CAMERA_FOLLOW_EGO_KIND:
         step = FollowActorCameraStep(None)
     elif kind == "Kamera folgt Actor":
@@ -5261,6 +5272,8 @@ def _step_fields(step):
         return ("Actor laufen lassen", step.actor_id, None, None, 1, step.x, step.y, "S")
     if isinstance(step, WaitActorStep):
         return ("Auf Actor warten", step.actor_id, None, None, 1, 320, 100, "S")
+    if isinstance(step, WaitAnimationMarkerStep):
+        return (WAIT_ANIMATION_MARKER_KIND, step.actor_id, None, None, step.marker, step.timeout_seconds, 0, "S")
     if isinstance(step, FollowActorCameraStep):
         kind = CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else "Kamera folgt Actor"
         return (kind, step.actor_id, None, None, 1, 320, 100, "S")
