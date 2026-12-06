@@ -2,6 +2,30 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:beginCutscene": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Interaktionseditor → „Mit Escape überspringbar“ setzen und speichern.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47532333842/artifacts/15938860526",
+        "https://github.com/nauen/adventure_studio/actions/runs/47532333842/artifacts/15938334786"
+      ],
+      "export": "Studio speichert den Block und öffnet ihn wieder. In beiden bytegleichen Browser-/ScummVM-Exporten öffnet Opcode 0x68 den tatsächlichen Control/Werkzeug/Pull-Ablauf mit einer Null als Hook-Argument. Escape vor dem Musikschlag erreicht den notwendigen sichtbaren Endzustand.",
+      "offen": "Weitere Argumentlisten, projektspezifische Start-Hooks und verschachtelte Blöcke sind nicht nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_code.c#L1201-L1227"
+    },
+    "builtin:endCutscene": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Interaktionseditor → „Mit Escape überspringbar“ setzen und speichern.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47532333842/artifacts/15938860526",
+        "https://github.com/nauen/adventure_studio/actions/runs/47532333842/artifacts/15938334786"
+      ],
+      "export": "In beiden exakt erneut geöffneten und in Stock ScummVM gespielten Musikfassungen beendet Opcode 0x67 denselben Block direkt nach dem nativen Override-Ende. Nach dem normalen Effekt oder Escape bleibt der weitere Ablauf verfügbar; die bestehenden Enden bleiben erhalten.",
+      "offen": "Verschachtelung, freie Ende-Hooks und mehrere Unterbrechungen derselben Skriptinstanz nicht separat geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_code.c#L1215-L1227"
+    },
     "builtin:cursorPrint": {
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
