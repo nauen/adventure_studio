@@ -12,6 +12,7 @@ from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import sequence_steps
 from station_animation_marker_fixture import ACTOR, color_hex
 from station_wait_animation_marker_fixture import CASES, WAIT, expected_project, input_project
 
@@ -84,8 +85,9 @@ def run(output):
             ui(field("story-change-report"), value="Gemeinsames Studio-Projekt geladen")
             ui("[role=tab]", "Native Interaktionsabläufe", click=True)
             ui("[role=tab]", "Native Interaktionsabläufe", value="true")
+            expect(page.locator(field("native-project-report")).first).to_have_value(
+                re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             choose("native-room", "Service")
-            ui("#native-hotspot [role=combobox]", value="AlarmPanel")
 
         def download(button, wrapper, file):
             ui(f"#{button}", click=True)
@@ -101,6 +103,10 @@ def run(output):
         def select(verb):
             choose("native-condition-sequence", identity(verb) + " [sonst/immer]")
             ui(field("native-condition-selection"), value=identity(verb))
+            # The selected variant owns the form. A room's default object is
+            # unrelated and can legitimately be retained from previous edits.
+            first_step = sequence_steps(initial_native, f"Service|StatusPanel|{verb}")[0]
+            expect(steps()).to_have_value(re.compile(re.escape(first_step)))
 
         def steps():
             return page.locator(field("native-action-steps")).first
