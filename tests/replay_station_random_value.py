@@ -53,8 +53,10 @@ def observe(output, process):
         seen.save(output / f"{label}-missing.png")
         raise AssertionError(f"No native response in the four regions: {counts}")
 
+    # Ego starts near the service entrance, not at the panel. Wait for
+    # the initial walk before sending Pull, which replaces a pending verb.
     press("reset")
-    time.sleep(.5)
+    time.sleep(2.2)
     assert read("initial-control") == "not-drawn"
     draws = []
     for attempt in range(13):
