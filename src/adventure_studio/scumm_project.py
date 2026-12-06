@@ -242,6 +242,22 @@ class ActorZClipStep:
     plane: int  # -1 restores the authored room profile; 0 restores native walkbox clipping
 
 
+ACTOR_DRAW_LAYER_KIND = "Zeichenreihenfolge der Figur ändern"
+
+
+@dataclass(frozen=True)
+class ActorDrawLayerStep:
+    """Set the figure's draw order without changing its position or mask."""
+    actor_id: str
+    layer: int
+
+    def __post_init__(self):
+        # This version emits a single signed ScummC immediate. The engine
+        # storage is wider; do not silently wrap an out-of-range literal.
+        if type(self.layer) is not int or not -32768 <= self.layer <= 32767:
+            raise ValueError("Die Zeichenreihenfolge braucht eine ganze Zahl von −32768 bis 32767.")
+
+
 @dataclass(frozen=True)
 class ActorTalkColorStep:
     actor_id: str
@@ -461,7 +477,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -577,6 +593,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, WaitAnimationMarkerStep)
         else {"type": "actor_zclip", **vars(step)}
         if isinstance(step, ActorZClipStep)
+        else {"type": "actor_draw_layer", **vars(step)}
+        if isinstance(step, ActorDrawLayerStep)
         else {"type": "actor_walk_pace", **vars(step)}
         if isinstance(step, ActorWalkPaceStep)
         else {"type": "actor_animation_cadence", **vars(step)}
@@ -1676,6 +1694,11 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
+            elif isinstance(step, ActorDrawLayerStep):
+                actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
+                if actor is None or (actor.room != room.name and
+                        (actor.id, room.name) not in transfer_destinations):
+                    raise ValueError("Die Zeichenreihenfolge benötigt eine Figur im gewählten Raum.")
             elif isinstance(step, ActorScaleStep):
                 actor = actors_by_id.get(step.actor_id)
                 if actor is None or (actor.room != room.name and
@@ -1933,6 +1956,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "actor_zclip":
             step = _only(raw_step, {"type", "actor_id", "plane"}, {"type", "actor_id", "plane"})
             steps.append(ActorZClipStep(step["actor_id"], step["plane"]))
+        elif kind == "actor_draw_layer":
+            fields = {"type", "actor_id", "layer"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorDrawLayerStep(step["actor_id"], step["layer"]))
         elif kind == "actor_walk_pace":
             fields = {"type", "actor_id", "x", "y"}
             step = _only(raw_step, fields, fields)
