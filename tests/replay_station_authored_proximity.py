@@ -8,7 +8,8 @@ from zipfile import ZipFile
 
 from adventure_studio.scumm_dialogue_probe import _click as click, _run
 from adventure_studio.scumm_station_probe import INVENTORY_REGION, ITEMS, PANELS, _measure, run as play_station
-from replay_station_authored_walk_targets import actor_walk_controls
+from replay_station_authored_walk_targets import SERVICE_ACTOR_REGION, actor_walk_controls
+from adventure_studio.scumm_station_probe import ACTORS, actor_color_component
 
 LOOK, CLOSE, PICK = (335, 534), (240, 562), (328, 506)
 REGION = (470, 244, 566, 298)
@@ -61,6 +62,48 @@ def observe(output, process):
     return {"boundary": boundary, "farther": farther, "nearer": nearer, "held": held}
 
 
+
+def observe_point(output, process):
+    measure, _, _ = actor_walk_controls(output, process)
+
+    def use(point, verb=CLOSE):
+        click(*verb)
+        time.sleep(.18)
+        click(*point)
+        _run(["xdotool", "mousemove", "813", "232"])
+
+    def await_stage(label, color, expected_y=None):
+        stable = 0
+        deadline = time.monotonic() + 14
+        while time.monotonic() < deadline:
+            image, result = measure()
+            count, x = result["technician"]
+            _, xy = actor_color_component(image, SERVICE_ACTOR_REGION, ACTORS["technician"][0], 18)
+            pixels = _measure(image, REGION, color)[0]
+            y = None if xy is None else xy[1]
+            good = (count >= 500 and x is not None and abs(x - 31.75) <= .45 and y is not None
+                    and (expected_y is None or abs(y - expected_y) <= 2) and pixels >= 40)
+            stable = stable + 1 if good else 0
+            if stable >= 4:
+                image.save(output / f"{label}.png")
+                return {"tech_x": x, "sprite_screen_y": y, "cue_pixels": pixels}
+            time.sleep(.08)
+        image.save(output / f"{label}-not-observed.png")
+        raise AssertionError(f"{label}: last native sample x={x} y={y} cue={pixels}")
+
+    use(PANELS["status"][2])
+    boundary = await_stage("point-48-at-most", NEAR)
+    y = boundary["sprite_screen_y"]
+    use((808, 396), LOOK)
+    await_stage("point-moved-only-on-y", RESET, y - 8)
+    use(PANELS["status"][2])
+    farther = await_stage("point-49-is-far", FAR, y - 8)
+    use((768, 420), LOOK)
+    await_stage("point-back-to-original-y", FAR, y)
+    use(PANELS["status"][2])
+    restored = await_stage("point-48-after-return", NEAR, y)
+    return {"boundary": boundary, "farther": farther, "restored": restored}
+
 def run(browser, output):
     archive = browser / "adventure.zip"
     saved = browser / "station-proximity.studio.json"
@@ -75,7 +118,7 @@ def run(browser, output):
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == proof["linked_sha256"]
     trial = play_station(game, output / "proximity", game / "project.json", service_check_only=True,
-                         service_observer=observe)
+                         service_observer=observe_point if proof.get("point") else observe)
     assert trial["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"]

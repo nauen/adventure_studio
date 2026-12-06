@@ -3,6 +3,24 @@ from collections import Counter
 from .scumm_proximity import DISTANCE_PREFIX, DistanceEndpoint, DistancePredicate, relative_distance_target
 
 
+DISTANCE_POINT = "point"
+
+
+def distance_point_token(x, y, *, width, height):
+    if any(type(value) not in (int, float) or not 0 <= value < limit or value != int(value)
+           for value, limit in ((x, width), (y, height))):
+        raise ValueError(f"Bitte einen Raumpunkt innerhalb von X 0–{width - 1} und Y 0–{height - 1} eingeben.")
+    entry = DistanceEndpoint("point", point=(int(x), int(y)))
+    return f"{DISTANCE_POINT}:{entry.point[0]}:{entry.point[1]}"
+
+
+def distance_point_fields(token):
+    if isinstance(token, str) and token.startswith(f"{DISTANCE_POINT}:"):
+        _, x, y = token.split(":")
+        return DISTANCE_POINT, int(x), int(y)
+    return token, None, None
+
+
 def relative_distance_selection(actor_id):
     return DISTANCE_PREFIX + DistanceEndpoint("actor", actor_id).resource
 
@@ -27,4 +45,4 @@ def relative_distance_choices(room_objects, actors):
     counts = Counter((label, name) for label, name, _, _ in entries)
     return [(f"{label}: {name}" if counts[label, name] == 1
              else f"{label}: {name} ({resource})", f"{kind}:{resource}")
-            for label, name, kind, resource in entries]
+            for label, name, kind, resource in entries] + [("Raumpunkt", DISTANCE_POINT)]
