@@ -73,6 +73,13 @@ class ScummCostumeTracksTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Schrittnummer"):
             preview_costume_step(PILOT, palette, WALK, -1)
 
+    def test_preview_length_uses_visible_steps_and_preserves_infinite_loop(self):
+        from adventure_studio.scumm_costume_tracks import costume_preview_length
+        self.assertIsNone(costume_preview_length(PILOT, WALK))
+        self.assertEqual(costume_preview_length(PILOT, GESTURE), 1)
+        with self.assertRaisesRegex(ValueError, "nicht vorhanden"):
+            costume_preview_length(PILOT, 31)
+
     def test_native_commands_have_readable_labels_not_fake_picture_numbers(self):
         from adventure_studio.scumm_costume_tracks import costume_step_label
         self.assertEqual(tuple(map(costume_step_label, (0, 0x71, 0x78, 0x79, 0x7A, 0x7B, 0x7C))), (

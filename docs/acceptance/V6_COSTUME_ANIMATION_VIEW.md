@@ -43,3 +43,14 @@ Modell erhalten und sind keine Bildnummern. Im Renderer ist die
 Zeichenreihenfolge und Spiegelung dem [ScummC-Viewer](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_cost.c#L673-L729)
 bzw. der [Classic-COST-Ausführung in ScummVM](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/costume.cpp#L1012-L1074)
 nachzuweisen. Das erste Prüfmaterial baut keine zweite Spiellaufzeit.
+
+## Automatische Bildvorschau: Abnahme
+
+Im selben Kostümwerkzeug spielt **Abspielen** die sichtbare Laufsequenz
+mit einem festen Vorschautakt. **Pause** hält Schritt und Bild, beim
+Weitermachen bleibt der ausgewählte Einstieg erhalten. Der einmalige
+Signal-Clip endet am letzten Bild, ohne von vorn zu beginnen. Der Takt
+ist eine Studio-Vorschau, keine Aussage zum Tempo einer Figur im Spiel.
+COUNT und Ton werden dabei nicht ausgeführt. Die Prüfschritte laufen
+im breiten und mobilen Chrome mit exakt denselben COST- und
+PALS-Ressourcen wie der Einzelbildtest.
