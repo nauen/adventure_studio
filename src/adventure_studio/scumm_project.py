@@ -37,7 +37,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
-                           TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources)
+                           TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
 from .studio_native_device_sound import (NativeDeviceSoundAsset, decode_device_sound, encode_device_sound,
                                         native_device_sound_files, validate_device_sound_targets)
@@ -912,6 +912,7 @@ def document_dict(document: GameDocument) -> dict:
             **({"music_id": room.music_id} if room.music_id is not None else {}),
             **({"talk_rules": [{"speaker_id": rule.speaker_id,
                                  "opening_lines": list(rule.opening_lines),
+                                 **({"legacy_opening_keys": True} if rule.legacy_opening_keys else {}),
                                  **({"actor_lines": [{"line_id": key, "actor_id": actor}
                                                      for key, actor in rule.actor_lines]}
                                     if rule.actor_lines else {}),
@@ -1018,7 +1019,9 @@ def _validate_document(document: GameDocument) -> None:
                 stage_prefix = (f"{prefix}.{rule_index}" if stage_index == 0 else
                                 f"{prefix}.{rule_index}.stage.{stage_index - 1}")
                 for line_index, line in enumerate(stage.opening_lines):
-                    dialogue_lines[f"{stage_prefix}.opening.{line_index}"] = (room.name, line)
+                    key = talk_opening_line_id(room.name, rule.speaker_id, stage_prefix, line_index,
+                                               stage_index == 0 and rule.legacy_opening_keys)
+                    dialogue_lines[key] = (room.name, line)
                 for choice_index, choice in enumerate(stage.choices):
                     for line_index, line in enumerate(choice.reply_lines):
                         dialogue_lines[f"{stage_prefix}.choice.{choice_index}.reply.{line_index}"] = (room.name, line)
@@ -1166,8 +1169,11 @@ def _validate_document(document: GameDocument) -> None:
         for dialogue in room.talk_rules:
             for line_id, actor_id in dialogue.actor_lines:
                 actor = actors_by_id.get(actor_id)
-                if (actor is None or actor.room != room.name or not line_id.startswith(
-                        f"room.{room.name.lower()}.dialogue.")):
+                legacy = dialogue.legacy_opening_keys and line_id in {
+                    talk_opening_line_id(room.name, dialogue.speaker_id, "", index, True)
+                    for index in range(len(dialogue.opening_lines))}
+                if (actor is None or actor.room != room.name or not (legacy or line_id.startswith(
+                        f"room.{room.name.lower()}.dialogue."))):
                     raise ValueError("Dialogue speech line requires a native Actor in its room")
     line_actors = {}
     line_directions = {}
@@ -1384,8 +1390,9 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Unsupported interaction sequence verb")
         if sequence.verb == "TalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
-            if not target.talk_lines or not sequence.has_condition:
-                raise ValueError("TalkTo alternative requires a linear dialogue and explicit condition")
+            if not sequence.has_condition or not (target.talk_lines or any(
+                    rule.speaker_id == target.id for rule in room.talk_rules)):
+                raise ValueError("TalkTo alternative requires an existing dialogue and explicit condition")
         if sequence.use_item_id is not None and (sequence.verb != "Use"
                 or not isinstance(sequence.use_item_id, str) or sequence.story_generated):
             raise ValueError("Explicit Use source is only valid on an authored Use sequence")
@@ -2341,7 +2348,7 @@ def parse_document(source: str) -> GameDocument:
             raise ValueError("Invalid dialogue rules")
         talk_rules = []
         for raw_talk in raw_talk_rules:
-            talk = _only(raw_talk, {"speaker_id", "opening_lines", "choices", "stages", "actor_lines", "actor_directions"},
+            talk = _only(raw_talk, {"speaker_id", "opening_lines", "choices", "stages", "actor_lines", "actor_directions", "legacy_opening_keys"},
                          {"speaker_id", "opening_lines", "choices"})
             if (not isinstance(talk["speaker_id"], str)
                     or not isinstance(talk["opening_lines"], list)
@@ -2405,7 +2412,7 @@ def parse_document(source: str) -> GameDocument:
                 directions.append((binding["line_id"], binding["direction"]))
             talk_rules.append(TalkRule(talk["speaker_id"], tuple(talk["opening_lines"]),
                                        tuple(choices), tuple(stages), tuple(actor_lines),
-                                       tuple(directions)))
+                                       tuple(directions), talk.get("legacy_opening_keys", False)))
         raw_cycles = room.get("palette_cycles", [])
         if not isinstance(raw_cycles, list) or len(raw_cycles) > 16:
             raise ValueError("Invalid palette cycles")

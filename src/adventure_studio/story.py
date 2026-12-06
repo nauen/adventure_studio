@@ -81,6 +81,8 @@ class Dialogue:
     id: str
     scene_id: str
     entry_node_id: str
+    topic_title: str | None = None
+    requires_inventory: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -213,6 +215,16 @@ def validate_story(story: Story) -> None:
                 or len(set(choice.requires_inventory)) != len(choice.requires_inventory)):
             raise ValueError(f"Invalid dialogue inventory requirements: {choice.id}")
         used.update(choice.requires_inventory)
+    for dialogue in dialogues.values():
+        if dialogue.topic_title is not None and (not isinstance(dialogue.topic_title, str)
+                                                or not dialogue.topic_title.strip()):
+            raise ValueError(f"Invalid dialogue topic title: {dialogue.id}")
+        if (not isinstance(dialogue.requires_inventory, tuple)
+                or any(not isinstance(item, str) or item not in items
+                       or items[item].role not in ("pickup", "crafted") for item in dialogue.requires_inventory)
+                or len(set(dialogue.requires_inventory)) != len(dialogue.requires_inventory)):
+            raise ValueError(f"Invalid dialogue topic inventory requirements: {dialogue.id}")
+        used.update(dialogue.requires_inventory)
     unused = produced - used - {i.id for i in items.values() if i.keep_unreferenced}
     if unused:
         raise ValueError(f"Unused crafted item: {sorted(unused)}")
@@ -223,6 +235,13 @@ def validate_story(story: Story) -> None:
             raise ValueError(f"Unknown dialogue scene: {dialogue.id}")
         if dialogue.entry_node_id not in dialogue_nodes:
             raise ValueError(f"Unknown dialogue entry: {dialogue.id}")
+    primary_speakers = {(d.scene_id, dialogue_nodes[d.entry_node_id].speaker_id)
+                        for d in dialogues.values() if d.topic_title is None}
+    for dialogue in dialogues.values():
+        speaker = (dialogue.scene_id, dialogue_nodes[dialogue.entry_node_id].speaker_id)
+        if ((dialogue.topic_title is not None and speaker not in primary_speakers)
+                or (dialogue.topic_title is None and dialogue.requires_inventory)):
+            raise ValueError(f"Dialogthema benötigt ein bestehendes Hauptgespräch: {dialogue.id}")
     for item in items.values():
         if item.given_by is not None:
             giver = characters.get(item.given_by) if isinstance(item.given_by, str) else None
@@ -363,6 +382,7 @@ def consolidate_story(story: Story) -> tuple[Story, tuple[str, ...]]:
     required = {item for puzzle in story.puzzles for item in puzzle.requires}
     required.update(item for recipe in story.recipes for item in recipe.ingredients)
     required.update(item for choice in story.dialogue_choices for item in choice.requires_inventory)
+    required.update(item for topic in story.dialogues for item in topic.requires_inventory)
     removed = tuple(sorted(item.id for item in story.items
                            if item.role == "pickup" and item.id not in required
                            and not item.keep_unreferenced))

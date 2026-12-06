@@ -29,7 +29,7 @@ from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
 from .story_ai import preview_ai_response, propose_story_change
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
-                             change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
+                             change_dialogue_line, change_dialogue_facing, extend_dialogue_line, save_dialogue_topic,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
                              change_position, change_puzzle, change_scene, change_inventory_recipe,
                              describe_story, item_position, prepare_proposal,
@@ -1065,7 +1065,7 @@ def make_app():
             save_recipe = gr.Button("Rezeptänderung prüfen", elem_id="story-recipe-edit")
         with gr.Tab("Dialogzeilen"):
             gr.Markdown("Gesprächszeilen bearbeiten und zusätzliche Antwortstufen anlegen. Antworten können zu einem vorhandenen Knoten (auch zum Gesprächseinstieg) zurückführen oder das Gespräch beenden. Änderungen werden vor der Übernahme auf Erreichbarkeit und einen möglichen Abschluss geprüft.")
-            dialogue_node_select = gr.Dropdown(label="Dialogzeile")
+            dialogue_node_select = gr.Dropdown(label="Dialogzeile", elem_id="story-dialogue-line-select")
             dialogue_text = gr.Textbox(label="Sprechtext", lines=4)
             dialogue_speaker = gr.Dropdown(label="Sprecher dieser Zeile")
             save_dialogue = gr.Button("Dialogänderung prüfen")
@@ -1074,6 +1074,13 @@ def make_app():
                                                    ("Osten", "E"), ("Süden", "S"),
                                                    ("Westen", "W")], value=None)
             save_dialogue_facing = gr.Button("Blickrichtung prüfen")
+            gr.Markdown("**Gesprächsthema:** Wähle eine Zeile des Hauptgesprächs, um ein Thema hinzuzufügen, oder eine Zeile des Themas, um es zu ändern. Mit einer Inventarbedingung erscheint das Thema erst, wenn die Spielfigur die gewählten Gegenstände hat.")
+            with gr.Row():
+                dialogue_topic_title = gr.Textbox(label="Thema (als Antwort im Spiel)", elem_id="story-dialogue-topic-title")
+                dialogue_topic_opening = gr.Textbox(label="Erste Sprechzeile zum Thema", elem_id="story-dialogue-topic-opening")
+            dialogue_topic_items = gr.Dropdown(label="Benötigte Gegenstände (optional)", multiselect=True,
+                                               elem_id="story-dialogue-topic-items")
+            dialogue_topic_add = gr.Button("Gesprächsthema prüfen", elem_id="story-dialogue-topic-add")
             gr.Markdown("**Nächste Sprechzeile:** Eine abschließende Zeile ohne Antworten um eine weitere gesprochene Zeile ergänzen. So lassen sich lineare Gespräche mit Sprecherwechsel direkt im Studio aufbauen.")
             with gr.Row():
                 dialogue_linear_id = gr.Textbox(label="Neue Sprechzeilen-ID")
@@ -2365,6 +2372,25 @@ def make_app():
                                       if i.role in ("pickup", "crafted")],
                              value=list(choice.requires_inventory) if choice else [])
         app.load(answer_inventory, [state], [dialogue_answer_items])
+        def topic_fields(raw, node_id):
+            if not raw:
+                return "", "", gr.update(choices=[], value=[])
+            story = parse_story_document(raw)
+            nodes = {node.id: node for node in story.dialogue_nodes}
+            node = nodes.get(node_id)
+            topic = next((d for d in story.dialogues if node and d.id == node.dialogue_id
+                          and d.topic_title is not None), None)
+            items = [(i.name, i.id) for i in story.items if i.role in ("pickup", "crafted")]
+            return (topic.topic_title if topic else "",
+                    nodes[topic.entry_node_id].text if topic else "",
+                    gr.update(choices=items, value=list(topic.requires_inventory) if topic else []))
+        topic_inputs = [state, dialogue_node_select]
+        topic_outputs = [dialogue_topic_title, dialogue_topic_opening, dialogue_topic_items]
+        app.load(topic_fields, topic_inputs, topic_outputs)
+        gr.on([state.change, dialogue_node_select.change], topic_fields,
+              topic_inputs, topic_outputs, queue=False, show_progress="hidden", trigger_mode="always_last")
+        dialogue_topic_add.click(lambda *args: propose(save_dialogue_topic, *args),
+                                 [*topic_inputs, *topic_outputs], [pending, report])
         state.change(answer_inventory, [state], [dialogue_answer_items])
         dialogue_answer_add.click(lambda *args: propose(add_dialogue_choice, *args),
                                   [state, dialogue_node_select, dialogue_answer_id,

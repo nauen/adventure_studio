@@ -10,6 +10,7 @@ import json
 import re
 
 from .localization import LanguageCatalog, validate_catalog
+from .scumm_assets import talk_opening_line_id
 from .scumm_project import GameDocument, _validate_document
 
 
@@ -46,7 +47,8 @@ def story_text_inventory(document: GameDocument) -> dict[str, str]:
         for index, dialogue in enumerate(room.talk_rules):
             base = f"{prefix}.dialogue.{index}"
             for line_index, line in enumerate(dialogue.opening_lines):
-                add(f"{base}.opening.{line_index}", line)
+                add(talk_opening_line_id(room.name, dialogue.speaker_id, base, line_index,
+                                         dialogue.legacy_opening_keys), line)
             for choice_index, choice in enumerate(dialogue.choices):
                 choice_base = f"{base}.choice.{choice_index}"
                 add(f"{choice_base}.caption", choice.caption)
@@ -127,6 +129,7 @@ def story_authoring_template(story, source_language: str = "en") -> dict:
         *(puzzle.title for puzzle in story.puzzles),
         *(recipe.title for recipe in story.recipes),
         *(node.text for node in story.dialogue_nodes),
+        *(topic.topic_title for topic in story.dialogues if topic.topic_title is not None),
         *(choice.text for choice in story.dialogue_choices),
     ):
         try:
