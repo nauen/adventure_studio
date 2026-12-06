@@ -94,3 +94,29 @@ class NativeCostumeLayerWriterTest(unittest.TestCase):
         self.assertEqual(changed.layers, (overlay,))
 
 
+
+    def test_overlay_timeline_can_reorder_and_clear_only_its_own_frames(self):
+        from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
+        from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+        from adventure_studio.studio_actors import (
+            add_costume_layer, costume_animation_steps, costume_timeline_images, edit_costume_timeline,
+            set_costume_animation,
+        )
+
+        doc = GameDocument("layered", (scrolling_fixture(), destination_fixture()), costumes=(primitive_costume(),))
+        raw = add_costume_layer(canonical_json(doc), "Pilot", "SignalArm", "body")
+        raw = set_costume_animation(raw, "Pilot", "walk", 8, "S", "Fist,Signal", False, "SignalArm")
+        with self.assertRaisesRegex(ValueError, "mindestens einen Animationsschritt"):
+            edit_costume_timeline(raw, "Pilot", "walk", "S", 0, "Entfernen")
+
+        self.assertEqual(costume_animation_steps(raw, "Pilot", "walk", "S", "SignalArm"), ("Fist", "Signal"))
+        self.assertEqual(tuple(label for _, label in costume_timeline_images(raw, "Pilot", "walk", "S", "SignalArm")),
+                         ("1. Fist", "2. Signal"))
+        raw = edit_costume_timeline(raw, "Pilot", "walk", "S", 0, "Nach unten", layer="SignalArm")
+        self.assertEqual(costume_animation_steps(raw, "Pilot", "walk", "S", "SignalArm"), ("Signal", "Fist"))
+        raw = edit_costume_timeline(raw, "Pilot", "walk", "S", 0, "Entfernen", layer="SignalArm")
+        raw = edit_costume_timeline(raw, "Pilot", "walk", "S", 0, "Entfernen", layer="SignalArm")
+        direction, = parse_document(raw).costumes[0].animations[0].directions
+        self.assertEqual(direction.commands, ("Body",))
+        self.assertEqual(direction.layers[0].commands, ())
+        self.assertIn("SignalArm() !LOOP", costume_source(parse_document(raw).costumes[0]))

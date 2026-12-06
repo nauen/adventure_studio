@@ -20,7 +20,7 @@ COSTUME = "StationPilotCostume"
 LAYER = "SignalArm"
 
 
-def run(output):
+def run(output, *, gallery=False):
     output.mkdir(parents=True, exist_ok=True)
     source, saved, archive = (output / name for name in
                               ("station-existing.studio.json", "station-costume-layers.studio.json", "adventure.zip"))
@@ -96,8 +96,26 @@ def run(output):
             page.locator("#native-animation-loop input").check()
             page.locator("#native-animation-save").click()
             expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: walk / E gespeichert.")
-            # An omitted track continues the old native limb. Explicitly clear
-            # the overlay in the unmodified final west-facing stand animation.
+            if gallery:
+                choose("native-timeline-animation", "walk")
+                expect(field("native-timeline-step")).to_have_value("1. Signal")
+                cards = page.locator("#native-timeline-gallery img")
+                expect(cards).to_have_count(2)
+                cards.nth(1).click()
+                expect(field("native-timeline-step")).to_have_value("2. Stride")
+                page.locator("#native-timeline-left").click()
+                expect(field("native-project-report")).to_have_value("Schritt nach links verschoben.", timeout=15000)
+                expect(field("native-animation-commands")).to_have_value("Stride, Signal")
+                expect(field("native-timeline-step")).to_have_value("1. Stride")
+                choose("native-timeline-command", "NOP")
+                page.locator("#native-timeline-append").click()
+                expect(field("native-project-report")).to_have_value("Schritt angehängt.", timeout=15000)
+                expect(field("native-animation-commands")).to_have_value("Stride, Signal, NOP")
+                choose("native-timeline-step", "3. NOP")
+                page.locator("#native-timeline-remove").click()
+                expect(field("native-project-report")).to_have_value("Schritt entfernt.", timeout=15000)
+                expect(field("native-animation-commands")).to_have_value("Stride, Signal")
+                expected = set_costume_animation(expected, COSTUME, "walk", 8, "E", "Stride,Signal", True, LAYER)
             # Clear both the stand following the outward walk and the final west-facing stand.
             fill("native-animation-name", "stand")
             fill("native-animation-index", "12")
@@ -116,7 +134,11 @@ def run(output):
                 fill("native-animation-name", "walk")
                 choose("native-animation-direction", "E")
                 choose("native-animation-layer", LAYER)
-                expect(field("native-animation-commands")).to_have_value("Signal, Stride")
+                expect(field("native-animation-commands")).to_have_value(
+                    "Stride, Signal" if gallery else "Signal, Stride")
+                if gallery:
+                    choose("native-timeline-animation", "walk")
+                    expect(field("native-timeline-step")).to_have_value("1. Stride")
                 expect(page.locator("#native-animation-loop input")).to_be_checked()
                 add = page.locator("#native-layer-add")
                 add.scroll_into_view_if_needed()
@@ -139,4 +161,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), gallery="--gallery" in sys.argv[2:])
