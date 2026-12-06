@@ -27,7 +27,7 @@ werden geändert; die Vorschau erzeugt keinen neuen Spielstand.
   der gemeinsame Anker bleibt bei (−4, −4). HIDE und SHOW erscheinen
   in der nativen Ressource, sind aber noch nicht als Zustandswechsel
   im Studio abgespielt.
-- Offen bleiben selbstlaufende Vorschau, mehrstufige Ebenen- und
+- Offen bleiben mehrstufige Ebenen- und
   Originalzustandswechsel, ein expliziter Browser-Beleg für Spiegelung
   sowie eine Folge aus Bild, COUNT und Ton. Renderzustand und
   Spiellogik sind getrennt.
@@ -46,11 +46,12 @@ nachzuweisen. Das erste Prüfmaterial baut keine zweite Spiellaufzeit.
 
 ## Automatische Bildvorschau: Abnahme
 
-Im selben Kostümwerkzeug spielt **Abspielen** die sichtbare Laufsequenz
+[Chrome-Beleg auf dem Handy und am Desktop](https://github.com/nauen/adventure_studio/actions/runs/47691720388/artifacts/16005900157): **Abspielen** spielt die sichtbare Laufsequenz
 mit einem festen Vorschautakt. **Pause** hält Schritt und Bild, beim
 Weitermachen bleibt der ausgewählte Einstieg erhalten. Der einmalige
 Signal-Clip endet am letzten Bild, ohne von vorn zu beginnen. Der Takt
 ist eine Studio-Vorschau, keine Aussage zum Tempo einer Figur im Spiel.
 COUNT und Ton werden dabei nicht ausgeführt. Die Prüfschritte laufen
-im breiten und mobilen Chrome mit exakt denselben COST- und
-PALS-Ressourcen wie der Einzelbildtest.
+im breiten und mobilen Chrome mit denselben COST- und
+PALS-Ressourcen wie der Einzelbildtest. Beide Ansichten hielten
+Schritt 3 und setzten bei Schritt 4 fort; das Signal blieb bei Schritt 1.
