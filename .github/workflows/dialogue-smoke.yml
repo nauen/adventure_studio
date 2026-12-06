@@ -1,12 +1,12 @@
-name: Stock ScummVM Station background cue repeat
+name: Stock ScummVM Station background cue condition
 on:
   push:
-    branches: ['diagnostics/station-cue-repeat']
+    branches: ['diagnostics/station-cue-condition']
 permissions:
   contents: read
   actions: read
 jobs:
-  repeat:
+  condition:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
@@ -35,15 +35,15 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Repeat once during playback and once after confirmed completion
+      - name: Play opposite outcomes while the same cue runs and after completion
         run: |
           (cd /tmp/station-old-fixture
           printf '%s\n' 'f053c512e705b8c938a30d902ff5c62974e8ade523e433e10971854b576cc374  station-warning.studio.json' | sha256sum -c -)
-          python -m unittest test_station_room_cue_repeat_contract test_station_room_cue_repeat_fixture
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_room_cue_repeat.py /tmp/station-repeat-proof /tmp/scummc-upstream /tmp/station-old-fixture/station-warning.studio.json
+          python -m unittest test_station_room_cue_condition_fixture
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_room_cue_condition.py /tmp/station-condition-proof /tmp/scummc-upstream /tmp/station-old-fixture/station-warning.studio.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: station-native-repeat
-          path: /tmp/station-repeat-proof/
+          name: station-native-cue-condition
+          path: /tmp/station-condition-proof/
           if-no-files-found: warn
