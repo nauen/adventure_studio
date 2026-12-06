@@ -16,7 +16,7 @@ from adventure_studio.studio_project import parse_studio_project
 from examples.build_station import EXAMPLE, author_project
 
 
-def run(output):
+def run(output, *, author_only=False):
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     with TemporaryDirectory() as work:
@@ -44,16 +44,19 @@ def run(output):
             args = [selector, matcher(name), action, matcher(expected)]
             deadline = time.monotonic() + timeout
             state = None
-            while time.monotonic() < deadline:
-                state = page.evaluate("""([selector, target, action, expected]) => {
+            def read():
+                return page.evaluate("""([selector, target, action, expected]) => {
                     const test = (value, matcher) => matcher[0] === null ||
                         (matcher[1] ? new RegExp(matcher[0]).test(value) : value === matcher[0]);
                     const label = node => (node.getAttribute('aria-label') ||
                         [...(node.labels || [])].map(item => item.textContent).join(' ') ||
                         node.textContent).trim();
-                    const node = [...document.querySelectorAll(selector)].find(
-                        el => el.checkVisibility() && test(label(el), target));
-                    if (!node) return null;
+                    const nodes = [...document.querySelectorAll(selector)];
+                    const shown = el => el.getClientRects().length > 0 &&
+                        getComputedStyle(el).visibility === 'visible';
+                    const node = nodes.find(el => shown(el) && test(label(el), target));
+                    if (!node) return {matches: false, candidates: nodes.slice(0, 5)
+                        .map(el => ({label: label(el), shown: shown(el), html: el.outerHTML.slice(0, 260)}))};
                     const current = node.getAttribute('aria-selected') ?? node.value ?? '';
                     if (action !== 'click') return {current, matches: test(current, expected)};
                     node.scrollIntoView({block: 'center', inline: 'nearest'});
@@ -63,16 +66,27 @@ def run(output):
                     return {x, y, matches: !node.disabled && node.getAttribute('aria-disabled') !== 'true'
                             && node.contains(hit), hit: hit?.outerHTML.slice(0, 250)};
                 }""", args)
-                if state and state["matches"]:
-                    if action == "click":
-                        page.mouse.click(state["x"], state["y"])
-                    return state
+            def finish(state):
+                if action == "click":
+                    page.mouse.click(state["x"], state["y"])
+                return state
+            while time.monotonic() < deadline:
+                state = read()
+                if state["matches"]:
+                    return finish(state)
                 time.sleep(.075)
+            # Headless Chrome can commit a queued UI repaint while taking a
+            # screenshot. Recheck the actually rendered control once, rather
+            # than treating the pre-frame polling result as its final state.
             try:
                 page.screenshot(path=str(output / "browser-failure.png"), timeout=3000)
             except Exception:
                 pass
-            raise AssertionError(f"{action} {selector} {name!r} expected {expected!r}; last DOM: {state}")
+            painted = read()
+            if painted["matches"]:
+                return finish(painted)
+            raise AssertionError(f"{action} {selector} {name!r} expected {expected!r}; "
+                                 f"before repaint: {state}; after repaint: {painted}")
 
         def click(id):
             visible("#" + id, action="click")
@@ -82,10 +96,14 @@ def run(output):
             # picker while its queued redraw is still in flight.
             root = "#" + id
             box = root + " [role=combobox]"
-            if visible(box, label)["current"] != name:
-                visible(box, label, action="click")
+            if label is not None:
+                # The visible component caption is the readiness signal; a
+                # remounted input need not retain the old accessible label.
+                visible(root, re.compile("^" + re.escape(label) + r"(?:\s|$)"))
+            if visible(box)["current"] != name:
+                visible(box, action="click")
                 visible(root + " [role=option]", name, action="click")
-            visible(box, label, expected=name)
+            visible(box, expected=name)
 
         def download(button, wrapper, file):
             click(button)
@@ -187,6 +205,13 @@ def run(output):
         select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
         visible(field("native-action-steps"), expected=re.compile("Hintergrundablauf stoppen: Warnsignal"))
 
+        if author_only:
+            (output / "browser-authoring.json").write_text(json.dumps({
+                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+            }, indent=2) + "\n")
+            browser.close()
+            return
+
         visible("button", "Spielbares SCUMM-ZIP erzeugen (experimentell)", action="click")
         value("studio-scummc-path", os.environ["ADVENTURE_STUDIO_SCUMMC"])
         linked = output / "station-warning.zip"
@@ -202,4 +227,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), author_only="--author-only" in sys.argv[2:])
