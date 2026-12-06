@@ -11,6 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_sequences import compose_story_project
 from test_professor_ai_review_path import (
     CHOICE, EXAMPLE, MODEL_TEXT, NODE, REQUEST, author_project, operations,
@@ -102,9 +103,9 @@ def run(output):
             expect(report).to_have_value(re.compile(r"^ÜBERNOMMEN:"))
             saved = download("studio-project-save", "studio-project-download", "professor-ai.studio.json")
             reviewed_story, reviewed = combination(saved)
-            new_choices = json.loads(reviewed_story)["dialogue_choices"]
-            assert next(item for item in new_choices if item["id"] == CHOICE)["requires_inventory"] == ["Notebook"]
-            assert next(item for item in json.loads(reviewed_story)["dialogue_nodes"] if item["id"] == NODE)["text"] == MODEL_TEXT
+            reviewed_model = parse_story_document(reviewed_story)
+            assert next(item for item in reviewed_model.dialogue_choices if item.id == CHOICE).requires_inventory == ("Notebook",)
+            assert next(item for item in reviewed_model.dialogue_nodes if item.id == NODE).text == MODEL_TEXT
             assert reviewed.actors == original[1].actors and reviewed.costumes == original[1].costumes
 
             open_project(saved)
