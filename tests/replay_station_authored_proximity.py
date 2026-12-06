@@ -117,8 +117,11 @@ def run(browser, output):
             (game / name).write_bytes(linked.read(name))
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == proof["linked_sha256"]
+    observer = observe_point if proof.get("point") else observe
+    if proof.get("scale"):
+        from observe_station_actor_distance_scale import observe as observer
     trial = play_station(game, output / "proximity", game / "project.json", service_check_only=True,
-                         service_observer=observe_point if proof.get("point") else observe)
+                         service_observer=observer)
     assert trial["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"]
