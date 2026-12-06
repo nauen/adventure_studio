@@ -244,8 +244,7 @@ def run(output, *, author_only=False, authored=None):
             return
 
         print("Export the reopened project through the visible Studio controls", flush=True)
-        visible("button", "Spielbares SCUMM-ZIP erzeugen (experimentell)", action="click")
-        value("studio-scummc-path", os.environ["ADVENTURE_STUDIO_SCUMMC"])
+        # The configured compiler path is shared with the native export in this tab.
         linked = output / "station-warning.zip"
         download("native-game-export-button", "native-game-export-file", linked)
         with ZipFile(linked) as bundle:
