@@ -72,8 +72,7 @@ def watch(output, process, *, mode):
     time.sleep(.15)
     began = time.monotonic()
     _click(*PANELS["alarm"][2])
-    stopped_at = None
-    status_seen = False
+    stop_requested_at = stopped_at = None
     active_at = None
     while True:
         roof, frame, power = snapshot(len(samples))
@@ -86,13 +85,14 @@ def watch(output, process, *, mode):
         samples.append(Sample(now, lit, voiced, finished))
         powers.append(round(power, 3))
         roofs.append(roof)
-        status_seen |= room == "service" and panel_active(frame, "status")
+        if stopped_at is None and room == "service" and panel_active(frame, "status"):
+            stopped_at = now
         if active_at is None and lit and voiced:
             active_at = now
-        if abort and active_at is not None and stopped_at is None and now - active_at >= .65:
+        if abort and active_at is not None and stop_requested_at is None and now - active_at >= .65:
             _click(392, 524)
             time.sleep(.15)
-            stopped_at = time.monotonic() - began
+            stop_requested_at = time.monotonic() - began
             _click(*PANELS["status"][2])
         if depart and active_at is not None and not exit_sent and now - active_at >= .30:
             _walk_click(240, 400)  # Existing Service -> Control passage.
@@ -113,18 +113,20 @@ def watch(output, process, *, mode):
     if active_at is not None:
         samples = [replace(sample, seconds=sample.seconds - active_at) for sample in samples]
         stopped_at = stopped_at - active_at if stopped_at is not None else None
+        stop_requested_at = stop_requested_at - active_at if stop_requested_at is not None else None
     report = {"started_at_click_offset": active_at, "stopped_at": stopped_at, "threshold_660_hz": threshold,
-              "status_seen": status_seen, "ceiling_rgb": roofs, "room_trace": room_trace,
+              "stop_requested_at": stop_requested_at, "status_seen": stopped_at is not None, "ceiling_rgb": roofs, "room_trace": room_trace,
               "samples": [asdict(item) for item in samples], "power_660_hz": powers}
     (output / "signal-observations.json").write_text(json.dumps(report, indent=2) + "\n")
-    if abort and (not status_seen or stopped_at is None):
-        raise AssertionError("The native status panel did not independently acknowledge the active alarm")
+
     if depart:
         verify_room_departure(zip(room_trace, samples), service="service", next_room="control",
                               planned_seconds=PLANNED_SECONDS)
     else:
-        verify_signal(samples, planned_seconds=PLANNED_SECONDS, stopped_at=stopped_at)
-    return {"stopped_at": stopped_at, "status_seen": status_seen, "sample_count": len(samples)}
+        verify_signal(samples, planned_seconds=PLANNED_SECONDS, stopped_at=stopped_at if abort else None,
+                      stop_requested_at=stop_requested_at)
+    return {"stop_requested_at": stop_requested_at, "stopped_at": stopped_at,
+            "status_seen": stopped_at is not None, "sample_count": len(samples)}
 
 
 def run(output, scummc, browser_output=None):

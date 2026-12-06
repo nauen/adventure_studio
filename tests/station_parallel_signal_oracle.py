@@ -15,10 +15,12 @@ class Sample:
     routine_finished: bool
 
 
-def verify_signal(samples, *, planned_seconds, stopped_at=None, settle=0.45):
+def verify_signal(samples, *, planned_seconds, stopped_at=None, stop_requested_at=None, settle=0.45):
     """Prove that a distinct stop prevents the routine's late observable effect.
 
-    Times are relative to the actual Start click. The observer retains frames
+    Times are relative to visible activation. For a pushed status panel,
+    stop uses the independent visible acknowledgement, not the mouse click
+    before the actor walks over. The observer retains frames
     through (not just until) the time at which the cancelled routine would
     finish. `routine_finished` is a different visible marker from warning_lit;
     that marker exists only on the unbroken natural route.
@@ -34,6 +36,11 @@ def verify_signal(samples, *, planned_seconds, stopped_at=None, settle=0.45):
         (s.warning_lit or s.warning_audible or s.routine_finished) for s in samples if s.seconds < 0
     ):
         raise ValueError("No clean before-start baseline")
+    if stop_requested_at is not None and (
+        not isfinite(stop_requested_at) or stopped_at is None
+        or not 0 < stop_requested_at <= stopped_at <= stop_requested_at + .9
+    ):
+        raise ValueError("The status panel did not acknowledge Stop promptly")
     off_deadline = planned_seconds if stopped_at is None else stopped_at
     if not isfinite(off_deadline) or not 0 < off_deadline <= planned_seconds:
         raise ValueError("Stop was not observed within the planned warning window")

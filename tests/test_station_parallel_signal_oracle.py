@@ -17,6 +17,12 @@ class StationParallelSignalOracleTests(unittest.TestCase):
         verify_signal(self.natural, planned_seconds=3)
         verify_signal(self.aborted, planned_seconds=3, stopped_at=1.1)
 
+    def test_actor_can_walk_to_status_panel_but_acknowledgement_is_bounded(self):
+        verify_signal(self.aborted, planned_seconds=3, stop_requested_at=.65, stopped_at=1.1)
+        for actual in (None, .6, 1.56):
+            with self.subTest(actual=actual), self.assertRaisesRegex(ValueError, "acknowledge Stop"):
+                verify_signal(self.aborted, planned_seconds=3, stop_requested_at=.65, stopped_at=actual)
+
     def test_hiding_the_light_does_not_count_as_stopping_audio(self):
         changed = (*self.aborted[:-1], replace(self.aborted[-1], warning_audible=True))
         with self.assertRaisesRegex(ValueError, "audio persisted"):

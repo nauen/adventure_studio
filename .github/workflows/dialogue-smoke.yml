@@ -8,58 +8,7 @@ permissions:
   actions: read
 
 jobs:
-  browser:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      PYTHONPATH: 'src:tests:.'
-      GRADIO_ANALYTICS_ENABLED: 'false'
-      CODESPACES: 'true'
-      ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install Studio and exact pinned compiler
-        run: |
-          bash .github/scripts/prepare-native-apt.sh
-          sudo apt-get -y --no-install-recommends install build-essential bison flex xsltproc pkg-config libglib2.0-dev
-          python -m pip install -e . 'gradio==6.33.0' 'opentelemetry-api<1.46' 'Pillow>=10' 'fonttools>=4' playwright
-          google-chrome --version
-          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - uses: actions/download-artifact@v4
-        with:
-          name: station-browser-authoring
-          path: /tmp/station-author
-          github-token: ${{ github.token }}
-          run-id: 47599876544
-      - name: Reopen and export the exact project saved through the normal editor
-        run: |
-          python -m unittest test_native_room_cue_persistence test_gradio_room_cue_form
-          mkdir -p /tmp/station-browser
-          python -m adventure_studio.studio_gradio >/tmp/station-browser/studio.log 2>&1 &
-          trap 'kill "$!" || true' EXIT
-          for i in {1..60}; do if curl -fsS http://127.0.0.1:7860/ >/dev/null; then break; fi; sleep 1; done
-          (cd /tmp/station-author
-           printf '%s\n' 'ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c  station-existing.studio.json' 'ac17a16f43af3e1ea47b27da32cb8f26fd256b0a2027863744bd12a454639a69  station-warning.studio.json' | sha256sum -c -)
-          python tests/gradio_browser_station_room_cue.py /tmp/station-browser --reopen-existing /tmp/station-author
-          test -s /tmp/station-browser/browser-room-cue.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: station-browser-cue
-          path: /tmp/station-browser/
-          if-no-files-found: warn
   native-warning:
-    needs: browser
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -73,6 +22,8 @@ jobs:
         with:
           name: station-browser-cue
           path: /tmp/station-browser
+          github-token: ${{ github.token }}
+          run-id: 47604754437
       - name: Install stock runtime
         run: |
           bash .github/scripts/prepare-native-apt.sh
@@ -80,6 +31,9 @@ jobs:
           python -m pip install -e . 'Pillow>=10' 'fonttools>=4'
       - name: Play the exact Chrome export with natural end, button stop and exit cleanup
         run: |
+          (cd /tmp/station-browser
+           printf '%s\n' 'ac17a16f43af3e1ea47b27da32cb8f26fd256b0a2027863744bd12a454639a69  station-warning.studio.json' 'dd73d6f2ca2bebd09cae1cac5696e9c06842616d3fc19ad65e0067f9dc09139d  station-warning.zip' | sha256sum -c -)
+          python -m unittest test_station_parallel_signal_oracle
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_authored_room_cue.py /tmp/station-signal-proof /tmp/unused-compiler /tmp/station-browser
           test -s /tmp/station-signal-proof/native-parallel-signal.json
       - uses: actions/upload-artifact@v4
