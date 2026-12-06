@@ -1600,6 +1600,127 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47680713895/artifacts/16000668730",
         "https://github.com/nauen/adventure_studio/actions/runs/47681255475/artifacts/16001610620"
       ]
+    },
+    "room-costume-resource": {
+      "anzeige": "Kostümressource (COST)",
+      "regeln": [
+        "resdecl",
+        "resdef"
+      ],
+      "bereich": "Figuren und Animation",
+      "status": "Teilbelegt",
+      "studio": "Vorhandene Figur im Interaktionseditor mit einem vorhandenen Kostüm verkleiden und den Wechsel speichern.",
+      "export": "Station 7 linkt die benötigten nativen Kostenressourcen; die Figur trägt sichtbar das gewählte Kostüm und kann das vorherige wieder anziehen.",
+      "offen": "Eigenständigen Import aller COST-/SCOST-Formen und Deklarationsvarianten getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L711-L756",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47449268046/artifacts/15902515518",
+        "https://github.com/nauen/adventure_studio/actions/runs/47453099247/artifacts/15902873213"
+      ]
+    },
+    "room-midi-resource": {
+      "anzeige": "Raummusik (MIDI als nativer Sound)",
+      "regeln": [
+        "resdecl",
+        "resdef"
+      ],
+      "bereich": "Ton und Musik",
+      "status": "Teilbelegt",
+      "studio": "MIDI-Spuren im Studio prüfen, bearbeiten und das Ergebnis als Raummusik zuweisen.",
+      "export": "Der gespeicherte Station-7-Export verlinkt den tatsächlich bearbeiteten Ton; unverändertes ScummVM spielt die Variante.",
+      "offen": "Nicht-MIDI-Treiber, weitere Einbettungs- und Deklarationsformen getrennt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L711-L756",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47237517775/artifacts/15790150083",
+        "https://github.com/nauen/adventure_studio/actions/runs/47239209267/artifacts/15791266451"
+      ]
+    },
+    "room-effect-resource": {
+      "anzeige": "Geräuschressource (VOC in Sound)",
+      "regeln": [
+        "resdecl",
+        "resdef"
+      ],
+      "bereich": "Ton und Musik",
+      "status": "Teilbelegt",
+      "studio": "Rohes PCM im Studio als Raumsound importieren und den Sound einer Interaktion zuweisen.",
+      "export": "Das exakte Studio-Spiel für Station 7 enthält den verlinkten Effekt und spielt in unverändertem ScummVM den beobachteten Ton.",
+      "offen": "Weitere PCM-/VOC-Varianten und eigenständiger Datei-Export sind nicht durch diesen Lauf abgedeckt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L711-L756",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47207178489/artifacts/15776455707",
+        "https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488"
+      ]
+    },
+    "room-charset-resource": {
+      "anzeige": "Spielschrift (CHSET/CHAR)",
+      "regeln": [
+        "resdecl",
+        "resdef"
+      ],
+      "bereich": "Text und Schrift",
+      "status": "Teilbelegt",
+      "studio": "Eigene v6-CHAR-Datei öffnen, Glyphen ansehen, als Spielschrift wählen und im gemeinsamen Projekt speichern.",
+      "export": "Der Leuchtturm verlinkt die unveränderten Schriftbytes; der Dialog zeigt die andere Schrift in stock ScummVM. Die Standardschrift bleibt separat wiederherstellbar.",
+      "offen": "Alle Eingabeformate und unabhängige Schriftzuweisungen für unterschiedliche Spielbereiche getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L711-L756",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47222137886/artifacts/15781208404",
+        "https://github.com/nauen/adventure_studio/actions/runs/47220497827/artifacts/15782825093"
+      ]
+    },
+    "actor-declaration": {
+      "anzeige": "Figur deklarieren (actor)",
+      "regeln": [
+        "gresdecl",
+        "globalres"
+      ],
+      "bereich": "Figuren und Animation",
+      "status": "Teilbelegt",
+      "studio": "Vorhandene Figuren im regulären Studio platzieren und die sichtbare Zeichnenreihenfolge verändern.",
+      "export": "Der native Figurenaufbau deklariert die Projektsymbole und verbindet sie mit ihren Kostümen; beide vorhandenen Figuren erscheinen im exakten Station-7-Export.",
+      "offen": "Andere Deklarationsvarianten, feste Resource-IDs und bewusst andere Bootstrap-Profile getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L402-L425",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47670470632/artifacts/15996970627",
+        "https://github.com/nauen/adventure_studio/actions/runs/47669990620/artifacts/15996576928"
+      ]
+    },
+    "global-word-variable": {
+      "anzeige": "Globale Spielvariable (int)",
+      "regeln": [
+        "gvardecl",
+        "typemod",
+        "location"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Im Interaktionseditor Spielvariable setzen und denselben Namen als Bedingung verwenden.",
+      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7.",
+      "offen": "Bitvariablen, Arrays, feste native Adressen und lokale Deklarationen sind eigene Funktionsfälle.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L360-L389",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47682434867/artifacts/16001412232",
+        "https://github.com/nauen/adventure_studio/actions/runs/47681093828/artifacts/16001785217"
+      ]
+    },
+    "cutscene-and-override": {
+      "anzeige": "Inszenierungs- und Escape-Blöcke",
+      "regeln": [
+        "cutsceneblock",
+        "body",
+        "cargs"
+      ],
+      "bereich": "Kamera und Szenen",
+      "status": "Teilbelegt",
+      "studio": "Native Interaktionsfolge bearbeiten und „Mit Escape überspringbar“ setzen.",
+      "export": "Der exakt gespeicherte Station-7-Export kompiliert den Cutscene-/Override-Block; ein früher Escape-Abbruch führt den ausstehenden Variablenschritt aus. Beide bisherigen Endläufe bleiben erreichbar.",
+      "offen": "Andere Cutscene-Argumente, Verschachtelung, getrennte Auslöser und weitere Override-Fälle prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1259-L1281",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47678415259/artifacts/16000041079",
+        "https://github.com/nauen/adventure_studio/actions/runs/47677181764/artifacts/16000095488"
+      ]
     }
   }
 }

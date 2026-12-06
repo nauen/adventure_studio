@@ -87,6 +87,15 @@ Der [Abgleich](SCUMMC_ABGLEICH.md) liefert die aktuellen Statuszahlen. Eine
 unbekannte Studio-Zuordnung bleibt „Nicht geprüft“, nicht „fehlt“. Vorhandene
 Funktionen und Nachweise zuerst abgleichen, bevor neue UI gebaut wird.
 
+## Bereits belegte Sprach- und Ressourcengruppen
+
+Im [ScummC-Abgleich](SCUMMC_ABGLEICH.md) lassen sich jetzt auch die
+Ressourcendeklarationen für Figur, Kostüm, Musik, Geräusch und Spielschrift
+sowie die Sprachformen für globale Variablen und überspringbare Abläufe
+nach Autorenaufgabe finden. Ihre bestehenden Studio- und ScummVM-Nachweise
+gelten jeweils nur für die dort genannte Variante. Die Tabelle zählt
+diese Gruppen getrennt vom Parser-Index und von abgenommenen Produktphasen.
+
 ## Bestandsaufnahme (noch keine Studio-Abnahme)
 
 Die [Quellinventur](scummc-surface.json) ist auf
