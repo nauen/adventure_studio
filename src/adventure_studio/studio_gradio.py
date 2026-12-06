@@ -6310,6 +6310,13 @@ def make_app():
         def native_replace_step(draft, raw, identity, number, loaded, *args):
             if (not raw or not identity or number is None
                     or native_step_context(raw, identity, number) != loaded):
+                print("Station step diagnostic:", {
+                    "selected": (identity, number, type(number).__name__),
+                    "loaded": None if loaded is None else loaded[:2],
+                    "loaded_number_type": None if loaded is None else type(loaded[1]).__name__,
+                    "same_fields": bool(raw and identity and number is not None and loaded is not None
+                                        and sequence_step_fields(raw, identity, number) == loaded[2]),
+                }, flush=True)
                 raise gr.Error("Bitte den ausgewählten Aktionsschritt abwarten.")
             return publish_action(movement_guarded_edit(
                 replace_sequence_step, draft, raw, identity, number, *args), int(number))

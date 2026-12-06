@@ -174,6 +174,8 @@ def run(output, *, author_only=False):
         visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
         select("native-action-kind", "Hintergrundablauf starten")
         select("native-action-target", "Warnsignal", label="Hintergrundablauf")
+        visible("[role=combobox]", "Schritt auswählen", expected="3. Sound StationSiren: starten")
+        visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
         click("native-action-replace")
         visible(field("native-action-steps"), expected=re.compile("3[.] Hintergrundablauf starten: Warnsignal"))
 
