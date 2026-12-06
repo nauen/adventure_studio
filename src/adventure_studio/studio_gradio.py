@@ -2424,9 +2424,12 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
+        # A browser can still send the previous radio value after a proposal
+        # was rejected and its choices were cleared. Reconcile it against the
+        # newly validated proposal in review_controls, not the old radio schema.
         pending.change(review_controls, [pending, ai_revision_node],
                        [confirm_button, reject_button, ai_revision, ai_revision_node, ai_revision_text],
-                       queue=False, trigger_mode="always_last", show_progress="hidden")
+                       preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
         ai_revision_node.input(revision_text, [pending, ai_revision_node], [ai_revision_text],
                                queue=False, show_progress="hidden")
         ai_revision_submit.click(review_revision,
