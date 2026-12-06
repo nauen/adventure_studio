@@ -1,5 +1,6 @@
 """Author the foreground change and reset in the normal interaction editor."""
 from contextlib import suppress
+from base64 import b64decode
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -26,6 +27,39 @@ def run(output, *, room_probe=False):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = None
+        tracing = browser.new_browser_cdp_session() if room_probe else None
+        trace_handles = []
+        if tracing is not None:
+            tracing.on("Tracing.tracingComplete", lambda event: trace_handles.append(event["stream"]))
+            tracing.send("Tracing.start", {
+                "transferMode": "ReturnAsStream",
+                "traceConfig": {"includedCategories": [
+                    "toplevel", "devtools.timeline", "disabled-by-default-v8.cpu_profiler",
+                ]},
+            })
+
+        def finish_trace():
+            if tracing is None:
+                return
+            tracing.send("Tracing.end")
+            deadline = time.monotonic() + 10
+            while not trace_handles and time.monotonic() < deadline:
+                # The browser-level session can still drain even if the
+                # renderer underneath a Page has stopped responding.
+                tracing.send("Browser.getVersion")
+                time.sleep(.10)
+            if not trace_handles:
+                (output / "chrome-trace-unavailable.txt").write_text("The CDP stream did not complete.")
+                return
+            handle = trace_handles[0]
+            with (output / "chrome-renderer-trace.json").open("wb") as file:
+                while True:
+                    chunk = tracing.send("IO.read", {"handle": handle, "size": 1_000_000})
+                    file.write(b64decode(chunk["data"]) if chunk.get("base64Encoded") else chunk["data"].encode())
+                    if chunk["eof"]:
+                        break
+            tracing.send("IO.close", {"handle": handle})
+
         recent = []
         started = time.monotonic()
         routes = {}
@@ -206,6 +240,9 @@ def run(output, *, room_probe=False):
             }, indent=2) + "\n")
         except Exception:
             (output / "chrome-selection-events.json").write_text(json.dumps(recent, indent=2))
+            with suppress(ValueError, BrowserError):
+                finish_trace()
+            tracing = None
             if page is not None:
                 with suppress(BrowserError):
                     (output / "native-room-options.json").write_text(json.dumps(
@@ -218,6 +255,8 @@ def run(output, *, room_probe=False):
                     page.screenshot(path=str(output / "chrome-last.png"), timeout=5000)
             raise
         finally:
+            with suppress(ValueError, BrowserError):
+                finish_trace()
             summary = []
             for index, response in replies:
                 record = {"index": index, "status": response.status, "timing": response.request.timing}
