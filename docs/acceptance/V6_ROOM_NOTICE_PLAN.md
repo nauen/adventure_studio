@@ -42,3 +42,14 @@ Der Diagnose-Scriptpatch gehört nicht zum Studio-Export. Reguläre
 Bedienung, Speichern, Wiederöffnen und Ausgeben derselben Projektdatei
 sind der nächste Nachweis. Diese Probe belegt weder dauerhaft gespeicherte
 Textvorgaben noch andere Ausgabekanäle.
+
+### Gespeichertes Modell und regulärer Export (Browser noch offen)
+
+[Modell-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47669708791/artifacts/15996298781):
+Die normale Projektdatei enthält beide Meldungen vor und nach dem Öffnen;
+der reguläre Export wurde ohne Quellpatch gebaut. Im unveränderten
+ScummVM erscheinen beide Meldungen in unterschiedlichen Positionen
+(2.204 bzw. 1.512 Pixel) bei identischen NPC-Bildern. Beide bisherigen
+Enden und der Kontrollspielstand bleiben erhalten. ZIP-SHA-256:
+`16f0a1d3a9b59aaf0141fb6b07785195d0b0bc3227e2e942931b381334c2c3c4`.
+Das Anlegen und Wiederöffnen direkt im normalen Browser-Editor bleibt offen.

@@ -73,13 +73,20 @@ def observe(output, process):
             "actor_color_counts_preserved": original_actors}
 
 
-def run(archive, output):
+def run(archive, output, saved=None):
     output.mkdir(parents=True, exist_ok=True)
     game = output / "game"
     game.mkdir()
     with ZipFile(archive) as linked:
         for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json", "story.json"):
             (game / name).write_bytes(linked.read(name))
+    if saved is not None:
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.studio_project import parse_studio_project
+        from adventure_studio.studio_sequences import compose_story_project
+        story, native = parse_studio_project(saved.read_text(encoding="utf-8"))
+        assert parse_document(compose_story_project(story, native)) == parse_document(
+            (game / "project.json").read_text(encoding="utf-8"))
     route = play_station(game, output / "notice", game / "project.json",
                          service_check_only=True, service_observer=observe)
     assert route["service_check_passed"]
@@ -87,7 +94,10 @@ def run(archive, output):
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"]
     assert ends["native_checkpoint_unchanged"]
     (output / "native-room-notice.json").write_text(json.dumps({
-        "passed": True, "source_only": True, **route["service_observation"],
+        "passed": True, "source_only": saved is None,
+        "editor_workflow": "model-only" if saved is not None else "source-probe",
+        **({"saved_sha256": sha256(saved.read_bytes()).hexdigest()} if saved is not None else {}),
+        **route["service_observation"],
         "both_endings_passed": True, "checkpoint_unchanged": True,
         "archive_sha256": sha256(archive.read_bytes()).hexdigest(),
         "linked_sha256": {name: sha256((game / name).read_bytes()).hexdigest()
@@ -96,4 +106,4 @@ def run(archive, output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None)
