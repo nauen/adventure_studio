@@ -56,7 +56,7 @@ wirkt. [Die Ausgabewege unterscheiden sich](https://github.com/scummvm/scummvm/b
 | --- | --- | --- |
 | Figur spricht, mit oder ohne Aufnahme | `actorPrint`, `egoPrint` | Der bestehende Studio-Weg erzeugt `actorSay` bzw. `egoSay`. Sprechen ist teilweise belegt; die zusätzlichen Print-Einstellungen und deren Vorgaben sind nicht durch diesen Weg nachgewiesen. |
 | Ein Raum meldet etwas, ohne dass eine Figur spricht | `print` | [Im normalen Studio](../acceptance/V6_ROOM_NOTICE_PLAN.md) mit Standard- und eigener Position belegt. Farbe, Ausrichtung, persistente Vorgaben und weitere Kontexte separat prüfen. |
-| Text gezielt im Bild zeichnen | `cursorPrint` | Kein Nachweis aus dem Leuchtturm-Export; Position und Sichtbarkeit getrennt von Sprache und Objektlabels prüfen. |
+| Text gezielt im Bild zeichnen | `cursorPrint` | [Im normalen Studio](../acceptance/V6_RASTER_TEXT_PLAN.md) getrennt von der Raummeldung belegt; Ausrichtung, Farbe und weitere Redraw-Fälle bleiben offen. |
 | Meldungsfenster oder Entwicklungsdiagnose | `sysPrint`, `dbgPrint` | Modaler Text und Diagnoseausgabe sind unterschiedliche Wege; Untertitel belegen keinen davon. Wirkung und zugängliche Bedienung separat prüfen. |
 
 Der [im regulären Studio gespeicherte Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131)
