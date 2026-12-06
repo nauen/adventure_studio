@@ -1,6 +1,6 @@
 # Beim Wechsel einer SCUMM-Kostümanimation die passenden Ebenen erhalten
 
-**Vorbereitung; nicht im normalen Studio abgenommen.** Bei einem
+**Im normalen Studio teilweise nachgewiesen.** [Originaldaten und Browserbilder](https://github.com/nauen/adventure_studio/actions/runs/47692466772/artifacts/16006145430). Bei einem
 mehrschichtigen Kostüm kann eine neue Animation nur einzelne Ebenen
 ändern. Ein typischer Fall ist eine Figur mit eigener Mimik oder
 einem Gegenstand vor dem Körper. Der Kostümbetrachter soll beim
@@ -31,3 +31,8 @@ und in der [Classic-COST-Ausführung von ScummVM](https://github.com/scummvm/scu
 SHOW/HIDE ändern die Sichtbarkeit, ohne den Cursor der betroffenen
 Ebene zu ersetzen. Der [Schrittpfad](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/costume.cpp#L1119-L1179)
 hält den Cursor ausgeblendeter aktiver Ebenen nicht an.
+
+Desktop und Handy zeigten dieselben 15 → 9 → 0 → 9 und später wieder
+15 Vordergrundpixel. Die Vorschau wurde zurückgesetzt, ohne ein Bild zu
+erfinden. Einzelbildvorschau und Abspielen/Pause blieben im selben
+Browserlauf grün. Weitere Varianten und Kostümformate bleiben offen.
