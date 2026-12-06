@@ -85,39 +85,32 @@ def _visual_frames(track: NativeCostumeTrack):
     return tuple(c for c in track.commands if c <= 0x70 or c == 0x7B)
 
 
-def costume_preview_length(costume: bytes, slot: int):
-    tracks = tuple((track.loop, _visual_frames(track)) for track in read_costume_tracks(costume, slot))
-    if any(loop and frames for loop, frames in tracks):
-        return None
-    return max((len(frames) for _, frames in tracks), default=0)
-
-
 def preview_costume_step(costume: bytes, palette, slot: int, step: int):
     """Show one visual step from an initially neutral classic-costume preview."""
-    from PIL import Image, ImageOps
-
     if type(step) is not int or step < 0:
         raise ValueError("Die Schrittnummer muss eine nichtnegative ganze Zahl sein.")
     tracks = read_costume_tracks(costume, slot)
+    layers = [(track.limb, _visual_frames(track), track.loop) for track in tracks]
+    selected = [(limb, frames[step % len(frames) if loop else min(step, len(frames)-1)])
+                for limb, frames, loop in layers if frames]
+    return render_costume_layers(costume, palette, slot, ((limb, frames) for limb, frames, _ in layers), selected)
+
+
+def render_costume_layers(costume, palette, slot, possible, selected):
+    from PIL import Image, ImageOps
+
     data, _, offsets = _picture_offsets(costume)
     # Pinned ScummC costview mirrors the west slot unless the COST flags opt out.
     mirror = not (data[7] & 0x80) and slot % 4 == 0
     bounds = {}
-    selected = []
-    for track in tracks:
-        frames = _visual_frames(track)
-        if not frames:
-            continue
+    for limb, frames in possible:
         for pic in set(frames) - {0x7B}:
-            key = (track.limb, pic)
+            key = (limb, pic)
             offset = offsets.get(key)
             if offset is None:
                 raise ValueError("Eine Animationsspur verwendet ein fehlendes Kostümbild.")
             w, h, x, y = unpack_from("<HHhh", data, offset)
             bounds[key] = (-w-x if mirror else x, y, w, h)
-        number = frames[step % len(frames) if track.loop else min(step, len(frames)-1)]
-        if number != 0x7B:
-            selected.append((track.limb, number))
     if not bounds:
         return None, (0, 0)
 
@@ -130,6 +123,8 @@ def preview_costume_step(costume: bytes, palette, slot: int, step: int):
         raise ValueError("Kostümanimation passt nicht in den verfügbaren Vorschaubereich.")
     canvas = Image.new("RGBA", (right-left, bottom-top))
     for key in selected:
+        if key[1] == 0x7B:
+            continue
         picture = read_costume_picture(costume, *key).preview(palette)
         if mirror:
             picture = ImageOps.mirror(picture)
