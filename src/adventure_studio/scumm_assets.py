@@ -959,6 +959,34 @@ def runtime_object_name_symbol(room: str, hotspot: str) -> str:
     return "ASObjectName_" + hashlib.sha256(key.encode("ascii")).hexdigest()[:24]
 
 
+def refresh_object_children(room, object_id, indent):
+    # ScummVM's v6 opcode dirties only the named object's old strips.
+    # An ancestor can hide a sprite in entirely different strips.
+    if room is None:
+        return ""
+    ancestors = {object_id}
+    lines = []
+    remaining = [obj for obj in room.hotspots if obj.parent_id is not None]
+    while remaining:
+        descendants = [obj for obj in remaining if obj.parent_id in ancestors]
+        if not descendants:
+            break
+        ancestors.update(obj.id for obj in descendants)
+        remaining = [obj for obj in remaining if obj.id not in ancestors]
+        lines.extend(f"{indent}setObjectState({obj.id},getObjectState({obj.id}));\n" for obj in descendants)
+    return "".join(lines)
+
+
+def object_state_code(room, object_id, state, indent, *, reference=None, guard=None):
+    operation = f"setObjectState({reference or object_id},{state});\n"
+    if not guard:
+        return indent + operation + refresh_object_children(room, object_id, indent)
+    refresh = refresh_object_children(room, object_id, indent + "    ")
+    if not refresh:
+        return f"{indent}if({guard}) " + operation
+    return f"{indent}if({guard}) {{\n" + indent + "    " + operation + refresh + indent + "}\n"
+
+
 def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
@@ -1136,8 +1164,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     def show_choice(choice):
         guard = " && ".join(f"getObjectOwner({item}) == VAR_EGO"
                             for item in choice.requires_inventory)
-        return ("            " + (f"if({guard}) " if guard else "")
-                + f"setObjectState({choice.object_id},1);\n")
+        return object_state_code(room, choice.object_id, 1, "            ", guard=guard)
     parts.append(f'\nroom {room.name} {{\n    image = "{room.name}.bmp";\n')
     from .scumm_room_trns import room_trns_source
 
@@ -1168,9 +1195,10 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     # layout order (the complete object definitions follow below).
     choices = {choice.object_id for rule in room.talk_rules
                for stage in (rule, *rule.stages) for choice in stage.choices}
-    parents = {obj.parent_id for obj in room.hotspots if obj.parent_id is not None}
+    visibility_objects = {name for obj in room.hotspots if obj.parent_id is not None
+                          for name in (obj.id, obj.parent_id)}
     for item_id in sorted({rule.result_id for rule in room.combine_rules} | rewards
-                          | (requirements - external) | (parents - choices)):
+                          | (requirements - external) | (visibility_objects - choices)):
         parts.append(f"    object {item_id};\n")
     for item_id in sorted(choices):
         parts.append(f"    object {item_id};\n")
@@ -1181,7 +1209,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             f"        setObjectOwner({rule.first_id}, 0);\n",
             f"        setObjectOwner({rule.second_id}, 0);\n",
             f"        pickupObject({rule.result_id}, {owner});\n",
-            f"        setObjectState({rule.result_id}, 0);\n",
+            object_state_code(room, rule.result_id, " 0", "        "),
             "    }\n",
         ])
     def reward_source(hotspot: RoomHotspot) -> str:
@@ -1191,8 +1219,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         return "".join(
             f"            if(getObjectOwner({item}) == 0xF && getObjectState({item}) == 0) {{\n"
             f"                pickupObject({item},VAR_ROOM);\n"
-            f"                setObjectState({item},0);\n"
-            "            }\n"
+            + object_state_code(room, item, 0, "                ")
+            + "            }\n"
             for item in hotspot.talk_rewards)
 
     for hotspot in room.hotspots:
@@ -1262,7 +1290,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             parts.append("        case TalkTo:\n")
             for stage in (speaker_rule, *speaker_rule.stages):
                 for choice in stage.choices:
-                    parts.append(f"            setObjectState({choice.object_id},0);\n")
+                    parts.append(object_state_code(room, choice.object_id, 0, "            "))
             base = f"room.{room.name.lower()}.dialogue.{room.talk_rules.index(speaker_rule)}"
             for line_index, line in enumerate(speaker_rule.opening_lines):
                 parts.append(spoken(talk_opening_line_id(room.name, speaker_rule.speaker_id, base,
@@ -1279,7 +1307,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 parts.append(f"            if(getObjectOwner({item}) != VAR_EGO) return;\n")
             for group in (rule, *rule.stages):
                 for choice in group.choices:
-                    parts.append(f"            setObjectState({choice.object_id},0);\n")
+                    parts.append(object_state_code(room, choice.object_id, 0, "            "))
             base = f"room.{room.name.lower()}.dialogue.{room.talk_rules.index(rule)}"
             prefix = (base if stage is rule else
                       f"{base}.stage.{rule.stages.index(stage)}")
@@ -1294,7 +1322,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 # previous menu again at the exact stage transition.
                 for group in (rule, *rule.stages):
                     for choice in group.choices:
-                        parts.append(f"            setObjectState({choice.object_id},0);\n")
+                        parts.append(object_state_code(room, choice.object_id, 0, "            "))
                 next_stage = (rule if selected.next_stage_id == "Entry" else
                               next(item for item in rule.stages if item.id == selected.next_stage_id))
                 next_prefix = (base if next_stage is rule else
@@ -1339,7 +1367,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               "            return;\n"])
             if hotspot.id not in rewards:
                 parts.extend(["        case PickUp:\n", "            pickupObject(objA,VAR_ROOM);\n",
-                              "            setObjectState(objA,0);\n",
+                              object_state_code(room, hotspot.id, 0, "            ", reference="objA"),
                               "            return;\n"])
             if hotspot.sprite_pixels is not None:
                 parts.extend(["        case Icon:\n",
@@ -1356,21 +1384,21 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 if rule.consume_item:
                     parts.append(f"                setObjectOwner({rule.item_id}, 0);\n")
                 if rule.hide_target:
-                    parts.append("                setObjectState(objA,0);\n")
+                    parts.append(object_state_code(room, hotspot.id, 0, "                ", reference="objA"))
                 if rule.reversible_walkbox:
                     parts.extend([
                         "                if(getObjectState(objA) == 2) {\n",
-                        "                    setObjectState(objA,1);\n",
+                        object_state_code(room, hotspot.id, 1, "                    ", reference="objA"),
                         f"                    setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox] | 0x80});\n",
                         "                } else {\n",
-                        "                    setObjectState(objA,2);\n",
+                        object_state_code(room, hotspot.id, 2, "                    ", reference="objA"),
                         f"                    setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox]});\n",
                         "                }\n",
                         "                createBoxMatrix();\n",
                     ])
                 else:
                     if rule.open_target:
-                        parts.append("                setObjectState(objA,2);\n")
+                        parts.append(object_state_code(room, hotspot.id, 2, "                ", reference="objA"))
                     if rule.unlock_walkbox is not None:
                         parts.append(f"                setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox]});\n")
                         parts.append("                createBoxMatrix();\n")
