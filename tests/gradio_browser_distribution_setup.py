@@ -9,10 +9,12 @@ from playwright.sync_api import expect, sync_playwright
 from adventure_studio.studio_project import parse_studio_project
 
 
-def click_export_control(page, selector, text):
+def click_export_control(page, selector, text=None):
     # Avoid Playwright's actionability wait over the very large native form.
     # Scroll to the same visible DOM target, then use an unobstructed pointer.
-    target = page.locator(selector).filter(has_text=text)
+    target = page.locator(selector)
+    if text is not None:
+        target = target.filter(has_text=text)
     point = target.evaluate("""node => {
         node.scrollIntoView({block: "center", inline: "center"});
         const r = node.getBoundingClientRect();
@@ -48,7 +50,7 @@ def run(fixture: Path, output: Path) -> None:
             link = page.locator("#native-game-export-file a[download]")
             expect(link).to_be_visible(timeout=180_000)
             with page.expect_download() as downloaded:
-                link.click()
+                click_export_control(page, "#native-game-export-file a[download]")
             downloaded.value.save_as(output)
         except Exception:
             page.screenshot(path=output.with_suffix(".png"))
