@@ -1,7 +1,7 @@
 name: Author a readable confirmation and replay the exact game
 on:
   push:
-    branches: ['diagnostics/diagnostics/station-authored-modal-message']
+    branches: ['diagnostics/station-authored-modal-message']
 permissions:
   contents: read
 jobs:
@@ -60,7 +60,7 @@ jobs:
           bash .github/scripts/prepare-native-apt.sh
           sudo apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick x11-apps timgm6mb-soundfont
           python -m pip install 'Pillow>=10,<13' 'fonttools>=4'
-      - name: Exercise both captions, stable actor sprites and both endings from the same Studio export
+      - name: Verify readable confirmation, continuation and both endings in the exact Studio export
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_modal_message.py /tmp/station-modal /tmp/station-modal-native
           test -s /tmp/station-modal-native/native-modal-message.json
