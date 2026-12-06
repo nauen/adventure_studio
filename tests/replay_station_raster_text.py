@@ -42,7 +42,12 @@ def observe(output, process):
         seen.save(output / f"{label}-missing.png")
         raise AssertionError(f"Native text frame not observed: {label}")
 
+    # The entry click leaves the cursor on the robot. Measure authoring
+    # effects, not the mouse moving out of the comparison region.
+    subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+    time.sleep(.30)
     baseline = screenshot()
+    baseline.save(output / "text-baseline.png")
     press((399, 552))
     drawn = await_frame("raster-label", lambda f: changed(baseline, f, RASTER) >= 70)
     assert changed(baseline, drawn, NOTICE) < 20
