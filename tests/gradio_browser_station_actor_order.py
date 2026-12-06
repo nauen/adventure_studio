@@ -15,7 +15,7 @@ from adventure_studio.studio_project import parse_studio_project
 from station_actor_draw_order_fixture import ACTOR, KIND, PANEL, ROOM, TARGETS, expected_native, input_project
 
 
-def run(output):
+def run(output, *, room_probe=False):
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     source.write_text(input_project(), encoding="utf-8")
@@ -28,6 +28,8 @@ def run(output):
         page = None
         recent = []
         routes = {}
+        writers = {}
+        replies = []
         watched = {"native-room", "native-hotspot", "native-condition-sequence", "native-action-kind"}
 
         def trace(request):
@@ -41,6 +43,15 @@ def run(output):
                     recent.append({"index": index, "url": request.url.split("/gradio_api/")[-1],
                                    "inputs": {name: data for name, data in payload.items()
                                               if name in watched and isinstance(data, str)}})
+
+        def trace_reply(response):
+            if response.request.method != "POST" or "/gradio_api/run/" not in response.url:
+                return
+            with suppress(ValueError, BrowserError):
+                body = json.loads(response.request.post_data or "{}")
+                index = body.get("fn_index")
+                if index in writers:
+                    replies.append((index, response))
 
         def click(selector, text=None):
             # Real pointer input, but wait for the control to be hit-testable
@@ -77,7 +88,12 @@ def run(output):
             routes.update({entry["id"]: [refs.get(item) for item in entry["inputs"]]
                            for entry in config["dependencies"]
                            if any(refs.get(item) in watched for item in entry["inputs"] + entry["outputs"])})
+            writers.update({entry["id"]: {i: refs[item] for i, item in enumerate(entry["outputs"])
+                                          if refs.get(item) in {"native-hotspot", "native-room"}}
+                            for entry in config["dependencies"]
+                            if any(refs.get(item) in {"native-hotspot", "native-room"} for item in entry["outputs"])})
             page.on("request", trace)
+            page.on("response", trace_reply)
             page.on("pageerror", lambda error: recent.append({"page_error": str(error)}))
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
@@ -127,6 +143,14 @@ def run(output):
 
         try:
             load(source)
+            if room_probe:
+                choose("native-hotspot", PANEL)
+                choose("native-room", "Control")
+                expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("Tool")
+                choose("native-room", ROOM)
+                expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel")
+                (output / "room-probe.json").write_text(json.dumps({"passed": True}))
+                return
             # Load the existing unguarded interaction of the target object;
             # a selected condition is also used by the regular Add form.
             choose("native-condition-sequence", f"{ROOM} / {PANEL} / Open [sonst/immer]")
@@ -181,8 +205,19 @@ def run(output):
                     page.screenshot(path=str(output / "chrome-last.png"), timeout=5000)
             raise
         finally:
+            summary = []
+            for index, response in replies:
+                record = {"index": index, "status": response.status}
+                with suppress(ValueError, BrowserError):
+                    body = response.json()
+                    if "data" in body:
+                        record.update((name, body["data"][i]) for i, name in writers[index].items())
+                    if body.get("error"):
+                        record["error"] = body["error"]
+                summary.append(record)
+            (output / "chrome-room-predict-replies.json").write_text(json.dumps(summary, indent=2))
             browser.close()
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), room_probe="--room-probe" in sys.argv[2:])
