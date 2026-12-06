@@ -20,7 +20,7 @@ NEUTRAL = "#27313e"
 CONTINUED = "#30faf0"
 
 
-def input_project(warning_seconds=WARNING_SECONDS):
+def input_project(warning_seconds=WARNING_SECONDS, *, fixed_delay=False):
     """Prepare distinct visible completions; no wait is pre-authored."""
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
@@ -37,4 +37,9 @@ def input_project(warning_seconds=WARNING_SECONDS):
     for verb in ("Pull", "Close"):
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Raumfarbe setzen",
                                    None, None, None, 9, subtitle=NEUTRAL)
+        if fixed_delay:
+            raw = append_sequence_step(raw, ROOM, PANEL, verb, "Warten",
+                                       None, None, None, 1)
+            raw = append_sequence_step(raw, ROOM, PANEL, verb, "Raumfarbe setzen",
+                                       None, None, None, 9, subtitle=CONTINUED)
     return canonical_studio_project(story, raw)

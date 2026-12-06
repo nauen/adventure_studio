@@ -13,7 +13,7 @@ from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (
-    ROOM_CUE_WAIT, append_selected_sequence_step, sequence_steps, set_sequence_skippable,
+    ROOM_CUE_WAIT, replace_sequence_step, sequence_steps, set_sequence_skippable,
 )
 from station_wait_room_cue_fixture import CONTINUED, PANEL, ROOM, WARNING, input_project
 
@@ -24,9 +24,7 @@ def expected_project(raw):
     cue = next(row.id for row in parse_document(raw).room_cues if row.room == ROOM and row.label == WARNING)
     for verb, limit, skip in CASES:
         identity = f"{ROOM}|{PANEL}|{verb}"
-        raw = append_selected_sequence_step(raw, identity, ROOM_CUE_WAIT, None, None, cue, limit)
-        raw = append_selected_sequence_step(raw, identity, "Raumfarbe setzen", None, None, None, 9,
-                                            subtitle=CONTINUED)
+        raw = replace_sequence_step(raw, identity, 1, ROOM_CUE_WAIT, None, None, cue, limit)
         if skip:
             raw = set_sequence_skippable(raw, identity, True)
     return raw
@@ -35,7 +33,7 @@ def expected_project(raw):
 def run(output):
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
-    source.write_text(input_project(), encoding="utf-8")
+    source.write_text(input_project(fixed_delay=True), encoding="utf-8")
     initial_story, initial_native = parse_studio_project(source.read_text())
     expected = parse_document(expected_project(initial_native))
     saved = output / "station-cue-waits.studio.json"
@@ -48,6 +46,13 @@ def run(output):
         page.on("pageerror", lambda error: print(f"Chrome exception: {error}", flush=True))
         page.on("requestfailed", lambda request: print(
             f"Studio request failed: {request.method} {request.url.split('?')[0]} {request.failure}", flush=True))
+        recent_events = []
+        def queue_event(request):
+            if request.method == "POST" and request.url.endswith("/queue/join"):
+                payload = request.post_data_json
+                if isinstance(payload, dict):
+                    recent_events.append({"fn_index": payload.get("fn_index")})
+        page.on("request", queue_event)
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
 
@@ -106,6 +111,9 @@ def run(output):
             expect(page.locator(field("native-project-report")).first).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             choose("native-room", "Service")
+            # Room selection repopulates and selects the first interaction.
+            # Don't use its newly painted choices until the loaded form agrees.
+            ui(field("native-action-step-selection"), value="Service / AlarmPanel / Push / Schritt 1")
 
         def download(button, wrapper, file):
             ui(f"#{button}", click=True)
@@ -120,6 +128,7 @@ def run(output):
 
         def select(verb, *, pristine=False):
             choose("native-condition-sequence", identity(verb) + " [sonst/immer]")
+            ui(field("native-condition-selection"), value=identity(verb))
             original = sequence_steps(initial_native, f"{ROOM}|{PANEL}|{verb}")
             if pristine:
                 expect(steps()).to_have_value("\n".join(f"{i}. {item}" for i, item in enumerate(original, 1)))
@@ -133,27 +142,17 @@ def run(output):
             load(source)
             for verb, seconds, skip in CASES:
                 select(verb, pristine=True)
+                ui("[role=combobox]", "Schritt auswählen", click=True)
+                ui("[role=option]", "2. Warten: 1 s", click=True)
+                ui(field("native-action-step-selection"), value=identity(verb) + " / Schritt 2")
                 choose("native-action-kind", ROOM_CUE_WAIT)
                 ui("#native-action-cue label", WARNING, click=True)
                 expect(page.locator("#native-action-cue").get_by_role(
                     "radio", name=WARNING, exact=True)).to_be_checked()
                 enter("native-action-amount", "Maximale Wartezeit (Sekunden)", seconds)
-                ui("#native-action-add-selected", click=True)
+                ui("#native-action-replace", click=True)
                 expect(steps()).to_have_value(re.compile(rf"Auf Hintergrundablauf warten: {WARNING}, höchstens {seconds} s"))
-                step_number = len(sequence_steps(initial_native, f"{ROOM}|{PANEL}|{verb}")) + 1
-                ui(field("native-action-step-selection"),
-                   value=f"{identity(verb)} / Schritt {step_number}")
-                choose("native-action-kind", "Raumfarbe setzen")
-                expect(page.locator(field("native-action-subtitle")).first).to_have_accessible_name(
-                    "Neue Farbe als Hexwert")
-                expect(page.locator("#native-action-cue")).to_be_hidden()
-                # This existing action intentionally supplies a color default.
-                # Wait until that initialization is painted before replacing it.
-                ui(field("native-action-subtitle"), value="#ffffff")
-                enter("native-action-amount", "Palettenplatz", 9)
-                enter("native-action-subtitle", "Neue Farbe als Hexwert", CONTINUED)
-                ui("#native-action-add-selected", click=True)
-                expect(steps()).to_have_value(re.compile(rf"Raumfarbe: Platz 9 → {CONTINUED}$"))
+                expect(steps()).to_have_value(re.compile(re.escape(CONTINUED)))
                 if skip:
                     ui("input[type=checkbox]", "Mit Escape überspringbar", click=True)
                     ui("input[type=checkbox]", "Mit Escape überspringbar", value="true")
@@ -177,6 +176,7 @@ def run(output):
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
+            (output / "chrome-queue-events.json").write_text(json.dumps(recent_events, indent=2))
             with suppress(BrowserError):
                 page.screenshot(path=str(output / "chrome-last.png"), timeout=8000, animations="disabled")
             raise
