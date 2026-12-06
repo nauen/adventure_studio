@@ -11,7 +11,7 @@ def build_costume_resource_controls(gr, raw_project, selected_costume, scummc_pa
     with gr.Row():
         header = gr.Checkbox(label="Animationsnamen als Datei mitgeben",
                              elem_id="native-costume-download-header")
-        header_prefix = gr.Textbox(label="Präfix der Animationsnamen (optional)", visible=False,
+        header_prefix = gr.Textbox(label="Präfix für mitgegebene Animationsnamen (optional)",
                                    elem_id="native-costume-download-prefix")
         export = gr.Button("Kostüm und Farbpalette herunterladen", elem_id="native-costume-resource-button")
     file = gr.File(label="Kostüm-Archiv", interactive=False, elem_id="native-costume-resource-file")
@@ -30,6 +30,4 @@ def build_costume_resource_controls(gr, raw_project, selected_costume, scummc_pa
         path.write_bytes(archive)
         return str(path)
 
-    header.input(lambda enabled: gr.update(visible=enabled), [header], [header_prefix],
-                 show_progress="hidden")
     export.click(build_archive, [raw_project, selected_costume, scummc_path, header, header_prefix], [file])
