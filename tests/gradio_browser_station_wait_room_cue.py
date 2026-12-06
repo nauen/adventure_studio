@@ -128,14 +128,8 @@ def run(output, previous=None):
             print(f"{id}: {label}", flush=True)
             box = f"#{id} [role=combobox]"
             if ui(box)["current"] != label:
-                if id == "native-condition-sequence":
-                    # Use the normal keyboard-open path; a moving room
-                    # preview cannot change where the pointer lands.
-                    page.locator(box).press("ArrowDown")
-                    page.locator(f"#{id}").get_by_role("option", name=label, exact=True).click()
-                else:
-                    ui(box, click=True)
-                    ui(f"#{id} [role=option]", label, click=True)
+                ui(box, click=True)
+                ui(f"#{id} [role=option]", label, click=True)
             ui(box, value=label)
 
         def enter(id, label, value):
@@ -156,6 +150,11 @@ def run(output, previous=None):
             ui("[role=tab]", "Native Interaktionsabläufe", value="true")
             expect(page.locator(field("native-project-report")).first).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
+            # This acceptance edits an interaction, not the room drawing.
+            # Fold the unrelated live preview as a Studio author can do.
+            room_workspace = "#native-room-workspace button[aria-expanded]"
+            if page.locator(room_workspace).first.get_attribute("aria-expanded") == "true":
+                ui("#native-room-workspace button[aria-expanded='true']", click=True)
             choose("native-room", "Service")
             # Room selection repopulates and selects the first interaction.
             # Don't use its newly painted choices until the loaded form agrees.
