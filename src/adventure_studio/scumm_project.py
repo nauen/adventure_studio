@@ -411,13 +411,33 @@ class SoundAsset:
 
 
 @dataclass(frozen=True)
+class RoomCueStep:
+    """Start or stop an authored background cue in the interaction room."""
+    cue_id: str
+    operation: str
+
+
+RoomCueAction = DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight
+
+
+@dataclass(frozen=True)
+class RoomCue:
+    """A named local script composed of existing typed Studio actions."""
+    room: str
+    id: str
+    label: str
+    steps: tuple[RoomCueAction, ...]
+    on_cancel: tuple[RoomCueAction, ...] = ()
+
+
+@dataclass(frozen=True)
 class InteractionSequence:
     """Ordered native actions initiated by a room object verb."""
 
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -464,6 +484,7 @@ class GameDocument:
     ego_costume: str | None = None
     custom_charset: NativeCharsetAssignment | None = None
     device_sound_assets: tuple[NativeDeviceSoundAsset, ...] = ()
+    room_cues: tuple[RoomCue, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -493,6 +514,107 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
     names.update(sequence.condition_second_target[4:] for sequence in document.interaction_sequences
                  if sequence.condition_second_target is not None and sequence.condition_second_target.startswith("var:"))
     return tuple(sorted(names))
+
+
+def _step_dict(step) -> dict:
+    return (
+        {"type": "animate_actor", **vars(step)}
+        if isinstance(step, AnimateActorStep)
+        else {"type": "set_game_variable", "name": step.name, "value": step.value,
+              **({"relative": True} if step.relative else {})}
+        if isinstance(step, SetGameVariableStep)
+        else {"type": "object_class", **vars(step)}
+        if isinstance(step, ObjectClassStep)
+        else {"type": "move_object", **vars(step)}
+        if isinstance(step, MoveObjectStep)
+        else {"type": "rename_object", **vars(step)}
+        if isinstance(step, RenameObjectStep)
+        else {"type": "set_object_state", **vars(step)}
+        if isinstance(step, ObjectStateStep)
+        else {"type": "timed_object_state", **vars(step)}
+        if isinstance(step, TimedObjectStateStep)
+        else {"type": "move_actor", **vars(step)}
+        if isinstance(step, MoveActorStep)
+        else {"type": "transfer_actor_zclip", **vars(step)}
+        if isinstance(step, TransferActorZClipStep)
+        else {"type": "walk_actor", **vars(step)}
+        if isinstance(step, WalkActorStep)
+        else {"type": "follow_actor_camera", **vars(step)}
+        if isinstance(step, FollowActorCameraStep)
+        else {"type": "pan_camera", **vars(step)}
+        if isinstance(step, PanCameraStep)
+        else {"type": "set_camera", **vars(step)}
+        if isinstance(step, SetCameraStep)
+        else {"type": "wait_camera"}
+        if isinstance(step, WaitCameraStep)
+        else {"type": "wait_actor", **vars(step)}
+        if isinstance(step, WaitActorStep)
+        else {"type": "actor_zclip", **vars(step)}
+        if isinstance(step, ActorZClipStep)
+        else {"type": "actor_walk_pace", **vars(step)}
+        if isinstance(step, ActorWalkPaceStep)
+        else {"type": "actor_animation_cadence", **vars(step)}
+        if isinstance(step, ActorAnimationCadenceStep)
+        else {"type": "actor_scale", **vars(step)}
+        if isinstance(step, ActorScaleStep)
+        else {"type": "actor_palette", **vars(step)}
+        if isinstance(step, ActorPaletteStep)
+        else {"type": "actor_costume_change", **vars(step)}
+        if isinstance(step, ActorCostumeStep)
+        else {"type": "actor_talk_color", **vars(step)}
+        if isinstance(step, ActorTalkColorStep)
+        else {"type": "actor_talk_position", **vars(step)}
+        if isinstance(step, ActorTalkPositionStep)
+        else {"type": "face_actor", **vars(step)}
+        if isinstance(step, FaceActorStep)
+        else {"type": "pickup_object", **vars(step)}
+        if isinstance(step, PickupObjectStep)
+        else {"type": "inventory_handoff", **vars(step)}
+        if isinstance(step, InventoryHandoffStep)
+        else {"type": "combine_inventory", **vars(step)}
+        if isinstance(step, CombineInventoryStep)
+        else {"type": "change_room", **vars(step)}
+        if isinstance(step, ChangeRoomStep)
+        else {"type": "end_game"}
+        if isinstance(step, EndGameStep)
+        else {"type": "screen_fade", **vars(step)}
+        if isinstance(step, ScreenFadeStep)
+        else {"type": "screen_transition", **vars(step)}
+        if isinstance(step, ScreenTransitionStep)
+        else {"type": "screen_shake", **vars(step)}
+        if isinstance(step, ScreenShakeStep)
+        else {"type": "room_color", **vars(step)}
+        if isinstance(step, RoomColor)
+        else {"type": "room_light", **vars(step)}
+        if isinstance(step, RoomLight)
+        else {"type": "room_cycle_speed", **vars(step)}
+        if isinstance(step, RoomCycleSpeed)
+        else {"type": "room_palette_switch", **vars(step)}
+        if isinstance(step, RoomPaletteSwitch)
+        else {"type": "music_cue", **vars(step)}
+        if isinstance(step, MusicCueStep)
+        else {"type": "music_level", **vars(step)}
+        if isinstance(step, MusicLevelStep)
+        else {"type": "music_loop", **vars(step)}
+        if isinstance(step, MusicLoopStep)
+        else {"type": "clear_music_loop"}
+        if isinstance(step, ClearMusicLoopStep)
+        else {"type": "music_position", **vars(step)}
+        if isinstance(step, MusicPositionStep)
+        else {"type": "sound_effect", **vars(step)}
+        if isinstance(step, SoundEffectStep)
+        else {"type": "voice_line", "sound_id": step.sound_id,
+              "text": step.text, "actor_id": step.actor_id,
+              **({"native_mouth_ticks": step.native_mouth_ticks}
+                 if step.native_mouth_ticks is not None else {}),
+              **({"variants": [_voice_variant_json(item)
+                               for item in step.variants]}
+                 if step.variants else {})}
+        if isinstance(step, VoiceLineStep)
+        else {"type": "room_cue", **vars(step)}
+        if isinstance(step, RoomCueStep)
+        else {"type": "delay_seconds", **vars(step)}
+    )
 
 
 def document_dict(document: GameDocument) -> dict:
@@ -575,103 +697,14 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"skippable": True} if sequence.skippable else {}),
                                         **({"story_generated": True} if sequence.story_generated else {}),
                                         **({"use_item_id": sequence.use_item_id} if sequence.use_item_id is not None else {}),
-                                        "steps": [({"type": "animate_actor", **vars(step)}
-                                                   if isinstance(step, AnimateActorStep)
-                                                   else {"type": "set_game_variable", "name": step.name, "value": step.value,
-                                                         **({"relative": True} if step.relative else {})}
-                                                   if isinstance(step, SetGameVariableStep)
-                                                   else {"type": "object_class", **vars(step)}
-                                                   if isinstance(step, ObjectClassStep)
-                                                   else {"type": "move_object", **vars(step)}
-                                                   if isinstance(step, MoveObjectStep)
-                                                   else {"type": "rename_object", **vars(step)}
-                                                   if isinstance(step, RenameObjectStep)
-                                                   else {"type": "set_object_state", **vars(step)}
-                                                   if isinstance(step, ObjectStateStep)
-                                                   else {"type": "timed_object_state", **vars(step)}
-                                                   if isinstance(step, TimedObjectStateStep)
-                                                   else {"type": "move_actor", **vars(step)}
-                                                   if isinstance(step, MoveActorStep)
-                                                   else {"type": "transfer_actor_zclip", **vars(step)}
-                                                   if isinstance(step, TransferActorZClipStep)
-                                                   else {"type": "walk_actor", **vars(step)}
-                                                   if isinstance(step, WalkActorStep)
-                                                   else {"type": "follow_actor_camera", **vars(step)}
-                                                   if isinstance(step, FollowActorCameraStep)
-                                                   else {"type": "pan_camera", **vars(step)}
-                                                   if isinstance(step, PanCameraStep)
-                                                   else {"type": "set_camera", **vars(step)}
-                                                   if isinstance(step, SetCameraStep)
-                                                   else {"type": "wait_camera"}
-                                                   if isinstance(step, WaitCameraStep)
-                                                   else {"type": "wait_actor", **vars(step)}
-                                                   if isinstance(step, WaitActorStep)
-                                                   else {"type": "actor_zclip", **vars(step)}
-                                                   if isinstance(step, ActorZClipStep)
-                                                   else {"type": "actor_walk_pace", **vars(step)}
-                                                   if isinstance(step, ActorWalkPaceStep)
-                                                   else {"type": "actor_animation_cadence", **vars(step)}
-                                                   if isinstance(step, ActorAnimationCadenceStep)
-                                                   else {"type": "actor_scale", **vars(step)}
-                                                   if isinstance(step, ActorScaleStep)
-                                                   else {"type": "actor_palette", **vars(step)}
-                                                   if isinstance(step, ActorPaletteStep)
-                                                   else {"type": "actor_costume_change", **vars(step)}
-                                                   if isinstance(step, ActorCostumeStep)
-                                                   else {"type": "actor_talk_color", **vars(step)}
-                                                   if isinstance(step, ActorTalkColorStep)
-                                                   else {"type": "actor_talk_position", **vars(step)}
-                                                   if isinstance(step, ActorTalkPositionStep)
-                                                   else {"type": "face_actor", **vars(step)}
-                                                   if isinstance(step, FaceActorStep)
-                                                   else {"type": "pickup_object", **vars(step)}
-                                                   if isinstance(step, PickupObjectStep)
-                                                   else {"type": "inventory_handoff", **vars(step)}
-                                                   if isinstance(step, InventoryHandoffStep)
-                                                   else {"type": "combine_inventory", **vars(step)}
-                                                   if isinstance(step, CombineInventoryStep)
-                                                   else {"type": "change_room", **vars(step)}
-                                                   if isinstance(step, ChangeRoomStep)
-                                                   else {"type": "end_game"}
-                                                   if isinstance(step, EndGameStep)
-                                                   else {"type": "screen_fade", **vars(step)}
-                                                   if isinstance(step, ScreenFadeStep)
-                                                   else {"type": "screen_transition", **vars(step)}
-                                                   if isinstance(step, ScreenTransitionStep)
-                                                   else {"type": "screen_shake", **vars(step)}
-                                                   if isinstance(step, ScreenShakeStep)
-                                                   else {"type": "room_color", **vars(step)}
-                                                   if isinstance(step, RoomColor)
-                                                   else {"type": "room_light", **vars(step)}
-                                                   if isinstance(step, RoomLight)
-                                                   else {"type": "room_cycle_speed", **vars(step)}
-                                                   if isinstance(step, RoomCycleSpeed)
-                                                   else {"type": "room_palette_switch", **vars(step)}
-                                                   if isinstance(step, RoomPaletteSwitch)
-                                                   else {"type": "music_cue", **vars(step)}
-                                                   if isinstance(step, MusicCueStep)
-                                                   else {"type": "music_level", **vars(step)}
-                                                   if isinstance(step, MusicLevelStep)
-                                                   else {"type": "music_loop", **vars(step)}
-                                                   if isinstance(step, MusicLoopStep)
-                                                   else {"type": "clear_music_loop"}
-                                                   if isinstance(step, ClearMusicLoopStep)
-                                                   else {"type": "music_position", **vars(step)}
-                                                   if isinstance(step, MusicPositionStep)
-                                                   else {"type": "sound_effect", **vars(step)}
-                                                   if isinstance(step, SoundEffectStep)
-                                                   else {"type": "voice_line", "sound_id": step.sound_id,
-                                                         "text": step.text, "actor_id": step.actor_id,
-                                                         **({"native_mouth_ticks": step.native_mouth_ticks}
-                                                            if step.native_mouth_ticks is not None else {}),
-                                                         **({"variants": [_voice_variant_json(item)
-                                                                          for item in step.variants]}
-                                                            if step.variants else {})}
-                                                   if isinstance(step, VoiceLineStep)
-                                                   else {"type": "delay_seconds", **vars(step)})
-                                                  for step in sequence.steps]}
+                                        "steps": [_step_dict(step) for step in sequence.steps]}
                                        for sequence in document.interaction_sequences]}
            if document.interaction_sequences else {}),
+        **({"room_cues": [
+            {"room": cue.room, "id": cue.id, "label": cue.label,
+             "steps": [_step_dict(step) for step in cue.steps],
+             "on_cancel": [_step_dict(step) for step in cue.on_cancel]}
+            for cue in document.room_cues]} if document.room_cues else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
                               for asset in document.music_assets]}
            if document.music_assets else {}),
@@ -1238,6 +1271,36 @@ def _validate_document(document: GameDocument) -> None:
             room = rooms_by_name[name]
         return any(h.id == reference and h.pickup for h in room.hotspots)
 
+    room_cue_keys = set()
+    for cue in document.room_cues:
+        room = rooms_by_name.get(cue.room) if isinstance(cue, RoomCue) and isinstance(cue.room, str) else None
+        if room is None or not isinstance(cue.id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", cue.id):
+            raise ValueError("Ein Hintergrundablauf braucht einen vorhandenen Raum und eine gültige ID.")
+        key = (cue.room, cue.id)
+        if key in room_cue_keys or not isinstance(cue.label, str) or not cue.label.strip():
+            raise ValueError("Ein Hintergrundablauf braucht einen Namen und eine eindeutige ID im Raum.")
+        room_cue_keys.add(key)
+        if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
+            raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
+        sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
+                     if asset.room == room.name}
+        cue_actions = (*((step, False) for step in cue.steps),
+                       *((step, True) for step in cue.on_cancel))
+        for step, cancelling in cue_actions:
+            if isinstance(step, SoundEffectStep):
+                if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
+                        or step.operation not in (("stop",) if cancelling else ("start", "stop"))):
+                    raise ValueError(f"{room.name}/{cue.label}: Wähle einen Ton aus diesem Raum; beim Abbruch kann er nur gestoppt werden.")
+            elif isinstance(step, ObjectStateStep):
+                if (not isinstance(step.hotspot_id, str) or not valid_condition_object(room, step.hotspot_id, step.state)
+                        or "::" in step.hotspot_id or (room.name, step.hotspot_id) in talk_targets):
+                    raise ValueError(f"{room.name}/{cue.label}: Wähle einen gültigen Zustand für ein Objekt dieses Raums.")
+            elif isinstance(step, DelayStep) and not cancelling:
+                if type(step.seconds) is not int or step.seconds < 1:
+                    raise ValueError(f"{room.name}/{cue.label}: Die Wartezeit muss aus positiven ganzen Sekunden bestehen.")
+            elif not isinstance(step, (RoomColor, RoomLight)):
+                raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
+
     timed_targets = set()
     for sequence in document.interaction_sequences:
         if not isinstance(sequence, InteractionSequence):
@@ -1313,7 +1376,9 @@ def _validate_document(document: GameDocument) -> None:
                                      if asset.room == room.name), actor_ids=actors_by_id,
                                     walkbox_count=len(room.walkboxes),
                                     inventory_rooms=document.rooms, room_name=room.name,
-                                    costume_ids=costumes_by_name)
+                                    costume_ids=costumes_by_name,
+                                    cue_symbols={cue_id: cue_id for owner, cue_id in room_cue_keys
+                                                 if owner == room.name})
         if sequence.condition_variable is not None:
             game_variable_symbol(sequence.condition_variable)
             if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int
@@ -1455,6 +1520,12 @@ def _validate_document(document: GameDocument) -> None:
                         or step.sound_id not in {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                                                  if asset.room == room.name}):
                     raise ValueError("Interaction sound effect requires a room sound and start/stop operation")
+            elif isinstance(step, RoomCueStep):
+                if (not isinstance(step.cue_id, str) or (room.name, step.cue_id) not in room_cue_keys
+                        or step.operation not in ("start", "stop")):
+                    raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums.")
+                if sequence.skippable:
+                    raise ValueError("Hintergrundabläufe können noch nicht aus einem mit Escape überspringbaren Ablauf gesteuert werden.")
             elif isinstance(step, VoiceLineStep):
                 if ((step.sound_id is not None and
                      (not isinstance(step.sound_id, str)
@@ -1757,13 +1828,195 @@ def _validate_document(document: GameDocument) -> None:
         raise ValueError("Too many game variables or native variable symbol conflict")
 
 
+def _parse_steps(raw_steps) -> tuple:
+    if not isinstance(raw_steps, list):
+        raise ValueError("Interaction steps must be a list")
+    steps = []
+    for raw_step in raw_steps:
+        if not isinstance(raw_step, dict):
+            raise ValueError("Invalid interaction sequence step")
+        kind = raw_step.get("type")
+        if kind == "animate_actor":
+            step = _only(raw_step, {"type", "actor_id", "animation"},
+                         {"type", "actor_id", "animation"})
+            steps.append(AnimateActorStep(step["actor_id"], step["animation"]))
+        elif kind == "set_game_variable":
+            step = _only(raw_step, {"type", "name", "value", "relative"}, {"type", "name", "value"})
+            steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False)))
+        elif kind == "object_class":
+            step = _only(raw_step, {"type", "hotspot_id", "class_id", "enabled"},
+                         {"type", "hotspot_id", "class_id", "enabled"})
+            steps.append(ObjectClassStep(step["hotspot_id"], step["class_id"], step["enabled"]))
+        elif kind == "move_object":
+            step = _only(raw_step, {"type", "hotspot_id", "x", "y"}, {"type", "hotspot_id", "x", "y"})
+            steps.append(MoveObjectStep(step["hotspot_id"], step["x"], step["y"]))
+        elif kind == "rename_object":
+            step = _only(raw_step, {"type", "hotspot_id", "name"}, {"type", "hotspot_id", "name"})
+            steps.append(RenameObjectStep(step["hotspot_id"], step["name"]))
+        elif kind == "set_object_state":
+            step = _only(raw_step, {"type", "hotspot_id", "state"},
+                         {"type", "hotspot_id", "state"})
+            steps.append(ObjectStateStep(step["hotspot_id"], step["state"]))
+        elif kind == "delay_seconds":
+            step = _only(raw_step, {"type", "seconds"}, {"type", "seconds"})
+            steps.append(DelayStep(step["seconds"]))
+        elif kind == "timed_object_state":
+            fields = {"type", "hotspot_id", "seconds", "active_state", "expired_state"}
+            step = _only(raw_step, fields, fields)
+            steps.append(TimedObjectStateStep(step["hotspot_id"], step["seconds"],
+                                              step["active_state"], step["expired_state"]))
+        elif kind == "move_actor":
+            step = _only(raw_step, {"type", "actor_id", "x", "y"},
+                         {"type", "actor_id", "x", "y"})
+            steps.append(MoveActorStep(step["actor_id"], step["x"], step["y"]))
+        elif kind == "transfer_actor_zclip":
+            fields = {"type", "actor_id", "room", "x", "y", "plane"}
+            step = _only(raw_step, fields, fields)
+            steps.append(TransferActorZClipStep(step["actor_id"], step["room"],
+                                               step["x"], step["y"], step["plane"]))
+        elif kind == "walk_actor":
+            step = _only(raw_step, {"type", "actor_id", "x", "y"},
+                         {"type", "actor_id", "x", "y"})
+            steps.append(WalkActorStep(step["actor_id"], step["x"], step["y"]))
+        elif kind == "follow_actor_camera":
+            step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
+            steps.append(FollowActorCameraStep(step["actor_id"]))
+        elif kind == "pan_camera":
+            step = _only(raw_step, {"type", "x"}, {"type", "x"})
+            steps.append(PanCameraStep(step["x"]))
+        elif kind == "set_camera":
+            step = _only(raw_step, {"type", "x"}, {"type", "x"})
+            steps.append(SetCameraStep(step["x"]))
+        elif kind == "wait_camera":
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(WaitCameraStep())
+        elif kind == "wait_actor":
+            step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
+            steps.append(WaitActorStep(step["actor_id"]))
+        elif kind == "actor_zclip":
+            step = _only(raw_step, {"type", "actor_id", "plane"}, {"type", "actor_id", "plane"})
+            steps.append(ActorZClipStep(step["actor_id"], step["plane"]))
+        elif kind == "actor_walk_pace":
+            fields = {"type", "actor_id", "x", "y"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorWalkPaceStep(step["actor_id"], step["x"], step["y"]))
+        elif kind == "actor_animation_cadence":
+            fields = {"type", "actor_id", "ticks"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorAnimationCadenceStep(step["actor_id"], step["ticks"]))
+        elif kind == "actor_scale":
+            fields = {"type", "actor_id", "scale"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorScaleStep(step["actor_id"], step["scale"]))
+        elif kind == "actor_palette":
+            fields = {"type", "actor_id", "slot", "color"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorPaletteStep(step["actor_id"], step["slot"], step["color"]))
+        elif kind == "actor_talk_color":
+            step = _only(raw_step, {"type", "actor_id", "color"}, {"type", "actor_id", "color"})
+            steps.append(ActorTalkColorStep(step["actor_id"], step["color"]))
+        elif kind == "actor_talk_position":
+            step = _only(raw_step, {"type", "actor_id", "x", "y"}, {"type", "actor_id", "x", "y"})
+            steps.append(ActorTalkPositionStep(step["actor_id"], step["x"], step["y"]))
+        elif kind == "face_actor":
+            step = _only(raw_step, {"type", "actor_id", "direction"},
+                         {"type", "actor_id", "direction"})
+            steps.append(FaceActorStep(step["actor_id"], step["direction"]))
+        elif kind == "actor_costume_change":
+            step = _only(raw_step, {"type", "actor_id", "costume"}, {"type", "actor_id", "costume"})
+            steps.append(ActorCostumeStep(step["actor_id"], step["costume"]))
+        elif kind == "pickup_object":
+            step = _only(raw_step, {"type", "hotspot_id"}, {"type", "hotspot_id"})
+            steps.append(PickupObjectStep(step["hotspot_id"]))
+        elif kind == "inventory_handoff":
+            fields = {"type", "hotspot_id", "actor_id", "to_actor"}
+            step = _only(raw_step, fields, fields)
+            steps.append(InventoryHandoffStep(step["hotspot_id"], step["actor_id"], step["to_actor"]))
+        elif kind == "combine_inventory":
+            step = _only(raw_step, {"type", "result_id"}, {"type", "result_id"})
+            steps.append(CombineInventoryStep(step["result_id"]))
+        elif kind == "change_room":
+            step = _only(raw_step, {"type", "room"}, {"type", "room"})
+            steps.append(ChangeRoomStep(step["room"]))
+        elif kind == "end_game":
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(EndGameStep())
+        elif kind == "screen_fade":
+            step = _only(raw_step, {"type", "direction", "effect"},
+                         {"type", "direction", "effect"})
+            steps.append(ScreenFadeStep(step["direction"], step["effect"]))
+        elif kind == "screen_transition":
+            step = _only(raw_step, {"type", "incoming", "outgoing"}, {"type", "incoming", "outgoing"})
+            steps.append(ScreenTransitionStep(step["incoming"], step["outgoing"]))
+        elif kind == "screen_shake":
+            step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
+            steps.append(ScreenShakeStep(step["operation"]))
+        elif kind == "room_color":
+            keys = {"type", "index", "red", "green", "blue"}
+            step = _only(raw_step, keys, keys)
+            steps.append(RoomColor(step["index"], step["red"], step["green"], step["blue"]))
+        elif kind == "room_light":
+            keys = {"type", "first", "last", "red", "green", "blue"}
+            step = _only(raw_step, keys, keys)
+            steps.append(RoomLight(step["first"], step["last"], step["red"], step["green"], step["blue"]))
+        elif kind == "room_cycle_speed":
+            keys = {"type", "name", "speed"}
+            step = _only(raw_step, keys, keys)
+            steps.append(RoomCycleSpeed(step["name"], step["speed"]))
+        elif kind == "room_palette_switch":
+            step = _only(raw_step, {"type", "name"}, {"type", "name"})
+            steps.append(RoomPaletteSwitch(step["name"]))
+        elif kind == "music_cue":
+            step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
+            steps.append(MusicCueStep(step["operation"]))
+        elif kind == "music_level":
+            step = _only(raw_step, {"type", "percent", "centiseconds"}, {"type", "percent", "centiseconds"})
+            steps.append(MusicLevelStep(step["percent"], step["centiseconds"]))
+        elif kind == "music_loop":
+            step = _only(raw_step, {"type", "repetitions", "first_beat", "after_beat"},
+                         {"type", "repetitions", "first_beat", "after_beat"})
+            steps.append(MusicLoopStep(step["repetitions"], step["first_beat"], step["after_beat"]))
+        elif kind == "clear_music_loop":
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(ClearMusicLoopStep())
+        elif kind == "music_position":
+            step = _only(raw_step, {"type", "operation", "beat"}, {"type", "operation", "beat"})
+            steps.append(MusicPositionStep(step["operation"], step["beat"]))
+        elif kind == "sound_effect":
+            step = _only(raw_step, {"type", "sound_id", "operation"},
+                         {"type", "sound_id", "operation"})
+            steps.append(SoundEffectStep(step["sound_id"], step["operation"]))
+        elif kind == "room_cue":
+            fields = {"type", "cue_id", "operation"}
+            step = _only(raw_step, fields, fields)
+            steps.append(RoomCueStep(step["cue_id"], step["operation"]))
+        elif kind == "voice_line":
+            step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks"},
+                         {"type", "sound_id", "text"})
+            raw_variants = step.get("variants", [])
+            if not isinstance(raw_variants, list):
+                raise ValueError("Voice variants must be a list")
+            variants = []
+            for raw_variant in raw_variants:
+                variant_item = _only(raw_variant, {"language", "sound_id", "text", "native_mouth_ticks"},
+                                     {"language", "sound_id", "text"})
+                variants.append(VoiceVariant(variant_item["language"], variant_item["sound_id"],
+                                             variant_item["text"],
+                                             _parse_voice_ticks(variant_item.get("native_mouth_ticks"))))
+            steps.append(VoiceLineStep(step["sound_id"], step["text"], step.get("actor_id"), tuple(variants),
+                                       _parse_voice_ticks(step.get("native_mouth_ticks"))))
+        else:
+            raise ValueError("Unsupported interaction sequence step type")
+    return tuple(steps)
+
+
 def parse_document(source: str) -> GameDocument:
     """Reject unknown fields and invalid references before exporting anything."""
     try:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -1866,180 +2119,7 @@ def parse_document(source: str) -> GameDocument:
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
                                     "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native"},
                      {"room", "hotspot_id", "verb", "steps"})
-        if not isinstance(item["steps"], list):
-            raise ValueError("Interaction steps must be a list")
-        steps = []
-        for raw_step in item["steps"]:
-            if not isinstance(raw_step, dict):
-                raise ValueError("Invalid interaction sequence step")
-            kind = raw_step.get("type")
-            if kind == "animate_actor":
-                step = _only(raw_step, {"type", "actor_id", "animation"},
-                             {"type", "actor_id", "animation"})
-                steps.append(AnimateActorStep(step["actor_id"], step["animation"]))
-            elif kind == "set_game_variable":
-                step = _only(raw_step, {"type", "name", "value", "relative"}, {"type", "name", "value"})
-                steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False)))
-            elif kind == "object_class":
-                step = _only(raw_step, {"type", "hotspot_id", "class_id", "enabled"},
-                             {"type", "hotspot_id", "class_id", "enabled"})
-                steps.append(ObjectClassStep(step["hotspot_id"], step["class_id"], step["enabled"]))
-            elif kind == "move_object":
-                step = _only(raw_step, {"type", "hotspot_id", "x", "y"}, {"type", "hotspot_id", "x", "y"})
-                steps.append(MoveObjectStep(step["hotspot_id"], step["x"], step["y"]))
-            elif kind == "rename_object":
-                step = _only(raw_step, {"type", "hotspot_id", "name"}, {"type", "hotspot_id", "name"})
-                steps.append(RenameObjectStep(step["hotspot_id"], step["name"]))
-            elif kind == "set_object_state":
-                step = _only(raw_step, {"type", "hotspot_id", "state"},
-                             {"type", "hotspot_id", "state"})
-                steps.append(ObjectStateStep(step["hotspot_id"], step["state"]))
-            elif kind == "delay_seconds":
-                step = _only(raw_step, {"type", "seconds"}, {"type", "seconds"})
-                steps.append(DelayStep(step["seconds"]))
-            elif kind == "timed_object_state":
-                fields = {"type", "hotspot_id", "seconds", "active_state", "expired_state"}
-                step = _only(raw_step, fields, fields)
-                steps.append(TimedObjectStateStep(step["hotspot_id"], step["seconds"],
-                                                  step["active_state"], step["expired_state"]))
-            elif kind == "move_actor":
-                step = _only(raw_step, {"type", "actor_id", "x", "y"},
-                             {"type", "actor_id", "x", "y"})
-                steps.append(MoveActorStep(step["actor_id"], step["x"], step["y"]))
-            elif kind == "transfer_actor_zclip":
-                fields = {"type", "actor_id", "room", "x", "y", "plane"}
-                step = _only(raw_step, fields, fields)
-                steps.append(TransferActorZClipStep(step["actor_id"], step["room"],
-                                                   step["x"], step["y"], step["plane"]))
-            elif kind == "walk_actor":
-                step = _only(raw_step, {"type", "actor_id", "x", "y"},
-                             {"type", "actor_id", "x", "y"})
-                steps.append(WalkActorStep(step["actor_id"], step["x"], step["y"]))
-            elif kind == "follow_actor_camera":
-                step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
-                steps.append(FollowActorCameraStep(step["actor_id"]))
-            elif kind == "pan_camera":
-                step = _only(raw_step, {"type", "x"}, {"type", "x"})
-                steps.append(PanCameraStep(step["x"]))
-            elif kind == "set_camera":
-                step = _only(raw_step, {"type", "x"}, {"type", "x"})
-                steps.append(SetCameraStep(step["x"]))
-            elif kind == "wait_camera":
-                _only(raw_step, {"type"}, {"type"})
-                steps.append(WaitCameraStep())
-            elif kind == "wait_actor":
-                step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
-                steps.append(WaitActorStep(step["actor_id"]))
-            elif kind == "actor_zclip":
-                step = _only(raw_step, {"type", "actor_id", "plane"}, {"type", "actor_id", "plane"})
-                steps.append(ActorZClipStep(step["actor_id"], step["plane"]))
-            elif kind == "actor_walk_pace":
-                fields = {"type", "actor_id", "x", "y"}
-                step = _only(raw_step, fields, fields)
-                steps.append(ActorWalkPaceStep(step["actor_id"], step["x"], step["y"]))
-            elif kind == "actor_animation_cadence":
-                fields = {"type", "actor_id", "ticks"}
-                step = _only(raw_step, fields, fields)
-                steps.append(ActorAnimationCadenceStep(step["actor_id"], step["ticks"]))
-            elif kind == "actor_scale":
-                fields = {"type", "actor_id", "scale"}
-                step = _only(raw_step, fields, fields)
-                steps.append(ActorScaleStep(step["actor_id"], step["scale"]))
-            elif kind == "actor_palette":
-                fields = {"type", "actor_id", "slot", "color"}
-                step = _only(raw_step, fields, fields)
-                steps.append(ActorPaletteStep(step["actor_id"], step["slot"], step["color"]))
-            elif kind == "actor_talk_color":
-                step = _only(raw_step, {"type", "actor_id", "color"}, {"type", "actor_id", "color"})
-                steps.append(ActorTalkColorStep(step["actor_id"], step["color"]))
-            elif kind == "actor_talk_position":
-                step = _only(raw_step, {"type", "actor_id", "x", "y"}, {"type", "actor_id", "x", "y"})
-                steps.append(ActorTalkPositionStep(step["actor_id"], step["x"], step["y"]))
-            elif kind == "face_actor":
-                step = _only(raw_step, {"type", "actor_id", "direction"},
-                             {"type", "actor_id", "direction"})
-                steps.append(FaceActorStep(step["actor_id"], step["direction"]))
-            elif kind == "actor_costume_change":
-                step = _only(raw_step, {"type", "actor_id", "costume"}, {"type", "actor_id", "costume"})
-                steps.append(ActorCostumeStep(step["actor_id"], step["costume"]))
-            elif kind == "pickup_object":
-                step = _only(raw_step, {"type", "hotspot_id"}, {"type", "hotspot_id"})
-                steps.append(PickupObjectStep(step["hotspot_id"]))
-            elif kind == "inventory_handoff":
-                fields = {"type", "hotspot_id", "actor_id", "to_actor"}
-                step = _only(raw_step, fields, fields)
-                steps.append(InventoryHandoffStep(step["hotspot_id"], step["actor_id"], step["to_actor"]))
-            elif kind == "combine_inventory":
-                step = _only(raw_step, {"type", "result_id"}, {"type", "result_id"})
-                steps.append(CombineInventoryStep(step["result_id"]))
-            elif kind == "change_room":
-                step = _only(raw_step, {"type", "room"}, {"type", "room"})
-                steps.append(ChangeRoomStep(step["room"]))
-            elif kind == "end_game":
-                _only(raw_step, {"type"}, {"type"})
-                steps.append(EndGameStep())
-            elif kind == "screen_fade":
-                step = _only(raw_step, {"type", "direction", "effect"},
-                             {"type", "direction", "effect"})
-                steps.append(ScreenFadeStep(step["direction"], step["effect"]))
-            elif kind == "screen_transition":
-                step = _only(raw_step, {"type", "incoming", "outgoing"}, {"type", "incoming", "outgoing"})
-                steps.append(ScreenTransitionStep(step["incoming"], step["outgoing"]))
-            elif kind == "screen_shake":
-                step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
-                steps.append(ScreenShakeStep(step["operation"]))
-            elif kind == "room_color":
-                keys = {"type", "index", "red", "green", "blue"}
-                step = _only(raw_step, keys, keys)
-                steps.append(RoomColor(step["index"], step["red"], step["green"], step["blue"]))
-            elif kind == "room_light":
-                keys = {"type", "first", "last", "red", "green", "blue"}
-                step = _only(raw_step, keys, keys)
-                steps.append(RoomLight(step["first"], step["last"], step["red"], step["green"], step["blue"]))
-            elif kind == "room_cycle_speed":
-                keys = {"type", "name", "speed"}
-                step = _only(raw_step, keys, keys)
-                steps.append(RoomCycleSpeed(step["name"], step["speed"]))
-            elif kind == "room_palette_switch":
-                step = _only(raw_step, {"type", "name"}, {"type", "name"})
-                steps.append(RoomPaletteSwitch(step["name"]))
-            elif kind == "music_cue":
-                step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
-                steps.append(MusicCueStep(step["operation"]))
-            elif kind == "music_level":
-                step = _only(raw_step, {"type", "percent", "centiseconds"}, {"type", "percent", "centiseconds"})
-                steps.append(MusicLevelStep(step["percent"], step["centiseconds"]))
-            elif kind == "music_loop":
-                step = _only(raw_step, {"type", "repetitions", "first_beat", "after_beat"},
-                             {"type", "repetitions", "first_beat", "after_beat"})
-                steps.append(MusicLoopStep(step["repetitions"], step["first_beat"], step["after_beat"]))
-            elif kind == "clear_music_loop":
-                _only(raw_step, {"type"}, {"type"})
-                steps.append(ClearMusicLoopStep())
-            elif kind == "music_position":
-                step = _only(raw_step, {"type", "operation", "beat"}, {"type", "operation", "beat"})
-                steps.append(MusicPositionStep(step["operation"], step["beat"]))
-            elif kind == "sound_effect":
-                step = _only(raw_step, {"type", "sound_id", "operation"},
-                             {"type", "sound_id", "operation"})
-                steps.append(SoundEffectStep(step["sound_id"], step["operation"]))
-            elif kind == "voice_line":
-                step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks"},
-                             {"type", "sound_id", "text"})
-                raw_variants = step.get("variants", [])
-                if not isinstance(raw_variants, list):
-                    raise ValueError("Voice variants must be a list")
-                variants = []
-                for raw_variant in raw_variants:
-                    variant_item = _only(raw_variant, {"language", "sound_id", "text", "native_mouth_ticks"},
-                                         {"language", "sound_id", "text"})
-                    variants.append(VoiceVariant(variant_item["language"], variant_item["sound_id"],
-                                                 variant_item["text"],
-                                                 _parse_voice_ticks(variant_item.get("native_mouth_ticks"))))
-                steps.append(VoiceLineStep(step["sound_id"], step["text"], step.get("actor_id"), tuple(variants),
-                                           _parse_voice_ticks(step.get("native_mouth_ticks"))))
-            else:
-                raise ValueError("Unsupported interaction sequence step type")
+        steps = _parse_steps(item["steps"])
         required = item.get("requires_inventory", [])
         if not isinstance(required, list) or any(not isinstance(ref, str) for ref in required):
             raise ValueError("Interaction inventory requirements must be a list of IDs")
@@ -2411,13 +2491,22 @@ def parse_document(source: str) -> GameDocument:
     if not isinstance(raw_device_sounds, list):
         raise ValueError("Device sound assets must be a list")
     device_sounds = tuple(decode_device_sound(asset) for asset in raw_device_sounds)
+    raw_cues = data.get("room_cues", [])
+    if not isinstance(raw_cues, list):
+        raise ValueError("Raumabläufe müssen als Liste gespeichert sein.")
+    room_cues = []
+    for raw_cue in raw_cues:
+        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel"},
+                     {"id", "room", "label", "steps"})
+        room_cues.append(RoomCue(item["room"], item["id"], item["label"],
+                                 _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", []))))
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
                             data.get("default_voice_language", "en"), tuple(voice_cues),
                             tuple(animation_cues), tuple(templates), data.get("ego_costume"),
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
-                            device_sounds)
+                            device_sounds, tuple(room_cues))
     _validate_document(document)
     return document
 

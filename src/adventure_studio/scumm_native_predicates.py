@@ -11,6 +11,7 @@ INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
 INVENTORY_POSSESSED = "inventory-possessed"
 ACTOR_COSTUME = "actor-costume"
 ACTOR_MOVING = "actor-moving"
+ROOM_CUE_RUNNING = "room-cue-running"
 OBJECT_CLASS = "object-class"
 UNTOUCHABLE_CLASS = 32
 ACTOR_FACING = "actor-facing"
@@ -152,7 +153,7 @@ def _require_room_object(subject, inventory_rooms, room_name):
 
 
 def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids=(), walkbox_count=0,
-                            inventory_rooms=(), room_name=None, costume_ids=()) -> str:
+                            inventory_rooms=(), room_name=None, costume_ids=(), cue_symbols=None) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return f"getInventoryCount(VAR_EGO) {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorFacingPredicate):
@@ -185,7 +186,7 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         return (f"getActorCostume({predicate.subject}) "
                 f"{'==' if predicate.want else '!='} ResRoom::{predicate.costume}Cost")
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
-                "sound-active", "actor-in-current-room", ACTOR_MOVING, INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
+                "sound-active", "actor-in-current-room", ACTOR_MOVING, ROOM_CUE_RUNNING, INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
             or type(predicate.want) is not bool):
         raise ValueError("Keine unterstützte native Bedingung.")
     if (not isinstance(predicate.subject, str)
@@ -204,6 +205,11 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         return condition if predicate.want else f"!{condition}"
     if predicate.box_index is not None:
         raise ValueError("Nur eine Laufbox-Bedingung kann eine Laufbox-Nummer enthalten")
+    if predicate.kind == ROOM_CUE_RUNNING:
+        native = (cue_symbols or {}).get(predicate.subject)
+        if native is None:
+            raise ValueError(f"Wähle einen Hintergrundablauf dieses Raums: {predicate.subject}")
+        return f"isScriptRunning({native}) {'!=' if predicate.want else '=='} 0"
     if predicate.kind == INVENTORY_POSSESSED:
         origin = next((room.name for room in inventory_rooms
                        if any(item.pickup and item.id == predicate.subject for item in room.hotspots)), None)

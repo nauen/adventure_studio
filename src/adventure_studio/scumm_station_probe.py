@@ -287,6 +287,19 @@ def panel_active(frame: dict, panel: str) -> bool:
     return indicator_active(frame["panels"][panel], frame["panel_covers"][panel])
 
 
+def acknowledgement_visible(frame: dict, *, alarm_stopped: bool = False, settled: bool = True) -> bool:
+    """Compare the original latch or the authored warning-stop variant."""
+    if not alarm_stopped:
+        if settled:
+            return all(p >= 900 for p in frame["panels"].values())
+        return panel_active(frame, "alarm") and panel_active(frame, "status")
+    # The green cover has a one-source-pixel border inside its 32x32
+    # screen box: a complete cover is 28x28, unlike the lit artwork.
+    status = frame["panels"]["status"] >= 900 if settled else panel_active(frame, "status")
+    return (status and frame["panels"]["alarm"] < 10
+            and frame["panel_covers"]["alarm"] >= (28 * 28 if settled else 512))
+
+
 def verify_motion(trace: list[dict], ack_index: int) -> dict:
     """Require observed opposite-direction movement, hidden frames and input
     completion before both independent native walks finish."""
@@ -468,7 +481,7 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
-        post_alarm_observer=None, service_check_only=False) -> dict:
+        post_alarm_observer=None, service_check_only=False, alarm_stopped_by_ack=False) -> dict:
     if service_check_only and service_observer is None:
         raise ValueError("A service-only check needs an observer")
     if not os.environ.get("DISPLAY"):
@@ -629,7 +642,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                     break
             if ack_index is None or not ack_sent:
                 raise RuntimeError("Alarm or interactive acknowledgement never became visible")
-            if any(not panel_active(f, "alarm") or not panel_active(f, "status")
+            if any(not acknowledgement_visible(f, alarm_stopped=alarm_stopped_by_ack, settled=False)
                    for f in trace[ack_index:]):
                 raise RuntimeError("Alarm or acknowledgement did not persist")
             report.update(verify_motion(trace, ack_index))
@@ -713,7 +726,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             report["native_coolant_before_power_preserved"] = True
             passage((448, 400), "service", "service-return")
             service_return = capture("relay-origin-empty")
-            if service_return["pickups"]["relay"] >= 10 or any(p < 900 for p in service_return["panels"].values()):
+            if (service_return["pickups"]["relay"] >= 10 or not
+                    acknowledgement_visible(service_return, alarm_stopped=alarm_stopped_by_ack)):
                 raise RuntimeError("Relay duplicated or alarm acknowledgement lost on return")
             passage((240, 400), "control", "control-return")
             pickup("tool", "control", "tool-owned")
@@ -1016,7 +1030,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 if not repair_state(capture(prefix + "-repair-intact"), powered=True, cooled=True):
                     raise RuntimeError("Evacuation changed the repaired machinery")
                 passage((448, 400), "service", prefix + "-service-return")
-                if any(p < 900 for p in capture(prefix + "-alarm-intact")["panels"].values()):
+                if not acknowledgement_visible(capture(prefix + "-alarm-intact"),
+                                               alarm_stopped=alarm_stopped_by_ack):
                     raise RuntimeError("Evacuation lost the acknowledged alarm state")
                 passage((800, 400), "reactor", prefix + "-reactor-again")
                 passage((768, 400), "airlock", prefix + "-airlock-return")
@@ -1087,7 +1102,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 raise RuntimeError("Load lost repaired power/cooling or coolant ownership")
             passage((448, 400), "service", "loaded-service")
             loaded_service = capture("loaded-alarm-intact")
-            if (any(p < 900 for p in loaded_service["panels"].values())
+            if (not acknowledgement_visible(loaded_service, alarm_stopped=alarm_stopped_by_ack)
                     or loaded_service["pickups"]["relay"] >= 10 or not inventory_matches(loaded_service)):
                 raise RuntimeError("Load lost alarm acknowledgement or duplicated relay")
             passage((240, 400), "control", "loaded-control")
