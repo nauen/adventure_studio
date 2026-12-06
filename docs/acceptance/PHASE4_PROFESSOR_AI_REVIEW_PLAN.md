@@ -24,3 +24,27 @@ Im Browser ersetzt eine deterministische Antwort nur den externen
 Anbieter. Die reguläre Oberfläche, Speicherdatei und der native Export
 werden nicht ausgetauscht. Keine Schlüssel oder externen Inhalte für
 die Abnahme.
+
+## Verifizierter Teilablauf auf dem Vorbereitungszweig
+
+[Normaler Chrome-Ablauf](https://github.com/nauen/adventure_studio/actions/runs/47675681609/artifacts/15998192621):
+Vorschau nennt Assistentin, Notizbuch, Antwort und genauen Text; der Autor
+verwirft einen Vorschlag, holt ihn neu ein und korrigiert die Dialogzeile.
+Der Download der Vorschau ist weiter exakt das alte Projekt. Erst nach
+Prüfung und Übernahme ist die korrigierte Zeile im frisch geöffneten
+Projekt und im normalen Spiel-Export enthalten. Die Entfernung des Fotos
+bleibt nicht übernehmbar, weil sie eine vorhandene native Rätselbindung
+beschädigt.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47675902880/artifacts/15999580102)
+prüft genau diesen Download (ZIP-SHA-256
+`51605de7b3a138661e67c523bd7f3d66357965091017ab63a4f8635e3679a44c`).
+Die neue Antwort ist ohne Notizbuch nicht auswählbar, mit Notizbuch
+sichtbar (240 Pixel) und zeigt eine eigene Frage und Antwort. Das
+Notizbuch bleibt im Inventar. Beide bisher geprüften Ausgänge
+(durchgehend und mit Speicherstand) enden erfolgreich.
+
+Dieser Nachweis betrifft die Dialogbearbeitung in der Vorschau mit
+festem Anbietertest, nicht die gesamte KI-Produktphase. Weitere
+Ressourcenarten, Produktionsanbindung des Anbieters und Integration
+nach den vorherigen Pflichtabnahmen bleiben separat.
