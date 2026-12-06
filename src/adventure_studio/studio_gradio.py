@@ -27,7 +27,7 @@ from .studio_native_device_sound_controls import build_device_sound_controls
 from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
-from .story_ai import preview_ai_response, propose_story_change
+from .story_ai import preview_ai_response, propose_story_change, review_combined_proposal
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
@@ -373,20 +373,26 @@ def make_app():
             raise gr.Error("Koordinaten müssen ganze Zahlen sein")
         return propose(change_position, raw, item_id, int(x), int(y))
 
-    def propose_ai(raw, request):
-        from .ai_provider import generate_openai_operations
+    def checked_ai_preview(create, heading, native, linked):
+        from dataclasses import replace
         try:
-            proposal = propose_story_change(raw, request, generate_openai_operations)
-            return proposal, "KI-VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
-        except ValueError as error:
-            raise gr.Error(str(error)) from error
-
-    def propose_imported(raw, response_json):
-        try:
-            proposal = preview_ai_response(raw, response_json)
-            return proposal, "IMPORTIERTE VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
+            proposal = create()
+            review = review_combined_proposal(proposal, native if linked else None)
+            return replace(proposal, validate_native_on_apply=True), heading + "\n" + review
         except (ValueError, TypeError) as error:
-            raise gr.Error(str(error)) from error
+            # Never keep an older proposal active under a newer error message.
+            return None, f"Vorschlag nicht übernehmbar: {error}"
+
+    def propose_ai(raw, request, native, linked):
+        from .ai_provider import generate_openai_operations
+        return checked_ai_preview(
+            lambda: propose_story_change(raw, request, generate_openai_operations),
+            "KI-VORSCHAU – noch nicht übernommen:", native, linked)
+
+    def propose_imported(raw, response_json, native, linked):
+        return checked_ai_preview(
+            lambda: preview_ai_response(raw, response_json),
+            "IMPORTIERTE VORSCHAU – noch nicht übernommen:", native, linked)
 
     def choose_pixel(raw, scene_id, item_id, evt: gr.SelectData):
         if not item_id or item_id not in {id_ for _, id_ in room_items(raw, scene_id)}:
@@ -397,11 +403,13 @@ def make_app():
         width, height, *_ = scene_preview(raw, scene_id)
         return max(0, min(int(x), width - 16)), max(0, min(int(y), height - 16))
 
-    def confirm(raw, proposal):
+    def confirm(raw, proposal, native, linked):
         if proposal is None:
             raise gr.Error("Bitte zuerst eine Änderung prüfen")
         try:
             updated = accept_proposal(raw, proposal)
+            if proposal.validate_native_on_apply:
+                review_combined_proposal(proposal, native if linked else None)
             return (updated, None, *selectors(updated),
                     "ÜBERNOMMEN:\n" + report_text(proposal.edit.report))
         except ValueError as error:
@@ -2258,7 +2266,9 @@ def make_app():
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
-        confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
+        with gr.Row():
+            confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary", interactive=False)
+            reject_button = gr.Button("Vorschlag verwerfen", interactive=False)
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
                      scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_items,
@@ -2379,9 +2389,19 @@ def make_app():
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
         save_position.click(propose_position, [state, position_item, position_x, position_y],
                             [pending, report])
-        ai_button.click(propose_ai, [state, ai_request], [pending, report])
-        import_button.click(propose_imported, [state, imported_json], [pending, report])
-        confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report])
+        ai_button.click(propose_ai, [state, ai_request, native_state, native_linked], [pending, report],
+                        concurrency_id="story-review", concurrency_limit=1)
+        import_button.click(propose_imported, [state, imported_json, native_state, native_linked], [pending, report],
+                            concurrency_id="story-review", concurrency_limit=1)
+        def review_buttons(proposal):
+            return (gr.update(interactive=proposal is not None),) * 2
+
+        pending.change(review_buttons, [pending], [confirm_button, reject_button],
+                       queue=False, trigger_mode="always_last", show_progress="hidden")
+        reject_button.click(lambda: (None, "Vorschlag verworfen. Das Projekt wurde nicht geändert."),
+                            [], [pending, report], concurrency_id="story-review", concurrency_limit=1)
+        confirm_button.click(confirm, [state, pending, native_state, native_linked],
+                             [state, pending, *refreshed, report], concurrency_id="story-review", concurrency_limit=1)
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
