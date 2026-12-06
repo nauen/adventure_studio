@@ -3331,11 +3331,13 @@ def make_app():
             if raw is None:
                 return gr.skip()
             actors = native_action_actor_ids(raw, room, kind)
-            # No Actor is a deliberate speaker choice: use Ego for a spoken
-            # line. Never replace it with the first Actor in the room.
+            # A late refresh may describe a previous valid actor. Update the
+            # choices without restoring that value over the user's new choice.
+            choices = [("Ego (für gesprochene Zeile)", None), *[(a, a) for a in actors]]
+            if selected in actors or selected is None and kind == "Gesprochene Zeile":
+                return gr.update(choices=choices)
             fallback = actors[0] if actors and kind != "Gesprochene Zeile" else None
-            return gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(a, a) for a in actors]],
-                             value=selected if selected in actors else fallback)
+            return gr.update(choices=choices, value=fallback)
 
         # A queued choice refresh may contain the old actor value after the
         # room's choices have changed. This read-only callback validates the

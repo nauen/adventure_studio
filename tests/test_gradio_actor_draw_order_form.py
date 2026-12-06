@@ -43,6 +43,15 @@ class ActorDrawOrderFormTest(unittest.TestCase):
         self.assertFalse(controls["native-action-x"]["visible"])
         self.assertFalse(controls["native-action-face-direction"]["visible"])
 
+        refresh_actor = callbacks["native_transfer_actor_choices"].fn
+        valid = refresh_actor(raw, ROOM, KIND, "SpeakerTechnician")
+        self.assertIn((ACTOR, ACTOR), valid["choices"])
+        self.assertNotIn("value", valid, "A late choice refresh must not restore the previously selected actor")
+        ego = refresh_actor(raw, ROOM, "Gesprochene Zeile", None)
+        self.assertNotIn("value", ego)
+        invalid = refresh_actor(raw, ROOM, KIND, "NotAnActorHere")
+        self.assertEqual(invalid["value"], "SpeakerTechnician")
+
         add = callbacks["add_with_use_source"]
         for verb, layer in TARGETS.items():
             result = add.fn(None, raw, ROOM, PANEL, verb, KIND, ACTOR, None, None,

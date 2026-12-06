@@ -65,7 +65,7 @@ def run(output, *, room_probe=False):
         routes = {}
         writers = {}
         replies = []
-        watched = {"native-room", "native-hotspot", "native-condition-sequence", "native-action-kind"}
+        watched = {"native-room", "native-hotspot", "native-condition-sequence", "native-action-kind", "native-action-actor"}
 
         def trace(request):
             if request.method != "POST" or "/gradio_api/" not in request.url:
@@ -202,9 +202,9 @@ def run(output, *, room_probe=False):
                 choose("native-hotspot", PANEL)
                 choose("native-action-verb", verb)
                 choose("native-action-kind", KIND)
-                choose("native-action-actor", ACTOR)
                 amount = field("native-action-amount")
                 expect(amount).to_have_accessible_name(re.compile("Zeichenreihenfolge"))
+                choose("native-action-actor", ACTOR)
                 expect(page.locator("#native-action-face-direction")).to_be_hidden()
                 click("#native-action-amount input")
                 amount.press("Control+a")
