@@ -48,10 +48,14 @@ def run(output):
             f"Studio request failed: {request.method} {request.url.split('?')[0]} {request.failure}", flush=True))
         recent_events = []
         def queue_event(request):
-            if request.method == "POST" and request.url.endswith("/queue/join"):
+            if request.method != "POST" or "/gradio_api/" not in request.url:
+                return
+            record = {"endpoint": request.url.split("?")[0].split("/gradio_api/")[-1]}
+            with suppress(ValueError):
                 payload = request.post_data_json
-                if isinstance(payload, dict):
-                    recent_events.append({"fn_index": payload.get("fn_index")})
+                if isinstance(payload, dict) and "fn_index" in payload:
+                    record["fn_index"] = payload["fn_index"]
+            recent_events.append(record)
         page.on("request", queue_event)
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
@@ -113,7 +117,7 @@ def run(output):
             choose("native-room", "Service")
             # Room selection repopulates and selects the first interaction.
             # Don't use its newly painted choices until the loaded form agrees.
-            ui(field("native-action-step-selection"), value="Service / AlarmPanel / Push / Schritt 1")
+            ui(field("native-condition-selection"), value="Service / AlarmPanel / Push")
 
         def download(button, wrapper, file):
             ui(f"#{button}", click=True)
