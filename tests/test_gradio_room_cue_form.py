@@ -42,6 +42,11 @@ class RoomCueFormTest(unittest.TestCase):
         loaded = refresh(raw, "Service", cue_id, "steps", None, None)[3]
         switched = refresh(raw, "Service", cue_id, "on_cancel", None, loaded)
         self.assertEqual(switched[1], {"__type__": "update"})
+        # native.change can carry the old, empty picker value after saving
+        # the new cue and updating the editor's server-side snapshot.
+        stale = refresh(raw, "Service", None, "steps", None, loaded)
+        self.assertEqual(stale, ({"__type__": "update"},) * 4)
+        self.assertNotIn("value", fresh[0])
 
         _, target_choices = handler("refresh_action_target_options")
         self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None)["choices"],
