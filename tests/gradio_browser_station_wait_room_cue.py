@@ -152,9 +152,10 @@ def run(output, previous=None):
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             # This acceptance edits an interaction, not the room drawing.
             # Fold the unrelated live preview as a Studio author can do.
-            room_workspace = "#native-room-workspace button[aria-expanded]"
-            if page.locator(room_workspace).first.get_attribute("aria-expanded") == "true":
-                ui("#native-room-workspace button[aria-expanded='true']", click=True)
+            workspace = "#native-room-workspace"
+            if page.locator(f"{workspace} button.label-wrap.open").count():
+                ui(f"{workspace} button.label-wrap.open", "Visueller Raumeditor", click=True)
+            expect(page.locator(f"{workspace} [data-testid='accordion-content']").first).to_be_hidden()
             choose("native-room", "Service")
             # Room selection repopulates and selects the first interaction.
             # Don't use its newly painted choices until the loaded form agrees.
