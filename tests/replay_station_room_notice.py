@@ -1,0 +1,99 @@
+"""Observe the alternate and default positions of a speakerless message in stock v6."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from zipfile import ZipFile
+
+from PIL import ImageChops, ImageGrab
+
+from adventure_studio.scumm_station_probe import ACTORS, PANELS, close_rgb, run as play_station
+from replay_station_authored_animation_marker import click
+
+VERBS = {"Pull": (399, 552), "Close": (232, 565)}
+# 2x viewport at (192,184). The alternate printAt(120,76) starts at (432,336).
+ALTERNATE = (428, 329, 658, 370)
+DEFAULT_TEXT = (192, 184, 832, 261)
+# Check only the authored NPC bodies. Ego crosses the larger native
+# search regions on the way to the panel, even when no NPC changes pose.
+NPC = {"technician": (236, 296, 270, 344), "robot": (748, 391, 788, 444)}
+
+
+def observe(output, process):
+    def screenshot():
+        assert process.poll() is None, "ScummVM exited while checking a room message"
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    def changed(first, second, area):
+        diff = ImageChops.difference(first.crop(area), second.crop(area))
+        colors = diff.convert("L").histogram()
+        return sum(colors[20:])
+
+    def actors(frame):
+        return {name: sum(close_rgb(pixel, data[0], 10) for pixel in frame.crop(NPC[name]).getdata())
+                for name, data in ACTORS.items()}
+
+    def caption(verb, wanted, other):
+        click(VERBS[verb])
+        time.sleep(.20)
+        click(PANELS["status"][2])
+        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+        for _ in range(90):
+            frame = screenshot()
+            if changed(baseline, frame, wanted) >= 55:
+                frame.save(output / f"{verb.lower()}-notice.png")
+                assert changed(baseline, frame, other) < 20, "Unexpected caption in the other region"
+                visible = actors(frame)
+                assert visible == original_actors, f"Normal actor color footprints changed: {visible}"
+                assert all(ImageChops.difference(baseline.crop(zone), frame.crop(zone)).getbbox() is None
+                           for zone in NPC.values()), "An NPC sprite changed while the room displayed text"
+                return changed(baseline, frame, wanted)
+            time.sleep(.10)
+        frame.save(output / f"{verb.lower()}-notice-missing.png")
+        raise AssertionError(f"{verb} did not put visible text in {wanted}")
+
+    subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+    time.sleep(.3)
+    baseline = screenshot()
+    baseline.save(output / "notice-baseline.png")
+    original_actors = actors(baseline)
+    assert min(original_actors.values()) >= 600
+    shifted = caption("Pull", ALTERNATE, DEFAULT_TEXT)
+    for _ in range(90):
+        if changed(baseline, screenshot(), ALTERNATE) < 20:
+            break
+        time.sleep(.10)
+    else:
+        raise AssertionError("The first notice did not clear by itself")
+    default = caption("Close", DEFAULT_TEXT, ALTERNATE)
+    return {"alternate_caption_pixels": shifted, "default_caption_pixels": default,
+            "actor_color_counts_preserved": original_actors}
+
+
+def run(archive, output):
+    output.mkdir(parents=True, exist_ok=True)
+    game = output / "game"
+    game.mkdir()
+    with ZipFile(archive) as linked:
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json", "story.json"):
+            (game / name).write_bytes(linked.read(name))
+    route = play_station(game, output / "notice", game / "project.json",
+                         service_check_only=True, service_observer=observe)
+    assert route["service_check_passed"]
+    ends = play_station(game, output / "both-endings", game / "project.json")
+    assert ends["passed"] and ends["native_both_endings_same_visible_consequence"]
+    assert ends["native_checkpoint_unchanged"]
+    (output / "native-room-notice.json").write_text(json.dumps({
+        "passed": True, "source_only": True, **route["service_observation"],
+        "both_endings_passed": True, "checkpoint_unchanged": True,
+        "archive_sha256": sha256(archive.read_bytes()).hexdigest(),
+        "linked_sha256": {name: sha256((game / name).read_bytes()).hexdigest()
+                          for name in ("tentacle.000", "tentacle.001")},
+    }, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    run(Path(sys.argv[1]), Path(sys.argv[2]))

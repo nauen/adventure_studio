@@ -26,3 +26,19 @@
   `printEnd` überschreiben. Die tatsächliche Vorgaben-/Folgewirkung mit
   zwei Meldungen nachprüfen. `cursorPrint`, `sysPrint` und `dbgPrint`
   bleiben separate Ausgaben und keine Ersatzbelege.
+
+### Isolierter Stock-Nachweis (noch kein Studio-Autorenablauf)
+
+[Der native Test](https://github.com/nauen/adventure_studio/actions/runs/47664438433/artifacts/15994541436)
+spielt das [bereits kompilierte Spiel](https://github.com/nauen/adventure_studio/actions/runs/47664090912/artifacts/15993915930)
+ohne Änderung der beiden Spieldateien erneut. Dieselbe Meldung zeichnet
+2.204 sichtbare Pixel am ausdrücklich gesetzten Ort (120, 76) und 1.512
+am Standardort. Die erste Meldung verschwindet selbst, beide
+NPC-Ausschnitte bleiben pixelgleich, beide bisherigen Enden und der
+Kontrollspielstand bleiben erhalten. ZIP-SHA-256:
+`feac8da6be61904a46093325699f7ea9d71e10d3c5659473bd18cb29c1f1ac76`.
+
+Der Diagnose-Scriptpatch gehört nicht zum Studio-Export. Reguläre
+Bedienung, Speichern, Wiederöffnen und Ausgeben derselben Projektdatei
+sind der nächste Nachweis. Diese Probe belegt weder dauerhaft gespeicherte
+Textvorgaben noch andere Ausgabekanäle.
