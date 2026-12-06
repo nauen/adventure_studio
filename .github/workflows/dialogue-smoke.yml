@@ -1,9 +1,10 @@
-name: Author Lighthouse with ten languages in the normal Studio
+name: Reopen the real ten-language Studio save, then play the exact native export
 on:
   push:
     branches: ['diagnostics/v6-language-picker-browser']
 permissions:
   contents: read
+  actions: read
 jobs:
   chrome:
     runs-on: ubuntu-24.04
@@ -17,6 +18,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: lighthouse-paged-language-browser
+          path: /tmp/lighthouse-paged-save
+          github-token: ${{ github.token }}
+          run-id: 47617131644
       - name: Set up the regular browser Studio and its pinned managed compiler
         run: |
           bash .devcontainer/setup.sh
@@ -28,15 +35,45 @@ jobs:
           done
           cat /tmp/adventure-studio/gradio.log
           exit 1
-      - name: Save and reopen the embedded catalog and export from the real Studio controls
+      - name: Reopen the exact saved catalog in Chrome and use the visible native export
         run: |
           mkdir -p /tmp/lighthouse-paged-language
           trap 'cp /tmp/adventure-studio/gradio.log /tmp/lighthouse-paged-language/studio.log || true' EXIT
-          python tests/gradio_browser_paged_language_catalog.py /tmp/lighthouse-paged-language
+          python tests/gradio_browser_paged_language_catalog.py /tmp/lighthouse-paged-language /tmp/lighthouse-paged-save
           test -s /tmp/lighthouse-paged-language/browser-localization.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: lighthouse-paged-language-browser
+          path: /tmp/lighthouse-paged-language
+          if-no-files-found: warn
+  stock-player:
+    needs: chrome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PYTHONPATH: 'src:tests:.'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: lighthouse-paged-language-browser
+          path: /tmp/lighthouse-paged-language
+      - name: Install stock ScummVM and stock display / capture dependencies
+        run: |
+          bash .github/scripts/prepare-native-apt.sh
+          sudo apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick x11-apps timgm6mb-soundfont
+          python -m pip install 'Pillow>=10,<13' 'fonttools>=4'
+      - name: Use real language pages, hear three voices and reload the last language
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_saved_language_catalog.py /tmp/lighthouse-paged-language --strict-language-selector --paged-language-selector
+          test -s /tmp/lighthouse-paged-language/native-localization.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-paged-language-native
           path: /tmp/lighthouse-paged-language
           if-no-files-found: warn

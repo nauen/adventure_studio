@@ -65,7 +65,11 @@ def pointer(page, selector, name=None):
 def download(page, button, wrapper, path, *, timeout=120000):
     pointer(page, f"#{button}")
     selector = f"#{wrapper} a[download]"
-    expect(page.locator(selector)).to_be_visible(timeout=timeout)
+    link = page.locator(selector)
+    failed = page.locator(f"#{wrapper}").get_by_text("Error", exact=True)
+    expect(link.or_(failed).first).to_be_visible(timeout=timeout)
+    if failed.is_visible():
+        raise AssertionError(f"Studio reported an error while building {wrapper}: {page.locator(f'#{wrapper}').inner_text()}")
     with page.expect_download(timeout=60000) as artifact:
         pointer(page, selector)
     artifact.value.save_as(str(path))
@@ -84,25 +88,34 @@ def open_project(browser, path):
     return page
 
 
-def run(output):
+def run(output, prior=None):
     output.mkdir(parents=True, exist_ok=True)
-    source, upload, native, story = prepare(output)
-    expected = upload.read_text()
+    saved = output / "lighthouse-with-language.studio.json"
+    if prior is None:
+        source, upload, document, story = prepare(output)
+        expected = upload.read_text()
+    else:
+        saved.write_bytes((prior / saved.name).read_bytes())
+        assert sha256(saved.read_bytes()).hexdigest() == "64d29b474a9a888ded7239c41e7ec7fd8be2ce6ced3f0e51f7af5b8c8686223d"
+        assert (prior / "lighthouse-resaved.studio.json").read_bytes() == saved.read_bytes()
+        story, native, expected = parse_studio_project_with_catalog(saved.read_text())
+        assert parse_catalog(expected).languages == LANGUAGES
+        document = parse_document(native)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
-        page = open_project(browser, source)
+        page = open_project(browser, source if prior is None else saved)
         try:
-            page.locator("#native-localization-catalog input[type=file]").set_input_files(str(upload))
-            expect(page.locator('#native-localization-catalog [aria-label="translations-to-attach.json"]')).to_be_visible(timeout=60000)
-            saved = output / "lighthouse-with-language.studio.json"
-            download(page, "studio-project-save", "studio-project-download", saved)
-            restored_story, restored_native, catalog = parse_studio_project_with_catalog(saved.read_text())
-            assert restored_story == story and parse_document(restored_native) == native
-            assert catalog == expected and parse_catalog(catalog).languages == LANGUAGES
-            page.close()
-            upload.unlink()
+            if prior is None:
+                page.locator("#native-localization-catalog input[type=file]").set_input_files(str(upload))
+                expect(page.locator('#native-localization-catalog [aria-label="translations-to-attach.json"]')).to_be_visible(timeout=60000)
+                download(page, "studio-project-save", "studio-project-download", saved)
+                restored_story, restored_native, catalog = parse_studio_project_with_catalog(saved.read_text())
+                assert restored_story == story and parse_document(restored_native) == document
+                assert catalog == expected and parse_catalog(catalog).languages == LANGUAGES
+                page.close()
+                upload.unlink()
+                page = open_project(browser, saved)
 
-            page = open_project(browser, saved)
             expect(page.locator('#native-localization-catalog [aria-label="language-catalog.json"]')).to_be_visible(timeout=60000)
             resaved = output / "lighthouse-resaved.studio.json"
             download(page, "studio-project-save", "studio-project-download", resaved)
@@ -110,7 +123,7 @@ def run(output):
             linked = output / "adventure.zip"
             download(page, "native-game-export-button", "native-game-export-file", linked, timeout=240000)
             with ZipFile(linked) as archive:
-                assert parse_document(archive.read("project.json").decode()) == native
+                assert parse_document(archive.read("project.json").decode()) == document
                 hashes = {name: sha256(archive.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-localization.json").write_text(json.dumps({
                 "passed": True, "languages": LANGUAGES,
@@ -127,4 +140,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)

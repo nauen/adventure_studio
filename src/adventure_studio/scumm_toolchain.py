@@ -56,8 +56,6 @@ def _voice_charset(document, resources: Path, upstream: Path,
                          - set(languages))
         if unknown:
             raise ValueError(f"Voice languages absent from story translation package: {unknown}")
-    if len(languages) > 5:
-        raise ValueError("Native voice language GUI supports up to five languages")
     catalog_lines = []
     for index, step in enumerate(lines):
         variants = {item.language: item.text for item in step.variants}
