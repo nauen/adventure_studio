@@ -26,6 +26,13 @@ QUERY = """        case Pull:
             cursorPrint("RASTER LABEL");
             return;
         case Close:
+            if (VAR_GUI_COLORS == 0) dimInt(VAR_GUI_COLORS,49);
+            VAR_GUI_COLORS[25] = 3;
+            VAR_GUI_COLORS[26] = 9;
+            VAR_GUI_COLORS[27] = 11;
+            VAR_GUI_COLORS[28] = 11;
+            VAR_GUI_COLORS[29] = 11;
+            VAR_GUI_COLORS[30] = 11;
             sysPrintBegin();
             sysPrint("CONFIRM TERMINAL");
             printBegin();
@@ -100,11 +107,17 @@ def observe(output, process):
     modal = await_frame("modal-shown", lambda f: changed(before_modal, f, MODAL) >= 1700)
     time.sleep(.45)
     held = screenshot()
+    held.save(output / "modal-readable.png")
     assert changed(before_modal, held, MODAL) >= 1700, "Modal did not wait for acknowledgement"
     assert changed(before_modal, held, FOLLOW_UP) < 70, "Continuation started before acknowledgement"
+    interior = held.crop((410, 347, 615, 369))
+    # No yellow in this rectangle before the banner. Requiring its actual
+    # interior ink prevents an uninitialised, solid rectangle from passing.
+    ink = sum(red > 220 and green > 175 and blue < 115 for red, green, blue in interior.getdata())
+    assert ink >= 100, f"Original GUI message has no readable contrasting print: {ink}"
     subprocess.run(["xdotool", "key", "Return"], check=True, timeout=5)
     continued = await_frame("modal-follow-up", lambda f: changed(before_modal, f, FOLLOW_UP) >= 80)
-    return {"raster_pixels": raster_pixels, "modal_pixels": changed(before_modal, modal, MODAL),
+    return {"raster_pixels": raster_pixels, "modal_pixels": changed(before_modal, modal, MODAL), "banner_ink_pixels": ink,
             "follow_up_after_enter_pixels": changed(before_modal, continued, FOLLOW_UP)}
 
 
