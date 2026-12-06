@@ -28,12 +28,13 @@ def run(output):
                     page.route(f"https://{host}/**", lambda route: route.abort())
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
                 expect(page.get_by_role("tablist").first).to_be_visible()
-                tab = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
-                if tab.is_visible():
-                    tab.click()
-                else:
-                    page.get_by_role("button", name="More tabs", exact=True).click()
+                if viewport["width"] == 390:
+                    more = page.get_by_role("button", name="More tabs", exact=True)
+                    expect(more).to_be_visible()
+                    more.click()
                     page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+                else:
+                    page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True).click()
                 page.locator("#native-costume-view-source input[type=file]").set_input_files(str(costume))
                 picture = page.locator("#native-costume-view-picture input").first
                 expect(picture).to_have_value("Ebene 0 · Bild 0")
