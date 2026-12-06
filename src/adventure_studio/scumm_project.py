@@ -31,9 +31,9 @@ from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_verb_presentation import VerbPresentationStep
 from .scumm_direction import actor_facing_angle
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
-                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
+                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
@@ -276,6 +276,23 @@ class ActorDrawLayerStep:
             raise ValueError("Die Zeichenreihenfolge braucht eine ganze Zahl von −32768 bis 32767.")
 
 
+ACTOR_ELEVATION_KIND = "Figur anheben oder absenken"
+
+
+@dataclass(frozen=True)
+class ActorElevationStep:
+    """Set the rendered height above the actor's unchanged floor position."""
+    actor_id: str
+    height: int
+
+    def __post_init__(self):
+        if type(self.height) is not int or not -32768 <= self.height <= 32767:
+            raise ValueError("Die Höhe braucht eine ganze Pixelzahl von −32768 bis 32767.")
+
+    def operation(self) -> str:
+        return f"setActorElevation({self.height});"
+
+
 @dataclass(frozen=True)
 class ActorTalkColorStep:
     actor_id: str
@@ -498,7 +515,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -617,6 +634,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, ActorZClipStep)
         else {"type": "actor_draw_layer", **vars(step)}
         if isinstance(step, ActorDrawLayerStep)
+        else {"type": "actor_elevation", **vars(step)}
+        if isinstance(step, ActorElevationStep)
         else {"type": "actor_walk_pace", **vars(step)}
         if isinstance(step, ActorWalkPaceStep)
         else {"type": "actor_animation_cadence", **vars(step)}
@@ -1732,11 +1751,11 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
-            elif isinstance(step, ActorDrawLayerStep):
+            elif isinstance(step, (ActorDrawLayerStep, ActorElevationStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
-                    raise ValueError("Die Zeichenreihenfolge benötigt eine Figur im gewählten Raum.")
+                    raise ValueError("Die Aktion benötigt eine Figur im gewählten Raum.")
             elif isinstance(step, ActorScaleStep):
                 actor = actors_by_id.get(step.actor_id)
                 if actor is None or (actor.room != room.name and
@@ -2005,6 +2024,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id", "layer"}
             step = _only(raw_step, fields, fields)
             steps.append(ActorDrawLayerStep(step["actor_id"], step["layer"]))
+        elif kind == "actor_elevation":
+            fields = {"type", "actor_id", "height"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorElevationStep(step["actor_id"], step["height"]))
         elif kind == "actor_walk_pace":
             fields = {"type", "actor_id", "x", "y"}
             step = _only(raw_step, fields, fields)
@@ -2250,11 +2273,11 @@ def parse_document(source: str) -> GameDocument:
                   and native["kind"] in ROOM_POSITION):
                 fields = {"kind", "subject", "operator", "value"}
                 condition_native = RoomPositionPredicate(**_only(native, fields, fields))
-            elif isinstance(native, dict) and native.get("kind") == ACTOR_LAYER:
+            elif isinstance(native, dict) and native.get("kind") in (ACTOR_LAYER, ACTOR_ELEVATION):
                 fields = {"kind", "subject", "operator", "value"}
                 comparison = _only(native, fields, fields)
-                condition_native = ActorLayerPredicate(comparison["subject"], comparison["operator"],
-                                                      comparison["value"])
+                predicate = ActorLayerPredicate if comparison["kind"] == ACTOR_LAYER else ActorElevationPredicate
+                condition_native = predicate(comparison["subject"], comparison["operator"], comparison["value"])
             elif isinstance(native, dict) and native.get("kind") == ACTOR_ANIMATION_COUNT:
                 fields = {"kind", "subject", "operator", "value"}
                 comparison = _only(native, fields, fields)

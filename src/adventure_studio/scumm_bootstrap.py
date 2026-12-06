@@ -665,7 +665,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
-                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
+                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule)
@@ -1046,7 +1046,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"                setActorElevation(getActorElevation({step.actor_id}) - 1);\n",
                                      "                setCurrentActor(VAR_EGO);\n",
                                      "            }\n"))
-            elif isinstance(step, (ActorScaleStep, ActorWalkPaceStep, ActorAnimationCadenceStep)):
+            elif isinstance(step, (ActorScaleStep, ActorWalkPaceStep, ActorAnimationCadenceStep, ActorElevationStep)):
                 instructions.append(actor_setting_code(step, "            "))
             elif isinstance(step, ActorCostumeStep):
                 instructions.append(costume_change(step, "            "))
@@ -1187,6 +1187,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_talk_positions = {}
         end_clipping = {}
         end_scales = {}
+        end_elevations = {}
         end_pacing = {}
         final_camera = None
         final_camera_wait = False
@@ -1254,6 +1255,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_costume_colors[step.actor_id, step.slot] = 255 if step.color is None else step.color
             elif isinstance(step, ActorDrawLayerStep):
                 end_draw_layers[step.actor_id] = step.layer
+            elif isinstance(step, ActorElevationStep):
+                end_elevations[step.actor_id] = step
             elif isinstance(step, ActorTalkColorStep):
                 end_talk_colors[step.actor_id] = step.color
             elif isinstance(step, ActorTalkPositionStep):
@@ -1399,7 +1402,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                            f"                    {command(value)}\n"
                            "                    setCurrentActor(VAR_EGO);\n"
                            "                }\n")
-        for step in (*end_scales.values(), *(step for step in end_pacing.values()
+        for step in (*end_scales.values(), *end_elevations.values(), *(step for step in end_pacing.values()
                                               if isinstance(step, ActorAnimationCadenceStep))):
             actor = step.actor_id
             destination = end_positions.get(actor)
