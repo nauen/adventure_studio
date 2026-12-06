@@ -1220,36 +1220,39 @@
       ]
     },
     "builtin:print": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Dialog und Ton",
-      "studio": "Eine Raummeldung ohne sprechende Figur ist im Studio noch nicht als Aktion verfügbar. Vorhandene Objektbeschreibungen benutzen eine Zeile der Spielfigur.",
-      "export": "Isoliertes Station-7-Testspiel: Dieselbe Meldung erschien ohne Sprechgeste an zwei Bildschirmorten. Beide bisherigen Enden und der Kontrollspielstand blieben erhalten. Der Diagnose-Compilerpfad ist kein Studio-Export.",
-      "offen": "Normalen Text-Aktionsschritt ohne Sprecher anlegen, bearbeiten, speichern, erneut öffnen und das identische Spiel in ScummVM prüfen.",
+      "studio": "Raummeldung anzeigen: Text ohne Figur/Aufnahme, optional mit eigener Bildschirmposition.",
+      "export": "Station 7: Standard- und eigene Position, unveränderte NPC-Bilder, beide Enden und Kontrollspielstand.",
+      "offen": "Übersetzung, weitere Textzustände und Laufzeitkontexte separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L776",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47664438433/artifacts/15994541436"
+        "https://github.com/nauen/adventure_studio/actions/runs/47672908116/artifacts/15997558061",
+        "https://github.com/nauen/adventure_studio/actions/runs/47669708791/artifacts/15996298781"
       ]
     },
     "builtin:printAt": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Dialog und Ton",
-      "studio": "Eine Raummeldung ohne sprechende Figur ist im Studio noch nicht als Aktion verfügbar. Vorhandene Objektbeschreibungen benutzen eine Zeile der Spielfigur.",
-      "export": "In der separaten ScummVM-Quellprobe landete die Meldung sichtbar am gesetzten Bildschirmort (120, 76).",
-      "offen": "Bildschirmposition in der normalen Textaktion wählen und nach erneutem Öffnen und Export bewahren; andere Textkanäle separat prüfen.",
+      "studio": "In der Raummeldung beide Positionswerte eingeben oder für den Standardort leer lassen.",
+      "export": "Station 7: (120, 76) und der normale Standardort im gleichen Export sichtbar.",
+      "offen": "Weitere Ausrichtungen, Clips, Kontexte und zusammengesetzte Ausdrücke separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L34",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47664438433/artifacts/15994541436"
+        "https://github.com/nauen/adventure_studio/actions/runs/47672908116/artifacts/15997558061",
+        "https://github.com/nauen/adventure_studio/actions/runs/47669708791/artifacts/15996298781"
       ]
     },
     "builtin:printBegin": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Dialog und Ton",
-      "studio": "Eine Raummeldung ohne sprechende Figur ist im Studio noch nicht als Aktion verfügbar. Vorhandene Objektbeschreibungen benutzen eine Zeile der Spielfigur.",
-      "export": "Im separaten ScummVM-Test stellte der nächste Textschritt die Standardposition wieder her, ohne dass die vorige Meldung sie dauerhaft änderte.",
-      "offen": "Textvorgaben im normalen Editor bewusst verwenden; dauerhaft speichern und weitere Kanäle sind nicht geprüft.",
+      "studio": "Der Raummeldungsschritt beginnt und endet automatisch mit den normalen Textvorgaben.",
+      "export": "Die Meldung am eigenen Ort verändert die Standardposition der nächsten Meldung nicht.",
+      "offen": "Bewusst geänderte Vorgaben festhalten und weitere Aufrufkontexte separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L53-L58",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47664438433/artifacts/15994541436"
+        "https://github.com/nauen/adventure_studio/actions/runs/47672908116/artifacts/15997558061",
+        "https://github.com/nauen/adventure_studio/actions/runs/47669708791/artifacts/15996298781"
       ]
     }
   },

@@ -55,7 +55,7 @@ wirkt. [Die Ausgabewege unterscheiden sich](https://github.com/scummvm/scummvm/b
 | Autorenaufgabe | Native Familie | Was belegt ist oder fehlt |
 | --- | --- | --- |
 | Figur spricht, mit oder ohne Aufnahme | `actorPrint`, `egoPrint` | Der bestehende Studio-Weg erzeugt `actorSay` bzw. `egoSay`. Sprechen ist teilweise belegt; die zusätzlichen Print-Einstellungen und deren Vorgaben sind nicht durch diesen Weg nachgewiesen. |
-| Ein Raum meldet etwas, ohne dass eine Figur spricht | `print` | Die geprüfte „Ansehen“-Beschreibung der Leuchtturm-Notiz verwendet noch `egoSay`. Das ist kein Nachweis für eine Meldung ohne Figur. |
+| Ein Raum meldet etwas, ohne dass eine Figur spricht | `print` | [Im normalen Studio](../acceptance/V6_ROOM_NOTICE_PLAN.md) mit Standard- und eigener Position belegt. Farbe, Ausrichtung, persistente Vorgaben und weitere Kontexte separat prüfen. |
 | Text gezielt im Bild zeichnen | `cursorPrint` | Kein Nachweis aus dem Leuchtturm-Export; Position und Sichtbarkeit getrennt von Sprache und Objektlabels prüfen. |
 | Meldungsfenster oder Entwicklungsdiagnose | `sysPrint`, `dbgPrint` | Modaler Text und Diagnoseausgabe sind unterschiedliche Wege; Untertitel belegen keinen davon. Wirkung und zugängliche Bedienung separat prüfen. |
 
@@ -65,14 +65,10 @@ Tonressourcen; die Objektbeschreibung benutzt `egoSay` ohne Ton. Die
 Abschlusszeile der Hafenmeisterin erzeugt `actorSay`. Der
 [identische Export in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718)
 belegt den hörbaren und sichtbaren Sprachwechsel der Notiz, nicht eine
-eigenständige Raummeldung. Für diese offene Abnahme bietet sich das
-Statusfeld in Station 7 an: eine sichtbare Meldung ohne sprechende Figur
-speichern, erneut öffnen und im selben Export spielen; eine zweite
-Meldung prüft, ob lokale Einstellungen unerwartet weiterwirken. Der
-[isolierte Stock-Test](https://github.com/nauen/adventure_studio/actions/runs/47664438433/artifacts/15994541436)
-belegt den gesetzten und den Standardort mit gleichen NPC-Bildern und
-beiden bisherigen Enden. Im Abgleich ist der getrennte Studio-Autorenweg
-deshalb als konkrete Restlücke geführt, nicht als Teilabnahme.
+eigenständige Raummeldung. Diese belegt separat der
+[Station-7-Autorenablauf mit identischem Stock-Export](../acceptance/V6_ROOM_NOTICE_PLAN.md):
+zwei Positionen, keine Figurengeste und kein unbeabsichtigtes Übernehmen
+der ersten Position für die nächste Meldung.
 
 ## Fortschritt: drei getrennte Zahlen
 
