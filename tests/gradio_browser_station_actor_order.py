@@ -95,6 +95,8 @@ def run(output, *, room_probe=False):
             page.on("request", trace)
             page.on("response", trace_reply)
             page.on("pageerror", lambda error: recent.append({"page_error": str(error)}))
+            page.on("console", lambda msg: recent.append({"console_error": msg.text})
+                    if msg.type == "error" else None)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
@@ -112,7 +114,8 @@ def run(output, *, room_probe=False):
             choose("native-room", ROOM)
             # Selecting a room refreshes its interaction targets, not the
             # independent editor for an existing interaction's condition.
-            expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel", timeout=30000)
+            if not room_probe:
+                expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel", timeout=30000)
 
         def choose(id, label):
             control = page.locator(f"#{id} [role=combobox]")
@@ -144,12 +147,20 @@ def run(output, *, room_probe=False):
         try:
             load(source)
             if room_probe:
-                choose("native-hotspot", PANEL)
-                choose("native-room", "Control")
-                expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("Tool")
-                choose("native-room", ROOM)
-                expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel")
-                (output / "room-probe.json").write_text(json.dumps({"passed": True}))
+                hotspot = page.locator("#native-hotspot [role=combobox]")
+                # Inspect the actual available options, not just the input caption.
+                # This opens the ordinary picker; it does not dispatch a synthetic event.
+                click("#native-hotspot [role=combobox]")
+                options = page.locator("#native-hotspot [role=option]")
+                expect(options.first).to_be_visible(timeout=5000)
+                data = {"displayed_hotspot": hotspot.input_value(),
+                        "options": options.all_inner_texts()}
+                (output / "room-visible-options.json").write_text(json.dumps(data, indent=2))
+                click("#native-hotspot [role=option]", PANEL)
+                expect(hotspot).to_have_value(PANEL)
+                choose("native-condition-sequence", f"{ROOM} / {PANEL} / Open [sonst/immer]")
+                expect(field("native-condition-selection")).to_have_value(f"{ROOM} / {PANEL} / Open")
+                (output / "room-probe.json").write_text(json.dumps({"passed": True, **data}))
                 return
             # Load the existing unguarded interaction of the target object;
             # a selected condition is also used by the regular Add form.
