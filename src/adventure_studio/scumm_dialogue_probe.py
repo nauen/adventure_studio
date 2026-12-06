@@ -590,7 +590,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         workshop_observer=None, harbor_observer=None, professor_office_observer=None,
         lantern_observer=None, workshop_inventory_observer=None,
         workshop_handoff_observer=None, lighthouse_before_note_observer=None,
-        lighthouse_return_checkpoint_only=False) -> dict:
+        lighthouse_return_checkpoint_only=False, professor_office_choice_label: str | None = None) -> dict:
     if lighthouse_return_checkpoint_only and (reward_rgb is None or harbor_observer is None):
         raise ValueError("A focused Lighthouse return requires the room observer")
     if workshop_scale_profile not in ("perspective", "fixed"):
@@ -788,6 +788,19 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 notebook_rgb = (255, 220, 75)
                 notebook_region = (416, 384, 448, 416)
                 answer_regions = ((672, 424, 704, 456), (720, 424, 752, 456))
+                new_answer = None
+                if professor_office_choice_label is not None:
+                    office = next(room for room in professor_project.rooms if room.name == "Office")
+                    new_answer, = [h for h in office.hotspots
+                                   if h.id.startswith("AnswerAssistant") and h.label == professor_office_choice_label]
+                    region = (192 + 2 * new_answer.x, 184 + 2 * new_answer.y,
+                              192 + 2 * (new_answer.x + new_answer.width),
+                              184 + 2 * (new_answer.y + new_answer.height))
+                    assert all(region[0] >= right or region[2] <= left or region[1] >= bottom or region[3] <= top
+                               for left, top, right, bottom in answer_regions), "Added answer overlaps a previous answer"
+                    answer_regions = (*answer_regions, region)
+                    added_answer_click = ((region[0] + region[2]) // 2, (region[1] + region[3]) // 2)
+
 
                 def wait_for(label, predicate, timeout=30):
                     deadline = time.monotonic() + timeout
@@ -805,8 +818,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                                  for region in answer_regions)
 
                 def menu(frame, unlocked=False):
-                    first, second = option_pixels(frame)
-                    return first >= 40 and (second >= 40 if unlocked else second < 10)
+                    first, *gated = option_pixels(frame)
+                    return first >= 40 and all(count >= 40 if unlocked else count < 10 for count in gated)
 
                 def closed(frame):
                     return max(option_pixels(frame)) < 10
@@ -822,6 +835,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 if not menu("professor-hidden-click"):
                     raise RuntimeError("Hidden answer was selectable")
                 report["unknown_option_not_selectable"] = True
+                if new_answer is not None:
+                    _click(330, 560)
+                    _click(*added_answer_click)
+                    time.sleep(2)
+                    _capture(output, "professor-new-answer-blocked")
+                    if not menu("professor-new-answer-blocked"):
+                        raise RuntimeError("The added response was selectable without its notebook requirement")
+                    report["ai_answer_blocked_without_notebook"] = True
                 _click(330, 560)
                 _click(688, 440)  # unconditional farewell
                 wait_for("professor-closed", closed)
@@ -845,9 +866,12 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _click(*center)
                 wait_for("professor-unlocked", lambda f: menu(f, unlocked=True))
                 report["notebook_unlocked_option"] = True
+                if new_answer is not None:
+                    report["ai_office_answer_id"] = new_answer.id
+                    report["ai_office_answer_pixels_with_notebook"] = option_pixels("professor-unlocked")[-1]
                 baseline = professor_ink(output / "scummvm-professor-unlocked.png")
                 _click(330, 560)
-                _click(736, 440)
+                _click(*(added_answer_click if new_answer is not None else (736, 440)))
                 def spoken_ink(frame):
                     return professor_ink(output / f"scummvm-{frame}.png") - baseline
 
