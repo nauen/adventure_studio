@@ -42,23 +42,42 @@ def run(output):
     with sync_playwright() as pw:
         expect.set_options(timeout=60000)
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
-        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
-        page.on("pageerror", lambda error: print(f"Chrome exception: {error}", flush=True))
-        page.on("requestfailed", lambda request: print(
-            f"Studio request failed: {request.method} {request.url.split('?')[0]} {request.failure}", flush=True))
         recent_events = []
-        def queue_event(request):
-            if request.method != "POST" or "/gradio_api/" not in request.url:
-                return
-            record = {"endpoint": request.url.split("?")[0].split("/gradio_api/")[-1]}
-            with suppress(ValueError, BrowserError):
-                payload = json.loads(request.post_data or "")
-                if isinstance(payload, dict) and "fn_index" in payload:
-                    record["fn_index"] = payload["fn_index"]
-            recent_events.append(record)
-        page.on("request", queue_event)
-        for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
-            page.route(f"https://{host}/**", lambda route: route.abort())
+
+        def start_session():
+            # Reopening is a new Studio session: the saved file must be
+            # sufficient, without the prior page's Gradio queue or draft state.
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            page.on("pageerror", lambda error: print(f"Chrome exception: {error}", flush=True))
+            page.on("requestfailed", lambda request: print(
+                f"Studio request failed: {request.method} {request.url.split('?')[0]} {request.failure}", flush=True))
+            config = page.request.get("http://127.0.0.1:7860/config").json()
+            refs = {entry["id"]: entry["props"].get("elem_id") for entry in config["components"]}
+            tracked = {"native-condition-sequence", "native-room", "native-condition-selection"}
+            callbacks = {entry["id"]: [refs.get(item) for item in entry["inputs"]]
+                         for entry in config["dependencies"]
+                         if any(refs.get(item) in tracked for item, _ in entry["targets"])
+                         or any(refs.get(item) == "native-condition-selection" for item in entry["outputs"])}
+
+            def queue_event(request):
+                if request.method != "POST" or "/gradio_api/" not in request.url:
+                    return
+                record = {"endpoint": request.url.split("?")[0].split("/gradio_api/")[-1]}
+                with suppress(ValueError, BrowserError):
+                    payload = json.loads(request.post_data or "")
+                    if isinstance(payload, dict) and "fn_index" in payload:
+                        record["fn_index"] = payload["fn_index"]
+                        record.update((name, value) for name, value in
+                                      zip(callbacks.get(payload["fn_index"], ()), payload.get("data", ()))
+                                      if name in tracked and isinstance(value, str))
+                recent_events.append(record)
+
+            page.on("request", queue_event)
+            for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+                page.route(f"https://{host}/**", lambda route: route.abort())
+            return page
+
+        page = start_session()
 
         def ui(selector, target=None, value=None, click=False):
             args = [selector, target, value, click]
@@ -166,6 +185,9 @@ def run(output):
             download("studio-project-save", "studio-project-download", saved)
             story, raw = parse_studio_project(saved.read_text())
             assert story == initial_story and parse_document(raw) == expected
+            print("Reopen the saved project in a new browser session", flush=True)
+            page.context.close()
+            page = start_session()
             load(saved)
             for verb, seconds, skip in CASES:
                 select(verb)
