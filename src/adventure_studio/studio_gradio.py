@@ -4222,7 +4222,7 @@ def make_app():
                                if raw is not None and identity else False,
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
-        from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
+        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               ROOM_CUE_RUNNING)
 
@@ -4246,6 +4246,8 @@ def make_app():
         def condition_value_label(target):
             if is_object_class_condition(target):
                 return "Objektklasse (1–32)"
+            if isinstance(target, str) and target.startswith(ACTOR_ANIMATION_COUNT_PREFIX):
+                return "Animationsmarker (Anzahl)"
             if isinstance(target, str) and target.startswith(ROOM_POSITION_PREFIXES):
                 kind = target.split(":", 2)[1]
                 axis = kind[-1].upper()
@@ -4315,6 +4317,8 @@ def make_app():
                                 f"native:actor-position-{axis}:{actor.id}")
                                for actor in document.actors
                                for axis, label in (("x", "horizontal (X)"), ("y", "vertikal (Y)"))]
+            actor_markers = [(f"{actor.display_name or actor.id}: Animationsmarker",
+                              f"{ACTOR_ANIMATION_COUNT_PREFIX}{actor.id}") for actor in document.actors]
             object_positions = [(f"{item.label} ({item.id}): Anlaufpunkt {label}",
                                  f"native:object-position-{axis}:{item.id}")
                                 for item in room_asset.hotspots
@@ -4336,7 +4340,7 @@ def make_app():
                           for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_positions, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:

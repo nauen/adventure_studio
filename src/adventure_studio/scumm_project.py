@@ -29,9 +29,9 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_direction import actor_facing_angle
-from .scumm_native_predicates import (ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
-                                     ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
+                                     ActorAnimationCountPredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
 from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
@@ -1721,6 +1721,10 @@ def _validate_document(document: GameDocument) -> None:
                 if resource == "actor":
                     present = ("actor-in-current-room", predicate.subject)
                     left = [{**value, present: (1, 1)} for value in left]
+            elif isinstance(predicate, ActorAnimationCountPredicate):
+                present = ("actor-in-current-room", predicate.subject)
+                left = [{**value, present: (1, 1)}
+                        for value in regions(first, predicate.operator, predicate.value)]
             elif predicate.kind == ACTOR_MOVING:
                 present = ("actor-in-current-room", predicate.subject)
                 left = [{**value, present: (1, 1)}
@@ -2134,6 +2138,11 @@ def parse_document(source: str) -> GameDocument:
                   and native["kind"] in ROOM_POSITION):
                 fields = {"kind", "subject", "operator", "value"}
                 condition_native = RoomPositionPredicate(**_only(native, fields, fields))
+            elif isinstance(native, dict) and native.get("kind") == ACTOR_ANIMATION_COUNT:
+                fields = {"kind", "subject", "operator", "value"}
+                comparison = _only(native, fields, fields)
+                condition_native = ActorAnimationCountPredicate(
+                    comparison["subject"], comparison["operator"], comparison["value"])
             elif isinstance(native, dict) and native.get("kind") == OBJECT_CLASS:
                 fields = {"kind", "subject", "class_id", "want"}
                 selected = _only(native, fields, fields)
