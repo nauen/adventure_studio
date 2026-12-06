@@ -671,6 +671,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
+    from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
     from .scumm_native_predicates import ActorAnimationCountPredicate, native_predicate_source
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
@@ -1113,6 +1114,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(cancel_cue(step.cue_id, "            "))
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
+            elif isinstance(step, VerbPresentationStep):
+                instructions.append(emit_verb_presentation(step, "            ",
+                                    voice_charset.byte_for if voice_charset else None))
             elif isinstance(step, RoomNoticeStep):
                 instructions.append(emit_room_notice(step, "            ",
                                                      voice_charset.byte_for if voice_charset else None,
@@ -1178,6 +1182,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_costumes = {}
         end_costume_colors = {}
         end_draw_layers = {}
+        end_verb_presentations = {}
         end_talk_colors = {}
         end_talk_positions = {}
         end_clipping = {}
@@ -1289,6 +1294,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_music_loop = step
             elif isinstance(step, SoundEffectStep):
                 final_sounds[step.sound_id] = step.operation
+            elif isinstance(step, VerbPresentationStep):
+                old = end_verb_presentations.get(step.verb)
+                end_verb_presentations[step.verb] = VerbPresentationStep(
+                    step.verb, step.label if step.label is not None or not old else old.label,
+                    step.key if step.key is not None or not old else old.key)
             elif isinstance(step, RoomNoticeStep) and step.presentation == "notice":
                 stop_native_talk = True
                 restore_room_notice = True
@@ -1301,6 +1311,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         commit = "                stopTalking();\n" if stop_native_talk else ""
         if restore_room_notice:
             commit += "                printBegin();\n"
+        for settings in end_verb_presentations.values():
+            commit += emit_verb_presentation(settings, "                ",
+                                             voice_charset.byte_for if voice_charset else None)
         for step in inventory_steps:
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():

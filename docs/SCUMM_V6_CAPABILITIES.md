@@ -105,7 +105,7 @@ konkrete Tests/Commits ergänzen, nicht nur Statusbuchstaben setzen.
 
 | ID | Fähigkeit | Analyse | Studio | Test | ScummVM | Nächstes Gate |
 | --- | --- | --- | --- | --- | --- | --- |
-| O01 | Room-Hotspots und Verbs | A | I (Teil) | T | V (Teil) | Weitere Verben/Profiles |
+| O01 | Room-Hotspots und Verbs | A | I (Teil: Beschriftung und Taste vorhandener sichtbarer Spielverben) | T (Teil: Studio-Rundlauf und Quelltest) | V (Teil: [Open/O → Scan/X und Rückstellung](acceptance/V6_VERB_LABEL_AND_KEY_PLAN.md)) | Neue Verb-IDs, Darstellung und andere Eingabeprofile |
 | O02 | Objekt-Sichtbarkeit/Zustandswechsel | A | I (Teil; ST03 [#431](https://github.com/nauen/adventure_studio/pull/431) eigenes IM02-PNG für Dekorationsobjekte und Story-Sync; native Zeitfenster-Zustandsänderung, für Referenzpfad nachgewiesen) | T | V (Teil); [ST-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729) (Timer-/Hatch-Zustand und Persistenz) (integriert #533/#536) | Parent-State-Hierarchie |
 | O03 | `drawObjectAt` und bewegte Hitbox | A | I (Teil: #374, nativer Objektpositionsschritt auf main) | T (Teil: Core/Export #374) | offen | Position+Klick gemeinsam nativ belegen |
 | O04 | Objekt-Parent/Child/Untouchable | A | I (Teil: #374, native Objektklassen setzen/entfernen auf main) | T (Teil: Core/Export #374) | offen | OBCD-Attribute, nativer Klicktest |

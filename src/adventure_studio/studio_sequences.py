@@ -16,6 +16,8 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_verb_presentation import (SCREEN_VERBS, VERB_PRESENTATION_KIND, VerbPresentationStep,
+                                     key_for_form, key_from_form)
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
@@ -4861,6 +4863,11 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Musiklautstärke auf {step.percent} % ({step.centiseconds / 100:g} s)"
     if isinstance(step, SoundEffectStep):
         return f"Sound {step.sound_id}: {'starten' if step.operation == 'start' else 'stoppen'}"
+    if isinstance(step, VerbPresentationStep):
+        changes = ([f"Name: {step.label}"] if step.label is not None else [])
+        if step.key is not None:
+            changes.append(f"Taste: {key_for_form(step.key)}")
+        return f"Spielverb {SCREEN_VERBS[step.verb]}: " + ", ".join(changes)
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung"}[step.presentation]
@@ -5103,6 +5110,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = SoundEffectStep(target_id, "start")
     elif kind == "Sound stoppen":
         step = SoundEffectStep(target_id, "stop")
+    elif kind == VERB_PRESENTATION_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("verb:"):
+            raise ValueError("Bitte ein vorhandenes Spielverb wählen.")
+        step = VerbPresentationStep(target_id[5:], (subtitle or "").strip() or None,
+                                    key_from_form(direction))
     elif kind in ROOM_NOTICE_KINDS:
         if any(value is not None and (type(value) not in (int, float)
                or not isfinite(value) or int(value) != value) for value in (x, y)):
@@ -5397,6 +5409,9 @@ def _step_fields(step):
     if isinstance(step, SoundEffectStep):
         return ("Sound starten" if step.operation == "start" else "Sound stoppen",
                 None, None, step.sound_id, 1, 320, 100, "S")
+    if isinstance(step, VerbPresentationStep):
+        return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
+                None, None, None, key_for_form(step.key), step.label or "")
     if isinstance(step, RoomNoticeStep):
         return (step.action_kind, None, None, None, None, step.x, step.y, "S", step.text)
     if isinstance(step, VoiceLineStep):
