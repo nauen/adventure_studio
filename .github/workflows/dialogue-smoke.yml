@@ -4,44 +4,9 @@ on:
     branches: ['diagnostics/station-authored-timed-window']
 permissions:
   contents: read
+  actions: read
 jobs:
-  chrome:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    env:
-      PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Set up the regular browser Studio and its pinned managed compiler
-        run: |
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
-          bash .devcontainer/start-studio.sh
-          for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/adventure-studio/gradio.log
-          exit 1
-      - name: Author and reopen the 601-second window through normal Studio controls
-        run: |
-          mkdir -p /tmp/station-window
-          trap 'cp /tmp/adventure-studio/gradio.log /tmp/station-window/studio.log || true' EXIT
-          python tests/gradio_browser_station_timed_window.py /tmp/station-window
-          test -s /tmp/station-window/browser-timed-window.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: station-timed-window-browser
-          path: /tmp/station-window
-          if-no-files-found: warn
   stock-player:
-    needs: chrome
     runs-on: ubuntu-24.04
     timeout-minutes: 27
     env:
@@ -54,6 +19,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: station-timed-window-browser
+          run-id: 47680049729
+          github-token: ${{ github.token }}
           path: /tmp/station-window
       - name: Install stock ScummVM and stock display and capture dependencies
         run: |

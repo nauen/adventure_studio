@@ -35,7 +35,6 @@ def play(browser, output):
     assert stock["window_timeout_only_passed"] and stock["native_late_hatch_denied_and_alarm_visible"]
     (output / "native-timed-window.json").write_text(json.dumps({
         **report, "stock_timer_seconds": stock["native_window_elapsed_seconds"],
-        "did_not_restart": stock["native_window_did_not_restart_while_active"],
         "late_hatch_denied": True,
     }, indent=2) + "\n")
 

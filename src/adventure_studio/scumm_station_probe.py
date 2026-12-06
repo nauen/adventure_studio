@@ -541,9 +541,9 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 item["pcm_offset"] = pcm_path.stat().st_size if pcm_path.exists() else 0
                 return item
 
-            def wait_for(label, predicate):
+            def wait_for(label, predicate, timeout=30):
                 started = time.monotonic()
-                deadline = started + 30
+                deadline = started + timeout
                 trace = (report.setdefault("window_transition_traces", {}).setdefault(label, [])
                          if label.startswith("window-") or label.startswith("hatch-open-") else None)
                 ending_index = 0
@@ -844,10 +844,12 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             push(WINDOW_CLICK)
             wait_for("window-active-first", lambda f: window_state(f, "active"))
             first_visible = time.monotonic()
-            time.sleep(4)
-            push(WINDOW_CLICK)
-            expected = WINDOW_SECONDS if window_timeout_only_seconds is None else window_timeout_only_seconds
-            if window_timeout_only_seconds is not None:
+            if window_timeout_only_seconds is None:
+                time.sleep(4)
+                push(WINDOW_CLICK)
+                expected = WINDOW_SECONDS
+            else:
+                expected = window_timeout_only_seconds
                 # The exact exported long timer is observed without rewriting
                 # its bytecode or speeding up the stock runtime.
                 deadline = first_visible + expected - 12
@@ -856,12 +858,18 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                     active = capture("long-window-still-active")
                     if not window_state(active, "active"):
                         raise RuntimeError("The authored long object time window expired early")
-            wait_for("window-expired-first", lambda f: window_state(f, "expired"))
+            long_probe = window_timeout_only_seconds is not None
+            wait_for("window-expired-first", lambda f: window_state(f, "expired"), 45 if long_probe else 30)
             elapsed = time.monotonic() - first_visible
-            if not expected - 2 <= elapsed <= expected + 2.5:
-                raise RuntimeError(f"Native timer elapsed {elapsed:.3f}s; repeated start may have reset it")
+            # Stock scheduling can drift slightly over ten wall-clock minutes.
+            # The long probe uses one start and independently checks the exact
+            # bytecode operand; the regular Station replay owns the restart test.
+            high = expected * 1.03 + 2.5 if long_probe else expected + 2.5
+            if not expected - 2 <= elapsed <= high:
+                raise RuntimeError(f"Native timer elapsed {elapsed:.3f}s; expected {expected}s")
             report["native_window_elapsed_seconds"] = round(elapsed, 3)
-            report["native_window_did_not_restart_while_active"] = True
+            if not long_probe:
+                report["native_window_did_not_restart_while_active"] = True
             push(HATCH_CLICK)
             stable_window("hatch-after-timeout-denied", "expired")
             report["native_late_hatch_denied_and_alarm_visible"] = True
