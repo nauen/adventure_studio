@@ -1,4 +1,5 @@
 """Author Station's normal warning cue through Chrome, then save/reopen/export."""
+from dataclasses import replace
 from hashlib import sha256
 import json
 import os
@@ -6,22 +7,26 @@ from pathlib import Path
 import re
 import sys
 import time
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
-from adventure_studio.scumm_project import DelayStep, RoomCueStep, parse_document
+from adventure_studio.scumm_project import DelayStep, RoomCueStep, SoundEffectStep, parse_document
 from adventure_studio.studio_project import parse_studio_project
 from examples.build_station import EXAMPLE, author_project
 
 
-def run(output):
+def run(output, *, author_only=False, authored=None):
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
-    with TemporaryDirectory() as work:
-        source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
-    initial_story, _ = parse_studio_project(source.read_text())
+    if authored is None:
+        with TemporaryDirectory() as work:
+            source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
+    else:
+        copyfile(authored / source.name, source)
+    initial_story, original = parse_studio_project(source.read_text())
 
     with sync_playwright() as pw:
         exe = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
@@ -44,17 +49,21 @@ def run(output):
             args = [selector, matcher(name), action, matcher(expected)]
             deadline = time.monotonic() + timeout
             state = None
-            while time.monotonic() < deadline:
-                state = page.evaluate("""([selector, target, action, expected]) => {
+            def read():
+                return page.evaluate("""([selector, target, action, expected]) => {
                     const test = (value, matcher) => matcher[0] === null ||
                         (matcher[1] ? new RegExp(matcher[0]).test(value) : value === matcher[0]);
                     const label = node => (node.getAttribute('aria-label') ||
                         [...(node.labels || [])].map(item => item.textContent).join(' ') ||
                         node.textContent).trim();
-                    const node = [...document.querySelectorAll(selector)].find(
-                        el => el.checkVisibility() && test(label(el), target));
-                    if (!node) return null;
-                    const current = node.getAttribute('aria-selected') ?? node.value ?? '';
+                    const nodes = [...document.querySelectorAll(selector)];
+                    const shown = el => el.getClientRects().length > 0 &&
+                        getComputedStyle(el).visibility === 'visible';
+                    const node = nodes.find(el => shown(el) && test(label(el), target));
+                    if (!node) return {matches: false, candidates: nodes.slice(0, 5)
+                        .map(el => ({label: label(el), shown: shown(el), html: el.outerHTML.slice(0, 260)}))};
+                    const current = node.getAttribute('aria-selected') ??
+                        (node.type === 'radio' ? String(node.checked) : node.value) ?? '';
                     if (action !== 'click') return {current, matches: test(current, expected)};
                     node.scrollIntoView({block: 'center', inline: 'nearest'});
                     const rect = node.getBoundingClientRect();
@@ -63,16 +72,27 @@ def run(output):
                     return {x, y, matches: !node.disabled && node.getAttribute('aria-disabled') !== 'true'
                             && node.contains(hit), hit: hit?.outerHTML.slice(0, 250)};
                 }""", args)
-                if state and state["matches"]:
-                    if action == "click":
-                        page.mouse.click(state["x"], state["y"])
-                    return state
+            def finish(state):
+                if action == "click":
+                    page.mouse.click(state["x"], state["y"])
+                return state
+            while time.monotonic() < deadline:
+                state = read()
+                if state["matches"]:
+                    return finish(state)
                 time.sleep(.075)
+            # Headless Chrome can commit a queued UI repaint while taking a
+            # screenshot. Recheck the actually rendered control once, rather
+            # than treating the pre-frame polling result as its final state.
             try:
                 page.screenshot(path=str(output / "browser-failure.png"), timeout=3000)
             except Exception:
                 pass
-            raise AssertionError(f"{action} {selector} {name!r} expected {expected!r}; last DOM: {state}")
+            painted = read()
+            if painted["matches"]:
+                return finish(painted)
+            raise AssertionError(f"{action} {selector} {name!r} expected {expected!r}; "
+                                 f"before repaint: {state}; after repaint: {painted}")
 
         def click(id):
             visible("#" + id, action="click")
@@ -82,10 +102,17 @@ def run(output):
             # picker while its queued redraw is still in flight.
             root = "#" + id
             box = root + " [role=combobox]"
-            if visible(box, label)["current"] != name:
-                visible(box, label, action="click")
+            if label is not None:
+                # The visible component caption is the readiness signal; a
+                # remounted input need not retain the old accessible label.
+                visible(root, re.compile("^" + re.escape(label) + r"(?:\s|$)"))
+            current = visible(box)["current"]
+            already_selected = name.search(current) is not None if isinstance(name, re.Pattern) else current == name
+            if not already_selected:
+                visible(box, action="click")
                 visible(root + " [role=option]", name, action="click")
-            visible(box, label, expected=name)
+            visible(box, expected=name)
+            return not already_selected
 
         def download(button, wrapper, file):
             click(button)
@@ -107,6 +134,10 @@ def run(output):
             # Gradio's radio labels wrap the native input. Click the visible
             # label and use the persisted step list to verify the section.
             visible("#room-cue-section label", name, action="click")
+
+        def choose_warning():
+            visible("#native-action-cue label", "Warnsignal", action="click")
+            visible("#native-action-cue input[type=radio]", "Warnsignal", expected="true")
 
         def value(id, data, *, label=None):
             box = field(id)
@@ -136,37 +167,45 @@ def run(output):
             visible("#room-cue-step [role=option]", re.compile(rendered_label))
             page.keyboard.press("Escape")
 
-        load(source)
-        value("room-cue-name", "Warnsignal")
-        click("room-cue-save")
-        visible(field("room-cue-status"), expected="Hintergrundablauf gespeichert.")
-        visible(field("room-cue-select"), expected="Warnsignal")
-        append("Sound starten", r"1[.] Sound StationSiren: starten", target="StationSiren")
-        append("Warten", r"2[.] Warten: 3 s", number=3)
-        append("Sound stoppen", r"3[.] Sound StationSiren: stoppen", target="StationSiren")
-        append("Objektzustand setzen", r"4[.] .*AlarmPanel.*", number=1, target="Alarm ausloesen (AlarmPanel)")
-        append("Raumfarbe setzen", r"5[.] Raumfarbe: Platz 9", number=9, color="#de50aa")
-        section("Beim Stoppen")
-        append("Sound stoppen", r"1[.] Sound StationSiren: stoppen", target="StationSiren")
-        append("Objektzustand setzen", r"2[.] .*AlarmPanel.*", number=1, target="Alarm ausloesen (AlarmPanel)")
-
-        select("native-condition-sequence", re.compile("^Service / AlarmPanel / Push"))
-        visible("[role=combobox]", "Schritt auswählen", action="click")
-        visible("[role=option]", "3. Sound StationSiren: starten", action="click")
-        visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
-        select("native-action-kind", "Hintergrundablauf starten")
-        select("native-action-target", "Warnsignal", label="Hintergrundablauf")
-        click("native-action-replace")
-        visible(field("native-action-steps"), expected=re.compile("3[.] Hintergrundablauf starten: Warnsignal"))
-
-        select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
-        select("native-action-kind", "Hintergrundablauf stoppen")
-        select("native-action-target", "Warnsignal", label="Hintergrundablauf")
-        click("native-action-add-selected")
-        visible(field("native-action-steps"), expected=re.compile("Hintergrundablauf stoppen: Warnsignal"))
-
         saved = output / "station-warning.studio.json"
-        download("studio-project-save", "studio-project-download", saved)
+        if authored is None:
+            load(source)
+            value("room-cue-name", "Warnsignal")
+            click("room-cue-save")
+            visible(field("room-cue-status"), expected="Hintergrundablauf gespeichert.")
+            visible(field("room-cue-select"), expected="Warnsignal")
+            append("Sound starten", r"1[.] Sound StationSiren: starten", target="StationSiren")
+            append("Warten", r"2[.] Warten: 3 s", number=3)
+            append("Sound stoppen", r"3[.] Sound StationSiren: stoppen", target="StationSiren")
+            append("Objektzustand setzen", r"4[.] .*AlarmPanel.*", number=1, target="Alarm ausloesen (AlarmPanel)")
+            append("Raumfarbe setzen", r"5[.] Raumfarbe: Platz 9", number=9, color="#de50aa")
+            section("Beim Stoppen")
+            append("Sound stoppen", r"1[.] Sound StationSiren: stoppen", target="StationSiren")
+            append("Objektzustand setzen", r"2[.] .*AlarmPanel.*", number=1, target="Alarm ausloesen (AlarmPanel)")
+
+            if select("native-condition-sequence", re.compile("^Service / AlarmPanel / Push")):
+                visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 1")
+            visible("[role=combobox]", "Schritt auswählen", action="click")
+            visible("[role=option]", "3. Sound StationSiren: starten", action="click")
+            visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
+            select("native-action-kind", "Hintergrundablauf starten")
+            choose_warning()
+            visible("[role=combobox]", "Schritt auswählen", expected="3. Sound StationSiren: starten")
+            visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 3")
+            click("native-action-replace")
+            visible(field("native-action-steps"), expected=re.compile("3[.] Hintergrundablauf starten: Warnsignal"))
+
+            if select("native-condition-sequence", re.compile("^Service / StatusPanel / Push")):
+                visible(field("native-action-step-selection"), expected="Service / StatusPanel / Push / Schritt 1")
+            select("native-action-kind", "Hintergrundablauf stoppen")
+            choose_warning()
+            click("native-action-add-selected")
+            visible(field("native-action-steps"), expected=re.compile("Hintergrundablauf stoppen: Warnsignal"))
+
+            download("studio-project-save", "studio-project-download", saved)
+        else:
+            copyfile(authored / saved.name, saved)
+        print(f"Verified input Studio save: {sha256(saved.read_bytes()).hexdigest()}", flush=True)
         story, native = parse_studio_project(saved.read_text())
         assert story == initial_story
         doc = parse_document(native)
@@ -174,12 +213,22 @@ def run(output):
         assert cue.room == "Service" and cue.label == "Warnsignal"
         assert isinstance(cue.steps[1], DelayStep) and cue.steps[1].seconds == 3
         assert len(cue.steps) == 5 and len(cue.on_cancel) == 2
-        for target, operation in (("AlarmPanel", "start"), ("StatusPanel", "stop")):
-            seq, = [item for item in doc.interaction_sequences if (item.room, item.hotspot_id, item.verb)
-                    == ("Service", target, "Push")]
-            assert [step for step in seq.steps if isinstance(step, RoomCueStep)] == [RoomCueStep(cue.id, operation)]
+        original = parse_document(original)
+        expected = []
+        for sequence in original.interaction_sequences:
+            scope = sequence.room, sequence.hotspot_id, sequence.verb
+            if scope == ("Service", "AlarmPanel", "Push"):
+                assert sequence.steps[2] == SoundEffectStep("StationSiren", "start")
+                sequence = replace(sequence, steps=(*sequence.steps[:2], RoomCueStep(cue.id, "start"),
+                                                    *sequence.steps[3:]))
+            if scope == ("Service", "StatusPanel", "Push"):
+                sequence = replace(sequence, steps=(*sequence.steps, RoomCueStep(cue.id, "stop")))
+            expected.append(sequence)
+        assert doc == replace(original, room_cues=(cue,), interaction_sequences=tuple(expected))
 
+        print("Open saved Studio project in the browser", flush=True)
         load(saved)
+        print("Check the reopened warning and its stored duration", flush=True)
         select("room-cue-select", "Warnsignal")
         section("Ablauf")
         select("room-cue-step", "2. Warten: 3 s")
@@ -187,6 +236,14 @@ def run(output):
         select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
         visible(field("native-action-steps"), expected=re.compile("Hintergrundablauf stoppen: Warnsignal"))
 
+        if author_only:
+            (output / "browser-authoring.json").write_text(json.dumps({
+                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+            }, indent=2) + "\n")
+            browser.close()
+            return
+
+        print("Export the reopened project through the visible Studio controls", flush=True)
         visible("button", "Spielbares SCUMM-ZIP erzeugen (experimentell)", action="click")
         value("studio-scummc-path", os.environ["ADVENTURE_STUDIO_SCUMMC"])
         linked = output / "station-warning.zip"
@@ -202,4 +259,6 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    args = sys.argv[2:]
+    authored = Path(args[args.index("--reopen-existing") + 1]) if "--reopen-existing" in args else None
+    run(Path(sys.argv[1]), author_only="--author-only" in args, authored=authored)

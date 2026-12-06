@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   browser:
@@ -34,14 +35,22 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Create the background cue in the normal browser editor and export it
+      - uses: actions/download-artifact@v4
+        with:
+          name: station-browser-authoring
+          path: /tmp/station-author
+          github-token: ${{ github.token }}
+          run-id: 47599876544
+      - name: Reopen and export the exact project saved through the normal editor
         run: |
           python -m unittest test_native_room_cue_persistence test_gradio_room_cue_form
           mkdir -p /tmp/station-browser
           python -m adventure_studio.studio_gradio >/tmp/station-browser/studio.log 2>&1 &
           trap 'kill "$!" || true' EXIT
           for i in {1..60}; do if curl -fsS http://127.0.0.1:7860/ >/dev/null; then break; fi; sleep 1; done
-          python tests/gradio_browser_station_room_cue.py /tmp/station-browser
+          (cd /tmp/station-author
+           printf '%s\n' 'ec2a4fc58c0f6060767ab9d50bbe36940818000611a1db201fcbb8baf85b999c  station-existing.studio.json' 'ac17a16f43af3e1ea47b27da32cb8f26fd256b0a2027863744bd12a454639a69  station-warning.studio.json' | sha256sum -c -)
+          python tests/gradio_browser_station_room_cue.py /tmp/station-browser --reopen-existing /tmp/station-author
           test -s /tmp/station-browser/browser-room-cue.json
       - uses: actions/upload-artifact@v4
         if: always()

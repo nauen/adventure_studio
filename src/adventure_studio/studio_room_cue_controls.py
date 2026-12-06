@@ -41,7 +41,13 @@ def build_room_cue_controls(gr):
         snapshot = gr.State(None)
 
     def bind(native, room):
-        def view(raw, selected_room, selected_cue, selected_section, selected_step, loaded):
+        def view(raw, selected_room, selected_cue, selected_section, selected_step, loaded,
+                 *, activate=False, user_selection=False):
+            # A queued native refresh can still carry the empty picker from
+            # before saving. Only an explicit user selection may clear it.
+            if (not activate and not user_selection and loaded is not None
+                    and loaded[0] == selected_room and loaded[2] is not None and selected_cue is None):
+                return (gr.skip(),) * 4
             document = parse_document(raw) if raw else None
             cues = tuple(item for item in document.room_cues if item.room == selected_room) if document else ()
             item = next((value for value in cues if value.id == selected_cue), None)
@@ -54,14 +60,21 @@ def build_room_cue_controls(gr):
             # section or room refresh with no cue must not erase a typed name.
             name = item.label if item is not None and (loaded is None or
                 (loaded[0], loaded[2]) != (selected_room, selected_cue)) else gr.skip()
-            return (gr.update(choices=[(value.label, value.id) for value in cues], value=item.id if item else None),
-                    name, gr.update(choices=options,
+            pick = gr.update(choices=[(value.label, value.id) for value in cues],
+                             **({"value": item.id if item else None} if activate else {}))
+            return (pick, name, gr.update(choices=options,
                     value=selected_step if selected_step in range(len(actions)) else None), identity)
 
         inputs = [native, room, cue, section, step, snapshot]
         outputs = [cue, label, step, snapshot]
-        gr.on([native.change, room.change, cue.input, section.input], view, inputs, outputs,
+        gr.on([native.change, room.change, section.input], view, inputs, outputs,
               trigger_mode="always_last", show_progress="hidden")
+
+        def select_cue(raw, selected_room, selected_cue, selected_section, selected_step, loaded):
+            return view(raw, selected_room, selected_cue, selected_section, selected_step,
+                        loaded, user_selection=True)
+
+        cue.input(select_cue, inputs, outputs, show_progress="hidden")
         clear.click(lambda: (gr.update(value=None), "", gr.update(choices=[], value=None), None),
                     [], outputs, show_progress="hidden")
 
@@ -106,7 +119,7 @@ def build_room_cue_controls(gr):
         def name_action(raw, selected_room, selected_cue, name, selected_section, number):
             try:
                 new, cue_id = save_room_cue(raw, selected_room, selected_cue, name)
-                return (new, *view(new, selected_room, cue_id, selected_section, number, None),
+                return (new, *view(new, selected_room, cue_id, selected_section, number, None, activate=True),
                         "Hintergrundablauf gespeichert.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
@@ -114,7 +127,7 @@ def build_room_cue_controls(gr):
         def delete_action(raw, selected_room, selected_cue, selected_section):
             try:
                 new = remove_room_cue(raw, selected_room, selected_cue)
-                choice, _, action, loaded = view(new, selected_room, None, selected_section, None, None)
+                choice, _, action, loaded = view(new, selected_room, None, selected_section, None, None, activate=True)
                 return (new, choice, "", action, loaded, "Hintergrundablauf gelöscht.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
@@ -134,7 +147,7 @@ def build_room_cue_controls(gr):
                                               amount=value, x=start, y=end, subtitle=text)
                     position = (number + (-1 if operation == "up" else 1)
                                 if operation in ("up", "down") and type(number) is int else number)
-                    choice, _, action, loaded = view(new, selected_room, selected_cue, selected_section, position, None)
+                    choice, _, action, loaded = view(new, selected_room, selected_cue, selected_section, position, None, activate=True)
                     count = len(action["choices"])
                     return (new, choice, gr.skip(), action, loaded,
                             f"Aktionen gespeichert: {count} {'Schritt' if count == 1 else 'Schritte'}.")
