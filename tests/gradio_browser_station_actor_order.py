@@ -34,7 +34,10 @@ def run(output):
             while time.monotonic() < end:
                 point = page.evaluate("""([selector,label]) => {
                     const e = [...document.querySelectorAll(selector)].find(e =>
-                        e.getClientRects().length && (label === null || e.textContent.trim() === label));
+                        e.getClientRects().length && getComputedStyle(e).visibility === 'visible' &&
+                        (label === null || (e.getAttribute('aria-label') ||
+                        [...(e.labels || [])].map(l => l.textContent).join(' ') ||
+                        e.textContent).trim() === label));
                     if (!e || e.disabled) return null;
                     e.scrollIntoView({block:'center'});
                     const r=e.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2;
@@ -54,12 +57,16 @@ def run(output):
             if page is not None:
                 page.context.close()
             page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+                page.route(f"https://{host}/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(field("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen", timeout=60000)
             tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
             click("[role=tab]", "Native Interaktionsabläufe")
             expect(tab).to_have_attribute("aria-selected", "true", timeout=30000)
+            expect(field("native-project-report")).to_have_value(
+                re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             workspace = "#native-room-workspace"
             if page.locator(f"{workspace} button.label-wrap.open").count():
                 click(f"{workspace} button.label-wrap.open")
@@ -69,9 +76,12 @@ def run(output):
 
         def choose(id, label):
             control = page.locator(f"#{id} [role=combobox]")
+            print(f"{id}: {label}", flush=True)
             if control.input_value() != label:
                 click(f"#{id} [role=combobox]")
-                click(f"#{id} [role=option]", label)
+                option = page.locator(f"#{id}").get_by_role("option", name=label, exact=True)
+                expect(option).to_be_visible(timeout=5000)
+                option.click(timeout=5000)
             expect(control).to_have_value(label, timeout=30000)
 
         def download(button, box, path):
@@ -120,6 +130,13 @@ def run(output):
             }, indent=2) + "\n")
         except Exception:
             if page is not None:
+                with suppress(BrowserError):
+                    (output / "native-room-options.json").write_text(json.dumps(
+                        page.locator("#native-room").evaluate("""e => ({
+                            parent: e.getAttribute('id'), comboboxes: [...e.querySelectorAll('[role=combobox]')].map(e => e.value),
+                            visibleOptions: [...document.querySelectorAll('[role=option]')].filter(e => e.getClientRects().length)
+                                .map(e => ({name: e.getAttribute('aria-label'), text: e.textContent, underRoom: !!e.closest('#native-room')}))
+                        })"""), ensure_ascii=False))
                 with suppress(BrowserError):
                     page.screenshot(path=str(output / "chrome-last.png"), timeout=5000)
             raise
