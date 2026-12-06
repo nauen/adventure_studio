@@ -442,7 +442,7 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
-    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS
+    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND
     from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
 
     def action_target_choices(raw, room, kind=None):
@@ -1600,7 +1600,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -3307,7 +3307,7 @@ def make_app():
             document = parse_document(raw)
             if kind in ("Actor-Raumtransfer mit Z-Clipping", ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS):
                 actors = tuple(a.id for a in document.actors)
-            elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
+            elif kind in ("Actor Z-Clipping", "Actor laufen lassen", "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
                 transferred = {step.actor_id for sequence in document.interaction_sequences
                                for step in sequence.steps
@@ -3337,6 +3337,9 @@ def make_app():
                           preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def action_runtime_help(kind):
+            if kind == ACTOR_DRAW_LAYER_KIND:
+                return gr.update(value="0 zeichnet nach Bodenhöhe. Kleinere Werte zeichnen weiter vorn, "
+                                       "größere weiter hinten. Die Raumverdeckung bleibt unverändert.", visible=True)
             if kind == MUSIC_WAIT_KIND:
                 return gr.update(value="Die Szene wartet auf die laufende Raummusik. Ist der Schlag "
                                        "schon erreicht, stoppt die Musik oder springt sie zurück, "
@@ -3366,6 +3369,10 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind == ACTOR_DRAW_LAYER_KIND:
+                return (gr.update(label="Zeichenreihenfolge (0 = nach Bodenhöhe)", precision=0, visible=True),
+                        *[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Figur", visible=True), gr.update(visible=False))
             if kind == ROOM_CUE_WAIT:
                 return (gr.update(label="Maximale Wartezeit (Sekunden)", visible=True),
                         *[gr.update(visible=False) for _ in range(7)])
