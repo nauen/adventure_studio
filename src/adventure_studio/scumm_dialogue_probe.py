@@ -1996,6 +1996,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 for index, rgb in enumerate(ingredient_rgbs):
                     center = authored_item_center(output, frame, rgb)
                     _click(328, 506)
+                    time.sleep(0.25)  # Let ScummVM sample Pick up before moving to the object.
                     _click(*center)
                     frame = f"ingredient-{index}"
                     await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
