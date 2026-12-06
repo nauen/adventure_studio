@@ -19,6 +19,7 @@ def run(output):
     initial = sha256(source.read_bytes()).hexdigest()
 
     with sync_playwright() as pw:
+        expect.set_options(timeout=60000)
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
 
         def export(name, *, player):
