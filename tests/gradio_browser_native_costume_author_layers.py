@@ -29,7 +29,8 @@ def run(output):
     story, initial = parse_studio_project(source.read_text())
     expected = add_costume_layer(initial, COSTUME, LAYER, "body")
     expected = set_costume_animation(expected, COSTUME, "walk", 8, "E", "Signal,Stride", True, LAYER)
-    expected = set_costume_animation(expected, COSTUME, "stand", 12, "W", "", False, LAYER)
+    for direction in ("E", "W"):
+        expected = set_costume_animation(expected, COSTUME, "stand", 12, direction, "", False, LAYER)
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -97,13 +98,15 @@ def run(output):
             expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: walk / E gespeichert.")
             # An omitted track continues the old native limb. Explicitly clear
             # the overlay in the unmodified final west-facing stand animation.
+            # Clear both the stand following the outward walk and the final west-facing stand.
             fill("native-animation-name", "stand")
             fill("native-animation-index", "12")
-            choose("native-animation-direction", "W")
-            expect(field("native-animation-commands")).to_have_value("")
-            expect(page.locator("#native-animation-loop input")).not_to_be_checked()
-            page.locator("#native-animation-save").click()
-            expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: stand / W geleert.")
+            for direction in ("E", "W"):
+                choose("native-animation-direction", direction)
+                expect(field("native-animation-commands")).to_have_value("")
+                expect(page.locator("#native-animation-loop input")).not_to_be_checked()
+                page.locator("#native-animation-save").click()
+                expect(field("native-project-report")).to_have_value(f"Kostümebene {LAYER}: stand / {direction} geleert.")
             download("studio-project-save", "studio-project-download", saved)
             saved_story, stored = parse_studio_project(saved.read_text())
             assert saved_story == story and parse_document(stored) == parse_document(expected)
