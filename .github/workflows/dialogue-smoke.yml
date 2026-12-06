@@ -1,75 +1,55 @@
-name: Lighthouse on two fresh documented Studio installs
+name: Play the exact fresh-install Lighthouse archive
 on:
   push:
-    branches: ['diagnostics/lighthouse-clean-setup']
-
+    branches: ['diagnostics/lighthouse-player-replay']
 permissions:
   contents: read
   actions: read
-
 jobs:
-  setup-export:
+  stock-player:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
+      PYTHONPATH: 'src'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Run the documented empty-cache setup and startup
-        run: |
-          python -m venv "$RUNNER_TEMP/studio-venv"
-          export PATH="$RUNNER_TEMP/studio-venv/bin:$PATH"
-          echo "$RUNNER_TEMP/studio-venv/bin" >>"$GITHUB_PATH"
-          test ! -e "$HOME/.cache/adventure-studio"
-          bash .devcontainer/setup.sh
-          bash .devcontainer/start-studio.sh
-          for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/adventure-studio/gradio.log
-          exit 1
-      - name: Open and export the unedited Lighthouse through Chrome
-        run: |
-          python -m pip install 'playwright>=1.55,<2'
-          mkdir -p /tmp/lighthouse-setup
-          python examples/build_lighthouse.py /tmp/lighthouse-input
-          sha256sum /tmp/lighthouse-input/lighthouse.studio.json | cut -d' ' -f1 >/tmp/lighthouse-setup/input.sha256
-          cat "$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1/.adventure-studio-revision" >/tmp/lighthouse-setup/compiler.txt
-          python -m pip freeze >/tmp/lighthouse-setup/dependencies.txt
-          google-chrome --version >/tmp/lighthouse-setup/chrome.txt
-          python tests/gradio_browser_distribution_setup.py /tmp/lighthouse-input/lighthouse.studio.json /tmp/lighthouse-setup/lighthouse.zip
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: lighthouse-setup-second
-          path: /tmp/lighthouse-setup/
-          if-no-files-found: warn
-  compare:
-    needs: setup-export
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: lighthouse-setup-second
-          path: /tmp/lighthouse-setup/lighthouse-setup-second
       - uses: actions/download-artifact@v4
         with:
           name: lighthouse-setup-first
-          path: /tmp/lighthouse-setup/lighthouse-setup-first
+          path: /tmp/lighthouse-download
           github-token: ${{ github.token }}
           run-id: 47607316701
-      - name: Compare exact input and output bytes
-        working-directory: /tmp/lighthouse-setup
+      - name: Install only the stock player and test observer
         run: |
-          echo '831ade63c4e38ae1649b1b4e509c514698dfcf188b8b61045de0532c1ab6945e  lighthouse-setup-first/lighthouse.zip' | sha256sum -c -
-          cmp lighthouse-setup-first/input.sha256 lighthouse-setup-second/input.sha256
-          cmp lighthouse-setup-first/compiler.txt lighthouse-setup-second/compiler.txt
-          diff -u <(grep -vE "^(# Editable Git install|-e git\\+https://github.com/nauen/adventure_studio@)" lighthouse-setup-first/dependencies.txt) <(grep -vE "^(# Editable Git install|-e git\\+https://github.com/nauen/adventure_studio@)" lighthouse-setup-second/dependencies.txt)
-          cmp lighthouse-setup-first/chrome.txt lighthouse-setup-second/chrome.txt
-          python "$GITHUB_WORKSPACE/tests/compare_studio_export_archives.py" lighthouse-setup-first/lighthouse.zip lighthouse-setup-second/lighthouse.zip
+          bash .github/scripts/prepare-native-apt.sh
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps
+          python -m pip install 'Pillow>=10' 'fonttools>=4'
+          ! command -v scc
+          ! python -m pip show gradio
+          mkdir -p /tmp/lighthouse-play
+          scummvm --version >/tmp/lighthouse-play/scummvm.txt
+      - name: Verify the archive and play original and restored saves to the ending
+        run: |
+          (cd /tmp/lighthouse-download
+           echo '831ade63c4e38ae1649b1b4e509c514698dfcf188b8b61045de0532c1ab6945e  lighthouse.zip' | sha256sum -c -
+           mkdir -p /tmp/lighthouse-game
+           unzip -q lighthouse.zip tentacle.000 tentacle.001 game-goal.json project.json story.json -d /tmp/lighthouse-game
+           sha256sum lighthouse.zip >/tmp/lighthouse-play/archive.sha256)
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_dialogue_probe --reward /tmp/lighthouse-game /tmp/lighthouse-play
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("/tmp/lighthouse-play/dialogue-report.json").read_text())
+          assert report["passed"] and report["native_save_created"]
+          assert report["native_saved_room_power_inventory_restored"] and report["native_loaded_continued_to_end"]
+          assert report["uninterrupted_native_ending_exit_code"] == report["loaded_native_ending_exit_code"] == 0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-exact-stock-player
+          path: /tmp/lighthouse-play/
+          if-no-files-found: warn
