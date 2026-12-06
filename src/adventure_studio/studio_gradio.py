@@ -3437,17 +3437,28 @@ def make_app():
             return gr.update(visible=True, choices=choices,
                              value=current if current in {value for _, value in choices} else None)
 
-        def native_action_labels(kind, raw=None, room=None, current=None):
+        def action_animation_choices(raw, actor, kind, current):
+            if kind != "Actor animieren":
+                # Gradio pre-processes even hidden inputs. Ignore a stale
+                # animation value during this transition; the step does not use it.
+                return gr.update(visible=False, allow_custom_value=True, value=None)
+            animations = actor_animations(raw, actor) if raw is not None else ()
+            return gr.update(visible=True, allow_custom_value=False, choices=animations,
+                             value=current if current in animations else animations[0] if animations else None)
+
+        def native_action_labels(kind, raw=None, room=None, current=None, actor=None, animation=None):
             updates = list(native_action_field_labels(kind))
             if kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
+            updates[7] = action_animation_choices(raw, actor, kind, animation)
             return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS)),
                     native_cue_options(raw, room, kind, current))
 
-        native_kind.change(native_action_labels, [native_kind, native_state, native_room, native_cue_target],
+        native_kind.change(native_action_labels,
+                           [native_kind, native_state, native_room, native_cue_target, native_actor, native_animation],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
                             native_target, native_actor, native_animation, native_face_direction, native_cue_target],
-                           trigger_mode="always_last", show_progress="hidden")
+                           preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def music_action_defaults(kind):
             if kind == MUSIC_LEVEL_KIND:
@@ -4201,15 +4212,15 @@ def make_app():
             [native_scal_y1, native_scal_y2, native_scal_sample, *scal_preview_outputs],
             concurrency_id="scal-preview", show_progress="hidden")
 
-        def native_actor_update(raw, actor):
+        def native_actor_update(raw, actor, kind, animation):
             animations = actor_animations(raw, actor) if raw is not None else ()
             initial = next((item.initial_animation for item in parse_document(raw).actors
                             if item.id == actor), None) if raw is not None else None
-            return (gr.update(choices=animations, value=animations[0] if animations else None),
+            return (action_animation_choices(raw, actor, kind, animation),
                     gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
                               value=initial))
 
-        native_actor.change(native_actor_update, [native_state, native_actor],
+        native_actor.change(native_actor_update, [native_state, native_actor, native_kind, native_animation],
                             [native_animation, native_actor_initial], preprocess=False,
                             trigger_mode="always_last", show_progress="hidden")
         def native_actor_zclip_update(raw, actor_id):
