@@ -38,8 +38,8 @@ jobs:
               sleep 1
             done
             curl -fsS http://127.0.0.1:7860/config >/dev/null
+            sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/debian.sources -o Dir::Etc::sourceparts=- -y --no-install-recommends install chromium
             python -m pip install "playwright>=1.55,<2"
-            python -m playwright install --with-deps chromium
             python tests/verify_disposable_studio_start.py .onboarding-fixture .onboarding-evidence
           '
       - uses: actions/upload-artifact@v4

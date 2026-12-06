@@ -17,13 +17,13 @@ def run(fixture, output):
         expected = {name: sha256(previous.read(name)).hexdigest() for name in names}
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True, args=["--no-sandbox"])
+        browser = pw.chromium.launch(executable_path="/usr/bin/chromium", headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
         try:
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
-            compiler = page.locator("#studio-scummc-path input")
+            compiler = page.locator("#studio-scummc-path input, #studio-scummc-path textarea").first
             expect(compiler).to_have_value(re.compile(r".+/scummc-v6-walkbox-abi1$"), timeout=30000)
             profile = Path(compiler.input_value()) / ".adventure-studio-revision"
             assert profile.read_text().split() == ["2f61ce0f7b5051e920876dc4b71935dc99f38fff", "v6-walkbox-abi1"]
@@ -37,7 +37,7 @@ def run(fixture, output):
             with page.expect_download() as downloaded:
                 download.click()
             archive = output / "adventure.zip"
-            downloaded.value.save_as(archive)
+            downloaded.value.save_as(str(archive))
         except Exception:
             page.screenshot(path=str(output / "chrome-at-failure.png"), timeout=10000)
             raise
