@@ -677,6 +677,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
     from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
     from .scumm_native_predicates import ActorAnimationCountPredicate, native_predicate_source
+    from .scumm_proximity import DistancePredicate
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
@@ -801,6 +802,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
                    or (isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object"))
+    # A proximity target can be defined after the interaction that queries it.
+    targets.update(endpoint.resource for item in active
+                   if isinstance(item.condition_native, DistancePredicate)
+                   for endpoint in (item.condition_native.left, item.condition_native.right)
+                   if endpoint.kind == "object")
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
