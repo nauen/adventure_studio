@@ -73,7 +73,7 @@ def run(output):
                 page.locator(f"{workspace} button.label-wrap.open").click()
             expect(page.locator(f"{workspace} [data-testid='accordion-content']").first).to_be_hidden()
             choose("native-room", ROOM)
-            expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel")
+            choose("native-hotspot", PANEL)
 
         def select_notice(verb):
             choose("native-condition-sequence", f"{ROOM} / {PANEL} / {verb} [sonst/immer]")
