@@ -158,14 +158,7 @@ def run(output, *, room_probe=False):
             print(f"{id}: {label}", flush=True)
             if control.input_value() != label:
                 click(f"#{id} [role=combobox]")
-                if id == "native-room":
-                    # Use the same normal pointer path as the verified
-                    # warm/fresh room-cue acceptance.
-                    click(f"#{id} [role=option]", label)
-                else:
-                    option = page.locator(f"#{id}").get_by_role("option", name=label, exact=True)
-                    expect(option).to_be_visible(timeout=5000)
-                    option.click(timeout=5000)
+                click(f"#{id} [role=option]", label)
             expect(control).to_have_value(label, timeout=30000)
 
         def download(button, box, path):
@@ -186,6 +179,7 @@ def run(output, *, room_probe=False):
                 hotspot = page.locator("#native-hotspot [role=combobox]")
                 # Inspect the actual available options, not just the input caption.
                 # This opens the ordinary picker; it does not dispatch a synthetic event.
+                expect(hotspot).to_have_value("AlarmPanel", timeout=30000)
                 click("#native-hotspot [role=combobox]")
                 options = page.locator("#native-hotspot [role=option]")
                 expect(options.first).to_be_visible(timeout=5000)
@@ -196,7 +190,9 @@ def run(output, *, room_probe=False):
                 expect(hotspot).to_have_value(PANEL)
                 choose("native-condition-sequence", f"{ROOM} / {PANEL} / Open [sonst/immer]")
                 expect(field("native-condition-selection")).to_have_value(f"{ROOM} / {PANEL} / Open")
-                (output / "room-probe.json").write_text(json.dumps({"passed": True, **data}))
+                click("#native-room-workspace button.label-wrap")
+                expect(field("native-workspace-context")).to_have_value(ROOM)
+                (output / "room-probe.json").write_text(json.dumps({"passed": True, "reopened_preview": ROOM, **data}))
                 return
             # Load the existing unguarded interaction of the target object;
             # a selected condition is also used by the regular Add form.

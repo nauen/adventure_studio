@@ -1251,7 +1251,9 @@ def make_app():
                 native_use_keep = gr.Button("Use-Gegenstand behalten", elem_id="native-use-keep")
             native_use_consumptions = gr.Textbox(label="Inventarübergaben: alle Use-Regeln", interactive=False,
                                                   elem_id="native-use-consumptions")
-            with gr.Accordion("Visueller Raumeditor", open=True, elem_id="native-room-workspace"):
+            native_room_panel_open = gr.State(True)
+            native_room_view_loaded = gr.State(None)
+            with gr.Accordion("Visueller Raumeditor", open=True, elem_id="native-room-workspace") as native_room_panel:
                 gr.Markdown("Raum und Objekt oben auswählen. Auf der gemeinsamen Vorschau platzieren; "
                             "die passende Übernehmen-Schaltfläche speichert die Änderung.")
                 native_workspace_mode = gr.Radio(
@@ -2694,9 +2696,6 @@ def make_app():
                 raise gr.Error("Bitte einen vorhandenen Raumausgang wählen")
             return None, None, render_exit_arrival_preview(raw, room, hotspot, info[2])
 
-        gr.on([native_state.change, native_room.change, native_hotspot.change],
-              native_arrival_view, [native_state, native_room, native_hotspot], [native_arrival_preview, native_arrival_target],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_arrival_pick.__annotations__["evt"] = gr.SelectData
         native_arrival_preview.select(native_arrival_pick, [native_state, native_room, native_hotspot],
                                       [native_arrival_x, native_arrival_y, native_arrival_preview])
@@ -2739,9 +2738,6 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        gr.on([native_state.change, native_room.change, native_hotspot.change],
-              native_hotspot_view, [native_state, native_room, native_hotspot], [native_hotspot_preview, native_hotspot_size],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_hotspot_pick.__annotations__["evt"] = gr.SelectData
         native_hotspot_preview.select(native_hotspot_pick, [native_state, native_room, native_hotspot],
                                       [native_exit_x, native_exit_y, native_hotspot_preview])
@@ -2756,8 +2752,6 @@ def make_app():
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],
                                     [native_state, *native_outputs, native_report])
-        native_room.change(native_background_preview, [native_state, native_room], [native_background_image])
-        native_state.change(native_background_preview, [native_state, native_room], [native_background_image])
         bind_indexed_background(native_state, native_room, native_selectors, native_outputs, native_report)
         bind_zplane_exchange(native_state, native_room, native_zplane_index,
                              native_selectors, native_outputs, native_report)
@@ -3769,10 +3763,6 @@ def make_app():
                                       and index == int(index)) else None
             return render_room_walkbox_preview(raw, room, selected)
 
-        gr.on([native_room.change, native_state.change, native_walkbox_index.change],
-              native_walkbox_preview_image, [native_state, native_room, native_walkbox_index],
-              [native_walkbox_preview], concurrency_id="box-routes-editor",
-              concurrency_limit=1, trigger_mode="always_last", show_progress="hidden")
 
         def native_walkbox_draft(raw, room, index, text, point, corner=None):
             if raw is None or room is None:
@@ -3812,11 +3802,41 @@ def make_app():
                 return image, gr.skip(), gr.skip(), gr.skip(), gr.skip(), draft
             return (gr.skip(),) * 6
 
+        def native_room_preview_bundle(raw, room, mode, hotspot, index, panel_open, loaded):
+            if not panel_open:
+                return (gr.skip(),) * 8 + (None,)
+            current = (raw, room, mode, hotspot, index)
+            previous = loaded if loaded is not None else (None,) * len(current)
+            changed_room = loaded is None or previous[:2] != current[:2]
+            changed_object = changed_room or previous[3] != hotspot
+            changed_box = changed_room or previous[4] != index
+            workspace_changed = (changed_room or previous[2] != mode
+                                 or mode in ("hotspots", "arrival") and changed_object
+                                 or mode == "walkboxes" and changed_box)
+            no_pair_update = (gr.skip(), gr.skip())
+            return (
+                *(native_workspace_show(raw, room, mode, hotspot, index)
+                  if workspace_changed else no_pair_update),
+                native_background_preview(raw, room) if changed_room else gr.skip(),
+                *(native_hotspot_view(raw, room, hotspot) if changed_object else no_pair_update),
+                *(native_arrival_view(raw, room, hotspot) if changed_object else no_pair_update),
+                native_walkbox_preview_image(raw, room, index) if changed_box else gr.skip(),
+                current,
+            )
+
+        # A folded visual room editor has no images to update. With it open,
+        # publish only the changed previews in one read-only callback.
+        native_room_panel.expand(lambda: True, [], [native_room_panel_open], queue=False, show_progress="hidden")
+        native_room_panel.collapse(lambda: False, [], [native_room_panel_open], queue=False, show_progress="hidden")
         gr.on([native_state.change, native_room.change, native_workspace_mode.input,
-               native_hotspot.change, native_walkbox_index.change],
-              native_workspace_show,
-              [native_state, native_room, native_workspace_mode, native_hotspot, native_walkbox_index],
-              [native_workspace_image, native_workspace_context], preprocess=False,
+               native_hotspot.change, native_walkbox_index.change, native_room_panel_open.change],
+              native_room_preview_bundle,
+              [native_state, native_room, native_workspace_mode, native_hotspot, native_walkbox_index,
+               native_room_panel_open, native_room_view_loaded],
+              [native_workspace_image, native_workspace_context, native_background_image,
+               native_hotspot_preview, native_hotspot_size, native_arrival_preview,
+               native_arrival_target, native_walkbox_preview, native_room_view_loaded],
+              preprocess=False, concurrency_id="box-routes-editor", concurrency_limit=1,
               trigger_mode="always_last", show_progress="hidden")
         native_workspace_click.__annotations__["evt"] = gr.SelectData
         native_workspace_image.select(native_workspace_click,
