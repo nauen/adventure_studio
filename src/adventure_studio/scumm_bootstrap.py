@@ -130,8 +130,8 @@ def inject_language_keys(source: str, header: str, catalog) -> tuple[str, str]:
     from .localization import charset_plan, encode_scumm_literal, validate_catalog
 
     validate_catalog(catalog)
-    if len(catalog.languages) > 9 or any(len(lang) != 2 for lang in catalog.languages):
-        raise ValueError("Keyboard language probe supports one to nine two-letter languages")
+    if any(len(lang) != 2 for lang in catalog.languages):
+        raise ValueError("Keyboard language probe requires two-letter languages")
     if not catalog.lines:
         raise ValueError("Language selector requires at least one translated line")
     declaration = "int GameLanguage;\n"
@@ -146,7 +146,8 @@ def inject_language_keys(source: str, header: str, catalog) -> tuple[str, str]:
     sample = catalog.lines[0]
     plan = charset_plan(catalog)
     lines = []
-    for index, language in enumerate(catalog.languages, 1):
+    # The visual picker owns the full catalog; number keys are shortcuts.
+    for index, language in enumerate(catalog.languages[:9], 1):
         code = int.from_bytes(language.encode("ascii"), "big")
         value = dict(sample.translations)[language]
         lines.extend((f"        case '{index}':",
@@ -201,6 +202,71 @@ def inject_language_room_probe(source: str, destination: str, catalog) -> str:
     return f"room {destination};\n" + source
 
 
+def _paged_language_verbs(verbs, initial):
+    # Reuse the same five native verb slots on every page, including the
+    # last: invisible options are turned off rather than left clickable.
+    page_size = SCREEN_LANGUAGE_GUI_MAX - 1
+    slots = [f"LanguageSlot{i}" for i in range(page_size)]
+    controls = slots + ["LanguageNext"]
+    pages = [verbs[i:i + page_size] for i in range(0, len(verbs), page_size)]
+    page_for = {code: index for index, page in enumerate(pages) for _, _, code in page}
+    declarations = f"int LanguagePage;\n" + "".join(
+        f"verb {control} @ {120 + index};\n" for index, control in enumerate(controls))
+    setup = f"        LanguagePage = {page_for[initial]};\n" + "".join(
+        f"        setCurrentVerb({control});\n"
+        "        initVerb();\n"
+        f"        setVerbXY({10 + index * 26},{LANGUAGE_VERB_ROW});\n"
+        "        setVerbColor(VERB_COLOR);\n"
+        "        setVerbHiColor(VERB_HI_COLOR);\n"
+        for index, control in enumerate(controls)
+    ) + '        setVerbName(">");\n'
+
+    refresh = "        switch(LanguagePage) {\n"
+    clicks = (
+        "        if(cmd == LanguageNext) {\n"
+        f"            if(LanguagePage == {len(pages) - 1}) LanguagePage = 0;\n"
+        "            else LanguagePage++;\n"
+        "            refreshLanguageVerbs();\n"
+        "            return;\n"
+        "        }\n"
+        "        switch(LanguagePage) {\n"
+    )
+    for index, page in enumerate(pages):
+        refresh += f"        case {index}:\n"
+        clicks += f"        case {index}:\n"
+        for i, control in enumerate(slots):
+            refresh += f"            setCurrentVerb({control});\n"
+            if i < len(page):
+                _, language, code = page[i]
+                refresh += (
+                    f'            setVerbName("{language.upper()}");\n'
+                    f"            if(GameLanguage == {code}) setVerbColor(VERB_HI_COLOR);\n"
+                    "            else setVerbColor(VERB_COLOR);\n"
+                    "            if(verbsOn) setVerbOn();\n"
+                    "            else setVerbOff();\n"
+                )
+                clicks += (
+                    f"            if(cmd == {control}) {{\n"
+                    f"                GameLanguage = {code};\n"
+                    "                refreshLanguageVerbs();\n"
+                    "                return;\n"
+                    "            }\n"
+                )
+            else:
+                refresh += "            setVerbOff();\n"
+            refresh += "            redrawVerb();\n"
+        refresh += "            break;\n"
+        clicks += "            break;\n"
+    refresh += (
+        "        }\n"
+        "        setCurrentVerb(LanguageNext);\n"
+        "        if(verbsOn) setVerbOn();\n"
+        "        else setVerbOff();\n"
+        "        redrawVerb();\n"
+    )
+    return declarations, setup, refresh, clicks + "        }\n", page_for
+
+
 def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str, str]:
     """Add screen-fixed language verbs to ScummC's shared bottom GUI.
 
@@ -211,8 +277,7 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
     from .localization import validate_catalog
 
     validate_catalog(catalog)
-    if not (1 <= len(catalog.languages) <= SCREEN_LANGUAGE_GUI_MAX):
-        raise ValueError("Screen language GUI supports one to five languages")
+    paged = len(catalog.languages) > SCREEN_LANGUAGE_GUI_MAX
     verbs = [(f"Language{language.title()}", language,
               int.from_bytes(language.encode("ascii"), "big"))
              for language in catalog.languages]
@@ -227,46 +292,46 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
     )
     if any(body.count(marker) != 1 for body, marker in markers):
         raise ValueError("Unexpected upstream screen-language GUI layout")
-    header = header.replace(
-        "// The inventory arrows\n",
-        "".join(f"verb {name} @ {120 + index};\n"
-                for index, (name, _lang, _code) in enumerate(verbs))
-        + "// The inventory arrows\n", 1)
-    setup = "".join(
-        f"        setCurrentVerb({name});\n"
-        f"        initVerb();\n"
-        f'        setVerbName("{language.upper()}");\n'
-        f"        setVerbXY({10 + index * 26},{LANGUAGE_VERB_ROW});\n"
-        "        setVerbColor(VERB_COLOR);\n"
-        "        setVerbHiColor(VERB_HI_COLOR);\n"
-        for index, (name, language, _code) in enumerate(verbs))
-    source = source.replace("        dimInt(invObj,8);\n",
-                            "        dimInt(invObj,8);\n" + setup, 1)
-    refresh = (
-        "    script refreshLanguageVerbs() {\n"
-        + "".join(
+    if paged:
+        initial = int.from_bytes(catalog.source_language.encode("ascii"), "big")
+        declarations, setup, refresh, clicks, page_for = _paged_language_verbs(verbs, initial)
+        toggle = "        verbsOn = !!show;\n        refreshLanguageVerbs();\n"
+    else:
+        declarations = "".join(f"verb {name} @ {120 + index};\n"
+                               for index, (name, _language, _code) in enumerate(verbs))
+        setup = "".join(
+            f"        setCurrentVerb({name});\n"
+            "        initVerb();\n"
+            f'        setVerbName("{language.upper()}");\n'
+            f"        setVerbXY({10 + index * 26},{LANGUAGE_VERB_ROW});\n"
+            "        setVerbColor(VERB_COLOR);\n"
+            "        setVerbHiColor(VERB_HI_COLOR);\n"
+            for index, (name, language, _code) in enumerate(verbs))
+        refresh = "".join(
             f"        setCurrentVerb({name});\n"
             f"        if(GameLanguage == {code}) setVerbColor(VERB_HI_COLOR);\n"
             "        else setVerbColor(VERB_COLOR);\n"
             "        redrawVerb();\n"
             for name, _language, code in verbs)
-        + "    }\n\n")
+        toggle = "".join(
+            f"        setCurrentVerb({name});\n"
+            "        if(show) setVerbOn();\n"
+            "        else setVerbOff();\n"
+            "        redrawVerb();\n"
+            for name, _language, _code in verbs) + "        verbsOn = !!show;\n"
+        clicks = "".join(
+            f"        if(cmd == {name}) {{\n"
+            f"            GameLanguage = {code};\n"
+            "            refreshLanguageVerbs();\n"
+            "            return;\n"
+            "        }\n"
+            for name, _language, code in verbs)
+    header = header.replace("// The inventory arrows\n", declarations + "// The inventory arrows\n", 1)
+    source = source.replace("        dimInt(invObj,8);\n", "        dimInt(invObj,8);\n" + setup, 1)
     source = source.replace("    // turn on all the verb for the interface",
-                            refresh + "    // turn on all the verb for the interface", 1)
-    show = "".join(
-        f"        setCurrentVerb({name});\n"
-        "        if(show) setVerbOn();\n"
-        "        else setVerbOff();\n"
-        "        redrawVerb();\n"
-        for name, _language, _code in verbs)
-    source = source.replace("        verbsOn = !!show;\n", show + "        verbsOn = !!show;\n", 1)
-    clicks = "".join(
-        f"        if(cmd == {name}) {{\n"
-        f"            GameLanguage = {code};\n"
-        "            refreshLanguageVerbs();\n"
-        "            return;\n"
-        "        }\n"
-        for name, _language, code in verbs)
+                            "    script refreshLanguageVerbs() {\n" + refresh + "    }\n\n"
+                            "    // turn on all the verb for the interface", 1)
+    source = source.replace("        verbsOn = !!show;\n", toggle, 1)
     source = source.replace("        // A verb was clicked\n",
                             clicks + "        // A verb was clicked\n", 1)
     source = source.replace("        setupVerbs();\n",
@@ -276,13 +341,14 @@ def inject_screen_language_verbs(source: str, header: str, catalog) -> tuple[str
     source = source.replace("                altVerb = alt;\n",
                             "                altVerb = alt;\n"
                             "                if(verbsOn) refreshLanguageVerbs();\n", 1)
-    for _name, _language, code in verbs:
+    for _name, _language, code in verbs[:9]:
         marker = f"            GameLanguage = {code};\n            egoSay("
         if source.count(marker) != 1:
             raise ValueError("Unexpected keyboard branch for screen-language GUI")
         source = source.replace(marker,
                                 f"            GameLanguage = {code};\n"
-                                "            refreshLanguageVerbs();\n            egoSay(", 1)
+                                + (f"            LanguagePage = {page_for[code]};\n" if paged else "")
+                                + "            refreshLanguageVerbs();\n            egoSay(", 1)
     return source, header
 
 

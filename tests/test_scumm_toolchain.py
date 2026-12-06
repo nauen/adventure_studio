@@ -67,15 +67,17 @@ class ToolchainTests(unittest.TestCase):
             (road / "common.sch").write_text(
                 (road / "common.sch").read_text(encoding="utf-8") + "// Dialog string list\n",
                 encoding="utf-8")
-            lines = tuple(LocalizedLine(key, (("de", "Tür" if key.endswith(".label") else value),
-                                               ("en", value)))
-                          for key, value in story_text_inventory(document).items())
-            story_catalog = LanguageCatalog("en", ("de", "en"), lines)
+            languages = ("cs", "da", "de", "en", "es", "fi", "fr", "it", "nl", "sv")
+            lines = tuple(LocalizedLine(key, tuple(
+                (language, "Tür" if language == "de" and key.endswith(".label") else value)
+                for language in languages))
+                for key, value in story_text_inventory(document).items())
+            story_catalog = LanguageCatalog("en", languages, lines)
             with self.assertRaisesRegex(ValueError, "absent from story translation package"):
                 _voice_charset(replace(document, interaction_sequences=(replace(
                     document.interaction_sequences[0], steps=(VoiceLineStep(
                         "EnglishLine", "The key rattles.", variants=(VoiceVariant(
-                            "fr", "GermanLine", "La clé tinte."),)),)),)),
+                            "pt", "GermanLine", "La clé tinte."),)),)),)),
                     resources, upstream, story_catalog)
             with self.assertRaisesRegex(ValueError, "differs from default voice language"):
                 _voice_charset(document, resources, upstream,
@@ -122,7 +124,9 @@ class ToolchainTests(unittest.TestCase):
                     compile_story_game(root / "build", upstream, root / "game",
                                        runner=fake_run, localize_story=True)
             combined = parse_catalog((resources / "language-catalog.json").read_text(encoding="utf-8"))
+            self.assertEqual(combined.languages, languages)
             self.assertEqual(len(combined.lines), len(story_catalog.lines) + 1)
+            self.assertEqual(dict(combined.lines[-1].translations)["nl"], "The key rattles.")
             self.assertIn("Schlüssel", dict(combined.lines[-1].translations)["de"])
             self.assertIn("GameLanguage == 25701", (resources / "Harbor.scc").read_text(encoding="utf-8"))
             self.assertIn("GermanLine", (resources / "Harbor.scc").read_text(encoding="utf-8"))

@@ -110,7 +110,6 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
         screen_language_gui = False
         if language_catalog_raw is not None:
             from .localization import parse_catalog
-            from .scumm_bootstrap import SCREEN_LANGUAGE_GUI_MAX
             from .scumm_language_package import build_language_package
             from .scumm_toolchain import _tool
             font = Path(os.environ.get("ADVENTURE_STUDIO_LATIN_FONT",
@@ -118,8 +117,7 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
             build_language_package(language_catalog_raw, font, font,
                                    _tool(cloned, "char"), resources)
             # Text-only projects need the same visible choice as voiced ones.
-            # Larger catalogues retain their existing keyboard selection.
-            screen_language_gui = 1 < len(parse_catalog(language_catalog_raw).languages) <= SCREEN_LANGUAGE_GUI_MAX
+            screen_language_gui = len(parse_catalog(language_catalog_raw).languages) > 1
         compile_story_game(build, cloned, game, runner=runner,
                            localize_story=language_catalog_raw is not None,
                            screen_language_gui=screen_language_gui)
