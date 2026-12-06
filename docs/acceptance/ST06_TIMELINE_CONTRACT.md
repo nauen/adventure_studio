@@ -155,3 +155,14 @@ gezielte Projektion-, Figuren-/Ton- und Laufzeitorakel-Tests sind in der
 separaten Kopie grün. Die Browserprobe soll den bearbeiteten und den
 unveränderten Export mit den bereits nativ geprüften Fassungen vergleichen.
 Es folgt keine Integration vor der vollständigen Phase-2-Abnahme.
+
+[Der aktuelle Chrome-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47709623090/artifacts/16012224661)
+hat alle vier Spuren im regulären Editor bearbeitet, bei 390 px wieder
+geöffnet und erneut exportiert. Die Studio-Datei und beide ZIPs sind
+bytegleich mit dem früheren Browser-Nachweis: bearbeitetes ZIP
+`d634b36e1e1fc14ddd208e7fad4f107bc7ba61fc7bd3c894b30be2d265c2aa1e`,
+Kontroll-ZIP
+`b62be5e1307e7b5c420b0e34edf2881702a105712ed355fc6cabc2fc3a10ae2f`.
+Auch die verlinkten Spieldateien stimmen exakt mit dem oben referenzierten
+ScummVM-Nachweis überein. Kein redundanter nativer Lauf und keine
+Phasenabnahme auf `main`.
