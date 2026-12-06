@@ -69,6 +69,9 @@ def parse_story_document(raw: str) -> Story:
             if entity_type is DialogueNode and isinstance(entry, dict):
                 # Optional v4 extension: old story documents remain byte-compatible.
                 values = _object(entry, expected - {"face_direction"}, entity_type.__name__) if "face_direction" not in entry else _object(entry, expected, entity_type.__name__)
+            elif entity_type is Dialogue and isinstance(entry, dict):
+                optional = {"topic_title", "requires_inventory"}
+                values = _object(entry, expected - (optional - entry.keys()), entity_type.__name__)
             elif entity_type is DialogueChoice and isinstance(entry, dict) and "requires_inventory" not in entry:
                 values = _object(entry, expected - {"requires_inventory"}, entity_type.__name__)
             elif entity_type is Item and isinstance(entry, dict):
@@ -79,7 +82,7 @@ def parse_story_document(raw: str) -> Story:
             for field_name, value in values.items():
                 if (entity_type is Puzzle and field_name == "requires"
                         or entity_type is Recipe and field_name == "ingredients"
-                        or entity_type is DialogueChoice and field_name == "requires_inventory"):
+                        or entity_type in (Dialogue, DialogueChoice) and field_name == "requires_inventory"):
                     if not isinstance(value, list):
                         raise ValueError("Invalid item requirements")
                     for item_id in value:
@@ -87,6 +90,7 @@ def parse_story_document(raw: str) -> Story:
                 elif ((entity_type is Puzzle and field_name == "opens_scene_id")
                       or (entity_type in (DialogueNode, DialogueChoice) and field_name == "next_node_id")
                       or (entity_type is DialogueNode and field_name == "face_direction")
+                      or (entity_type is Dialogue and field_name == "topic_title")
                       or (entity_type is Item and field_name == "given_by")) and value is None:
                     continue
                 elif entity_type is Item and field_name == "keep_unreferenced":
@@ -101,7 +105,7 @@ def parse_story_document(raw: str) -> Story:
                 values = {**values, "requires": tuple(values["requires"])}
             if entity_type is Recipe:
                 values = {**values, "ingredients": tuple(values["ingredients"])}
-            if entity_type is DialogueChoice and "requires_inventory" in values:
+            if entity_type in (Dialogue, DialogueChoice) and "requires_inventory" in values:
                 values = {**values, "requires_inventory": tuple(values["requires_inventory"])}
             parsed.append(entity_type(**values))
         entities[key] = tuple(parsed)
@@ -122,6 +126,11 @@ def canonical_story_json(story: Story) -> str:
             del item["given_by"]
         if not item["keep_unreferenced"]:
             del item["keep_unreferenced"]
+    for dialogue in data["dialogues"]:
+        if dialogue["topic_title"] is None:
+            del dialogue["topic_title"]
+        if not dialogue["requires_inventory"]:
+            del dialogue["requires_inventory"]
     for node in data["dialogue_nodes"]:
         if node["face_direction"] is None:
             del node["face_direction"]
