@@ -4422,6 +4422,8 @@ def make_app():
                                if raw is not None and identity else False,
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
+        from .scumm_proximity import DISTANCE_PREFIX
+        from .studio_proximity import relative_distance_choices, relative_distance_selection
         from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               ROOM_CUE_RUNNING)
@@ -4443,7 +4445,12 @@ def make_app():
         def is_costume_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_COSTUME}:")
 
+        def is_distance_condition(target):
+            return isinstance(target, str) and target.startswith(DISTANCE_PREFIX)
+
         def condition_value_label(target):
+            if is_distance_condition(target):
+                return "Abstand in der Szene"
             if is_object_class_condition(target):
                 return "Objektklasse (1–32)"
             if isinstance(target, str) and target.startswith(ACTOR_ANIMATION_COUNT_PREFIX):
@@ -4459,6 +4466,10 @@ def make_app():
             return "Wert (bei Ja/Nein-Bedingungen: 0 oder 1)"
 
         def condition_box_target(raw, target, box, room):
+            if is_distance_condition(target):
+                if not box:
+                    raise gr.Error("Bitte das Ziel für den Abstand wählen.")
+                return f"{target}:{box}"
             if is_costume_condition(target):
                 if not box or not any(item.name == box for item in parse_document(raw).costumes):
                     raise gr.Error("Bitte das getragene Kostüm wählen.")
@@ -4477,8 +4488,14 @@ def make_app():
                 return next((token for _, token in choices if token.startswith(prefix)), None)
             return None
 
-        def condition_resource_widget(document, boxes, target, value):
-            if is_costume_condition(target):
+        def condition_resource_widget(document, boxes, target, value, room):
+            if is_distance_condition(target):
+                area = next((item for item in document.rooms if item.name == room), document.rooms[0])
+                choices = relative_distance_choices(area.hotspots, document.actors)
+                if value and value.startswith("point:"):
+                    choices.append((f"Raumpunkt {value.removeprefix('point:').replace(':', ', ')}", value))
+                label = "Bezugsfigur oder Raumobjekt"
+            elif is_costume_condition(target):
                 choices = [(costume.name, costume.name) for costume in document.costumes]
                 label = "Getragenes Kostüm"
             else:
@@ -4540,6 +4557,8 @@ def make_app():
             actor_facings = [(f"{actor.display_name or actor.id}: blickt nach {label}",
                               f"native:{ACTOR_FACING}:{actor.id}:{direction}")
                              for actor in document.actors for direction, label in ACTOR_FACING_LABELS.items()]
+            distances = [(f"Abstand: {actor.display_name or actor.id} ({actor.id})",
+                          relative_distance_selection(actor.id)) for actor in document.actors]
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
@@ -4548,7 +4567,7 @@ def make_app():
                           for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
@@ -4557,14 +4576,17 @@ def make_app():
                 # Refresh available resources without replacing a pending condition edit.
                 return (gr.update(choices=primary_choices), gr.skip(), gr.skip(),
                         gr.update(choices=secondary_choices), gr.skip(), gr.skip(), gr.skip(),
-                        condition_resource_widget(document, boxes, target, current_box),
+                        condition_resource_widget(document, boxes, target, current_box, room),
                         context, gr.skip())
             named_value = has_named_condition_value(target)
             if is_motion_condition(target):
                 target = f"{target}:{'moving' if state else 'standing'}"
             elif is_cue_condition(target):
                 target = f"{target}:{'running' if state else 'stopped'}"
-            if is_costume_condition(target):
+            if is_distance_condition(target):
+                prefix, kind, actor, box = target.split(":", 3)
+                target = f"{prefix}:{kind}:{actor}"
+            elif is_costume_condition(target):
                 target, _, box = target.rpartition(":")
             else:
                 box = stored_box_token(boxes, room, target)
@@ -4575,7 +4597,7 @@ def make_app():
                     gr.update(value=state, visible=not named_value, label=condition_value_label(target)),
                     gr.update(value=operator, visible=not named_value and not is_object_class_condition(target)),
                     gr.update(choices=secondary_choices, value=second), value, second_operator, join,
-                    condition_resource_widget(document, boxes, target, box), context, selection)
+                    condition_resource_widget(document, boxes, target, box, room), context, selection)
 
         condition_outputs = [
             native_condition_object, native_condition_state, native_condition_operator,
@@ -4598,7 +4620,7 @@ def make_app():
             room = identity.split("|", 1)[0] if identity else action_room
             fields_visible = not has_named_condition_value(target)
             return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
-                                              target, None),
+                                              target, None, room),
                     gr.update(visible=fields_visible, label=condition_value_label(target)),
                     gr.update(visible=fields_visible and not is_object_class_condition(target)))
 

@@ -31,6 +31,7 @@ from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_verb_presentation import VerbPresentationStep
 from .scumm_direction import actor_facing_angle
+from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
@@ -1852,6 +1853,14 @@ def _validate_document(document: GameDocument) -> None:
                 if resource == "actor":
                     present = ("actor-in-current-room", predicate.subject)
                     left = [{**value, present: (1, 1)} for value in left]
+            elif isinstance(predicate, DistancePredicate):
+                endpoints = (predicate.left, predicate.right)
+                pair = tuple(sorted((end.kind, end.resource, end.point) for end in endpoints))
+                available = {("actor-in-current-room", end.resource): (1, 1)
+                             for end in endpoints if end.kind == "actor"}
+                left = [{**available, (predicate.kind, pair): (lo, hi)}
+                        for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, (1 << 31) - 1)
+                        if lo <= hi]
             elif isinstance(predicate, ActorLayerPredicate):
                 left = [{first: (lo, hi)} for lo, hi in comparison_ranges(
                     predicate.operator, predicate.value, -(1 << 31), (1 << 31) - 1) if lo <= hi]
@@ -2324,6 +2333,17 @@ def parse_document(source: str) -> GameDocument:
                 comparison = _only(native, fields, fields)
                 predicate = ActorLayerPredicate if comparison["kind"] == ACTOR_LAYER else ActorElevationPredicate
                 condition_native = predicate(comparison["subject"], comparison["operator"], comparison["value"])
+            elif isinstance(native, dict) and native.get("kind") == DISTANCE_KIND:
+                endpoint = "target_point" if native.get("target_kind") == "point" else "target_id"
+                fields = {"kind", "subject", "target_kind", endpoint, "operator", "value"}
+                selection = _only(native, fields, fields)
+                value = selection[endpoint]
+                if endpoint == "target_point" and not isinstance(value, list):
+                    raise ValueError("Ein Raumpunkt benötigt zwei Koordinaten.")
+                right = (DistanceEndpoint("point", point=tuple(value)) if endpoint == "target_point"
+                         else DistanceEndpoint(selection["target_kind"], value))
+                condition_native = DistancePredicate(DistanceEndpoint("actor", selection["subject"]), right,
+                                                     selection["operator"], selection["value"])
             elif isinstance(native, dict) and native.get("kind") == ACTOR_ANIMATION_COUNT:
                 fields = {"kind", "subject", "operator", "value"}
                 comparison = _only(native, fields, fields)
