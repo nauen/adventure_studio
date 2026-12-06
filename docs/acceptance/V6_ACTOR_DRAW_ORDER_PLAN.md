@@ -45,3 +45,17 @@ Der Versuch ergänzt die native Quellprüfung. Das Spiel wurde aus einer
 synthetischen Script-Probe gebaut, nicht mit der normalen Studio-Funktion
 authoriert. Editor, gespeicherte Aktion und die bisherigen Referenzwege
 sind für dieses Paket noch nicht abgenommen.
+
+## Vorbereitete Abnahme
+
+Das Startprojekt stellt beide Figuren erst durch die vorhandene Aktion
+„Actor versetzen“ bei Open überlappend auf. Der reguläre Referenzbeginn
+bleibt unverändert. Pull und Close bekommen im Studio ausschließlich die
+neue Sortieraktion (native Ebene 1 bzw. 0). Ein erwartungsgemäß fehlender
+Aktionstyp ist aktuell der RED-Modelltest, kein Laufzeitergebnis.
+
+Die vorbereitete Chrome-Prüfung prüft den vollständigen gespeicherten
+Projektstand und den Export aus einer neuen Sitzung. Die Stock-Prüfung
+verlangt denselben Export, die zwei sichtbaren Vordergrundwechsel bei
+unveränderter Wandregion, den pixelgenau restaurierten Anfang sowie beide
+alten Enden und den Kontrollspielstand. Sie wurde noch nicht ausgeführt.
