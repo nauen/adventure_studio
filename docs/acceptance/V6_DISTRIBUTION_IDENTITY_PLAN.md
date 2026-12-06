@@ -38,3 +38,14 @@ Für die endgültige Abnahme braucht es zwei normal über das Studio ausgegebene
 Pakete, die ein Anwender ohne Konfigurationsbearbeitung neben DOTT starten,
 unterscheiden und jeweils aus einem eigenen Slot laden kann; danach die
 technische Reichweite einer eigenen ID separat gegen Stock ScummVM belegen.
+
+## Gemessen in unverändertem ScummVM 2.8.0
+
+[Diagnose und exakter Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47703392566/artifacts/16009797151):
+Beide Referenzexporte werden als `scumm:tentacle`, nicht als eigene Spiele
+erkannt. Der zweite Aufruf von `--add` registriert kein Spiel, weil derselbe
+vorgeschlagene Zielname schon vergeben ist. Das bloße Umbenennen der gleichen
+Bytes führt zu keiner Erkennung. Mit zwei ausdrücklich eingerichteten
+Test-Zielen listet Stock ScummVM „Station vor Zeitfenster“ nur unter
+`as-station7`, nicht unter `as-lighthouse`. Der bestehende echte Save blieb
+unverändert. Keine automatische Einrichtung, kein Release.

@@ -76,7 +76,7 @@ def run(lighthouse, station, station_proof, out):
     assert "Save states for target 'as-lighthouse'" not in listing
     assert listing.count(TITLE) == 1 and save.read_bytes() == data
     (out / "player-identity.json").write_text(json.dumps({
-        "passed": True, "stock_version": invoke("version", "--version").splitlines()[0],
+        "passed": True, "stock_version": next(line for line in invoke("version", "--version").splitlines() if line.startswith("ScummVM ")),
         "renamed_bytes_detected": False, "registered_by_stock_add": detected_targets,
         "distinct_save_targets": list(targets), "checkpoint_sha256": sha256(data).hexdigest(),
         "separate_custom_game_id_verified": False,
