@@ -18,7 +18,7 @@ from .scumm_music_loop import (
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_verb_presentation import (SCREEN_VERBS, VERB_PRESENTATION_KIND, VerbPresentationStep,
                                      key_for_form, key_from_form)
-from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, ActorCostumeStep
+from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
@@ -49,7 +49,6 @@ from .scumm_room_palette_sets import RoomPaletteSwitch
 from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
 
 
-VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo")
 ROOM_CYCLE_SPEED_KIND = "Farbzyklus steuern"
 ACTOR_PALETTE_KIND = "Actor Kostümfarbe"
 ACTOR_FIXED_SCALE_KIND = "Actor Größe festlegen"
@@ -5214,7 +5213,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          use_item_id: str | None = None) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
-    if verb not in VERBS:
+    if verb not in INTERACTION_SEQUENCE_VERBS:
         raise ValueError("Unbekanntes Verb")
     if verb == "Use" and condition_target is not None:
         raise ValueError("Use-Zustandsbedingung nach Anlage über die Sequenzbedingung setzen")
