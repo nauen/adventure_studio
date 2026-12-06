@@ -20,6 +20,16 @@ LANGUAGES = ("cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl", "no", "
 
 
 class LocalizationCapacityTests(unittest.TestCase):
+    def test_numeric_shortcuts_do_not_reject_a_wider_visual_catalog(self):
+        catalog = LanguageCatalog("en", LANGUAGES, (
+            LocalizedLine("probe", tuple((language, f"Sound {language}") for language in LANGUAGES)),
+        ))
+        source, _ = inject_language_keys(SOURCE, HEADER, catalog)
+        for key in range(1, 10):
+            self.assertIn(f"case '{key}':", source)
+        self.assertNotIn("case '10':", source)
+        self.assertIn(f"GameLanguage = {int.from_bytes(b'en', 'big')};", source)
+
     def test_valid_catalog_can_offer_each_language_in_the_native_menu(self):
         for count in (5, 6, 10, 16):
             with self.subTest(count=count):

@@ -130,8 +130,8 @@ def inject_language_keys(source: str, header: str, catalog) -> tuple[str, str]:
     from .localization import charset_plan, encode_scumm_literal, validate_catalog
 
     validate_catalog(catalog)
-    if len(catalog.languages) > 9 or any(len(lang) != 2 for lang in catalog.languages):
-        raise ValueError("Keyboard language probe supports one to nine two-letter languages")
+    if any(len(lang) != 2 for lang in catalog.languages):
+        raise ValueError("Keyboard language probe requires two-letter languages")
     if not catalog.lines:
         raise ValueError("Language selector requires at least one translated line")
     declaration = "int GameLanguage;\n"
@@ -146,7 +146,8 @@ def inject_language_keys(source: str, header: str, catalog) -> tuple[str, str]:
     sample = catalog.lines[0]
     plan = charset_plan(catalog)
     lines = []
-    for index, language in enumerate(catalog.languages, 1):
+    # The visual picker owns the full catalog; number keys are shortcuts.
+    for index, language in enumerate(catalog.languages[:9], 1):
         code = int.from_bytes(language.encode("ascii"), "big")
         value = dict(sample.translations)[language]
         lines.extend((f"        case '{index}':",
