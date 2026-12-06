@@ -30,7 +30,8 @@ from .studio_native_device_sound_controls import build_device_sound_controls
 from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
-from .story_ai import preview_ai_response, propose_story_change
+from .story_ai import (preview_ai_response, propose_story_change, proposed_dialogue_lines,
+                       review_combined_proposal, revise_proposed_dialogue)
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line, save_dialogue_topic,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
@@ -378,20 +379,26 @@ def make_app():
             raise gr.Error("Koordinaten müssen ganze Zahlen sein")
         return propose(change_position, raw, item_id, int(x), int(y))
 
-    def propose_ai(raw, request):
-        from .ai_provider import generate_openai_operations
+    def checked_ai_preview(create, heading, native, linked):
+        from dataclasses import replace
         try:
-            proposal = propose_story_change(raw, request, generate_openai_operations)
-            return proposal, "KI-VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
-        except ValueError as error:
-            raise gr.Error(str(error)) from error
-
-    def propose_imported(raw, response_json):
-        try:
-            proposal = preview_ai_response(raw, response_json)
-            return proposal, "IMPORTIERTE VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
+            proposal = create()
+            review = review_combined_proposal(proposal, native if linked else None)
+            return replace(proposal, validate_native_on_apply=True), heading + "\n" + review
         except (ValueError, TypeError) as error:
-            raise gr.Error(str(error)) from error
+            # Never keep an older proposal active under a newer error message.
+            return None, f"Vorschlag nicht übernehmbar: {error}"
+
+    def propose_ai(raw, request, native, linked):
+        from .ai_provider import generate_openai_operations
+        return checked_ai_preview(
+            lambda: propose_story_change(raw, request, generate_openai_operations),
+            "KI-VORSCHAU – noch nicht übernommen:", native, linked)
+
+    def propose_imported(raw, response_json, native, linked):
+        return checked_ai_preview(
+            lambda: preview_ai_response(raw, response_json),
+            "IMPORTIERTE VORSCHAU – noch nicht übernommen:", native, linked)
 
     def choose_pixel(raw, scene_id, item_id, evt: gr.SelectData):
         if not item_id or item_id not in {id_ for _, id_ in room_items(raw, scene_id)}:
@@ -402,11 +409,13 @@ def make_app():
         width, height, *_ = scene_preview(raw, scene_id)
         return max(0, min(int(x), width - 16)), max(0, min(int(y), height - 16))
 
-    def confirm(raw, proposal):
+    def confirm(raw, proposal, native, linked):
         if proposal is None:
             raise gr.Error("Bitte zuerst eine Änderung prüfen")
         try:
             updated = accept_proposal(raw, proposal)
+            if proposal.validate_native_on_apply:
+                review_combined_proposal(proposal, native if linked else None)
             return (updated, None, *selectors(updated),
                     "ÜBERNOMMEN:\n" + report_text(proposal.edit.report))
         except ValueError as error:
@@ -1126,6 +1135,10 @@ def make_app():
             ai_request = gr.Textbox(label="Was soll sich in der Story ändern?", lines=5,
                                     placeholder="Im Hafen steht ein kaputter Kühlschrank mit einer verschimmelten Ananas. Stelle ihn links neben die Tür.")
             ai_button = gr.Button("Mit KI Vorschlag erstellen")
+            with gr.Group(visible=False) as ai_revision:
+                ai_revision_node = gr.Radio(label="Dialogzeile im Vorschlag")
+                ai_revision_text = gr.Textbox(label="Text dieser vorgeschlagenen Zeile", lines=3)
+                ai_revision_submit = gr.Button("Geänderte Zeile erneut prüfen")
             with gr.Accordion("Für andere KI-Anbieter: JSON-Operationen importieren", open=False):
                 imported_json = gr.Textbox(label="Deklarative Operations-JSON", lines=5)
                 import_button = gr.Button("JSON-Vorschlag deterministisch prüfen")
@@ -2304,7 +2317,9 @@ def make_app():
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
-        confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
+        with gr.Row():
+            confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary", interactive=False)
+            reject_button = gr.Button("Vorschlag verwerfen", interactive=False)
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
                      scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_items,
@@ -2445,9 +2460,51 @@ def make_app():
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
         save_position.click(propose_position, [state, position_item, position_x, position_y],
                             [pending, report])
-        ai_button.click(propose_ai, [state, ai_request], [pending, report])
-        import_button.click(propose_imported, [state, imported_json], [pending, report])
-        confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report])
+        ai_button.click(propose_ai, [state, ai_request, native_state, native_linked], [pending, report],
+                        concurrency_id="story-review", concurrency_limit=1)
+        import_button.click(propose_imported, [state, imported_json, native_state, native_linked], [pending, report],
+                            concurrency_id="story-review", concurrency_limit=1)
+        def review_controls(proposal, current):
+            actionable = gr.update(interactive=proposal is not None)
+            lines = proposed_dialogue_lines(proposal) if proposal and proposal.validate_native_on_apply else ()
+            first = next((line for line in lines if line.id == current), lines[0] if lines else None)
+            options = [(f"{index + 1}. {line.text[:54]}", line.id) for index, line in enumerate(lines)]
+            return (actionable, actionable, gr.update(visible=bool(lines)),
+                    gr.update(choices=options, value=first.id if first else None),
+                    first.text if first else "")
+
+        def revision_text(proposal, selected):
+            if not proposal or not proposal.validate_native_on_apply:
+                return gr.skip()
+            return next((line.text for line in proposed_dialogue_lines(proposal) if line.id == selected),
+                        gr.skip())
+
+        def review_revision(raw, proposal, selected, text, native, linked):
+            try:
+                if not proposal or not proposal.validate_native_on_apply:
+                    raise ValueError("Bitte zuerst einen KI-Vorschlag prüfen.")
+                accept_proposal(raw, proposal)
+                candidate = revise_proposed_dialogue(proposal, selected, text)
+                review = review_combined_proposal(candidate, native if linked else None)
+                return candidate, "ÜBERARBEITETE VORSCHAU – noch nicht übernommen:\n" + review
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        # A browser can still send the previous radio value after a proposal
+        # was rejected and its choices were cleared. Reconcile it against the
+        # newly validated proposal in review_controls, not the old radio schema.
+        pending.change(review_controls, [pending, ai_revision_node],
+                       [confirm_button, reject_button, ai_revision, ai_revision_node, ai_revision_text],
+                       preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+        ai_revision_node.input(revision_text, [pending, ai_revision_node], [ai_revision_text],
+                               queue=False, show_progress="hidden")
+        ai_revision_submit.click(review_revision,
+                                 [state, pending, ai_revision_node, ai_revision_text, native_state, native_linked],
+                                 [pending, report], concurrency_id="story-review", concurrency_limit=1)
+        reject_button.click(lambda: (None, "Vorschlag verworfen. Das Projekt wurde nicht geändert."),
+                            [], [pending, report], concurrency_id="story-review", concurrency_limit=1)
+        confirm_button.click(confirm, [state, pending, native_state, native_linked],
+                             [state, pending, *refreshed, report], concurrency_id="story-review", concurrency_limit=1)
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],

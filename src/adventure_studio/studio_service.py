@@ -51,6 +51,7 @@ class StudioEdit:
 class StudioProposal:
     base_json: str
     edit: StudioEdit
+    validate_native_on_apply: bool = False
 
 
 def describe_story(raw: str) -> StudioView:
