@@ -1,46 +1,42 @@
-name: Replay the verified Studio cue-wait export in unmodified ScummVM
+name: Author Station wait points in Chrome and replay the exact export
 on:
   push:
     branches: ['diagnostics/station-wait-room-cue-browser']
 permissions:
   contents: read
-  actions: read
 jobs:
-  stock-player:
+  chrome:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 18
     env:
       PYTHONPATH: 'src:tests:.'
+      CODESPACES: 'true'
+      GRADIO_ANALYTICS_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 47654464502
-          name: station-wait-room-cue-browser-previous-download
-          path: /tmp/station-cue
-      - name: Verify the exact previously saved and reopened Browser export
+      - name: Set up the regular browser Studio and its pinned managed compiler
         run: |
-          cd /tmp/station-cue
-          sha256sum --check <<'HASHES'
-          acc68fedb8e0ed2d6f0ab41c55b06a9bbde6ee170bcc97bf5ccdc4026257acb0  station-cue-waits.studio.json
-          541f4fc7b9a946fa3e00c7fa11956c3c341d0a6a53e10c95b43af3f829017c43  adventure.zip
-          HASHES
-      - name: Install stock ScummVM and stock display and capture dependencies
+          bash .devcontainer/setup.sh
+          python -m pip install 'playwright>=1.55,<2'
+          bash .devcontainer/start-studio.sh
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/adventure-studio/gradio.log
+          exit 1
+      - name: Author and reopen native wait points and use the native game download
         run: |
-          bash .github/scripts/prepare-native-apt.sh
-          sudo apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick x11-apps timgm6mb-soundfont
-          python -m pip install 'Pillow>=10,<13' 'fonttools>=4'
-      - name: Exercise cue timing, timeout, Escape and both endings from the same Studio export
-        run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_wait_room_cue.py /tmp/station-cue /tmp/station-cue-native
-          test -s /tmp/station-cue-native/native-cue-waits.json
+          mkdir -p /tmp/station-cue
+          trap 'cp /tmp/adventure-studio/gradio.log /tmp/station-cue/studio.log || true' EXIT
+          python tests/gradio_browser_station_wait_room_cue.py /tmp/station-cue
+          test -s /tmp/station-cue/browser-cue-waits.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: station-wait-room-cue-browser-native
-          path: /tmp/station-cue-native
+          name: station-wait-room-cue-browser-fresh
+          path: /tmp/station-cue
           if-no-files-found: warn
