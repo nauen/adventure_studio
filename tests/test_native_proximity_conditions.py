@@ -1,4 +1,4 @@
-"""RED: the normal condition route must preserve one pair and disjoint thresholds."""
+"""The normal condition route preserves one pair and disjoint thresholds."""
 from pathlib import Path
 import tempfile
 import unittest
@@ -35,6 +35,11 @@ class ProximityIntegrationTest(unittest.TestCase):
         source = inject_interaction_sequences(scummc_room_source(room), room.name,
                     scene.interaction_sequences, scene.actors, scene.costumes, room,
                     (*scene.sound_assets, *scene.device_sound_assets), inventory_rooms=scene.rooms)
+        # Relay is defined after the panel; ScummC resolves names while parsing.
+        panel = source.index("    object StatusPanel {")
+        self.assertLess(panel, source.index("    object Relay {"))
+        self.assertLess(source.index("    object Relay;"), panel)
+        self.assertEqual(source.count("    object Relay;"), 1)
         self.assertIn("getObjectOwner(Relay) == 15", source)
         self.assertIn("getDistObjObj(SpeakerTechnician,Relay) >= 0", source)
         self.assertIn("getDistObjObj(SpeakerTechnician,Relay) <= 64", source)
