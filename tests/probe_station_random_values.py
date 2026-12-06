@@ -61,7 +61,11 @@ def put_query(source):
     anchor = "        case LookAt:"
     if panel.count(anchor) != 1 or "        case Close:" in panel:
         raise ValueError("This probe needs a free Close case on the StatusPanel")
-    return source[:start] + panel.replace(anchor, DECLARATIONS + QUERY + anchor) + source[end:]
+    header = "        verb(int vrb, int objA, int objB) {\n"
+    if panel.count(header) != 1:
+        raise ValueError("This probe needs the ordinary verb signature")
+    panel = panel.replace(header, header + DECLARATIONS, 1)
+    return source[:start] + panel.replace(anchor, QUERY + anchor, 1) + source[end:]
 
 
 def build(upstream, archive):
