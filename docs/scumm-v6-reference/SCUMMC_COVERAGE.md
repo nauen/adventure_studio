@@ -43,6 +43,33 @@ sind erfasst; das ist weder ein vollständiger Ressourcenbestand noch
 Teil der Anzahl der Compiler-Builtins. Ungeprüft bedeutet nicht
 automatisch fehlend.
 
+### Textausgabe: sechs Wege statt 60 Bedienelemente
+
+Die [ScummC-Quellliste](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L775-L791)
+enthält sechs Familien mit gemeinsamem V6-Textparser. Dieser verarbeitet
+u. a. Position, Farbe, Ausrichtung, rechte Grenze und Textvorgaben;
+[`Begin` lädt und `End` speichert die Vorgaben](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L3468-L3509).
+Damit ist nicht gesagt, dass jede Einstellung in jedem Ausgabekanal sichtbar
+wirkt. [Die Ausgabewege unterscheiden sich](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/string.cpp#L54-L153):
+
+| Autorenaufgabe | Native Familie | Was belegt ist oder fehlt |
+| --- | --- | --- |
+| Figur spricht, mit oder ohne Aufnahme | `actorPrint`, `egoPrint` | Der bestehende Studio-Weg erzeugt `actorSay` bzw. `egoSay`. Sprechen ist teilweise belegt; die zusätzlichen Print-Einstellungen und deren Vorgaben sind nicht durch diesen Weg nachgewiesen. |
+| Ein Raum meldet etwas, ohne dass eine Figur spricht | `print` | Die geprüfte „Ansehen“-Beschreibung der Leuchtturm-Notiz verwendet noch `egoSay`. Das ist kein Nachweis für eine Meldung ohne Figur. |
+| Text gezielt im Bild zeichnen | `cursorPrint` | Kein Nachweis aus dem Leuchtturm-Export; Position und Sichtbarkeit getrennt von Sprache und Objektlabels prüfen. |
+| Meldungsfenster oder Entwicklungsdiagnose | `sysPrint`, `dbgPrint` | Modaler Text und Diagnoseausgabe sind unterschiedliche Wege; Untertitel belegen keinen davon. Wirkung und zugängliche Bedienung separat prüfen. |
+
+Der [im regulären Studio gespeicherte Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131)
+dient als Gegenprobe. Seine vertonte Notiz benutzt `egoSay` und verlinkte
+Tonressourcen; die Objektbeschreibung benutzt `egoSay` ohne Ton. Die
+Abschlusszeile der Hafenmeisterin erzeugt `actorSay`. Der
+[identische Export in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718)
+belegt den hörbaren und sichtbaren Sprachwechsel der Notiz, nicht eine
+eigenständige Raummeldung. Für diese offene Abnahme bietet sich das
+Statusfeld in Station 7 an: eine sichtbare Meldung ohne sprechende Figur
+speichern, erneut öffnen und im selben Export spielen; eine zweite
+Meldung prüft, ob lokale Einstellungen unerwartet weiterwirken.
+
 ## Fortschritt: drei getrennte Zahlen
 
 1. **Produktabnahme:** vollständig abgenommene Phasen / alle Produktphasen.
