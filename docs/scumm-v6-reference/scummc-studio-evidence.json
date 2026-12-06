@@ -719,6 +719,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675"
       ]
     },
+    "builtin:walkActorToObj": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → Zu einer Figur laufen (Versatz) / Zu einem Raumobjekt laufen.",
+      "export": "Normal gespeichert, mobil und am Desktop wieder geöffnet, in unverändertem ScummVM gespielt. Dieselbe Aktion verfolgt den verlegten Roboter; die Tür nutzt ihren nativen Anlaufpunkt. Escape vor und während der Bewegung erreicht denselben Endzustand.",
+      "offen": "Automatischen und negativen Figurabstand, außerhalb des Raums befindliche Ziele und native Randfälle separat nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47704283686/artifacts/16011060964",
+        "https://github.com/nauen/adventure_studio/actions/runs/47704589899/artifacts/16010537918"
+      ]
+    },
     "builtin:waitForActor": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
