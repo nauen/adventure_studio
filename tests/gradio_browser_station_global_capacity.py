@@ -99,7 +99,13 @@ def run(output):
             expect(control("native-action-steps")).to_have_value(re.compile(f"Spielvariable {VAR} = 9"))
             choose("native-condition-sequence", WINDOW_BASE)
             expect(control("native-condition-selection")).to_have_value(WINDOW)
-            choose("native-second-target", f"Variable: {VAR}")
+            # Search the long variable list; its off-screen entries are virtualized.
+            second = page.locator("#native-second-target").get_by_role("combobox")
+            second.click()
+            second.fill(VAR)
+            page.locator("#native-second-target").get_by_role(
+                "option", name=f"Variable: {VAR}", exact=True).click()
+            expect(second).to_have_value(f"Variable: {VAR}")
             field("native-second-value", "9")
             page.locator("#native-condition-save").click()
             expect(control("native-condition-sequence")).to_have_value(WINDOW_GUARD)
