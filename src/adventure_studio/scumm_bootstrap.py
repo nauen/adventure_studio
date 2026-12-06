@@ -665,11 +665,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
-                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
+                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
+    from .scumm_native_predicates import ActorAnimationCountPredicate, native_predicate_source
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
@@ -994,6 +995,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                waitForActor({step.actor_id});\n"
                                     "            }\n")
+            elif isinstance(step, WaitAnimationMarkerStep):
+                pending = native_predicate_source(ActorAnimationCountPredicate(step.actor_id, "<", step.marker),
+                                                  (), actor_ids=actors_by_id)
+                # VAR_TIMER reports the native 60 Hz ticks since the last frame.
+                instructions.append(f"""            ASAnimationWaitLeft = {step.timeout_seconds} * 60;
+            while (ASAnimationWaitLeft > 0 && {pending}) {{
+                breakScript();
+                ASAnimationWaitLeft -= VAR_TIMER;
+            }}
+""")
             elif isinstance(step, FollowActorCameraStep):
                 actor = step.actor_symbol
                 instructions.append(f"            if (getActorRoom({actor}) == VAR_ROOM) {{\n"
@@ -1410,7 +1421,6 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def full_condition(sequence):
         if sequence.condition_native is not None:
-            from .scumm_native_predicates import native_predicate_source
             expression = native_predicate_source(sequence.condition_native, (item.id for item in room_sounds),
                                                  actor_ids=(actor.id for actor in actors),
                                                  walkbox_count=len(room_asset.walkboxes) if room_asset else 0,
@@ -1523,13 +1533,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             declarations += ("            int ASMusicWaitBeat;\n"
                              "            int ASMusicPreviousBeat;\n"
                              "            int ASMusicPreviousTick;\n")
+        if (any(item.hotspot_id == sequence.hotspot_id and any(
+                isinstance(step, WaitAnimationMarkerStep) for step in item.steps)
+                for item in active) and "int ASAnimationWaitLeft;" not in segment):
+            declarations += "            int ASAnimationWaitLeft;\n"
         if declarations:
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
         insertion = segment.index(verb_marker) + len(verb_marker)
         while segment.startswith(("            int ASBefore_", "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
-                                  "            int ASMusicPrevious"), insertion):
+                                  "            int ASMusicPrevious", "            int ASAnimationWaitLeft;"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk:
             insertion = segment.index(case_marker) + len(case_marker)

@@ -21,3 +21,10 @@ Schwelle muss nach der gewählten Frist freigeben. Änderungen im normalen
 Studio speichern, frisch öffnen und exakt den Browserexport in unverändertem
 ScummVM spielen. Beide bisherigen Spielenden und den Speicherprüfpunkt
 erhalten. Kein Ersatz für Timeline-Gesamtabnahme oder andere Animationstypen.
+
+Der Export liest das native [`VAR_TIMER`-Delta pro Bild](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/scumm.cpp#L2615-L2620)
+statt Bilder zu zählen. Die Obergrenze des einzeln übergebenen
+Sekundenwerts folgt dem vorzeichenbehafteten
+[ScummC-Wortliteral](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L489-L491);
+die Berechnung in Ticks geschieht erst im Skript. Browser und Laufzeit
+sind für dieses Paket noch nicht abgenommen.
