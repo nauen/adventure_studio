@@ -228,12 +228,13 @@
     "tool:cost": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten.",
-      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft.",
+      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten. Das ausgewählte klassische Kostüm mit Originalpalette und optionalen Animationsnamen samt Präfix herunterladen.",
+      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft. Station-7-Downloads am Handy und Desktop sind bytegleich und zeigen die Originalpose. Das gespeicherte Projekt bleibt unverändert.",
       "offen": "Noch fehlende v6-Kostümoptionen einzeln gegen das Werkzeug abgleichen. AKOS/v7 gehört nicht zum Ziel.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/cost.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/blob/main/docs/SCUMM_V6_CAPABILITIES.md#2-actors-costumes-und-animationen"
+        "https://github.com/nauen/adventure_studio/blob/main/docs/SCUMM_V6_CAPABILITIES.md#2-actors-costumes-und-animationen",
+        "https://github.com/nauen/adventure_studio/actions/runs/47699807682/artifacts/16008137780"
       ]
     },
     "tool:scc": {
