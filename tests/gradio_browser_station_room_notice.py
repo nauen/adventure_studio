@@ -83,8 +83,6 @@ def run(output):
         def add(verb, text, x="", y=""):
             choose("native-hotspot", PANEL)
             choose("native-action-verb", verb)
-            if page.locator("#native-condition-object [role=combobox]").input_value() not in ("", "Immer ausführen"):
-                choose("native-condition-object", "Immer ausführen")
             choose("native-action-kind", ROOM_NOTICE_KIND)
             field("native-notice-text", text)
             field("native-notice-x", x)
