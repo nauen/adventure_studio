@@ -101,7 +101,7 @@ def run(output):
             choose("native-hotspot", CHILD)
             target = field("object-visibility-parent")
             if not target.is_visible():
-                page.get_by_role("button", name="Visueller Raumeditor", exact=True).click()
+                page.locator("#native-room-workspace button.label-wrap").first.click()
             expect(target).to_be_enabled()
 
         def download(button, box, path):
@@ -118,7 +118,8 @@ def run(output):
             choose("object-visibility-state", "2")
             page.locator("#object-visibility-save").click()
             expect(field("native-project-report")).to_have_value("Objektsichtbarkeit gespeichert.")
-            page.get_by_role("button", name="Visueller Raumeditor", exact=True).click()
+            page.locator("#native-room-workspace button.label-wrap.open").first.click()
+            expect(field("object-visibility-parent")).to_be_hidden()
             choose("native-hotspot", "StatusPanel")
             for verb, state in (("Open", 2), ("Close", 1)):
                 choose("native-action-verb", verb)
