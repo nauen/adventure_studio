@@ -47,7 +47,7 @@ def run(output):
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         page.on("pageerror", lambda error: print(f"Chrome exception: {error}", flush=True))
         page.on("requestfailed", lambda request: print(
-            f"Studio request failed: {request.method} {request.url} {request.failure}", flush=True))
+            f"Studio request failed: {request.method} {request.url.split('?')[0]} {request.failure}", flush=True))
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
 
@@ -84,8 +84,8 @@ def run(output):
             box = f"#{id} [role=combobox]"
             if ui(box)["current"] != label:
                 ui(box, click=True)
-                page.locator(f"#{id}").get_by_role("option", name=label, exact=True).click()
-            expect(page.locator(box)).to_have_value(label)
+                ui(f"#{id} [role=option]", label, click=True)
+            ui(box, value=label)
 
         def enter(id, label, value):
             box = field(id)
@@ -140,7 +140,9 @@ def run(output):
                 enter("native-action-amount", "Maximale Wartezeit (Sekunden)", seconds)
                 ui("#native-action-add-selected", click=True)
                 expect(steps()).to_have_value(re.compile(rf"Auf Hintergrundablauf warten: {WARNING}, höchstens {seconds} s"))
-                ui(field("native-action-step-selection"), value=identity(verb) + " / Schritt 2")
+                step_number = len(sequence_steps(initial_native, f"{ROOM}|{PANEL}|{verb}")) + 1
+                ui(field("native-action-step-selection"),
+                   value=f"{identity(verb)} / Schritt {step_number}")
                 choose("native-action-kind", "Raumfarbe setzen")
                 expect(page.locator(field("native-action-subtitle")).first).to_have_accessible_name(
                     "Neue Farbe als Hexwert")
