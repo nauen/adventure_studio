@@ -3513,8 +3513,8 @@ def make_app():
               trigger_mode="always_last", show_progress="hidden")
 
         def native_action_initial_values(kind):
-            if kind == WAIT_ANIMATION_MARKER_KIND:
-                return 1, 10, 0, ""
+            # Marker waits keep the editable numbers. A queued default after
+            # their labels are visible can replace an already entered value.
             if kind == ACTOR_WALK_PACE_KIND:
                 return 1, 8, 2, ""
             if kind == ACTOR_ANIM_CADENCE_KIND:

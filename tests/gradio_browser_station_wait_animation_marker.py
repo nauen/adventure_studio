@@ -102,11 +102,10 @@ def run(output):
 
         def select(verb):
             choose("native-condition-sequence", identity(verb) + " [sonst/immer]")
-            ui(field("native-condition-selection"), value=identity(verb))
-            # The selected variant owns the form. A room's default object is
-            # unrelated and can legitimately be retained from previous edits.
+            # Editing a step needs the action list for this variant, not the
+            # separately loaded condition draft or the room's default object.
             first_step = sequence_steps(initial_native, f"Service|StatusPanel|{verb}")[0]
-            expect(steps()).to_have_value(re.compile(re.escape(first_step)))
+            expect(steps()).to_have_value(re.compile(r"^1\. " + re.escape(first_step)))
 
         def steps():
             return page.locator(field("native-action-steps")).first
@@ -116,12 +115,16 @@ def run(output):
             for verb, marker, seconds, color, skip in CASES:
                 select(verb)
                 choose("native-action-kind", WAIT)
+                expect(page.locator("#native-action-actor [role=combobox]")).to_have_accessible_name("Figur")
                 choose("native-action-actor", ACTOR)
                 enter("native-action-amount", "Erreichte Animationsmarker", marker)
                 enter("native-action-x", "Maximale Wartezeit (Sekunden)", seconds)
                 ui("#native-action-add-selected", click=True)
                 expect(steps()).to_have_value(re.compile(rf"Auf {ACTOR} warten: Marker {marker}, höchstens {seconds} s"))
                 choose("native-action-kind", "Raumfarbe setzen")
+                # This existing action intentionally supplies a color default.
+                # Wait until that initialization is painted before replacing it.
+                ui(field("native-action-subtitle"), value="#ffffff")
                 enter("native-action-amount", "Palettenplatz", 9)
                 enter("native-action-subtitle", "Neue Farbe als Hexwert", color_hex(color))
                 ui("#native-action-add-selected", click=True)

@@ -13,6 +13,11 @@ from adventure_studio.studio_sequences import (
 from station_assigned_walkbox_fixture_contract import prepare
 
 
+def action_amount(callback, result):
+    return next(value for control, value in zip(callback.outputs, result, strict=True)
+                if getattr(control, "elem_id", None) == "native-action-amount")
+
+
 @unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
 class StepDraftContextTest(unittest.TestCase):
     def test_variant_and_step_refresh_share_the_loaded_action_context(self):
@@ -29,21 +34,21 @@ class StepDraftContextTest(unittest.TestCase):
         raw = duplicate_sequence_variant(set_sequence_condition(before, base, target, 1),
                                          yes, target, 0)
         app = make_app()
-        callbacks = {getattr(entry.fn, "__name__", ""): entry.fn for entry in app.fns.values()}
+        callbacks = {getattr(entry.fn, "__name__", ""): entry for entry in app.fns.values()}
         updater = callbacks["native_step_update"]
-        shown = updater(raw, no, 0, None)
-        self.assertEqual(shown[4], 0)
+        shown = updater.fn(raw, no, 0, None)
+        self.assertEqual(action_amount(updater, shown), 0)
         self.assertIn("StatusPanel", shown[-1])
-        self.assertEqual(updater(raw, no, 0, shown[-2]), (gr.skip(),) * len(shown))
-        self.assertNotEqual(updater(raw, yes, 0, shown[-2])[-2], shown[-2])
-        replace_step = callbacks["native_replace_step"]
-        args = ("Objektzustand setzen", None, None, "StatusPanel", 1, 320, 100, "S", "")
+        self.assertEqual(updater.fn(raw, no, 0, shown[-2]), (gr.skip(),) * len(shown))
+        self.assertNotEqual(updater.fn(raw, yes, 0, shown[-2])[-2], shown[-2])
+        replace_step = callbacks["native_replace_step"].fn
+        args = ("Objektzustand setzen", None, None, "StatusPanel", 1, 320, 100, "S", "", None)
         with self.assertRaises(gr.Error):
             replace_step(None, raw, yes, 0, shown[-2], *args)
         edited = next(iter(replace_step(None, raw, no, 0, shown[-2], *args).values()))
         self.assertEqual(sequence_steps(edited, no), ("Objekt StatusPanel: Zustand 1",))
         self.assertEqual(sequence_steps(edited, yes), ("Objekt StatusPanel: Zustand 0",))
-        self.assertEqual(updater(edited, no, 0, shown[-2])[4], 1)
+        self.assertEqual(action_amount(updater, updater.fn(edited, no, 0, shown[-2])), 1)
 
     def test_only_direct_selection_can_reload_the_shared_step_form(self):
         from adventure_studio.studio_gradio import make_app
@@ -68,9 +73,9 @@ class StepDraftContextTest(unittest.TestCase):
         raw = append_sequence_step(raw, "Service", "AlarmPanel", "Close",
                                    "Objektzustand setzen", None, None, "StatusPanel", 1)
         app = make_app()
-        fn = next(f.fn for f in app.fns.values()
-                  if getattr(f.fn, "__name__", "") == "native_choose_sequence")
-        chosen = fn(raw, "Service|StatusPanel|Open")
+        select = next(f for f in app.fns.values()
+                      if getattr(f.fn, "__name__", "") == "native_choose_sequence")
+        chosen = select.fn(raw, "Service|StatusPanel|Open")
         self.assertEqual(chosen[1], "1. Objekt StatusPanel: Zustand 0")
-        self.assertEqual(chosen[3+4], 0)
-        self.assertEqual(fn(raw, "Service|AlarmPanel|Close")[3+4], 1)
+        self.assertEqual(action_amount(select, chosen), 0)
+        self.assertEqual(action_amount(select, select.fn(raw, "Service|AlarmPanel|Close")), 1)
