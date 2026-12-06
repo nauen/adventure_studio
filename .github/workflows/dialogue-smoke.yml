@@ -4,8 +4,13 @@ on:
     branches: ['diagnostics/station-wait-room-cue-browser']
 permissions:
   contents: read
+  actions: read
 jobs:
   chrome:
+    strategy:
+      fail-fast: false
+      matrix:
+        make: [previous-download, fresh]
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
@@ -28,16 +33,29 @@ jobs:
           done
           cat /tmp/adventure-studio/gradio.log
           exit 1
+      - uses: actions/download-artifact@v4
+        if: matrix.make == 'previous-download'
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47651869139
+          name: station-wait-room-cue-browser
+          path: /tmp/station-cue-previous
       - name: Author and reopen native wait points and use the native game download
         run: |
           mkdir -p /tmp/station-cue
           trap 'cp /tmp/adventure-studio/gradio.log /tmp/station-cue/studio.log || true' EXIT
-          python tests/gradio_browser_station_wait_room_cue.py /tmp/station-cue
+          args=()
+          if [[ '${{ matrix.make }}' == 'previous-download' ]]; then
+            input=/tmp/station-cue-previous/station-cue-waits.studio.json
+            echo "acc68fedb8e0ed2d6f0ab41c55b06a9bbde6ee170bcc97bf5ccdc4026257acb0  $input" | sha256sum --check
+            args+=(--previous-download "$input")
+          fi
+          python tests/gradio_browser_station_wait_room_cue.py /tmp/station-cue "${args[@]}"
           test -s /tmp/station-cue/browser-cue-waits.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: station-wait-room-cue-browser
+          name: station-wait-room-cue-browser-${{ matrix.make }}
           path: /tmp/station-cue
           if-no-files-found: warn
   stock-player:
@@ -53,7 +71,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: station-wait-room-cue-browser
+          name: station-wait-room-cue-browser-fresh
           path: /tmp/station-cue
       - name: Install stock ScummVM and stock display and capture dependencies
         run: |
