@@ -31,3 +31,11 @@ den Export den bereits im Projekt eingesetzten nativen
 
 Das belegt nicht jeden Costume-Kanal, Freeze/Override oder eine
 allgemeine Timeline-Abnahme.
+
+Die Engine hält den Marker als vorzeichenlosen 16-Bit-Zähler
+([ScummVM 2.8.1: CostumeData](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/actor.h#L50)).
+Der Getter legt den Wert unverändert auf den Stack, während numerische
+Wortliterale mit Vorzeichen eingelesen werden
+([v6-Interpreter: Getter und pushWord](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L1642-L1645)).
+Schwellen von 32768 bis 65535 vergleichen deshalb nach derselben Verschiebung
+auf beiden Seiten, ohne den native Wertebereich einzuschränken.

@@ -1686,8 +1686,7 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction facing requires an Actor in the room and a cardinal direction")
             else:
                 raise ValueError("Unsupported interaction sequence step")
-    def comparison_ranges(operator, value):
-        low, high = -32768, 32767
+    def comparison_ranges(operator, value, low=-32768, high=32767):
         return {"==": ((value, value),), "!=": ((low, value-1), (value+1, high)),
                 "<": ((low, value-1),), "<=": ((low, value),),
                 ">": ((value+1, high),), ">=": ((value, high),)}[operator]
@@ -1723,8 +1722,9 @@ def _validate_document(document: GameDocument) -> None:
                     left = [{**value, present: (1, 1)} for value in left]
             elif isinstance(predicate, ActorAnimationCountPredicate):
                 present = ("actor-in-current-room", predicate.subject)
-                left = [{**value, present: (1, 1)}
-                        for value in regions(first, predicate.operator, predicate.value)]
+                left = [{first: (lo, hi), present: (1, 1)}
+                        for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, 65535)
+                        if lo <= hi]
             elif predicate.kind == ACTOR_MOVING:
                 present = ("actor-in-current-room", predicate.subject)
                 left = [{**value, present: (1, 1)}

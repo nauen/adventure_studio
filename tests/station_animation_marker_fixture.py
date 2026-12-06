@@ -20,6 +20,7 @@ PANEL_ID = "|".join(PANEL)
 CONDITION = f"native:actor-animation-count:{ACTOR}"
 FRAME_COLORS = ((244, 224, 52), (226, 98, 107), (162, 55, 246))
 NEUTRAL_COLOR = (39, 49, 62)
+UPPER_BOUND_FALLBACK = (210, 170, 45)
 RESULT_COLORS = ((250, 48, 96), (48, 250, 240))
 VARIANTS = tuple(zip(("<", ">="), RESULT_COLORS))
 
@@ -52,6 +53,14 @@ def source_project():
         raw = append_selected_sequence_step(raw, identity, "Raumfarbe setzen", None, None, None, 9,
                                             subtitle=color_hex(NEUTRAL_COLOR))
         raw = append_selected_sequence_step(raw, identity, "Actor animieren", ACTOR, "gesture", None, None)
+    # Compile a representative upper-half literal too; Close at the alarm
+    # will need the full native counter rather than a sign-wrapped -1.
+    raw = append_sequence_step(raw, "Service", "AlarmPanel", "Close",
+                               "Raumfarbe setzen", None, None, None, 9, subtitle="#20ff28")
+    raw = set_sequence_condition(raw, "Service|AlarmPanel|Close", CONDITION, 65535, ">=")
+    raw = append_sequence_step(raw, "Service", "AlarmPanel", "Close",
+                               "Raumfarbe setzen", None, None, None, 9,
+                               subtitle=color_hex(UPPER_BOUND_FALLBACK))
     return canonical_studio_project(story, raw)
 
 
