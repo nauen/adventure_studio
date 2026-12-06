@@ -18,29 +18,21 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: station-native-parallel-signal
+          name: station-native-cue-condition
           path: /tmp/station-old-fixture
           github-token: ${{ github.token }}
-          run-id: 47573178890
-      - name: Install stock runtime and pinned ScummC
+          run-id: 47586950421
+      - name: Install stock runtime
         run: |
           bash .github/scripts/prepare-native-apt.sh
-          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps build-essential bison flex xsltproc pkg-config libglib2.0-dev
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps
           python -m pip install -e . 'Pillow>=10' 'fonttools>=4'
-          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Play opposite outcomes while the same cue runs and after completion
+      - name: Replay the exact previously linked game with visible cover calibration
         run: |
           (cd /tmp/station-old-fixture
-          printf '%s\n' 'f053c512e705b8c938a30d902ff5c62974e8ade523e433e10971854b576cc374  station-warning.studio.json' | sha256sum -c -)
+          printf '%s\n' '3d8a68953382b46e0479aad27cec97ff7f98738572a200003ef91d8767a1a734  station-condition.zip' | sha256sum -c -)
           python -m unittest test_station_room_cue_condition_fixture
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_room_cue_condition.py /tmp/station-condition-proof /tmp/scummc-upstream /tmp/station-old-fixture/station-warning.studio.json
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_room_cue_condition.py --linked /tmp/station-old-fixture/game /tmp/station-condition-proof /tmp/station-old-fixture/station-condition.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:

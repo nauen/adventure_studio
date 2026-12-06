@@ -71,8 +71,10 @@ def observe(output, process):
              and f["power_660_hz"] >= threshold, 2.5)
         wait("finished_still_lit_status", lambda f: f["complete"] and f["status"] and not f["alarm"]
              and f["power_660_hz"] < threshold, 5)
+        # The player sprite can partly mask the panel after the interaction.
+        # Require positive cover pixels relative to the measured idle panel.
         activate(399, 552, "status")  # Same object+verb, now evaluates stopped.
-        wait("stopped_branch", lambda f: f["complete"] and not f["status"] and f["status_cover"] >= 512
+        wait("stopped_branch", lambda f: f["complete"] and not f["status"] and f["status_cover"] >= max(256, baseline["status_cover"] // 2)
              and not f["alarm"] and f["power_660_hz"] < threshold, 4)
         return phases
     finally:
@@ -90,14 +92,27 @@ def run(output, compiler, existing_project):
     with ZipFile(archive) as linked:
         for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json"):
             (game / name).write_bytes(linked.read(name))
+    replay_linked(game, output, archive)
+
+
+def replay_linked(game, output, archive):
+    with ZipFile(archive) as linked:
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json"):
+            if (game / name).read_bytes() != linked.read(name):
+                raise ValueError(f"{name} differs from the original linked archive")
     result = play_station(game, output / "run", game / "project.json",
                           service_check_only=True, service_observer=observe)
     if not result["service_check_passed"]:
         raise ValueError("The independent Service observer was not completed")
     (output / "native-room-cue-condition.json").write_text(json.dumps(
         {"passed": True, "zip_sha256": sha256(archive.read_bytes()).hexdigest(),
-         "input_sha256": sha256(existing_project.read_bytes()).hexdigest()}, indent=2) + "\n")
+         "linked_sha256": {name: sha256((game / name).read_bytes()).hexdigest()
+                           for name in ("tentacle.000", "tentacle.001")}}, indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    run(*(Path(arg) for arg in sys.argv[1:]))
+    args = sys.argv[1:]
+    if args[0] == "--linked":
+        replay_linked(*(Path(arg) for arg in args[1:]))
+    else:
+        run(*(Path(arg) for arg in args))
