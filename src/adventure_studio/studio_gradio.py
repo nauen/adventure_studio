@@ -124,7 +124,7 @@ from .studio_actors import (add_actor, actor_summary, costume_names, costume_sum
                             costume_frame_names, set_costume_speaking_pose,
                             set_costume_direction_speaking_pose, set_costume_direction_speaking_sequence,
                             costume_direction_speaking_frame,
-                            move_actor, costume_animation_names, costume_animation_steps,
+                            move_actor, costume_animation_steps,
                             costume_timeline_images, edit_costume_timeline,
                             render_costume_preview, set_actor_initial_animation, set_actor_initial_zclip, set_actor_room_zclip,
                             set_actor_costume, set_ego_costume, set_actor_talk_target)
@@ -3169,24 +3169,27 @@ def make_app():
         native_costume_select.change(lambda raw, name: costume_summary(raw, name)
                                      if raw is not None else "Bitte ein Projekt laden",
                                      [native_state, native_costume_select], [native_costume_summary])
-        def timeline_choices(raw, name, current):
-            if raw is None:
-                return gr.update(choices=[], value=None), gr.update(choices=[], value=None)
-            animations = costume_animation_names(raw, name)
+        timeline_options = gr.State(((), ()))
+
+        def timeline_choices(raw, name, current, previous):
+            costume = (next((item for item in parse_document(raw).costumes if item.name == name), None)
+                       if raw and name else None)
+            animations = tuple(item.name for item in costume.animations) if costume else ()
+            commands = ((*[frame.id for frame in costume.frames], "COUNT", "SHOW", "HIDE", "NOP")
+                        if costume else ())
             selected = (current if current in animations else "gesture" if "gesture" in animations
                         else animations[0] if animations else None)
-            costume = next((item for item in parse_document(raw).costumes if item.name == name), None)
-            commands = [frame.id for frame in costume.frames] if costume else []
-            commands.extend(("COUNT", "SHOW", "HIDE", "NOP"))
-            return (gr.update(choices=animations, value=selected),
-                    gr.update(choices=commands, value=commands[0] if commands else None))
+            # Saving or editing a track does not alter available animations
+            # or frames. Do not write a stale selection back to either dropdown.
+            return (gr.skip() if animations == previous[0] else gr.update(choices=list(animations), value=selected),
+                    gr.skip() if commands == previous[1] else gr.update(choices=list(commands),
+                                                                       value=commands[0] if commands else None),
+                    (animations, commands))
 
-        native_state.change(timeline_choices, [native_state, native_costume_select,
-                                               native_timeline_animation],
-                            [native_timeline_animation, native_timeline_command])
-        native_costume_select.change(timeline_choices, [native_state, native_costume_select,
-                                                        native_timeline_animation],
-                                     [native_timeline_animation, native_timeline_command])
+        gr.on([native_state.change, native_costume_select.change], timeline_choices,
+              [native_state, native_costume_select, native_timeline_animation, timeline_options],
+              [native_timeline_animation, native_timeline_command, timeline_options],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def timeline_editor(raw, name, animation_name, direction, layer):
             if raw is None or not name or not animation_name or not layer:
@@ -3211,8 +3214,8 @@ def make_app():
                 return [], gr.update(choices=[], value=None)
             steps = costume_animation_steps(raw, name, animation, direction, layer)
             return (costume_timeline_images(raw, name, animation, direction, layer),
-                    gr.update(choices=[(f"{i+1}. {step}", i) for i, step in enumerate(steps)],
-                              value=0 if steps else None))
+                    gr.update(choices=[(f"{i+1}. {step}", str(i)) for i, step in enumerate(steps)],
+                              value="0" if steps else None))
 
         timeline_context = [native_state, native_costume_select, native_timeline_animation,
                             native_anim_direction, native_anim_layer]
@@ -3223,13 +3226,17 @@ def make_app():
         def select_timeline_step(evt: gr.SelectData):
             return evt.index if type(evt.index) is int else None
 
-        native_timeline_gallery.select(select_timeline_step, outputs=[native_timeline_step])
+        def select_costume_timeline_step(evt: gr.SelectData):
+            return str(evt.index) if type(evt.index) is int else None
+
+        select_costume_timeline_step.__annotations__["evt"] = gr.SelectData
+        native_timeline_gallery.select(select_costume_timeline_step, outputs=[native_timeline_step])
 
         def timeline_edit(raw, name, animation, direction, layer, step, operation, command):
             if not layer:
                 raise gr.Error("Bitte zuerst eine Kostümebene auswählen")
             result = native_asset_edit(edit_costume_timeline, raw, name, animation, direction,
-                                       step, operation, command, layer=layer)
+                                       int(step) if step is not None else None, operation, command, layer=layer)
             return (*result, gr.update(value=animation),
                     *timeline_editor(result[0], name, animation, direction, layer))
 
