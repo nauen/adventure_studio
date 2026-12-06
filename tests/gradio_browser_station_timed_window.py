@@ -2,7 +2,6 @@
 from hashlib import sha256
 import json
 from pathlib import Path
-import re
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -65,7 +64,7 @@ def run(output):
             tab.click()
             expect(tab).to_have_attribute("aria-selected", "true")
             expect(control("native-project-report")).to_have_value(
-                re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
+                "Story, Actors, Costumes und Interaktionen gemeinsam geladen")
             workspace = "#native-room-workspace"
             if page.locator(f"{workspace} button.label-wrap.open").count():
                 page.locator(f"{workspace} button.label-wrap.open").click()
@@ -75,11 +74,7 @@ def run(output):
 
         def select():
             path = f"{ROOM} / {PANEL} / Push"
-            selection = page.locator("#native-condition-sequence").get_by_role("combobox")
-            if not selection.input_value().startswith(path):
-                selection.click()
-                page.locator("#native-condition-sequence").get_by_role(
-                    "option", name=re.compile(re.escape(path) + r" \[wenn .*0\]")).click()
+            choose("native-condition-sequence", f"{path} [wenn Variable AirlockOpened == 0]")
             expect(control("native-condition-selection")).to_have_value(path)
             expect(control("native-action-step-selection")).to_have_value(f"{path} / Schritt 1")
 
