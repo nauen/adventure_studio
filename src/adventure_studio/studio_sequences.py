@@ -46,7 +46,7 @@ from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_
 from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
-from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale
+from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
 
 
 ROOM_CYCLE_SPEED_KIND = "Farbzyklus steuern"
@@ -1997,7 +1997,8 @@ def dialogue_voice_lines(raw: str) -> tuple[tuple[str, str], ...]:
                     base += f".stage.{stage_index - 1}"
                 for line_index, line in enumerate(stage.opening_lines):
                     result.append((f"{room.name} / {rule.speaker_id} / {line}",
-                                   f"{base}.opening.{line_index}"))
+                                   talk_opening_line_id(room.name, rule.speaker_id, base,
+                                                        line_index, stage_index == 0 and rule.legacy_opening_keys)))
                 for choice_index, choice in enumerate(stage.choices):
                     for line_index, line in enumerate(choice.reply_lines):
                         result.append((f"{room.name} / {choice.caption} / {line}",
@@ -2019,7 +2020,8 @@ def _dialogue_animation_targets(document):
                 if stage_index:
                     prefix += f".stage.{stage_index - 1}"
                 for index, line in enumerate(stage.opening_lines):
-                    key = f"{prefix}.opening.{index}"
+                    key = talk_opening_line_id(room.name, rule.speaker_id, prefix, index,
+                                               stage_index == 0 and rule.legacy_opening_keys)
                     if key in actors:
                         targets[key] = (line, actors[key])
                 for choice_index, choice in enumerate(stage.choices):
@@ -4049,13 +4051,19 @@ def edit_dialogue_voice(raw: str, line_id: str, language: str,
         raise ValueError("Bitte eine vorhandene Dialogzeile auswählen")
     room = next(room for room in document.rooms
                 if line_id.startswith(f"room.{room.name.lower()}."))
-    rest = line_id.split(".dialogue.", 1)[1].split(".")
-    rule = room.talk_rules[int(rest.pop(0))]
-    stage = rule.stages[int(rest[1])] if rest[0] == "stage" else rule
-    if rest[0] == "stage":
-        rest = rest[2:]
-    source = (stage.opening_lines[int(rest[1])] if rest[0] == "opening"
-              else stage.choices[int(rest[1])].reply_lines[int(rest[3])])
+    if ".object." in line_id:
+        speaker, _, index = line_id.split(".object.", 1)[1].split(".")
+        rule = next(rule for rule in room.talk_rules if rule.legacy_opening_keys
+                    and rule.speaker_id.lower() == speaker)
+        source = rule.opening_lines[int(index)]
+    else:
+        rest = line_id.split(".dialogue.", 1)[1].split(".")
+        rule = room.talk_rules[int(rest.pop(0))]
+        stage = rule.stages[int(rest[1])] if rest[0] == "stage" else rule
+        if rest[0] == "stage":
+            rest = rest[2:]
+        source = (stage.opening_lines[int(rest[1])] if rest[0] == "opening"
+                  else stage.choices[int(rest[1])].reply_lines[int(rest[3])])
     cues = {cue.line_id: cue for cue in document.dialogue_voice_cues}
     existing = cues.get(line_id)
     if language == document.default_voice_language:

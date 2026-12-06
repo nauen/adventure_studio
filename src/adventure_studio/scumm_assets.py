@@ -115,6 +115,13 @@ class TalkRule:
     stages: tuple[TalkStage, ...] = ()
     actor_lines: tuple[tuple[str, str], ...] = ()
     actor_directions: tuple[tuple[str, str], ...] = ()
+    legacy_opening_keys: bool = False
+
+
+def talk_opening_line_id(room, speaker, base, index, legacy=False):
+    if legacy:
+        return f"room.{room.lower()}.object.{speaker.lower()}.talk.{index}"
+    return f"{base}.opening.{index}"
 
 
 @dataclass(frozen=True)
@@ -489,6 +496,8 @@ def _validate(room: RoomAsset) -> None:
                        or direction not in ("N", "E", "S", "W")
                        for key, direction in dialogue.actor_directions)):
             raise ValueError("Dialogue facing cues require Actor bindings and cardinal directions")
+        if type(dialogue.legacy_opening_keys) is not bool:
+            raise ValueError("Invalid dialogue opening-key mode")
         if not dialogue.choices:
             raise ValueError("Branching dialogue requires a choice")
         stages = {stage.id: stage for stage in dialogue.stages}
@@ -1218,8 +1227,10 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             for stage in (speaker_rule, *speaker_rule.stages):
                 for choice in stage.choices:
                     parts.append(f"            setObjectState({choice.object_id},0);\n")
+            base = f"room.{room.name.lower()}.dialogue.{room.talk_rules.index(speaker_rule)}"
             for line_index, line in enumerate(speaker_rule.opening_lines):
-                parts.append(spoken(f"room.{room.name.lower()}.dialogue.{room.talk_rules.index(speaker_rule)}.opening.{line_index}", line, 12))
+                parts.append(spoken(talk_opening_line_id(room.name, speaker_rule.speaker_id, base,
+                                                        line_index, speaker_rule.legacy_opening_keys), line, 12))
             parts.append(reward_source(hotspot))
             for choice in speaker_rule.choices:
                 parts.append(show_choice(choice))
@@ -1253,7 +1264,9 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 next_prefix = (base if next_stage is rule else
                                f"{base}.stage.{rule.stages.index(next_stage)}")
                 for line_index, line in enumerate(next_stage.opening_lines):
-                    parts.append(spoken(f"{next_prefix}.opening.{line_index}", line, 12))
+                    parts.append(spoken(talk_opening_line_id(
+                        room.name, rule.speaker_id, next_prefix, line_index,
+                        next_stage is rule and rule.legacy_opening_keys), line, 12))
                 for choice in next_stage.choices:
                     parts.append(show_choice(choice))
             parts.append("            return;\n")

@@ -1556,11 +1556,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 raise ValueError("Use sequence requires an existing guarded Use branch")
             native = ""  # Insert each sequence into its own operand branch below.
         elif extend_talk or extend_look:
-            # A matching alternative returns before the original description
-            # or dialogue. With no match, leave the original case unchanged.
+            # When a conditional TalkTo replaces the normal response, close
+            # any earlier topic menu. A LookAt only replaces the description.
+            existing = (next((rule for rule in room_asset.talk_rules
+                              if rule.speaker_id == sequence.hotspot_id), None)
+                        if extend_talk and room_asset else None)
+            close_topics = ("".join(f"                setObjectState({choice.object_id},0);\n"
+                                    for stage in (existing, *existing.stages) for choice in stage.choices)
+                            if existing else "")
             native = ""
             for branch in (item for item in group if item.has_condition):
                 native += (f"            if({full_condition(branch)}) {{\n"
+                           + close_topics
                            + "".join("    " + line for line in playable_sequence(branch).splitlines(True))
                            + "                return;\n            }\n")
             unconditional = next((item for item in group if not item.has_condition), None)

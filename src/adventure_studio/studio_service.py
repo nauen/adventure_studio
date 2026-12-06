@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .story import DialogueNode, DialogueChoice, Item, Placement, Recipe, Story, verify_story
+from .story import Dialogue, DialogueNode, DialogueChoice, Item, Placement, Recipe, Story, verify_story
 from .story_changes import PutEntity, StoryChangeReport, edit_story
 from .story_document import canonical_story_json, parse_story_document
 from .story_to_scumm import compile_story_to_scumm
@@ -277,6 +277,34 @@ def extend_dialogue_line(raw: str, node_id: str, new_node_id: str,
                                 PutEntity("dialogue_node", replace(parent, next_node_id=new_node_id))))
 
 
+def save_dialogue_topic(raw: str, node_id: str, title: str, opening: str,
+                        requires_inventory: list[str] | None = None) -> StudioEdit:
+    """Add a topic from its main conversation, or edit the selected existing topic."""
+    story = parse_story_document(raw)
+    nodes = {node.id: node for node in story.dialogue_nodes}
+    selected = nodes.get(node_id)
+    if selected is None or not isinstance(title, str) or not title.strip() or not isinstance(opening, str) or not opening.strip():
+        raise ValueError("Bitte eine bestehende Dialogzeile, Thema und erste Sprechzeile angeben.")
+    active = next(d for d in story.dialogues if d.id == selected.dialogue_id)
+    speaker = nodes[active.entry_node_id].speaker_id
+    if requires_inventory is not None and not isinstance(requires_inventory, (list, tuple)):
+        raise ValueError("Bitte benötigte Gegenstände aus dem Inventar auswählen.")
+    requirements = tuple(requires_inventory or ())
+    if active.topic_title is not None:
+        topic = replace(active, topic_title=title.strip(), requires_inventory=requirements)
+        entry = replace(nodes[active.entry_node_id], text=opening.strip())
+        return _commit_many(story, (PutEntity("dialogue", topic), PutEntity("dialogue_node", entry)))
+    taken = nodes.keys() | {dialogue.id for dialogue in story.dialogues}
+    prefix = f"{speaker}Topic"
+    suffix = 1
+    while f"{prefix}{suffix}" in taken or f"{prefix}{suffix}Entry" in taken:
+        suffix += 1
+    key = f"{prefix}{suffix}"
+    entry = DialogueNode(f"{key}Entry", key, speaker, opening.strip())
+    topic = Dialogue(key, active.scene_id, entry.id, title.strip(), requirements)
+    return _commit_many(story, (PutEntity("dialogue", topic), PutEntity("dialogue_node", entry)))
+
+
 def add_dialogue_choice(raw: str, node_id: str, choice_id: str, text: str,
                         target_node_id: str | None = None,
                         requires_inventory: list[str] | None = None) -> StudioEdit:
@@ -413,7 +441,13 @@ def report_text(report: StoryChangeReport) -> str:
     labels = []
     for change in report.changes:
         action = "hinzugefügt" if change.before is None else "entfernt" if change.after is None else "geändert"
-        labels.append(f"{action}: {change.kind} {change.id}")
+        topic = change.after or change.before
+        if isinstance(topic, Dialogue) and topic.topic_title is not None:
+            required = ", ".join(topic.requires_inventory)
+            detail = f" (benötigt: {required})" if required else ""
+            labels.append(f"{action}: Gesprächsthema „{topic.topic_title}“{detail}")
+        else:
+            labels.append(f"{action}: {change.kind} {change.id}")
     for removed in report.consolidated:
         labels.append(f"konsolidiert: {removed}")
     labels.append("Spielbarer Pfad: " + " → ".join(report.playable_path))
