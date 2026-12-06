@@ -16,6 +16,9 @@ def observe_layers(traces):
     # gesture is only performed later, at x≈504 in the right-hand bay.
     for sample in normal:
         view = sample["evacuation"]
+        if (view["camera"] is not None and view["camera"] >= 460
+                and view["pilot_x"] is not None and abs(view["pilot_x"] - 504) <= 6):
+            break  # Only the outward east-facing walk, never the existing gesture or return.
         if (view["pilot_x"] is not None and 180 < view["pilot_x"] < 440
                 and view["camera"] is not None and 175 < view["camera"] < 460
                 and view["pilot_pixels"] >= 500):
