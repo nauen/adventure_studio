@@ -1177,7 +1177,7 @@ def make_app():
                     native_speaking_sequence = gr.Textbox(label="Sprechframes in Reihenfolge", elem_id="native-speaking-sequence")
                     native_sequence_save = gr.Button("Animierte Sprechfolge speichern", elem_id="native-speaking-sequence-save")
                 gr.Markdown("**Animation gestalten:** Frame-IDs in der gewünschten Reihenfolge durch Komma trennen. `COUNT`, `SHOW`, `HIDE` und `NOP` sind native Costume-Kommandos. Der Index muss durch vier teilbar sein; `gesture` verwendet zunächst 24.")
-                gr.Markdown("**Kostümebenen:** Eine Ebene für unabhängig animiertes Zubehör ergänzen, "
+                gr.Markdown("**Kostümebenen:** Die visuelle Zeitleiste bearbeitet den Körper. Eine Ebene für unabhängig animiertes Zubehör ergänzen, "
                             "dann beim Speichern der Animationsfolge die gewünschte Ebene wählen. "
                             "Andere Ebenen behalten ihre bisherigen Schritte.")
                 with gr.Row():
@@ -3199,11 +3199,16 @@ def make_app():
                     ", ".join(selected.commands) if selected else "",
                     selected.loop if selected else False)
 
-        for component in (native_timeline_animation, native_anim_direction):
-            component.change(timeline_editor,
-                             [native_state, native_costume_select, native_timeline_animation,
-                              native_anim_direction],
-                             [native_anim_name, native_anim_index, native_anim_commands, native_anim_loop])
+        def open_body_timeline(raw, name, animation, direction):
+            return (*timeline_editor(raw, name, animation, direction), gr.update(value="body"))
+
+        # Only a deliberate body-timeline selection may take over the animation form.
+        # Room/project refreshes replace its choices but must not overwrite an overlay edit.
+        native_timeline_animation.input(
+            open_body_timeline,
+            [native_state, native_costume_select, native_timeline_animation, native_anim_direction],
+            [native_anim_name, native_anim_index, native_anim_commands, native_anim_loop, native_anim_layer],
+            trigger_mode="always_last", show_progress="hidden")
 
         def timeline_view(raw, name, animation, direction):
             if raw is None or not name or not animation:
@@ -3228,13 +3233,13 @@ def make_app():
                                        step, operation, command)
             updated = result[0]
             return (*result, gr.update(value=animation),
-                    *timeline_editor(updated, name, animation, direction))
+                    *open_body_timeline(updated, name, animation, direction))
 
         timeline_inputs = [native_state, native_costume_select, native_timeline_animation,
                            native_anim_direction, native_timeline_step]
         timeline_outputs = [native_state, *native_outputs, native_report,
                             native_timeline_animation, native_anim_name, native_anim_index,
-                            native_anim_commands, native_anim_loop]
+                            native_anim_commands, native_anim_loop, native_anim_layer]
         for button, operation in ((native_timeline_append, "Anhängen"),
                                   (native_timeline_up, "Nach oben"),
                                   (native_timeline_down, "Nach unten"),
