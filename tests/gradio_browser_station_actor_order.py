@@ -72,7 +72,9 @@ def run(output):
                 click(f"{workspace} button.label-wrap.open")
             expect(page.locator(f"{workspace} [data-testid='accordion-content']").first).to_be_hidden()
             choose("native-room", ROOM)
-            expect(field("native-condition-selection")).to_have_value("Service / AlarmPanel / Push", timeout=30000)
+            # Selecting a room refreshes its interaction targets, not the
+            # independent editor for an existing interaction's condition.
+            expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel", timeout=30000)
 
         def choose(id, label):
             control = page.locator(f"#{id} [role=combobox]")
@@ -98,6 +100,10 @@ def run(output):
 
         try:
             load(source)
+            # Load the existing unguarded interaction of the target object;
+            # a selected condition is also used by the regular Add form.
+            choose("native-condition-sequence", f"{ROOM} / {PANEL} / Open [sonst/immer]")
+            expect(field("native-condition-selection")).to_have_value(f"{ROOM} / {PANEL} / Open")
             for verb, layer in TARGETS.items():
                 choose("native-hotspot", PANEL)
                 choose("native-action-verb", verb)
@@ -105,10 +111,14 @@ def run(output):
                 choose("native-action-actor", ACTOR)
                 amount = field("native-action-amount")
                 expect(amount).to_have_accessible_name(re.compile("Zeichenreihenfolge"))
-                amount.fill(str(layer))
+                click("#native-action-amount input")
+                amount.press("Control+a")
+                page.keyboard.insert_text(str(layer))
                 amount.press("Tab")
+                expect(amount).to_have_value(str(layer))
                 click("#native-action-add")
-                expect(field("native-condition-selection")).to_have_value(f"{ROOM} / {PANEL} / {verb}", timeout=30000)
+                expect(page.locator("#native-condition-sequence [role=combobox]")).to_have_value(
+                    f"{ROOM} / {PANEL} / {verb} [sonst/immer]", timeout=30000)
                 assert_step(layer)
             download("studio-project-save", "studio-project-download", saved)
             story, raw = parse_studio_project(saved.read_text())
@@ -118,7 +128,8 @@ def run(output):
             load(saved)
             for verb, layer in TARGETS.items():
                 choose("native-condition-sequence", f"{ROOM} / {PANEL} / {verb} [sonst/immer]")
-                expect(field("native-condition-selection")).to_have_value(f"{ROOM} / {PANEL} / {verb}", timeout=30000)
+                expect(page.locator("#native-condition-sequence [role=combobox]")).to_have_value(
+                    f"{ROOM} / {PANEL} / {verb} [sonst/immer]", timeout=30000)
                 assert_step(layer)
             download("native-game-export-button", "native-game-export-file", archive)
             with ZipFile(archive) as linked:
