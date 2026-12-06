@@ -6506,7 +6506,8 @@ def main() -> None:
                       app_kwargs={"middleware": [Middleware(GradioLoadingStateCompatibility)]},
                       head=_SPEAKING_DRAFT_UNLOAD_GUARD,
                       css=("#native-dialogue-session-unsaved, "
-                           "#native-dialogue-saved-sequence {display:none !important;}"))
+                           "#native-dialogue-saved-sequence {display:none !important;}"
+                           "#object-visibility-save {min-height:44px;}"))
 
 
 if __name__ == "__main__":
