@@ -168,6 +168,10 @@ class DelayStep:
     seconds: int
 
 
+# ScummC emits a signed 16-bit stack operand for a single numeric literal.
+MAX_OBJECT_WINDOW_SECONDS = (1 << 15) - 1
+
+
 @dataclass(frozen=True)
 class TimedObjectStateStep:
     """Start a nonblocking, guarded room-local object-state transition."""
@@ -1628,6 +1632,8 @@ def _validate_document(document: GameDocument) -> None:
                 if type(step.seconds) is not int or step.seconds < 1:
                     raise ValueError("Interaction delay must be positive whole seconds")
             elif isinstance(step, TimedObjectStateStep):
+                if type(step.seconds) is not int or not 1 <= step.seconds <= MAX_OBJECT_WINDOW_SECONDS:
+                    raise ValueError(f"Objekt-Zeitfenster benötigt 1–{MAX_OBJECT_WINDOW_SECONDS} ganze Sekunden")
                 target = next((h for h in room.hotspots if h.id == step.hotspot_id), None)
                 key = (room.name, step.hotspot_id)
                 if (target is None or target.pickup or target.exit_destination is not None
@@ -1638,7 +1644,6 @@ def _validate_document(document: GameDocument) -> None:
                                    for stage in (rule, *rule.stages) for choice in stage.choices)
                                for rule in room.talk_rules)
                         or any(r.target_id == target.id for r in room.use_rules)
-                        or type(step.seconds) is not int or not 1 <= step.seconds <= 600
                         or type(step.active_state) is not int or type(step.expired_state) is not int
                         or step.active_state not in (0, 2, 3) or step.expired_state == step.active_state
                         or any(state not in (0, 1, 2, 3)
@@ -1648,7 +1653,7 @@ def _validate_document(document: GameDocument) -> None:
                         or sequence.verb not in ("Push", "Pull", "Open", "Close")
                         or sequence.skippable or len(sequence.steps) != 1
                         or key in timed_targets):
-                    raise ValueError("Timed state requires a unique room decoration, existing distinct image states, 1–600 seconds and a single non-skippable verb step")
+                    raise ValueError("Timed state requires a unique room decoration, existing distinct image states and a single non-skippable verb step")
                 timed_targets.add(key)
             elif isinstance(step, TransferActorZClipStep):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
