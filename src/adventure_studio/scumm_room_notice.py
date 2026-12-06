@@ -17,6 +17,10 @@ class RoomNoticeStep:
     def __post_init__(self):
         if not isinstance(self.text, str) or not self.text.strip():
             raise ValueError("Eine Raummeldung braucht sichtbaren Text.")
+        if any(char != "\n" and (ord(char) < 32 or 127 <= ord(char) <= 159) for char in self.text):
+            raise ValueError("Die Raummeldung enthält ein nicht unterstütztes Steuerzeichen.")
+        if len(self.text) + self.text.count("\n") > NOTICE_BYTES:
+            raise ValueError(f"Die Raummeldung belegt mehr als {NOTICE_BYTES} SCUMM-Textbytes.")
         if (self.x is None) != (self.y is None):
             raise ValueError("Für eine eigene Position beide Koordinaten angeben.")
         if self.x is not None and any(type(value) is not int or not -32768 <= value <= 32767

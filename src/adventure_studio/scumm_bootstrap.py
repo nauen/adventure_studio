@@ -670,6 +670,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
+    from .scumm_room_notice import RoomNoticeStep, emit_room_notice
     from .scumm_native_predicates import ActorAnimationCountPredicate, native_predicate_source
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
@@ -1092,6 +1093,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(cancel_cue(step.cue_id, "            "))
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
+            elif isinstance(step, RoomNoticeStep):
+                instructions.append(emit_room_notice(step, "            ",
+                                                     voice_charset.byte_for if voice_charset else None))
             elif isinstance(step, VoiceLineStep):
                 # The dialogue message owns the subtitle lifetime; the VOC
                 # plays alongside it and is stopped once the message ends.
@@ -1170,6 +1174,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_music_loop = None
         final_sounds = {}
         stop_native_talk = False
+        restore_room_notice = False
         for step in sequence.steps:
             if isinstance(step, SetGameVariableStep):
                 end_game_variables.setdefault(step.name, []).append(step)
@@ -1258,6 +1263,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_music_loop = step
             elif isinstance(step, SoundEffectStep):
                 final_sounds[step.sound_id] = step.operation
+            elif isinstance(step, RoomNoticeStep):
+                stop_native_talk = True
+                restore_room_notice = True
             elif isinstance(step, VoiceLineStep):
                 for voice in (step,*step.variants):
                     if voice.native_mouth_ticks is not None:
@@ -1265,6 +1273,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     elif voice.sound_id is not None:
                         final_sounds[voice.sound_id] = "stop"
         commit = "                stopTalking();\n" if stop_native_talk else ""
+        if restore_room_notice:
+            commit += "                printBegin();\n"
         for step in inventory_steps:
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():
