@@ -1,25 +1,24 @@
 # Station 7: Eine Meldung vor dem nächsten Schritt bestätigen
 
-**Vorbereitung für 2-V6, keine Abnahme.** Das Statusfeld zeigt ein
-Bestätigungsfenster. Erst nachdem der Spieler es geschlossen hat,
-erscheint die nächste gewöhnliche Raummeldung. Die Position und Form
-des Fensters bestimmt die Spieloberfläche, nicht der Autor.
+**Autorenablauf abgenommen.** Im normalen Interaktionseditor
+„Bestätigung anzeigen“ hinzufügen. Die klassische Spieloberfläche
+setzt die Position. Der nächste Schritt läuft erst, wenn der Spieler
+das Fenster geschlossen hat.
 
-- Im regulären Editor „Bestätigung anzeigen“ hinzufügen, den Text
-  bearbeiten, als nächsten Schritt eine Raummeldung setzen, speichern,
-  wieder öffnen und denselben Export im unveränderten ScummVM spielen.
-- Im Stock-Spiel lesbaren Text nachweisen, nicht nur einen veränderten
-  Umriss. Ohne Bestätigung bleibt die Fortsetzung aus; nach Enter wird
-  sie sichtbar. Die beiden bisherigen Enden und der Kontrollspielstand
-  bleiben.
-- [Nativer Vorversuch](https://github.com/nauen/adventure_studio/actions/runs/47674408080/artifacts/15997854783)
-  bestätigt die modale Unterbrechung und die Fortsetzung nach Enter.
-  Ohne Initialisierung der v6-Fensterfarben ist die Fläche aber schwarz
-  und keine Schrift zu sehen. Deshalb benötigt der Produktnachweis
-  ausdrücklich kontrastreiche Textpixel im stehenden Fenster.
-- Die klassische Spieloberfläche verwendet die Palettenvariablen
-  [aus dem Originalprofil](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/gfx_gui.cpp#L1366-L1368).
-  Ein angezeigtes Prozentzeichen bleibt ein Literal; die ursprüngliche
-  Bannerformatierung bekommt keine vom Autor kontrollierten Platzhalter.
-  Andere Spieloberflächen, die eingebaute Sprache und weitere
-  Textformatierungen sind getrennt zu prüfen.
+- [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47676546033/artifacts/15999645071) legt das Fenster an, bearbeitet den Text und setzt eine
+  anschließende Raummeldung. Das Projekt wurde gespeichert, frisch
+  geöffnet und regulär exportiert.
+- [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47676546033/artifacts/15999930282) zeigt denselben Export. Die Meldung ist
+  vor Enter lesbar und bleibt stehen (1036
+  kontrastreiche Textpixel; „CONFIRM 100% READY“ im Screenshot).
+  Der anschließende Text erscheint erst nach Enter
+  (3900 Bildpunkte).
+  Beide ursprünglichen Enden und der Kontrollspielstand bleiben erhalten.
+- Export-SHA-256: `021d3363ea5b59f5edfd92e37629641da3ced7a790381f4f92bdb4b015836226`.
+  Der Test verknüpft Speicherdatei, ZIP und die nativen Spieldateien.
+
+Ohne gesetzte [klassische GUI-Palettenfarben](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/gfx_gui.cpp#L1366-L1368)
+erschien im Vorversuch nur ein schwarzes Feld. Der Export setzt diese
+Farben aus der Raumpalette und zeigt wörtliche Prozentzeichen in der
+klassischen Oberfläche an. Andere GUI-Konfigurationen, zusätzliche
+Textattribute und bewusst dauerhafte Vorgaben bleiben separat zu prüfen.
