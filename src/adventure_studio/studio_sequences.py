@@ -4863,7 +4863,7 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Sound {step.sound_id}: {'starten' if step.operation == 'start' else 'stoppen'}"
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
-        kind = "Bildtext" if step.presentation == "raster" else "Raummeldung"
+        kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung"}[step.presentation]
         return f"{kind}{position}: {step.text}"
     if isinstance(step, VoiceLineStep):
         native = (f"native Sprachzeile ({len(step.native_mouth_ticks)} Mundmarken)"

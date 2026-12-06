@@ -443,7 +443,7 @@ def make_app():
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
     from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND
-    from .scumm_room_notice import ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
+    from .scumm_room_notice import MODAL_TEXT_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
     from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
 
     def action_target_choices(raw, room, kind=None):
@@ -1632,10 +1632,11 @@ def make_app():
             with gr.Group(visible=False) as native_notice:
                 native_notice_text = gr.Textbox(label="Text der Raummeldung", lines=2,
                                                 elem_id="native-notice-text")
-                gr.Markdown("Ohne Position erscheint die Meldung am Standardort. Für einen eigenen Ort beide Werte eintragen.")
-                with gr.Row():
-                    native_notice_x = gr.Number(label="Abstand von links (X)", precision=0, elem_id="native-notice-x")
-                    native_notice_y = gr.Number(label="Abstand von oben (Y)", precision=0, elem_id="native-notice-y")
+                with gr.Group() as native_notice_position:
+                    gr.Markdown("Ohne Position erscheint der Text am Standardort. Für einen eigenen Ort beide Werte eintragen.")
+                    with gr.Row():
+                        native_notice_x = gr.Number(label="Abstand von links (X)", precision=0, elem_id="native-notice-x")
+                        native_notice_y = gr.Number(label="Abstand von oben (Y)", precision=0, elem_id="native-notice-y")
             with gr.Group(visible=False) as native_room_light:
                 gr.Markdown("Ändert die Raumpalette im Spiel. Vorschau auf dem Hintergrund; "
                             "Objekte mit demselben Palettenplatz können sich ebenfalls ändern.")
@@ -1694,7 +1695,7 @@ def make_app():
             gr.Markdown("*Bildschirmwackeln starten/stoppen* schaltet den nativen Effekt. Für einen kurzen Stoß dazwischen *Warten* einfügen. Beim Überspringen gilt der zuletzt gewählte Zustand.")
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums. *Musiklautstärke ändern* blendet die laufende Raumspur auf den gewählten Pegel, ohne sie neu zu starten.")
             gr.Markdown("*Sound starten/stoppen* verwendet einen zuvor für den Raum importierten VOC-Effekt. Mehrere Effekte bleiben unabhängig; beim Escape wird der jeweils letzte Zustand pro Sound gesetzt.")
-            native_step = gr.Dropdown(label="Schritt auswählen")
+            native_step = gr.Dropdown(label="Schritt auswählen", elem_id="native-action-step-pick")
             native_step_loaded = gr.State(None)
             native_step_selection = gr.Textbox(label="Geladener Aktionsschritt", interactive=False,
                                                elem_id="native-action-step-selection")
@@ -3477,15 +3478,18 @@ def make_app():
             if kind not in ("Objekt umbenennen", *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
+            text_label = ("Text im Bild" if kind == RASTER_TEXT_KIND else
+                          "Text des Bestätigungsfensters" if kind == MODAL_TEXT_KIND else "Text der Raummeldung")
             return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS)),
                     native_cue_options(raw, room, kind),
-                    gr.update(label="Text im Bild" if kind == RASTER_TEXT_KIND else "Text der Raummeldung"),
+                    gr.update(label=text_label),
+                    gr.update(visible=kind != MODAL_TEXT_KIND),
                     gr.update(visible=kind in ROOM_NOTICE_KINDS))
 
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
-                            native_target, native_actor, native_animation, native_face_direction, native_cue_target, native_notice_text, native_notice],
+                            native_target, native_actor, native_animation, native_face_direction, native_cue_target, native_notice_text, native_notice_position, native_notice],
                            preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def music_action_defaults(kind):
@@ -6349,6 +6353,8 @@ def make_app():
             if kind in ROOM_CUE_KINDS:
                 args = (*args[:index], cue, *args[index + 1:])
             if kind in ROOM_NOTICE_KINDS:
+                if kind == MODAL_TEXT_KIND:
+                    notice_x = notice_y = None
                 args = (*args[:index + 2], notice_x, notice_y, args[index + 4],
                         notice_text, *args[index + 6:])
             target, x, y = args[index], args[index + 2], args[index + 3]
