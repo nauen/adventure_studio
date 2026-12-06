@@ -140,7 +140,9 @@ Der native Nachweis steht noch aus.
 ### Nicht blockierendes Objekt-Zeitfenster (ST03)
 
 Der optionale native Interaktionsschritt `timed_object_state` besitzt
-`hotspot_id`, `seconds` (1–600), `active_state` und `expired_state`.
+`hotspot_id`, `seconds` (1–32767), `active_state` und `expired_state`.
+Die Obergrenze entspricht dem vorzeichenbehafteten 16-Bit-Literal,
+das der Studio-Export an `delaySeconds` übergibt.
 Er ist der einzige Schritt einer nicht überspringbaren Push/Pull/Open/Close-
 Folge; pro Raumobjekt genau ein Timer. Das Ziel ist ein vorhandenes lokales
 Dekorationsobjekt mit gültigen, unterschiedlichen Bildzuständen. Aktiv
