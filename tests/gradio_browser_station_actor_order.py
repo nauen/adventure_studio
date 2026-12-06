@@ -27,7 +27,7 @@ def run(output, *, room_probe=False):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = None
-        tracing = browser.new_browser_cdp_session() if room_probe else None
+        tracing = browser.new_browser_cdp_session() if "--profile-room" in sys.argv[2:] else None
         trace_handles = []
         if tracing is not None:
             tracing.on("Tracing.tracingComplete", lambda event: trace_handles.append(event["stream"]))

@@ -2641,7 +2641,7 @@ def make_app():
             native_room_update, [native_state, native_room, native_kind, native_hotspot, native_target,
                                  native_actor, native_animation],
             [native_hotspot, native_target, native_actor, native_animation, native_actor_initial],
-            queue=True, preprocess=False, trigger_mode="always_last", show_progress="hidden")
+            queue=True, preprocess=False, trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         bind_room_cues(native_state, native_room)
         bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
                          native_outputs, native_report)
@@ -2664,14 +2664,14 @@ def make_app():
         # previews already ignore mismatched pairs; leave write validation intact.
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_connection_fields, [native_state, native_room, native_hotspot], [native_connection_target],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+              preprocess=False, trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y],
                                [native_state, native_report])
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_exit_fields, [native_state, native_room, native_hotspot], [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+              preprocess=False, trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         def native_arrival_view(raw, room, hotspot):
             info = exit_arrival_info(raw, room, hotspot) if raw else None
             if info is None:
@@ -2820,7 +2820,7 @@ def make_app():
         gr.on([control.change for control in mask_selection], native_zplane_editor_load,
               [*mask_selection, native_zplane_context], mask_outputs,
               concurrency_id="room-zplane-editor", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         native_zplane_draft_new.click(native_zplane_editor_new,
             mask_selection, mask_outputs, concurrency_id="room-zplane-editor", concurrency_limit=1)
         native_zplane_draft_reset.click(native_zplane_editor_load,
@@ -2881,7 +2881,7 @@ def make_app():
         object_mask_outputs = [native_object_zplane_draft, native_object_zplane_preview]
         gr.on([control.change for control in object_mask_inputs], native_object_mask_load,
               object_mask_inputs, object_mask_outputs, preprocess=False,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         native_object_zplane_new.click(native_object_mask_new, object_mask_inputs, object_mask_outputs)
         native_object_zplane_reset.click(native_object_mask_load, object_mask_inputs, object_mask_outputs)
         native_object_mask_click.__annotations__["evt"] = gr.SelectData
@@ -3022,11 +3022,11 @@ def make_app():
         }"""
         native_use_source.input(
             fn=None, inputs=[native_room, native_hotspot, native_use_source, native_use_context, native_use_response],
-            outputs=[native_use_response], js=use_answer_js, queue=False, show_progress="hidden")
+            outputs=[native_use_response], js=use_answer_js, queue=False, show_progress="hidden", show_progress_on=[])
         native_use_form = [native_use_source, native_use_response, native_use_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_use_fields, [native_state, native_room, native_hotspot, native_use_source, native_use_context],
-              native_use_form, preprocess=False, trigger_mode="always_last", show_progress="hidden")
+              native_use_form, preprocess=False, trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         native_use_save.click(native_use_rule_edit,
                               [native_state, native_room, native_hotspot, native_use_source, native_use_response],
                               [native_state, native_report, *native_use_form, native_use_consumptions],
@@ -3051,7 +3051,7 @@ def make_app():
             [native_state, native_report, native_use_consumptions],
             show_progress="minimal", show_progress_on=[native_use_consumptions])
         native_state.change(inventory_handover_summary,
-                            [native_state], [native_use_consumptions], show_progress="hidden")
+                            [native_state], [native_use_consumptions], show_progress="hidden", show_progress_on=[])
         walkbox_history.track(native_scal_add.click, native_scal_author,
                               [native_state, native_room, native_scal_slot, native_scal_s1,
                                native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes, native_scal_loaded],
@@ -3344,7 +3344,7 @@ def make_app():
         # Only a manual action-kind change needs a separate refresh.
         native_kind.input(native_transfer_actor_choices,
                           [native_state, native_room, native_kind, native_actor], [native_actor],
-                          preprocess=False, trigger_mode="always_last", show_progress="hidden")
+                          preprocess=False, trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def action_runtime_help(kind):
             if kind == ACTOR_DRAW_LAYER_KIND:
@@ -3376,7 +3376,7 @@ def make_app():
                              visible=True)
 
         native_kind.change(action_runtime_help, [native_kind], [native_fade_help],
-                           trigger_mode="always_last", show_progress="hidden")
+                           trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def native_action_field_labels(kind):
             if kind == ACTOR_DRAW_LAYER_KIND:
@@ -3482,7 +3482,7 @@ def make_app():
                            [native_kind, native_state, native_room, native_actor, native_animation],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
                             native_target, native_actor, native_animation, native_face_direction, native_cue_target],
-                           preprocess=False, trigger_mode="always_last", show_progress="hidden")
+                           preprocess=False, trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def music_action_defaults(kind):
             if kind == MUSIC_LEVEL_KIND:
@@ -3494,7 +3494,7 @@ def make_app():
             return gr.skip(), gr.skip(), gr.skip()
 
         native_kind.input(music_action_defaults, [native_kind], [native_amount, native_move_x, native_move_y],
-                          trigger_mode="always_last", show_progress="hidden")
+                          trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def cycle_speed_hint(kind, speed):
             if kind != ROOM_CYCLE_SPEED_KIND:
@@ -3509,7 +3509,7 @@ def make_app():
             return gr.update(value=f"**Farbzyklus:** {message}", visible=True)
 
         gr.on([native_kind.change, native_amount.change], cycle_speed_hint, [native_kind, native_amount],
-              [native_cycle_speed_help], trigger_mode="always_last", show_progress="hidden")
+              [native_cycle_speed_help], trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def actor_pacing_hint(kind):
             if kind == ACTOR_WALK_PACE_KIND:
@@ -3521,7 +3521,7 @@ def make_app():
             return gr.update(visible=False)
 
         native_kind.change(actor_pacing_hint, [native_kind], [native_actor_pacing_help],
-                           trigger_mode="always_last", show_progress="hidden")
+                           trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def actor_scale_hint(kind):
             if kind not in ACTOR_SCALE_KINDS:
@@ -3534,7 +3534,7 @@ def make_app():
                              visible=True)
 
         native_kind.change(actor_scale_hint, [native_kind], [native_actor_scale_help],
-                           trigger_mode="always_last", show_progress="hidden")
+                           trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def actor_palette_hint(raw, room, kind, actor, costume_slot, room_slot):
             if kind != ACTOR_PALETTE_KIND or not raw:
@@ -3545,7 +3545,7 @@ def make_app():
         actor_palette_inputs = [native_state, native_room, native_kind, native_actor, native_amount, native_move_x]
         gr.on([c.change for c in actor_palette_inputs], actor_palette_hint, actor_palette_inputs,
               [native_actor_palette_help], preprocess=False,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def native_action_initial_values(kind):
             # Marker waits keep the editable numbers. A queued default after
@@ -3566,7 +3566,7 @@ def make_app():
 
         native_kind.input(native_action_initial_values, [native_kind],
                           [native_amount, native_move_x, native_move_y, native_subtitle],
-                          show_progress="hidden")
+                          show_progress="hidden", show_progress_on=[])
 
         def preview_room_light(*args):
             try:
@@ -3589,7 +3589,7 @@ def make_app():
 
         native_kind.input(refresh_action_target_options,
                           [native_state, native_room, native_kind, native_target], [native_target],
-                          trigger_mode="always_last", show_progress="hidden")
+                          trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def refresh_action_actor_options(raw, room, kind):
             if raw is None:
@@ -3600,7 +3600,7 @@ def make_app():
         # A document refresh may update which actors are available, but a
         # queued refresh must never restore the actor from the previous step.
         native_state.change(refresh_action_actor_options, [native_state, native_room, native_kind],
-                            [native_actor], preprocess=False, show_progress="hidden")
+                            [native_actor], preprocess=False, show_progress="hidden", show_progress_on=[])
         def native_camera_fields(raw, room):
             if raw is None:
                 return None, None, "", False, None, None, gr.update(choices=[], value=None), "follow_ego", None
@@ -3826,8 +3826,8 @@ def make_app():
 
         # A folded visual room editor has no images to update. With it open,
         # publish only the changed previews in one read-only callback.
-        native_room_panel.expand(lambda: True, [], [native_room_panel_open], queue=False, show_progress="hidden")
-        native_room_panel.collapse(lambda: False, [], [native_room_panel_open], queue=False, show_progress="hidden")
+        native_room_panel.expand(lambda: True, [], [native_room_panel_open], queue=False, show_progress="hidden", show_progress_on=[])
+        native_room_panel.collapse(lambda: False, [], [native_room_panel_open], queue=False, show_progress="hidden", show_progress_on=[])
         gr.on([native_state.change, native_room.change, native_workspace_mode.input,
                native_hotspot.change, native_walkbox_index.change, native_room_panel_open.change],
               native_room_preview_bundle,
@@ -3837,7 +3837,7 @@ def make_app():
                native_hotspot_preview, native_hotspot_size, native_arrival_preview,
                native_arrival_target, native_walkbox_preview, native_room_view_loaded],
               preprocess=False, concurrency_id="box-routes-editor", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         native_workspace_click.__annotations__["evt"] = gr.SelectData
         native_workspace_image.select(native_workspace_click,
             [native_state, native_room, native_workspace_mode, native_hotspot, native_walkbox_index,
@@ -3891,13 +3891,13 @@ def make_app():
               [native_walkbox_corners, native_walkbox_corner, native_walkbox_geometry_context,
                native_walkbox_geometry_selection],
               concurrency_id="box-routes-editor", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         gr.on([native_room.change, native_state.change, native_zplane_box_index.change],
               native_walkbox_mask,
               [native_state, native_room, native_zplane_box_index, native_walkbox_mask_context],
               [native_zplane_box_layer, native_walkbox_mask_context, native_walkbox_mask_selection],
               concurrency_id="walkbox-mask-assignment", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def native_box_routes_fields(raw, room, previous):
             if raw is None:
@@ -3915,7 +3915,7 @@ def make_app():
               [native_state, native_room, native_box_routes_loaded],
               box_route_outputs,
               concurrency_id="box-routes-editor", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def box_routes_check(raw, room, loaded):
             selected = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
@@ -3941,7 +3941,7 @@ def make_app():
                native_box_routes_first, native_box_routes_second],
               [native_box_routes_preview, native_box_routes_view, native_box_routes_draft_note],
               concurrency_id="box-routes-editor", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def box_routes_pick(raw, room, loaded, view, text, first, second, evt: gr.SelectData):
             try:
@@ -3965,7 +3965,7 @@ def make_app():
              native_box_routes_connections, native_box_routes_first, native_box_routes_second],
             [native_box_routes_first, native_box_routes_second, native_box_routes_preview,
              native_box_routes_view, native_box_routes_draft_note],
-            concurrency_id="box-routes-editor", concurrency_limit=1, show_progress="hidden")
+            concurrency_id="box-routes-editor", concurrency_limit=1, show_progress="hidden", show_progress_on=[])
 
         def box_routes_edit(raw, room, loaded, text, first, second, connect):
             try:
@@ -4013,7 +4013,7 @@ def make_app():
                              native_scal_loaded, native_scal_sample]
         for control in (native_room, native_state, native_scal_slot, native_scal_loaded):
             control.change(native_scal_fields, scal_form_inputs, scal_form_outputs,
-                           concurrency_id="scal-form", trigger_mode="always_last", show_progress="hidden")
+                           concurrency_id="scal-form", trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def scal_actor_choices(raw, selected):
             choices = [("Referenzfigur", "")]
@@ -4219,7 +4219,7 @@ def make_app():
                                   native_scal_stack, native_scal_actor_stack, native_scal_animation,
                                   native_scal_frame, native_scal_show_geometry)],
             scal_preview_fields, scal_preview_inputs, scal_preview_outputs,
-            concurrency_id="scal-preview", trigger_mode="always_last", show_progress="hidden",
+            concurrency_id="scal-preview", trigger_mode="always_last", show_progress="hidden", show_progress_on=[],
         )
 
         def scal_pick(raw, room, slot, s1, y1, s2, y2, boxes, loaded, point,
@@ -4249,7 +4249,7 @@ def make_app():
         scal_pick.__annotations__["evt"] = gr.SelectData
         native_scal_preview.select(scal_pick, [*scal_preview_inputs, native_scal_view, native_scal_pick_mode],
             [native_scal_y1, native_scal_y2, native_scal_sample, *scal_preview_outputs],
-            concurrency_id="scal-preview", show_progress="hidden")
+            concurrency_id="scal-preview", show_progress="hidden", show_progress_on=[])
 
         def native_actor_update(raw, actor, kind, animation):
             animations = actor_animations(raw, actor) if raw is not None else ()
@@ -4261,7 +4261,7 @@ def make_app():
 
         native_actor.change(native_actor_update, [native_state, native_actor, native_kind, native_animation],
                             [native_animation, native_actor_initial], preprocess=False,
-                            trigger_mode="always_last", show_progress="hidden")
+                            trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         def native_actor_zclip_update(raw, actor_id):
             actor = next((actor for actor in parse_document(raw).actors if actor.id == actor_id), None) if raw is not None else None
             return (actor.initial_zclip, actor.reset_zclip_on_room_entry) if actor else (0, False)
@@ -4270,7 +4270,7 @@ def make_app():
         # the dropdown choices reset. Let read-only views handle the snapshot.
         gr.on([native_actor.change, native_state.change], native_actor_zclip_update,
               [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+              preprocess=False, trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         def native_sequence_update(raw, identity):
             steps = sequence_steps(raw, identity) if raw is not None and identity else ()
             return (gr.update(choices=[(f"{i+1}. {text}", i) for i, text in enumerate(steps)],
@@ -4281,7 +4281,7 @@ def make_app():
         native_sequence.change(lambda raw, identity: sequence_skip_enabled(raw, identity)
                                if raw is not None and identity else False,
                                [native_state, native_sequence], [native_skippable],
-                               trigger_mode="always_last", show_progress="hidden")
+                               trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               ROOM_CUE_RUNNING)
@@ -4436,7 +4436,7 @@ def make_app():
         gr.on([native_state.change, native_room.change], native_condition_update,
               [native_state, native_sequence, native_room, native_condition_loaded, native_condition_box],
               condition_outputs, trigger_mode="always_last",
-              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden", show_progress_on=[])
 
         def publish_condition(data, action_room):
             data.update(zip(condition_outputs, native_condition_update(
@@ -4456,7 +4456,7 @@ def make_app():
 
         native_condition_object.input(refresh_condition_resource,
             [native_state, native_condition_object, native_sequence, native_room],
-            [native_condition_box, native_condition_state, native_condition_operator], show_progress="hidden")
+            [native_condition_box, native_condition_state, native_condition_operator], show_progress="hidden", show_progress_on=[])
         def native_exit_inventory_update(raw, identity):
             if not raw or not identity:
                 return gr.update(choices=[], value=[], interactive=False)
@@ -4531,11 +4531,11 @@ def make_app():
         # Edits still validate their loaded identity against the project.
         native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room],
                               [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
-                              queue=False, trigger_mode="always_last", show_progress="hidden")
+                              queue=False, trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         native_step.input(native_step_update,
                           [native_state, native_sequence, native_step, native_step_loaded], step_form,
                           trigger_mode="always_last", concurrency_id="native-step-editor",
-                          concurrency_limit=1, show_progress="hidden")
+                          concurrency_limit=1, show_progress="hidden", show_progress_on=[])
         variant_outputs = [native_state, *native_outputs, native_report]
         action_outputs = list(dict.fromkeys([*variant_outputs, *step_form]))
 
@@ -4678,7 +4678,7 @@ def make_app():
              native_dialogue_speaking_sequence,
              native_dialogue_direction_status, native_dialogue_saved_sequence],
             concurrency_id="dialogue-animation-editor", concurrency_limit=1,
-            trigger_mode="always_last", show_progress="hidden")
+            trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def cached_speaking_drafts(raw, session):
             return ("1" if unsaved_dialogue_speaking_draft_entries(
@@ -4688,7 +4688,7 @@ def make_app():
             source.change(cached_speaking_drafts,
                           [native_state, native_dialogue_draft_session],
                           [native_dialogue_session_unsaved],
-                          show_progress="hidden")
+                          show_progress="hidden", show_progress_on=[])
         # Programmatic dropdown refreshes from native_state already render
         # the previews. Only real user selection should request them again;
         # overlapping identical Gradio image writes can truncate HTTP PNGs.
@@ -4966,7 +4966,7 @@ def make_app():
                         native_dialogue_speaking_sequence,
                         native_dialogue_saved_sequence],
                 outputs=[native_dialogue_draft_save_status],
-                js=draft_status_js, queue=False, show_progress="hidden")
+                js=draft_status_js, queue=False, show_progress="hidden", show_progress_on=[])
 
         native_dialogue_draft_step.change(
             dialogue_speaking_draft_step_preview,
@@ -5165,7 +5165,7 @@ def make_app():
               refresh_dialogue_cues,
               [native_state, native_dialogue_animation_line, native_dialogue_cue_context],
               cue_outputs, concurrency_id="dialogue-animation-editor", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def save_dialogue_cue(action, raw, line, previous, *values):
             if previous != dialogue_cue_context(raw, line):
@@ -6026,7 +6026,7 @@ def make_app():
              native_dialogue_reset, native_dialogue_png_batch_order, native_dialogue_png_batch_frame_ids],
             batch_readiness_outputs,
             concurrency_id="dialogue-animation-editor", concurrency_limit=1,
-            trigger_mode="always_last", show_progress="hidden",
+            trigger_mode="always_last", show_progress="hidden", show_progress_on=[],
         )
 
         for source in (native_dialogue_png_batch_paths, native_dialogue_png_batch_order,
@@ -6161,7 +6161,7 @@ def make_app():
               dialogue_costume_isolation_preview, [native_state, native_dialogue_animation_line],
               [native_dialogue_costume_isolation], preprocess=False,
               concurrency_id="dialogue-animation-editor", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def save_dialogue_costume_isolation(raw, line):
             outcome = native_edit(isolate_dialogue_speaker_costume, raw, line)
@@ -6185,7 +6185,7 @@ def make_app():
               [native_dialogue_ending_gallery, native_dialogue_ending_step,
                native_dialogue_ending_frame],
               concurrency_id="dialogue-ending-editor", concurrency_limit=1,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
         native_dialogue_ending_gallery.select(select_timeline_step,
                                               outputs=[native_dialogue_ending_step])
         def save_dialogue_ending_timeline(raw, line, direction, step, frame, ticks, operation):
@@ -6294,7 +6294,7 @@ def make_app():
               [native_movement_preview, native_movement_view, native_camera_pan_info,
                native_movement_selection],
               concurrency_id="movement-editor", concurrency_limit=1, preprocess=False,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def transfer_plane_fields(raw, room, kind, target, actor, amount):
             if not raw or kind != ACTOR_TRANSFER_KIND:
@@ -6306,7 +6306,7 @@ def make_app():
         transfer_inputs = [native_state, native_room, native_kind, native_target, native_actor, native_amount]
         gr.on([control.change for control in transfer_inputs], transfer_plane_fields,
               transfer_inputs, [native_transfer_plane], preprocess=False,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden", show_progress_on=[])
 
         def transfer_plane_pick(raw, room, kind, target, actor, plane):
             if not raw or kind != ACTOR_TRANSFER_KIND or plane not in {

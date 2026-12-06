@@ -21,6 +21,7 @@ class RoomPreviewBundleTest(unittest.TestCase):
                     and any(c._id in images for c in f.outputs)]
         self.assertEqual(len(watchers), 1, "Selecting a room should not launch five separate image refreshes")
         callback = watchers[0]
+        self.assertEqual(callback.show_progress_on, [], "Read-only preview must not update hidden spinners")
         self.assertEqual(images, {c._id for c in callback.outputs} & images)
         _, raw = parse_studio_project(input_project())
         folded = callback.fn("deliberately not a project", "Service", "background", "StatusPanel", 1, False, None)
