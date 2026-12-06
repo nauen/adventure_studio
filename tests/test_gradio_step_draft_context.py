@@ -61,6 +61,10 @@ class StepDraftContextTest(unittest.TestCase):
         direct = by_name["native_choose_sequence"]
         self.assertIn((sequence._id, "input"), direct.targets)
         self.assertIn(amount, direct.outputs)
+        condition_selection = next(c for c in app.blocks.values()
+                                   if getattr(c, "elem_id", None) == "native-condition-selection")
+        self.assertIn(condition_selection, direct.outputs)
+        self.assertNotIn((sequence._id, "change"), by_name["native_condition_update"].targets)
         for name in ("native_choose_sequence", "native_step_update"):
             self.assertTrue(all(event == "input" for _, event in by_name[name].targets))
 
@@ -78,4 +82,7 @@ class StepDraftContextTest(unittest.TestCase):
         chosen = select.fn(raw, "Service|StatusPanel|Open")
         self.assertEqual(chosen[1], "1. Objekt StatusPanel: Zustand 0")
         self.assertEqual(action_amount(select, chosen), 0)
+        by_field = {getattr(control, "elem_id", None): value
+                    for control, value in zip(select.outputs, chosen, strict=True)}
+        self.assertEqual(by_field["native-condition-selection"], "Service / StatusPanel / Open")
         self.assertEqual(action_amount(select, select.fn(raw, "Service|AlarmPanel|Close")), 1)
