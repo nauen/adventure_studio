@@ -10,7 +10,8 @@ import re
 import sys
 from pathlib import Path
 
-from .scumm_walk_target import FaceActorTargetStep, WalkActorTargetStep, face_actor_target_source, walk_actor_target_source
+from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep,
+                                face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
 from .scumm_direction import actor_facing_angle
 from .scumm_assets import object_state_code, refresh_object_children
@@ -798,7 +799,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets.update(step.hotspot_id for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
     targets.update(step.target_id for item in active for step in item.steps
-                   if isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object")
+                   if isinstance(step, PlaceActorAtObjectStep)
+                   or (isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object"))
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
@@ -975,12 +977,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return f"{symbol} = {expression};"
 
     def tracks_named_motion(sequence):
-        return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) for step in sequence.steps)
+        return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep))
+                                          for step in sequence.steps)
 
     ordered_motion = (MoveActorStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
                       WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
-                      ActorCostumeStep, FaceActorStep, FaceActorTargetStep)
+                      ActorCostumeStep, FaceActorStep, FaceActorTargetStep, PlaceActorAtObjectStep)
 
     def instructions_for(sequence, last_position, track_variables, track_motion=False):
         instructions = []
@@ -1036,6 +1039,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(walk_actor_target_source(step, "            "))
             elif isinstance(step, FaceActorTargetStep):
                 instructions.extend(face_actor_target_source(step, "            "))
+            elif isinstance(step, PlaceActorAtObjectStep):
+                instructions.append(place_actor_at_object_source(step, room_name, "            "))
             elif isinstance(step, WaitActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                waitForActor({step.actor_id});\n"
@@ -1259,7 +1264,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         if item.name == "stand")
                 else:
                     final_stands.pop(step.actor_id, None)
-            elif isinstance(step, WalkActorTargetStep):
+            elif isinstance(step, (WalkActorTargetStep, PlaceActorAtObjectStep)):
                 final_stands.pop(step.actor_id, None)
                 end_positions.pop(step.actor_id, None)
             elif isinstance(step, (MoveActorStep, WalkActorStep)):

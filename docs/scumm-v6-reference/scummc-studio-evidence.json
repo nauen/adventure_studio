@@ -2,6 +2,18 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:putActorAtObject": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → An einem Raumobjekt platzieren → Figur und Objekt wählen.",
+      "export": "Derselbe gespeicherte und in zwei Browsergrößen neu geöffnete Export setzt die Technikerin in Stock ScummVM ursprünglich und nach Verschieben am Ausgang ein. Aufgenommenes Relais bleibt ohne Sprung; Türziel und alte Endläufe bleiben auch nach Escape erhalten.",
+      "offen": "Raumübergreifender Figurenauftritt hat nur Modellnachweis. Ein Ziel in einem ungeladenen Raum bleibt ungeprüft.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47708521810/artifacts/16012816168",
+        "https://github.com/nauen/adventure_studio/actions/runs/47709250799/artifacts/16012838573"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L970-L976"
+    },
     "builtin:actorFace": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
