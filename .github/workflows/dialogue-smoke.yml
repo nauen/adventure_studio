@@ -6,44 +6,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  chrome:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 16
-    env:
-      PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install Studio and headless Chrome controls
-        run: |
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
-          python -m unittest test_native_verb_presentation test_scumm_bootstrap test_scumm_toolchain test_studio_project test_studio_inventory_layout
-          bash .devcontainer/start-studio.sh
-          for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/adventure-studio/gradio.log
-          exit 1
-      - name: Author and reopen hidden, disabled and enabled Look At
-        run: |
-          mkdir -p /tmp/verb-chrome
-          trap 'cp /tmp/adventure-studio/gradio.log /tmp/verb-chrome/studio.log || true' EXIT
-          python tests/gradio_browser_station_verb_layout.py /tmp/verb-chrome --availability
-          test -s /tmp/verb-chrome/browser-verb-layout.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: verb-availability-chrome
-          path: /tmp/verb-chrome
-          if-no-files-found: warn
   stock:
-    needs: chrome
     runs-on: ubuntu-24.04
     timeout-minutes: 21
     env:
@@ -57,6 +20,8 @@ jobs:
         with:
           name: verb-availability-chrome
           path: /tmp/verb-chrome
+          run-id: 47741273735
+          github-token: ${{ github.token }}
       - name: Install unchanged ScummVM and stock capture tools
         run: |
           bash .github/scripts/prepare-native-apt.sh

@@ -92,6 +92,7 @@ def observe(output, process):
 
 def observe_availability(output, process):
     look_strip = (294, 525, 378, 545)
+    sentence = (388, 473, 641, 497)
     panel = PANELS["status"][2]
 
     def xdo(*args):
@@ -123,14 +124,26 @@ def observe_availability(output, process):
         xdo("key", "w")
         parked()
         before = shot()
-        if how == "keyboard":
-            xdo("key", "l")
-            click(panel)
-        elif how == "verb-bar":
-            click((337, 534))
+        if how in ("keyboard", "verb-bar"):
+            if how == "keyboard":
+                xdo("key", "l")
+            else:
+                click((337, 534))
+                parked()
+            if active:
+                # The game's input script and sentence redraw run on native
+                # frames. Wait for Look at to be selected before the object
+                # click, so a dropped key cannot masquerade as a failed verb.
+                sample(label + "-selected", lambda frame: diff(before, frame, sentence) >= 30)
+            else:
+                # Also give a wrongly accepted input the chance to select
+                # the verb, so negative cases use the same event spacing.
+                time.sleep(.2)
             click(panel)
         else:
-            xdo("mousemove", *panel, "click", 3)
+            xdo("mousemove", *panel)
+            time.sleep(.2)
+            xdo("click", 3)
         parked()
         if active:
             reached = sample(label, lambda frame: diff(before, frame, WITNESS) >= 100)
@@ -155,10 +168,14 @@ def observe_availability(output, process):
         return sum(max(abs(a-b) for a,b in zip(pixel, bg)) >= 30
                    for pixel in image.crop(look_strip).getdata())
 
+    # Reach the panel first, as in the accepted LookAt test. The pilot's
+    # walk across a witness region must not count as a displayed message.
+    click(panel)
     parked()
+    time.sleep(2)
     normal = shot()
     assert ink(normal) >= 70, "Initially the Look at verb must be visible"
-    modes = ("keyboard", "verb-bar", "right-click")
+    modes = ("verb-bar", "keyboard", "right-click")
     results = {"before": {m: command("enabled-before-"+m, m, True) for m in modes}}
     switch((399, 552))  # Pull at the StatusPanel hides Look at.
     hidden = sample("look-hidden", lambda frame: ink(frame) < 30)
