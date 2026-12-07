@@ -16,6 +16,7 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
 from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep,
                                      key_for_form, key_from_form)
 from .scumm_walk_target import (
@@ -4436,11 +4437,47 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        device_sound_assets=native.device_sound_assets,
                        room_cues=native.room_cues,
                        inventory_layout=native.inventory_layout,
+                       state_lists=native.state_lists,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
                        speaking_sequence_templates=native.speaking_sequence_templates)
     return canonical_json(composed)
+
+
+def save_state_list(raw, identifier, label, values):
+    """Edit a typed project-wide list; the validated document owns its references."""
+    from .scumm_state_lists import StateList
+
+    document = parse_document(raw)
+    label = label.strip() if isinstance(label, str) else ""
+    if not isinstance(values, (tuple, list)) or any(
+            type(value) not in (int, float) or not isfinite(value) or int(value) != value
+            for value in values):
+        raise ValueError("Jeder Listenplatz braucht einen ganzzahligen Startwert.")
+    initial = tuple(map(int, values))
+    lists = list(document.state_lists)
+    if identifier is None:
+        ids = {item.id for item in lists}
+        number = 1
+        while f"List{number}" in ids:
+            number += 1
+        identifier = f"List{number}"
+        lists.append(StateList(identifier, label, initial))
+    else:
+        index = next((i for i, item in enumerate(lists) if item.id == identifier), None)
+        if index is None:
+            raise ValueError("Wähle eine vorhandene Werteliste.")
+        lists[index] = StateList(identifier, label, initial)
+    return _checked(replace(document, state_lists=tuple(lists))), identifier
+
+
+def remove_state_list(raw, identifier):
+    document = parse_document(raw)
+    lists = tuple(item for item in document.state_lists if item.id != identifier)
+    if lists == document.state_lists:
+        raise ValueError("Wähle eine vorhandene Werteliste.")
+    return _checked(replace(document, state_lists=lists))
 
 
 ROOM_CUE_START = "Hintergrundablauf starten"
@@ -4455,13 +4492,15 @@ def _room_cue_index(document, room, cue_id):
                  if (cue.room, cue.id) == (room, cue_id)), None)
 
 
-def save_room_cue(raw: str, room: str, cue_id: str | None, label: str) -> tuple[str, str]:
-    """Name an existing cue or allocate an ID unrelated to its editable label."""
+def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
+                  start_on_entry: bool | None = None) -> tuple[str, str]:
+    """Save the name and trigger without changing the existing cue identity."""
     document = parse_document(raw)
     label = label.strip() if isinstance(label, str) else ""
     if not label or any(cue.room == room and cue.id != cue_id
                         and cue.label.casefold() == label.casefold() for cue in document.room_cues):
         raise ValueError("Gib dem Hintergrundablauf einen eindeutigen Namen in diesem Raum.")
+    settings = {} if start_on_entry is None else {"start_on_entry": start_on_entry}
     cues = list(document.room_cues)
     if cue_id is None:
         owned = {cue.id for cue in cues if cue.room == room}
@@ -4469,12 +4508,12 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str) -> tuple[
         while f"Cue{number}" in owned:
             number += 1
         cue_id = f"Cue{number}"
-        cues.append(RoomCue(room, cue_id, label, ()))
+        cues.append(RoomCue(room, cue_id, label, (), **settings))
     else:
         index = _room_cue_index(document, room, cue_id)
         if index is None:
             raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
-        cues[index] = replace(cues[index], label=label)
+        cues[index] = replace(cues[index], label=label, **settings)
     return _checked(replace(document, room_cues=tuple(cues))), cue_id
 
 
@@ -4565,10 +4604,18 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
 
 def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     document = parse_document(raw)
+    from .scumm_state_lists import state_cell_label
     cue_labels = {(cue.room, cue.id): cue.label for cue in document.room_cues}
+    list_labels = {item.id: item.label for item in document.state_lists}
+
+    def target_label(target):
+        return (state_cell_label(target[4:], list_labels) or target
+                if target.startswith("var:") else target)
+
     def describe(item):
         if item.condition_variable is not None:
-            primary = f"Variable {item.condition_variable} {item.condition_operator} {item.condition_state}"
+            label = state_cell_label(item.condition_variable, list_labels) or f"Variable {item.condition_variable}"
+            primary = f"{label} {item.condition_operator} {item.condition_state}"
         elif item.condition_hotspot_id is not None:
             primary = f"{item.condition_hotspot_id}={item.condition_state}"
         elif item.condition_native is not None:
@@ -4578,12 +4625,12 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         if item.additional_conditions:
             expression = primary
             for join, target, operator, value in item.condition_tail:
-                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target} {operator} {value})"
+                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {operator} {value})"
             guard = f" [wenn {expression[1:-1]}]"
         else:
             guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
             if item.condition_second_target is not None:
-                guard += (f" {item.condition_join.upper()} {item.condition_second_target} "
+                guard += (f" {item.condition_join.upper()} {target_label(item.condition_second_target)} "
                           f"{item.condition_second_operator} {item.condition_second_value}")
         return (f"{item.room} / {item.hotspot_id} / {item.verb}" + guard
                 + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
@@ -4600,9 +4647,10 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
     if sequence is None:
         return ()
     labels = {cue.id: cue.label for cue in document.room_cues if cue.room == sequence.room}
+    list_labels = {item.id: item.label for item in document.state_lists}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")
-                 if isinstance(step, RoomCueStep) else _describe(step) for step in sequence.steps)
+                 if isinstance(step, RoomCueStep) else _describe(step, list_labels) for step in sequence.steps)
 
 
 def sequence_condition_form(document: GameDocument, identity: str | None) -> tuple:
@@ -4848,7 +4896,7 @@ def _base_identity(sequence: InteractionSequence) -> str:
 WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -4961,11 +5009,16 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return (f"{native} {step.sound_id or 'ohne VOC'} ({step.actor_id or 'Ego'}): {step.text}"
                 + (" [" + ", ".join(item.language for item in step.variants) + "]"
                    if step.variants else ""))
+    if isinstance(step, ShuffleStateListStep):
+        label = (list_labels or {}).get(step.list_id, step.list_id)
+        return f"{label}: Plätze {step.first} bis {step.last} mischen"
     if isinstance(step, SetGameVariableStep):
+        from .scumm_state_lists import state_cell_label
+        value = state_cell_label(step.name, list_labels) or f"Spielvariable {step.name}"
         if step.random_upper is not None:
-            return f"Spielvariable {step.name}: Zufallswert von {step.value} bis {step.random_upper}"
-        return (f"Spielvariable {step.name}: Änderung {step.value:+d}" if step.relative
-                else f"Spielvariable {step.name} = {step.value}")
+            return f"{value}: Zufallswert von {step.value} bis {step.random_upper}"
+        return (f"{value}: Änderung {step.value:+d}" if step.relative
+                else f"{value} = {step.value}")
     if isinstance(step, ObjectClassStep):
         return f"Objekt {step.hotspot_id}: Klasse {step.class_id} {'setzen' if step.enabled else 'entfernen'}"
     if isinstance(step, MoveObjectStep):
@@ -5115,6 +5168,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomCycleSpeed(target_id[6:], int(amount))
     elif kind in ROOM_PALETTE_ACTION_KINDS:
         step = palette_action_from_form(kind, amount, x, y, subtitle)
+    elif kind == SHUFFLE_STATE_LIST_KIND:
+        if not isinstance(target_id, str) or not target_id:
+            raise ValueError("Wähle eine Werteliste zum Mischen.")
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (amount, x)):
+            raise ValueError("Ganze Listenplätze von Anfang bis Ende wählen.")
+        step = ShuffleStateListStep(target_id, int(amount), int(x))
     elif kind in ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
@@ -5524,6 +5583,8 @@ def _step_fields(step):
     if isinstance(step, VoiceLineStep):
         return ("Gesprochene Zeile", step.actor_id, None, step.sound_id,
                 1, 320, 100, "S", step.text)
+    if isinstance(step, ShuffleStateListStep):
+        return (SHUFFLE_STATE_LIST_KIND, None, None, step.list_id, step.first, step.last, None, "S")
     if isinstance(step, SetGameVariableStep):
         if step.random_upper is not None:
             return ("Spielvariable zufällig setzen", None, None, "var:" + step.name,

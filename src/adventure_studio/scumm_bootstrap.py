@@ -682,7 +682,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -717,6 +717,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if isinstance(step, DelayStep):
             return f"{indent}delaySeconds({step.seconds});\n"
         return f"{indent}{palette_action_scummc(step)}\n"
+
+    def start_cue(cue_id, indent):
+        name = cue_symbols[cue_id]
+        return f"{indent}if (!isScriptRunning({name})) {name}();\n"
 
     def cancel_cue(cue_id, indent):
         name = cue_symbols[cue_id]
@@ -982,12 +986,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
+    from .scumm_state_lists import ShuffleStateListStep
+
     def has_random_step(sequence):
-        return any(isinstance(step, SetGameVariableStep) and step.random_upper is not None
+        return any(isinstance(step, ShuffleStateListStep) or
+                   (isinstance(step, SetGameVariableStep) and step.random_upper is not None)
                    for step in sequence.steps)
 
     def variable_assignment(step):
-        symbol = game_variable_symbol(step.name)
+        symbol = game_value_expression(step.name)
         if step.random_upper is None:
             expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
         elif step.value == 0:
@@ -1021,6 +1028,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            }\n")
             elif isinstance(step, SetGameVariableStep):
                 instructions.append(f"            {variable_assignment(step)}\n")
+            elif isinstance(step, ShuffleStateListStep):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ObjectClassStep):
                 value = step.class_id | (128 if step.enabled else 0)
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
@@ -1149,8 +1158,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {native_music_loop(step)}\n")
             elif isinstance(step, RoomCueStep):
                 if step.operation == "start":
-                    name = cue_symbols[step.cue_id]
-                    instructions.append(f"            if (!isScriptRunning({name})) {name}();\n")
+                    instructions.append(start_cue(step.cue_id, "            "))
                 elif step.operation == "wait":
                     instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
                 else:
@@ -1200,7 +1208,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, SetGameVariableStep))
+            if ((track_variables and isinstance(step, (SetGameVariableStep, ShuffleStateListStep)))
                     or (track_motion and isinstance(step, ordered_motion))):
                 actions = instructions[start:]
                 del instructions[start:]
@@ -1390,12 +1398,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                            + "".join("        " + line for line in action.splitlines(True))
                            + "                }\n")
         for name, operations in end_game_variables.items():
-            symbol = game_variable_symbol(name)
+            symbol = game_value_expression(name)
             last_set = max((i for i, step in enumerate(operations) if not step.relative), default=-1)
             if last_set >= 0:
                 commit += f"                {symbol} = {operations[last_set].value};\n"
             else:
-                local = "ASBefore_" + name
+                local = game_value_snapshot(name)
                 snapshot += f"            {local} = {symbol};\n"
                 commit += f"                {symbol} = {local};\n"
             for step in operations[last_set+1:]:
@@ -1540,7 +1548,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def condition_expression(sequence):
         if sequence.condition_variable is not None:
-            return game_variable_symbol(sequence.condition_variable)
+            return game_value_expression(sequence.condition_variable)
         if sequence.condition_hotspot_id is not None:
             return f"getObjectState({sequence.condition_hotspot_id})"
         return None
@@ -1558,7 +1566,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 return None
             expression = f"{first} {sequence.condition_operator} {sequence.condition_state}"
         for join, target, operator, value in sequence.condition_tail:
-            left = (game_variable_symbol(target[4:]) if target.startswith("var:") else f"getObjectState({target})")
+            left = (game_value_expression(target[4:]) if target.startswith("var:") else f"getObjectState({target})")
             token = "&&" if join == "and" else "||"
             expression = f"({expression}) {token} ({left} {operator} {value})"
         return expression
@@ -1657,8 +1665,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         local_names = sorted({step.name for item in active if item.hotspot_id == sequence.hotspot_id
                               and item.skippable and not has_random_step(item) and not tracks_named_motion(item) for step in item.steps
                               if isinstance(step, SetGameVariableStep) and step.relative})
-        declarations = "".join(f"            int ASBefore_{name};\n" for name in local_names
-                               if f"int ASBefore_{name};" not in segment)
+        declarations = "".join(f"            int {game_value_snapshot(name)};\n" for name in local_names
+                               if f"int {game_value_snapshot(name)};" not in segment)
         if (any(item.hotspot_id == sequence.hotspot_id and pending_music_position(item) is not None
                 for item in active) and "int ASMusicPositionDone;" not in segment):
             declarations += "            int ASMusicPositionDone;\n"
@@ -1682,7 +1690,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
         insertion = segment.index(verb_marker) + len(verb_marker)
-        while segment.startswith(("            int ASBefore_", "            int ASUseVariant;",
+        while segment.startswith(("            int ASBefore_", "            int ASBeforeList_", "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
                                   "            int ASCommittedSteps;"), insertion):
@@ -1752,12 +1760,21 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         segment = segment[:insertion] + native + segment[insertion:]
         source = source[:start] + segment + source[end:]
     if cues:
+        entry_marker = "    local script entry() {\n"
+        arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in cues.items()
+                           if cue.start_on_entry)
+        if arrivals:
+            if source.count(entry_marker) != 1:
+                raise ValueError(f"Missing native entry for background cues in {room_name}")
+            # Native room placement, walkboxes, camera and cursor setup stay
+            # first. The scheduled local cue owns its waits, not ENCD.
+            end = source.index("\n    }\n", source.index(entry_marker)) + 1
+            source = source[:end] + arrivals + source[end:]
         exit_marker = "    local script exit() {\n"
         cleanup = "".join(cancel_cue(cue_id, "        ") for cue_id in cues)
         if exit_marker in source:
             source = source.replace(exit_marker, exit_marker + cleanup, 1)
         else:
-            entry_marker = "    local script entry() {\n"
             if source.count(entry_marker) != 1:
                 raise ValueError(f"Missing native entry for background cues in {room_name}")
             source = source.replace(entry_marker, exit_marker + cleanup + "    }\n" + entry_marker, 1)
