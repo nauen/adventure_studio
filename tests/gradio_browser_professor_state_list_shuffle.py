@@ -138,7 +138,7 @@ def run(output):
             step, = authored.steps
             assert (step.list_id, step.first, step.last) == (definition.id, 2, 4)
             load(saved, 390)
-            choose("native-condition-sequence", "Office / Photo / Pull")
+            choose("native-condition-sequence", "Office / Photo / Pull [sonst/immer]")
             expect(control("native-action-steps")).to_have_value(re.compile("Archivcodes: Plätze 2 bis 4 mischen"))
             expect(control("native-action-kind")).to_have_value(KIND)
             expect(control("native-action-target")).to_have_value(LABEL)
