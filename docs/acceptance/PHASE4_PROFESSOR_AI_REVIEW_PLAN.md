@@ -133,3 +133,20 @@ das neue Raster verlieren. Nur unabhängige Änderungen dürfen so erhalten
 bleiben; eine zwischenzeitliche Änderung am Zielraum verlangt weiterhin
 eine neue Vorschau. Die Probe belegt den vorhandenen Import, nicht die
 Übernahmefunktion der KI-Oberfläche.
+
+### Vorbereitet: Bildbindung und Dialog als eine Änderung validieren
+
+Der getrennte Test verarbeitet die beiden echten Büro-PNGs durch den
+normalen Import. Die Annahme liefert zusammen den aufgelösten
+Story-Entwurf und nur die genehmigte native Raumbearbeitung. Identischer
+Name mit anderen Bytes, falsches Ziel, falscher Hash oder ein seit
+der Vorschau veränderter Zielraum sperren die Annahme. Der alte
+Projektstand bleibt bis zur Annahme unverändert; eine unabhängige
+Rasteränderung bleibt nach Speichern und Wiederöffnen erhalten.
+Der normale kombinierte Export verarbeitet das eingebettete Bild und
+die neue Dialogoption ohne einen externen PNG-Pfad.
+
+Der Dienst ist auf diesem Vorbereitungszweig getestet. Upload, sichtbare
+Vorschau und Übernahme sind noch nicht an die reguläre Oberfläche
+angeschlossen, und der geänderte Export ist noch nicht in ScummVM
+durchgespielt. Daher bleiben 4-KI und 4-PLAY offen.
