@@ -1,19 +1,17 @@
 # Rätsel: Spielzustand wählt den Listenplatz
 
-Vorgesehener Autorenweg, noch nicht umgesetzt: Im regulären
-Interaktionseditor unter Spielwerten die Liste wählen. Neben konkreten
-Plätzen soll „Platz aus Spielvariable“ einen vorhandenen Spielwert
-auswählen, zum Beispiel die Nummer eines gewählten Archivfachs. Die
-Nummerierung bleibt dieselbe wie in der Liste (erster Platz = 1).
-Keine freie Compiler-Syntax und kein separater Experteneditor.
+Im normalen Interaktionseditor unter Spielwerten eine Werteliste
+wählen. Neben festen Plätzen gibt es „Platz aus …“ für einen
+vorhandenen Spielwert, zum Beispiel die Nummer eines gewählten
+Archivfachs. Die Nummerierung beginnt bei 1. Keine freie
+Compiler-Syntax und kein separater Experteneditor.
 
 ## Laufzeitvertrag
 
 Der Platz wird zur Laufzeit gewählt. Für einen nicht vorhandenen Platz
 bleibt eine Änderung wirkungslos; dafür angelegte Bedingungen sind
 nicht erfüllt. Keine automatische Begrenzung auf den nächsten Platz
-und keine falsche Gleichheit mit Null. AND/OR und sonstige Reflexe
-behandeln diesen Fall genauso wie eine nicht erfüllte Bedingung.
+und keine falsche Gleichheit mit Null. Verknüpfungen behandeln diesen Fall wie eine nicht erfüllte Bedingung.
 Der Wert eines gültigen Platzes bleibt normal lesbar und beschreibbar.
 
 - [ScummC erzeugt bei binären Operatoren beide Operanden vor dem
@@ -36,16 +34,25 @@ Der Wert eines gültigen Platzes bleibt normal lesbar und beschreibbar.
   Mutation. Vorhandenes geordnetes Commit-Verfahren verwenden, statt
   ganze Listen oder einen späteren Index zu sichern.
 
-## Konkreter Professor-Nachweis
+## Belegter Professor-Ablauf
 
-Im vorhandenen Rätsel fünf Startwerte anlegen; drei davon sind
-mögliche Fächer, zwei sichtbare Kontrollwerte am Rand. Die aktuelle
-Fachnummer kann der Spieler ändern. Dasselbe Foto setzt denselben
-Wert zuerst in Fach 2, danach in Fach 4. Zulässige Fachwerte 1 und 5
-gesondert prüfen, zusammen mit 0, einer negativen Auswahl und 6
-(keine Schreibwirkung, kein passender Hinweis, Spiel läuft weiter).
-Eine alternative Regel hinter ODER bleibt bei ungültigem Index
-erreichbar. Mobil wieder öffnen und denselben Export in
-unverändertem ScummVM inklusive Speichern/Laden und alter Enden
-spielen. Kleine zusätzliche Grenzproben sind Testnachweise, kein
-weiteres Referenzspiel.
+- [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47783771084/artifacts/16043489116): Der normale Editor speichert die dynamische
+  Schreibaktion sowie die passende Lesebedingung und öffnet beide mobil
+  erneut. Export-ZIP:
+  `043bf445cd29a13e6ddea52538cbcfaa84b219ad7ba8ed52e72d081a99677347`.
+- [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47784252361/artifacts/16045155426): Dasselbe Foto setzt denselben
+  Wert 11 in Fach 2 und in Fach 4. Die entsprechende Bedingung
+  reagiert erst nach der Änderung. Auswahl 0 bleibt wirkungslos,
+  auch bei „ungleich“; drei Kontrollplätze bleiben unverändert.
+  Nach Neustart und Laden sind beide Werte noch da. Beide alten Enden
+  bleiben spielbar.
+- [Compiler-Gegenprobe](https://github.com/nauen/adventure_studio/actions/runs/47784339138/artifacts/16044136156): Eine Regel für Auswahl 0
+  neben der dynamischen Bedingung kompiliert. Eine potentiell
+  überlappende Regel bleibt im Modelltest abgewiesen. Der schon
+  gespielte ZIP ist nach der Korrektur vollständig bytegleich.
+
+Modell-/Exporttests prüfen die Schutzgrenzen, den Zugriffsschutz und
+die Einmal-Ausführung bei Escape. Der native Ablauf belegt nicht
+jede einzelne Grenzzahl, jeden Vergleich oder Escape für diesen
+dynamischen Schreibschritt. Mehrdimensionale Felder und erneute
+Dimensionierung sind davon getrennt und nicht abgenommen.
