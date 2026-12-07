@@ -152,10 +152,16 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
             expect(field("native-action-subtitle")).to_have_value(value)
             return f"Raumfarbe: Platz 12 → {value}"
 
+        def wait_for_condition_draft():
+            # Selecting the stored variant updates its dropdown before the queued
+            # condition form is ready. Wait for the author-visible draft identity.
+            expect(field("native-condition-selection")).to_have_value(
+                f"{ROOM} / StatusPanel / Close", timeout=30000)
+
         def select_rule(operator):
             select("native-condition-sequence",
                    f"{ROOM} / StatusPanel / Close [wenn Abstand: {subject} zu {target_name} {operator} {boundary}]")
-            expect(field("native-condition-selection")).to_have_value(f"{ROOM} / StatusPanel / Close")
+            wait_for_condition_draft()
             expect(field("native-condition-box")).to_have_value(target_choice)
             expect(field("native-condition-state")).to_have_value(str(boundary))
             expect(field("native-condition-operator")).to_have_value(operator)
@@ -186,7 +192,7 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
                     summary = color(NEAR)
                     page.locator("#native-action-add").click()
                     expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
-                expect(field("native-condition-selection")).to_have_value(f"{ROOM} / StatusPanel / Close")
+                wait_for_condition_draft()
                 select("native-condition-object", f"Abstand: {subject_label}")
                 select("native-condition-box", target_choice)
                 if uses_point:
