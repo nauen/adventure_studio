@@ -30,7 +30,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
-                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate, RoomCue, RoomCueStep,
@@ -4495,6 +4495,8 @@ SOUND_EFFECT_LABELS = {
 }
 SOUND_EFFECT_KINDS = tuple(SOUND_EFFECT_LABELS.values())
 ROOM_PRELOAD_KIND = "Raum vorladen"
+ROOM_PROTECTION_LABELS = {"lock": "Raum im Speicher halten", "unlock": "Raum-Speicherschutz aufheben"}
+ROOM_CACHE_KINDS = (ROOM_PRELOAD_KIND, *ROOM_PROTECTION_LABELS.values())
 
 
 def _room_cue_index(document, room, cue_id):
@@ -4996,6 +4998,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Raumwechsel: {step.room}"
     if isinstance(step, RoomPreloadStep):
         return f"{ROOM_PRELOAD_KIND}: {step.room}"
+    if isinstance(step, RoomProtectionStep):
+        return f"{ROOM_PROTECTION_LABELS[step.operation]}: {step.room}"
     if isinstance(step, EndGameStep):
         return "Spiel beenden"
     if isinstance(step, ScreenFadeStep):
@@ -5253,6 +5257,9 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = ChangeRoomStep(target_id)
     elif kind == ROOM_PRELOAD_KIND:
         step = RoomPreloadStep(target_id)
+    elif kind in ROOM_PROTECTION_LABELS.values():
+        operation = next(op for op, label in ROOM_PROTECTION_LABELS.items() if label == kind)
+        step = RoomProtectionStep(target_id, operation)
     elif kind == "Spiel beenden":
         step = EndGameStep()
     elif kind in ("Bild einblenden", "Bild ausblenden"):
@@ -5583,6 +5590,8 @@ def _step_fields(step):
         return ("Raum wechseln", None, None, step.room, 1, 320, 100, "S")
     if isinstance(step, RoomPreloadStep):
         return (ROOM_PRELOAD_KIND, None, None, step.room, 1, 320, 100, "S")
+    if isinstance(step, RoomProtectionStep):
+        return (ROOM_PROTECTION_LABELS[step.operation], None, None, step.room, 1, 320, 100, "S")
     if isinstance(step, EndGameStep):
         return ("Spiel beenden", None, None, None, 1, 320, 100, "S")
     if isinstance(step, ScreenFadeStep):
