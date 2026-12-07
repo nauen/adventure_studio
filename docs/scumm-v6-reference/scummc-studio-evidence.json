@@ -1598,6 +1598,39 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
         "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
       ]
+    },
+    "builtin:doSentence": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Im regulären Interaktionseditor Verben zustandsabhängig verfügbar machen. Der klassische Eingabeweg führt die gewählte Objektaktion aus.",
+      "export": "Station 7: Der unveränderte Export führt „Ansehen“ über den klassischen Rechtsklick nur bei verfügbarem Verb aus. Ausgeblendet oder gesperrt löst das Spiel die Objektaktion nicht aus. Beide alten Enden bleiben erhalten.",
+      "offen": "Kein eigener Autorenschritt zur Ausführung eines beliebigen Satzes; weitere Argument- und Kontextvarianten offen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L258",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
+      ]
+    },
+    "builtin:startScript2": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Ein Gegenstandsbild im vorhandenen Inventar verwenden; Raster und sichtbare Seiten im normalen Studio einstellen.",
+      "export": "Das exportierte Spiel ruft das Icon-Skript beim Zeichnen des Gegenstands auf. Sichtbare Inventarbilder bis zur dritten Seite, korrektes Anwählen des neunten Symbols, Rückblättern sowie Standard- und Kompaktraster in unverändertem ScummVM belegt.",
+      "offen": "Expliziter Aufruf eines benannten Skripts aus einem Autorenablauf mit frei gewählten Argumenten ist damit nicht abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L820",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
+      ]
+    },
+    "builtin:delay": {
+      "status": "Prüfbedarf",
+      "bereich": "Kamera und Szenen",
+      "studio": "Der native Raumkamera-Ablauf schreibt einen vorbereiteten Haltepunkt in Ticks. Nicht verwechseln mit Warten in Sekunden im Interaktionsablauf.",
+      "export": "Produktiver Writer für Kamera-Haltepunkte im Raum vorhanden; die Quelle allein zählt nicht als Nachweis der Haltezeit.",
+      "offen": "Effekt eines ausgewählten Tick-Haltepunkts im regulären gespeicherten Studio-Export mit sichtbarer Vorher-/Nachher-Kontrolle zuordnen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L763",
+      "belege": []
     }
   },
   "ressourcen": {
