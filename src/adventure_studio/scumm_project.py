@@ -29,7 +29,7 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
-from .scumm_state_lists import StateList, state_list_cell, state_list_symbol
+from .scumm_state_lists import ShuffleStateListStep, StateList, state_list_cell, state_list_symbol
 from .scumm_verb_presentation import VerbPresentationStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
@@ -530,7 +530,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | None = None
     skippable: bool = False
@@ -628,6 +628,8 @@ def _step_dict(step) -> dict:
               **({"relative": True} if step.relative else {}),
               **({"random_upper": step.random_upper} if step.random_upper is not None else {})}
         if isinstance(step, SetGameVariableStep)
+        else {"type": "shuffle_state_list", **vars(step)}
+        if isinstance(step, ShuffleStateListStep)
         else {"type": "object_class", **vars(step)}
         if isinstance(step, ObjectClassStep)
         else {"type": "move_object", **vars(step)}
@@ -1601,6 +1603,11 @@ def _validate_document(document: GameDocument) -> None:
                 if (type(step.relative) is not bool or type(step.value) is not int
                         or not -32768 <= step.value <= 32767):
                     raise ValueError("Game variable requires a signed 16-bit integer")
+            elif isinstance(step, ShuffleStateListStep):
+                if step.list_id not in state_lists:
+                    raise ValueError("Wähle eine vorhandene Werteliste zum Mischen.")
+                if step.last > len(state_lists[step.list_id].values):
+                    raise ValueError("Der letzte Listenplatz fehlt in der gewählten Werteliste.")
             elif isinstance(step, ObjectClassStep):
                 if (not isinstance(step.hotspot_id, str)
                         or step.hotspot_id not in {hotspot.id for hotspot in room.hotspots}
@@ -1978,7 +1985,8 @@ def _validate_document(document: GameDocument) -> None:
 
     snapshots = {}
     for sequence in document.interaction_sequences:
-        if sequence.skippable and not any(isinstance(step, SetGameVariableStep) and step.random_upper is not None
+        if sequence.skippable and not any(isinstance(step, ShuffleStateListStep) or
+                                          (isinstance(step, SetGameVariableStep) and step.random_upper is not None)
                                           for step in sequence.steps):
             names = snapshots.setdefault((sequence.room, sequence.hotspot_id), set())
             names.update(step.name for step in sequence.steps
@@ -2046,6 +2054,10 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, {"type", "name", "value", "relative", "random_upper"}, {"type", "name", "value"})
             steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False),
                                               step.get("random_upper")))
+        elif kind == "shuffle_state_list":
+            fields = {"type", "list_id", "first", "last"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ShuffleStateListStep(step["list_id"], step["first"], step["last"]))
         elif kind == "object_class":
             step = _only(raw_step, {"type", "hotspot_id", "class_id", "enabled"},
                          {"type", "hotspot_id", "class_id", "enabled"})
