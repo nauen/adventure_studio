@@ -15,7 +15,7 @@ from adventure_studio.scumm_station_probe import PANELS, in_room, observation, r
 
 REGIONS = {"running": (428, 236, 668, 269), "completed": (428, 287, 668, 320),
            "aborted": (428, 332, 668, 365)}
-PUSH, PULL, CLOSE = (392, 524), (399, 552), (232, 565)
+PUSH, PULL, CLOSE, LOOK = (392, 524), (399, 552), (232, 565), (328, 535)
 STATUS, CONTROL_DOOR, SERVICE_EXIT = PANELS["status"][2], (768, 400), (240, 400)
 
 
@@ -28,7 +28,8 @@ def observe(output, process, mode):
     def verb(button, target):
         _click(*button)
         time.sleep(.15)
-        _click(*target)
+        # Stock samples hovered objects and clicks on separate frames.
+        _run(["xdotool", "mousemove", *map(str, target), "sleep", "0.15", "click", "1"], timeout=5)
         _run(["xdotool", "mousemove", "10", "10"])
 
     def enter(room, target):
@@ -45,10 +46,7 @@ def observe(output, process, mode):
 
     def read(label):
         baseline = capture()
-        _run(["xdotool", "mousemove", *map(str, STATUS)])
-        time.sleep(.2)
-        _run(["xdotool", "click", "3"])
-        _run(["xdotool", "mousemove", "10", "10"])
+        verb(LOOK, STATUS)
         needle = time.monotonic() + 6
         while time.monotonic() < needle:
             frame = capture()
@@ -67,18 +65,21 @@ def observe(output, process, mode):
                     time.sleep(.05)
                 raise AssertionError(f"Diagnosis notice did not clear during {label}")
             time.sleep(.055)
-        raise AssertionError(f"Diagnosis notice missing during {label}")
+        frame.save(output / f"{label}-missing.png")
+        raise AssertionError(f"Diagnosis notice missing during {label}: {pixels}")
 
     if mode == "complete":
         started = time.monotonic()
         verb(PULL, STATUS)
+        # Do not send a new WalkTo while the starting verb is still pending.
+        assert read("started-in-service") == "running"
         enter("control", SERVICE_EXIT)
         verb(PUSH, CONTROL_DOOR)  # Request the same running script, not a second local copy.
         enter("service", CONTROL_DOOR)
         assert read("returned") == "running"
         time.sleep(max(0, started + 9.5 - time.monotonic()))
         assert read("finished") == "completed"
-        return {"running_after_return": True, "completed_on_original_start": True}
+        return {"started_in_service": True, "running_after_return": True, "completed_after_return": True}
     enter("control", SERVICE_EXIT)
     verb(PUSH, CONTROL_DOOR)
     enter("service", CONTROL_DOOR)
