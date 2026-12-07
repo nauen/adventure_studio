@@ -27,4 +27,21 @@ ab 601 Ticks stammt aus Modell und Eingabeparser, nicht aus v6.
   weiterlaufen. Parallele Eingaben gehören in die bestehenden
   Hintergrundabläufe und sind kein Teil dieses Tests.
 
-Vorbereitet, noch nicht umgesetzt oder abgenommen.
+## Belegt mit beiden regulären Spiel-Exporten
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47804740443/artifacts/16051544962) ändert die normale Haltekarte von 120 auf 660 Ticks,
+speichert sie und öffnet sie auf dem Handy wieder. Der Compiler
+verlinkt separat 65.535 Ticks mit dem unveränderten 16-Bit-Operanden
+`01 ff ff b0`. Das ist ein Linktest, keine Laufzeitmessung der
+Maximaldauer; 65.536 wird vor dem Export als ungültig erkannt.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47804740443/artifacts/16053286776) spielt die beiden Browser-Exporte
+bytegleich. Im Leuchtturm bleibt der Bildausschnitt bei X480 ca.
+2,08 bzw. 11,20 Sekunden stehen und springt danach jeweils nach
+X160. Beide bisherigen Endläufe bestehen mit dem längeren Export.
+ZIP-SHA-256 (kurz):
+`51b3bbbd464610ab0b68ccf31cdafbf6cc9423e049abdbf78364cd56db077f08`.
+ZIP-SHA-256 (lang):
+`95c2bc465c5193b4da54a6730bac0904a96b531903734d462bd51403b65c6302`.
+Dieser Beleg betrifft positive native Kamera-Haltewerte am
+Raumbeginn, keine allgemeine parallele Eingabeabnahme.
