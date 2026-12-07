@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+from itertools import chain
 import re
 import sys
 from dataclasses import asdict, dataclass, replace
@@ -121,7 +122,7 @@ class AnimateActorStep:
 @dataclass(frozen=True)
 class SetGameVariableStep:
     name: str
-    value: int
+    value: int | str
     relative: bool = False
     random_upper: int | None = None
 
@@ -155,6 +156,7 @@ def game_value_expression(name: str) -> str:
 def requires_ordered_value_commit(step) -> bool:
     return isinstance(step, ShuffleStateListStep) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
+                                                   or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
 
 
@@ -517,7 +519,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight
+RoomCueAction = DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | SetGameVariableStep
 
 
 @dataclass(frozen=True)
@@ -529,6 +531,16 @@ class RoomCue:
     steps: tuple[RoomCueAction, ...]
     on_cancel: tuple[RoomCueAction, ...] = ()
     start_on_entry: bool = False
+    scope: str = "room"
+    start_on_game: bool = False
+
+
+def available_room_cues(cues: tuple[RoomCue, ...], room: str) -> tuple[RoomCue, ...]:
+    return tuple(cue for cue in cues if cue.room == room or cue.scope == "game")
+
+
+def global_cue_symbol(cue: RoomCue) -> str:
+    return f"{cue.room}::ASGlobalCue_{cue.id}"
 
 
 INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
@@ -543,22 +555,22 @@ class InteractionSequence:
     verb: str
     steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
-    condition_state: int | None = None
+    condition_state: int | str | None = None
     skippable: bool = False
     condition_variable: str | None = None
     condition_operator: str = "=="
     condition_second_target: str | None = None
-    condition_second_value: int | None = None
+    condition_second_value: int | str | None = None
     condition_second_operator: str = "=="
     condition_join: str = "and"
     requires_inventory: tuple[str, ...] = ()
     story_generated: bool = False  # derived from the Story final puzzle, not an authored override
     use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
     condition_native: RuntimePredicate | None = None
-    additional_conditions: tuple[tuple[str, str, str, int], ...] = ()
+    additional_conditions: tuple[tuple[str, str, str, int | str], ...] = ()
 
     @property
-    def condition_tail(self) -> tuple[tuple[str, str, str, int], ...]:
+    def condition_tail(self) -> tuple[tuple[str, str, str, int | str], ...]:
         """Additional comparisons following the primary condition, in author order."""
         if self.condition_second_target is None:
             return self.additional_conditions
@@ -622,12 +634,21 @@ def _encode_pixels(pixels: bytes | None) -> str | None:
 
 
 def game_variable_names(document: GameDocument) -> tuple[str, ...]:
-    names = {step.name for sequence in document.interaction_sequences
-             for step in sequence.steps if isinstance(step, SetGameVariableStep)}
+    steps = (step for block in document.interaction_sequences for step in block.steps)
+    from_cues = (step for cue in document.room_cues for actions in (cue.steps, cue.on_cancel) for step in actions)
+    names = set()
+    for step in chain(steps, from_cues):
+        if isinstance(step, SetGameVariableStep):
+            names.add(step.name)
+            if isinstance(step.value, str):
+                names.add(step.value)
     names.update(sequence.condition_variable for sequence in document.interaction_sequences
                  if sequence.condition_variable is not None)
     names.update(target[4:] for sequence in document.interaction_sequences
                  for _, target, _, _ in sequence.condition_tail if target.startswith("var:"))
+    names.update(value[4:] for sequence in document.interaction_sequences
+                 for value in (sequence.condition_state, *(row[3] for row in sequence.condition_tail))
+                 if isinstance(value, str))
     def scalar(name):
         dynamic = dynamic_state_list_cell(name)
         return dynamic[1] if dynamic is not None else name
@@ -854,7 +875,9 @@ def document_dict(document: GameDocument) -> dict:
             {"room": cue.room, "id": cue.id, "label": cue.label,
              "steps": [_step_dict(step) for step in cue.steps],
              "on_cancel": [_step_dict(step) for step in cue.on_cancel],
-             **({"start_on_entry": True} if cue.start_on_entry else {})}
+             **({"start_on_entry": True} if cue.start_on_entry else {}),
+             **({"start_on_game": True} if cue.start_on_game else {}),
+             **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
                             for item in document.state_lists]} if document.state_lists else {}),
@@ -1066,6 +1089,18 @@ def _validate_document(document: GameDocument) -> None:
             game_variable_symbol(name)
         elif cell[0] not in state_lists or cell[1] >= len(state_lists[cell[0]].values):
             raise ValueError("Wähle einen vorhandenen Listenplatz in einer Werteliste.")
+
+    def check_value_step(step):
+        check_value_reference(step.name)
+        if type(step.relative) is not bool:
+            raise ValueError("Game variable change must be a boolean")
+        if isinstance(step.value, str):
+            check_value_reference(step.value)
+            if step.relative:
+                raise ValueError("Beim Übernehmen eines Spielwerts keine Differenz angeben.")
+        elif type(step.value) is not int or not -32768 <= step.value <= 32767:
+            raise ValueError("Game variable requires a signed 16-bit integer")
+
     costume_frames = {costume.name: {frame.id for frame in costume.frames}
                       for costume in document.costumes}
     seen_template_names = set()
@@ -1463,8 +1498,14 @@ def _validate_document(document: GameDocument) -> None:
         if key in room_cue_keys or not isinstance(cue.label, str) or not cue.label.strip():
             raise ValueError("Ein Hintergrundablauf braucht einen Namen und eine eindeutige ID im Raum.")
         room_cue_keys.add(key)
-        if type(cue.start_on_entry) is not bool:
-            raise ValueError("Der Raumablauf braucht eine gültige Startauslösung.")
+        if cue.scope not in ("room", "game"):
+            raise ValueError("Ein Hintergrundablauf ist raumlokal oder spielweit.")
+        if type(cue.start_on_entry) is not bool or type(cue.start_on_game) is not bool:
+            raise ValueError("Der Hintergrundablauf braucht eine gültige Startauslösung.")
+        if cue.start_on_game and cue.scope != "game":
+            raise ValueError("Ein Ablauf beim Spielstart muss spielweit sein.")
+        if cue.start_on_game and cue.start_on_entry:
+            raise ValueError("Wähle nur eine automatische Startauslösung.")
         if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
@@ -1472,6 +1513,8 @@ def _validate_document(document: GameDocument) -> None:
         cue_actions = (*((step, False) for step in cue.steps),
                        *((step, True) for step in cue.on_cancel))
         for step, cancelling in cue_actions:
+            if cue.scope == "game" and not isinstance(step, (DelayStep, SetGameVariableStep)):
+                raise ValueError("Spielweite Abläufe brauchen Aktionen ohne Raumziel.")
             if isinstance(step, SoundEffectStep):
                 if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
                         or step.operation not in (("stop",) if cancelling else ("start", "stop"))):
@@ -1480,11 +1523,17 @@ def _validate_document(document: GameDocument) -> None:
                 if (not isinstance(step.hotspot_id, str) or not valid_condition_object(room, step.hotspot_id, step.state)
                         or "::" in step.hotspot_id or (room.name, step.hotspot_id) in talk_targets):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle einen gültigen Zustand für ein Objekt dieses Raums.")
+            elif isinstance(step, SetGameVariableStep):
+                check_value_step(step)
             elif isinstance(step, DelayStep) and not cancelling:
                 if type(step.seconds) is not int or step.seconds < 1:
                     raise ValueError(f"{room.name}/{cue.label}: Die Wartezeit muss aus positiven ganzen Sekunden bestehen.")
             elif not isinstance(step, (RoomColor, RoomLight)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
+
+    global_ids = {cue.id for cue in document.room_cues if cue.scope == "game"}
+    if any(sum(cue.id == identifier for cue in document.room_cues) != 1 for identifier in global_ids):
+        raise ValueError("Die ID eines spielweiten Hintergrundablaufs muss im Projekt eindeutig sein.")
 
     timed_targets = set()
     for sequence in document.interaction_sequences:
@@ -1563,13 +1612,16 @@ def _validate_document(document: GameDocument) -> None:
                                     walkbox_count=len(room.walkboxes),
                                     inventory_rooms=document.rooms, room_name=room.name,
                                     costume_ids=costumes_by_name,
-                                    cue_symbols={cue_id: cue_id for owner, cue_id in room_cue_keys
-                                                 if owner == room.name})
+                                    cue_symbols={cue.id: cue.id for cue in available_room_cues(document.room_cues, room.name)})
         if sequence.condition_variable is not None:
             check_value_reference(sequence.condition_variable)
-            if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int
-                    or not -32768 <= sequence.condition_state <= 32767):
-                raise ValueError("Variable condition requires one named variable and a signed 16-bit value")
+            value = sequence.condition_state
+            if sequence.condition_hotspot_id is not None:
+                raise ValueError("Variable condition cannot also compare an object state")
+            if isinstance(value, str) and value.startswith("var:"):
+                check_value_reference(value[4:])
+            elif type(value) is not int or not -32768 <= value <= 32767:
+                raise ValueError("Variable condition requires a game value or a signed 16-bit number")
         elif (sequence.condition_hotspot_id is None) != (sequence.condition_state is None):
             raise ValueError("Interaction condition requires both an object and a state")
         if sequence.condition_hotspot_id is not None and not valid_condition_object(
@@ -1588,14 +1640,15 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("An additional condition requires a join, target, operator and value")
             join, target, operator, value = clause
             if (not isinstance(target, str) or not sequence.has_condition
-                    or join not in ("and", "or") or operator not in ("==", "!=", "<", "<=", ">", ">=")
-                    or type(value) is not int):
+                    or join not in ("and", "or") or operator not in ("==", "!=", "<", "<=", ">", ">=")):
                 raise ValueError("Combined condition requires valid comparisons")
             if target.startswith("var:"):
                 check_value_reference(target[4:])
-                if not -32768 <= value <= 32767:
+                if isinstance(value, str) and value.startswith("var:"):
+                    check_value_reference(value[4:])
+                elif type(value) is not int or not -32768 <= value <= 32767:
                     raise ValueError("Additional variable value outside signed 16-bit range")
-            elif operator != "==" or not valid_condition_object(room, target, value):
+            elif type(value) is not int or operator != "==" or not valid_condition_object(room, target, value):
                 raise ValueError("Additional object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
             if sequence.verb == "WalkTo" and (isinstance(step, ChangeRoomStep)
@@ -1619,10 +1672,7 @@ def _validate_document(document: GameDocument) -> None:
                 if actor.direction not in {direction.direction for direction in animation.directions}:
                     raise ValueError("Interaction animation lacks Actor direction")
             elif isinstance(step, SetGameVariableStep):
-                check_value_reference(step.name)
-                if (type(step.relative) is not bool or type(step.value) is not int
-                        or not -32768 <= step.value <= 32767):
-                    raise ValueError("Game variable requires a signed 16-bit integer")
+                check_value_step(step)
             elif isinstance(step, ShuffleStateListStep):
                 if step.list_id not in state_lists:
                     raise ValueError("Wähle eine vorhandene Werteliste zum Mischen.")
@@ -1716,9 +1766,10 @@ def _validate_document(document: GameDocument) -> None:
                                                  if asset.room == room.name}):
                     raise ValueError("Interaction sound effect requires a room sound and start/stop operation")
             elif isinstance(step, RoomCueStep):
-                if (not isinstance(step.cue_id, str) or (room.name, step.cue_id) not in room_cue_keys
+                if (not isinstance(step.cue_id, str)
+                        or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)
                         or step.operation not in ("start", "stop", "wait")):
-                    raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums.")
+                    raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
                 if sequence.skippable and step.operation != "wait":
                     raise ValueError("Hintergrundabläufe können noch nicht aus einem mit Escape überspringbaren Ablauf gesteuert werden.")
             elif isinstance(step, VoiceLineStep):
@@ -1906,12 +1957,27 @@ def _validate_document(document: GameDocument) -> None:
     def condition_regions(item):
         def regions(target, operator, value):
             extra = {}
+            low, high = -32768, 32767
             if target[0] == "variable":
-                dynamic = dynamic_state_list_cell(target[1])
-                if dynamic is not None:
-                    key, index = dynamic
-                    extra[("variable", index)] = (1, len(state_lists[key].values))
-            return [{**extra, target: (lo, hi)} for lo, hi in comparison_ranges(operator, value) if lo <= hi]
+                lhs = target[1]
+                rhs = value[4:] if isinstance(value, str) else None
+                for name in (lhs, rhs):
+                    dynamic = dynamic_state_list_cell(name)
+                    if dynamic is not None:
+                        key, index = dynamic
+                        column = ("variable", index)
+                        extra[column] = (1, min(extra.get(column, (1, len(state_lists[key].values)))[1],
+                                                len(state_lists[key].values)))
+                if rhs is not None:
+                    a, b = sorted((lhs, rhs))
+                    if a != lhs:
+                        operator = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}.get(operator, operator)
+                    # Compare regions for the same pair; no assumption about
+                    # correlations among distinct pairs or individual values.
+                    target, value = ("value-pair", a, b), 0
+                    low, high = (0, 0) if a == b else (-65535, 65535)
+            return [{**extra, target: (lo, hi)} for lo, hi in comparison_ranges(operator, value, low, high)
+                    if lo <= hi]
 
         if item.condition_native is not None:
             predicate = item.condition_native
@@ -2043,6 +2109,7 @@ def _validate_document(document: GameDocument) -> None:
             continue
         guards = [item for item in group if item.has_condition]
         if any(item.condition_native is not None or item.condition_second_target is not None
+               or isinstance(item.condition_state, str)
                or dynamic_state_list_cell(item.condition_variable) is not None for item in guards):
             # As for Use and traversal, distinguish genuinely ambiguous
             # guards from multiple provably disjoint compound states.
@@ -2810,11 +2877,12 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Raumabläufe müssen als Liste gespeichert sein.")
     room_cues = []
     for raw_cue in raw_cues:
-        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry"},
+        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
-                                 item.get("start_on_entry", False)))
+                                 item.get("start_on_entry", False), item.get("scope", "room"),
+                                 item.get("start_on_game", False)))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")

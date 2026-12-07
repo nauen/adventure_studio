@@ -21,6 +21,7 @@ class RoomCueFormTest(unittest.TestCase):
         app = make_app()
         components = {item["props"].get("elem_id"): item for item in app.config["components"]}
         self.assertIn("room-cue-editor", components)
+        self.assertIn(("Spielweit", "game"), map(tuple, components["room-cue-scope"]["props"]["choices"]))
         self.assertIn(("Beim Betreten", "entry"),
                       map(tuple, components["room-cue-trigger"]["props"]["choices"]))
         self.assertIn((ROOM_CUE_START, ROOM_CUE_START),
@@ -41,9 +42,9 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertEqual(room_refresh[-1], gr.skip())
 
         _, name_action = handler("name_action")
-        raw, pick, label, _step, _state, mode, status = name_action(
+        raw, pick, label, _step, _state, _scope, mode, status = name_action(
             raw, "Service", None, "Warnsignal", "steps", None, "manual", fresh[3])
-        self.assertEqual(mode, "manual")
+        self.assertEqual(mode["value"], "manual")
         self.assertEqual(label, "Warnsignal")
         self.assertEqual(status, "Hintergrundablauf gespeichert.")
         cue_id = pick["value"]
@@ -54,12 +55,12 @@ class RoomCueFormTest(unittest.TestCase):
         # native.change can carry the old, empty picker value after saving
         # the new cue and updating the editor's server-side snapshot.
         stale = refresh(raw, "Service", None, "steps", None, loaded)
-        self.assertEqual(stale, ({"__type__": "update"},) * 5)
+        self.assertEqual(stale, (gr.skip(),) * len(fresh))
         self.assertNotIn("value", fresh[0])
 
         entry, *_ = name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", loaded)
         reopened = refresh(entry, "Service", cue_id, "steps", None, None)
-        self.assertEqual(reopened[-1], "entry")
+        self.assertEqual(reopened[-1]["value"], "entry")
         self.assertTrue(parse_document(entry).room_cues[0].start_on_entry)
         with self.assertRaisesRegex(gr.Error, "erneut auswählen"):
             name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", fresh[3])
@@ -114,8 +115,30 @@ class RoomCueFormTest(unittest.TestCase):
         add_binding, add = handler("add_with_use_source")
         add_args = (None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
                     None, "OtherTarget", None, None, None, None, "",
-                    None, None, None, None, None, None, cue_id, "", None, None, None)
+                    None, None, None, None, None, None, None, cue_id, "", None, None, None)
         self.assertEqual(len(add_args), len(add_binding["inputs"]))
         output = add(*add_args)
         added = next(value for comp, value in output.items() if comp._id == native_state_id)
         self.assertEqual(sequence_steps(added, "Service|StatusPanel|Pull"), ("Hintergrundablauf starten: Warnsignal",))
+
+        global_raw, global_pick, *_ = name_action(
+            raw, "Service", None, "Wartungsdiagnose", "steps", None, "manual", None, "game")
+        shared_id = global_pick["value"]
+        _, trigger_options = handler("scope_trigger_options")
+        self.assertIn(("Beim Spielstart", "game-start"), trigger_options("game", "entry")["choices"])
+        self.assertEqual(trigger_options("room", "game-start")["value"], "manual")
+        distinct, *_ = name_action(
+            global_raw, "Service", shared_id, "Wartungsdiagnose", "steps", None, "game-start",
+            refresh(global_raw, "Service", shared_id, "steps", None, None)[3], "game")
+        reopened_trigger = refresh(distinct, "Service", shared_id, "steps", None, None)[-1]
+        self.assertEqual(reopened_trigger["value"], "game-start")
+        self.assertTrue(next(item for item in parse_document(distinct).room_cues
+                             if item.id == shared_id).start_on_game)
+
+        def shared_options(room):
+            updates = dict(zip(labels["outputs"], describe(ROOM_CUE_START, global_raw, room), strict=True))
+            return updates[cue_control]["choices"]
+
+        self.assertIn(("Wartungsdiagnose (spielweit)", shared_id), shared_options("Control"))
+        self.assertNotIn(("Warnsignal", cue_id), shared_options("Control"))
+        self.assertIn(("Warnsignal", cue_id), shared_options("Service"))

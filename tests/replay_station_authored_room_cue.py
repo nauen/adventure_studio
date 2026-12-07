@@ -9,7 +9,7 @@ import tempfile
 import time
 from zipfile import ZipFile
 
-from PIL import ImageGrab
+from PIL import ImageChops, ImageGrab
 
 from adventure_studio.scumm_dialogue_probe import _click, _walk_click
 from adventure_studio.scumm_station_probe import (
@@ -42,7 +42,35 @@ def signal_audio(path):
     return max(_tone(channel, RATE, 660) for channel in channels)
 
 
-def watch(output, process, *, mode):
+def witness_state(output, process, mode):
+    regions = {"running": (428, 236, 668, 269), "completed": (428, 287, 668, 320),
+               "aborted": (428, 332, 668, 365)}
+    expected = "completed" if mode == "natural" else "aborted"
+
+    def capture():
+        if process.poll() is not None:
+            raise RuntimeError("The original interpreter exited during the puzzle-state check")
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    baseline = capture()
+    _click(399, 552)  # Existing Pull verb executes the test's read-only status notice.
+    time.sleep(.15)
+    _click(*PANELS["status"][2])
+    until = time.monotonic() + 6
+    while time.monotonic() < until:
+        current = capture()
+        changed = {name: sum(ImageChops.difference(baseline.crop(box), current.crop(box))
+                             .convert("L").histogram()[20:]) for name, box in regions.items()}
+        if changed[expected] >= 100:
+            assert max(n for name, n in changed.items() if name != expected) < 70, changed
+            current.save(output / f"diagnosis-{expected}.png")
+            return {"expected": expected, "pixels": changed}
+        time.sleep(.06)
+    current.save(output / f"diagnosis-{expected}-missing.png")
+    raise AssertionError(f"Expected {expected} diagnosis after {mode}: {changed}")
+
+
+def watch(output, process, *, mode, puzzle=False):
     audio = output / "station-alarm.raw"
     abort, depart = mode == "cancelled", mode == "departure"
 
@@ -126,7 +154,8 @@ def watch(output, process, *, mode):
         verify_signal(samples, planned_seconds=PLANNED_SECONDS, stopped_at=stopped_at if abort else None,
                       stop_requested_at=stop_requested_at)
     return {"stop_requested_at": stop_requested_at, "stopped_at": stopped_at,
-            "status_seen": stopped_at is not None, "sample_count": len(samples)}
+            "status_seen": stopped_at is not None, "sample_count": len(samples),
+            **({"diagnosis": witness_state(output, process, mode)} if puzzle else {})}
 
 
 def run(output, scummc, browser_output=None):
@@ -163,11 +192,12 @@ def run(output, scummc, browser_output=None):
     if browser_output is not None and any(hashes[name] != digest
                                           for name, digest in browser_report["linked_sha256"].items()):
         raise ValueError("Linked files changed in transit from the browser")
+    puzzle = browser_output is not None and browser_report.get("mode") == "puzzle-state"
     results = {}
     for mode in ("natural", "cancelled", "departure"):
         report = play_station(game, output / mode, game / "project.json", service_check_only=True,
                               service_observer=lambda folder, proc: watch(folder, proc,
-                                                                           mode=mode))
+                                                                           mode=mode, puzzle=puzzle))
         if not report["service_check_passed"] or report["passed"]:
             raise AssertionError("This is an isolated native service witness, not a full reference regression")
         results[mode] = report["service_observation"]

@@ -1,26 +1,36 @@
 """Normal room interaction controls for a named background action list."""
 
-from .scumm_project import parse_document
+from .scumm_project import game_variable_names, parse_document
+from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
-    ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, _describe, _step_fields,
+    COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, _describe, _step_fields,
     edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue,
 )
 
 
 def build_room_cue_controls(gr):
+    local_triggers = (("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry"))
+
+    def trigger_choices(mode):
+        return (*local_triggers, ("Beim Spielstart", "game-start")) if mode == "game" else local_triggers
+
+    variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
+                      COPY_GAME_VALUE_KIND)
     kinds = ("Sound starten", "Sound stoppen", "Objektzustand setzen", "Warten",
-             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
+             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen, während das Spiel bedienbar bleibt. "
-                    "Sie können durch eine Interaktion oder automatisch beim Betreten starten. "
-                    "„Beim Stoppen“ gilt auch beim Verlassen des Raums.")
+                    "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Spielstart beginnen. "
+                    "Raumlokale Abläufe stoppen beim Verlassen des Raums; spielweite laufen weiter.")
         with gr.Row():
             cue = gr.Dropdown(label="Hintergrundablauf", elem_id="room-cue-select")
             label = gr.Textbox(label="Name des Hintergrundablaufs", elem_id="room-cue-name")
             clear = gr.Button("Neuer Ablauf")
             save = gr.Button("Ablauf speichern", elem_id="room-cue-save")
             delete = gr.Button("Ablauf löschen")
-        trigger = gr.Radio([("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry")],
+        scope = gr.Radio([("Nur in diesem Raum", "room"), ("Spielweit", "game")],
+                         value="room", label="Geltungsbereich", interactive=True, elem_id="room-cue-scope")
+        trigger = gr.Radio(trigger_choices("room"),
                            value="manual", label="Starten", interactive=True, elem_id="room-cue-trigger")
         section = gr.Radio([("Ablauf", "steps"), ("Beim Stoppen", "on_cancel")],
                            value="steps", label="Aktionen bearbeiten", elem_id="room-cue-section")
@@ -29,8 +39,10 @@ def build_room_cue_controls(gr):
             kind = gr.Dropdown(choices=kinds, value=kinds[0], label="Aktion im Hintergrundablauf",
                                elem_id="room-cue-action")
             target = gr.Dropdown(label="Ton", elem_id="room-cue-target")
+            source_value = gr.Dropdown(label="Wert übernehmen aus", visible=False, elem_id="room-cue-source")
             amount = gr.Number(label="Wert", value=1, precision=0, visible=False, elem_id="room-cue-value")
-            first = gr.Number(label="Erster Palettenplatz", value=0, precision=0, visible=False)
+            first = gr.Number(label="Erster Palettenplatz", value=0, precision=0, visible=False,
+                              elem_id="room-cue-extra-value")
             last = gr.Number(label="Letzter Palettenplatz", value=255, precision=0, visible=False)
             color = gr.Textbox(label="Farbe", visible=False, elem_id="room-cue-color")
         with gr.Row():
@@ -57,23 +69,28 @@ def build_room_cue_controls(gr):
             identity = (selected_room, cues, selected_cue, selected_section)
             if identity == loaded:
                 return (gr.skip(),) * len(outputs)
-            options = [(f"{i+1}. {_describe(action)}", i) for i, action in enumerate(actions)]
+            labels = {item.id: item.label for item in document.state_lists} if document else {}
+            options = [(f"{i+1}. {_describe(action, labels)}", i) for i, action in enumerate(actions)]
             # Selecting an existing cue may load its title. A passive project,
             # section or room refresh with no cue must not erase a typed name.
             different_cue = loaded is None or (loaded[0], loaded[2]) != (selected_room, selected_cue)
             name = item.label if item is not None and different_cue else gr.skip()
             selected_trigger = gr.skip()
+            selected_scope = gr.skip()
             if item is not None and (activate or different_cue):
-                selected_trigger = "entry" if item.start_on_entry else "manual"
+                mode = "game-start" if item.start_on_game else "entry" if item.start_on_entry else "manual"
+                selected_trigger = gr.update(choices=trigger_choices(item.scope), value=mode)
+                selected_scope = item.scope
             elif item is None and user_selection:
-                selected_trigger = "manual"
+                selected_trigger = gr.update(choices=trigger_choices("room"), value="manual")
+                selected_scope = "room"
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
                              **({"value": item.id if item else None} if activate else {}))
             return (pick, name, gr.update(choices=options,
-                    value=selected_step if selected_step in range(len(actions)) else None), identity, selected_trigger)
+                    value=selected_step if selected_step in range(len(actions)) else None), identity, selected_scope, selected_trigger)
 
         inputs = [native, room, cue, section, step, snapshot]
-        outputs = [cue, label, step, snapshot, trigger]
+        outputs = [cue, label, step, snapshot, scope, trigger]
         gr.on([native.change, room.change, section.input], view, inputs, outputs,
               trigger_mode="always_last", show_progress="hidden")
 
@@ -82,56 +99,91 @@ def build_room_cue_controls(gr):
                         loaded, user_selection=True)
 
         cue.input(select_cue, inputs, outputs, show_progress="hidden")
-        clear.click(lambda: (gr.update(value=None), "", gr.update(choices=[], value=None), None, "manual"),
+        clear.click(lambda: (gr.update(value=None), "", gr.update(choices=[], value=None), None, "room",
+                             gr.update(choices=trigger_choices("room"), value="manual")),
                     [], outputs, show_progress="hidden")
 
-        def operands(raw, selected_room, selected_kind, value=None, number=None, start=None, end=None, text=None):
+        def scope_actions(mode, current):
+            actions = ("Warten", *variable_kinds) if mode == "game" else kinds
+            return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
+
+        scope.change(scope_actions, [scope, kind], [kind], queue=False, show_progress="hidden")
+
+        def scope_trigger_options(mode, previous):
+            choices = trigger_choices(mode)
+            return gr.update(choices=choices,
+                             value=previous if previous in {key for _, key in choices} else "manual")
+
+        scope.input(scope_trigger_options, [scope, trigger], [trigger], queue=False, show_progress="hidden")
+
+        def operands(raw, selected_room, selected_kind, value=None, number=None, start=None, end=None, text=None,
+                     source=None):
             document = parse_document(raw) if raw else None
             area = next((r for r in document.rooms if r.name == selected_room), None) if document else None
             sound = selected_kind in ("Sound starten", "Sound stoppen")
             obj = selected_kind == "Objektzustand setzen"
             lighting = selected_kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
+            variable = selected_kind in variable_kinds
+            copy = selected_kind == COPY_GAME_VALUE_KIND
+            random = selected_kind == "Spielvariable zufällig setzen"
+            names = game_variable_names(document) if variable and document else ()
+            values = [*((name, "var:" + name) for name in names),
+                      *state_value_choices(document.state_lists, names)] if variable and document else []
             choices = ([(name, name) for name in room_action_sound_ids(raw, selected_room)] if sound and area else
-                       [(f"{h.label} ({h.id})", h.id) for h in area.hotspots] if obj and area else [])
-            return (gr.update(choices=choices, label="Ton" if sound else "Objekt",
-                              value=value if value in dict(choices).values() else None, visible=sound or obj),
+                       [(f"{h.label} ({h.id})", h.id) for h in area.hotspots] if obj and area else values)
+            return (gr.update(choices=choices, label=("Spielwert wählen oder Namen eingeben" if variable else "Ton" if sound else "Objekt"),
+                              allow_custom_value=variable, value=value if value in dict(choices).values() else None,
+                              visible=sound or obj or variable),
                     gr.update(label={"Warten": "Sekunden", ROOM_COLOR_KIND: "Palettenplatz",
-                                     ROOM_BRIGHTNESS_KIND: "Helligkeitsfaktor"}.get(selected_kind, "Objektzustand"),
+                                     ROOM_BRIGHTNESS_KIND: "Helligkeitsfaktor", "Spielvariable setzen": "Neuer Wert",
+                                     "Spielvariable ändern": "Änderung um", "Spielvariable zufällig setzen": "Kleinster Zufallswert"}.get(selected_kind, "Objektzustand"),
                               value=number if number is not None else (255 if selected_kind == ROOM_BRIGHTNESS_KIND else 1),
-                              visible=obj or selected_kind in ("Warten", ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND)),
-                    gr.update(value=0 if start is None else start, visible=lighting),
+                              visible=obj or (variable and not copy) or selected_kind in ("Warten", ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND)),
+                    gr.update(label="Größter Zufallswert" if random else "Erster Palettenplatz",
+                              value=0 if start is None else start, visible=lighting or random),
                     gr.update(value=255 if end is None else end, visible=lighting),
                     gr.update(label="Farbe (Hex)" if selected_kind == ROOM_COLOR_KIND else "Rot-, Grün- und Blaufaktor",
                               value=text if text is not None else ("#ffffff" if selected_kind == ROOM_COLOR_KIND else "255, 255, 255"),
-                              visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)))
+                              visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)),
+                    gr.update(choices=values, value=source if copy else None, visible=copy))
 
-        operand_outputs = [target, amount, first, last, color]
+        operand_outputs = [target, amount, first, last, color, source_value]
         gr.on([kind.input, room.change], operands, [native, room, kind], operand_outputs,
               trigger_mode="always_last", show_progress="hidden")
 
+        def refresh_variable_choices(raw, selected_room, selected_kind):
+            if selected_kind not in variable_kinds:
+                return gr.skip(), gr.skip()
+            target_values, *_, source_values = operands(raw, selected_room, selected_kind)
+            return gr.update(choices=target_values["choices"]), gr.update(choices=source_values["choices"])
+
+        native.change(refresh_variable_choices, [native, room, kind], [target, source_value],
+                      trigger_mode="always_last", show_progress="hidden")
+
         def selected(raw, selected_room, selected_cue, selected_section, number):
             if not raw or type(number) is not int:
-                return (gr.skip(),) * 6
+                return (gr.skip(),) * (1 + len(operand_outputs))
             matching = next((item for item in parse_document(raw).room_cues
                              if (item.room, item.id) == (selected_room, selected_cue)), None)
             actions = getattr(matching, selected_section, ()) if matching else ()
             if number not in range(len(actions)):
-                return (gr.skip(),) * 6
+                return (gr.skip(),) * (1 + len(operand_outputs))
             fields = _step_fields(actions[number])
             return (fields[0], *operands(raw, selected_room, fields[0], fields[3], fields[4], fields[5],
-                                         fields[6], fields[8] if len(fields) > 8 else None))
+                                         fields[6], fields[8] if len(fields) > 8 else None, fields[1]))
 
         step.input(selected, [native, room, cue, section, step], [kind, *operand_outputs], show_progress="hidden")
 
-        def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded):
+        def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded, selected_scope=None):
             try:
-                if mode not in ("manual", "entry"):
+                if mode not in ("manual", "entry", "game-start"):
                     raise ValueError("Bitte wählen, wann der Ablauf startet.")
                 if selected_cue is not None and (loaded is None or
                         (loaded[0], loaded[2]) != (selected_room, selected_cue)):
                     raise ValueError("Bitte den Hintergrundablauf erneut auswählen.")
                 new, cue_id = save_room_cue(raw, selected_room, selected_cue, name,
-                                           start_on_entry=mode == "entry")
+                                           start_on_entry=mode == "entry", scope=selected_scope,
+                                           start_on_game=mode == "game-start")
                 return (new, *view(new, selected_room, cue_id, selected_section, number, None, activate=True),
                         "Hintergrundablauf gespeichert.")
             except ValueError as exc:
@@ -140,29 +192,32 @@ def build_room_cue_controls(gr):
         def delete_action(raw, selected_room, selected_cue, selected_section):
             try:
                 new = remove_room_cue(raw, selected_room, selected_cue)
-                choice, _, action, loaded, _ = view(new, selected_room, None, selected_section, None, None, activate=True)
-                return (new, choice, "", action, loaded, "manual", "Hintergrundablauf gelöscht.")
+                choice, _, action, loaded, _, _ = view(new, selected_room, None, selected_section, None, None, activate=True)
+                return (new, choice, "", action, loaded, "room",
+                        gr.update(choices=trigger_choices("room"), value="manual"), "Hintergrundablauf gelöscht.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
 
         results = [native, *outputs, status]
-        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot], results,
+        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope], results,
                    concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
         delete.click(delete_action, [native, room, cue, section], results,
                      concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
 
         def edit_operation(operation):
             def apply(raw, selected_room, selected_cue, selected_section, number, selected_kind,
-                      resource, value, start, end, text):
+                      resource, value, start, end, text, source=None):
                 try:
+                    if selected_kind in variable_kinds and isinstance(resource, str) and not resource.startswith("var:"):
+                        resource = "var:" + resource.strip()
                     new = edit_room_cue_action(raw, selected_room, selected_cue, selected_section,
                                               operation, number, kind=selected_kind, target_id=resource,
-                                              amount=value, x=start, y=end, subtitle=text)
+                                              amount=value, x=start, y=end, subtitle=text, source=source)
                     position = (number + (-1 if operation == "up" else 1)
                                 if operation in ("up", "down") and type(number) is int else number)
-                    choice, _, action, loaded, _ = view(new, selected_room, selected_cue, selected_section, position, None, activate=True)
+                    choice, _, action, loaded, _, _ = view(new, selected_room, selected_cue, selected_section, position, None, activate=True)
                     count = len(action["choices"])
-                    return (new, choice, gr.skip(), action, loaded, gr.skip(),
+                    return (new, choice, gr.skip(), action, loaded, gr.skip(), gr.skip(),
                             f"Aktionen gespeichert: {count} {'Schritt' if count == 1 else 'Schritte'}.")
                 except ValueError as exc:
                     raise gr.Error(str(exc)) from exc

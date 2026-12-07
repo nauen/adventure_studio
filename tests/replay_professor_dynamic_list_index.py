@@ -24,7 +24,7 @@ WITNESS = (429, 342, 760, 371)  # Authored (120,81), below the photo hint.
 PUSH, OPEN, CLOSE, PULL = (399, 524), (230, 524), (230, 552), (399, 552)
 
 
-def observe_dynamic_list(game, output):
+def observe_dynamic_list(game, output, mode=None):
     output.mkdir()
     slot = output / "tentacle.s01"
     with (output / "scummvm.log").open("w") as log:
@@ -103,21 +103,47 @@ def observe_dynamic_list(game, output):
 
         try:
             office("before-change")
-            act(PULL)  # The zero-initialized selector is not a valid native slot.
-            invalid_before = expect_absent("invalid-at-start")
-            act(PUSH)  # Select slot 2 through the existing verb UI.
-            empty_second = expect_absent("second-slot-initially-empty")
-            act(PULL)
-            second = expect_hint("second-slot-changed")
-            act(OPEN)  # Select slot 4; slot 2 being nonzero must not match.
-            empty_fourth = expect_absent("fourth-slot-initially-empty")
-            act(PULL)
-            fourth = expect_hint("fourth-slot-changed")
-            before = expect_hint("both-slots-and-unchanged-neighbours", point=NOTEBOOK, box=WITNESS)
-            act(CLOSE)
-            act(PULL)
-            invalid_after = expect_absent("invalid-after-valid-writes")
-            unchanged = expect_hint("invalid-write-keeps-both-slots", point=NOTEBOOK, box=WITNESS)
+            if mode == "compare":
+                invalid_before = expect_absent("invalid-at-start", box=(HINT[0], HINT[1], WITNESS[2], WITNESS[3]))
+                act(PUSH)  # Compare 11 to the live code in slot 2: 11.
+                first_match = expect_hint("code-11-matches")
+                act(OPEN)  # The entry remains 11; slot 4 contains code 23.
+                mismatch = expect_hint("entry-11-does-not-match-code-23", box=WITNESS)
+                act(PULL)  # Enter 23, now matching the current code.
+                second_match = expect_hint("code-23-matches")
+                act(CLOSE)
+                invalid_after = expect_absent("invalid-after-matching-code", box=(HINT[0], HINT[1], WITNESS[2], WITNESS[3]))
+                act(OPEN)  # Save a valid active code and entry.
+            elif mode == "copy":
+                act(PULL)
+                invalid_before = expect_absent("invalid-at-start")
+                act(PUSH)
+                act(PULL)
+                second = expect_hint("remembered-slot-two")
+                act(OPEN)
+                sticky = expect_hint("selection-alone-keeps-remembered-two")
+                act(PULL)
+                gone = expect_absent("remembered-two-replaced")
+                fourth = expect_hint("remembered-slot-four", point=NOTEBOOK, box=WITNESS)
+                act(CLOSE)
+                act(PULL)
+                unchanged = expect_hint("invalid-keeps-remembered-four", point=NOTEBOOK, box=WITNESS)
+            else:
+                act(PULL)  # The zero-initialized selector is not a valid native slot.
+                invalid_before = expect_absent("invalid-at-start")
+                act(PUSH)  # Select slot 2 through the existing verb UI.
+                empty_second = expect_absent("second-slot-initially-empty")
+                act(PULL)
+                second = expect_hint("second-slot-changed")
+                act(OPEN)  # Select slot 4; slot 2 being nonzero must not match.
+                empty_fourth = expect_absent("fourth-slot-initially-empty")
+                act(PULL)
+                fourth = expect_hint("fourth-slot-changed")
+                before = expect_hint("both-slots-and-unchanged-neighbours", point=NOTEBOOK, box=WITNESS)
+                act(CLOSE)
+                act(PULL)
+                invalid_after = expect_absent("invalid-after-valid-writes")
+                unchanged = expect_hint("invalid-write-keeps-both-slots", point=NOTEBOOK, box=WITNESS)
 
             capture().save(output / "save-ready.png")
             open_native_global_menu()
@@ -141,6 +167,17 @@ def observe_dynamic_list(game, output):
             player.wait(timeout=10)
             player = start(load=True)
             office("loaded-office")
+            if mode == "compare":
+                loaded = expect_hint("code-23-matches-after-load")
+                assert sha256(slot.read_bytes()).hexdigest() == digest
+                return {"match_pixels": [first_match, second_match, loaded], "mismatch_pixels": mismatch,
+                        "invalid_pixels": [invalid_before, invalid_after], "native_slot_sha256": digest}
+            if mode == "copy":
+                loaded = expect_hint("remembered-four-loaded", point=NOTEBOOK, box=WITNESS)
+                assert sha256(slot.read_bytes()).hexdigest() == digest
+                return {"invalid_initial_pixels": invalid_before, "replaced_hint_pixels": gone,
+                        "slot_two_pixels": [second, sticky], "slot_four_pixels": [fourth, unchanged, loaded],
+                        "native_slot_sha256": digest}
             invalid_loaded = expect_absent("invalid-selector-loaded")
             loaded = expect_hint("both-slots-loaded", point=NOTEBOOK, box=WITNESS)
             act(PUSH)
@@ -172,7 +209,7 @@ def run(browser, output):
             (game / name).write_bytes(bundle.read(name))
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == report["linked_sha256"]
-    values = observe_dynamic_list(game, output / "dynamic-save")
+    values = observe_dynamic_list(game, output / "dynamic-save", report.get("mode"))
     result = play_professor(game, output / "both-endings", professor=True,
                             bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
     assert result["passed"] and result["uninterrupted_ending_exit_code"] == result["loaded_ending_exit_code"] == 0

@@ -1254,40 +1254,48 @@
     "builtin:startScript0": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Native Interaktionsabläufe → Hintergrundablauf starten.",
-      "export": "In Chrome den benannten raumlokalen Ablauf verknüpfen, speichern, frisch öffnen und nativ exportieren. In ScummVM folgt dem parallelen Warnsignal der sichtbare natürliche Abschluss. Ein separater Test belegt Doppelstart und Neustart nach Abschluss.",
-      "offen": "Parameter, andere Geltungsbereiche und Compiler-Aufrufformen separat abgleichen; die flagbasierte Funktion startScript ist eine eigene Zeile.",
+      "studio": "Native Interaktionsabläufe → Hintergrundablauf starten. Spielweiter Hintergrundablauf → Beim Spielstart.",
+      "export": "In Chrome den benannten raumlokalen Ablauf verknüpfen, speichern, frisch öffnen und nativ exportieren. In ScummVM folgt dem parallelen Warnsignal der sichtbare natürliche Abschluss. Ein separater Test belegt Doppelstart und Neustart nach Abschluss. In Station 7 startet derselbe spielweite Ablauf aus zwei Räumen. Der regulär gespeicherte Spielstart-Export ruft den globalen Ablauf einmal vor der ersten Bedienaktion auf; Raumwechsel und Laden lösen ihn nicht erneut aus.",
+      "offen": "Freie Parameter, weitere Aufrufformen und die flagbasierte Funktion startScript separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1699-L1732",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47604754437/artifacts/15969120502",
         "https://github.com/nauen/adventure_studio/actions/runs/47609809598/artifacts/15970987076",
-        "https://github.com/nauen/adventure_studio/actions/runs/47581592506/artifacts/15958308411"
+        "https://github.com/nauen/adventure_studio/actions/runs/47581592506/artifacts/15958308411",
+        "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
+        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365",
+        "https://github.com/nauen/adventure_studio/actions/runs/47828648969/artifacts/16062724331",
+        "https://github.com/nauen/adventure_studio/actions/runs/47829223976/artifacts/16064177044"
       ]
     },
     "builtin:stopScript": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
       "studio": "Native Interaktionsabläufe → Hintergrundablauf stoppen; Aktionen unter „Beim Stoppen“.",
-      "export": "Die in Chrome gespeicherte Stopp-Aktion beendet dieselbe laufende Routine im exakt exportierten ScummVM-Spiel und räumt Ton und Licht beim Stoppen oder Verlassen des Raums auf. In einem getrennten Lauf lässt sich ein aktives Skript nach Laden abbrechen.",
-      "offen": "Andere Geltungsbereiche und der Cutscene-Override-Stack sind nicht belegt; die PCM-Sirene startet beim Laden des aktiven Skripts nicht neu.",
+      "export": "Die in Chrome gespeicherte Stopp-Aktion beendet dieselbe laufende Routine im exakt exportierten ScummVM-Spiel und räumt Ton und Licht beim Stoppen oder Verlassen des Raums auf. In einem getrennten Lauf lässt sich ein aktives Skript nach Laden abbrechen. Station 7 beendet den spielweiten Ablauf im anderen Raum und setzt den sichtbaren Abbruchzustand.",
+      "offen": "Cutscene-Override-Stack und Speichern/Laden eines laufenden spielweiten Ablaufs separat prüfen; die lokale PCM-Sirene startet beim Laden nicht neu.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L239",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47604754437/artifacts/15969120502",
         "https://github.com/nauen/adventure_studio/actions/runs/47609809598/artifacts/15970987076",
-        "https://github.com/nauen/adventure_studio/actions/runs/47575965706/artifacts/15956332699"
+        "https://github.com/nauen/adventure_studio/actions/runs/47575965706/artifacts/15956332699",
+        "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
+        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365"
       ]
     },
     "builtin:isScriptRunning": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
       "studio": "Native Interaktionsabläufe → Zustandsbedingung „Hintergrundablauf läuft“ oder „läuft nicht“. Im normalen Studio gibt es außerdem „Auf Hintergrundablauf warten“ mit gewähltem Raumablauf und Frist.",
-      "export": "Natives Testspiel belegt getrennte Varianten am selben Statusfeld während eines nachweisbar aktiven lokalen Scripts und nach dessen vollständigem Ablauf. Der exakte Chrome-Export setzt die Szene fort, sobald das ausgewählte Warnsignal endet, während das unabhängige Relais weiterläuft.",
-      "offen": "Die reguläre Browser-Abnahme für das Anlegen der Bedingung sowie andere Script-Geltungsbereiche separat nachweisen; isRoomScriptRunning ist eine eigene Zeile.",
+      "export": "Natives Testspiel belegt getrennte Varianten am selben Statusfeld während eines nachweisbar aktiven lokalen Scripts und nach dessen vollständigem Ablauf. Der exakte Chrome-Export setzt die Szene fort, sobald das ausgewählte Warnsignal endet, während das unabhängige Relais weiterläuft. Der spielweite Start lehnt nach einem Raumwechsel einen Doppelstart derselben laufenden Instanz ab.",
+      "offen": "Das Anlegen der Laufbedingung in Chrome und das Warten auf einen spielweiten Ablauf bleiben separat; isRoomScriptRunning ist eine eigene Zeile.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L270",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47589548166/artifacts/15961324914",
         "https://github.com/nauen/adventure_studio/actions/runs/47654464502/artifacts/15989194219",
-        "https://github.com/nauen/adventure_studio/actions/runs/47654966015/artifacts/15990009414"
+        "https://github.com/nauen/adventure_studio/actions/runs/47654966015/artifacts/15990009414",
+        "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
+        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365"
       ]
     },
     "builtin:setVerbName": {
@@ -1597,6 +1605,42 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
         "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
+      ]
+    },
+    "builtin:doSentence": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Im regulären Interaktionseditor Verben zustandsabhängig verfügbar machen. Der klassische Eingabeweg führt die gewählte Objektaktion aus.",
+      "export": "Station 7: Der unveränderte Export führt „Ansehen“ über den klassischen Rechtsklick nur bei verfügbarem Verb aus. Ausgeblendet oder gesperrt löst das Spiel die Objektaktion nicht aus. Beide alten Enden bleiben erhalten.",
+      "offen": "Kein eigener Autorenschritt zur Ausführung eines beliebigen Satzes; weitere Argument- und Kontextvarianten offen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L258",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
+      ]
+    },
+    "builtin:startScript2": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Ein Gegenstandsbild im vorhandenen Inventar verwenden; Raster und sichtbare Seiten im normalen Studio einstellen.",
+      "export": "Das exportierte Spiel ruft das Icon-Skript beim Zeichnen des Gegenstands auf. Sichtbare Inventarbilder bis zur dritten Seite, korrektes Anwählen des neunten Symbols, Rückblättern sowie Standard- und Kompaktraster in unverändertem ScummVM belegt.",
+      "offen": "Expliziter Aufruf eines benannten Skripts aus einem Autorenablauf mit frei gewählten Argumenten ist damit nicht abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L820",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
+      ]
+    },
+    "builtin:delay": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Im normalen Raumkamera-Editor die Haltekarte bearbeiten. Positive 1–65.535 native Ticks pro Karte; nicht Warten in Sekunden im Interaktionsablauf.",
+      "export": "Leuchtturm: nach Speichern und mobilem Wiederöffnen zeigen die identischen Exporte bei 120 bzw. 660 Ticks 2,08 bzw. 11,20 Sekunden bis zum gleichen Kameraschnitt. Beide bisherigen Endläufe bestehen; 65.535 separat als nativer Operand verlinkt.",
+      "offen": "Andere Skriptkontexte und Eingabe während der Pause sind nicht durch diese Raumkamera-Abnahme belegt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L763",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47804740443/artifacts/16051544962",
+        "https://github.com/nauen/adventure_studio/actions/runs/47804740443/artifacts/16053286776"
       ]
     }
   },
@@ -1929,13 +1973,19 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Im Interaktionseditor Spielvariable setzen und denselben Namen als Bedingung verwenden.",
-      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7.",
+      "studio": "Im Interaktionseditor Spielvariable setzen und denselben Namen als Bedingung verwenden. „Wert übernehmen“ kopiert den aktuellen Quellwert, etwa aus dem gewählten Platz einer Werteliste. In einer Bedingung lässt sich statt einer festen Zahl ein zweiter laufender Spielwert wählen. Auch ein normaler Hintergrundablauf kann getrennt bei Abschluss und beim Stoppen Werte setzen.",
+      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7. Professor übernimmt im normalen Editor aus Fach 2 oder 4; der gespeicherte Wert bleibt nach Auswahlwechsel, ungültiger Quelle und Laden erhalten. Professor vergleicht Eingabe und gewählten Archivcode. Passender und falscher Code sowie ungültige Auswahl und erneutes Laden sind nativ nachgewiesen. Station 7 zeigt je einen sichtbaren Befund nach natürlichem Ende und nach Quittierung oder Raumwechsel. Beides nutzt denselben Browser-Export.",
       "offen": "Bitvariablen, Arrays, feste native Adressen und lokale Deklarationen sind eigene Funktionsfälle.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L360-L389",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47682434867/artifacts/16001412232",
-        "https://github.com/nauen/adventure_studio/actions/runs/47681093828/artifacts/16001785217"
+        "https://github.com/nauen/adventure_studio/actions/runs/47681093828/artifacts/16001785217",
+        "https://github.com/nauen/adventure_studio/actions/runs/47795025374/artifacts/16049265409",
+        "https://github.com/nauen/adventure_studio/actions/runs/47794445489/artifacts/16047629302",
+        "https://github.com/nauen/adventure_studio/actions/runs/47799358143/artifacts/16051475527",
+        "https://github.com/nauen/adventure_studio/actions/runs/47798839755/artifacts/16050986484",
+        "https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16052355733",
+        "https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16053245387"
       ]
     },
     "cutscene-and-override": {
@@ -1970,6 +2020,25 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47689546370/artifacts/16004661097",
         "https://github.com/nauen/adventure_studio/actions/runs/47689546370/artifacts/16004906106"
+      ]
+    },
+    "global-background-cue": {
+      "anzeige": "Spielweiter Hintergrundablauf (SCRP)",
+      "regeln": [
+        "roomscrdecl",
+        "scripttype"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundablauf → Geltungsbereich → Spielweit. In normalen Interaktionen den gemeinsamen Ablauf starten oder stoppen. Optional „Beim Spielstart“ einstellen.",
+      "export": "Station 7: Ein einziges globales Skript startet aus beiden Räumen, läuft über Türwechsel weiter, startet nicht doppelt und bleibt aus dem anderen Raum stoppbar. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Der separat geprüfte Spielstart startet einmal vor der ersten Eingabe, nicht erneut bei Rückkehr oder Laden.",
+      "offen": "Freie Skriptparameter, andere automatische Spielereignisse, weitere Aktionen sowie Speichern/Laden eines noch laufenden globalen Ablaufs sind nicht mit diesen Nachweisen abgedeckt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L551",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
+        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365",
+        "https://github.com/nauen/adventure_studio/actions/runs/47828648969/artifacts/16062724331",
+        "https://github.com/nauen/adventure_studio/actions/runs/47829223976/artifacts/16064177044"
       ]
     }
   }

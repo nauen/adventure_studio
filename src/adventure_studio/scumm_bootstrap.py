@@ -21,7 +21,8 @@ LANGUAGE_VERB_ROW = 193
 SCREEN_LANGUAGE_GUI_MAX = 5
 
 
-def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
+def retarget_upstream_bootstrap(source: str, room_name: str, *,
+                                game_start_cues: tuple[str, ...] = ()) -> str:
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", room_name):
         raise ValueError("Invalid room identifier")
     # ScummVM v4+ rejects native saves when VAR_MAINMENU_KEY is disabled.
@@ -40,6 +41,13 @@ def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
             raise ValueError(f"Unexpected upstream bootstrap layout: {expression}")
     for expression in original:
         source = source.replace(expression, expression.replace("Road", room_name))
+    if game_start_cues:
+        start = f"startRoom({room_name});"
+        for cue in game_start_cues:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", cue):
+                raise ValueError("Invalid game-start cue identifier")
+        source = source.replace(start, start + "".join(f"\n        if (!isScriptRunning({cue})) {cue}();"
+                                                       for cue in game_start_cues))
     return source
 
 
@@ -687,7 +695,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
-                                game_variable_symbol, requires_ordered_value_commit)
+                                available_room_cues, game_variable_symbol, global_cue_symbol, requires_ordered_value_commit)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
     from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
@@ -699,16 +707,64 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
     from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
 
-    cues = {cue.id: cue for cue in room_cues if cue.room == room_name}
+    definitions = {cue.id: cue for cue in room_cues if cue.room == room_name}
+    cues = {cue.id: cue for cue in available_room_cues(room_cues, room_name)}
     # Native symbols are an export detail, independent of user labels and IDs.
     taken = set(re.findall(r"\bASRoomCue[0-9]+\b", source))
     cue_symbols = {}
     number = 0
-    for cue_id in cues:
+    for cue_id, cue in cues.items():
+        if cue.scope == "game":
+            cue_symbols[cue_id] = global_cue_symbol(cue)
+            continue
         while f"ASRoomCue{number}" in taken:
             number += 1
         cue_symbols[cue_id] = f"ASRoomCue{number}"
         number += 1
+
+    from .scumm_state_lists import ShuffleStateListStep, dynamic_state_list_cell
+
+    list_lengths = {entry.id: len(entry.values) for entry in state_lists}
+
+    def ordered_value_steps(sequence):
+        return any(requires_ordered_value_commit(step) for step in sequence.steps)
+
+    def valid_list_index(name):
+        dynamic = dynamic_state_list_cell(name)
+        if dynamic is None:
+            return None
+        key, variable = dynamic
+        index = game_variable_symbol(variable)
+        length = list_lengths[key]
+        # The largest list's upper bound cannot be encoded as a signed literal.
+        upper = "(32767 + 1)" if length == 32768 else str(length)
+        return f"{index} >= 1 && {index} <= {upper}"
+
+    def compare_game_value(name, operator, value):
+        rhs = value[4:] if isinstance(value, str) else None
+        expression = game_value_expression(rhs) if rhs is not None else str(value)
+        comparison = f"{game_value_expression(name)} {operator} {expression}"
+        bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(name), valid_list_index(rhs)) if b))
+        # ScummC evaluates both sides of &&. Only the valid ternary arm reads arrays.
+        return f"(({bounds}) ? ({comparison}) : 0)" if bounds else comparison
+
+    def variable_assignment(step):
+        symbol = game_value_expression(step.name)
+        from_value = isinstance(step.value, str)
+        if from_value:
+            expression = game_value_expression(step.value)
+        elif step.random_upper is None:
+            expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
+        elif step.value == 0:
+            expression = f"getRandomNumber({step.random_upper})"
+        else:
+            expression = f"getRandomNumberRange({step.value},{step.random_upper})"
+        assignment = f"{symbol} = {expression};"
+        bounds = valid_list_index(step.name)
+        if from_value:
+            source_bounds = valid_list_index(step.value)
+            bounds = " && ".join(dict.fromkeys(b for b in (bounds, source_bounds) if b))
+        return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
 
     def cue_action(step, indent):
         if isinstance(step, SoundEffectStep):
@@ -717,6 +773,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
             return f"{indent}delaySeconds({step.seconds});\n"
+        if isinstance(step, SetGameVariableStep):
+            return f"{indent}{variable_assignment(step)}\n"
         return f"{indent}{palette_action_scummc(step)}\n"
 
     def start_cue(cue_id, indent):
@@ -779,7 +837,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             source = source[:end] + completion + source[end:]
     active = [sequence for sequence in sequences
               if sequence.room == room_name and sequence not in passage_endings]
-    if not active and not cues:
+    if not active and not definitions:
         return source
     def transfer_plane(step):
         if step.plane != -1:
@@ -816,7 +874,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         recipe = recipes.get(step.result_id)
         if recipe is not None:
             targets.update((recipe.first_id, recipe.second_id))
-    targets.update(step.hotspot_id for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
+    targets.update(step.hotspot_id for cue in definitions.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
@@ -845,7 +903,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         source = source.replace(marker, global_declarations + marker, 1)
     declarations = [f"    object {target};\n" for target in sorted(targets - external)
                     if f"    object {target};\n" not in source]
-    if cues:
+    if definitions:
         # A cue can name any object in its room. Place its declaration
         # before verb bodies and after room resources, never above sounds.
         first_object = re.search(r"^    object \w+ \{\n", source, re.MULTILINE)
@@ -880,10 +938,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             + expire_window(target, step)
             + "    }\n"
             for target, (name, step) in timers.items()]
-    for cue_id, cue in cues.items():
-        name = cue_symbols[cue_id]
+    for cue_id, cue in definitions.items():
+        name = cue_symbols[cue_id].rsplit("::", 1)[-1]
+        local = "local " if cue.scope == "room" else ""
         body = "".join(cue_action(step, "        ") for step in cue.steps)
-        declarations.append(f"    local script {name}() {{\n{body}    }}\n")
+        declarations.append(f"    {local}script {name}() {{\n{body}    }}\n")
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
@@ -986,43 +1045,6 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 ASAnimationWaitLeft -= VAR_TIMER;
             }}
 """
-
-    from .scumm_state_lists import ShuffleStateListStep, dynamic_state_list_cell
-
-    list_lengths = {entry.id: len(entry.values) for entry in state_lists}
-
-    def ordered_value_steps(sequence):
-        return any(requires_ordered_value_commit(step) for step in sequence.steps)
-
-    def valid_list_index(name):
-        dynamic = dynamic_state_list_cell(name)
-        if dynamic is None:
-            return None
-        key, variable = dynamic
-        index = game_variable_symbol(variable)
-        length = list_lengths[key]
-        # The largest list's upper bound cannot be encoded as a signed literal.
-        upper = "(32767 + 1)" if length == 32768 else str(length)
-        return f"{index} >= 1 && {index} <= {upper}"
-
-    def compare_game_value(name, operator, value):
-        comparison = f"{game_value_expression(name)} {operator} {value}"
-        bounds = valid_list_index(name)
-        # ScummC evaluates both sides of &&. The ternary really branches,
-        # so an invalid slot reaches neither readArray nor the comparison.
-        return f"(({bounds}) ? ({comparison}) : 0)" if bounds is not None else comparison
-
-    def variable_assignment(step):
-        symbol = game_value_expression(step.name)
-        if step.random_upper is None:
-            expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
-        elif step.value == 0:
-            expression = f"getRandomNumber({step.random_upper})"
-        else:
-            expression = f"getRandomNumberRange({step.value},{step.random_upper})"
-        assignment = f"{symbol} = {expression};"
-        bounds = valid_list_index(step.name)
-        return f"if ({bounds}) {{ {assignment} }}" if bounds is not None else assignment
 
     def tracks_named_motion(sequence):
         return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep))
@@ -1672,6 +1694,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
                      if expression is not None else "")
             if (sequence.condition_native is not None or sequence.condition_second_target is not None
+                    or isinstance(sequence.condition_state, str)
                     or dynamic_state_list_cell(sequence.condition_variable) is not None):
                 guard = f"            if(!({full_condition(sequence)})) return;\n"
             native = (f"        case {sequence.verb}:\n" + guard
@@ -1785,9 +1808,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             continue
         segment = segment[:insertion] + native + segment[insertion:]
         source = source[:start] + segment + source[end:]
-    if cues:
+    if definitions:
         entry_marker = "    local script entry() {\n"
-        arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in cues.items()
+        arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                            if cue.start_on_entry)
         if arrivals:
             if source.count(entry_marker) != 1:
@@ -1797,7 +1820,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             end = source.index("\n    }\n", source.index(entry_marker)) + 1
             source = source[:end] + arrivals + source[end:]
         exit_marker = "    local script exit() {\n"
-        cleanup = "".join(cancel_cue(cue_id, "        ") for cue_id in cues)
+        cleanup = "".join(cancel_cue(cue_id, "        ") for cue_id, cue in definitions.items()
+                          if cue.scope == "room")
+        if not cleanup:
+            return source
         if exit_marker in source:
             source = source.replace(exit_marker, exit_marker + cleanup, 1)
         else:

@@ -34,7 +34,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate, RoomCue, RoomCueStep,
-                            canonical_json, parse_document, resolve_sequence_use_rule)
+                            available_room_cues, canonical_json, parse_document, resolve_sequence_use_rule)
 from .story_document import parse_story_document
 from .story_to_scumm import compile_story_to_scumm
 from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render_costume_frame,
@@ -55,7 +55,7 @@ from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_
 from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
-from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
+from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
 
 
 ROOM_CYCLE_SPEED_KIND = "Farbzyklus steuern"
@@ -106,8 +106,8 @@ def room_camera_cue_steps(raw: str, room_name: str, instructions: str) -> tuple[
         if match:
             operation, value = match.group(1), int(match.group(2))
             if operation == "hold":
-                if not 1 <= value <= 600:
-                    raise ValueError("Kamerapause benötigt 1–600 native Ticks")
+                if not 1 <= value <= CAMERA_HOLD_MAX_TICKS:
+                    raise ValueError(f"Kamerapause benötigt 1–{CAMERA_HOLD_MAX_TICKS} native Ticks")
                 cues.append(CameraCue("hold", ticks=value))
             else:
                 if not 0 <= value < room.geometry.room_width:
@@ -4480,6 +4480,9 @@ def remove_state_list(raw, identifier):
     return _checked(replace(document, state_lists=lists))
 
 
+COPY_GAME_VALUE_KIND = "Wert übernehmen"
+
+
 ROOM_CUE_START = "Hintergrundablauf starten"
 ROOM_CUE_STOP = "Hintergrundablauf stoppen"
 ROOM_CUE_WAIT = "Auf Hintergrundablauf warten"
@@ -4493,7 +4496,8 @@ def _room_cue_index(document, room, cue_id):
 
 
 def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
-                  start_on_entry: bool | None = None) -> tuple[str, str]:
+                  start_on_entry: bool | None = None, scope: str | None = None,
+                  start_on_game: bool | None = None) -> tuple[str, str]:
     """Save the name and trigger without changing the existing cue identity."""
     document = parse_document(raw)
     label = label.strip() if isinstance(label, str) else ""
@@ -4501,13 +4505,19 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                         and cue.label.casefold() == label.casefold() for cue in document.room_cues):
         raise ValueError("Gib dem Hintergrundablauf einen eindeutigen Namen in diesem Raum.")
     settings = {} if start_on_entry is None else {"start_on_entry": start_on_entry}
+    if start_on_game is not None:
+        settings["start_on_game"] = start_on_game
+    if scope is not None:
+        settings["scope"] = scope
     cues = list(document.room_cues)
     if cue_id is None:
-        owned = {cue.id for cue in cues if cue.room == room}
+        game = scope == "game"
+        prefix = "GameCue" if game else "Cue"
+        occupied = {cue.id for cue in cues if game or cue.room == room or cue.scope == "game"}
         number = 1
-        while f"Cue{number}" in owned:
+        while f"{prefix}{number}" in occupied:
             number += 1
-        cue_id = f"Cue{number}"
+        cue_id = f"{prefix}{number}"
         cues.append(RoomCue(room, cue_id, label, (), **settings))
     else:
         index = _room_cue_index(document, room, cue_id)
@@ -4524,7 +4534,7 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
         raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
     cue = document.room_cues[index]
     for sequence in document.interaction_sequences:
-        if sequence.room != room:
+        if sequence.room != room and cue.scope != "game":
             continue
         guard = sequence.condition_native
         if ((guard is not None and guard.kind == ROOM_CUE_RUNNING and guard.subject == cue_id)
@@ -4534,7 +4544,7 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
 
 
 def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *,
-                         kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None):
+                         kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None, source=None):
     """Edit the chosen ordered action list without changing other cue data."""
     document = parse_document(raw)
     index = _room_cue_index(document, room, cue_id)
@@ -4545,11 +4555,11 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
     cue = document.room_cues[index]
     actions = list(getattr(cue, section))
     if operation == "append":
-        actions.append(_build_step(kind, None, None, target_id, amount, x, y, None, subtitle))
+        actions.append(_build_step(kind, source, None, target_id, amount, x, y, None, subtitle))
     elif type(position) is not int or not 0 <= position < len(actions):
         raise ValueError("Wähle einen vorhandenen Schritt.")
     elif operation == "replace":
-        actions[position] = _build_step(kind, None, None, target_id, amount, x, y, None, subtitle)
+        actions[position] = _build_step(kind, source, None, target_id, amount, x, y, None, subtitle)
     elif operation == "remove":
         actions.pop(position)
     elif operation in ("up", "down"):
@@ -4605,17 +4615,23 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
 def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     document = parse_document(raw)
     from .scumm_state_lists import state_cell_label
-    cue_labels = {(cue.room, cue.id): cue.label for cue in document.room_cues}
+    cue_labels = {(room.name, cue.id): cue.label for room in document.rooms
+                  for cue in available_room_cues(document.room_cues, room.name)}
     list_labels = {item.id: item.label for item in document.state_lists}
 
     def target_label(target):
         return (state_cell_label(target[4:], list_labels) or target
                 if target.startswith("var:") else target)
 
+    def comparison_label(value):
+        if isinstance(value, str) and value.startswith("var:"):
+            return state_cell_label(value[4:], list_labels) or f"Variable {value[4:]}"
+        return value
+
     def describe(item):
         if item.condition_variable is not None:
             label = state_cell_label(item.condition_variable, list_labels) or f"Variable {item.condition_variable}"
-            primary = f"{label} {item.condition_operator} {item.condition_state}"
+            primary = f"{label} {item.condition_operator} {comparison_label(item.condition_state)}"
         elif item.condition_hotspot_id is not None:
             primary = f"{item.condition_hotspot_id}={item.condition_state}"
         elif item.condition_native is not None:
@@ -4625,13 +4641,13 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         if item.additional_conditions:
             expression = primary
             for join, target, operator, value in item.condition_tail:
-                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {operator} {value})"
+                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {operator} {comparison_label(value)})"
             guard = f" [wenn {expression[1:-1]}]"
         else:
             guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
             if item.condition_second_target is not None:
                 guard += (f" {item.condition_join.upper()} {target_label(item.condition_second_target)} "
-                          f"{item.condition_second_operator} {item.condition_second_value}")
+                          f"{item.condition_second_operator} {comparison_label(item.condition_second_value)}")
         return (f"{item.room} / {item.hotspot_id} / {item.verb}" + guard
                 + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
                 + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""))
@@ -4646,7 +4662,7 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
                      if _identity(item) == identity), None)
     if sequence is None:
         return ()
-    labels = {cue.id: cue.label for cue in document.room_cues if cue.room == sequence.room}
+    labels = {cue.id: cue.label for cue in available_room_cues(document.room_cues, sequence.room)}
     list_labels = {item.id: item.label for item in document.state_lists}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")
@@ -4682,7 +4698,7 @@ def sequence_additional_conditions(document: GameDocument, identity: str | None)
     return sequence.additional_conditions if sequence else ()
 
 
-def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | None, int]:
+def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | None, int | str]:
     return sequence_condition_form(parse_document(raw), identity)[:2]
 
 
@@ -4736,9 +4752,13 @@ def _second_condition(target, value, operator, join):
     if target is None:
         return dict(condition_second_target=None, condition_second_value=None,
                     condition_second_operator="==", condition_join="and")
-    if type(value) not in (int, float) or int(value) != value:
-        raise ValueError("Zweite Bedingung benötigt einen ganzzahligen Wert")
-    return dict(condition_second_target=target, condition_second_value=int(value),
+    if isinstance(target, str) and target.startswith("var:") and isinstance(value, str) and value.startswith("var:"):
+        comparison = value
+    elif type(value) in (int, float) and isfinite(value) and int(value) == value:
+        comparison = int(value)
+    else:
+        raise ValueError("Zweite Bedingung benötigt eine ganze Zahl oder einen Spielwert")
+    return dict(condition_second_target=target, condition_second_value=comparison,
                 condition_second_operator=operator, condition_join=join)
 
 
@@ -4772,6 +4792,9 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         predicate = ObjectClassPredicate(subject, int(state), mode in ("untouchable", "has"))
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=predicate)
+    if isinstance(target, str) and target.startswith("var:") and isinstance(state, str) and state.startswith("var:"):
+        return dict(condition_hotspot_id=None, condition_variable=target[4:], condition_state=state,
+                    condition_operator=operator, condition_native=None)
     if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
         raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
     if not isinstance(target, str):
@@ -4823,8 +4846,8 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
 
 
 def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
-                           state: int | float | None, operator: str = "==",
-                           second_target: str | None = None, second_value: int = 0,
+                           state: int | float | str | None, operator: str = "==",
+                           second_target: str | None = None, second_value: int | str = 0,
                            second_operator: str = "==", join: str = "and", *,
                            additional_conditions=None) -> str:
     """Set or clear a native guard; foreign objects use Room::Object references."""
@@ -4842,8 +4865,8 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
 
 
 def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
-                               state: int | float | None, operator: str = "==",
-                               second_target: str | None = None, second_value: int = 0,
+                               state: int | float | str | None, operator: str = "==",
+                               second_target: str | None = None, second_value: int | str = 0,
                                second_operator: str = "==", join: str = "and", *,
                            additional_conditions=None) -> str:
     """Copy the selected action sequence as an independently editable state branch."""
@@ -5015,6 +5038,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, SetGameVariableStep):
         from .scumm_state_lists import state_cell_label
         value = state_cell_label(step.name, list_labels) or f"Spielvariable {step.name}"
+        if isinstance(step.value, str):
+            source = state_cell_label(step.value, list_labels) or f"Spielvariable {step.value}"
+            return f"{value}: Wert aus {source} übernehmen"
         if step.random_upper is not None:
             return f"{value}: Zufallswert von {step.value} bis {step.random_upper}"
         return (f"{value}: Änderung {step.value:+d}" if step.relative
@@ -5174,6 +5200,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (amount, x)):
             raise ValueError("Ganze Listenplätze von Anfang bis Ende wählen.")
         step = ShuffleStateListStep(target_id, int(amount), int(x))
+    elif kind == COPY_GAME_VALUE_KIND:
+        if not all(isinstance(item, str) and item.startswith("var:") for item in (actor_id, target_id)):
+            raise ValueError("Quell- und Zielwert zum Übernehmen wählen.")
+        step = SetGameVariableStep(target_id[4:], actor_id[4:])
     elif kind in ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
@@ -5366,7 +5396,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          target_id: str | None, amount: int | float | None,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
-                         condition_target: str | None = None, condition_state: int | float | None = None,
+                         condition_target: str | None = None, condition_state: int | float | str | None = None,
                          use_item_id: str | None = None) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
@@ -5384,7 +5414,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                   and item.use_item_id == use_item_id
                   and not item.has_condition), None)
     if verb in ("TalkTo", "WalkTo"):
-        if not condition_target or type(condition_state) not in (int, float) or int(condition_state) != condition_state:
+        if not condition_target or condition_state is None:
             raise ValueError(f"{verb} benötigt eine ausdrückliche Zustandsbedingung")
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,),
                                              **_primary_condition(condition_target, condition_state)))
@@ -5586,6 +5616,8 @@ def _step_fields(step):
     if isinstance(step, ShuffleStateListStep):
         return (SHUFFLE_STATE_LIST_KIND, None, None, step.list_id, step.first, step.last, None, "S")
     if isinstance(step, SetGameVariableStep):
+        if isinstance(step.value, str):
+            return COPY_GAME_VALUE_KIND, "var:" + step.value, None, "var:" + step.name, None, None, None, "S"
         if step.random_upper is not None:
             return ("Spielvariable zufällig setzen", None, None, "var:" + step.name,
                     step.value, step.random_upper, None, "S")

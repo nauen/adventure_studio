@@ -202,10 +202,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    bootstrap = retarget_upstream_bootstrap(original, start)
+    from .scumm_project import ActorCostumeStep, RenameObjectStep, global_cue_symbol
+    bootstrap = retarget_upstream_bootstrap(
+        original, start, game_start_cues=tuple(global_cue_symbol(cue)
+                                               for cue in document.room_cues if cue.start_on_game),
+    )
     from .scumm_state_lists import inject_state_lists
     bootstrap, header = inject_state_lists(bootstrap, header, start, document.state_lists)
-    from .scumm_project import ActorCostumeStep, RenameObjectStep
     from .scumm_native_predicates import ActorCostumePredicate
     runtime_costumes = {step.costume for sequence in document.interaction_sequences
                         for step in sequence.steps if isinstance(step, ActorCostumeStep)}
@@ -373,6 +376,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bootstrap, header = inject_classic_verb_availability(bootstrap, header)
     (resources / "bootstrap.scc").write_text(
         inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout), encoding="utf-8")
+    global_cues = [cue for cue in document.room_cues if cue.scope == "game"]
+    for room_name in sorted({cue.room for cue in global_cues}):
+        if f"room {room_name};" not in header:
+            header += f"\nroom {room_name};\n"
+    for cue in global_cues:
+        header += f"script {global_cue_symbol(cue)};\n"
     (resources / "common.sch").write_text(inject_inventory_declarations(header, icon_ids), encoding="utf-8")
     for name in icon_ids:
         icon = resources / f"Inv_{name}.bmp"
