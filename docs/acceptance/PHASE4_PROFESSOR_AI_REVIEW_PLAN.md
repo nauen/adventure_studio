@@ -73,3 +73,11 @@ Story-Löser zwar weiterhin einen Weg, ist aber keine belegte exportierbare
 Ressource. Die kombinierte Prüfung lehnt eine solche Änderung ausdrücklich ab.
 Die positive Zuordnung einer realen Ressource und die Browser-/Spielabnahme
 sind noch offen.
+
+Die getrennte Büro-PNG-Probe nutzt den regulären Import an einem Entwurf:
+Nur ein 32 × 32 Pixel großes Bildfeld ändert sich. Geometrie, Laufbereiche,
+Hotspots, Z-Masken und Figuren bleiben unverändert. Selbst mit dem SHA-256
+dieser real geprüften PNG weist die aktuelle KI-Prüfung die Referenz ab:
+Der Import speichert fertige Raumpixel, aber keine Zuordnung von Asset-ID
+zu nachgewiesenen Quelldaten. Für die spätere Abnahme müssen genau dieser
+positive Pfad und ein absichtlich falscher Hash unterscheidbar sein.

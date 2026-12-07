@@ -1,4 +1,5 @@
 """A deterministic acceptance slice for Professor's optional notebook dialogue."""
+from hashlib import sha256
 import json
 from pathlib import Path
 import tempfile
@@ -10,7 +11,7 @@ from adventure_studio.story_ai import preview_ai_response, propose_story_change,
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_service import accept_proposal
-from adventure_studio.studio_sequences import compose_story_project
+from adventure_studio.studio_sequences import compose_story_project, import_room_background
 
 
 REQUEST = "Die Assistentin soll bei vorhandenem Notizbuch eine Frage zum Laboreinlass beantworten."
@@ -121,6 +122,50 @@ class ProfessorAiReviewPath(unittest.TestCase):
             review_combined_proposal(pending, self.native)
         _, reopened_native = parse_studio_project(canonical_studio_project(self.story, self.native))
         self.assertEqual(parse_document(reopened_native).rooms, parse_document(self.native).rooms)
+        self.assertFalse(parse_story_document(self.story).assets)
+
+    def test_real_background_fixture_has_only_the_intended_visual_change(self):
+        from PIL import Image, ImageChops
+
+        baseline = parse_document(self.native)
+        office = next(room for room in baseline.rooms if room.name == "Office")
+        size = (office.geometry.room_width, office.geometry.room_height)
+        colors = tuple(bytes(color) for color in office.palette)
+        original = Image.frombytes("RGB", size, b"".join(colors[i] for i in office.pixels))
+        candidate = original.copy()
+        rectangle = (16, 8, 48, 40)
+        new_color = (25, 29, 68)
+        self.assertNotEqual(original.getpixel((16, 8)), new_color)
+        candidate.paste(new_color, rectangle)
+        with tempfile.TemporaryDirectory() as work:
+            png = Path(work) / "OfficeNight.png"
+            candidate.save(png)
+            digest = sha256(png.read_bytes()).hexdigest()
+            # This calls the same importer as the existing room form, on
+            # a separate draft so it cannot change the author's saved room.
+            imported = import_room_background(self.native, "Office", str(png))
+        after = parse_document(compose_story_project(self.story, imported))
+        rendered = next(room for room in after.rooms if room.name == "Office")
+        palette = tuple(bytes(color) for color in rendered.palette)
+        reproduced = Image.frombytes("RGB", size, b"".join(palette[i] for i in rendered.pixels))
+        self.assertIsNone(ImageChops.difference(candidate, reproduced).getbbox())
+        self.assertEqual(ImageChops.difference(original, reproduced).getbbox(), rectangle)
+        self.assertEqual(rendered.geometry, office.geometry)
+        self.assertEqual((rendered.walkboxes, rendered.hotspots, rendered.zplanes),
+                         (office.walkboxes, office.hotspots, office.zplanes))
+        self.assertEqual(after.actors, baseline.actors)
+        self.assertEqual([x for x in after.rooms if x.name != "Office"],
+                         [x for x in baseline.rooms if x.name != "Office"])
+        pending = preview_ai_response(self.story, json.dumps({"operations": [
+            {"op": "put", "kind": "asset", "entity": {
+                "id": "OfficeNight", "target_kind": "scene", "target_id": "Office",
+                "asset_kind": "background", "source_id": "OfficeNightPNG", "digest": digest,
+            }},
+        ]}))
+        # Exact source bytes exist, but the AI-review/export path still has
+        # no audited binding from AssetRef to those uploaded contents.
+        with self.assertRaisesRegex(ValueError, "asset references"):
+            review_combined_proposal(pending, imported)
         self.assertFalse(parse_story_document(self.story).assets)
 
     def test_preview_names_visible_dialogue_changes_and_checks_native_project(self):
