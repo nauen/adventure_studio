@@ -119,16 +119,25 @@ def observe_room_object(output, process):
         deadline = time.monotonic() + 14
         while time.monotonic() < deadline:
             image, result = measure()
-            count, x = _measure(image, (260, 260, 386, 303), PANELS["alarm"][0])
+            # The puzzle runs before the alarm is armed, while its panel is green.
+            # Exclude the adjacent StatusPanel, which uses the same idle color.
+            idle = (57, 222, 90)
+            original_region, moved_region = PANELS["alarm"][1], (352, 264, 384, 296)
+            here, other = ((original_region, moved_region) if expected_x == 48
+                           else (moved_region, original_region))
+            count, x = _measure(image, here, idle)
+            other_count, _ = _measure(image, other, idle)
             pixels = _measure(image, REGION, color)[0]
-            good = (count >= 40 and x is not None and abs(x - expected_x) <= 3 and pixels >= 40)
+            good = (count >= 250 and other_count < 40 and x is not None
+                    and abs(x - expected_x) <= 3 and pixels >= 40)
             stable = stable + 1 if good else 0
             if stable >= 4:
                 image.save(output / f"{label}.png")
-                return {"object_center_x": x, "cue_pixels": pixels}
+                return {"object_center_x": x, "object_pixels": count,
+                        "other_location_pixels": other_count, "cue_pixels": pixels}
             time.sleep(.08)
         image.save(output / f"{label}-not-observed.png")
-        raise AssertionError(f"{label}: last native sample object x={x} marker={pixels}")
+        raise AssertionError(f"{label}: last native sample object x={x} pixels={count} elsewhere={other_count} marker={pixels}")
 
     use(PANELS["status"][2])
     original = await_stage("object-original-far", FAR, 48)
