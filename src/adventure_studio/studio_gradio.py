@@ -10,6 +10,7 @@ import tempfile
 import subprocess
 import os
 import json
+from dataclasses import replace
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path
@@ -39,6 +40,7 @@ from .studio_service import (accept_proposal, add_inventory_recipe, add_room_ite
                              report_text, scene_preview, translation_draft, validate_translation_draft)
 from .story_document import canonical_story_json, parse_story_document
 from .studio_export import export_playable, export_native_project
+from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout
 from .scumm_project import INTERACTION_SEQUENCE_VERBS, MAX_OBJECT_WINDOW_SECONDS
 from .scumm_room_cycle_speed import native_cycle_ticks
 from .studio_sequences import (actor_animations, append_sequence_step, append_selected_sequence_step, bind_use_sequence,
@@ -449,7 +451,7 @@ def make_app():
 
     from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND
     from .scumm_room_notice import MODAL_TEXT_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
-    from .scumm_verb_presentation import SCREEN_VERBS, VERB_PRESENTATION_KIND
+    from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
     from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
 
     def action_target_choices(raw, room, kind=None):
@@ -1040,6 +1042,14 @@ def make_app():
                 position_x = gr.Number(label="X (Pixel)", precision=0)
                 position_y = gr.Number(label="Y (Pixel)", precision=0)
             save_position = gr.Button("Position prüfen")
+        def inventory_preview(columns, rows):
+            columns, rows = inventory_layout((columns, rows))
+            slots = '<span class="inventory-layout-slot" style="border:1px solid currentColor;border-radius:4px;aspect-ratio:2"></span>' * (columns * rows)
+            return (f'<div role="img" aria-label="{columns} Spalten, {rows} Zeilen; {columns * rows} sichtbare Plätze" '
+                    f'style="display:grid;grid-template-columns:repeat({columns},minmax(0,1fr));gap:4px;'
+                    f'max-width:{columns * 64}px">{slots}</div>'
+                    f'<p>{columns * rows} sichtbare Plätze; weitere Gegenstände bleiben über die Pfeile erreichbar.</p>')
+
         with gr.Tab("Gegenstände"):
             item_select = gr.Dropdown(label="Gegenstand")
             item_name = gr.Textbox(label="Name")
@@ -1054,6 +1064,20 @@ def make_app():
             new_role = gr.Dropdown(label="Objektart", choices=[("Dekoration", "decoration"),
                                    ("Inventargegenstand", "pickup")], value="decoration")
             add_item = gr.Button("Objekt hinzufügen: Vorschau")
+            gr.Markdown("### Inventarraster im Spiel")
+            with gr.Row():
+                inventory_columns = gr.Dropdown(label="Spalten", choices=list(range(1, DEFAULT_INVENTORY_LAYOUT[0]+1)),
+                                                value=DEFAULT_INVENTORY_LAYOUT[0], interactive=False,
+                                                elem_id="inventory-columns")
+                inventory_rows = gr.Dropdown(label="Zeilen", choices=list(range(1, DEFAULT_INVENTORY_LAYOUT[1]+1)),
+                                             value=DEFAULT_INVENTORY_LAYOUT[1], interactive=False,
+                                             elem_id="inventory-rows")
+            inventory_layout_preview = gr.HTML(inventory_preview(*DEFAULT_INVENTORY_LAYOUT),
+                                               elem_id="inventory-layout-preview")
+            inventory_layout_save = gr.Button("Inventarraster übernehmen", interactive=False,
+                                              elem_id="inventory-layout-save")
+            inventory_layout_report = gr.Markdown("Öffne zuerst ein Studio-Projekt.",
+                                                  elem_id="inventory-layout-report")
         with gr.Tab("Rätsel"):
             puzzle_select = gr.Dropdown(label="Rätsel")
             puzzle_title = gr.Textbox(label="Rätseltitel")
@@ -1677,6 +1701,11 @@ def make_app():
             with gr.Group(visible=False) as native_notice:
                 native_notice_text = gr.Textbox(label="Text der Raummeldung", lines=2,
                                                 elem_id="native-notice-text")
+                native_verb_availability = gr.Radio(
+                    label="Verfügbarkeit im Spiel",
+                    choices=[("Unverändert", "unchanged"),
+                             *[(label, mode) for mode, label in VERB_AVAILABILITY_LABELS.items()]],
+                    value="unchanged", visible=False, elem_id="native-verb-availability")
                 with gr.Group() as native_notice_position:
                     gr.Markdown("Ohne Position erscheint der Text am Standardort. Für einen eigenen Ort beide Werte eintragen.")
                     with gr.Row():
@@ -2488,6 +2517,31 @@ def make_app():
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
                                           outputs=[translation_validated_download])
         game_export_button.click(export_scumm, inputs=[state, scummc_path], outputs=[game_download])
+        def inventory_layout_loaded(raw):
+            columns, rows = (parse_document(raw).inventory_layout if raw else DEFAULT_INVENTORY_LAYOUT)
+            return (gr.update(value=columns, interactive=bool(raw)),
+                    gr.update(value=rows, interactive=bool(raw)),
+                    inventory_preview(columns, rows), gr.update(interactive=bool(raw)),
+                    f"Gespeichertes Raster: {columns} × {rows}" if raw else "Öffne zuerst ein Studio-Projekt.")
+
+        def save_inventory_layout(raw, columns, rows):
+            if not raw:
+                raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            try:
+                layout = inventory_layout((columns, rows))
+                return canonical_project_json(replace(parse_document(raw), inventory_layout=layout))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_state.change(inventory_layout_loaded, [native_state],
+                            [inventory_columns, inventory_rows, inventory_layout_preview,
+                             inventory_layout_save, inventory_layout_report],
+                            show_progress="hidden", concurrency_id="native-step-editor", concurrency_limit=1)
+        gr.on([inventory_columns.input, inventory_rows.input], inventory_preview,
+              [inventory_columns, inventory_rows], [inventory_layout_preview],
+              queue=False, show_progress="hidden")
+        inventory_layout_save.click(save_inventory_layout, [native_state, inventory_columns, inventory_rows],
+                                    [native_state], concurrency_id="native-step-editor", concurrency_limit=1)
         native_outputs = [native_room, native_hotspot, native_actor, native_animation,
                           native_target, native_sequence, native_step, native_steps,
                           native_costume_select, native_actor_list, native_costume_summary,
@@ -3662,13 +3716,14 @@ def make_app():
                     native_cue_options(raw, room, kind),
                     gr.update(label=text_label, placeholder=text_placeholder),
                     gr.update(visible=kind not in (MODAL_TEXT_KIND, VERB_PRESENTATION_KIND)),
-                    gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND))
+                    gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND),
+                    gr.update(visible=kind == VERB_PRESENTATION_KIND))
 
         # Paint the selected action's fields without waiting behind preview work.
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
-                            native_target, native_actor, native_animation, native_face_direction, native_cue_target, native_notice_text, native_notice_position, native_notice],
+                            native_target, native_actor, native_animation, native_face_direction, native_cue_target, native_notice_text, native_notice_position, native_notice, native_verb_availability],
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def music_action_defaults(kind):
@@ -4607,6 +4662,8 @@ def make_app():
                              for actor in document.actors for direction, label in ACTOR_FACING_LABELS.items()]
             distances = [(f"Abstand: {actor.display_name or actor.id} ({actor.id})",
                           relative_distance_selection(actor.id)) for actor in document.actors]
+            distances.extend((f"Abstand: {item.label or item.id} (Raumobjekt: {item.id})",
+                              relative_distance_selection(item.id, "object")) for item in room_asset.hotspots)
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
@@ -4632,8 +4689,8 @@ def make_app():
             elif is_cue_condition(target):
                 target = f"{target}:{'running' if state else 'stopped'}"
             if is_distance_condition(target):
-                prefix, kind, actor, box = target.split(":", 3)
-                target = f"{prefix}:{kind}:{actor}"
+                prefix, kind, subject, box = target.split(":", 3)
+                target = f"{prefix}:{kind}:{subject}"
             elif is_costume_condition(target):
                 target, _, box = target.rpartition(":")
             else:
@@ -4743,7 +4800,9 @@ def make_app():
                 cue["value"] = fields[3]
             notice = (fields[8], fields[5], fields[6]) if fields[0] in ROOM_NOTICE_KINDS else ("", None, None)
             face = fields[7]
+            amount, availability = fields[4], None
             if fields[0] == VERB_PRESENTATION_KIND:
+                amount, availability = None, fields[4]
                 notice = (fields[7] or "", None, None)
                 face = gr.skip()
 
@@ -4753,13 +4812,13 @@ def make_app():
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
                     cue,
-                    fields[4], gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, fields[8] if len(fields) > 8 else "", None,
-                    *notice, context, selection)
+                    amount, gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, fields[8] if len(fields) > 8 else "", None,
+                    *notice, availability or "unchanged", context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
-                     native_step_loaded, native_step_selection]
+                     native_verb_availability, native_step_loaded, native_step_selection]
         def native_choose_sequence(raw, identity, room=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -6599,7 +6658,7 @@ def make_app():
             control.input(lambda: None, [], [native_movement_draft])
 
         def movement_guarded_edit(action, draft, raw, *form):
-            *args, cue, notice_text, notice_x, notice_y = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
@@ -6614,7 +6673,9 @@ def make_app():
                 args = (*args[:index + 2], notice_x, notice_y, args[index + 4],
                         notice_text, *args[index + 6:])
             elif kind == VERB_PRESENTATION_KIND:
-                args = (*args[:index + 4], notice_text, *args[index + 5:])
+                availability = None if verb_availability == "unchanged" else verb_availability
+                args = (*args[:index + 1], availability, *args[index + 2:index + 4],
+                        notice_text, *args[index + 5:])
             target, x, y = args[index], args[index + 2], args[index + 3]
             try:
                 validate_action_movement_draft(action_movement_room(room, kind, target), kind, x, y, draft, target=target)
@@ -6623,8 +6684,8 @@ def make_app():
             return native_edit(action, raw, *args)
 
         def add_with_use_source(draft, raw, *args):
-            target, box, x, y, condition_state, source, cue, *notice = args[-10:]
-            args = (*args[:-10], condition_box_target(raw, target, box, args[0], x, y), condition_state)
+            target, box, x, y, condition_state, source, cue, *notice = args[-11:]
+            args = (*args[:-11], condition_box_target(raw, target, box, args[0], x, y), condition_state)
             if raw and args[2] == "Use":
                 room = next(r for r in parse_document(raw).rooms if r.name == args[0])
                 rules = [r for r in room.use_rules if r.target_id == args[1]]
@@ -6642,7 +6703,7 @@ def make_app():
         native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
                               [native_state, native_sequence, native_use_source],
                               [native_state, *native_outputs, native_report])
-        notice_inputs = [native_notice_text, native_notice_x, native_notice_y]
+        notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

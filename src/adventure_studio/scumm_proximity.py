@@ -46,10 +46,18 @@ class DistancePredicate:
         if type(self.value) is not int or not 0 <= self.value <= 32767:
             raise ValueError("Ein Abstand benötigt eine ganze Zahl zwischen 0 und 32767.")
 
+def distance_subject_token(endpoint: DistanceEndpoint) -> str:
+    if endpoint.kind == "object":
+        return f"object@{endpoint.resource}"
+    if endpoint.kind == "actor":
+        return endpoint.resource
+    raise ValueError("Bitte eine Figur oder ein Raumobjekt als Bezug wählen.")
+
+
 def relative_distance_target(predicate):
     end = predicate.right
     suffix = f"{end.point[0]}:{end.point[1]}" if end.kind == "point" else end.resource
-    return f"{DISTANCE_PREFIX}{predicate.subject}:{end.kind}:{suffix}"
+    return f"{DISTANCE_PREFIX}{distance_subject_token(predicate.left)}:{end.kind}:{suffix}"
 
 
 def distance_source(predicate: DistancePredicate, *, actor_ids, object_ids, width, height):

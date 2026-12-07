@@ -16,7 +16,7 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
-from .scumm_verb_presentation import (SCREEN_VERBS, VERB_PRESENTATION_KIND, VerbPresentationStep,
+from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep,
                                      key_for_form, key_from_form)
 from .scumm_walk_target import (
     FACE_ACTOR_KIND, FACE_OBJECT_KIND, FACE_TARGET_KINDS, FaceActorTargetStep,
@@ -4435,6 +4435,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        sound_assets=native.sound_assets,
                        device_sound_assets=native.device_sound_assets,
                        room_cues=native.room_cues,
+                       inventory_layout=native.inventory_layout,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
@@ -4919,6 +4920,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         changes = ([f"Name: {step.label}"] if step.label is not None else [])
         if step.key is not None:
             changes.append(f"Taste: {key_for_form(step.key)}")
+        if step.availability is not None:
+            changes.append(VERB_AVAILABILITY_LABELS[step.availability])
         return f"Spielverb {SCREEN_VERBS[step.verb]}: " + ", ".join(changes)
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
@@ -5166,7 +5169,7 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not isinstance(target_id, str) or not target_id.startswith("verb:"):
             raise ValueError("Bitte ein vorhandenes Spielverb wählen.")
         step = VerbPresentationStep(target_id[5:], (subtitle or "").strip() or None,
-                                    key_from_form(direction))
+                                    key_from_form(direction), amount if isinstance(amount, str) else None)
     elif kind in ROOM_NOTICE_KINDS:
         if any(value is not None and (type(value) not in (int, float)
                or not isfinite(value) or int(value) != value) for value in (x, y)):
@@ -5487,7 +5490,7 @@ def _step_fields(step):
                 None, None, step.sound_id, 1, 320, 100, "S")
     if isinstance(step, VerbPresentationStep):
         return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
-                None, None, None, key_for_form(step.key), step.label or "")
+                step.availability, None, None, key_for_form(step.key), step.label or "")
     if isinstance(step, RoomNoticeStep):
         return (step.action_kind, None, None, None, None, step.x, step.y, "S", step.text)
     if isinstance(step, VoiceLineStep):

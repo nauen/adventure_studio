@@ -806,6 +806,18 @@ def _inventory_origin(room_name: str, reference: str) -> tuple[str, str]:
     return room_name, reference
 
 
+# Classic HUD cell size is 40×20; its reserved inventory footprint is 160×40.
+DEFAULT_INVENTORY_LAYOUT = (4, 2)
+
+
+def inventory_layout(value) -> tuple[int, int]:
+    if (not isinstance(value, (tuple, list)) or len(value) != 2
+            or any(type(n) is not int or not 1 <= n <= edge
+                   for n, edge in zip(value, DEFAULT_INVENTORY_LAYOUT))):
+        raise ValueError("Das klassische Inventarraster bietet Platz für 1–4 Spalten und 1–2 Zeilen.")
+    return tuple(value)
+
+
 def validate_inventory_references(room: RoomAsset, rooms_by_name: dict[str, RoomAsset]) -> None:
     for reference in _inventory_references(room):
         if "::" not in reference:

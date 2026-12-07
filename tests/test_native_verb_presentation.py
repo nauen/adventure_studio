@@ -38,6 +38,33 @@ class NativeVerbPresentationTest(unittest.TestCase):
         self.assertRegex(normal, r'setCurrentVerb\(Open\);\s+setVerbName\("Scan"\);\s+setVerbKey\(120\);\s+redrawVerb\(\);')
         self.assertRegex(skipped, r'setCurrentVerb\(Open\);\s+setVerbName\("Access"\);\s+setVerbKey\(120\);\s+redrawVerb\(\);')
 
+    def test_verb_availability_is_preserved_in_normal_sequence_and_skip(self):
+        raw = append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                   "verb:Open", "hidden")
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Warten", None, None, None, 2)
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                   "verb:Open", "disabled")
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                   "verb:Open", None, subtitle="Access")
+        raw = set_sequence_skippable(raw, f"{ROOM}|{PANEL}|Pull", True)
+        _, raw = parse_studio_project(canonical_studio_project(self.story, raw))
+        fields = sequence_step_fields(raw, f"{ROOM}|{PANEL}|Pull", 0)
+        self.assertEqual(fields[4], "hidden")
+        doc = parse_document(raw)
+        room = next(item for item in doc.rooms if item.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                               doc.interaction_sequences, doc.actors, doc.costumes,
+                                               room, doc.sound_assets, inventory_rooms=doc.rooms)
+        normal, skipped = emitted.split("case Pull:", 1)[1].split("case ", 1)[0].split("override", 1)
+        self.assertIn("ASVerbAvailability[Open] = 2;", normal)
+        self.assertIn("ASVerbAvailability[Open] = 1;", normal)
+        self.assertNotIn("ASVerbAvailability[Open] = 2;", skipped)
+        self.assertIn("ASVerbAvailability[Open] = 1;", skipped)
+        self.assertIn('setVerbName("Access");', skipped)
+        with self.assertRaisesRegex(ValueError, "Spielverb"):
+            append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                 "verb:Open", "nope")
+
     def test_key_only_can_be_removed_and_unknown_verb_is_refused(self):
         raw = append_sequence_step(self.raw, ROOM, PANEL, "Close", KIND, None, None,
                                    "verb:Open", None, direction="Keine Taste")

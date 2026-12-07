@@ -5,26 +5,30 @@
     "builtin:getDistObjPt": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Native Interaktionsabläufe → Abstand einer Figur → Raumpunkt → X/Y und Grenzwert eingeben.",
-      "export": "Station 7: Raumgrenzen geprüft; beide Varianten nach Speichern mobil und am Desktop neu geöffnet. Derselbe Export misst 48, 49 und nach Rückkehr wieder 48, bei unveränderter X-Position. Beide Endläufe und Kontrollspielstand erhalten.",
-      "offen": "Andere Ressourcen und Maßstäbe getrennt prüfen; Punkt–Punkt ist ein anderer Befehl.",
+      "studio": "Native Interaktionsabläufe → Abstand einer Figur oder eines Raumobjekts → Raumpunkt → X/Y und Grenzwert eingeben.",
+      "export": "Station 7: Raumgrenzen geprüft; beide Varianten nach Speichern mobil und am Desktop neu geöffnet. Derselbe Export misst 48, 49 und nach Rückkehr wieder 48, bei unveränderter X-Position. Beide Endläufe und Kontrollspielstand erhalten. Bewegtes Alarmpanel als Bezug: fern → nah → fern bei X 47,75 → 87,75 → 47,75. Beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Aufgenommene Objekte als Bezug und andere Maßstäbe getrennt prüfen; Punkt–Punkt ist ein anderer Befehl.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L849-L856",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47721615344/artifacts/16017043452",
-        "https://github.com/nauen/adventure_studio/actions/runs/47721615344/artifacts/16018545326"
+        "https://github.com/nauen/adventure_studio/actions/runs/47721615344/artifacts/16018545326",
+        "https://github.com/nauen/adventure_studio/actions/runs/47731163115/artifacts/16021986511",
+        "https://github.com/nauen/adventure_studio/actions/runs/47731749693/artifacts/16022607155"
       ]
     },
     "builtin:getDistObjObj": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Native Interaktionsabläufe → Abstand einer Figur zu einem Raumobjekt → Vergleich und Grenzwert.",
-      "export": "Station 7: normal angelegt und gespeichert; derselbe neu geöffnete Export prüft 63, 64, 65 und ein aufgenommenes Ziel. Beide Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Zwei Figuren mit unterschiedlichen Maßstäben, weitere Ressourcenpaare und Raumwechsel separat prüfen. Punktabstände sind andere Befehle.",
+      "studio": "Native Interaktionsabläufe → Abstand einer Figur zu einer anderen Figur oder zu einem Raumobjekt → Vergleich und Grenzwert.",
+      "export": "Station 7: normal angelegt und gespeichert; derselbe neu geöffnete Export prüft 63, 64, 65 und ein aufgenommenes Ziel. Beide Endläufe und der Kontrollspielstand bleiben erhalten. Zu einer zweiten Figur: 255 → 127 → 255 ändert den Abstand bei unveränderter Position von 256 auf 341 und zurück. Beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Ressourcenpaare, nicht verfügbare Figuren und Raumwechsel separat prüfen. Punktabstände sind andere Befehle.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L849-L856",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47710475765/artifacts/16013676280",
         "https://github.com/nauen/adventure_studio/actions/runs/47712265513/artifacts/16013821658",
-        "https://github.com/nauen/adventure_studio/actions/runs/47712265513/artifacts/16013773994"
+        "https://github.com/nauen/adventure_studio/actions/runs/47712265513/artifacts/16013773994",
+        "https://github.com/nauen/adventure_studio/actions/runs/47724473798/artifacts/16019167465",
+        "https://github.com/nauen/adventure_studio/actions/runs/47724473798/artifacts/16019272324"
       ]
     },
     "builtin:putActorAtObject": {
@@ -981,25 +985,29 @@
     "builtin:getInventoryCount": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich und Zahl. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur.",
-      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt.",
+      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich und Zahl. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur. Gegenstände → Inventarraster im Spiel: sichtbare Spalten und Zeilen wählen.",
+      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt. Mit geändertem Raster bestätigt ScummVM neun aufgenommene Objekte auf drei Seiten (4, 4, 1), einschließlich Rückblättern.",
       "offen": "Inventar anderer Besitzer und Verwendung der Anzahl außerhalb der regulären Bedingung sind nicht abgenommen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158",
         "https://github.com/nauen/adventure_studio/actions/runs/47422011848/artifacts/15889013326",
-        "https://github.com/nauen/adventure_studio/actions/runs/47426714603/artifacts/15891265938"
+        "https://github.com/nauen/adventure_studio/actions/runs/47426714603/artifacts/15891265938",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
       ]
     },
     "builtin:findInventory": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Der native Export ordnet eingesammelte Gegenstände automatisch den klickbaren Inventarplätzen zu.",
-      "export": "Nach dem Blättern wählt das Spiel tatsächlich das neunte Objekt; es öffnet die native Sperre. Keine alten Symbole auf Seite 2.",
+      "studio": "Der native Export ordnet eingesammelte Gegenstände automatisch den klickbaren Inventarplätzen zu. Gegenstände → Inventarraster im Spiel: die gewählte Seitengröße gilt für Anzeige und Klickziele.",
+      "export": "Nach dem Blättern wählt das Spiel tatsächlich das neunte Objekt; es öffnet die native Sperre. Keine alten Symbole auf Seite 2. Mit geändertem Raster auf Seite 3 spricht der Klick auf das neunte Symbol exakt dessen Objektregel an.",
       "offen": "Der Lookup nach Position wirkt bisher im Inventar; als frei nutzbare Abfrage im Rätsel-Editor und für andere Träger nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158"
+        "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
       ]
     },
     "builtin:getActorCostume": {
@@ -1267,40 +1275,46 @@
     "builtin:setVerbXY": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
-      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze.",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Im normalen Gegenstände-Tab lässt sich außerdem das klassische Inventarraster mit Vorschau ändern.",
+      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze. Das browserseitig gewählte 2×2-Raster wird mit passenden Positionen benutzt und trennt drei Seiten korrekt.",
       "offen": "Der Export positioniert die Sprachleiste automatisch. Frei gestaltbare Verbpositionen und andere Layouts separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L545",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
-        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
       ]
     },
     "builtin:setVerbOn": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
-      "export": "Nur vorhandene Spracheinträge der jeweiligen Seite werden als anklickbare Sprachverben angezeigt; Finnisch und Niederländisch sind auf späteren Seiten auswählbar.",
-      "offen": "Explizites Einblenden eigener Spielverben aus normalen Interaktionsabläufen.",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Normaler Interaktionseditor → Spielverb beschriften oder Taste ändern → Verfügbarkeit im Spiel; speichern und wieder öffnen.",
+      "export": "Nur vorhandene Spracheinträge der jeweiligen Seite werden als anklickbare Sprachverben angezeigt; Finnisch und Niederländisch sind auf späteren Seiten auswählbar. Die Freigabe von Ansehen stellt sichtbare Auswahl per Klick, L und Rechtsklick wieder her.",
+      "offen": "Eigene Verb-IDs, weitere Eingabeprofile und Speichern während eines veränderten Modus.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L548",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
-        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569",
+        "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
       ]
     },
     "builtin:setVerbOff": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
-      "export": "Auf der letzten Seite bleibt der unbenutzte Platz leer und reagiert nicht mit einer Sprachumschaltung.",
-      "offen": "Explizites Ausblenden eigener Spielverben aus normalen Interaktionsabläufen und Verhalten in anderen Betriebszuständen.",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Normaler Interaktionseditor → Spielverb beschriften oder Taste ändern → Verfügbarkeit im Spiel; speichern und wieder öffnen.",
+      "export": "Auf der letzten Seite bleibt der unbenutzte Platz leer und reagiert nicht mit einer Sprachumschaltung. Beim ausgeblendeten Ansehen bleibt das Feld leer; keine der drei Eingaben löst den Hinweis aus.",
+      "offen": "Eigene Verb-IDs, weitere Eingabeprofile und Speichern während eines veränderten Modus.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L551",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
-        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569",
+        "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
       ]
     },
     "builtin:redrawVerb": {
@@ -1538,6 +1552,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47691223570/artifacts/16005126385",
         "https://github.com/nauen/adventure_studio/actions/runs/47691720388/artifacts/16005900157",
         "https://github.com/nauen/adventure_studio/actions/runs/47692466772/artifacts/16006145430"
+      ]
+    },
+    "builtin:verbDim": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Normaler Interaktionseditor → Spielverb beschriften oder Taste ändern → Verfügbarkeit im Spiel; speichern und wieder öffnen.",
+      "export": "Ansehen bleibt in der Sperrfarbe sichtbar; Klick, L und Rechtsklick lösen den Hinweis nicht aus.",
+      "offen": "Eigene Verb-IDs, Gestaltung der Sperrfarbe und Speichern während der Sperre.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L563",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
       ]
     }
   },
