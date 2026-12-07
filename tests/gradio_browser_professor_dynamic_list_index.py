@@ -178,9 +178,12 @@ def run(output):
                 # Open a different ordinary step first. This distinguishes
                 # a real dropdown selection from a preselected option.
                 choose("native-condition-sequence", "Office / Photo / Push [sonst/immer]")
+                expect(control("native-action-steps")).to_have_value("1. Spielvariable Archivfach = 2", timeout=30000)
                 expect(control("native-action-kind")).to_have_value("Spielvariable setzen")
             choose("native-condition-sequence", "Office / Photo / Pull [sonst/immer]")
             if COPY_VALUE:
+                expect(control("native-action-steps")).to_have_value(
+                    "1. Spielvariable Gemerkt: Wert aus Archivfächer · Platz aus Archivfach übernehmen", timeout=30000)
                 expect(control("native-action-kind")).to_have_value("Wert übernehmen")
                 expect(control("native-action-actor")).to_have_accessible_name("Wert übernehmen aus")
                 expect(control("native-action-actor")).to_have_value(CHOICE)
