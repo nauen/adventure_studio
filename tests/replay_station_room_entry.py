@@ -22,13 +22,14 @@ from station_room_entry_oracle import verify_arrivals
 RATE = 44100
 DELAY = 3
 SETTLE = .45
+MIN_ARRIVAL_POWER = 250
 
 
 def voice_power(audio):
     if not audio.is_file():
         return 0
     size = audio.stat().st_size
-    window = RATE // 16 * 4
+    window = RATE // 10 * 4
     if size < window:
         return 0
     with audio.open("rb") as stream:
@@ -62,7 +63,7 @@ def arrival_route(game, output):
         color = image.getpixel(STOCK_SAMPLE)
         power = voice_power(audio)
         row = Sample(time.monotonic() - started, observed == "service" and close_rgb(color, ARRIVAL_COLOR, 12),
-                     power >= 100, observed == "service" and close_rgb(color, COMPLETED_COLOR, 12))
+                     power >= MIN_ARRIVAL_POWER, observed == "service" and close_rgb(color, COMPLETED_COLOR, 12))
         if observed:
             trace.append((observed, row))
             levels.append(round(power, 2))
