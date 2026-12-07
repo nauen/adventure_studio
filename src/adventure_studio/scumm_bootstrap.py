@@ -1006,11 +1006,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return f"{index} >= 1 && {index} <= {upper}"
 
     def compare_game_value(name, operator, value):
-        comparison = f"{game_value_expression(name)} {operator} {value}"
-        bounds = valid_list_index(name)
-        # ScummC evaluates both sides of &&. The ternary really branches,
-        # so an invalid slot reaches neither readArray nor the comparison.
-        return f"(({bounds}) ? ({comparison}) : 0)" if bounds is not None else comparison
+        rhs = value[4:] if isinstance(value, str) else None
+        expression = game_value_expression(rhs) if rhs is not None else str(value)
+        comparison = f"{game_value_expression(name)} {operator} {expression}"
+        bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(name), valid_list_index(rhs)) if b))
+        # ScummC evaluates both sides of &&. Only the valid ternary arm reads arrays.
+        return f"(({bounds}) ? ({comparison}) : 0)" if bounds else comparison
 
     def variable_assignment(step):
         symbol = game_value_expression(step.name)
@@ -1678,6 +1679,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
                      if expression is not None else "")
             if (sequence.condition_native is not None or sequence.condition_second_target is not None
+                    or isinstance(sequence.condition_state, str)
                     or dynamic_state_list_cell(sequence.condition_variable) is not None):
                 guard = f"            if(!({full_condition(sequence)})) return;\n"
             native = (f"        case {sequence.verb}:\n" + guard

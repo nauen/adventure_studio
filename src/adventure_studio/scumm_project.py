@@ -544,22 +544,22 @@ class InteractionSequence:
     verb: str
     steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
-    condition_state: int | None = None
+    condition_state: int | str | None = None
     skippable: bool = False
     condition_variable: str | None = None
     condition_operator: str = "=="
     condition_second_target: str | None = None
-    condition_second_value: int | None = None
+    condition_second_value: int | str | None = None
     condition_second_operator: str = "=="
     condition_join: str = "and"
     requires_inventory: tuple[str, ...] = ()
     story_generated: bool = False  # derived from the Story final puzzle, not an authored override
     use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
     condition_native: RuntimePredicate | None = None
-    additional_conditions: tuple[tuple[str, str, str, int], ...] = ()
+    additional_conditions: tuple[tuple[str, str, str, int | str], ...] = ()
 
     @property
-    def condition_tail(self) -> tuple[tuple[str, str, str, int], ...]:
+    def condition_tail(self) -> tuple[tuple[str, str, str, int | str], ...]:
         """Additional comparisons following the primary condition, in author order."""
         if self.condition_second_target is None:
             return self.additional_conditions
@@ -631,6 +631,9 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                  if sequence.condition_variable is not None)
     names.update(target[4:] for sequence in document.interaction_sequences
                  for _, target, _, _ in sequence.condition_tail if target.startswith("var:"))
+    names.update(value[4:] for sequence in document.interaction_sequences
+                 for value in (sequence.condition_state, *(row[3] for row in sequence.condition_tail))
+                 if isinstance(value, str))
     def scalar(name):
         dynamic = dynamic_state_list_cell(name)
         return dynamic[1] if dynamic is not None else name
@@ -1570,9 +1573,13 @@ def _validate_document(document: GameDocument) -> None:
                                                  if owner == room.name})
         if sequence.condition_variable is not None:
             check_value_reference(sequence.condition_variable)
-            if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int
-                    or not -32768 <= sequence.condition_state <= 32767):
-                raise ValueError("Variable condition requires one named variable and a signed 16-bit value")
+            value = sequence.condition_state
+            if sequence.condition_hotspot_id is not None:
+                raise ValueError("Variable condition cannot also compare an object state")
+            if isinstance(value, str) and value.startswith("var:"):
+                check_value_reference(value[4:])
+            elif type(value) is not int or not -32768 <= value <= 32767:
+                raise ValueError("Variable condition requires a game value or a signed 16-bit number")
         elif (sequence.condition_hotspot_id is None) != (sequence.condition_state is None):
             raise ValueError("Interaction condition requires both an object and a state")
         if sequence.condition_hotspot_id is not None and not valid_condition_object(
@@ -1591,14 +1598,15 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("An additional condition requires a join, target, operator and value")
             join, target, operator, value = clause
             if (not isinstance(target, str) or not sequence.has_condition
-                    or join not in ("and", "or") or operator not in ("==", "!=", "<", "<=", ">", ">=")
-                    or type(value) is not int):
+                    or join not in ("and", "or") or operator not in ("==", "!=", "<", "<=", ">", ">=")):
                 raise ValueError("Combined condition requires valid comparisons")
             if target.startswith("var:"):
                 check_value_reference(target[4:])
-                if not -32768 <= value <= 32767:
+                if isinstance(value, str) and value.startswith("var:"):
+                    check_value_reference(value[4:])
+                elif type(value) is not int or not -32768 <= value <= 32767:
                     raise ValueError("Additional variable value outside signed 16-bit range")
-            elif operator != "==" or not valid_condition_object(room, target, value):
+            elif type(value) is not int or operator != "==" or not valid_condition_object(room, target, value):
                 raise ValueError("Additional object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
             if sequence.verb == "WalkTo" and (isinstance(step, ChangeRoomStep)
@@ -1914,12 +1922,27 @@ def _validate_document(document: GameDocument) -> None:
     def condition_regions(item):
         def regions(target, operator, value):
             extra = {}
+            low, high = -32768, 32767
             if target[0] == "variable":
-                dynamic = dynamic_state_list_cell(target[1])
-                if dynamic is not None:
-                    key, index = dynamic
-                    extra[("variable", index)] = (1, len(state_lists[key].values))
-            return [{**extra, target: (lo, hi)} for lo, hi in comparison_ranges(operator, value) if lo <= hi]
+                lhs = target[1]
+                rhs = value[4:] if isinstance(value, str) else None
+                for name in (lhs, rhs):
+                    dynamic = dynamic_state_list_cell(name)
+                    if dynamic is not None:
+                        key, index = dynamic
+                        column = ("variable", index)
+                        extra[column] = (1, min(extra.get(column, (1, len(state_lists[key].values)))[1],
+                                                len(state_lists[key].values)))
+                if rhs is not None:
+                    a, b = sorted((lhs, rhs))
+                    if a != lhs:
+                        operator = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}.get(operator, operator)
+                    # Compare regions for the same pair; no assumption about
+                    # correlations among distinct pairs or individual values.
+                    target, value = ("value-pair", a, b), 0
+                    low, high = (0, 0) if a == b else (-65535, 65535)
+            return [{**extra, target: (lo, hi)} for lo, hi in comparison_ranges(operator, value, low, high)
+                    if lo <= hi]
 
         if item.condition_native is not None:
             predicate = item.condition_native
@@ -2051,6 +2074,7 @@ def _validate_document(document: GameDocument) -> None:
             continue
         guards = [item for item in group if item.has_condition]
         if any(item.condition_native is not None or item.condition_second_target is not None
+               or isinstance(item.condition_state, str)
                or dynamic_state_list_cell(item.condition_variable) is not None for item in guards):
             # As for Use and traversal, distinguish genuinely ambiguous
             # guards from multiple provably disjoint compound states.

@@ -1753,6 +1753,7 @@ def make_app():
                     choices=["==", "!=", "<", "<=", ">", ">="], value="==", elem_id="native-condition-operator")
                 native_condition_state = gr.Number(label="Wert (bei Ja/Nein-Bedingungen: 0 oder 1)",
                                                    value=0, precision=0, elem_id="native-condition-state")
+                native_condition_rhs = gr.Dropdown(label="Vergleichen mit", visible=False, elem_id="native-condition-rhs")
                 # Gradio may still hold the previous list when submitted; the selected
                 # resource and draft revision are checked against the project on save.
                 native_condition_box = gr.Dropdown(label="Laufbox (für Actor auf Laufbox)", choices=[],
@@ -1768,6 +1769,7 @@ def make_app():
             with gr.Row():
                 native_second_target = gr.Dropdown(label="Zweite Bedingung (optional)", choices=[("Keine", None)], elem_id="native-second-target")
                 native_second_value = gr.Number(label="Zweiter Wert (Objektzustand 0–3, 3 mit IM03)", value=0, precision=0, elem_id="native-second-value")
+                native_second_rhs = gr.Dropdown(label="Vergleichen mit", visible=False, elem_id="native-condition-second-rhs")
                 native_second_operator = gr.Dropdown(label="Zweiter Vergleich", choices=["==", "!=", "<", "<=", ">", ">="], value="==", elem_id="native-second-operator")
                 native_condition_join = gr.Dropdown(label="Verknüpfung", choices=[("UND", "and"), ("ODER", "or")], value="and", elem_id="native-condition-join")
             native_extra_draft = gr.State(None)
@@ -1786,6 +1788,7 @@ def make_app():
                         elem_id="native-condition-row-operator")
                     native_extra_value = gr.Number(label="Wert", value=0, precision=0,
                                                     elem_id="native-condition-row-value")
+                    native_extra_rhs = gr.Dropdown(label="Vergleichen mit", visible=False, elem_id="native-condition-row-rhs")
                 with gr.Row():
                     native_extra_apply = gr.Button("Zeile übernehmen", elem_id="native-condition-row-apply")
                     native_extra_remove = gr.Button("Gewählte Zeile entfernen", interactive=False,
@@ -4637,19 +4640,36 @@ def make_app():
             selection, x, y = distance_point_fields(box) if is_distance_condition(target) else (None, None, None)
             return tuple(gr.update(visible=selection == DISTANCE_POINT, value=value) for value in (x, y))
 
+        def variable_value(target):
+            return isinstance(target, str) and target.startswith("var:")
+
+        def rhs_value(target, number, reference):
+            return reference if variable_value(target) and reference is not None else number
+
+        def rhs_control(choices, target=None, value=None, *, keep_value=False):
+            update = dict(choices=[("Fester Wert", None),
+                                   *((label, key) for label, key in choices if variable_value(key))])
+            if not keep_value:
+                update.update(value=value if variable_value(value) else None, visible=variable_value(target))
+            return gr.update(**update)
+
+        def numeric_condition(target, value):
+            return gr.update(value=0 if variable_value(value) else value,
+                             visible=not variable_value(value) and not has_named_condition_value(target))
+
         def extra_row_view(rows, choices, index=-1):
             names = {value: label for label, value in choices}
             labels = [("Neue Zeile", -1)]
             labels.extend((f"{i + 3}. {'UND' if join == 'and' else 'ODER'} "
-                           f"{names.get(target, target)} {op} {value}", i)
+                           f"{names.get(target, target)} {op} {names.get(value, value)}", i)
                           for i, (join, target, op, value) in enumerate(rows))
             join, target, op, value = rows[index] if index >= 0 else ("and", None, "==", 0)
             return (gr.update(choices=labels, value=index), join,
-                    gr.update(choices=choices, value=target), op, value,
-                    gr.update(interactive=index >= 0))
+                    gr.update(choices=choices, value=target), op, numeric_condition(target, value),
+                    gr.update(interactive=index >= 0), rhs_control(choices, target, value))
 
         extra_fields = [native_extra_pick, native_extra_join, native_extra_target,
-                        native_extra_operator, native_extra_value, native_extra_remove]
+                        native_extra_operator, native_extra_value, native_extra_remove, native_extra_rhs]
 
         def native_condition_update(raw, identity, action_room, loaded, current_box):
             if raw is None:
@@ -4657,7 +4677,7 @@ def make_app():
                         gr.update(value=0, visible=True), gr.update(value="==", visible=True),
                         gr.update(choices=[("Keine", None)], value=None), 0, "==", "and",
                         gr.update(choices=[], value=None), None, "", *point_fields(None, None),
-                        None, gr.update(visible=False), *extra_row_view((), ()))
+                        None, gr.update(visible=False), *extra_row_view((), ()), rhs_control(()), rhs_control(()))
             document = parse_document(raw)
             room_name = identity.split("|", 1)[0] if identity else action_room
             room_asset = next((area for area in document.rooms if area.name == room_name), document.rooms[0])
@@ -4733,7 +4753,9 @@ def make_app():
                         condition_resource_widget(document, boxes, target, current_box, room),
                         context, gr.skip(), gr.skip(), gr.skip(),
                         gr.skip(), gr.skip(), gr.skip(), gr.skip(),
-                        gr.update(choices=choices), gr.skip(), gr.skip(), gr.skip())
+                        gr.update(choices=choices), gr.skip(), gr.skip(), gr.skip(),
+                        rhs_control(choices, keep_value=True), rhs_control(choices, keep_value=True),
+                        rhs_control(choices, keep_value=True))
             named_value = has_named_condition_value(target)
             if is_motion_condition(target):
                 target = f"{target}:{'moving' if state else 'standing'}"
@@ -4750,18 +4772,20 @@ def make_app():
                     target = target.rpartition(":")[0]
             selection = " / ".join(identity.split("|")[:3]) if identity else ""
             return (gr.update(choices=primary_choices, value=target),
-                    gr.update(value=state, visible=not named_value, label=condition_value_label(target)),
+                    {**numeric_condition(target, state), "label": condition_value_label(target)},
                     gr.update(value=operator, visible=not named_value and not is_object_class_condition(target)),
-                    gr.update(choices=secondary_choices, value=second), value, second_operator, join,
+                    gr.update(choices=secondary_choices, value=second), numeric_condition(second, value), second_operator, join,
                     condition_resource_widget(document, boxes, target, box, room), context, selection,
                     *point_fields(target, box), (identity, extras),
-                    gr.update(visible=bool(second or extras)), *extra_row_view(extras, choices))
+                    gr.update(visible=bool(second or extras)), *extra_row_view(extras, choices),
+                    rhs_control(choices, target, state), rhs_control(choices, second, value))
 
         condition_outputs = [
             native_condition_object, native_condition_state, native_condition_operator,
             native_second_target, native_second_value, native_second_operator, native_condition_join,
             native_condition_box, native_condition_loaded, native_condition_selection,
-            native_point_x, native_point_y, native_extra_draft, native_extra_group, *extra_fields]
+            native_point_x, native_point_y, native_extra_draft, native_extra_group, *extra_fields,
+            native_condition_rhs, native_second_rhs]
         gr.on([native_state.change, native_room.change], native_condition_update,
               [native_state, native_sequence, native_room, native_condition_loaded, native_condition_box],
               condition_outputs, trigger_mode="always_last",
@@ -4780,7 +4804,7 @@ def make_app():
             fields_visible = not has_named_condition_value(target)
             return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
                                               target, None, room),
-                    gr.update(visible=fields_visible, label=condition_value_label(target)),
+                    gr.update(label=condition_value_label(target)),
                     gr.update(visible=fields_visible and not is_object_class_condition(target)),
                      *point_fields(None, None))
 
@@ -4788,6 +4812,22 @@ def make_app():
             [native_state, native_condition_object, native_sequence, native_room],
             [native_condition_box, native_condition_state, native_condition_operator, native_point_x, native_point_y],
             show_progress="hidden")
+
+        def choose_condition_target(target, current):
+            if variable_value(target):
+                return gr.update(visible=True), gr.update(visible=current is None)
+            return gr.update(visible=False, value=None), gr.update(visible=not has_named_condition_value(target))
+
+        def choose_condition_rhs(target, reference):
+            return gr.update(visible=reference is None and not has_named_condition_value(target))
+
+        for lhs, rhs, number in ((native_condition_object, native_condition_rhs, native_condition_state),
+                                 (native_second_target, native_second_rhs, native_second_value),
+                                 (native_extra_target, native_extra_rhs, native_extra_value)):
+            lhs.input(choose_condition_target, [lhs, rhs], [rhs, number], queue=False,
+                      trigger_mode="always_last", show_progress="hidden")
+            rhs.input(choose_condition_rhs, [lhs, rhs], [number], queue=False,
+                      trigger_mode="always_last", show_progress="hidden")
 
         def show_point_fields(target, box):
             visible = is_distance_condition(target) and box == DISTANCE_POINT
@@ -4841,7 +4881,7 @@ def make_app():
             return extra_row_view(rows, extra_choices(loaded), index)[1:]
 
         def edit_extra_row(raw, identity, loaded, draft, index, second,
-                           join=None, target=None, op=None, value=None, *, remove=False):
+                           join=None, target=None, op=None, value=None, reference=None, *, remove=False):
             rows = list(extra_rows(raw, identity, loaded, draft))
             choices = extra_choices(loaded)
             if index is None or not -1 <= index < len(rows):
@@ -4854,6 +4894,7 @@ def make_app():
             else:
                 if not second:
                     raise gr.Error("Bitte zuerst die zweite Bedingung wählen.")
+                value = rhs_value(target, value, reference)
                 if target not in {key for _, key in choices} or value is None:
                     raise gr.Error("Bitte ein Objekt oder eine Spielvariable und einen Wert wählen.")
                 row = (join, target, op, value)
@@ -4875,18 +4916,22 @@ def make_app():
                                 show_progress="hidden")
         native_extra_apply.click(edit_extra_row,
             [*extra_inputs, native_second_target, native_extra_join, native_extra_target,
-             native_extra_operator, native_extra_value], [native_extra_draft, *extra_fields],
+             native_extra_operator, native_extra_value, native_extra_rhs], [native_extra_draft, *extra_fields],
             concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
         native_extra_remove.click(lambda *args: edit_extra_row(*args, remove=True),
             [*extra_inputs, native_second_target], [native_extra_draft, *extra_fields],
             concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
+        def condition_form_arguments(target, state, operator, second, value, second_operator, join, rhs=None, second_rhs=None):
+            return (rhs_value(target, state, rhs), operator, second,
+                    rhs_value(second, value, second_rhs), second_operator, join)
 
         def native_condition_save_form(raw, identity, target, box, x, y, loaded, action_room, draft, *args):
             rows = extra_rows(raw, identity, loaded, draft)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
-            result = native_edit(set_sequence_condition, raw, identity, target, *args,
+            result = native_edit(set_sequence_condition, raw, identity, target, *condition_form_arguments(target, *args),
                                  additional_conditions=rows)
             return publish_condition(publish_action(result, 0), action_room)
 
@@ -4960,7 +5005,8 @@ def make_app():
         native_condition_save.click(native_condition_save_form,
                                     [native_state, native_sequence, native_condition_object, native_condition_box, native_point_x, native_point_y,
                                      native_condition_loaded, native_room, native_extra_draft, native_condition_state, native_condition_operator,
-                                     native_second_target, native_second_value, native_second_operator, native_condition_join],
+                                     native_second_target, native_second_value, native_second_operator, native_condition_join,
+                                     native_condition_rhs, native_second_rhs],
                                     list(dict.fromkeys([*action_outputs, *condition_outputs])),
                                     concurrency_id="native-step-editor", concurrency_limit=1)
 
@@ -4969,14 +5015,15 @@ def make_app():
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
-            result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target, *args,
-                                                additional_conditions=rows), 0)
+            result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target,
+                                                *condition_form_arguments(target, *args), additional_conditions=rows), 0)
             return publish_condition(result, action_room)
 
         native_variant_add.click(native_duplicate_variant,
                                  [native_state, native_sequence, native_condition_object, native_condition_box, native_point_x, native_point_y,
                                   native_condition_loaded, native_room, native_extra_draft, native_condition_state, native_condition_operator,
-                                  native_second_target, native_second_value, native_second_operator, native_condition_join],
+                                  native_second_target, native_second_value, native_second_operator, native_condition_join,
+                                     native_condition_rhs, native_second_rhs],
                                  list(dict.fromkeys([*action_outputs, *condition_outputs])),
                                  concurrency_id="native-step-editor", concurrency_limit=1)
         native_room.change(
@@ -6780,8 +6827,9 @@ def make_app():
             return native_edit(action, raw, *args)
 
         def add_with_use_source(draft, raw, *args):
-            target, box, x, y, condition_state, source, cue, *notice = args[-11:]
-            args = (*args[:-11], condition_box_target(raw, target, box, args[0], x, y), condition_state)
+            target, box, x, y, condition_state, reference, source, cue, *notice = args[-12:]
+            args = (*args[:-12], condition_box_target(raw, target, box, args[0], x, y),
+                    rhs_value(target, condition_state, reference))
             if raw and args[2] == "Use":
                 room = next(r for r in parse_document(raw).rooms if r.name == args[0])
                 rules = [r for r in room.use_rules if r.target_id == args[1]]
@@ -6805,7 +6853,7 @@ def make_app():
                           native_kind, native_actor, native_animation, native_target, native_amount,
                           native_move_x, native_move_y, native_face_direction, native_subtitle,
                           native_condition_object, native_condition_box, native_point_x, native_point_y,
-                           native_condition_state, native_use_source, native_cue_target, *notice_inputs],
+                           native_condition_state, native_condition_rhs, native_use_source, native_cue_target, *notice_inputs],
                          list(dict.fromkeys([*action_outputs, *condition_outputs])),
                          concurrency_id="native-step-editor", concurrency_limit=1)
         native_add_selected.click(lambda *args: publish_action(
