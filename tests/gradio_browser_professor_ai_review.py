@@ -162,8 +162,10 @@ def run(output, *, background=False):
             line.fill(REVIEWED_TEXT)
             page.get_by_role("button", name="Geänderte Zeile erneut prüfen", exact=True).click()
             expect(report).to_have_value(re.compile(re.escape(REVIEWED_TEXT)))
-            revised_preview = download("studio-project-save", "studio-project-download", "professor-revised-preview.studio.json")
-            assert combination(revised_preview) == original
+            if not background:
+                revised_preview = download("studio-project-save", "studio-project-download",
+                                           "professor-revised-preview.studio.json")
+                assert combination(revised_preview) == original
             if background:
                 expect(page.locator("#ai-background-before img").first).to_be_visible()
                 expect(page.locator("#ai-background-after img").first).to_be_visible()
@@ -175,6 +177,7 @@ def run(output, *, background=False):
                                         exact=True)).to_be_visible()
                 unchanged_background = download("studio-project-save", "studio-project-download",
                                                 "professor-after-rejected-upload.studio.json")
+                assert unchanged_background.read_bytes() == source.read_bytes()
                 assert combination(unchanged_background) == original
                 upload(candidates[0])
                 expect(page.locator("#ai-background-status")).to_contain_text("angezeigte Vorschau")
