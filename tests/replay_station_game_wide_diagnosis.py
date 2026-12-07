@@ -19,6 +19,10 @@ STATUS, CONTROL_DOOR, SERVICE_EXIT = PANELS["status"][2], (768, 400), (240, 400)
 
 
 def observe(output, process, mode):
+    trace = output / "scummvm.log"
+    shared_start = "runScript(Global-25)"
+    sentence_ended = "runScript(Global-16) from 18-"
+
     def capture():
         if process.poll() is not None:
             raise RuntimeError("The original interpreter exited during the shared diagnosis")
@@ -30,7 +34,25 @@ def observe(output, process, mode):
               "sleep", "0.15", "click", "1", "sleep", "0.25",
               "mousemove", "10", "10"], timeout=5)
 
+    def wait_trace(offset, event):
+        until = time.monotonic() + 8
+        while time.monotonic() < until:
+            with trace.open("rb") as stream:
+                stream.seek(offset)
+                suffix = stream.read().decode(errors="replace")
+            if event in suffix:
+                return
+            capture()
+            time.sleep(.075)
+        raise AssertionError(f"Native sentence did not reach {event}: {suffix[-700:]}")
+
+    def sentence(control, target):
+        offset = trace.stat().st_size
+        verb(control, target)
+        wait_trace(offset, sentence_ended)
+
     def enter(room, target):
+        offset = trace.stat().st_size
         _walk_click(*target)
         until = time.monotonic() + 10
         while time.monotonic() < until:
@@ -38,11 +60,13 @@ def observe(output, process, mode):
             frame.save(output / "scummvm-cue-room.png")
             if in_room(observation(output, "cue-room"), room):
                 frame.save(output / f"diagnosis-in-{room}.png")
+                wait_trace(offset, sentence_ended)
                 return
             time.sleep(.075)
         raise AssertionError(f"Door did not reach {room}")
 
     def read(label):
+        offset = trace.stat().st_size
         baseline = capture()
         # Stock's right-click selects the highlighted default Look at
         # on StatusPanel. Its bootstrap binds but does not dispatch the
@@ -63,6 +87,7 @@ def observe(output, process, mode):
                     later = capture()
                     if sum(ImageChops.difference(baseline.crop(REGIONS[hits[0]]),
                                                 later.crop(REGIONS[hits[0]])).convert("L").histogram()[20:]) < 40:
+                        wait_trace(offset, sentence_ended)
                         return hits[0]
                     time.sleep(.05)
                 raise AssertionError(f"Diagnosis notice did not clear during {label}")
@@ -71,37 +96,31 @@ def observe(output, process, mode):
         raise AssertionError(f"Diagnosis notice missing during {label}: {pixels}")
 
     def start(key, target):
-        # The character can walk to the target before executing the chosen
-        # sentence. Watch the log of the unmodified interpreter rather than
-        # queueing Look at before that sentence has actually started.
-        started = time.monotonic()
+        offset = trace.stat().st_size
         verb(key, target)
-        deadline = started + 8
-        trace = output / "scummvm.log"
-        while time.monotonic() < deadline:
-            if "runScript(Global-25)" in trace.read_text(errors="replace"):
-                return time.monotonic()
-            capture()  # Check the process is still alive.
-            time.sleep(.075)
-        raise AssertionError("The original interpreter did not start the linked diagnosis script")
+        wait_trace(offset, shared_start)
+        started = time.monotonic()
+        wait_trace(offset, sentence_ended)
+        return started
 
     if mode == "complete":
         started = start(PULL, STATUS)
         assert read("started-in-service") == "running"
         enter("control", SERVICE_EXIT)
-        verb(PUSH, CONTROL_DOOR)  # Request the same running script, not a second local copy.
+        # Wait for the duplicate request to execute before issuing Walk to.
+        sentence(PUSH, CONTROL_DOOR)
+        assert trace.read_text(errors="replace").count(shared_start) == 1
         enter("service", CONTROL_DOOR)
         assert read("returned") == "running"
         time.sleep(max(0, started + 9.5 - time.monotonic()))
         assert read("finished") == "completed"
-        return {"started_in_service": True, "running_after_return": True, "completed_after_return": True}
+        return {"started_in_service": True, "duplicate_start_ignored": True,
+                "running_after_return": True, "completed_after_return": True}
     enter("control", SERVICE_EXIT)
     start(PUSH, CONTROL_DOOR)
     enter("service", CONTROL_DOOR)
     assert read("remote-start") == "running"
-    verb(CLOSE, STATUS)
-    # The preceding Look at used the same target, so Ego no longer needs
-    # to walk there to dispatch Close.
+    sentence(CLOSE, STATUS)
     assert read("cancelled-in-new-room") == "aborted"
     return {"running_after_crossing": True, "cancelled_in_different_room": True}
 
