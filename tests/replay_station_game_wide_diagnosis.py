@@ -74,11 +74,20 @@ def observe(output, process, mode):
         # 'l' key as a native verb, so use the real object shortcut.
         _run(["xdotool", "mousemove", *map(str, STATUS), "sleep", "0.20",
               "click", "3", "sleep", "0.25", "mousemove", "10", "10"], timeout=5)
+        def changed(before, after, box):
+            first, last = before.crop(box), after.crop(box)
+            if mode != "room-exit":
+                return sum(ImageChops.difference(first, last).convert("L").histogram()[20:])
+            # The normal notice uses the observed stock charset blue in
+            # this fixture. A returning ego can still cross the notice boxes.
+            glyph = (65, 129, 189)
+            return sum((a != glyph and b == glyph)
+                       for a, b in zip(first.getdata(), last.getdata()))
+
         needle = time.monotonic() + 6
         while time.monotonic() < needle:
             frame = capture()
-            pixels = {name: sum(ImageChops.difference(baseline.crop(box), frame.crop(box))
-                                .convert("L").histogram()[20:]) for name, box in REGIONS.items()}
+            pixels = {name: changed(baseline, frame, box) for name, box in REGIONS.items()}
             hits = [value for value, count in pixels.items() if count >= 100]
             if hits:
                 assert len(hits) == 1, pixels
@@ -86,8 +95,7 @@ def observe(output, process, mode):
                 clear_at = time.monotonic() + 5
                 while time.monotonic() < clear_at:
                     later = capture()
-                    if sum(ImageChops.difference(baseline.crop(REGIONS[hits[0]]),
-                                                later.crop(REGIONS[hits[0]])).convert("L").histogram()[20:]) < 40:
+                    if changed(baseline, later, REGIONS[hits[0]]) < 40:
                         wait_trace(offset, sentence_ended)
                         return hits[0]
                     time.sleep(.05)
