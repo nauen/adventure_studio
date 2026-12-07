@@ -1,0 +1,43 @@
+# Station 7: Ein Kostüm für einen späteren Auftritt vorbereiten
+
+Der [sichtbare Kostümwechsel](V6_RUNTIME_COSTUME_DISGUISE_PLAN.md) ist
+bereits belegt. Hier geht es um die vom Wechsel getrennte Vorbereitung:
+Eine Figur behält zunächst ihr aktuelles Aussehen; das Kostüm für den
+späteren Auftritt kann schon im Speicher liegen. Das Studio soll hierfür
+in der normalen Kostümaktion vorhandene Kostüme nach Namen anbieten,
+keine Ressourcennummern. Das Anziehen bleibt ein eigener Schritt.
+
+## Kleinster aussagekräftiger Nachweis
+
+1. Im bestehenden Station-7-Projekt ein zusätzliches Classic-Kostüm aus
+   den bereits vorhandenen Originalbildern als Prüfdaten anlegen.
+   Weder Startkostüm noch eine andere Figur darf es vor dem Zeugen
+   tragen. Das Roboterkostüm aus der bisherigen Probe ist ungeeignet:
+   Es wird bereits vom Roboter benutzt. Kompilierte Kostümressourcen
+   liegen in `ResRoom`; die bestehende Auswahl beim Kostümwechsel
+   referenziert dort den genauen Namen. Keine separate Cache-Variable.
+2. Nach dem Alarm in der deutschen normalen Oberfläche am Statusfeld
+   zuerst **Kostüm vorladen**, später das neue Kostüm durch den bereits
+   vorhandenen Kostümwechsel an der Technikerin anziehen. In beiden
+   Kontrollfassungen derselbe Wechsel, nur das Vorladen unterscheidet
+   sich. Datei am Handy öffnen, dieselben Aktionen sehen und bytegleich
+   exportieren; die reguläre gespeicherte Projektdatei bleibt unverändert.
+3. In unverändertem ScummVM auf die physische
+   `loadResource(Costume,…)`-Zeile achten, nicht nur
+   `ensureResourceLoaded`. Vor dem ersten Zug darf die Ressource
+   nicht geladen sein. Mit Vorladen geschieht die erste Ladung am
+   Statusfeld bei unverändertem Kostüm und unveränderter zweiter
+   Figur. Ohne die Aktion geschieht sie erst beim Wechsel; beide
+   erreichen dieselben sichtbaren Kostümpixel. Bestehende Endläufe
+   und unveränderten Kontrollspielstand mit demselben Export prüfen.
+4. Erst danach Halten/Freigeben und Vormerken prüfen: Trägerlose
+   Kostüme verwenden, weil ein aktiver Actor das Kostüm bereits
+   vor Verdrängung schützen kann. Zwei getrennte stumme Druckschübe
+   für Schutz/Freigabe, zwei unbenutzte geladene Kostüme für
+   eine echte Umkehr der Verdrängungsreihenfolge. Kein Vermischen
+   mit Costume-Farbpaletten oder vorgerenderten Szenen.
+
+[ScummC-Quellinventur](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370),
+[ScummVM-Ressourcen-Opcodes](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L1780-L1875)
+und [Schutz benutzter Ressourcen / Verdrängung](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/resource.cpp#L995-L1120).
+Abnahmevorbereitung, keine neue Studio-Funktion und kein Zählerfortschritt.
