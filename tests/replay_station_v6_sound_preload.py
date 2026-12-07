@@ -38,7 +38,7 @@ def peak_tone(path, offset):
     return best
 
 
-def observe(output, process):
+def observe(output, process, cold_reference=None):
     trace = output / "scummvm.log"
     pcm = output / "station-alarm.raw"
 
@@ -65,22 +65,36 @@ def observe(output, process):
 
     assert pcm.is_file(), "Stock playback must capture PCM"
     audio_start = pcm.stat().st_size // 4 * 4
+    started = time.monotonic()
     prep = pull("alarm")
-    wait(prep, lambda log: RETURNED in log, "Prepare input did not complete")
-    time.sleep(.65)
-    prepare_log = snapshot()[prep:]
+    wait(prep, lambda log: RETURNED in log, "Prepare input did not dispatch")
+    if cold_reference is None:
+        # The sentence marker appears when the verb is dispatched. The
+        # authored one-second wait can still precede the actual preload.
+        wait(prep, lambda log: bool(LOAD.search(log)), "Prepare did not physically load a sound")
+    else:
+        # The same on-screen verb runs the same wait but performs no preload.
+        time.sleep(max(0.0, cold_reference - (time.monotonic() - started)))
+    preparation_seconds = time.monotonic() - started
     prepare_peak = peak_tone(pcm, audio_start)
     audio_start = pcm.stat().st_size // 4 * 4
-    start = pull("status")
+    play_input = pull("status")
 
     def hearing(log):
         return bool(TRIGGER.search(log)) and peak_tone(pcm, audio_start) > .3
 
-    playback_log = wait(start, hearing, "The new authored tone was not audible")
-    return {"startup_loads": LOAD.findall(snapshot()[:prep]),
+    after_input = wait(play_input, hearing, "The new authored tone was not audible")
+    playback_click = after_input.index("DEBUG: Area=2 cmd=0 button=1")
+    log = snapshot()
+    # The verb-strip key is not the click that starts the prepared sound.
+    # Split the trace at the real hotspot input in both exports.
+    first_use = play_input + playback_click
+    prepare_log, playback_log = log[prep:first_use], log[first_use:]
+    return {"startup_loads": LOAD.findall(log[:prep]),
             "prepare_loads": LOAD.findall(prepare_log), "prepare_triggers": TRIGGER.findall(prepare_log),
-            "prepare_tone_peak": prepare_peak, "play_loads": LOAD.findall(playback_log),
-            "play_triggers": TRIGGER.findall(playback_log), "play_tone_peak": peak_tone(pcm, audio_start)}
+            "preparation_seconds": preparation_seconds, "prepare_tone_peak": prepare_peak,
+            "play_loads": LOAD.findall(playback_log), "play_triggers": TRIGGER.findall(playback_log),
+            "play_tone_peak": peak_tone(pcm, audio_start)}
 
 
 def run(browser, output):
@@ -99,8 +113,9 @@ def run(browser, output):
                 (game / name).write_bytes(linked.read(name))
         assert {name: sha256((game / name).read_bytes()).hexdigest()
                 for name in ("tentacle.000", "tentacle.001")} == data["linked_sha256"]
-        result = play_station(game, output / mode / "trace", game / "project.json",
-                              service_check_only=True, service_observer=observe)
+        cold_reference = variants["preload"]["preparation_seconds"] if mode == "cold" else None
+        result = play_station(game, output / mode / "trace", game / "project.json", service_check_only=True,
+                              service_observer=lambda folder, player: observe(folder, player, cold_reference))
         assert result["service_check_passed"]
         variants[mode] = result["service_observation"]
         (output / "native-preload-observations.json").write_text(json.dumps(variants, indent=2) + "\n")
