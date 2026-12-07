@@ -48,7 +48,7 @@ def rgb_hex(color):
     return "#{:02x}{:02x}{:02x}".format(*color)
 
 
-def run(output, *, author_only=False, authored=None, entry=False, puzzle=False, gamewide=False):
+def run(output, *, author_only=False, authored=None, entry=False, puzzle=False, gamewide=False, mobile=False):
     if sum((entry, puzzle, gamewide)) > 1:
         raise ValueError("Each cue lifecycle is verified in its own project.")
     output.mkdir(parents=True, exist_ok=True)
@@ -69,7 +69,8 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False, 
         exe = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
         browser = pw.chromium.launch(headless=True, args=["--no-sandbox"],
                                      **({"executable_path": exe} if exe else {"channel": "chrome"}))
-        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        page = browser.new_page(viewport={"width": 390 if mobile else 1440, "height": 844 if mobile else 900},
+                                accept_downloads=True)
         page.set_default_timeout(60000)
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
@@ -355,6 +356,12 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False, 
             section("Ablauf")
             select("room-cue-step", "2. Warten: 8 s")
             visible(field("room-cue-value"), "Sekunden", expected="8")
+            if mobile:
+                scope = page.locator("#room-cue-scope")
+                scope.scroll_into_view_if_needed()
+                rect = scope.bounding_box()
+                assert rect and rect["x"] >= 0 and rect["x"] + rect["width"] <= 391, rect
+                page.screenshot(path=str(output / "mobile-game-wide-scope.png"))
             for label, action in (("Control / Door / Push [sonst/immer]", "starten"),
                                   ("Service / StatusPanel / Close [sonst/immer]", "stoppen")):
                 select("native-condition-sequence", label)
@@ -400,4 +407,5 @@ if __name__ == "__main__":
     args = sys.argv[2:]
     authored = Path(args[args.index("--reopen-existing") + 1]) if "--reopen-existing" in args else None
     run(Path(sys.argv[1]), author_only="--author-only" in args, authored=authored,
-        entry="--entry" in args, puzzle="--puzzle-state" in args, gamewide="--game-wide" in args)
+        entry="--entry" in args, puzzle="--puzzle-state" in args, gamewide="--game-wide" in args,
+        mobile="--mobile" in args)
