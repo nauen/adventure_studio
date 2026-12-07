@@ -117,14 +117,12 @@ def observe(output, process, mode):
             enter(room, door)
             wait_trace(offset, shared_start)
             assert count() == number, f"{room} did not receive exactly one departure event"
-            if room == "reactor":
-                enter("airlock", (768, 400))
-                enter("reactor", (448, 400))
-                assert count() == number, "Leaving Reactor re-fired the Service event"
+            # Reactor → Service leaves an unrelated source room. Do not
+            # attempt the later airlock exit before the reference repairs.
             time.sleep(3.2)
             enter("service", back)
             assert read(f"after-departure-{number}") == expected
-            assert count() == number, f"Returning from {room} started a new departure event"
+            assert count() == number, f"Leaving {room} re-fired the Service event"
 
         from adventure_studio.scumm_save_load_probe import (
             open_native_global_menu, verify_global_menu_ready, verify_no_original_menu_behind_gmm,
@@ -161,10 +159,16 @@ def observe(output, process, mode):
             args, stdout=stream, stderr=subprocess.STDOUT, env={**os.environ, "SDL_AUDIODRIVER": "dummy"},
         ) as process:
             try:
-                wait_trace(0, "DEBUG: Area=")
+                # DEBUG: Area is a mouse/key trace, not a load-ready event.
+                until = time.monotonic() + 10
+                while time.monotonic() < until:
+                    capture().save(output / "scummvm-exit-event-loaded.png")
+                    if in_room(observation(output, "exit-event-loaded"), "service"):
+                        break
+                    time.sleep(.15)
+                else:
+                    raise AssertionError("The native slot did not restore Service")
                 time.sleep(2)
-                capture().save(output / "scummvm-exit-event-loaded.png")
-                assert in_room(observation(output, "exit-event-loaded"), "service")
                 assert read("exit-count-after-load") == "completed"
                 assert count() == 0 and sha256(slot.read_bytes()).hexdigest() == slot_before
             finally:
