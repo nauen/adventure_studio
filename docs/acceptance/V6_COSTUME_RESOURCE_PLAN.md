@@ -55,3 +55,27 @@ für ein Kostüm, das keine Figur zu Beginn trägt. Beide ursprünglichen
 Endläufe und der Kontrollspielstand bleiben erhalten.
 
 Teilnachweis für `loadCostume`; keine zusätzliche Produktabnahme.
+
+## Speicherschutz und Freigabe
+
+Studio: **Kostüm im Speicher halten** und **Kostüm-Speicherschutz
+aufheben**, jeweils mit einem vorhandenen Kostüm. Beide Aktionen sind
+vom Vorladen und vom Wechsel getrennt; beim Überspringen gilt der
+letzte ausdrücklich gesetzte Schutzstatus.
+
+[Editor und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47937789852/artifacts/16111839377): Desktop und Handy
+speichern und exportieren bytegleich. Ohne Schutz verdrängt der erste
+stumme Speicherschub das Kostüm. Mit Schutz bleibt es verfügbar; das
+Aufheben entlädt es nicht sofort. Erst der zweite Druckschub verdrängt
+es, und der sichtbare Wechsel lädt es neu. Während der Vorbereitung
+ziehen sich die Figuren nicht um. Beide bisherigen Endläufe und der
+Kontrollspielstand bleiben erhalten.
+
+[Reservekostüme ohne Verwendung als Kleidung](https://github.com/nauen/adventure_studio/actions/runs/47937789852/artifacts/16113031131):
+Zwei nur vorgeladene Kostüme sind verlinkt, werden physisch geladen
+und bei Speicherdruck verdrängt. Der Ablauf enthält keinen
+Kostümwechsel. Das Vormerken für eine abweichende Freigabereihenfolge
+bleibt eine eigene Prüfung.
+
+Teilnachweis für `lockCostume` und `unlockCostume`; keine weitere
+Pflichtabnahme.

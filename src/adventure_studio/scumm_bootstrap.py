@@ -416,6 +416,18 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
         bindings += f'        setActorTalkFrame({frames["talk_start"]}, {frames["talk_stop"]});\n'
         source = source.replace(hero_marker, hero_marker.replace(
             "        setActorCostume(egoCost);\n", bindings + "        setActorCostume(egoCost);\n"), 1)
+    needed = {actor.costume for actor in actors} | set(runtime_costumes)
+    if needed and source.count(cost_marker) != 1:
+        raise ValueError("Missing native costume definitions in ResRoom")
+    if runtime_costumes:
+        marker = "room ResRoom {\n"
+        if header.count(marker) != 1:
+            raise ValueError("Missing native costume declarations in ResRoom")
+        header = header.replace(marker, marker + "".join(
+            f"    cost {name}Cost;\n" for name in sorted(runtime_costumes)), 1)
+    definitions = ''.join(
+        f'    cost {name}Cost = "{name}.cost";\n' for name in sorted(needed))
+    source = source.replace(cost_marker, cost_marker + definitions, 1)
     if not actors:
         return source, header
     if any(actor.id == "hero" for actor in actors):
@@ -434,16 +446,6 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
         f'room {name};\n' for name in room_names[1:]), 1)
     header = header.replace(header_marker, header_marker + ''.join(
         f'actor {actor.id};\n' for actor in actors), 1)
-    needed = {actor.costume for actor in actors} | set(runtime_costumes)
-    if runtime_costumes:
-        marker = "room ResRoom {\n"
-        if header.count(marker) != 1:
-            raise ValueError("Missing native costume declarations in ResRoom")
-        header = header.replace(marker, marker + "".join(
-            f"    cost {name}Cost;\n" for name in sorted(runtime_costumes)), 1)
-    definitions = ''.join(
-        f'    cost {name}Cost = "{name}.cost";\n' for name in sorted(needed))
-    source = source.replace(cost_marker, cost_marker + definitions, 1)
     # The external Road hero setup explicitly initializes its animation
     # speed to 2. Apply the same fixture default to newly authored Actors;
     # this is not a claimed native speed limit or a domain-level constant.
@@ -693,7 +695,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, requires_ordered_value_commit)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -1153,6 +1155,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(costume_change(step, "            "))
             elif isinstance(step, CostumePreloadStep):
                 instructions.append(f"            loadCostume(ResRoom::{step.costume}Cost);\n")
+            elif isinstance(step, CostumeProtectionStep):
+                instructions.append(f"            {step.operation}Costume(ResRoom::{step.costume}Cost);\n")
             elif isinstance(step, ActorPaletteStep):
                 color = 255 if step.color is None else step.color
                 instructions.extend((f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n",
@@ -1315,6 +1319,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_sounds = {}
         final_sound_locks = {}
         final_room_locks = {}
+        final_costume_locks = {}
         stop_native_talk = False
         restore_room_notice = False
         for step in sequence.steps:
@@ -1421,6 +1426,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     final_sound_locks[step.sound_id] = step.operation
             elif isinstance(step, RoomProtectionStep):
                 final_room_locks[step.room] = step.operation
+            elif isinstance(step, CostumeProtectionStep):
+                final_costume_locks[step.costume] = step.operation
             elif isinstance(step, VerbPresentationStep):
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
@@ -1597,6 +1604,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                {operation}Sound({sound_id});\n"
         for target_room, operation in final_room_locks.items():
             commit += f"                {operation}Room({target_room});\n"
+        for costume, operation in final_costume_locks.items():
+            commit += f"                {operation}Costume(ResRoom::{costume}Cost);\n"
         return (snapshot + "            cutscene(0) {\n"
                 + "                try {\n"
                 + "".join("        " + line for line in actions.splitlines(True))

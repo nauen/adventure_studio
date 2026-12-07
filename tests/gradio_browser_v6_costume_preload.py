@@ -1,5 +1,6 @@
 """Normal Studio authoring: a cold costume swap versus a prepared swap."""
 from contextlib import suppress
+from functools import partial
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -26,6 +27,43 @@ def without_preload(project):
     return project
 
 
+def select(page, element, text):
+    wrapper = page.locator(f"#{element}")
+    field = wrapper.get_by_role("combobox")
+    if field.input_value() != text:
+        field.click()
+        wrapper.get_by_role("option", name=text, exact=True).click()
+    expect(field).to_have_value(text)
+
+def open_project(page, path, mobile):
+    page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+    page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+    expect(page.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
+    native = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+    if mobile:
+        page.get_by_role("button", name="More tabs", exact=True).click()
+        page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+    else:
+        native.click()
+    expect(native).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+        re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
+    select(page, "native-room", ROOM)
+    expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel")
+
+def download(page, button, widget, path):
+    anchor = page.locator(f"#{widget} a[download]").first
+    old = anchor.get_attribute("href") if anchor.count() else None
+    page.locator(f"#{button}").click()
+    page.wait_for_function(
+        "([selector,old]) => { const link=document.querySelector(selector); "
+        "return link && link.getAttribute('href') !== old; }",
+        arg=[f"#{widget} a[download]", old], timeout=240000)
+    with page.expect_download() as downloaded:
+        anchor.click()
+    downloaded.value.save_as(str(path))
+
+
 def run(output, from_desktop=None):
     output.mkdir(parents=True, exist_ok=True)
     mobile = from_desktop is not None
@@ -43,43 +81,9 @@ def run(output, from_desktop=None):
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
 
-        def select(element, text):
-            wrapper = page.locator(f"#{element}")
-            field = wrapper.get_by_role("combobox")
-            if field.input_value() != text:
-                field.click()
-                wrapper.get_by_role("option", name=text, exact=True).click()
-            expect(field).to_have_value(text)
-
-        def open_project(path):
-            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
-            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            expect(page.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
-            native = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
-            if mobile:
-                page.get_by_role("button", name="More tabs", exact=True).click()
-                page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
-            else:
-                native.click()
-            expect(native).to_have_attribute("aria-selected", "true")
-            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
-                re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
-            select("native-room", ROOM)
-            expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel")
-
-        def download(button, widget, path):
-            anchor = page.locator(f"#{widget} a[download]").first
-            old = anchor.get_attribute("href") if anchor.count() else None
-            page.locator(f"#{button}").click()
-            page.wait_for_function(
-                "([selector,old]) => { const link=document.querySelector(selector); "
-                "return link && link.getAttribute('href') !== old; }",
-                arg=[f"#{widget} a[download]", old], timeout=240000)
-            with page.expect_download() as downloaded:
-                anchor.click()
-            downloaded.value.save_as(str(path))
-
-
+        choose = partial(select, page)
+        visit = partial(open_project, page, mobile=mobile)
+        save = partial(download, page)
 
         def steps_numbered(captions):
             field = page.locator("#native-action-steps textarea, #native-action-steps input")
@@ -87,12 +91,12 @@ def run(output, from_desktop=None):
                 expect(field).to_have_value(re.compile(rf"^{number}\. {re.escape(text)}(?:\s|$)", re.M))
 
         def select_panel(name):
-            select("native-hotspot", name)
-            select("native-action-verb", VERB)
+            choose("native-hotspot", name)
+            choose("native-action-verb", VERB)
 
         def author(warm):
             select_panel(PREP_PANEL)
-            select("native-action-kind", "Warten")
+            choose("native-action-kind", "Warten")
             duration = page.locator("#native-action-amount input")
             expect(duration).to_be_visible()
             duration.fill("1")
@@ -100,17 +104,17 @@ def run(output, from_desktop=None):
             page.locator("#native-action-add").click()
             steps_numbered(["Warten: 1 s"])
             if warm:
-                select("native-action-kind", LABEL)
+                choose("native-action-kind", LABEL)
                 target = page.locator("#native-action-target input").first
                 expect(target).to_have_accessible_name("Kostüm zum Vorladen")
-                select("native-action-target", COSTUME)
+                choose("native-action-target", COSTUME)
                 page.locator("#native-action-add").click()
                 steps_numbered(["Warten: 1 s", f"{LABEL}: {COSTUME}"])
             select_panel(CHANGE_PANEL)
-            select("native-action-kind", ACTOR_COSTUME_CHANGE_KIND)
-            select("native-action-actor", ACTOR)
+            choose("native-action-kind", ACTOR_COSTUME_CHANGE_KIND)
+            choose("native-action-actor", ACTOR)
             expect(page.locator("#native-action-target input").first).to_have_accessible_name("Neues Kostüm")
-            select("native-action-target", COSTUME)
+            choose("native-action-target", COSTUME)
             page.locator("#native-action-add").click()
             steps_numbered([f"{ACTOR}: Kostüm wechseln zu {COSTUME}"])
 
@@ -119,20 +123,20 @@ def run(output, from_desktop=None):
                 warm = case == "prepared"
                 path = output / f"{case}.studio.json"
                 if mobile:
-                    open_project(from_desktop / path.name)
+                    visit(from_desktop / path.name)
                 else:
-                    open_project(original)
+                    visit(original)
                     author(warm)
-                    download("studio-project-save", "studio-project-download", path)
-                    open_project(path)
-                select("native-condition-sequence", f"{ROOM} / {PREP_PANEL} / {VERB} [sonst/immer]")
+                    save("studio-project-save", "studio-project-download", path)
+                    visit(path)
+                choose("native-condition-sequence", f"{ROOM} / {PREP_PANEL} / {VERB} [sonst/immer]")
                 steps_numbered(["Warten: 1 s", *([f"{LABEL}: {COSTUME}"] if warm else [])])
-                select("native-condition-sequence", f"{ROOM} / {CHANGE_PANEL} / {VERB} [sonst/immer]")
+                choose("native-condition-sequence", f"{ROOM} / {CHANGE_PANEL} / {VERB} [sonst/immer]")
                 steps_numbered([f"{ACTOR}: Kostüm wechseln zu {COSTUME}"])
                 if mobile:
-                    download("studio-project-save", "studio-project-download", path)
+                    save("studio-project-save", "studio-project-download", path)
                 archive = output / f"{case}.zip"
-                download("native-game-export-button", "native-game-export-file", archive)
+                save("native-game-export-button", "native-game-export-file", archive)
                 with ZipFile(archive) as linked:
                     doc = parse_document(linked.read("project.json").decode())
                     assert COSTUME not in {actor.costume for actor in doc.actors}
