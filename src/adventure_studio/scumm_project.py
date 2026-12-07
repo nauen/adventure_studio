@@ -1959,12 +1959,11 @@ def _validate_document(document: GameDocument) -> None:
         if len(group) < 2:
             continue
         guards = [item for item in group if item.has_condition]
-        if any(item.condition_native is not None for item in guards):
+        if any(item.condition_native is not None or item.condition_second_target is not None
+               for item in guards):
+            # As for Use and traversal, distinguish genuinely ambiguous
+            # guards from multiple provably disjoint compound states.
             validate_guard_alternatives(group)
-            continue
-        if any(item.condition_second_target is not None for item in guards):
-            if len(guards) != 1 or len(group) != 2:
-                raise ValueError("Combined condition supports one guarded branch and one fallback")
             continue
         if (len(guards) < len(group) - 1
                 or len({(item.condition_hotspot_id, item.condition_variable) for item in guards}) != 1
