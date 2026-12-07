@@ -1650,11 +1650,48 @@
       "bereich": "Ton, Sprache und Musik",
       "studio": "Native Interaktionsabläufe → Sound vorladen → vorhandenen Soundeffekt des Raums wählen. Als eigene Aktion speichern und erneut öffnen; Sound starten bleibt getrennt.",
       "export": "Station 7: bytegleicher Desktop-/Handy-Export. Im unveränderten ScummVM lädt der erste Klick den VOC stumm; der zweite spielt denselben Ton. Ohne Vorladen wird er erst beim Abspielen geladen. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Weitere Tonformate und Aufrufkontexte sowie Speicherhalte- und Verdrängungsaktionen separat nativ belegen.",
+      "offen": "Weitere Tonformate und Aufrufkontexte separat nativ belegen; Sperren und Vormerken sind eigene Aktionen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47847432638/artifacts/16071907575",
         "https://github.com/nauen/adventure_studio/actions/runs/47852504432/artifacts/16075890750"
+      ]
+    },
+    "builtin:lockSound": {
+      "status": "Teilbelegt",
+      "bereich": "Ton, Sprache und Musik",
+      "studio": "Native Interaktionsabläufe → Sound im Speicher halten → vorhandenen Raumton wählen, speichern und erneut öffnen.",
+      "export": "Station 7: Zwei identische Studio-Exporte bis auf die Sperre. Nur mit Sperre bleibt der VOC im ersten Speicherschub erhalten. Der spätere Start spielt ihn erst nach der zweiten Welle; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Andere Ressourcentypen, Tonformate und den Laufzeitpfad über Escape oder Abbruch separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47859795310/artifacts/16079106158",
+        "https://github.com/nauen/adventure_studio/actions/runs/47863699139/artifacts/16078459489"
+      ]
+    },
+    "builtin:unlockSound": {
+      "status": "Teilbelegt",
+      "bereich": "Ton, Sprache und Musik",
+      "studio": "Native Interaktionsabläufe → Sound-Speicherschutz aufheben → vorhandenen Raumton wählen, speichern und erneut öffnen.",
+      "export": "Station 7: Schutz endet ohne unmittelbare Entladung. Der zweite tatsächliche Speicherschub verdrängt den zuvor geschützten VOC. Beim späteren Start wird er wieder geladen und erklingt.",
+      "offen": "Weitere Formate sowie explizites Aufheben in einem abgebrochenen Ablauf nativ prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47859795310/artifacts/16079106158",
+        "https://github.com/nauen/adventure_studio/actions/runs/47863699139/artifacts/16078459489"
+      ]
+    },
+    "builtin:nukeSound": {
+      "status": "Teilbelegt",
+      "bereich": "Ton, Sprache und Musik",
+      "studio": "Native Interaktionsabläufe → Sound für Speicherfreigabe vormerken → vorhandenen Raumton wählen, speichern und erneut öffnen.",
+      "export": "Station 7: Im regulären Editor gesetzt, gespeichert und mobil neu geöffnet; nativer VOC bleibt beim Vormerken ohne Speicherdruck stumm. In einer getrennten nativen Gegenprobe ändert nur das Vormerken die Reihenfolge: Ohne Vormerken wird der ältere Ton zuerst verdrängt, mit Vormerken der jüngere.",
+      "offen": "Andere Tonformate, mehrere gleichzeitig vorgemerkte Töne und weitere Aufrufkontexte sind nicht nativ geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47859795310/artifacts/16079106158",
+        "https://github.com/nauen/adventure_studio/actions/runs/47863699139/artifacts/16078459489",
+        "https://github.com/nauen/adventure_studio/actions/runs/47864808720/artifacts/16080302720"
       ]
     }
   },

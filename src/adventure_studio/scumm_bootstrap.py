@@ -1305,6 +1305,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_music_level = None
         final_music_loop = None
         final_sounds = {}
+        final_sound_locks = {}
         stop_native_talk = False
         restore_room_notice = False
         for step in sequence.steps:
@@ -1404,8 +1405,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_music_level = step
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)) and final_music != "stop":
                 final_music_loop = step
-            elif isinstance(step, SoundEffectStep) and step.operation != "load":
-                final_sounds[step.sound_id] = step.operation
+            elif isinstance(step, SoundEffectStep):
+                if step.operation in ("start", "stop"):
+                    final_sounds[step.sound_id] = step.operation
+                elif step.operation in ("lock", "unlock"):
+                    final_sound_locks[step.sound_id] = step.operation
             elif isinstance(step, VerbPresentationStep):
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
@@ -1577,6 +1581,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        f"                    {native_music_position(sequence.steps[last_position])}\n"
                        "                }\n")
         for sound_id, operation in final_sounds.items():
+            commit += f"                {operation}Sound({sound_id});\n"
+        for sound_id, operation in final_sound_locks.items():
             commit += f"                {operation}Sound({sound_id});\n"
         return (snapshot + "            cutscene(0) {\n"
                 + "                try {\n"
