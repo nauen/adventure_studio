@@ -60,6 +60,20 @@ ersten Welle verdrängt. Mit Sperre bleibt es erhalten, wird beim
 Aufheben nicht sofort entladen und wird erst in der zweiten Welle
 verdrängt. Beide bleiben bis zum späteren Start stumm; dann wird
 das Signal neu geladen und ist hörbar. Die exportierten Spiel-JSONs
-unterscheiden sich genau um eine Sperraktion. Der Bruchteil ist kein
-Browser- oder Gesamtspielnachweis. Die eigenständige Änderung der
-Verdrängungsreihenfolge durch Vormerken wurde noch nicht isoliert.
+unterscheiden sich genau um eine Sperraktion. Diese Probe ist kein
+Browser- oder Gesamtspielnachweis. Diese erste Probe isoliert die
+Verdrängungsreihenfolge durch Vormerken nicht.
+
+## Nachweis im regulären Studio
+
+[Chrome Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/47859795310/artifacts/16079106158) speichern und exportieren das
+geschützte Projekt bytegleich. Die Desktop-Kontrolle unterscheidet
+sich ausschließlich durch das Fehlen der Sperre.
+[Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47863699139/artifacts/16078459489) spielt genau diese Exporte, bestätigt
+beide Speicherschübe und beide bisherigen Endläufe. Der
+Kontrollspielstand blieb unverändert.
+
+[Separate Stock-Gegenprobe fürs Vormerken](https://github.com/nauen/adventure_studio/actions/runs/47864808720/artifacts/16080302720): Bei derselben
+600.042-Byte-Druckwelle ändert nur die Vormerkaktion die Reihenfolge.
+Ohne sie wird Ton 1 vor Ton 4 verdrängt, mit ihr Ton 4 vor Ton 1.
+Kein Ton wird schon beim Vormerken entladen oder abgespielt.
