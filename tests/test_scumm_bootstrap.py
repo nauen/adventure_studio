@@ -142,18 +142,31 @@ class BootstrapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'identifier'):
             inject_inventory_objects('    // the inventory icons\n', ('Bad;code',))
 
-    def test_nine_inventory_icons_enable_paging_using_existing_arrows(self):
-        source = (
+    @staticmethod
+    def inventory_bootstrap():
+        return (
             "int* invObj;\nroom ResRoom {\n"
             "    // the inventory icons\n"
+            "    script setupVerbs() {\n"
+            "        for(l = 0,vrb = invSlot0 ; l < 2 ; l++)\n"
+            "            for(c = 0 ; c < 4 ; c++, vrb++) {\n"
+            "                setVerbXY(160 + c*40,160 + l*20);\n"
+            "            }\n"
+            "        dimInt(invObj,8);\n    }\n"
+            "    script showVerbs(int show) {\n"
+            "        for(i = 0 ; i < 8 ; i++) {\n"
+            "            setCurrentVerb(invSlot0+i);\n"
+            "            if(show) setVerbOn();\n        }\n    }\n"
             "    script inputHandler(int area,int cmd, int btn) {\n"
             "        // A verb was clicked\n"
             "    }\n"
             "    script setInventoryIcon(int icon, int slot) {\n    }\n"
             "    script mouseWatch() {\n"
+            "        if(obj >= invSlot0 && obj <= invSlot7)\n"
             "        obj = findInventory(VAR_EGO,obj-invSlot0+1);\n"
             "    }\n"
             "    script inventoryHandler(int obj) {\n        int i, count;\n"
+            "        for(i = 0 ; i < 8 ; i++) {\n"
             "        if(i < count) {\n"
             "            obj = findInventory(hero,i+1);\n"
             "        } else {\n"
@@ -164,6 +177,9 @@ class BootstrapTests(unittest.TestCase):
             "    }\n"
             "    //\n    // Dialogs stuff\n}"
         )
+
+    def test_nine_inventory_icons_enable_paging_using_existing_arrows(self):
+        source = self.inventory_bootstrap()
         small = inject_inventory_objects(source, tuple(f"Item{i}" for i in range(8)))
         self.assertNotIn("inventoryPage", small)
         extended = inject_inventory_objects(source, tuple(f"Item{i}" for i in range(9)))
@@ -189,6 +205,36 @@ class BootstrapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "paging layout"):
             inject_inventory_objects(source.replace("findInventory(hero,i+1)", "findInventory(hero,i)"),
                                      tuple(f"Item{i}" for i in range(9)))
+
+    def test_inventory_layout_uses_same_page_size_in_setup_drawing_and_clicks(self):
+        source = self.inventory_bootstrap()
+        ids = ("Key", "Lamp", "Fuse", "Card", "Map")
+        legacy = inject_inventory_objects(source, ids)
+        self.assertEqual(inject_inventory_objects(source, ids, layout=(4, 2)), legacy)
+        compact = inject_inventory_objects(source, ids, layout=(2, 2))
+        for expected in (
+            "for(c = 0 ; c < 2 ; c++, vrb++)",
+            "dimInt(invObj,4);",
+            "obj >= invSlot0 && obj <= invSlot3",
+            "if(inventoryPage*4+i < count)",
+            "findInventory(hero,inventoryPage*4+i+1)",
+            "findInventory(VAR_EGO,inventoryPage*4+obj-invSlot0+1)",
+            "if(inventoryPage * 4 >= getInventoryCount(hero)) inventoryPage = 0;",
+            "(inventoryPage + 1) * 4 < getInventoryCount(hero)",
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, compact)
+        self.assertEqual(compact.count("for(i = 0 ; i < 4 ; i++)"), 2)
+        single = inject_inventory_objects(source, ("Key",), layout=(1, 1))
+        self.assertNotIn("inventoryPage", single)
+        self.assertIn("for(l = 0,vrb = invSlot0 ; l < 1 ; l++)", single)
+        self.assertIn("obj >= invSlot0 && obj <= invSlot0", single)
+        for layout in ((0, 1), (5, 1), (4, 3), (2, True)):
+            with self.subTest(layout=layout), self.assertRaisesRegex(ValueError, "Inventarraster"):
+                inject_inventory_objects(source, ids, layout=layout)
+        with self.assertRaisesRegex(ValueError, "upstream inventory grid"):
+            inject_inventory_objects(source.replace("l < 2", "l < 3"), ids, layout=(2, 2))
+
     def test_retarget_without_touching_other_logic(self):
         source = "room Road;\nloadRoom(Road);\nlockRoom(Road);\nstartRoom(Road);\nint untouched;\n"
         result = retarget_upstream_bootstrap(source, "Harbor")

@@ -31,6 +31,7 @@ from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_verb_presentation import VerbPresentationStep
 from .scumm_direction import actor_facing_angle
+from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
@@ -38,7 +39,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
                                      native_predicate_dict, native_predicate_source)
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
-from .scumm_assets import (CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
+from .scumm_assets import (DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
 from .studio_native_device_sound import (NativeDeviceSoundAsset, decode_device_sound, encode_device_sound,
@@ -565,6 +566,7 @@ class GameDocument:
     custom_charset: NativeCharsetAssignment | None = None
     device_sound_assets: tuple[NativeDeviceSoundAsset, ...] = ()
     room_cues: tuple[RoomCue, ...] = ()
+    inventory_layout: tuple[int, int] = DEFAULT_INVENTORY_LAYOUT
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -811,6 +813,8 @@ def document_dict(document: GameDocument) -> dict:
              "steps": [_step_dict(step) for step in cue.steps],
              "on_cancel": [_step_dict(step) for step in cue.on_cancel]}
             for cue in document.room_cues]} if document.room_cues else {}),
+        **({"inventory_layout": list(document.inventory_layout)}
+           if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
                               for asset in document.music_assets]}
            if document.music_assets else {}),
@@ -997,6 +1001,7 @@ def resolve_sequence_use_rule(rules, sequence: InteractionSequence):
 
 
 def _validate_document(document: GameDocument) -> None:
+    inventory_layout(document.inventory_layout)
     costume_frames = {costume.name: {frame.id for frame in costume.frames}
                       for costume in document.costumes}
     seen_template_names = set()
@@ -1852,6 +1857,14 @@ def _validate_document(document: GameDocument) -> None:
                 if resource == "actor":
                     present = ("actor-in-current-room", predicate.subject)
                     left = [{**value, present: (1, 1)} for value in left]
+            elif isinstance(predicate, DistancePredicate):
+                endpoints = (predicate.left, predicate.right)
+                pair = tuple(sorted((end.kind, end.resource, end.point) for end in endpoints))
+                available = {("actor-in-current-room", end.resource): (1, 1)
+                             for end in endpoints if end.kind == "actor"}
+                left = [{**available, (predicate.kind, pair): (lo, hi)}
+                        for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, (1 << 31) - 1)
+                        if lo <= hi]
             elif isinstance(predicate, ActorLayerPredicate):
                 left = [{first: (lo, hi)} for lo, hi in comparison_ranges(
                     predicate.operator, predicate.value, -(1 << 31), (1 << 31) - 1) if lo <= hi]
@@ -2191,7 +2204,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -2324,6 +2337,17 @@ def parse_document(source: str) -> GameDocument:
                 comparison = _only(native, fields, fields)
                 predicate = ActorLayerPredicate if comparison["kind"] == ACTOR_LAYER else ActorElevationPredicate
                 condition_native = predicate(comparison["subject"], comparison["operator"], comparison["value"])
+            elif isinstance(native, dict) and native.get("kind") == DISTANCE_KIND:
+                endpoint = "target_point" if native.get("target_kind") == "point" else "target_id"
+                fields = {"kind", "subject", "target_kind", endpoint, "operator", "value"}
+                selection = _only(native, fields | {"subject_kind"}, fields)
+                value = selection[endpoint]
+                if endpoint == "target_point" and not isinstance(value, list):
+                    raise ValueError("Ein Raumpunkt benötigt zwei Koordinaten.")
+                right = (DistanceEndpoint("point", point=tuple(value)) if endpoint == "target_point"
+                         else DistanceEndpoint(selection["target_kind"], value))
+                left = DistanceEndpoint(selection.get("subject_kind", "actor"), selection["subject"])
+                condition_native = DistancePredicate(left, right, selection["operator"], selection["value"])
             elif isinstance(native, dict) and native.get("kind") == ACTOR_ANIMATION_COUNT:
                 fields = {"kind", "subject", "operator", "value"}
                 comparison = _only(native, fields, fields)
@@ -2704,7 +2728,8 @@ def parse_document(source: str) -> GameDocument:
                             data.get("default_voice_language", "en"), tuple(voice_cues),
                             tuple(animation_cues), tuple(templates), data.get("ego_costume"),
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
-                            device_sounds, tuple(room_cues))
+                            device_sounds, tuple(room_cues),
+                            inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)))
     _validate_document(document)
     return document
 

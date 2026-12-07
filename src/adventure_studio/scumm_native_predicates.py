@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import re
 
 from .scumm_direction import ACTOR_FACING_ANGLES, actor_facing_angle
+from .scumm_proximity import DistancePredicate, distance_source, relative_distance_target
 
 
 INVENTORY_COUNT = "inventory-count"
@@ -148,7 +149,7 @@ class ObjectClassPredicate:
 
 
 RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate
-                    | RoomPositionPredicate | ActorAnimationCountPredicate | ActorLayerPredicate | ActorFacingPredicate | ObjectClassPredicate)
+                    | RoomPositionPredicate | ActorAnimationCountPredicate | ActorLayerPredicate | ActorFacingPredicate | ObjectClassPredicate | DistancePredicate)
 
 
 def has_walkbox_reference(sequence, room):
@@ -158,6 +159,8 @@ def has_walkbox_reference(sequence, room):
 
 
 def native_predicate_target(predicate: RuntimePredicate) -> str:
+    if isinstance(predicate, DistancePredicate):
+        return relative_distance_target(predicate)
     if isinstance(predicate, InventoryCountPredicate):
         return INVENTORY_COUNT_TARGET
     base = f"native:{predicate.kind}:{predicate.subject}"
@@ -175,6 +178,12 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
 
 
 def native_predicate_dict(predicate: RuntimePredicate) -> dict:
+    if isinstance(predicate, DistancePredicate):
+        target = predicate.right
+        endpoint = {"target_point": list(target.point)} if target.kind == "point" else {"target_id": target.resource}
+        subject_kind = {} if predicate.left.kind == "actor" else {"subject_kind": predicate.left.kind}
+        return {"kind": predicate.kind, "subject": predicate.subject, "target_kind": target.kind,
+                "operator": predicate.operator, "value": predicate.value, **endpoint, **subject_kind}
     if isinstance(predicate, InventoryCountPredicate):
         return {"kind": predicate.kind, "operator": predicate.operator, "value": predicate.value}
     if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate)):
@@ -202,6 +211,12 @@ def _require_room_object(subject, inventory_rooms, room_name):
 
 def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids=(), walkbox_count=0,
                             inventory_rooms=(), room_name=None, costume_ids=(), cue_symbols=None) -> str:
+    if isinstance(predicate, DistancePredicate):
+        room = next((area for area in inventory_rooms if area.name == room_name), None)
+        if room is None:
+            raise ValueError("Eine Abstandsbedingung benötigt einen Raum.")
+        return distance_source(predicate, actor_ids=actor_ids, object_ids={item.id for item in room.hotspots},
+                               width=room.geometry.room_width, height=room.geometry.room_height)
     if isinstance(predicate, InventoryCountPredicate):
         return f"getInventoryCount(VAR_EGO) {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorLayerPredicate):

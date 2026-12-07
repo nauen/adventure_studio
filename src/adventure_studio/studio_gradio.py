@@ -10,6 +10,7 @@ import tempfile
 import subprocess
 import os
 import json
+from dataclasses import replace
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path
@@ -40,6 +41,7 @@ from .studio_service import (accept_proposal, add_inventory_recipe, add_room_ite
                              report_text, scene_preview, translation_draft, validate_translation_draft)
 from .story_document import canonical_story_json, parse_story_document
 from .studio_export import export_playable, export_native_project
+from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout
 from .scumm_project import INTERACTION_SEQUENCE_VERBS, MAX_OBJECT_WINDOW_SECONDS
 from .scumm_room_cycle_speed import native_cycle_ticks
 from .studio_sequences import (actor_animations, append_sequence_step, append_selected_sequence_step, bind_use_sequence,
@@ -1049,6 +1051,14 @@ def make_app():
                 position_x = gr.Number(label="X (Pixel)", precision=0)
                 position_y = gr.Number(label="Y (Pixel)", precision=0)
             save_position = gr.Button("Position prüfen")
+        def inventory_preview(columns, rows):
+            columns, rows = inventory_layout((columns, rows))
+            slots = '<span class="inventory-layout-slot" style="border:1px solid currentColor;border-radius:4px;aspect-ratio:2"></span>' * (columns * rows)
+            return (f'<div role="img" aria-label="{columns} Spalten, {rows} Zeilen; {columns * rows} sichtbare Plätze" '
+                    f'style="display:grid;grid-template-columns:repeat({columns},minmax(0,1fr));gap:4px;'
+                    f'max-width:{columns * 64}px">{slots}</div>'
+                    f'<p>{columns * rows} sichtbare Plätze; weitere Gegenstände bleiben über die Pfeile erreichbar.</p>')
+
         with gr.Tab("Gegenstände"):
             item_select = gr.Dropdown(label="Gegenstand")
             item_name = gr.Textbox(label="Name")
@@ -1063,6 +1073,20 @@ def make_app():
             new_role = gr.Dropdown(label="Objektart", choices=[("Dekoration", "decoration"),
                                    ("Inventargegenstand", "pickup")], value="decoration")
             add_item = gr.Button("Objekt hinzufügen: Vorschau")
+            gr.Markdown("### Inventarraster im Spiel")
+            with gr.Row():
+                inventory_columns = gr.Dropdown(label="Spalten", choices=list(range(1, DEFAULT_INVENTORY_LAYOUT[0]+1)),
+                                                value=DEFAULT_INVENTORY_LAYOUT[0], interactive=False,
+                                                elem_id="inventory-columns")
+                inventory_rows = gr.Dropdown(label="Zeilen", choices=list(range(1, DEFAULT_INVENTORY_LAYOUT[1]+1)),
+                                             value=DEFAULT_INVENTORY_LAYOUT[1], interactive=False,
+                                             elem_id="inventory-rows")
+            inventory_layout_preview = gr.HTML(inventory_preview(*DEFAULT_INVENTORY_LAYOUT),
+                                               elem_id="inventory-layout-preview")
+            inventory_layout_save = gr.Button("Inventarraster übernehmen", interactive=False,
+                                              elem_id="inventory-layout-save")
+            inventory_layout_report = gr.Markdown("Öffne zuerst ein Studio-Projekt.",
+                                                  elem_id="inventory-layout-report")
         with gr.Tab("Rätsel"):
             puzzle_select = gr.Dropdown(label="Rätsel")
             puzzle_title = gr.Textbox(label="Rätseltitel")
@@ -1734,6 +1758,11 @@ def make_app():
                                                    allow_custom_value=True, elem_id="native-condition-box")
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
                 native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
+            with gr.Row():
+                native_point_x = gr.Number(label="Raumpunkt X", precision=0, visible=False,
+                                           elem_id="native-condition-point-x")
+                native_point_y = gr.Number(label="Raumpunkt Y", precision=0, visible=False,
+                                           elem_id="native-condition-point-y")
             native_condition_loaded = gr.State(None)
             native_condition_selection = gr.Textbox(label="Geladener Bedingungsentwurf", interactive=False,
                                                      elem_id="native-condition-selection")
@@ -2510,6 +2539,31 @@ def make_app():
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
                                           outputs=[translation_validated_download])
         game_export_button.click(export_scumm, inputs=[state, scummc_path], outputs=[game_download])
+        def inventory_layout_loaded(raw):
+            columns, rows = (parse_document(raw).inventory_layout if raw else DEFAULT_INVENTORY_LAYOUT)
+            return (gr.update(value=columns, interactive=bool(raw)),
+                    gr.update(value=rows, interactive=bool(raw)),
+                    inventory_preview(columns, rows), gr.update(interactive=bool(raw)),
+                    f"Gespeichertes Raster: {columns} × {rows}" if raw else "Öffne zuerst ein Studio-Projekt.")
+
+        def save_inventory_layout(raw, columns, rows):
+            if not raw:
+                raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            try:
+                layout = inventory_layout((columns, rows))
+                return canonical_project_json(replace(parse_document(raw), inventory_layout=layout))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_state.change(inventory_layout_loaded, [native_state],
+                            [inventory_columns, inventory_rows, inventory_layout_preview,
+                             inventory_layout_save, inventory_layout_report],
+                            show_progress="hidden", concurrency_id="native-step-editor", concurrency_limit=1)
+        gr.on([inventory_columns.input, inventory_rows.input], inventory_preview,
+              [inventory_columns, inventory_rows], [inventory_layout_preview],
+              queue=False, show_progress="hidden")
+        inventory_layout_save.click(save_inventory_layout, [native_state, inventory_columns, inventory_rows],
+                                    [native_state], concurrency_id="native-step-editor", concurrency_limit=1)
         native_outputs = [native_room, native_hotspot, native_actor, native_animation,
                           native_target, native_sequence, native_step, native_steps,
                           native_costume_select, native_actor_list, native_costume_summary,
@@ -3769,8 +3823,8 @@ def make_app():
                 return 255, 0, 0, ""
             if kind == ACTOR_PALETTE_KIND:
                 return 0, -1, 0, ""
-            if kind == ROOM_COLOR_KIND:
-                return 1, 0, 0, "#ffffff"
+            # Room colors keep the draft. A separate preset response can arrive
+            # after the author has entered a palette slot and hex color.
             if kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND):
                 return 255, 0, 255, "128, 64, 255" if kind == ROOM_TINT_KIND else ""
             return (gr.skip(),) * 4
@@ -4479,6 +4533,9 @@ def make_app():
                                if raw is not None and identity else False,
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
+        from .scumm_proximity import DISTANCE_PREFIX
+        from .studio_proximity import (DISTANCE_POINT, distance_point_fields, distance_point_token,
+                                       relative_distance_choices, relative_distance_selection)
         from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               ROOM_CUE_RUNNING)
@@ -4500,7 +4557,12 @@ def make_app():
         def is_costume_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_COSTUME}:")
 
+        def is_distance_condition(target):
+            return isinstance(target, str) and target.startswith(DISTANCE_PREFIX)
+
         def condition_value_label(target):
+            if is_distance_condition(target):
+                return "Abstand in der Szene"
             if is_object_class_condition(target):
                 return "Objektklasse (1–32)"
             if isinstance(target, str) and target.startswith(ACTOR_ANIMATION_COUNT_PREFIX):
@@ -4515,7 +4577,18 @@ def make_app():
                 return f"Anlaufkoordinate {axis}" if kind.startswith("object-") else f"Raumkoordinate {axis}"
             return "Wert (bei Ja/Nein-Bedingungen: 0 oder 1)"
 
-        def condition_box_target(raw, target, box, room):
+        def condition_box_target(raw, target, box, room, x, y):
+            if is_distance_condition(target):
+                if not box:
+                    raise gr.Error("Bitte das Ziel für den Abstand wählen.")
+                if box == DISTANCE_POINT:
+                    area = next(item for item in parse_document(raw).rooms if item.name == room)
+                    try:
+                        box = distance_point_token(x, y, width=area.geometry.room_width,
+                                                   height=area.geometry.room_height)
+                    except ValueError as error:
+                        raise gr.Error(str(error)) from error
+                return f"{target}:{box}"
             if is_costume_condition(target):
                 if not box or not any(item.name == box for item in parse_document(raw).costumes):
                     raise gr.Error("Bitte das getragene Kostüm wählen.")
@@ -4534,8 +4607,13 @@ def make_app():
                 return next((token for _, token in choices if token.startswith(prefix)), None)
             return None
 
-        def condition_resource_widget(document, boxes, target, value):
-            if is_costume_condition(target):
+        def condition_resource_widget(document, boxes, target, value, room):
+            if is_distance_condition(target):
+                area = next((item for item in document.rooms if item.name == room), document.rooms[0])
+                choices = relative_distance_choices(area.hotspots, document.actors)
+                value, _, _ = distance_point_fields(value)
+                label = "Ziel für den Abstand"
+            elif is_costume_condition(target):
                 choices = [(costume.name, costume.name) for costume in document.costumes]
                 label = "Getragenes Kostüm"
             else:
@@ -4543,12 +4621,16 @@ def make_app():
             return gr.update(label=label, choices=choices,
                              value=value if value in {item for _, item in choices} else None)
 
+        def point_fields(target, box):
+            selection, x, y = distance_point_fields(box) if is_distance_condition(target) else (None, None, None)
+            return tuple(gr.update(visible=selection == DISTANCE_POINT, value=value) for value in (x, y))
+
         def native_condition_update(raw, identity, action_room, loaded, current_box):
             if raw is None:
                 return (gr.update(choices=[("Immer ausführen", None)], value=None),
                         gr.update(value=0, visible=True), gr.update(value="==", visible=True),
                         gr.update(choices=[("Keine", None)], value=None), 0, "==", "and",
-                        gr.update(choices=[], value=None), None, "")
+                        gr.update(choices=[], value=None), None, "", *point_fields(None, None))
             document = parse_document(raw)
             room_name = identity.split("|", 1)[0] if identity else action_room
             room_asset = next((area for area in document.rooms if area.name == room_name), document.rooms[0])
@@ -4597,6 +4679,10 @@ def make_app():
             actor_facings = [(f"{actor.display_name or actor.id}: blickt nach {label}",
                               f"native:{ACTOR_FACING}:{actor.id}:{direction}")
                              for actor in document.actors for direction, label in ACTOR_FACING_LABELS.items()]
+            distances = [(f"Abstand: {actor.display_name or actor.id} ({actor.id})",
+                          relative_distance_selection(actor.id)) for actor in document.actors]
+            distances.extend((f"Abstand: {item.label or item.id} (Raumobjekt: {item.id})",
+                              relative_distance_selection(item.id, "object")) for item in room_asset.hotspots)
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
@@ -4605,23 +4691,26 @@ def make_app():
                           for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
             secondary_choices = [("Keine", None), *choices]
             context = (identity, form, tuple(primary_choices), tuple(secondary_choices), (tuple(boxes), tuple(costume.name for costume in document.costumes)))
             if context == loaded:
-                return (gr.skip(),) * 10
+                return (gr.skip(),) * 12
             if loaded is not None and context[:2] == loaded[:2]:
                 # Refresh available resources without replacing a pending condition edit.
                 return (gr.update(choices=primary_choices), gr.skip(), gr.skip(),
                         gr.update(choices=secondary_choices), gr.skip(), gr.skip(), gr.skip(),
-                        condition_resource_widget(document, boxes, target, current_box),
-                        context, gr.skip())
+                        condition_resource_widget(document, boxes, target, current_box, room),
+                        context, gr.skip(), gr.skip(), gr.skip())
             named_value = has_named_condition_value(target)
             if is_motion_condition(target):
                 target = f"{target}:{'moving' if state else 'standing'}"
             elif is_cue_condition(target):
                 target = f"{target}:{'running' if state else 'stopped'}"
-            if is_costume_condition(target):
+            if is_distance_condition(target):
+                prefix, kind, subject, box = target.split(":", 3)
+                target = f"{prefix}:{kind}:{subject}"
+            elif is_costume_condition(target):
                 target, _, box = target.rpartition(":")
             else:
                 box = stored_box_token(boxes, room, target)
@@ -4632,12 +4721,14 @@ def make_app():
                     gr.update(value=state, visible=not named_value, label=condition_value_label(target)),
                     gr.update(value=operator, visible=not named_value and not is_object_class_condition(target)),
                     gr.update(choices=secondary_choices, value=second), value, second_operator, join,
-                    condition_resource_widget(document, boxes, target, box), context, selection)
+                    condition_resource_widget(document, boxes, target, box, room), context, selection,
+                    *point_fields(target, box))
 
         condition_outputs = [
             native_condition_object, native_condition_state, native_condition_operator,
             native_second_target, native_second_value, native_second_operator, native_condition_join,
-            native_condition_box, native_condition_loaded, native_condition_selection]
+            native_condition_box, native_condition_loaded, native_condition_selection,
+            native_point_x, native_point_y]
         gr.on([native_state.change, native_room.change], native_condition_update,
               [native_state, native_sequence, native_room, native_condition_loaded, native_condition_box],
               condition_outputs, trigger_mode="always_last",
@@ -4650,18 +4741,28 @@ def make_app():
 
         def refresh_condition_resource(raw, target, identity, action_room):
             if not raw:
-                return (gr.skip(),) * 3
+                return (gr.skip(),) * 5
             document = parse_document(raw)
             room = identity.split("|", 1)[0] if identity else action_room
             fields_visible = not has_named_condition_value(target)
             return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
-                                              target, None),
+                                              target, None, room),
                     gr.update(visible=fields_visible, label=condition_value_label(target)),
-                    gr.update(visible=fields_visible and not is_object_class_condition(target)))
+                    gr.update(visible=fields_visible and not is_object_class_condition(target)),
+                     *point_fields(None, None))
 
         native_condition_object.input(refresh_condition_resource,
             [native_state, native_condition_object, native_sequence, native_room],
-            [native_condition_box, native_condition_state, native_condition_operator], show_progress="hidden")
+            [native_condition_box, native_condition_state, native_condition_operator, native_point_x, native_point_y],
+            show_progress="hidden")
+
+        def show_point_fields(target, box):
+            visible = is_distance_condition(target) and box == DISTANCE_POINT
+            return gr.update(visible=visible), gr.update(visible=visible)
+
+        native_condition_box.input(show_point_fields, [native_condition_object, native_condition_box],
+                                   [native_point_x, native_point_y], queue=False, show_progress="hidden")
+
         def native_exit_inventory_update(raw, identity):
             if not raw or not identity:
                 return gr.update(choices=[], value=[], interactive=False)
@@ -4688,11 +4789,11 @@ def make_app():
                     identity, sequence_condition_form(parse_document(raw), identity)):
                 raise gr.Error("Bitte zuerst den Bedingungsentwurf der ausgewählten Interaktion laden.")
 
-        def native_condition_save_form(raw, identity, target, box, loaded, action_room, *args):
+        def native_condition_save_form(raw, identity, target, box, x, y, loaded, action_room, *args):
             validate_condition_selection(raw, identity, loaded)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
-            target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
+            target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
             result = native_edit(set_sequence_condition, raw, identity, target, *args)
             return publish_condition(publish_action(result, 0), action_room)
 
@@ -4763,22 +4864,22 @@ def make_app():
             return data
 
         native_condition_save.click(native_condition_save_form,
-                                    [native_state, native_sequence, native_condition_object, native_condition_box,
+                                    [native_state, native_sequence, native_condition_object, native_condition_box, native_point_x, native_point_y,
                                      native_condition_loaded, native_room, native_condition_state, native_condition_operator,
                                      native_second_target, native_second_value, native_second_operator, native_condition_join],
                                     list(dict.fromkeys([*action_outputs, *condition_outputs])),
                                     concurrency_id="native-step-editor", concurrency_limit=1)
 
-        def native_duplicate_variant(raw, identity, target, box, loaded, action_room, *args):
+        def native_duplicate_variant(raw, identity, target, box, x, y, loaded, action_room, *args):
             validate_condition_selection(raw, identity, loaded)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
-            target = condition_box_target(raw, target, box, identity.split("|", 1)[0])
+            target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
             result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target, *args), 0)
             return publish_condition(result, action_room)
 
         native_variant_add.click(native_duplicate_variant,
-                                 [native_state, native_sequence, native_condition_object, native_condition_box,
+                                 [native_state, native_sequence, native_condition_object, native_condition_box, native_point_x, native_point_y,
                                   native_condition_loaded, native_room, native_condition_state, native_condition_operator,
                                   native_second_target, native_second_value, native_second_operator, native_condition_join],
                                  list(dict.fromkeys([*action_outputs, *condition_outputs])),
@@ -6582,8 +6683,8 @@ def make_app():
             return native_edit(action, raw, *args)
 
         def add_with_use_source(draft, raw, *args):
-            target, box, condition_state, source, cue, *notice = args[-8:]
-            args = (*args[:-8], condition_box_target(raw, target, box, args[0]), condition_state)
+            target, box, x, y, condition_state, source, cue, *notice = args[-10:]
+            args = (*args[:-10], condition_box_target(raw, target, box, args[0], x, y), condition_state)
             if raw and args[2] == "Use":
                 room = next(r for r in parse_document(raw).rooms if r.name == args[0])
                 rules = [r for r in room.use_rules if r.target_id == args[1]]
@@ -6606,7 +6707,8 @@ def make_app():
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
                           native_move_x, native_move_y, native_face_direction, native_subtitle,
-                          native_condition_object, native_condition_box, native_condition_state, native_use_source, native_cue_target, *notice_inputs],
+                          native_condition_object, native_condition_box, native_point_x, native_point_y,
+                           native_condition_state, native_use_source, native_cue_target, *notice_inputs],
                          list(dict.fromkeys([*action_outputs, *condition_outputs])),
                          concurrency_id="native-step-editor", concurrency_limit=1)
         native_add_selected.click(lambda *args: publish_action(

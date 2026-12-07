@@ -71,6 +71,23 @@ class ProfessorAiReviewPath(unittest.TestCase):
         self.assertEqual((new_office.pixels, new_office.palette), (old_office.pixels, old_office.palette))
         self.assertNotIn(MODEL_TEXT, reviewed_story)
 
+    def test_author_inventory_layout_changed_during_review_survives_accept_and_export(self):
+        # The pending provider result owns only Story edits, never a cached
+        # snapshot of the native settings changed elsewhere by the author.
+        pending = preview_ai_response(self.story, operations())
+        revised = revise_proposed_dialogue(pending, NODE, REVIEWED_TEXT)
+        project = json.loads(canonical_studio_project(self.story, self.native))
+        project["native"]["inventory_layout"] = [2, 2]
+        current_story, current_native = parse_studio_project(json.dumps(project))
+        self.assertIn(REVIEWED_TEXT, review_combined_proposal(revised, current_native))
+        accepted = accept_proposal(current_story, revised)
+        reopened_story, reopened_native = parse_studio_project(canonical_studio_project(accepted, current_native))
+        exported = parse_document(compose_story_project(reopened_story, reopened_native))
+        self.assertEqual(exported.inventory_layout, (2, 2))
+        self.assertEqual(exported.actors, parse_document(current_native).actors)
+        self.assertIn(REVIEWED_TEXT, reopened_story)
+        self.assertNotIn(MODEL_TEXT, reopened_story)
+
     def test_provider_cannot_reference_absent_inventory(self):
         with self.assertRaises(ValueError):
             preview_ai_response(self.story, operations(item="InventedNotebook"))

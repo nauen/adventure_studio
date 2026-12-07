@@ -40,6 +40,8 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
                             costume_timeline_images, render_costume_preview,
                             render_costume_frame_sequence_preview, render_scaled_actor_pose, actor_pose_frame_choices)
 from .scumm_costume import CostumeAnimation, CostumeDirection
+from .scumm_proximity import DISTANCE_PREFIX, DistancePredicate
+from .studio_proximity import parse_relative_distance
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
@@ -4433,6 +4435,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        sound_assets=native.sound_assets,
                        device_sound_assets=native.device_sound_assets,
                        room_cues=native.room_cues,
+                       inventory_layout=native.inventory_layout,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
@@ -4522,6 +4525,10 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
 
 
 def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | None = None) -> str:
+    if isinstance(predicate, DistancePredicate):
+        end = predicate.right
+        target = end.resource if end.resource is not None else f"Raumpunkt {end.point}"
+        return f"Abstand: {predicate.subject} zu {target} {predicate.operator} {predicate.value}"
     if isinstance(predicate, InventoryCountPredicate):
         return f"Inventaranzahl {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorFacingPredicate):
@@ -4592,7 +4599,7 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     if sequence is None:
         return (None, 0, "==", None, 0, "==", "and")
     operator = sequence.condition_operator
-    if isinstance(sequence.condition_native, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate)):
+    if isinstance(sequence.condition_native, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
         target, state, operator = (native_predicate_target(sequence.condition_native),
                                    sequence.condition_native.value, sequence.condition_native.operator)
     elif isinstance(sequence.condition_native, ObjectClassPredicate):
@@ -4704,6 +4711,9 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
     if not isinstance(target, str):
         raise ValueError("Bedingung benötigt eine gültige Ressourcen-ID")
+    if target.startswith(DISTANCE_PREFIX):
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=parse_relative_distance(target, operator, int(state)))
     if target == INVENTORY_COUNT_TARGET:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=InventoryCountPredicate(operator, int(state)))
@@ -4786,7 +4796,7 @@ def _identity(sequence: InteractionSequence) -> str:
         base += f"|item:{sequence.use_item_id}"
     if sequence.condition_native is not None:
         predicate = sequence.condition_native
-        if isinstance(predicate, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate)):
+        if isinstance(predicate, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
             base += f"|{native_predicate_target(predicate)}|{predicate.value}|{predicate.operator}"
         elif isinstance(predicate, ObjectClassPredicate):
             base += f"|{native_predicate_target(predicate)}|{predicate.class_id}"

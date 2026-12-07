@@ -14,7 +14,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
                                 face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
 from .scumm_direction import actor_facing_angle
-from .scumm_assets import object_state_code, refresh_object_children
+from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
 LANGUAGE_VERB_ROW = 193
@@ -43,7 +43,8 @@ def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
     return source
 
 
-def inject_inventory_objects(source: str, icon_ids: tuple[str, ...]) -> str:
+def inject_inventory_objects(source: str, icon_ids: tuple[str, ...],
+                             *, layout: tuple[int, int] = DEFAULT_INVENTORY_LAYOUT) -> str:
     """Extend external example's ResRoom with data-driven inventory icons."""
     marker = "    // the inventory icons\n"
     if source.count(marker) != 1:
@@ -62,12 +63,25 @@ def inject_inventory_objects(source: str, icon_ids: tuple[str, ...]) -> str:
         for icon_id in icon_ids
     )
     source = source.replace(marker, marker + definitions, 1)
-    if len(icon_ids) <= 8:
+    columns, rows = inventory_layout(layout)
+    page_size = columns * rows
+    if (columns, rows) != DEFAULT_INVENTORY_LAYOUT:
+        slot_loop = "for(i = 0 ; i < 8 ; i++)"
+        markers = (
+            ("l < 2 ; l++)", f"l < {rows} ; l++)"),
+            ("c < 4 ; c++, vrb++)", f"c < {columns} ; c++, vrb++)"),
+            (slot_loop, f"for(i = 0 ; i < {page_size} ; i++)"),
+            ("dimInt(invObj,8);", f"dimInt(invObj,{page_size});"),
+            ("obj <= invSlot7", f"obj <= invSlot{page_size - 1}"),
+        )
+        if any(source.count(old) != (2 if old == slot_loop else 1) for old, _ in markers):
+            raise ValueError("Unexpected upstream inventory grid")
+        for old, new in markers:
+            source = source.replace(old, new)
+    if len(icon_ids) <= page_size:
         return source
 
-    # The upstream Road GUI defines eight inventory verbs and two arrow
-    # controls, but its inventory handler always renders slots 1..8. Extend
-    # only larger games with a page offset and wire the existing arrows.
+    # Enable the existing arrows when the game can fill another page.
     global_marker = "int* invObj;\n"
     inventory_marker = "    script inventoryHandler(int obj) {\n        int i, count;\n"
     lookup_marker = "findInventory(hero,i+1)"
@@ -80,14 +94,14 @@ def inject_inventory_objects(source: str, icon_ids: tuple[str, ...]) -> str:
     source = source.replace(global_marker, global_marker + "int inventoryPage;\n", 1)
     source = source.replace(inventory_marker,
                             inventory_marker +
-                            "        if(inventoryPage * 8 >= getInventoryCount(hero)) inventoryPage = 0;\n", 1)
-    source = source.replace(lookup_marker, "findInventory(hero,inventoryPage*8+i+1)", 1)
-    source = source.replace(count_marker, "if(inventoryPage*8+i < count)", 1)
-    source = source.replace(mouse_marker, "findInventory(VAR_EGO,inventoryPage*8+obj-invSlot0+1)", 1)
+                            f"        if(inventoryPage * {page_size} >= getInventoryCount(hero)) inventoryPage = 0;\n", 1)
+    source = source.replace(lookup_marker, f"findInventory(hero,inventoryPage*{page_size}+i+1)", 1)
+    source = source.replace(count_marker, f"if(inventoryPage*{page_size}+i < count)", 1)
+    source = source.replace(mouse_marker, f"findInventory(VAR_EGO,inventoryPage*{page_size}+obj-invSlot0+1)", 1)
     source = source.replace(input_marker,
                             "        if(cmd == invUp || cmd == invDown) {\n"
                             "            if(cmd == invUp && inventoryPage > 0) inventoryPage--;\n"
-                            "            if(cmd == invDown && (inventoryPage + 1) * 8 < getInventoryCount(hero)) inventoryPage++;\n"
+                            f"            if(cmd == invDown && (inventoryPage + 1) * {page_size} < getInventoryCount(hero)) inventoryPage++;\n"
                             "            inventoryHandler(0);\n"
                             "            return;\n"
                             "        }\n" + input_marker, 1)
@@ -677,6 +691,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
     from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
     from .scumm_native_predicates import ActorAnimationCountPredicate, native_predicate_source
+    from .scumm_proximity import DistancePredicate
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
@@ -801,6 +816,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
                    or (isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object"))
+    # A proximity target can be defined after the interaction that queries it.
+    targets.update(endpoint.resource for item in active
+                   if isinstance(item.condition_native, DistancePredicate)
+                   for endpoint in (item.condition_native.left, item.condition_native.right)
+                   if endpoint.kind == "object")
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
     targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
