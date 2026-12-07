@@ -144,6 +144,15 @@ class ProfessorAiReviewPath(unittest.TestCase):
             # This calls the same importer as the existing room form, on
             # a separate draft so it cannot change the author's saved room.
             imported = import_room_background(self.native, "Office", str(png))
+            # The same display name (even the same temporary path) does not
+            # identify the content that was previewed and approved by the author.
+            substituted = original.copy()
+            substituted.paste((72, 81, 102), rectangle)
+            substituted.save(png)
+            self.assertNotEqual(sha256(png.read_bytes()).hexdigest(), digest)
+            other_draft = import_room_background(self.native, "Office", str(png))
+        self.assertNotEqual(imported, other_draft)
+        self.assertEqual(parse_document(self.native), baseline)
         after = parse_document(compose_story_project(self.story, imported))
         rendered = next(room for room in after.rooms if room.name == "Office")
         palette = tuple(bytes(color) for color in rendered.palette)

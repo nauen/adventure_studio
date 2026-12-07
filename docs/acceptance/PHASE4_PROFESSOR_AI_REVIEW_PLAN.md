@@ -99,3 +99,28 @@ Das Formular gibt jeweils keine übernehmbare Vorschau zurück und
 zeigt keine internen Fehlerdetails. An den Ersatz gehen nur der
 Story-Entwurf und der ausdrücklich eingegebene Wunsch, keine
 nativen Figuren-, Bild- oder Tondaten. Kein externer API-Aufruf.
+
+### Ressourcen-Zuordnung: kleinster nächster Vertrag
+
+Für den ersten Ressourcennachweis genau einen lokalen PNG-Kandidaten für
+das betreffende Büro verwenden, keine Asset-Bibliothek und kein
+Nachladen aus Datei- oder Internetadressen der Modellantwort. Der Autor
+stellt ihn bereit; die Vorlage nutzt den vorhandenen PNG-Import auf einem
+separaten Entwurf. Die Anbieteranfrage braucht nur den Zielraum und den
+lokal geprüften, undurchsichtigen Ressourcenbezeichner, keine PNG-Bytes.
+In der Vorschau dieselben Raum-PNGs wie im normalen Editor nebeneinander
+zeigen. Auswahl und Ablehnung ändern die Projektdatei nicht.
+
+Der lokal gebundene SHA-256 und Zielraum gehören zur Vorschau, nicht
+bloß zum sichtbaren Dateinamen oder zum vom Anbieter vorgeschlagenen Hash.
+Erneuter Upload desselben Namens, aktuelle Änderung am Zielraum oder
+abweichende Zielraumzuordnung müssen die alte Übernahme sperren und eine
+neue Vorschau verlangen. Erst das genehmigte Ergebnis atomar mit dem
+übrigen Story-Vorschlag in den bestehenden Studio-Speicher geben. Kein
+vorübergehend gespeicherter Dateipfad im Projekt; Wiederöffnen und Export
+verwenden die vorhandenen kompakten, eingebetteten Raumpixel.
+
+Der vorhandene Professor-Fixturetest belegt nun ausdrücklich zwei
+gültig importierbare, aber unterschiedliche Büro-PNGs mit demselben Namen
+und unverändertem Ausgangsprojekt. Er liefert die vorbereitete
+Verwechslungsprobe, nicht bereits die implementierte Bindung im KI-Editor.
