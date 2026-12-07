@@ -21,7 +21,8 @@ LANGUAGE_VERB_ROW = 193
 SCREEN_LANGUAGE_GUI_MAX = 5
 
 
-def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
+def retarget_upstream_bootstrap(source: str, room_name: str, *,
+                                game_start_cues: tuple[str, ...] = ()) -> str:
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", room_name):
         raise ValueError("Invalid room identifier")
     # ScummVM v4+ rejects native saves when VAR_MAINMENU_KEY is disabled.
@@ -40,6 +41,13 @@ def retarget_upstream_bootstrap(source: str, room_name: str) -> str:
             raise ValueError(f"Unexpected upstream bootstrap layout: {expression}")
     for expression in original:
         source = source.replace(expression, expression.replace("Road", room_name))
+    if game_start_cues:
+        start = f"startRoom({room_name});"
+        for cue in game_start_cues:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", cue):
+                raise ValueError("Invalid game-start cue identifier")
+        source = source.replace(start, start + "".join(f"\n        if (!isScriptRunning({cue})) {cue}();"
+                                                       for cue in game_start_cues))
     return source
 
 
