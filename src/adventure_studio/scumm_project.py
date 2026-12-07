@@ -121,7 +121,7 @@ class AnimateActorStep:
 @dataclass(frozen=True)
 class SetGameVariableStep:
     name: str
-    value: int
+    value: int | str
     relative: bool = False
     random_upper: int | None = None
 
@@ -155,6 +155,7 @@ def game_value_expression(name: str) -> str:
 def requires_ordered_value_commit(step) -> bool:
     return isinstance(step, ShuffleStateListStep) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
+                                                   or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
 
 
@@ -624,6 +625,8 @@ def _encode_pixels(pixels: bytes | None) -> str | None:
 def game_variable_names(document: GameDocument) -> tuple[str, ...]:
     names = {step.name for sequence in document.interaction_sequences
              for step in sequence.steps if isinstance(step, SetGameVariableStep)}
+    names.update(step.value for sequence in document.interaction_sequences
+                 for step in sequence.steps if isinstance(step, SetGameVariableStep) and isinstance(step.value, str))
     names.update(sequence.condition_variable for sequence in document.interaction_sequences
                  if sequence.condition_variable is not None)
     names.update(target[4:] for sequence in document.interaction_sequences
@@ -1620,8 +1623,13 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction animation lacks Actor direction")
             elif isinstance(step, SetGameVariableStep):
                 check_value_reference(step.name)
-                if (type(step.relative) is not bool or type(step.value) is not int
-                        or not -32768 <= step.value <= 32767):
+                if type(step.relative) is not bool:
+                    raise ValueError("Game variable change must be a boolean")
+                if isinstance(step.value, str):
+                    check_value_reference(step.value)
+                    if step.relative:
+                        raise ValueError("Beim Übernehmen eines Spielwerts keine Differenz angeben.")
+                elif type(step.value) is not int or not -32768 <= step.value <= 32767:
                     raise ValueError("Game variable requires a signed 16-bit integer")
             elif isinstance(step, ShuffleStateListStep):
                 if step.list_id not in state_lists:

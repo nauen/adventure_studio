@@ -1014,7 +1014,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def variable_assignment(step):
         symbol = game_value_expression(step.name)
-        if step.random_upper is None:
+        from_value = isinstance(step.value, str)
+        if from_value:
+            expression = game_value_expression(step.value)
+        elif step.random_upper is None:
             expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
         elif step.value == 0:
             expression = f"getRandomNumber({step.random_upper})"
@@ -1022,7 +1025,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             expression = f"getRandomNumberRange({step.value},{step.random_upper})"
         assignment = f"{symbol} = {expression};"
         bounds = valid_list_index(step.name)
-        return f"if ({bounds}) {{ {assignment} }}" if bounds is not None else assignment
+        if from_value:
+            source_bounds = valid_list_index(step.value)
+            bounds = " && ".join(dict.fromkeys(b for b in (bounds, source_bounds) if b))
+        return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
 
     def tracks_named_motion(sequence):
         return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep))
