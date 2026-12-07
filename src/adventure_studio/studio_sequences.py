@@ -4566,18 +4566,30 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
 def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     document = parse_document(raw)
     cue_labels = {(cue.room, cue.id): cue.label for cue in document.room_cues}
-    return tuple((f"{item.room} / {item.hotspot_id} / {item.verb}"
-                  + (f" [wenn Variable {item.condition_variable} {item.condition_operator} {item.condition_state}]"
-                     if item.condition_variable is not None else
-                     f" [wenn {item.condition_hotspot_id}={item.condition_state}]"
-                     if item.condition_hotspot_id is not None else
-                     f" [wenn {_native_condition_label(item.condition_native, cue_labels.get((item.room, item.condition_native.subject)))}]"
-                     if item.condition_native is not None else " [sonst/immer]")
-                  + (f" {item.condition_join.upper()} {item.condition_second_target} {item.condition_second_operator} {item.condition_second_value}"
-                     if item.condition_second_target is not None else "")
-                  + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
-                  + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""),
-                  _identity(item))
+    def describe(item):
+        if item.condition_variable is not None:
+            primary = f"Variable {item.condition_variable} {item.condition_operator} {item.condition_state}"
+        elif item.condition_hotspot_id is not None:
+            primary = f"{item.condition_hotspot_id}={item.condition_state}"
+        elif item.condition_native is not None:
+            primary = _native_condition_label(item.condition_native, cue_labels.get((item.room, item.condition_native.subject)))
+        else:
+            primary = None
+        if item.additional_conditions:
+            expression = primary
+            for join, target, operator, value in item.condition_tail:
+                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target} {operator} {value})"
+            guard = f" [wenn {expression[1:-1]}]"
+        else:
+            guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
+            if item.condition_second_target is not None:
+                guard += (f" {item.condition_join.upper()} {item.condition_second_target} "
+                          f"{item.condition_second_operator} {item.condition_second_value}")
+        return (f"{item.room} / {item.hotspot_id} / {item.verb}" + guard
+                + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
+                + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""))
+
+    return tuple((describe(item), _identity(item))
                  for item in document.interaction_sequences if not item.story_generated)
 
 
@@ -4760,7 +4772,8 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
 def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
                            state: int | float | None, operator: str = "==",
                            second_target: str | None = None, second_value: int = 0,
-                           second_operator: str = "==", join: str = "and") -> str:
+                           second_operator: str = "==", join: str = "and", *,
+                           additional_conditions=None) -> str:
     """Set or clear a native guard; foreign objects use Room::Object references."""
     document = parse_document(raw)
     index = next((i for i, item in enumerate(document.interaction_sequences)
@@ -4769,14 +4782,17 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     sequences = list(document.interaction_sequences)
     sequences[index] = replace(sequences[index], **_primary_condition(hotspot_id, state, operator),
-                               **_second_condition(second_target, second_value, second_operator, join))
+                               **_second_condition(second_target, second_value, second_operator, join),
+                               additional_conditions=(sequences[index].additional_conditions
+                                                      if additional_conditions is None else tuple(additional_conditions)))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
 def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
                                state: int | float | None, operator: str = "==",
                                second_target: str | None = None, second_value: int = 0,
-                               second_operator: str = "==", join: str = "and") -> str:
+                               second_operator: str = "==", join: str = "and", *,
+                           additional_conditions=None) -> str:
     """Copy the selected action sequence as an independently editable state branch."""
     document = parse_document(raw)
     original = next((item for item in document.interaction_sequences
@@ -4786,11 +4802,18 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
     if hotspot_id is None:
         raise ValueError("Alternative benötigt eine ausdrückliche Bedingung")
     variant = replace(original, **_primary_condition(hotspot_id, state, operator),
-                      **_second_condition(second_target, second_value, second_operator, join))
+                      **_second_condition(second_target, second_value, second_operator, join),
+                      additional_conditions=(original.additional_conditions
+                                             if additional_conditions is None else tuple(additional_conditions)))
     return _checked(replace(document, interaction_sequences=(*document.interaction_sequences, variant)))
 
 
 def _identity(sequence: InteractionSequence) -> str:
+    return _base_identity(sequence) + "".join(
+        f"|{join}|{target}|{operator}|{value}" for join, target, operator, value in sequence.additional_conditions)
+
+
+def _base_identity(sequence: InteractionSequence) -> str:
     base = f"{sequence.room}|{sequence.hotspot_id}|{sequence.verb}"
     if sequence.use_item_id is not None:
         base += f"|item:{sequence.use_item_id}"
