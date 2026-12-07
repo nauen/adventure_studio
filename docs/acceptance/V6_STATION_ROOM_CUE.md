@@ -24,15 +24,15 @@ Der benannte lokale Aufruf verwendet [ScummCs `startScript0`](https://github.com
 
 Der Ausschnitt belegt keine beliebigen globalen oder rekursiven Scripts, keine Wiederaufnahme beliebiger Audiokanäle und keinen Filmszenen-Override. Die vollständige ScummC-v6-Pflichtabnahme bleibt offen.
 
-## Vorbereitet, nicht abgenommen: Beim Betreten eines Raums starten
+## Nachweis: Beim Betreten eines Raums starten
 
-Ein Warnlicht oder ein kurzer Ton beim Eintreten ist heute nur über einen
+Ein Warnlicht oder ein kurzer Ton beim Eintreten war zuvor nur über einen
 gesonderten Klick oder jeden einzelnen Zugangsweg authorierbar. Der
 vorhandene lokale Hintergrundablauf kann bereits parallel laufen und
 sein eigenes Ende oder den Abbruch beim Verlassen behandeln. Der
 [Generator](../../src/adventure_studio/scumm_bootstrap.py) erzeugt dafür
-schon die Aufräumaktion im nativen Raum-Exit. Ein Räumeintritt ist dagegen
-noch keine wählbare Auslösung für einen benannten Ablauf.
+schon die Aufräumaktion im nativen Raum-Exit. Der Räumeintritt war dagegen
+keine wählbare Auslösung für einen benannten Ablauf.
 
 Im normalen Raum-/Ablaufeditor für einen neuen Ablauf des Technikgangs
 einstellen, ob er **wie bisher durch eine Interaktion** oder **beim
@@ -66,14 +66,33 @@ die erste Abnahme vermeidet daher explizite Ego-Positionsmessungen.
 [ScummC übersetzt den direkten Aufruf einer lokalen Routine zu startScript0](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1699-L1725).
 Die Wartezeit gehört in die lokale Routine und nicht in den Einstieg.
 Die [gezielte RED-Probe](../../tests/test_native_room_entry_cue.py)
-reproduziert die heutige Feldablehnung beim Speichern; sie definiert
+reproduzierte die frühere Feldablehnung beim Speichern; sie definiert
 auch den unveränderten Exit und die Abwesenheit des Aufrufs in anderen
 Räumen. Erst nach echter Spielprobe zählt das als Autorennachweis.
 
-Der Kandidat speichert „Beim Betreten“ im normalen Formular beim Namen
+Die Funktion speichert „Beim Betreten“ im normalen Formular beim Namen
 des Ablaufs. Altdateien behalten „Durch eine Interaktion“ und ihre
 bisherige Darstellung. Der Generator plant den benannten Ablauf nach
 dem bestehenden Room-Setup einmal ein; Wartezeiten bleiben außerhalb
 des Einstiegsskripts und der bisherige Exit-Abbruch unverändert.
 Speichern, Wiederöffnen und Browser-Export werden separat vom
 Laufzeitpfad mit den zwei bestehenden Türen geprüft.
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47765248113/artifacts/16035034325) führt den Autor über den normalen Raumablauf:
+eigenen Ton importieren, „Beim Betreten“ wählen, Licht, Ton und
+Aufräumaktionen speichern, erneut öffnen und verlinken. Der Export
+enthält den gespeicherten neuen Ablauf und Ton. Story, alte
+Interaktionen einschließlich Alarm und übrige Räume bleiben unverändert.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47766481907/artifacts/16036283465) spielt dieselben verlinkten Dateien.
+Ansehen allein bleibt in der Kontrolle. Betreten startet Licht und Ton
+über den Übergang von der Kontrolle und über den Rückweg vom Reaktor.
+Der erste Besuch wird nach 1,13 s abgebrochen; spätestens
+0,11 s nach dem sichtbaren Raumwechsel ist der Ton aus, ohne
+nachlaufenden Abschluss. Die späteren Besuche enden regulär nach
+3,21 bzw. 3,19 s. Beide bisherigen Endläufe und der
+unveränderte native Kontrollspielstand bestanden.
+
+Das belegt den wiederholbaren Eintritt und den Abbruch eines laufenden
+benannten Ablaufs. „Nur beim ersten Betreten“, Start durch Laden und frei
+authorierbare Exit-/globale Skripte sind keine abgenommenen Varianten.
