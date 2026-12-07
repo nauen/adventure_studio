@@ -71,6 +71,21 @@ class TimelineProjectionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nicht mehr aktuell"):
             resolve_timeline_cue(self.document, "Service|AlarmPanel|Push", cue.token)
 
+    def test_identical_cards_in_two_variants_cannot_be_interchanged(self):
+        from adventure_studio.studio_sequences import _identity
+
+        original = next(seq for seq in self.document.interaction_sequences
+                        if _identity(seq) == IDENTITY)
+        other = replace(original, condition_second_value=1)
+        doc = replace(self.document, interaction_sequences=(original, other))
+        selected = project_timeline(doc, IDENTITY).cues[7]
+        alternate = project_timeline(doc, _identity(other)).cues[7]
+        self.assertEqual((selected.source_index, selected.title), (alternate.source_index, alternate.title))
+        self.assertNotEqual(selected.token, alternate.token)
+        with self.assertRaisesRegex(ValueError, "nicht mehr aktuell"):
+            resolve_timeline_cue(doc, _identity(other), selected.token)
+        self.assertEqual(resolve_timeline_cue(doc, IDENTITY, selected.token), 7)
+
     def test_other_sequences_do_not_invalidate_selection(self):
         view = project_timeline(self.document, IDENTITY)
         only_one = replace(self.document, interaction_sequences=tuple(

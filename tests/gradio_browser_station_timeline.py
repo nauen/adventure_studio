@@ -150,6 +150,22 @@ def run(output):
         select(page, "native-condition-sequence", label)
         expect(timeline.get_by_role("button")).to_have_count(21)
         expect(timeline.locator('li[value="9"]')).to_contain_text("Auf Kamera warten")
+        # Select a camera card, then inspect an unrelated interaction at
+        # the same list position. Returning must reload the scene's own
+        # card and draft without changing either sequence.
+        alarm = "Service|StatusPanel|Push|var:Alarm|1"
+        alarm_label = next(name for name, value in sequence_choices(raw) if value == alarm)
+        step_selection = page.locator("#native-action-step-selection textarea, #native-action-step-selection input")
+        camera_card = timeline.locator('li[value="8"]').get_by_role("button")
+        camera_card.click()
+        expect(step_selection).to_have_value("Airlock / EvacuationPanel / Push / Schritt 8")
+        select(page, "native-condition-sequence", alarm_label)
+        expect(timeline.get_by_role("button")).to_have_count(2)
+        expect(step_selection).to_have_value("Service / StatusPanel / Push / Schritt 1")
+        expect(camera_card).to_have_count(0)
+        select(page, "native-condition-sequence", label)
+        expect(timeline.get_by_role("button")).to_have_count(21)
+        expect(step_selection).to_have_value("Airlock / EvacuationPanel / Push / Schritt 1")
         edit(page, timeline, 8, "Kamera schwenken", "Kamera zu X=480", "Kamera zu X=472",
              number_control="native-action-x", value=472)
         edit(page, timeline, 12, "Warten", re.compile(r"Warten:\s*6\s*s"), re.compile(r"Warten:\s*9\s*s"),
