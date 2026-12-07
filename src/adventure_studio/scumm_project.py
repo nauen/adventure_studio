@@ -3037,6 +3037,10 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
     entries are absolute *room* palette indices, not RGB entries of their own.
     """
     used_costumes = {actor.costume for actor in document.actors}
+    # A wardrobe change may introduce an outfit no actor wears initially.
+    # Its frame indices must still resolve to the authored RGB in the room.
+    used_costumes.update(step.costume for sequence in document.interaction_sequences
+                         for step in sequence.steps if isinstance(step, ActorCostumeStep))
     if document.ego_costume is not None:
         used_costumes.add(document.ego_costume)
     if not used_costumes:
