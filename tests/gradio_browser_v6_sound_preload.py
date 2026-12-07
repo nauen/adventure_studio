@@ -63,6 +63,9 @@ def run(output, from_desktop=None):
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
             select("native-room", "Service")
+            # The room text changes before the server replaces the Control
+            # hotspot options. Wait for the default Service object.
+            expect(page.locator("#native-hotspot [role=combobox]")).to_have_value("AlarmPanel", timeout=60000)
 
         def download(button, widget, path):
             anchor = page.locator(f"#{widget} a[download]").first
@@ -77,8 +80,9 @@ def run(output, from_desktop=None):
             downloaded.value.save_as(str(path))
 
         def step(expected):
+            index = 2 if expected == "vorladen" else 1
             expect(page.locator("#native-action-steps textarea, #native-action-steps input")).to_have_value(
-                re.compile(rf"1\. Sound {SOUND}: {expected}"), timeout=60000)
+                re.compile(rf"{index}\. Sound {SOUND}: {expected}"), timeout=60000)
 
         def author(hotspot, kind, expected):
             select("native-hotspot", hotspot)
@@ -123,6 +127,18 @@ def run(output, from_desktop=None):
             else:
                 open_project(original)
                 author("StatusPanel", "Sound starten", "starten")
+                # Give the cold project the same real Pull verb and original
+                # action. The warm project adds only the resource operation.
+                select("native-hotspot", "AlarmPanel")
+                select("native-action-verb", "Pull")
+                select("native-action-kind", "Warten")
+                duration = page.locator("#native-action-amount input")
+                expect(duration).to_be_visible(timeout=60000)
+                duration.fill("1")
+                duration.press("Tab")
+                page.locator("#native-action-add").click()
+                expect(page.locator("#native-action-steps textarea, #native-action-steps input")).to_have_value(
+                    re.compile(r"1\. Warten: 1 s"), timeout=60000)
                 cold = output / "cold.studio.json"
                 download("studio-project-save", "studio-project-download", cold)
                 capture(cold, "cold")

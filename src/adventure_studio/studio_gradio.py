@@ -3520,7 +3520,7 @@ def make_app():
                             if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
                     gr.update(choices=action_target_choices(raw, room, kind),
-                              value=None if kind in ("Gesprochene Zeile", "Objekt umbenennen", COPY_GAME_VALUE_KIND, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *NAMED_TARGET_KINDS)
+                              value=None if kind in ("Gesprochene Zeile", "Objekt umbenennen", COPY_GAME_VALUE_KIND, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *NAMED_TARGET_KINDS, *SOUND_EFFECT_KINDS)
                               else objects[0] if objects else room),
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind != COPY_GAME_VALUE_KIND else None),
