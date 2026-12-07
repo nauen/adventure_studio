@@ -36,6 +36,9 @@ class RoomCueFormTest(unittest.TestCase):
         _, refresh = handler("view")
         fresh = refresh(raw, "Service", None, "steps", None, None)
         self.assertEqual(fresh[1], {"__type__": "update"})
+        self.assertEqual(fresh[-1], gr.skip())
+        room_refresh = refresh(raw, "Control", None, "steps", None, fresh[3])
+        self.assertEqual(room_refresh[-1], gr.skip())
 
         _, name_action = handler("name_action")
         raw, pick, label, _step, _state, mode, status = name_action(
