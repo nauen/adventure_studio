@@ -103,6 +103,26 @@ def observe(output, process, mode):
         wait_trace(offset, sentence_ended)
         return started
 
+    if mode == "room-exit":
+        def count():
+            return trace.read_text(errors="replace").count(shared_start)
+
+        assert count() == 0, "Entering Service started a departure event"
+        for number, (room, door, back, expected) in enumerate((
+            ("control", SERVICE_EXIT, CONTROL_DOOR, "running"),
+            ("reactor", (800, 400), (448, 400), "completed"),
+        ), 1):
+            offset = trace.stat().st_size
+            enter(room, door)
+            wait_trace(offset, shared_start)
+            assert count() == number, f"{room} did not receive exactly one departure event"
+            time.sleep(3.2)
+            enter("service", back)
+            assert read(f"after-departure-{number}") == expected
+            assert count() == number, f"Returning from {room} started a new departure event"
+        return {"starts_on_two_different_exits": True, "completion_survives_room_change": True,
+                "entry_does_not_start_the_event": True}
+
     if mode == "game-start":
         boot_trace = trace.read_text(errors="replace").split("DEBUG: Area=", 1)[0]
         assert boot_trace.count(shared_start) == 1, "The new-game routine did not start before player input"
@@ -140,13 +160,15 @@ def observe(output, process, mode):
     return {"running_after_crossing": True, "cancelled_in_different_room": True}
 
 
-def run(browser, output, *, game_start=False):
+def run(browser, output, *, game_start=False, room_exit=False):
     output.mkdir(parents=True, exist_ok=True)
     evidence = json.loads((browser / "browser-room-cue.json").read_text())
-    file = "station-start-event" if game_start else "station-shared-diagnosis"
+    file, mode = (("station-start-event", "game-start") if game_start else
+                  ("station-exit-event", "room-exit") if room_exit else
+                  ("station-shared-diagnosis", "game-wide"))
     saved = browser / f"{file}.studio.json"
     archive = browser / f"{file}.zip"
-    assert evidence["passed"] and evidence.get("mode") == ("game-start" if game_start else "game-wide")
+    assert evidence["passed"] and evidence.get("mode") == mode
     assert sha256(saved.read_bytes()).hexdigest() == evidence["saved_sha256"]
     assert sha256(archive.read_bytes()).hexdigest() == evidence["archive_sha256"]
     game = output / "game"
@@ -163,6 +185,12 @@ def run(browser, output, *, game_start=False):
             loaded_service_observer=lambda folder, player: observe(folder, player, "game-load"),
         )
         result = {**endings["service_observation"], **endings["loaded_service_observation"]}
+    elif room_exit:
+        attempt = play_station(game, output / "room-exit", game / "project.json", service_check_only=True,
+                               service_observer=lambda folder, player: observe(folder, player, "room-exit"))
+        assert attempt["service_check_passed"]
+        result = attempt["service_observation"]
+        endings = play_station(game, output / "both-endings", game / "project.json")
     else:
         result = {}
         for mode in ("complete", "cancel"):
@@ -179,4 +207,5 @@ def run(browser, output, *, game_start=False):
 
 
 if __name__ == "__main__":
-    run(*map(Path, sys.argv[1:3]), game_start="--game-start" in sys.argv[3:])
+    run(*map(Path, sys.argv[1:3]), game_start="--game-start" in sys.argv[3:],
+        room_exit="--room-exit" in sys.argv[3:])
