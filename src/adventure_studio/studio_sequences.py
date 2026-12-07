@@ -55,7 +55,7 @@ from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_
 from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
-from .scumm_assets import CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
+from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
 
 
 ROOM_CYCLE_SPEED_KIND = "Farbzyklus steuern"
@@ -106,8 +106,8 @@ def room_camera_cue_steps(raw: str, room_name: str, instructions: str) -> tuple[
         if match:
             operation, value = match.group(1), int(match.group(2))
             if operation == "hold":
-                if not 1 <= value <= 600:
-                    raise ValueError("Kamerapause benötigt 1–600 native Ticks")
+                if not 1 <= value <= CAMERA_HOLD_MAX_TICKS:
+                    raise ValueError(f"Kamerapause benötigt 1–{CAMERA_HOLD_MAX_TICKS} native Ticks")
                 cues.append(CameraCue("hold", ticks=value))
             else:
                 if not 0 <= value < room.geometry.room_width:

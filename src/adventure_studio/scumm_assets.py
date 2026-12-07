@@ -162,6 +162,10 @@ def expected_vertical_scale(y: int, *, y1: int = 70, scale1: int = 80,
     return max(1, min(255, int((scale2 - scale1) * (y - y1) / (y2 - y1)) + scale1))
 
 
+# Stock v6 delay casts its stack value to an unsigned 16-bit delay.
+CAMERA_HOLD_MAX_TICKS = 0xFFFF
+
+
 @dataclass(frozen=True)
 class CameraCue:
     """One native v6 camera operation, ordered within room entry."""
@@ -342,8 +346,8 @@ def _validate(room: RoomAsset) -> None:
             if cue.ticks is not None:
                 raise ValueError("Camera set/pan must not have hold ticks")
         elif cue.operation == "hold":
-            if cue.x is not None or type(cue.ticks) is not int or not 1 <= cue.ticks <= 600:
-                raise ValueError("Camera hold needs 1..600 native delay ticks without an X target")
+            if cue.x is not None or type(cue.ticks) is not int or not 1 <= cue.ticks <= CAMERA_HOLD_MAX_TICKS:
+                raise ValueError(f"Camera hold needs 1..{CAMERA_HOLD_MAX_TICKS} native delay ticks without an X target")
         elif cue.x is not None or cue.ticks is not None:
             raise ValueError("Camera wait/follow must not have X or tick parameters")
     if room.goal_text is not None:
