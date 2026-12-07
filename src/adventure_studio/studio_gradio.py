@@ -2522,13 +2522,15 @@ def make_app():
                                     ai_background_room, ai_background_upload], [pending, report],
                         concurrency_id="story-review", concurrency_limit=1)
 
-        def background_rooms(native, linked, room):
-            choices = [item.name for item in parse_document(native).rooms] if native and linked else []
-            return gr.update(choices=choices, value=room if room in choices else None)
+        def background_rooms(native, room):
+            choices = [item.name for item in parse_document(native).rooms] if native else []
+            # A queued refresh may still carry the previous empty value.
+            # Don't write that value over the author's new selection.
+            return (gr.update(choices=choices, value=None) if room is not None and room not in choices
+                    else gr.update(choices=choices))
 
-        gr.on([native_state.change, native_linked.change], background_rooms,
-              [native_state, native_linked, ai_background_room], [ai_background_room],
-              trigger_mode="always_last", show_progress="hidden")
+        native_state.change(background_rooms, [native_state, ai_background_room], [ai_background_room],
+                            trigger_mode="always_last", show_progress="hidden")
 
         def background_images(raw, proposal, native, linked, room, upload):
             if not proposal or proposal.background is None:

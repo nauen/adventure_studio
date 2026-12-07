@@ -29,7 +29,11 @@ class BackgroundReviewControlsTest(unittest.TestCase):
             function, = [f.fn for f in app.fns.values() if getattr(f.fn, "__name__", "") == name]
             return function
 
-        self.assertIn("Office", handler("background_rooms")(native, True, None)["choices"])
+        refreshed = handler("background_rooms")(native, None)
+        self.assertIn("Office", refreshed["choices"])
+        self.assertNotIn("value", refreshed)  # Delayed empty-state refresh is never a reset.
+        self.assertNotIn("value", handler("background_rooms")(native, "Office"))
+        self.assertIsNone(handler("background_rooms")(native, "DeletedRoom")["value"])
         calls = []
 
         def fake_provider(system, payload):
