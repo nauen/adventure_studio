@@ -29,7 +29,10 @@ def verify_arrivals(trace, *, room, origins, delay, settle=.45):
         onset = next((s for s in observations if s.warning_lit and s.warning_audible), None)
         if before.warning_audible or onset is None or onset.seconds - observations[0].seconds > settle:
             raise ValueError("Signal was not observed directly after entering")
-        start = onset.seconds
+        # The renderer can show the light before the disk audio window
+        # includes the new tone. Start the clock at the first real effect;
+        # we still require both modalities together within the settle window.
+        start = next(s.seconds for s in observations if s.warning_lit or s.warning_audible)
         if end < limit and trace[end][1].seconds - start < delay:
             # PCM remains observable outside; the eventual clean re-entry
             # is a separate visit and not evidence for the cancelled one.
