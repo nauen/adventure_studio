@@ -1,7 +1,7 @@
 name: Review an exact Professor office background in the regular Studio
 on:
   push:
-    branches: ['diagnostics/professor-ai-background-browser-replace']
+    branches: ['diagnostics/professor-ai-background-browser-clear']
 permissions:
   contents: read
 jobs:
