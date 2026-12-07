@@ -106,6 +106,23 @@ class ProfessorAiReviewPath(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Photo|authored Use"):
             compose_story_project(proposal.edit.story_json, self.native)
 
+    def test_hash_without_uploaded_background_cannot_be_accepted_as_playable(self):
+        # A model may name a syntactically valid reference without creating
+        # any asset bytes. Do not silently substitute the current backdrop.
+        pending = preview_ai_response(self.story, json.dumps({"operations": [
+            {"op": "put", "kind": "asset", "entity": {
+                "id": "OfficeNight", "target_kind": "scene", "target_id": "Office",
+                "asset_kind": "background", "source_id": "OfficeNightPNG", "digest": "a" * 64,
+            }},
+        ]}))
+        self.assertTrue(pending.edit.report.playable_path)
+        self.assertIn("OfficeNight", pending.edit.report.export_warning)
+        with self.assertRaisesRegex(ValueError, "asset references"):
+            review_combined_proposal(pending, self.native)
+        _, reopened_native = parse_studio_project(canonical_studio_project(self.story, self.native))
+        self.assertEqual(parse_document(reopened_native).rooms, parse_document(self.native).rooms)
+        self.assertFalse(parse_story_document(self.story).assets)
+
     def test_preview_names_visible_dialogue_changes_and_checks_native_project(self):
         proposal = preview_ai_response(self.story, operations())
         text = review_combined_proposal(proposal, self.native)

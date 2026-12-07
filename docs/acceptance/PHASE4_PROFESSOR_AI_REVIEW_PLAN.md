@@ -56,3 +56,20 @@ prüft auf dem Vorbereitungszweig erneut Verwerfen, Übernehmen, Öffnen und Exp
 Gespeicherte Projektdatei und Spiel-ZIP sind bytegleich zum oben geprüften Export;
 beide Spieldateien stimmen direkt mit den Dateien des ScummVM-Artefakts überein.
 Dieser Lauf ist keine zusätzliche Pflichtabnahme und bleibt außerhalb von main.
+
+### Noch offen: ein vorhandenes Raumbild nachvollziehbar zuweisen
+
+Der nächste Ressourcenfall ist ein bereits im Studio verfügbares alternatives
+Bürobild. Der Vorschlag darf nur auf eine tatsächlich vorhandene Datei bzw.
+ihren geprüften Inhalt verweisen, keine Bilddatei erfinden, nachladen oder
+ersetzen. In der Vorschau sind altes und neues Bürobild samt Ziel erkennbar.
+Bei unbekannter Datei oder abweichendem Hash keine Übernahme erlauben; nach
+Ablehnen bleiben sämtliche Räume gleich. Nach gezielter Übernahme müssen im
+neu geöffneten Projekt und im identischen nativen Export die veränderten
+Büropixel sichtbar sein, während Flächen, Rätsel und beide Enden erhalten bleiben.
+
+Vorbereiteter Negativtest: Ein gültig aussehender Hash allein ermöglicht dem
+Story-Löser zwar weiterhin einen Weg, ist aber keine belegte exportierbare
+Ressource. Die kombinierte Prüfung lehnt eine solche Änderung ausdrücklich ab.
+Die positive Zuordnung einer realen Ressource und die Browser-/Spielabnahme
+sind noch offen.
