@@ -25,6 +25,12 @@ class StationRoomEntryOracleTest(unittest.TestCase):
     def test_abort_then_new_visit_from_other_room(self):
         self.check_arrivals()
 
+    def test_light_can_lead_audio_by_a_few_native_frames(self):
+        for index in (1, 7, 13):
+            room, sample = self.trace[index]
+            self.trace[index] = (room, Sample(sample.seconds, True, False, False))
+        self.check_arrivals()
+
     def test_late_audio_after_room_exit_is_not_a_valid_restart(self):
         self.trace[5] = ("control", Sample(1.55, False, True, False))
         with self.assertRaisesRegex(ValueError, "continued after leaving"):
