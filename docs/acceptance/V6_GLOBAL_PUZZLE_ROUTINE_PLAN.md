@@ -32,3 +32,22 @@ des aktuellen Raums umdeuten. Keine freie Skriptsyntax.
   gespeicherten Spiel, solange das nicht gesondert geprüft ist.
 
 Vorbereitet, noch nicht umgesetzt oder abgenommen.
+
+## Vorbereiteter Exportvertrag
+
+ScummC [unterscheidet globale und lokale Deklarationen](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L985-L996).
+Ein [raumqualifizierter Aufruf](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1741-L1771)
+erlaubt die global sichtbare Ressource, lehnt dieselbe Aufrufform für
+ein fremdes lokales Skript aber ausdrücklich ab. Darum beim Export
+genau eine deklarierte, vom Linker adressierte globale Ressource
+verwenden; nicht denselben lokalen Slot in mehreren Räumen anlegen.
+Die vorhandene Projekt-Kompilierung erzeugt bereits gemeinsamen Header,
+Bootstrap und Raumsourcen. Der stabile interne Zielschlüssel soll
+Umbenennen überleben und darf nicht nur ein Name im aktuellen Raum sein.
+
+Vor dem UI-Nachweis einen kleinen Linktest mit je einem Start- und
+Stoppaufruf in unterschiedlichen Räumen ausführen. Derselbe native
+Global-Slot muss erreichbar sein. Den Raum-Exit nur für lokale
+Aufräumaktionen benutzen; für den bewusst spielweiten Ablauf darf
+er keinen automatisch eingefügten Stopp erzeugen. Das ist zunächst
+ein Compiler- und Lebenszyklusvertrag, kein bereits laufendes Spiel.
