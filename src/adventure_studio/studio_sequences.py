@@ -4659,7 +4659,7 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
                      if _identity(item) == identity), None)
     if sequence is None:
         return ()
-    labels = {cue.id: cue.label for cue in document.room_cues if cue.room == sequence.room}
+    labels = {cue.id: cue.label for cue in available_room_cues(document.room_cues, sequence.room)}
     list_labels = {item.id: item.label for item in document.state_lists}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")

@@ -14,7 +14,7 @@ from adventure_studio.studio_export import export_native_project
 from adventure_studio.scumm_project import global_cue_symbol, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    append_sequence_step, edit_room_cue_action, remove_room_cue, save_room_cue,
+    append_sequence_step, edit_room_cue_action, remove_room_cue, save_room_cue, sequence_steps,
 )
 
 
@@ -40,6 +40,10 @@ class GlobalPuzzleRoutineTest(unittest.TestCase):
         doc = parse_document(reopened)
         shared, = [x for x in doc.room_cues if x.id == cue]
         self.assertEqual(shared.scope, "game")
+        self.assertEqual(sequence_steps(reopened, "Control|Door|Push"),
+                         ("Hintergrundablauf starten: Wartungsdiagnose",))
+        self.assertEqual(sequence_steps(reopened, "Control|Door|Pull"),
+                         ("Hintergrundablauf stoppen: Wartungsdiagnose",))
         self.assertEqual({x.room for x in doc.interaction_sequences if
                           any(getattr(step, "cue_id", None) == cue for step in x.steps)},
                          {"Service", "Control"})
