@@ -95,7 +95,11 @@ def run(output):
             downloaded.value.save_as(str(path))
 
         def rows(n):
-            expect(page.locator("#state-list-values tbody tr")).to_have_count(n, timeout=30000)
+            # Gradio's tbody is a hidden single sizing row, not the visible grid.
+            grid = page.locator("#state-list-values")
+            for index in range(n):
+                expect(grid.get_by_test_id(f"cell-{index}-0")).to_be_visible(timeout=30000)
+            expect(grid.get_by_test_id(f"cell-{n}-0")).not_to_be_visible()
 
         try:
             load(source)
