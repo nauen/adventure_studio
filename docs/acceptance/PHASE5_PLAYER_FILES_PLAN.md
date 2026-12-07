@@ -25,9 +25,11 @@ Studio-Downloads von Story- und Diagnosematerial.
 Der isolierte [Station-Prüfpfad](../../tests/replay_station_player_files.py)
 verwendet die native Spielprobe mit getrennter Diagnose. Ein Lokaltest
 bestätigt die Trennung für Archive mit und ohne das optionale SOU.
-Der Spielpfad aus einem getrennten Ordner und die zusammenhängende
-Distributionsabnahme stehen noch aus; die aktuelle Studio-Exportfunktion
-und die Paketform für Autoren ändern sich hier nicht.
+[Station 7 in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47769228702/artifacts/16037163357)
+bestand beide ursprünglichen Enden und die native Laden-/Speichernprobe.
+Der Spielordner enthielt ausschließlich die zwei unveränderten Spieldateien
+aus dem gestarteten Studio-Export. Die zusammenhängende Distributionsabnahme
+steht noch aus; Studio-Exportfunktion und Autorenpaket bleiben unverändert.
 
 Die getrennte Sprachprobe verwendet den bereits erzeugten [Professor-Export
 mit nativer SOU](https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904)
