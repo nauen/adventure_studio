@@ -20,7 +20,13 @@ from adventure_studio.studio_project import canonical_studio_project, parse_stud
 from adventure_studio.studio_sequences import append_sequence_step
 from examples.build_station import EXAMPLE, author_project
 from replay_station_v6_room_preload import CLICK
-from station_runtime_costume_oracle import BLUE, ORANGE, ROBOT_REGION, TECH_REGION
+from station_runtime_costume_oracle import BLUE, ORANGE
+
+
+# The exact post-alarm route has already exchanged the characters' sides.
+# The opening positions used by the earlier costume swap aren't valid here.
+TECH_REGION = (690, 288, 750, 361)
+ROBOT_REGION = (270, 390, 336, 467)
 
 
 ROOM, VERB, ACTOR = "Service", "Pull", "SpeakerTechnician"
