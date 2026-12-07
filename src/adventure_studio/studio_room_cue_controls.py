@@ -21,7 +21,7 @@ def build_room_cue_controls(gr):
             save = gr.Button("Ablauf speichern", elem_id="room-cue-save")
             delete = gr.Button("Ablauf löschen")
         trigger = gr.Radio([("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry")],
-                           value="manual", label="Starten", elem_id="room-cue-trigger")
+                           value="manual", label="Starten", interactive=True, elem_id="room-cue-trigger")
         section = gr.Radio([("Ablauf", "steps"), ("Beim Stoppen", "on_cancel")],
                            value="steps", label="Aktionen bearbeiten", elem_id="room-cue-section")
         step = gr.Dropdown(label="Vorhandener Schritt", elem_id="room-cue-step")
@@ -65,7 +65,7 @@ def build_room_cue_controls(gr):
             selected_trigger = gr.skip()
             if item is not None and (activate or different_cue):
                 selected_trigger = "entry" if item.start_on_entry else "manual"
-            elif item is None and (user_selection or (loaded is not None and loaded[0] != selected_room)):
+            elif item is None and user_selection:
                 selected_trigger = "manual"
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
                              **({"value": item.id if item else None} if activate else {}))
