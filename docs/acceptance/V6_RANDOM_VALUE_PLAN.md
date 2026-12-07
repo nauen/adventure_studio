@@ -26,3 +26,13 @@ macht keine Aussage über Gleichverteilung oder Listenoperationen.
 Escape führt noch offene Variablenaktionen der Sequenz aus. Bereits
 ausgeführte Ziehungen werden in der Compilerprüfung nicht erneut
 aufgerufen; im Spiel geprüft wurde der frühe Sprung vor der Ziehung.
+
+## Ziehung ab null im selben Autorenablauf
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47784639812/artifacts/16044695138) speichert und öffnet 0 bis 2 im normalen Studio.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47784639812/artifacts/16045340349) spielt exakt dieses Archiv
+(`4c3d5fe27419c5a5823d282fbe8c7c50c6033598a807f12c4b39114b37af279d`).
+Nach der Kontrollanzeige ohne Ziehung beobachtet der Replay 0 im
+Normalablauf sowie 2, 2 und 1 nach frühem Escape. Beide bisherigen
+Enden und der Kontrollspielstand bleiben erhalten. Dies prüft die
+tatsächliche Null-basierte Compilerfunktion, nicht die Verteilung.

@@ -15,11 +15,13 @@ from adventure_studio.studio_sequences import (append_sequence_step, compose_sto
                                                 duplicate_sequence_variant, replace_sequence_step,
                                                 set_sequence_skippable)
 from examples.build_station import EXAMPLE, author_project
+from station_random_value_contract import random_fixture
 
 ROOM, PANEL = "Service", "StatusPanel"
 VAR, KIND = "var:Chance", "Spielvariable zufällig setzen"
 NOTICE = "Raummeldung anzeigen"
-OUTPUTS = ((-2, "DRAW MINUS TWO", 28), (-1, "DRAW MINUS ONE", 54), (0, "DRAW ZERO", 76))
+OUTPUTS = random_fixture()
+MINIMUM, MAXIMUM = OUTPUTS[0][0], OUTPUTS[-1][0]
 
 
 def authored_input(story, raw):
@@ -100,8 +102,8 @@ def run(output):
             downloaded.value.save_as(str(path))
 
         def assert_random():
-            expect(control("native-action-amount")).to_have_value("-2")
-            expect(control("native-action-x")).to_have_value("0")
+            expect(control("native-action-amount")).to_have_value(str(MINIMUM))
+            expect(control("native-action-x")).to_have_value(str(MAXIMUM))
             expect(control("native-action-target")).to_have_value("Chance")
 
         try:
@@ -113,19 +115,19 @@ def run(output):
             expect(control("native-action-amount")).to_have_accessible_name("Kleinster Zufallswert")
             expect(control("native-action-x")).to_have_accessible_name("Größter Zufallswert")
             choose("native-action-target", "Chance")
-            field("native-action-amount", -2)
-            field("native-action-x", 0)
+            field("native-action-amount", MINIMUM)
+            field("native-action-x", MAXIMUM)
             page.locator("#native-action-add-selected").click()
             expect(control("native-action-steps")).to_have_value(re.compile("Spielvariable Chance: Zufallswert"))
             assert_random()
             download("studio-project-save", "studio-project-download", saved)
             story, stored = parse_studio_project(saved.read_text())
             expected = append_sequence_step(initial_native, ROOM, PANEL, "Close", KIND,
-                                            None, None, VAR, -2, 0)
+                                            None, None, VAR, MINIMUM, MAXIMUM)
             assert story == initial_story and parse_document(stored) == parse_document(expected)
             load(saved)
             choose("native-condition-sequence", f"{sequence} [sonst/immer]")
-            choose("native-action-step-pick", "2. Spielvariable Chance: Zufallswert von -2 bis 0")
+            choose("native-action-step-pick", f"2. Spielvariable Chance: Zufallswert von {MINIMUM} bis {MAXIMUM}")
             expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(KIND)
             assert_random()
             download("native-game-export-button", "native-game-export-file", archive)
@@ -134,7 +136,7 @@ def run(output):
                     compose_story_project(story, expected))
                 hashes = {name: sha256(linked.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-random-value.json").write_text(json.dumps({
-                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "passed": True, "bounds": [MINIMUM, MAXIMUM], "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
