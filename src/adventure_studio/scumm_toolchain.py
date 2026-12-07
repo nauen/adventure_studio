@@ -26,7 +26,7 @@ from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_ob
                               inject_screen_language_verbs, retarget_upstream_bootstrap)
 from .scumm_font_probe import verify_char_resource
 from .scumm_room_notice import RoomNoticeStep
-from .scumm_verb_presentation import VerbPresentationStep
+from .scumm_verb_presentation import VerbPresentationStep, inject_classic_verb_availability
 from .scumm_project import (VoiceLineStep, actor_palette_export_sequences, parse_document,
                             game_variable_names, game_variable_symbol)
 
@@ -366,6 +366,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if screen_language_gui or (voice_variants and not graphical_language_buttons):
             bootstrap, header = inject_screen_language_verbs(bootstrap, header,
                                                              language_catalog)
+    if any(isinstance(step, VerbPresentationStep) and step.availability is not None
+           for sequence in document.interaction_sequences for step in sequence.steps):
+        bootstrap, header = inject_classic_verb_availability(bootstrap, header)
     (resources / "bootstrap.scc").write_text(
         inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout), encoding="utf-8")
     (resources / "common.sch").write_text(inject_inventory_declarations(header, icon_ids), encoding="utf-8")
