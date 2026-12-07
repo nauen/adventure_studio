@@ -14,7 +14,8 @@ from adventure_studio.scumm_station_probe import PANELS, in_room, observation, r
 
 REGIONS = {"running": (428, 236, 668, 269), "completed": (428, 287, 668, 320),
            "aborted": (428, 332, 668, 365)}
-PUSH, PULL, CLOSE, LOOK = (414, 535), (414, 562), (238, 562), (330, 535)
+# Close and Look at have native shortcuts; Push/Pull have none.
+PUSH, PULL, CLOSE, LOOK = (392, 524), (414, 562), "c", "l"
 STATUS, CONTROL_DOOR, SERVICE_EXIT = PANELS["status"][2], (768, 400), (240, 400)
 
 
@@ -24,11 +25,12 @@ def observe(output, process, mode):
             raise RuntimeError("The original interpreter exited during the shared diagnosis")
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
-    def verb(button, target):
-        # Aim at the center of the visible verb and hold both positions
-        # through a native frame on either side of the button events.
-        _run(["xdotool", "mousemove", *map(str, button), "sleep", "0.15",
-              "click", "1", "sleep", "0.20", "mousemove", *map(str, target),
+    def verb(control, target):
+        # Use authored shortcuts where available. The stock trace showed
+        # the previous Look-at pixel hit the blank verb area (cmd=0).
+        select = (["key", control] if isinstance(control, str) else
+                  ["mousemove", *map(str, control), "sleep", "0.15", "click", "1"])
+        _run(["xdotool", *select, "sleep", "0.20", "mousemove", *map(str, target),
               "sleep", "0.15", "click", "1", "sleep", "0.25",
               "mousemove", "10", "10"], timeout=5)
 
