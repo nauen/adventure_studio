@@ -718,6 +718,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}delaySeconds({step.seconds});\n"
         return f"{indent}{palette_action_scummc(step)}\n"
 
+    def start_cue(cue_id, indent):
+        name = cue_symbols[cue_id]
+        return f"{indent}if (!isScriptRunning({name})) {name}();\n"
+
     def cancel_cue(cue_id, indent):
         name = cue_symbols[cue_id]
         effects = (cue_action(action, indent + "    ") for action in cues[cue_id].on_cancel)
@@ -1149,8 +1153,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {native_music_loop(step)}\n")
             elif isinstance(step, RoomCueStep):
                 if step.operation == "start":
-                    name = cue_symbols[step.cue_id]
-                    instructions.append(f"            if (!isScriptRunning({name})) {name}();\n")
+                    instructions.append(start_cue(step.cue_id, "            "))
                 elif step.operation == "wait":
                     instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
                 else:
@@ -1752,12 +1755,21 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         segment = segment[:insertion] + native + segment[insertion:]
         source = source[:start] + segment + source[end:]
     if cues:
+        entry_marker = "    local script entry() {\n"
+        arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in cues.items()
+                           if cue.start_on_entry)
+        if arrivals:
+            if source.count(entry_marker) != 1:
+                raise ValueError(f"Missing native entry for background cues in {room_name}")
+            # Native room placement, walkboxes, camera and cursor setup stay
+            # first. The scheduled local cue owns its waits, not ENCD.
+            end = source.index("\n    }\n", source.index(entry_marker)) + 1
+            source = source[:end] + arrivals + source[end:]
         exit_marker = "    local script exit() {\n"
         cleanup = "".join(cancel_cue(cue_id, "        ") for cue_id in cues)
         if exit_marker in source:
             source = source.replace(exit_marker, exit_marker + cleanup, 1)
         else:
-            entry_marker = "    local script entry() {\n"
             if source.count(entry_marker) != 1:
                 raise ValueError(f"Missing native entry for background cues in {room_name}")
             source = source.replace(entry_marker, exit_marker + cleanup + "    }\n" + entry_marker, 1)

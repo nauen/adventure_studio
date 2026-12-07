@@ -506,6 +506,7 @@ class RoomCue:
     label: str
     steps: tuple[RoomCueAction, ...]
     on_cancel: tuple[RoomCueAction, ...] = ()
+    start_on_entry: bool = False
 
 
 INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
@@ -823,7 +824,8 @@ def document_dict(document: GameDocument) -> dict:
         **({"room_cues": [
             {"room": cue.room, "id": cue.id, "label": cue.label,
              "steps": [_step_dict(step) for step in cue.steps],
-             "on_cancel": [_step_dict(step) for step in cue.on_cancel]}
+             "on_cancel": [_step_dict(step) for step in cue.on_cancel],
+             **({"start_on_entry": True} if cue.start_on_entry else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"inventory_layout": list(document.inventory_layout)}
            if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
@@ -1411,6 +1413,8 @@ def _validate_document(document: GameDocument) -> None:
         if key in room_cue_keys or not isinstance(cue.label, str) or not cue.label.strip():
             raise ValueError("Ein Hintergrundablauf braucht einen Namen und eine eindeutige ID im Raum.")
         room_cue_keys.add(key)
+        if type(cue.start_on_entry) is not bool:
+            raise ValueError("Der Raumablauf braucht eine gültige Startauslösung.")
         if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
@@ -2736,10 +2740,11 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Raumabläufe müssen als Liste gespeichert sein.")
     room_cues = []
     for raw_cue in raw_cues:
-        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel"},
+        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
-                                 _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", []))))
+                                 _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
+                                 item.get("start_on_entry", False)))
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),

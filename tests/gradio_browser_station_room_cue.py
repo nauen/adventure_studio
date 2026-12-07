@@ -17,8 +17,17 @@ from adventure_studio.scumm_project import DelayStep, RoomCueStep, SoundEffectSt
 from adventure_studio.studio_project import parse_studio_project
 from examples.build_station import EXAMPLE, author_project
 
+from station_room_entry_fixture import (
+    ARRIVAL_ID, ARRIVAL_COLOR, CEILING_INDEX, COMPLETED_COLOR, IDLE_COLOR, prepare_sound,
+    verify_service_fixture,
+)
 
-def run(output, *, author_only=False, authored=None):
+
+def rgb_hex(color):
+    return "#{:02x}{:02x}{:02x}".format(*color)
+
+
+def run(output, *, author_only=False, authored=None, entry=False):
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     if authored is None:
@@ -27,6 +36,9 @@ def run(output, *, author_only=False, authored=None):
     else:
         copyfile(authored / source.name, source)
     initial_story, original = parse_studio_project(source.read_text())
+    if entry:
+        verify_service_fixture(parse_document(original))
+        entry_sound = prepare_sound(output)
 
     with sync_playwright() as pw:
         exe = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
@@ -167,9 +179,31 @@ def run(output, *, author_only=False, authored=None):
             visible("#room-cue-step [role=option]", re.compile(rendered_label))
             page.keyboard.press("Escape")
 
-        saved = output / "station-warning.studio.json"
+        saved = output / ("station-arrival.studio.json" if entry else "station-warning.studio.json")
         if authored is None:
             load(source)
+        if entry and authored is None:
+            page.locator("#native-voc-file input[type=file]").set_input_files(str(entry_sound))
+            value("native-voc-id", ARRIVAL_ID)
+            visible("button", "VOC dem Raum zuweisen", action="click")
+            visible(field("native-project-report"), expected=re.compile(f"VOC {ARRIVAL_ID} für Service gespeichert"))
+            value("room-cue-name", "Ankunftssignal")
+            start_on_entry = page.locator("#room-cue-trigger").get_by_role("radio", name="Beim Betreten")
+            start_on_entry.check()
+            visible("#room-cue-trigger input[type=radio]", "Beim Betreten", expected="true")
+            click("room-cue-save")
+            visible(field("room-cue-status"), expected="Hintergrundablauf gespeichert.")
+            visible("#room-cue-trigger input[type=radio]", "Beim Betreten", expected="true")
+            append("Raumfarbe setzen", r"1[.] Raumfarbe: Platz 9", number=CEILING_INDEX, color=rgb_hex(ARRIVAL_COLOR))
+            append("Sound starten", rf"2[.] Sound {ARRIVAL_ID}: starten", target=ARRIVAL_ID)
+            append("Warten", r"3[.] Warten: 3 s", number=3)
+            append("Sound stoppen", rf"4[.] Sound {ARRIVAL_ID}: stoppen", target=ARRIVAL_ID)
+            append("Raumfarbe setzen", r"5[.] Raumfarbe: Platz 9", number=CEILING_INDEX, color=rgb_hex(COMPLETED_COLOR))
+            section("Beim Stoppen")
+            append("Sound stoppen", rf"1[.] Sound {ARRIVAL_ID}: stoppen", target=ARRIVAL_ID)
+            append("Raumfarbe setzen", r"2[.] Raumfarbe: Platz 9", number=CEILING_INDEX, color=rgb_hex(IDLE_COLOR))
+            download("studio-project-save", "studio-project-download", saved)
+        elif authored is None:
             value("room-cue-name", "Warnsignal")
             click("room-cue-save")
             visible(field("room-cue-status"), expected="Hintergrundablauf gespeichert.")
@@ -210,31 +244,46 @@ def run(output, *, author_only=False, authored=None):
         assert story == initial_story
         doc = parse_document(native)
         cue, = doc.room_cues
-        assert cue.room == "Service" and cue.label == "Warnsignal"
-        assert isinstance(cue.steps[1], DelayStep) and cue.steps[1].seconds == 3
-        assert len(cue.steps) == 5 and len(cue.on_cancel) == 2
         original = parse_document(original)
-        expected = []
-        for sequence in original.interaction_sequences:
-            scope = sequence.room, sequence.hotspot_id, sequence.verb
-            if scope == ("Service", "AlarmPanel", "Push"):
-                assert sequence.steps[2] == SoundEffectStep("StationSiren", "start")
-                sequence = replace(sequence, steps=(*sequence.steps[:2], RoomCueStep(cue.id, "start"),
-                                                    *sequence.steps[3:]))
-            if scope == ("Service", "StatusPanel", "Push"):
-                sequence = replace(sequence, steps=(*sequence.steps, RoomCueStep(cue.id, "stop")))
-            expected.append(sequence)
-        assert doc == replace(original, room_cues=(cue,), interaction_sequences=tuple(expected))
+        if entry:
+            assert cue.room == "Service" and cue.label == "Ankunftssignal" and cue.start_on_entry
+            assert isinstance(cue.steps[2], DelayStep) and cue.steps[2].seconds == 3
+            asset, = (item for item in doc.sound_assets if item.id == ARRIVAL_ID and item.room == "Service")
+            assert asset.voc == entry_sound.read_bytes()
+            assert doc == replace(original, room_cues=(cue,), sound_assets=doc.sound_assets)
+            assert tuple(item for item in doc.sound_assets if item != asset) == original.sound_assets
+        else:
+            assert cue.room == "Service" and cue.label == "Warnsignal"
+            assert isinstance(cue.steps[1], DelayStep) and cue.steps[1].seconds == 3
+            assert len(cue.steps) == 5 and len(cue.on_cancel) == 2
+            expected = []
+            for sequence in original.interaction_sequences:
+                scope = sequence.room, sequence.hotspot_id, sequence.verb
+                if scope == ("Service", "AlarmPanel", "Push"):
+                    assert sequence.steps[2] == SoundEffectStep("StationSiren", "start")
+                    sequence = replace(sequence, steps=(*sequence.steps[:2], RoomCueStep(cue.id, "start"),
+                                                        *sequence.steps[3:]))
+                if scope == ("Service", "StatusPanel", "Push"):
+                    sequence = replace(sequence, steps=(*sequence.steps, RoomCueStep(cue.id, "stop")))
+                expected.append(sequence)
+            assert doc == replace(original, room_cues=(cue,), interaction_sequences=tuple(expected))
 
         print("Open saved Studio project in the browser", flush=True)
         load(saved)
-        print("Check the reopened warning and its stored duration", flush=True)
-        select("room-cue-select", "Warnsignal")
-        section("Ablauf")
-        select("room-cue-step", "2. Warten: 3 s")
-        visible(field("room-cue-value"), "Sekunden", expected="3")
-        select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
-        visible(field("native-action-steps"), expected=re.compile("Hintergrundablauf stoppen: Warnsignal"))
+        if entry:
+            select("room-cue-select", "Ankunftssignal")
+            visible("#room-cue-trigger input[type=radio]", "Beim Betreten", expected="true")
+            section("Ablauf")
+            select("room-cue-step", "3. Warten: 3 s")
+            visible(field("room-cue-value"), "Sekunden", expected="3")
+        else:
+            print("Check the reopened warning and its stored duration", flush=True)
+            select("room-cue-select", "Warnsignal")
+            section("Ablauf")
+            select("room-cue-step", "2. Warten: 3 s")
+            visible(field("room-cue-value"), "Sekunden", expected="3")
+            select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
+            visible(field("native-action-steps"), expected=re.compile("Hintergrundablauf stoppen: Warnsignal"))
 
         if author_only:
             (output / "browser-authoring.json").write_text(json.dumps({
@@ -245,7 +294,7 @@ def run(output, *, author_only=False, authored=None):
 
         print("Export the reopened project through the visible Studio controls", flush=True)
         # The configured compiler path is shared with the native export in this tab.
-        linked = output / "station-warning.zip"
+        linked = output / ("station-arrival.zip" if entry else "station-warning.zip")
         download("native-game-export-button", "native-game-export-file", linked)
         with ZipFile(linked) as bundle:
             assert parse_document(bundle.read("project.json").decode()) == doc
@@ -260,4 +309,5 @@ def run(output, *, author_only=False, authored=None):
 if __name__ == "__main__":
     args = sys.argv[2:]
     authored = Path(args[args.index("--reopen-existing") + 1]) if "--reopen-existing" in args else None
-    run(Path(sys.argv[1]), author_only="--author-only" in args, authored=authored)
+    run(Path(sys.argv[1]), author_only="--author-only" in args, authored=authored,
+        entry="--entry" in args)
