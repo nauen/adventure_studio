@@ -4455,13 +4455,15 @@ def _room_cue_index(document, room, cue_id):
                  if (cue.room, cue.id) == (room, cue_id)), None)
 
 
-def save_room_cue(raw: str, room: str, cue_id: str | None, label: str) -> tuple[str, str]:
-    """Name an existing cue or allocate an ID unrelated to its editable label."""
+def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
+                  start_on_entry: bool | None = None) -> tuple[str, str]:
+    """Save the name and trigger without changing the existing cue identity."""
     document = parse_document(raw)
     label = label.strip() if isinstance(label, str) else ""
     if not label or any(cue.room == room and cue.id != cue_id
                         and cue.label.casefold() == label.casefold() for cue in document.room_cues):
         raise ValueError("Gib dem Hintergrundablauf einen eindeutigen Namen in diesem Raum.")
+    settings = {} if start_on_entry is None else {"start_on_entry": start_on_entry}
     cues = list(document.room_cues)
     if cue_id is None:
         owned = {cue.id for cue in cues if cue.room == room}
@@ -4469,12 +4471,12 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str) -> tuple[
         while f"Cue{number}" in owned:
             number += 1
         cue_id = f"Cue{number}"
-        cues.append(RoomCue(room, cue_id, label, ()))
+        cues.append(RoomCue(room, cue_id, label, (), **settings))
     else:
         index = _room_cue_index(document, room, cue_id)
         if index is None:
             raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
-        cues[index] = replace(cues[index], label=label)
+        cues[index] = replace(cues[index], label=label, **settings)
     return _checked(replace(document, room_cues=tuple(cues))), cue_id
 
 

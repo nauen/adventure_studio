@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from examples.build_station import EXAMPLE, author_project
+from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import ROOM_CUE_START, sequence_choices
 
@@ -12,6 +13,7 @@ from adventure_studio.studio_sequences import ROOM_CUE_START, sequence_choices
 @unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
 class RoomCueFormTest(unittest.TestCase):
     def test_normal_editor_creates_labels_and_only_offers_cues_in_the_current_room(self):
+        import gradio as gr
         from adventure_studio.studio_gradio import make_app
 
         with TemporaryDirectory() as work:
@@ -19,6 +21,8 @@ class RoomCueFormTest(unittest.TestCase):
         app = make_app()
         components = {item["props"].get("elem_id"): item for item in app.config["components"]}
         self.assertIn("room-cue-editor", components)
+        self.assertIn(("Beim Betreten", "entry"),
+                      map(tuple, components["room-cue-trigger"]["props"]["choices"]))
         self.assertIn((ROOM_CUE_START, ROOM_CUE_START),
                       map(tuple, components["native-action-kind"]["props"]["choices"]))
 
@@ -34,7 +38,9 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertEqual(fresh[1], {"__type__": "update"})
 
         _, name_action = handler("name_action")
-        raw, pick, label, _step, _state, status = name_action(raw, "Service", None, "Warnsignal", "steps", None)
+        raw, pick, label, _step, _state, mode, status = name_action(
+            raw, "Service", None, "Warnsignal", "steps", None, "manual", fresh[3])
+        self.assertEqual(mode, "manual")
         self.assertEqual(label, "Warnsignal")
         self.assertEqual(status, "Hintergrundablauf gespeichert.")
         cue_id = pick["value"]
@@ -45,8 +51,17 @@ class RoomCueFormTest(unittest.TestCase):
         # native.change can carry the old, empty picker value after saving
         # the new cue and updating the editor's server-side snapshot.
         stale = refresh(raw, "Service", None, "steps", None, loaded)
-        self.assertEqual(stale, ({"__type__": "update"},) * 4)
+        self.assertEqual(stale, ({"__type__": "update"},) * 5)
         self.assertNotIn("value", fresh[0])
+
+        entry, *_ = name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", loaded)
+        reopened = refresh(entry, "Service", cue_id, "steps", None, None)
+        self.assertEqual(reopened[-1], "entry")
+        self.assertTrue(parse_document(entry).room_cues[0].start_on_entry)
+        with self.assertRaisesRegex(gr.Error, "erneut auswählen"):
+            name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", fresh[3])
+        stale_after_entry = refresh(entry, "Service", None, "steps", None, reopened[3])
+        self.assertEqual(stale_after_entry, (gr.skip(),) * len(reopened))
 
         _, target_choices = handler("refresh_action_target_options")
         # The named cue uses a real choice, not the shared free-text
@@ -81,9 +96,11 @@ class RoomCueFormTest(unittest.TestCase):
                      if caption.startswith("Service / AlarmPanel / Push"))
         binding, read_step = handler("native_step_update")
         loaded = read_step(raw, alarm, 2)[-2]
-        _, change = handler("native_replace_step")
-        result = change(None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
-                        "OtherTarget", None, None, None, None, "", cue_id, "", None, None)
+        change_binding, change = handler("native_replace_step")
+        change_args = (None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
+                       "OtherTarget", None, None, None, None, "", cue_id, "", None, None, None)
+        self.assertEqual(len(change_args), len(change_binding["inputs"]))
+        result = change(*change_args)
         native_state_id = handler("name_action")[0]["outputs"][0]
         updated = next(value for comp, value in result.items() if comp._id == native_state_id)
         self.assertEqual(sequence_steps(updated, alarm)[2], "Hintergrundablauf starten: Warnsignal")
@@ -91,8 +108,11 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertEqual(sequence_steps(updated, alarm)[3:], sequence_steps(raw, alarm)[3:])
         form = dict(zip(binding["outputs"], read_step(updated, alarm, 2), strict=True))
         self.assertEqual(form[components["native-action-cue"]["id"]]["value"], cue_id)
-        _, add = handler("add_with_use_source")
-        output = add(None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
-                     None, "OtherTarget", None, None, None, None, "", None, None, None, None, cue_id, "", None, None)
+        add_binding, add = handler("add_with_use_source")
+        add_args = (None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
+                    None, "OtherTarget", None, None, None, None, "",
+                    None, None, None, None, None, None, cue_id, "", None, None, None)
+        self.assertEqual(len(add_args), len(add_binding["inputs"]))
+        output = add(*add_args)
         added = next(value for comp, value in output.items() if comp._id == native_state_id)
         self.assertEqual(sequence_steps(added, "Service|StatusPanel|Pull"), ("Hintergrundablauf starten: Warnsignal",))
