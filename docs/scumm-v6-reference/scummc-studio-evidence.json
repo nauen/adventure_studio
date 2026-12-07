@@ -1290,27 +1290,31 @@
     "builtin:setVerbOn": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
-      "export": "Nur vorhandene Spracheinträge der jeweiligen Seite werden als anklickbare Sprachverben angezeigt; Finnisch und Niederländisch sind auf späteren Seiten auswählbar.",
-      "offen": "Explizites Einblenden eigener Spielverben aus normalen Interaktionsabläufen.",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Normaler Interaktionseditor → Spielverb beschriften oder Taste ändern → Verfügbarkeit im Spiel; speichern und wieder öffnen.",
+      "export": "Nur vorhandene Spracheinträge der jeweiligen Seite werden als anklickbare Sprachverben angezeigt; Finnisch und Niederländisch sind auf späteren Seiten auswählbar. Die Freigabe von Ansehen stellt sichtbare Auswahl per Klick, L und Rechtsklick wieder her.",
+      "offen": "Eigene Verb-IDs, weitere Eingabeprofile und Speichern während eines veränderten Modus.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L548",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
-        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569",
+        "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
       ]
     },
     "builtin:setVerbOff": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
-      "export": "Auf der letzten Seite bleibt der unbenutzte Platz leer und reagiert nicht mit einer Sprachumschaltung.",
-      "offen": "Explizites Ausblenden eigener Spielverben aus normalen Interaktionsabläufen und Verhalten in anderen Betriebszuständen.",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Normaler Interaktionseditor → Spielverb beschriften oder Taste ändern → Verfügbarkeit im Spiel; speichern und wieder öffnen.",
+      "export": "Auf der letzten Seite bleibt der unbenutzte Platz leer und reagiert nicht mit einer Sprachumschaltung. Beim ausgeblendeten Ansehen bleibt das Feld leer; keine der drei Eingaben löst den Hinweis aus.",
+      "offen": "Eigene Verb-IDs, weitere Eingabeprofile und Speichern während eines veränderten Modus.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L551",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
-        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569",
+        "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
       ]
     },
     "builtin:redrawVerb": {
@@ -1548,6 +1552,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47691223570/artifacts/16005126385",
         "https://github.com/nauen/adventure_studio/actions/runs/47691720388/artifacts/16005900157",
         "https://github.com/nauen/adventure_studio/actions/runs/47692466772/artifacts/16006145430"
+      ]
+    },
+    "builtin:verbDim": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Normaler Interaktionseditor → Spielverb beschriften oder Taste ändern → Verfügbarkeit im Spiel; speichern und wieder öffnen.",
+      "export": "Ansehen bleibt in der Sperrfarbe sichtbar; Klick, L und Rechtsklick lösen den Hinweis nicht aus.",
+      "offen": "Eigene Verb-IDs, Gestaltung der Sperrfarbe und Speichern während der Sperre.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L563",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
       ]
     }
   },
