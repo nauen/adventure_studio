@@ -23,3 +23,39 @@ Ein [dritter gezielter ScummVM-Test](https://github.com/nauen/adventure_studio/a
 Der benannte lokale Aufruf verwendet [ScummCs `startScript0`](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1699-L1732), nicht die getrennte, flagbasierte Funktion `startScript`. `stopScript` betrifft hier nur die identifizierte lokale Routine; `isScriptRunning` prüft ihre tatsächliche Laufzeit, nicht einen nachgebauten Zustand in einer Story-Variablen.
 
 Der Ausschnitt belegt keine beliebigen globalen oder rekursiven Scripts, keine Wiederaufnahme beliebiger Audiokanäle und keinen Filmszenen-Override. Die vollständige ScummC-v6-Pflichtabnahme bleibt offen.
+
+## Vorbereitet, nicht abgenommen: Beim Betreten eines Raums starten
+
+Ein Warnlicht oder ein kurzer Ton beim Eintreten ist heute nur über einen
+gesonderten Klick oder jeden einzelnen Zugangsweg authorierbar. Der
+vorhandene lokale Hintergrundablauf kann bereits parallel laufen und
+sein eigenes Ende oder den Abbruch beim Verlassen behandeln. Der
+[Generator](../../src/adventure_studio/scumm_bootstrap.py) erzeugt dafür
+schon die Aufräumaktion im nativen Raum-Exit. Ein Räumeintritt ist dagegen
+noch keine wählbare Auslösung für einen benannten Ablauf.
+
+Im normalen Raum-/Ablaufeditor für einen neuen Ablauf des Technikgangs
+einstellen, ob er **wie bisher durch eine Interaktion** oder **beim
+Betreten des gewählten Raums** startet. Als Probe in Station 7 ein
+eigenes leises Signal mit eindeutiger Lichtfarbe ohne neue Alarm-,
+Reparatur- oder Inventarlogik verwenden. Wiederverwendbare Schritte und
+der separate Stopp bleiben Teil desselben Ablaufs. Kein dupliziertes
+Skript pro Tür, keine neue Runtime und keine manuelle Exportbearbeitung.
+
+1. Speichern und neu öffnen. Der reguläre Editor zeigt Auslösung, Raum
+   und unveränderte Schritte. Die neue Auslösung fehlt in Altdateien
+   und ändert keinen bestehenden Interaktionsablauf.
+2. Von der Kontrolle aus hineingehen, ohne ein Objekt zu benutzen.
+   In unverändertem ScummVM werden Audio und Licht aktiv; ein anderer
+   verbundener Eintritt vom Reaktor löst denselben Ablauf genau einmal
+   aus. Ein bloßer Blick auf die Tür startet ihn nicht.
+3. Vor dem natürlichen Ende herausgehen: Ton und Licht gehen aus,
+   kein später Abschluss bleibt aktiv. Bei erneutem Eintritt
+   beginnt der vorgesehene Ablauf frisch. Die Variante „nur beim
+   ersten Betreten“ erst dann anbieten und zählen, wenn sie einen
+   nativen Spielstand korrekt überlebt.
+4. Normale Bedienung während des Ablaufs, beide ursprünglichen Enden
+   und der Kontrollspielstand bleiben erhalten. Den Browser-Export
+   und die im Spiel verwendeten Ressourcendateien per SHA-256 koppeln.
+   Laden eines bereits gespeicherten Zustands nicht mit einer
+   regulären Türpassage gleichsetzen; nur gemessenes Verhalten zählen.
