@@ -407,7 +407,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 inventory_rooms=document.rooms,
                                                 music_assets=document.music_assets,
                                                 runtime_object_names=renamed_objects.get(room.name),
-                                                room_cues=document.room_cues)
+                                                room_cues=document.room_cues, state_lists=document.state_lists)
         room_source.write_text(rendered, encoding="utf-8")
         compiler_source = room_source
         if room.palette_cycles:

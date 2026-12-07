@@ -56,6 +56,16 @@ def state_list_cell(reference: str) -> tuple[str, int] | None:
     return match[1], int(match[2]) - 1
 
 
+def dynamic_state_list_cell(reference: str) -> tuple[str, str] | None:
+    """Decode a list slot selected by a signed game variable at runtime."""
+    if not isinstance(reference, str) or not reference.startswith("cellvar:"):
+        return None
+    match = re.fullmatch(rf"cellvar:({_ID}):([A-Za-z][A-Za-z0-9_]{{0,31}})", reference)
+    if match is None:
+        raise ValueError("Die Werteliste braucht eine gültige Spielvariable für den Listenplatz.")
+    return match[1], match[2]
+
+
 def inject_state_lists(source, header, start_room, state_lists):
     """Allocate and initialize permanent lists at native new-game startup."""
     if not state_lists:
@@ -76,12 +86,20 @@ def inject_state_lists(source, header, start_room, state_lists):
 
 def state_cell_label(name, labels=None):
     cell = state_list_cell(name)
+    dynamic = dynamic_state_list_cell(name)
+    if dynamic is not None:
+        key, variable = dynamic
+        return f"{(labels or {}).get(key, key)} · Platz aus {variable}"
     if cell is None:
         return None
     label = (labels or {}).get(cell[0], cell[0])
     return f"{label} · Platz {cell[1] + 1}"
 
 
-def state_value_choices(state_lists):
-    return [(f"Werteliste: {item.label} · Platz {i}", f"var:cell:{item.id}:{i}")
-            for item in state_lists for i in range(1, len(item.values) + 1)]
+def state_value_choices(state_lists, variables=()):
+    return [
+        *[(f"Werteliste: {item.label} · Platz aus {variable}", f"var:cellvar:{item.id}:{variable}")
+          for item in state_lists for variable in variables],
+        *[(f"Werteliste: {item.label} · Platz {i}", f"var:cell:{item.id}:{i}")
+          for item in state_lists for i in range(1, len(item.values) + 1)],
+    ]

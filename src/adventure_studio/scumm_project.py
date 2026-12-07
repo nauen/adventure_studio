@@ -29,7 +29,8 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
-from .scumm_state_lists import ShuffleStateListStep, StateList, state_list_cell, state_list_symbol
+from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
+                                state_list_cell, state_list_symbol)
 from .scumm_verb_presentation import VerbPresentationStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
@@ -143,8 +144,18 @@ def game_variable_symbol(name: str) -> str:
 
 
 def game_value_expression(name: str) -> str:
+    dynamic = dynamic_state_list_cell(name)
+    if dynamic is not None:
+        key, variable = dynamic
+        return f"{state_list_symbol(key)}[{game_variable_symbol(variable)} - 1]"
     cell = state_list_cell(name)
     return f"{state_list_symbol(cell[0])}[{cell[1]}]" if cell else game_variable_symbol(name)
+
+
+def requires_ordered_value_commit(step) -> bool:
+    return isinstance(step, ShuffleStateListStep) or (
+        isinstance(step, SetGameVariableStep) and (step.random_upper is not None
+                                                   or dynamic_state_list_cell(step.name) is not None))
 
 
 def game_value_snapshot(name: str) -> str:
@@ -617,7 +628,11 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                  if sequence.condition_variable is not None)
     names.update(target[4:] for sequence in document.interaction_sequences
                  for _, target, _, _ in sequence.condition_tail if target.startswith("var:"))
-    return tuple(sorted(name for name in names if state_list_cell(name) is None))
+    def scalar(name):
+        dynamic = dynamic_state_list_cell(name)
+        return dynamic[1] if dynamic is not None else name
+
+    return tuple(sorted({scalar(name) for name in names if state_list_cell(name) is None}))
 
 
 def _step_dict(step) -> dict:
@@ -1041,6 +1056,11 @@ def _validate_document(document: GameDocument) -> None:
         raise ValueError("Wertelisten brauchen eindeutige Namen und IDs.")
 
     def check_value_reference(name):
+        dynamic = dynamic_state_list_cell(name)
+        if dynamic is not None:
+            if dynamic[0] not in state_lists:
+                raise ValueError("Wähle eine vorhandene Werteliste für den variablen Listenplatz.")
+            return
         cell = state_list_cell(name)
         if cell is None:
             game_variable_symbol(name)
@@ -1885,7 +1905,13 @@ def _validate_document(document: GameDocument) -> None:
 
     def condition_regions(item):
         def regions(target, operator, value):
-            return [{target: (lo, hi)} for lo, hi in comparison_ranges(operator, value) if lo <= hi]
+            extra = {}
+            if target[0] == "variable":
+                dynamic = dynamic_state_list_cell(target[1])
+                if dynamic is not None:
+                    key, index = dynamic
+                    extra[("variable", index)] = (1, len(state_lists[key].values))
+            return [{**extra, target: (lo, hi)} for lo, hi in comparison_ranges(operator, value) if lo <= hi]
 
         if item.condition_native is not None:
             predicate = item.condition_native
@@ -1967,9 +1993,14 @@ def _validate_document(document: GameDocument) -> None:
             if join == "or":
                 left += right
                 continue
-            left = [{**a, target: (lo, hi)} for a in left for b in right
-                    if (lo := max(a.get(target, b[target])[0], b[target][0])) <=
-                       (hi := min(a.get(target, b[target])[1], b[target][1]))]
+            combined = []
+            for a in left:
+                for b in right:
+                    overlap = {key: (max(a[key][0], b[key][0]), min(a[key][1], b[key][1]))
+                               for key in a.keys() & b.keys()}
+                    if all(lo <= hi for lo, hi in overlap.values()):
+                        combined.append({**a, **b, **overlap})
+            left = combined
         return left
 
     def validate_guard_alternatives(variants):
@@ -1985,9 +2016,7 @@ def _validate_document(document: GameDocument) -> None:
 
     snapshots = {}
     for sequence in document.interaction_sequences:
-        if sequence.skippable and not any(isinstance(step, ShuffleStateListStep) or
-                                          (isinstance(step, SetGameVariableStep) and step.random_upper is not None)
-                                          for step in sequence.steps):
+        if sequence.skippable and not any(requires_ordered_value_commit(step) for step in sequence.steps):
             names = snapshots.setdefault((sequence.room, sequence.hotspot_id), set())
             names.update(step.name for step in sequence.steps
                          if isinstance(step, SetGameVariableStep) and step.relative)
@@ -2014,7 +2043,7 @@ def _validate_document(document: GameDocument) -> None:
             continue
         guards = [item for item in group if item.has_condition]
         if any(item.condition_native is not None or item.condition_second_target is not None
-               for item in guards):
+               or dynamic_state_list_cell(item.condition_variable) is not None for item in guards):
             # As for Use and traversal, distinguish genuinely ambiguous
             # guards from multiple provably disjoint compound states.
             validate_guard_alternatives(group)

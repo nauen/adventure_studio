@@ -678,7 +678,7 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
-                                 runtime_object_names=None, room_cues=()) -> str:
+                                 runtime_object_names=None, room_cues=(), state_lists=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -686,7 +686,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
-                                SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule)
+                                SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
+                                game_variable_symbol, requires_ordered_value_commit)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
     from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
@@ -986,12 +987,30 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
-    from .scumm_state_lists import ShuffleStateListStep
+    from .scumm_state_lists import ShuffleStateListStep, dynamic_state_list_cell
 
-    def has_random_step(sequence):
-        return any(isinstance(step, ShuffleStateListStep) or
-                   (isinstance(step, SetGameVariableStep) and step.random_upper is not None)
-                   for step in sequence.steps)
+    list_lengths = {entry.id: len(entry.values) for entry in state_lists}
+
+    def ordered_value_steps(sequence):
+        return any(requires_ordered_value_commit(step) for step in sequence.steps)
+
+    def valid_list_index(name):
+        dynamic = dynamic_state_list_cell(name)
+        if dynamic is None:
+            return None
+        key, variable = dynamic
+        index = game_variable_symbol(variable)
+        length = list_lengths[key]
+        # The largest list's upper bound cannot be encoded as a signed literal.
+        upper = "(32767 + 1)" if length == 32768 else str(length)
+        return f"{index} >= 1 && {index} <= {upper}"
+
+    def compare_game_value(name, operator, value):
+        comparison = f"{game_value_expression(name)} {operator} {value}"
+        bounds = valid_list_index(name)
+        # ScummC evaluates both sides of &&. The ternary really branches,
+        # so an invalid slot reaches neither readArray nor the comparison.
+        return f"(({bounds}) ? ({comparison}) : 0)" if bounds is not None else comparison
 
     def variable_assignment(step):
         symbol = game_value_expression(step.name)
@@ -1001,7 +1020,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             expression = f"getRandomNumber({step.random_upper})"
         else:
             expression = f"getRandomNumberRange({step.value},{step.random_upper})"
-        return f"{symbol} = {expression};"
+        assignment = f"{symbol} = {expression};"
+        bounds = valid_list_index(step.name)
+        return f"if ({bounds}) {{ {assignment} }}" if bounds is not None else assignment
 
     def tracks_named_motion(sequence):
         return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep))
@@ -1221,7 +1242,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def playable_sequence(sequence):
         last_position = pending_music_position(sequence)
         track_motion = tracks_named_motion(sequence)
-        track_variables = track_motion or (sequence.skippable and has_random_step(sequence))
+        track_variables = track_motion or (sequence.skippable and ordered_value_steps(sequence))
         actions, pending = instructions_for(sequence, last_position, track_variables, track_motion)
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
@@ -1564,11 +1585,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             first = condition_expression(sequence)
             if first is None:
                 return None
-            expression = f"{first} {sequence.condition_operator} {sequence.condition_state}"
+            expression = (compare_game_value(sequence.condition_variable, sequence.condition_operator,
+                                             sequence.condition_state)
+                          if sequence.condition_variable is not None
+                          else f"{first} {sequence.condition_operator} {sequence.condition_state}")
         for join, target, operator, value in sequence.condition_tail:
-            left = (game_value_expression(target[4:]) if target.startswith("var:") else f"getObjectState({target})")
+            comparison = (compare_game_value(target[4:], operator, value) if target.startswith("var:")
+                          else f"getObjectState({target}) {operator} {value}")
             token = "&&" if join == "and" else "||"
-            expression = f"({expression}) {token} ({left} {operator} {value})"
+            expression = f"({expression}) {token} ({comparison})"
         return expression
 
     for group in grouped.values():
@@ -1646,7 +1671,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             inverse = {"==": "!=", "!=": "==", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
             guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
                      if expression is not None else "")
-            if sequence.condition_native is not None or sequence.condition_second_target is not None:
+            if (sequence.condition_native is not None or sequence.condition_second_target is not None
+                    or dynamic_state_list_cell(sequence.condition_variable) is not None):
                 guard = f"            if(!({full_condition(sequence)})) return;\n"
             native = (f"        case {sequence.verb}:\n" + guard
                       + playable_sequence(sequence) + "            return;\n")
@@ -1663,7 +1689,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # ScummC declares verb-local variables before the case labels.
         # Insert the snapshots once per object, even with several verbs.
         local_names = sorted({step.name for item in active if item.hotspot_id == sequence.hotspot_id
-                              and item.skippable and not has_random_step(item) and not tracks_named_motion(item) for step in item.steps
+                              and item.skippable and not ordered_value_steps(item) and not tracks_named_motion(item) for step in item.steps
                               if isinstance(step, SetGameVariableStep) and step.relative})
         declarations = "".join(f"            int {game_value_snapshot(name)};\n" for name in local_names
                                if f"int {game_value_snapshot(name)};" not in segment)
@@ -1683,7 +1709,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 for item in active) and "int ASAnimationWaitLeft;" not in segment):
             declarations += "            int ASAnimationWaitLeft;\n"
         if (any(item.hotspot_id == sequence.hotspot_id and item.skippable
-                and (has_random_step(item) or tracks_named_motion(item)) for item in active)
+                and (ordered_value_steps(item) or tracks_named_motion(item)) for item in active)
                 and "int ASCommittedSteps;" not in segment):
             declarations += "            int ASCommittedSteps;\n"
         if declarations:
