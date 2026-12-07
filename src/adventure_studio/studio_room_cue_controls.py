@@ -3,7 +3,7 @@
 from .scumm_project import game_variable_names, parse_document
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
-    COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, _describe, _step_fields,
+    COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, SOUND_EFFECT_KINDS, _describe, _step_fields,
     edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue,
 )
 
@@ -18,7 +18,7 @@ def build_room_cue_controls(gr):
 
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND)
-    kinds = ("Sound starten", "Sound stoppen", "Objektzustand setzen", "Warten",
+    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten",
              ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen, während das Spiel bedienbar bleibt. "
@@ -123,7 +123,7 @@ def build_room_cue_controls(gr):
                      source=None):
             document = parse_document(raw) if raw else None
             area = next((r for r in document.rooms if r.name == selected_room), None) if document else None
-            sound = selected_kind in ("Sound starten", "Sound stoppen")
+            sound = selected_kind in SOUND_EFFECT_KINDS
             obj = selected_kind == "Objektzustand setzen"
             lighting = selected_kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
             variable = selected_kind in variable_kinds

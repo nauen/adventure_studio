@@ -1404,7 +1404,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_music_level = step
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)) and final_music != "stop":
                 final_music_loop = step
-            elif isinstance(step, SoundEffectStep):
+            elif isinstance(step, SoundEffectStep) and step.operation != "load":
                 final_sounds[step.sound_id] = step.operation
             elif isinstance(step, VerbPresentationStep):
                 old = end_verb_presentations.get(step.verb)
