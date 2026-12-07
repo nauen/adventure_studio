@@ -4615,10 +4615,15 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         return (state_cell_label(target[4:], list_labels) or target
                 if target.startswith("var:") else target)
 
+    def comparison_label(value):
+        if isinstance(value, str) and value.startswith("var:"):
+            return state_cell_label(value[4:], list_labels) or f"Variable {value[4:]}"
+        return value
+
     def describe(item):
         if item.condition_variable is not None:
             label = state_cell_label(item.condition_variable, list_labels) or f"Variable {item.condition_variable}"
-            primary = f"{label} {item.condition_operator} {item.condition_state}"
+            primary = f"{label} {item.condition_operator} {comparison_label(item.condition_state)}"
         elif item.condition_hotspot_id is not None:
             primary = f"{item.condition_hotspot_id}={item.condition_state}"
         elif item.condition_native is not None:
@@ -4628,13 +4633,13 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         if item.additional_conditions:
             expression = primary
             for join, target, operator, value in item.condition_tail:
-                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {operator} {value})"
+                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {operator} {comparison_label(value)})"
             guard = f" [wenn {expression[1:-1]}]"
         else:
             guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
             if item.condition_second_target is not None:
                 guard += (f" {item.condition_join.upper()} {target_label(item.condition_second_target)} "
-                          f"{item.condition_second_operator} {item.condition_second_value}")
+                          f"{item.condition_second_operator} {comparison_label(item.condition_second_value)}")
         return (f"{item.room} / {item.hotspot_id} / {item.verb}" + guard
                 + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
                 + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""))
@@ -4685,7 +4690,7 @@ def sequence_additional_conditions(document: GameDocument, identity: str | None)
     return sequence.additional_conditions if sequence else ()
 
 
-def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | None, int]:
+def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | None, int | str]:
     return sequence_condition_form(parse_document(raw), identity)[:2]
 
 
@@ -4739,9 +4744,13 @@ def _second_condition(target, value, operator, join):
     if target is None:
         return dict(condition_second_target=None, condition_second_value=None,
                     condition_second_operator="==", condition_join="and")
-    if type(value) not in (int, float) or int(value) != value:
-        raise ValueError("Zweite Bedingung benötigt einen ganzzahligen Wert")
-    return dict(condition_second_target=target, condition_second_value=int(value),
+    if isinstance(target, str) and target.startswith("var:") and isinstance(value, str) and value.startswith("var:"):
+        comparison = value
+    elif type(value) in (int, float) and isfinite(value) and int(value) == value:
+        comparison = int(value)
+    else:
+        raise ValueError("Zweite Bedingung benötigt eine ganze Zahl oder einen Spielwert")
+    return dict(condition_second_target=target, condition_second_value=comparison,
                 condition_second_operator=operator, condition_join=join)
 
 
@@ -4775,6 +4784,9 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         predicate = ObjectClassPredicate(subject, int(state), mode in ("untouchable", "has"))
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=predicate)
+    if isinstance(target, str) and target.startswith("var:") and isinstance(state, str) and state.startswith("var:"):
+        return dict(condition_hotspot_id=None, condition_variable=target[4:], condition_state=state,
+                    condition_operator=operator, condition_native=None)
     if type(state) not in (int, float) or not isfinite(state) or int(state) != state:
         raise ValueError("Bedingung benötigt einen ganzzahligen Wert")
     if not isinstance(target, str):
@@ -4826,8 +4838,8 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
 
 
 def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
-                           state: int | float | None, operator: str = "==",
-                           second_target: str | None = None, second_value: int = 0,
+                           state: int | float | str | None, operator: str = "==",
+                           second_target: str | None = None, second_value: int | str = 0,
                            second_operator: str = "==", join: str = "and", *,
                            additional_conditions=None) -> str:
     """Set or clear a native guard; foreign objects use Room::Object references."""
@@ -4845,8 +4857,8 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
 
 
 def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
-                               state: int | float | None, operator: str = "==",
-                               second_target: str | None = None, second_value: int = 0,
+                               state: int | float | str | None, operator: str = "==",
+                               second_target: str | None = None, second_value: int | str = 0,
                                second_operator: str = "==", join: str = "and", *,
                            additional_conditions=None) -> str:
     """Copy the selected action sequence as an independently editable state branch."""
@@ -5376,7 +5388,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          target_id: str | None, amount: int | float | None,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
-                         condition_target: str | None = None, condition_state: int | float | None = None,
+                         condition_target: str | None = None, condition_state: int | float | str | None = None,
                          use_item_id: str | None = None) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
@@ -5394,7 +5406,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                   and item.use_item_id == use_item_id
                   and not item.has_condition), None)
     if verb in ("TalkTo", "WalkTo"):
-        if not condition_target or type(condition_state) not in (int, float) or int(condition_state) != condition_state:
+        if not condition_target or condition_state is None:
             raise ValueError(f"{verb} benötigt eine ausdrückliche Zustandsbedingung")
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,),
                                              **_primary_condition(condition_target, condition_state)))

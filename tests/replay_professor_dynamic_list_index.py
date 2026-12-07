@@ -24,7 +24,7 @@ WITNESS = (429, 342, 760, 371)  # Authored (120,81), below the photo hint.
 PUSH, OPEN, CLOSE, PULL = (399, 524), (230, 524), (230, 552), (399, 552)
 
 
-def observe_dynamic_list(game, output, copy_value=False):
+def observe_dynamic_list(game, output, mode=None):
     output.mkdir()
     slot = output / "tentacle.s01"
     with (output / "scummvm.log").open("w") as log:
@@ -103,7 +103,18 @@ def observe_dynamic_list(game, output, copy_value=False):
 
         try:
             office("before-change")
-            if copy_value:
+            if mode == "compare":
+                invalid_before = expect_absent("invalid-at-start", box=(HINT[0], HINT[1], WITNESS[2], WITNESS[3]))
+                act(PUSH)  # Compare 11 to the live code in slot 2: 11.
+                first_match = expect_hint("code-11-matches")
+                act(OPEN)  # The entry remains 11; slot 4 contains code 23.
+                mismatch = expect_hint("entry-11-does-not-match-code-23", box=WITNESS)
+                act(PULL)  # Enter 23, now matching the current code.
+                second_match = expect_hint("code-23-matches")
+                act(CLOSE)
+                invalid_after = expect_absent("invalid-after-matching-code", box=(HINT[0], HINT[1], WITNESS[2], WITNESS[3]))
+                act(OPEN)  # Save a valid active code and entry.
+            elif mode == "copy":
                 act(PULL)
                 invalid_before = expect_absent("invalid-at-start")
                 act(PUSH)
@@ -156,7 +167,12 @@ def observe_dynamic_list(game, output, copy_value=False):
             player.wait(timeout=10)
             player = start(load=True)
             office("loaded-office")
-            if copy_value:
+            if mode == "compare":
+                loaded = expect_hint("code-23-matches-after-load")
+                assert sha256(slot.read_bytes()).hexdigest() == digest
+                return {"match_pixels": [first_match, second_match, loaded], "mismatch_pixels": mismatch,
+                        "invalid_pixels": [invalid_before, invalid_after], "native_slot_sha256": digest}
+            if mode == "copy":
                 loaded = expect_hint("remembered-four-loaded", point=NOTEBOOK, box=WITNESS)
                 assert sha256(slot.read_bytes()).hexdigest() == digest
                 return {"invalid_initial_pixels": invalid_before, "replaced_hint_pixels": gone,
@@ -193,7 +209,7 @@ def run(browser, output):
             (game / name).write_bytes(bundle.read(name))
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == report["linked_sha256"]
-    values = observe_dynamic_list(game, output / "dynamic-save", report.get("mode") == "copy")
+    values = observe_dynamic_list(game, output / "dynamic-save", report.get("mode"))
     result = play_professor(game, output / "both-endings", professor=True,
                             bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
     assert result["passed"] and result["uninterrupted_ending_exit_code"] == result["loaded_ending_exit_code"] == 0
