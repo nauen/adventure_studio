@@ -65,3 +65,18 @@ class NativeStateListsTest(unittest.TestCase):
                 append_sequence_step(raw, "Office", "Photo", "Pull", "Spielvariable setzen",
                                      None, None, "var:" + cell, 7)
         self.assertNotIn("state_lists", json.loads(canonical_studio_project(self.story, self.original))["native"])
+
+    def test_list_identifiers_do_not_collide_with_longer_identifiers(self):
+        from adventure_studio.scumm_state_lists import StateList, inject_state_lists
+
+        # The normal editor reuses the first free ID after a removal;
+        # List1 can therefore be emitted after existing List10.
+        lists = (StateList("List10", "Switches", (3,)), StateList("List1", "Clues", (5,)))
+        boot = "script main (int bootParam) {\n        startRoom(Office);\n}\n"
+        source, header = inject_state_lists(boot, "", "Office", lists)
+        self.assertIn("ASStateList_List10[0] = 3;", source)
+        self.assertIn("ASStateList_List1[0] = 5;", source)
+        self.assertIn("int* ASStateList_List10;", header)
+        self.assertIn("int* ASStateList_List1;", header)
+        with self.assertRaisesRegex(ValueError, "kollidiert"):
+            inject_state_lists(boot, "int ASStateList_List1;", "Office", lists)

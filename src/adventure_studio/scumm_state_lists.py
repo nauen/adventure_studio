@@ -49,7 +49,7 @@ def inject_state_lists(source, header, start_room, state_lists):
     blocks = []
     for item in state_lists:
         symbol = state_list_symbol(item.id)
-        if symbol in header or symbol in source:
+        if re.search(rf"\b{symbol}\b", header) or re.search(rf"\b{symbol}\b", source):
             raise ValueError(f"Werteliste kollidiert mit einer bestehenden Ressource: {item.id}")
         header += f"\nint* {symbol};\n"
         blocks.append(f"        dimInt({symbol},{len(item.values)-1});\n")
