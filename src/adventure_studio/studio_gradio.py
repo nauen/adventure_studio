@@ -21,7 +21,7 @@ from .scumm_walk_target import (FACE_ACTOR_KIND, FACE_OBJECT_KIND, NAMED_TARGET_
 from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
-from .studio_sequences import (ROOM_CACHE_KINDS, ROOM_PRELOAD_KIND, SOUND_EFFECT_KINDS, object_rename_target_choices,
+from .studio_sequences import (ROOM_CACHE_KINDS, ROOM_EVICTION_HINT_KIND, ROOM_PRELOAD_KIND, SOUND_EFFECT_KINDS, object_rename_target_choices,
                                sequence_additional_conditions, sequence_condition_form)
 from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walkbox_condition_choices,
                                                walkbox_condition_target)
@@ -1811,7 +1811,7 @@ def make_app():
                 native_skippable = gr.Checkbox(label="Mit Escape überspringbar", value=False)
                 native_skip_save = gr.Button("Skip-Einstellung speichern")
             gr.Markdown("Beim Überspringen übernimmt SCUMM die **letzten Objektzustände, Actor-Zielpositionen und Blickrichtungen sowie Inventaraufnahmen und -kombinationen** der Sequenz. Für *Inventar kombinieren* ein Ergebnisobjekt mit vorhandener Raum-Kombinationsregel wählen. *Raum wechseln* und *Spiel beenden* müssen jeweils der letzte Schritt sein; sie erfolgen nach dem normalen Ablauf oder nach Escape und dem Setzen aller Endzustände. Spiel beenden schließt das native Spiel.")
-            gr.Markdown("*Raum vorladen* bereitet einen Raum vor, ohne ihn zu betreten. *Raum im Speicher halten* schützt einen vorgeladenen Raum vor Verdrängung, bis du den Schutz aufhebst. Die Tür bleibt unverändert. Escape übernimmt den letzten Speicherschutz, ohne erneut vorzuladen.")
+            gr.Markdown("*Raum vorladen* bereitet einen Raum vor, ohne ihn zu betreten. *Raum im Speicher halten* schützt einen vorgeladenen Raum vor Verdrängung, bis du den Schutz aufhebst. Die Tür bleibt unverändert. *Raum zur Freigabe vormerken* ändert nur die Reihenfolge bei Speicherdruck; der Schutz bleibt bestehen. Escape übernimmt den letzten Schutz, ohne Vorladen oder Vormerken zu wiederholen.")
             gr.Markdown("*Bildschirmwackeln starten/stoppen* schaltet den nativen Effekt. Für einen kurzen Stoß dazwischen *Warten* einfügen. Beim Überspringen gilt der zuletzt gewählte Zustand.")
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums. *Musiklautstärke ändern* blendet die laufende Raumspur auf den gewählten Pegel, ohne sie neu zu starten.")
             gr.Markdown("*Sound vorladen* bereitet einen zugewiesenen Ton vor, spielt ihn aber nicht ab. *Sound starten* und *Sound stoppen* steuern die Wiedergabe. Mit *Sound im Speicher halten* schützt du einen Ton vor Verdrängung, bis du den Schutz aufhebst. Vormerken macht den Ton nur zur Freigabe bei Speicherdruck bereit. Escape übernimmt Wiedergabe und Speicherschutz, ohne Vorladen oder Vormerken zu wiederholen.")
@@ -3708,7 +3708,8 @@ def make_app():
                         gr.update(label="Figur", visible=True), gr.update(visible=False))
             if kind in ROOM_CACHE_KINDS:
                 return (*[gr.update(visible=False) for _ in range(5)],
-                        gr.update(label="Raum zum Vorladen" if kind == ROOM_PRELOAD_KIND else "Raum für Speicherschutz", visible=True, allow_custom_value=False),
+                        gr.update(label=("Raum zum Vorladen" if kind == ROOM_PRELOAD_KIND else
+                                         "Raum zum Vormerken" if kind == ROOM_EVICTION_HINT_KIND else "Raum für Speicherschutz"), visible=True, allow_custom_value=False),
                         gr.update(visible=False), gr.update(visible=False))
             if kind in SOUND_EFFECT_KINDS:
                 return (*[gr.update(visible=False) for _ in range(5)],

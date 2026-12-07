@@ -1729,6 +1729,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47883087906/artifacts/16087388474",
         "https://github.com/nauen/adventure_studio/actions/runs/47888416347/artifacts/16091786580"
       ]
+    },
+    "builtin:nukeRoom": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raum zur Freigabe vormerken → vorhandenen Raum wählen, speichern und erneut öffnen.",
+      "export": "Station 7: Ein bytegleicher Desktop-/Handy-Export kehrt die physische Verdrängungsreihenfolge zweier unbesuchter Räume bei Speicherdruck um, ohne einen sofort zu entladen oder zu betreten. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Raumwerte, Aufrufkontexte und Wechselwirkung mit aktivem Speicherschutz sind nicht Teil dieses nativen A/B-Laufs.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47894573138/artifacts/16093102607",
+        "https://github.com/nauen/adventure_studio/actions/runs/47909298656/artifacts/16098179988"
+      ]
     }
   },
   "ressourcen": {
