@@ -467,10 +467,10 @@ def make_app():
             return [(item.label, item.id) for item in document.state_lists]
         if kind == "Spielvariable zufällig setzen":
             return [*((name, "var:" + name) for name in game_variable_names(document)),
-                    *state_value_choices(document.state_lists)]
+                    *state_value_choices(document.state_lists, game_variable_names(document))]
         if kind in ("Spielvariable setzen", "Spielvariable ändern"):
             return [*((f"Variable: {name}", "var:" + name) for name in game_variable_names(document)),
-                    *state_value_choices(document.state_lists)]
+                    *state_value_choices(document.state_lists, game_variable_names(document))]
         if kind == VERB_PRESENTATION_KIND:
             return [(name, "verb:" + verb) for verb, name in SCREEN_VERBS.items()]
         if kind == "Objekt umbenennen":
@@ -4656,7 +4656,7 @@ def make_app():
             choices += [(f"{other.name}: {h.id}", f"{other.name}::{h.id}")
                         for other in document.rooms if other.name != room for h in other.hotspots]
             choices += [(f"Variable: {name}", "var:" + name) for name in game_variable_names(document)]
-            choices += state_value_choices(document.state_lists)
+            choices += state_value_choices(document.state_lists, game_variable_names(document))
             sounds = [(f"Nativer Soundstatus: {asset.id}", f"native:sound-active:{asset.id}")
                       for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room]
             actor_rooms = [(f"Nativer Actor-Aufenthalt: {actor.id}", f"native:actor-in-current-room:{actor.id}")
