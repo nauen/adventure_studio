@@ -72,7 +72,7 @@ def glyph_pixels(frame, area):
     return sum(pixel == (65, 129, 189) for pixel in frame.crop(area).getdata())
 
 
-def measure_panel(output, process, label, required, prohibited):
+def measure_panel(output, process, label, required, prohibited, *, right_click=False):
     panel = PANELS["status"][2]
 
     def shot():
@@ -86,7 +86,15 @@ def measure_panel(output, process, label, required, prohibited):
     def ink(frame, area):
         return glyph_pixels(frame, area) - baseline[area]
 
-    panel_verb((335, 534), panel)
+    if right_click:
+        # After returning from the Reactor, do not queue a competing WalkTo.
+        # The classic right-click shortcut invokes the actual LookAt verb.
+        subprocess.run(["xdotool", "mousemove", *map(str, panel)], check=True, timeout=5)
+        time.sleep(.24)
+        subprocess.run(["xdotool", "click", "3"], check=True, timeout=5)
+        park()
+    else:
+        panel_verb((335, 534), panel)
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
         candidate = shot()
@@ -156,19 +164,22 @@ def play(browser, output):
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == report["linked_sha256"]
     if report.get("condition_rows"):
-        def observe_state(label, required, prohibited):
+        def observe_state(label, required, prohibited, *, arrived_from_reactor=False):
             def check(out, process):
-                click(PANELS["status"][2])
-                park()
-                time.sleep(2)
-                return measure_panel(out, process, label, required, prohibited)
+                if not arrived_from_reactor:
+                    click(PANELS["status"][2])
+                    park()
+                    time.sleep(2)
+                return measure_panel(out, process, label, required, prohibited,
+                                     right_click=arrived_from_reactor)
             return check
 
         ends = play_station(
             game, output / "both-endings", game / "project.json",
             service_observer=observe_state("before-alarm", ORIGINAL_TEXT, (CLUE, SECOND_HINT)),
-            post_alarm_observer=observe_state("acknowledged-hatch-closed", CLUE, (SECOND_HINT,)),
-            opened_hatch_observer=observe_state("acknowledged-hatch-opened", SECOND_HINT, (CLUE,)))
+            post_alarm_observer=observe_state("acknowledged-hatch-closed", CLUE, (SECOND_HINT, ORIGINAL_TEXT)),
+            opened_hatch_observer=observe_state("acknowledged-hatch-opened", SECOND_HINT, (CLUE, ORIGINAL_TEXT),
+                                                arrived_from_reactor=True))
         marks = {name: ends[key] for name, key in (
             ("before_alarm", "service_observation"),
             ("acknowledged_hatch_closed", "post_alarm_observation"),
