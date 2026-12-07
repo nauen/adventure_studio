@@ -181,8 +181,9 @@ def native_predicate_dict(predicate: RuntimePredicate) -> dict:
     if isinstance(predicate, DistancePredicate):
         target = predicate.right
         endpoint = {"target_point": list(target.point)} if target.kind == "point" else {"target_id": target.resource}
+        subject_kind = {} if predicate.left.kind == "actor" else {"subject_kind": predicate.left.kind}
         return {"kind": predicate.kind, "subject": predicate.subject, "target_kind": target.kind,
-                "operator": predicate.operator, "value": predicate.value, **endpoint}
+                "operator": predicate.operator, "value": predicate.value, **endpoint, **subject_kind}
     if isinstance(predicate, InventoryCountPredicate):
         return {"kind": predicate.kind, "operator": predicate.operator, "value": predicate.value}
     if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate)):
