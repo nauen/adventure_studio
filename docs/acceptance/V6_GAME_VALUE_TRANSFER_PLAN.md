@@ -30,3 +30,18 @@ in der richtigen Reihenfolge aus. Die Zuweisung ist keine Referenz, spätere
 - Keine vollständige Abnahme weiterer Operatoren, Ausdrucks- oder
   Vergleichsvarianten. Relevante frühe Escape-Variante gezielt prüfen,
   wenn bewegte Sequenzen im Abnahmepfad verwendet werden.
+
+## Bestanden im normalen Studio und in ScummVM
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47795025374/artifacts/16049265409) speichert den Schritt, öffnet ihn in einem frischen
+Handy-Viewport und zeigt Quelle und Ziel wieder an. Projektdatei und
+Spiel-ZIP sind bytegleich mit dem [ursprünglichen Browser-Export](https://github.com/nauen/adventure_studio/actions/runs/47794445489/artifacts/16048851756).
+ZIP-SHA-256: `cca7929476f5f28a73c4acd5b3e2129273d189566f59ff4d6ee6834aff2899fa`.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47794445489/artifacts/16047629302) spielt genau diesen Export. Übernehmen
+aus Fach 2 merkt 11. Die Auswahl von Fach 4 allein lässt 11 stehen; erst
+erneutes Übernehmen merkt 23. Ein Versuch mit Auswahl 0 lässt 23
+stehen. Nach Neustart und Laden ist 23 weiterhin sichtbar. Beide
+bisherigen Enden blieben erreichbar. Escape und zwei dynamische
+Listenpositionen sind im Modell bzw. Export geprüft, aber nicht Teil
+dieses Laufzeitnachweises.
