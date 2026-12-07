@@ -14,7 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -31,7 +30,8 @@ jobs:
       - name: Reproduce the old parser error, then link the same Escape-enabled project
         run: |
           mkdir -p /tmp/snapshot-proof /tmp/old-studio
-          git archive d7bf7a5e7b95226f926c0eb5cd9209501ad59e69 | tar -x -C /tmp/old-studio
+          git fetch --no-tags --depth=1 origin d7bf7a5e7b95226f926c0eb5cd9209501ad59e69
+          git archive FETCH_HEAD | tar -x -C /tmp/old-studio
           cat >/tmp/snapshot-proof/build.py <<'PY'
           import hashlib
           import json
@@ -65,7 +65,10 @@ jobs:
             echo 'The baseline unexpectedly linked the skippable relative list step'
             exit 1
           fi
-          grep -Ei 'Office\.scc.*(syntax|error)|syntax error|parse error' /tmp/snapshot-proof/baseline.log
+          if ! grep -Ei 'Office\.scc.*(syntax|error)|syntax error|parse error' /tmp/snapshot-proof/baseline.log; then
+            cat /tmp/snapshot-proof/baseline.log
+            exit 1
+          fi
           python /tmp/snapshot-proof/build.py /tmp/snapshot-proof/adventure.zip
       - uses: actions/upload-artifact@v4
         if: always()
