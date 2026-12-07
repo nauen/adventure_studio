@@ -1,21 +1,32 @@
 """Phase-4 acceptance draft: use the real prompt, review, save and export controls."""
 import json
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 import re
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from PIL import Image, ImageChops
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_preview import native_background_image
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_sequences import compose_story_project
 from test_professor_ai_review_path import (
     CHOICE, EXAMPLE, MODEL_TEXT, NODE, REQUEST, REVIEWED_TEXT, author_project, operations,
 )
+
+
+BACKGROUND_REQUEST = REQUEST + " Verwende dabei das bereitgestellte Bürobild."
+
+
+def office_image(document):
+    office = next(room for room in document.rooms if room.name == "Office")
+    return native_background_image(office)
 
 
 def serve():
@@ -24,9 +35,19 @@ def serve():
     from adventure_studio.studio_gradio import main
 
     def fake_provider(_system, payload):
-        request = json.loads(payload)["request"]
+        contents = json.loads(payload)
+        request = contents["request"]
         if request == REQUEST:
             return operations()
+        if request == BACKGROUND_REQUEST:
+            assert set(contents) == {"story", "request", "available_background"}
+            asset = contents["available_background"]
+            assert set(asset) == {"target_id", "source_id", "digest"} and asset["target_id"] == "Office"
+            draft = json.loads(operations())
+            draft["operations"].append({"op": "put", "kind": "asset", "entity": {
+                "id": "OfficeNight", "target_kind": "scene", "asset_kind": "background", **asset,
+            }})
+            return json.dumps(draft)
         if request == "Entferne das Foto.":
             return json.dumps({"operations": [
                 {"op": "delete", "kind": "placement", "id": "Photo"},
@@ -38,12 +59,21 @@ def serve():
         main()
 
 
-def run(output):
+def run(output, *, background=False):
     output.mkdir(parents=True, exist_ok=True)
     source = output / "professor-original.studio.json"
     with TemporaryDirectory() as work:
         source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
     initial_story, initial_native = parse_studio_project(source.read_text())
+    candidates = []
+    if background:
+        original_image = office_image(parse_document(initial_native))
+        for color in ((25, 29, 68), (72, 81, 102)):
+            candidate = original_image.copy()
+            candidate.paste(color, (16, 8, 48, 40))
+            out = BytesIO()
+            candidate.save(out, "PNG")
+            candidates.append({"name": "Office.png", "mimeType": "image/png", "buffer": out.getvalue()})
     with sync_playwright() as pw:
         expect.set_options(timeout=60000)
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -72,10 +102,19 @@ def run(output):
             downloaded.value.save_as(str(path))
             return path
 
-        def propose(text):
+        def propose(text, candidate=None):
             page.get_by_role("tab", name="KI-Story-Regie", exact=True).click()
+            if candidate is not None:
+                picker = page.locator("#ai-background-room [role=combobox]")
+                picker.click()
+                page.locator("#ai-background-room [role=option]").get_by_text("Office", exact=True).click()
+                upload(candidate)
             page.get_by_role("textbox", name="Was soll sich in der Story ändern?").fill(text)
             page.get_by_role("button", name="Mit KI Vorschlag erstellen", exact=True).click()
+
+        def upload(candidate):
+            page.locator("#ai-background-upload input[type=file]").set_input_files(candidate)
+            expect(page.locator("#ai-background-upload")).to_contain_text("Office.png")
 
         def combination(path):
             story, native = parse_studio_project(path.read_text())
@@ -86,7 +125,7 @@ def run(output):
         report = page.locator("#story-change-report textarea")
         try:
             open_project(source)
-            propose(REQUEST)
+            propose(BACKGROUND_REQUEST if background else REQUEST, candidates[0] if background else None)
             expect(report).to_have_value(re.compile(r"KI-VORSCHAU"))
             for phrase in ("Assistentin", "Notizbuch", "Wie komme ich ins Labor?", MODEL_TEXT):
                 expect(report).to_have_value(re.compile(re.escape(phrase)))
@@ -94,7 +133,7 @@ def run(output):
             reject.click()
             expect(report).to_have_value(re.compile(r"Vorschlag verworfen"))
             expect(confirm).to_be_disabled()
-            propose(REQUEST)
+            propose(BACKGROUND_REQUEST if background else REQUEST)
             expect(report).to_have_value(re.compile(r"KI-VORSCHAU"))
             line = page.get_by_role("textbox", name="Text dieser vorgeschlagenen Zeile")
             expect(line).to_have_value(MODEL_TEXT)
@@ -103,6 +142,20 @@ def run(output):
             expect(report).to_have_value(re.compile(re.escape(REVIEWED_TEXT)))
             revised_preview = download("studio-project-save", "studio-project-download", "professor-revised-preview.studio.json")
             assert combination(revised_preview) == original
+            if background:
+                expect(page.locator("#ai-background-before img").first).to_be_visible()
+                expect(page.locator("#ai-background-after img").first).to_be_visible()
+                page.screenshot(path=str(output / "professor-background-before-after.png"))
+                upload(candidates[1])
+                expect(page.locator("#ai-background-status")).to_contain_text("nicht mehr gültig")
+                confirm.click()
+                expect(page.get_by_text("Das Bild stimmt nicht mit der freigegebenen Vorschau überein",
+                                        exact=True)).to_be_visible()
+                unchanged_background = download("studio-project-save", "studio-project-download",
+                                                "professor-after-rejected-upload.studio.json")
+                assert combination(unchanged_background) == original
+                upload(candidates[0])
+                expect(page.locator("#ai-background-status")).to_contain_text("angezeigte Vorschau")
             confirm.click()
             expect(report).to_have_value(re.compile(r"^ÜBERNOMMEN:"))
             saved = download("studio-project-save", "studio-project-download", "professor-ai.studio.json")
@@ -111,6 +164,10 @@ def run(output):
             assert next(item for item in reviewed_model.dialogue_choices if item.id == CHOICE).requires_inventory == ("Notebook",)
             assert next(item for item in reviewed_model.dialogue_nodes if item.id == NODE).text == REVIEWED_TEXT
             assert reviewed.actors == original[1].actors and reviewed.costumes == original[1].costumes
+            if background:
+                result = office_image(reviewed)
+                assert ImageChops.difference(original_image, result).getbbox() == (16, 8, 48, 40)
+                assert result.getpixel((16, 8)) == (25, 29, 68)
 
             open_project(saved)
             native = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
@@ -130,7 +187,8 @@ def run(output):
             unchanged = download("studio-project-save", "studio-project-download", "professor-rejected.studio.json")
             assert combination(unchanged) == (reviewed_story, reviewed)
             (output / "browser-professor-ai-review.json").write_text(json.dumps({
-                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "passed": True, "reviewed_background": background,
+                "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
@@ -148,4 +206,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "--serve":
         serve()
     else:
-        run(Path(sys.argv[1]))
+        run(Path(sys.argv[1]), background="--background" in sys.argv[2:])
