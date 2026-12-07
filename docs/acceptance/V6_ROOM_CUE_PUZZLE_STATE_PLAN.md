@@ -22,4 +22,17 @@ des Raums. Während der Wartezeit bleibt das Spiel bedienbar.
   Stoppfolgen einreihen. Weitere Variablenoperationen und globale
   Ereignisse nur als getrennt belegten Umfang zählen.
 
-Vorgesehen, noch nicht umgesetzt oder abgenommen.
+## Belegt mit dem identischen Studio-Export
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16052355733) speichert im regulären Hintergrundeditor drei
+Zuweisungen: Diagnose startet mit 1, setzt nach normalem Ende 2 und
+setzt beim Stoppen −1. Der Editor öffnet dieselben Schritte wieder.
+Spiel-ZIP: `630e2ffb4816b83c1a91aa99654baffaeceb2e96db8600843c5b925b17376a2c`.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16053245387) spielt genau diesen Export. Das
+Statusfeld zeigt nach dem Ende „Befund verfügbar“, nach früher
+Quittierung „Diagnose abgebrochen“. Nach Weggehen und Rückkehr
+erscheint ebenfalls nur der Abbruchhinweis. Beide alten Endläufe
+und der Kontrollspielstand bleiben erhalten. Dies ist kein eigener
+Ladenachweis für die neue Diagnosevariable und keine native Abnahme
+aller Arten von Variablenoperationen im Hintergrund.
