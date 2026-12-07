@@ -1701,10 +1701,11 @@ def make_app():
             with gr.Group(visible=False) as native_notice:
                 native_notice_text = gr.Textbox(label="Text der Raummeldung", lines=2,
                                                 elem_id="native-notice-text")
-                native_verb_availability = gr.Dropdown(label="Verfügbarkeit im Spiel",
-                                                       choices=[("Unverändert", None), *[(label, mode)
-                                                           for mode, label in VERB_AVAILABILITY_LABELS.items()]],
-                                                       visible=False, elem_id="native-verb-availability")
+                native_verb_availability = gr.Radio(
+                    label="Verfügbarkeit im Spiel",
+                    choices=[("Unverändert", "unchanged"),
+                             *[(label, mode) for mode, label in VERB_AVAILABILITY_LABELS.items()]],
+                    value="unchanged", visible=False, elem_id="native-verb-availability")
                 with gr.Group() as native_notice_position:
                     gr.Markdown("Ohne Position erscheint der Text am Standardort. Für einen eigenen Ort beide Werte eintragen.")
                     with gr.Row():
@@ -4780,7 +4781,7 @@ def make_app():
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
                     cue,
                     amount, gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, fields[8] if len(fields) > 8 else "", None,
-                    *notice, availability, context, selection)
+                    *notice, availability or "unchanged", context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6624,7 +6625,8 @@ def make_app():
                 args = (*args[:index + 2], notice_x, notice_y, args[index + 4],
                         notice_text, *args[index + 6:])
             elif kind == VERB_PRESENTATION_KIND:
-                args = (*args[:index + 1], verb_availability, *args[index + 2:index + 4],
+                availability = None if verb_availability == "unchanged" else verb_availability
+                args = (*args[:index + 1], availability, *args[index + 2:index + 4],
                         notice_text, *args[index + 5:])
             target, x, y = args[index], args[index + 2], args[index + 3]
             try:

@@ -50,6 +50,10 @@ def run(output, *, availability=False):
                 dom.get_by_role("option", name=label, exact=True).click()
             expect(selection).to_have_value(label, timeout=30000)
 
+        def availability_option(mode):
+            return page.locator("#native-verb-availability").get_by_role(
+                "radio", name=VERB_AVAILABILITY_LABELS[mode] if mode else "Unverändert", exact=True)
+
         def field(id, value):
             box = control(id)
             expect(box).to_be_visible(timeout=30000)
@@ -106,8 +110,11 @@ def run(output, *, availability=False):
                 choose("native-action-target", caption)
                 expect(control("native-notice-text")).to_have_accessible_name("Taste (leer: unverändert)")
                 if mode:
-                    choose("native-verb-availability", VERB_AVAILABILITY_LABELS[mode])
+                    option = availability_option(mode)
+                    option.check()
+                    expect(option).to_be_checked()
                 else:
+                    expect(availability_option(None)).to_be_checked()
                     field("native-action-subtitle", label)
                     field("native-notice-text", key)
                 expect(control("native-notice-x")).to_be_hidden()
@@ -125,7 +132,7 @@ def run(output, *, availability=False):
                 select(verb)
                 expect(control("native-action-target")).to_have_value(caption)
                 if mode:
-                    expect(control("native-verb-availability")).to_have_value(VERB_AVAILABILITY_LABELS[mode])
+                    expect(availability_option(mode)).to_be_checked()
                 else:
                     expect(control("native-action-subtitle")).to_have_value(label)
                     expect(control("native-notice-text")).to_have_value(key)
@@ -133,7 +140,7 @@ def run(output, *, availability=False):
                 load(saved)
                 for verb, _label, _key, mode in variants:
                     select(verb)
-                    expect(control("native-verb-availability")).to_have_value(VERB_AVAILABILITY_LABELS[mode])
+                    expect(availability_option(mode)).to_be_checked()
             download("native-game-export-button", "native-game-export-file", archive)
             with ZipFile(archive) as linked:
                 assert parse_document(linked.read("project.json").decode()) == parse_document(
