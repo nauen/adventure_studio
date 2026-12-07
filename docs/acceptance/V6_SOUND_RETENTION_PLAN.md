@@ -47,4 +47,9 @@ Editorlimit. Falls dieser konkrete Renderer andere Schwellen benutzt,
 erst den tatsächlichen Pfad prüfen und nicht ersatzweise „erfolgreich“
 aus einer Tonwiedergabe ableiten.
 
-Vorbereitung, keine Produktabnahme.
+[Kompilierprobe](https://github.com/nauen/adventure_studio/actions/runs/47852906394/artifacts/16074052312):
+Die beiden unterschiedlichen PCM-Quellen mit je 600.000 Bytes kommen
+vollständig und jeweils einmal im verlinkten SCUMM-v6-Export vor. Damit
+steht die Testgrundlage, aber eine tatsächliche Verdrängung, die
+Autorenaktionen und ihre Effekte in ScummVM sind noch nicht abgenommen.
+
