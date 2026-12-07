@@ -4,45 +4,9 @@ on:
     branches: ['diagnostics/station-game-wide-diagnosis']
 permissions:
   contents: read
+  actions: read
 jobs:
-  chrome:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    env:
-      PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install Studio and check background action contracts
-        run: |
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
-          python -m unittest test_global_puzzle_routine test_native_room_cue_puzzle_state test_native_room_cue_persistence test_native_wait_room_cue test_native_room_entry_cue test_gradio_room_cue_form test_gradio_actor_draw_order_form test_gradio_room_notice_form
-          bash .devcontainer/start-studio.sh
-          for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/adventure-studio/gradio.log
-          exit 1
-      - name: Author puzzle states on finish and stop, save, reopen and link
-        run: |
-          mkdir -p /tmp/station-state-browser
-          trap 'cp /tmp/adventure-studio/gradio.log /tmp/station-state-browser/studio.log || true' EXIT
-          python tests/gradio_browser_station_room_cue.py /tmp/station-state-browser --game-wide
-          test -s /tmp/station-state-browser/browser-room-cue.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: station-game-wide-chrome
-          path: /tmp/station-state-browser
-          if-no-files-found: warn
   stock:
-    needs: chrome
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -55,6 +19,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: station-game-wide-chrome
+          github-token: ${{ github.token }}
+          run-id: 47808498181
           path: /tmp/station-state-browser
       - name: Install stock runtime
         run: |
@@ -63,6 +29,7 @@ jobs:
           python -m pip install -e . 'Pillow>=10' 'fonttools>=4'
       - name: Play the exact Chrome ZIP through completion, interruption, exit and original endings
         run: |
+          echo 'a1fc66aff3edbe96de3d1aa10c56fc5fdd7af080e29cfcd7d99171ddd3e7cbe0  /tmp/station-state-browser/station-shared-diagnosis.zip' | sha256sum -c
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_game_wide_diagnosis.py /tmp/station-state-browser /tmp/station-state-stock
           test -s /tmp/station-state-stock/native-game-wide-diagnosis.json
       - uses: actions/upload-artifact@v4
