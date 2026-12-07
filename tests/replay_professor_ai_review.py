@@ -5,7 +5,9 @@ from pathlib import Path
 import sys
 from zipfile import ZipFile
 
-from adventure_studio.scumm_dialogue_probe import run as play_professor
+from PIL import Image
+
+from adventure_studio.scumm_dialogue_probe import close_rgb, run as play_professor
 
 
 def run(browser, output):
@@ -28,10 +30,23 @@ def run(browser, output):
     assert result["ai_office_answer_pixels_with_notebook"] >= 40
     assert result["native_question_and_distinct_reply_visible"] and result["hint_selected_notebook_preserved"]
     assert result["uninterrupted_ending_exit_code"] == result["loaded_ending_exit_code"] == 0
+    background_pixels = None
+    if report.get("reviewed_background"):
+        # Native Xvfb bounds of authored (16,8)-(48,40), away from the NPC,
+        # room marker, inventory and verb bar. Compare with RGB565 tolerance.
+        box = (224, 200, 288, 264)
+        with Image.open(output / "office-and-endings" / "scummvm-professor-notebook-ready.png") as screen:
+            rgb = screen.convert("RGB")
+            tone = (25, 29, 68)
+            background_pixels = sum(close_rgb(pixel, tone, 7) for pixel in rgb.crop(box).getdata())
+            assert background_pixels >= 3900, background_pixels
+            for adjacent in ((222, 230), (290, 230), (250, 198), (250, 266)):
+                assert not close_rgb(rgb.getpixel(adjacent), tone, 7), adjacent
     (output / "native-professor-ai-review.json").write_text(json.dumps({
         **report, "new_answer_id": result["ai_office_answer_id"],
         "new_answer_pixels": result["ai_office_answer_pixels_with_notebook"],
         "both_endings_passed": True, "notebook_preserved": True,
+        **({"reviewed_background_pixels": background_pixels} if background_pixels is not None else {}),
     }, indent=2) + "\n")
 
 
