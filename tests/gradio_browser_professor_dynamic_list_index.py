@@ -2,6 +2,7 @@
 from dataclasses import replace
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -21,7 +22,9 @@ LABEL = "Archivfächer"
 CHOICE = "Werteliste: Archivfächer · Platz aus Archivfach"
 HINT = "FACH GEPRUEFT"
 WITNESS = "RANDWERTE STIMMEN"
-VALUES = (101, 0, 7, 0, -103)
+COPY_VALUE = os.environ.get("ADVENTURE_STUDIO_COPY_GAME_VALUE") == "1"
+VALUES = (101, 11, 7, 23, -103) if COPY_VALUE else (101, 0, 7, 0, -103)
+REMEMBERED = "Variable: Gemerkt"
 
 
 def source_project():
@@ -35,6 +38,12 @@ def source_project():
                                    None, None, "var:Archivfach", value)
     raw = append_sequence_step(raw, "Office", "Notebook", "LookAt", "Raummeldung anzeigen",
                                None, None, None, None, 120, 81, subtitle=WITNESS)
+    if COPY_VALUE:
+        raw = set_sequence_condition(raw, "Office|Notebook|LookAt", "var:Gemerkt", 23)
+        raw = append_sequence_step(raw, "Office", "Photo", "LookAt", "Raummeldung anzeigen",
+                                   None, None, None, None, 120, 54, subtitle=HINT)
+        raw = set_sequence_condition(raw, "Office|Photo|LookAt", "var:Gemerkt", 11)
+        return canonical_studio_project(story, raw)
     ref = lambda slot: f"var:cell:{key}:{slot}"
     raw = set_sequence_condition(raw, "Office|Notebook|LookAt", ref(2), 11,
                                  second_target=ref(4), second_value=11,
@@ -119,23 +128,31 @@ def run(output):
         try:
             load(source)
             choose("native-action-verb", "Pull")
-            choose("native-action-kind", "Spielvariable setzen")
-            choose("native-action-target", CHOICE)
-            field("native-action-amount", "11")
-            button("native-action-add")
-            expect(control("native-action-steps")).to_have_value(re.compile("Archivfächer · Platz aus Archivfach = 11"))
-            choose("native-action-verb", "LookAt")
-            choose("native-action-kind", "Raummeldung anzeigen")
-            field("native-notice-text", HINT)
-            field("native-notice-x", "120")
-            field("native-notice-y", "54")
-            button("native-action-add")
-            expect(control("native-action-steps")).to_have_value(re.compile(HINT))
-            choose("native-condition-object", CHOICE)
-            choose("native-condition-operator", "!=")
-            field("native-condition-state", "0")
-            button("native-condition-save")
-            expect(control("native-condition-sequence")).to_have_value(re.compile("Platz aus Archivfach != 0"))
+            if COPY_VALUE:
+                choose("native-action-kind", "Wert übernehmen")
+                expect(control("native-action-actor")).to_have_accessible_name("Wert übernehmen aus")
+                choose("native-action-actor", CHOICE)
+                choose("native-action-target", REMEMBERED)
+                button("native-action-add")
+                expect(control("native-action-steps")).to_have_value(re.compile("Wert aus Archivfächer · Platz aus Archivfach übernehmen"))
+            else:
+                choose("native-action-kind", "Spielvariable setzen")
+                choose("native-action-target", CHOICE)
+                field("native-action-amount", "11")
+                button("native-action-add")
+                expect(control("native-action-steps")).to_have_value(re.compile("Archivfächer · Platz aus Archivfach = 11"))
+                choose("native-action-verb", "LookAt")
+                choose("native-action-kind", "Raummeldung anzeigen")
+                field("native-notice-text", HINT)
+                field("native-notice-x", "120")
+                field("native-notice-y", "54")
+                button("native-action-add")
+                expect(control("native-action-steps")).to_have_value(re.compile(HINT))
+                choose("native-condition-object", CHOICE)
+                choose("native-condition-operator", "!=")
+                field("native-condition-state", "0")
+                button("native-condition-save")
+                expect(control("native-condition-sequence")).to_have_value(re.compile("Platz aus Archivfach != 0"))
             download("studio-project-save", "studio-project-download", saved)
             story, stored = parse_studio_project(saved.read_text())
             baseline, edited = map(parse_document, (initial_native, stored))
@@ -144,27 +161,47 @@ def run(output):
             assert definition.values == VALUES
             assert all(item in edited.interaction_sequences for item in baseline.interaction_sequences)
             authored = [item for item in edited.interaction_sequences if item not in baseline.interaction_sequences]
-            write, read = authored
             assert edited == replace(baseline, interaction_sequences=edited.interaction_sequences)
-            assert (write.room, write.hotspot_id, write.verb) == ("Office", "Photo", "Pull")
             key = f"cellvar:{definition.id}:Archivfach"
-            assert (write.steps[0].name, write.steps[0].value) == (key, 11)
-            assert (read.room, read.hotspot_id, read.verb) == ("Office", "Photo", "LookAt")
-            assert (read.condition_variable, read.condition_operator, read.condition_state) == (key, "!=", 0)
+            write = authored[0]
+            assert (write.room, write.hotspot_id, write.verb) == ("Office", "Photo", "Pull")
+            if COPY_VALUE:
+                assert len(authored) == 1
+                assert (write.steps[0].name, write.steps[0].value) == ("Gemerkt", key)
+            else:
+                _, read = authored
+                assert (write.steps[0].name, write.steps[0].value) == (key, 11)
+                assert (read.room, read.hotspot_id, read.verb) == ("Office", "Photo", "LookAt")
+                assert (read.condition_variable, read.condition_operator, read.condition_state) == (key, "!=", 0)
             load(saved, 390)
+            if COPY_VALUE:
+                # Open a different ordinary step first. This distinguishes
+                # a real dropdown selection from a preselected option.
+                choose("native-condition-sequence", "Office / Photo / Push [sonst/immer]")
+                expect(control("native-action-steps")).to_have_value("1. Spielvariable Archivfach = 2", timeout=30000)
+                expect(control("native-action-kind")).to_have_value("Spielvariable setzen")
             choose("native-condition-sequence", "Office / Photo / Pull [sonst/immer]")
-            expect(control("native-action-target")).to_have_value(CHOICE)
-            expect(control("native-action-amount")).to_have_value("11")
-            choose("native-condition-sequence",
-                   "Office / Photo / LookAt [wenn Archivfächer · Platz aus Archivfach != 0]")
-            expect(control("native-condition-object")).to_have_value(CHOICE)
-            expect(control("native-condition-operator")).to_have_value("!=")
+            if COPY_VALUE:
+                expect(control("native-action-steps")).to_have_value(
+                    "1. Spielvariable Gemerkt: Wert aus Archivfächer · Platz aus Archivfach übernehmen", timeout=30000)
+                expect(control("native-action-kind")).to_have_value("Wert übernehmen")
+                expect(control("native-action-actor")).to_have_accessible_name("Wert übernehmen aus")
+                expect(control("native-action-actor")).to_have_value(CHOICE)
+                expect(control("native-action-target")).to_have_value(REMEMBERED)
+                expect(control("native-action-amount")).not_to_be_visible()
+            else:
+                expect(control("native-action-target")).to_have_value(CHOICE)
+                expect(control("native-action-amount")).to_have_value("11")
+                choose("native-condition-sequence",
+                       "Office / Photo / LookAt [wenn Archivfächer · Platz aus Archivfach != 0]")
+                expect(control("native-condition-object")).to_have_value(CHOICE)
+                expect(control("native-condition-operator")).to_have_value("!=")
             download("native-game-export-button", "native-game-export-file", archive)
             with ZipFile(archive) as linked:
                 assert parse_document(linked.read("project.json").decode()) == parse_document(compose_story_project(story, stored))
                 hashes = {name: sha256(linked.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-dynamic-list.json").write_text(json.dumps({
-                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "passed": True, **({"mode": "copy"} if COPY_VALUE else {}), "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:

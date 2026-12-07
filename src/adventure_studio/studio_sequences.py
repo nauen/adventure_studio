@@ -4480,6 +4480,9 @@ def remove_state_list(raw, identifier):
     return _checked(replace(document, state_lists=lists))
 
 
+COPY_GAME_VALUE_KIND = "Wert übernehmen"
+
+
 ROOM_CUE_START = "Hintergrundablauf starten"
 ROOM_CUE_STOP = "Hintergrundablauf stoppen"
 ROOM_CUE_WAIT = "Auf Hintergrundablauf warten"
@@ -5015,6 +5018,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, SetGameVariableStep):
         from .scumm_state_lists import state_cell_label
         value = state_cell_label(step.name, list_labels) or f"Spielvariable {step.name}"
+        if isinstance(step.value, str):
+            source = state_cell_label(step.value, list_labels) or f"Spielvariable {step.value}"
+            return f"{value}: Wert aus {source} übernehmen"
         if step.random_upper is not None:
             return f"{value}: Zufallswert von {step.value} bis {step.random_upper}"
         return (f"{value}: Änderung {step.value:+d}" if step.relative
@@ -5174,6 +5180,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (amount, x)):
             raise ValueError("Ganze Listenplätze von Anfang bis Ende wählen.")
         step = ShuffleStateListStep(target_id, int(amount), int(x))
+    elif kind == COPY_GAME_VALUE_KIND:
+        if not all(isinstance(item, str) and item.startswith("var:") for item in (actor_id, target_id)):
+            raise ValueError("Quell- und Zielwert zum Übernehmen wählen.")
+        step = SetGameVariableStep(target_id[4:], actor_id[4:])
     elif kind in ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
@@ -5586,6 +5596,8 @@ def _step_fields(step):
     if isinstance(step, ShuffleStateListStep):
         return (SHUFFLE_STATE_LIST_KIND, None, None, step.list_id, step.first, step.last, None, "S")
     if isinstance(step, SetGameVariableStep):
+        if isinstance(step.value, str):
+            return COPY_GAME_VALUE_KIND, "var:" + step.value, None, "var:" + step.name, None, None, None, "S"
         if step.random_upper is not None:
             return ("Spielvariable zufällig setzen", None, None, "var:" + step.name,
                     step.value, step.random_upper, None, "S")

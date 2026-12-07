@@ -1929,13 +1929,15 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Im Interaktionseditor Spielvariable setzen und denselben Namen als Bedingung verwenden.",
-      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7.",
+      "studio": "Im Interaktionseditor Spielvariable setzen und denselben Namen als Bedingung verwenden. „Wert übernehmen“ kopiert den aktuellen Quellwert, etwa aus dem gewählten Platz einer Werteliste.",
+      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7. Professor übernimmt im normalen Editor aus Fach 2 oder 4; der gespeicherte Wert bleibt nach Auswahlwechsel, ungültiger Quelle und Laden erhalten.",
       "offen": "Bitvariablen, Arrays, feste native Adressen und lokale Deklarationen sind eigene Funktionsfälle.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L360-L389",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47682434867/artifacts/16001412232",
-        "https://github.com/nauen/adventure_studio/actions/runs/47681093828/artifacts/16001785217"
+        "https://github.com/nauen/adventure_studio/actions/runs/47681093828/artifacts/16001785217",
+        "https://github.com/nauen/adventure_studio/actions/runs/47795025374/artifacts/16049265409",
+        "https://github.com/nauen/adventure_studio/actions/runs/47794445489/artifacts/16047629302"
       ]
     },
     "cutscene-and-override": {

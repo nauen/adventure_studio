@@ -452,7 +452,7 @@ def make_app():
     from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND
     from .scumm_room_notice import MODAL_TEXT_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
-    from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
+    from .studio_sequences import COPY_GAME_VALUE_KIND, ROOM_CUE_KINDS, ROOM_CUE_WAIT
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def action_target_choices(raw, room, kind=None):
@@ -468,7 +468,7 @@ def make_app():
         if kind == "Spielvariable zufällig setzen":
             return [*((name, "var:" + name) for name in game_variable_names(document)),
                     *state_value_choices(document.state_lists, game_variable_names(document))]
-        if kind in ("Spielvariable setzen", "Spielvariable ändern"):
+        if kind in ("Spielvariable setzen", "Spielvariable ändern", COPY_GAME_VALUE_KIND):
             return [*((f"Variable: {name}", "var:" + name) for name in game_variable_names(document)),
                     *state_value_choices(document.state_lists, game_variable_names(document))]
         if kind == VERB_PRESENTATION_KIND:
@@ -1679,7 +1679,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", *NAMED_TARGET_KINDS, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", *NAMED_TARGET_KINDS, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", COPY_GAME_VALUE_KIND, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -3513,10 +3513,10 @@ def make_app():
                             if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
                     gr.update(choices=action_target_choices(raw, room, kind),
-                              value=None if kind in ("Gesprochene Zeile", "Objekt umbenennen", SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *NAMED_TARGET_KINDS)
+                              value=None if kind in ("Gesprochene Zeile", "Objekt umbenennen", COPY_GAME_VALUE_KIND, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *NAMED_TARGET_KINDS)
                               else objects[0] if objects else room),
-                    gr.update(choices=[("Ego (für gesprochene Zeile)", None), *[(item, item) for item in actors]],
-                              value=actors[0] if actors else None),
+                    gr.update(choices=action_source_choices(raw, room, kind),
+                              value=actors[0] if actors and kind != COPY_GAME_VALUE_KIND else None),
                     gr.update(choices=animations, value=animations[0] if animations else None),
                     gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
                               value=initial))
@@ -3535,13 +3535,22 @@ def make_app():
                 actors = project_choices(raw, room)[2]
             return actors
 
+        def action_source_choices(raw, room, kind):
+            if kind == COPY_GAME_VALUE_KIND:
+                return action_target_choices(raw, room, kind)
+            return [("Ego (für gesprochene Zeile)", None),
+                    *((name, name) for name in native_action_actor_ids(raw, room, kind))]
+
         def native_transfer_actor_choices(raw, room, kind, selected):
             if raw is None:
                 return gr.skip()
-            actors = native_action_actor_ids(raw, room, kind)
+            choices = action_source_choices(raw, room, kind)
+            if kind == COPY_GAME_VALUE_KIND:
+                return (gr.update(choices=choices) if any(value == selected for _, value in choices)
+                        else gr.update(choices=choices, value=None))
+            actors = [value for _, value in choices if value is not None]
             # A late refresh may describe a previous valid actor. Update the
             # choices without restoring that value over the user's new choice.
-            choices = [("Ego (für gesprochene Zeile)", None), *[(a, a) for a in actors]]
             if (kind in NAMED_TARGET_KINDS or selected in actors
                     or selected is None and kind == "Gesprochene Zeile"):
                 return gr.update(choices=choices)
@@ -3596,6 +3605,10 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind == COPY_GAME_VALUE_KIND:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Zielwert (neue Variable als var:Name)", visible=True),
+                        gr.update(label="Wert übernehmen aus", visible=True), gr.update(visible=False))
             if kind == SHUFFLE_STATE_LIST_KIND:
                 return (gr.update(label="Erster Platz", visible=True),
                         gr.update(label="Letzter Platz", precision=0, visible=True),
@@ -3723,7 +3736,7 @@ def make_app():
                           "Text des Bestätigungsfensters" if kind == MODAL_TEXT_KIND else
                           "Taste (leer: unverändert)" if kind == VERB_PRESENTATION_KIND else "Text der Raummeldung")
             text_placeholder = "Zum Beispiel x; Keine Taste entfernt die Belegung" if kind == VERB_PRESENTATION_KIND else ""
-            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, VERB_PRESENTATION_KIND, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
+            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, VERB_PRESENTATION_KIND, COPY_GAME_VALUE_KIND, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
                     native_cue_options(raw, room, kind),
                     gr.update(label=text_label, placeholder=text_placeholder),
                     gr.update(visible=kind not in (MODAL_TEXT_KIND, VERB_PRESENTATION_KIND)),
@@ -3838,7 +3851,7 @@ def make_app():
             if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind)
-            if kind in ("Gesprochene Zeile", "Objekt umbenennen", SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, VERB_PRESENTATION_KIND, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", "Objekt umbenennen", COPY_GAME_VALUE_KIND, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, VERB_PRESENTATION_KIND, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
@@ -3860,8 +3873,7 @@ def make_app():
         def refresh_action_actor_options(raw, room, kind):
             if raw is None:
                 return gr.skip()
-            return gr.update(choices=[("Ego (für gesprochene Zeile)", None),
-                                      *[(actor, actor) for actor in native_action_actor_ids(raw, room, kind)]])
+            return gr.update(choices=action_source_choices(raw, room, kind))
 
         # A document refresh may update which actors are available, but a
         # queued refresh must never restore the actor from the previous step.
@@ -4891,8 +4903,8 @@ def make_app():
             selection = (" / ".join(identity.split("|")[:3]) + f" / Schritt {int(number)+1}"
                          if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
-            actors = native_action_actor_ids(raw, sequence_room, fields[0])
-            animations = actor_animations(raw, fields[1]) if fields[1] else ()
+            sources = action_source_choices(raw, sequence_room, fields[0])
+            animations = actor_animations(raw, fields[1]) if fields[1] and fields[0] != COPY_GAME_VALUE_KIND else ()
             cue = native_cue_options(raw, sequence_room, fields[0])
             if fields[0] in ROOM_CUE_KINDS:
                 # The selected stored step, unlike a label refresh, owns
@@ -4906,8 +4918,7 @@ def make_app():
                 notice = (fields[7] or "", None, None)
                 face = gr.skip()
 
-            return (fields[0], gr.update(choices=[("Ego (für gesprochene Zeile)", None),
-                                                 *[(item, item) for item in actors]], value=fields[1]),
+            return (fields[0], gr.update(choices=sources, value=fields[1]),
                     gr.update(choices=animations, value=fields[2]),
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
