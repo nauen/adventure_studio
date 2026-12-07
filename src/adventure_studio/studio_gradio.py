@@ -21,7 +21,8 @@ from .scumm_walk_target import (FACE_ACTOR_KIND, FACE_OBJECT_KIND, NAMED_TARGET_
 from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
-from .studio_sequences import object_rename_target_choices, sequence_additional_conditions, sequence_condition_form
+from .studio_sequences import (SOUND_EFFECT_KINDS, object_rename_target_choices,
+                               sequence_additional_conditions, sequence_condition_form)
 from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walkbox_condition_choices,
                                                walkbox_condition_target)
 from .studio_walkbox_history_controls import WalkboxHistoryControls
@@ -474,6 +475,8 @@ def make_app():
                     *state_value_choices(document.state_lists, game_variable_names(document))]
         if kind == VERB_PRESENTATION_KIND:
             return [(name, "verb:" + verb) for verb, name in SCREEN_VERBS.items()]
+        if kind in SOUND_EFFECT_KINDS:
+            return [(f"Sound: {name}", name) for name in room_action_sound_ids(raw, room)]
         if kind == "Objekt umbenennen":
             return list(object_rename_target_choices(document, room))
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
@@ -1680,7 +1683,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", *NAMED_TARGET_KINDS, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", COPY_GAME_VALUE_KIND, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, "Sound starten", "Sound stoppen", *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", "Actor laufen lassen", *NAMED_TARGET_KINDS, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", COPY_GAME_VALUE_KIND, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", "Raum wechseln", "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -1808,7 +1811,7 @@ def make_app():
             gr.Markdown("Beim Überspringen übernimmt SCUMM die **letzten Objektzustände, Actor-Zielpositionen und Blickrichtungen sowie Inventaraufnahmen und -kombinationen** der Sequenz. Für *Inventar kombinieren* ein Ergebnisobjekt mit vorhandener Raum-Kombinationsregel wählen. *Raum wechseln* und *Spiel beenden* müssen jeweils der letzte Schritt sein; sie erfolgen nach dem normalen Ablauf oder nach Escape und dem Setzen aller Endzustände. Spiel beenden schließt das native Spiel.")
             gr.Markdown("*Bildschirmwackeln starten/stoppen* schaltet den nativen Effekt. Für einen kurzen Stoß dazwischen *Warten* einfügen. Beim Überspringen gilt der zuletzt gewählte Zustand.")
             gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums. *Musiklautstärke ändern* blendet die laufende Raumspur auf den gewählten Pegel, ohne sie neu zu starten.")
-            gr.Markdown("*Sound starten/stoppen* verwendet einen zuvor für den Raum importierten VOC-Effekt. Mehrere Effekte bleiben unabhängig; beim Escape wird der jeweils letzte Zustand pro Sound gesetzt.")
+            gr.Markdown("*Sound vorladen* bereitet einen zugewiesenen Ton vor, spielt ihn aber nicht ab. *Sound starten* und *Sound stoppen* steuern die Wiedergabe. Escape setzt pro Ton den letzten Wiedergabezustand, ohne das Vorladen zu wiederholen.")
             native_step = gr.Dropdown(label="Schritt auswählen", elem_id="native-action-step-pick")
             native_step_loaded = gr.State(None)
             native_step_selection = gr.Textbox(label="Geladener Aktionsschritt", interactive=False,
@@ -3700,6 +3703,10 @@ def make_app():
                         *[gr.update(visible=False) for _ in range(4)],
                         gr.update(label=target_label, visible=True, allow_custom_value=False),
                         gr.update(label="Figur", visible=True), gr.update(visible=False))
+            if kind in SOUND_EFFECT_KINDS:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Ton in diesem Raum", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind in (ACTOR_COSTUME_CHANGE_KIND, *INVENTORY_HANDOFF_KINDS):
                 target_label = "Neues Kostüm" if kind == ACTOR_COSTUME_CHANGE_KIND else "Inventargegenstand"
                 return (*[gr.update(visible=False) for _ in range(5)],
@@ -3710,7 +3717,7 @@ def make_app():
                     gr.update(label=text, placeholder=placeholder,
                               visible=kind not in (ROOM_BRIGHTNESS_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_PALETTE_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS)),
                     gr.update(visible=kind in ROOM_PALETTE_ACTION_KINDS),
-                    gr.update(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", visible=True),
+                    gr.update(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", visible=True, allow_custom_value=True),
                     gr.update(label="Actor", visible=True),
                     gr.update(visible=True))
 
@@ -3855,7 +3862,7 @@ def make_app():
             if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind)
-            if kind in ("Gesprochene Zeile", "Objekt umbenennen", COPY_GAME_VALUE_KIND, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, VERB_PRESENTATION_KIND, *INVENTORY_HANDOFF_KINDS) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", "Objekt umbenennen", COPY_GAME_VALUE_KIND, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, VERB_PRESENTATION_KIND, *INVENTORY_HANDOFF_KINDS, *SOUND_EFFECT_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
