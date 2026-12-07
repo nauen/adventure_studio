@@ -19,6 +19,11 @@ den Befund. Ein zweiter Start startet keine zweite Instanz. Im anderen
 Durchlauf beginnt sie im Kontrollraum und wird erst im Technikgang gestoppt.
 Beide bisherigen Endläufe und der native Kontrollspielstand bleiben erhalten.
 
+[Bei 390 Pixel Breite](https://github.com/nauen/adventure_studio/actions/runs/47823166254/artifacts/16061156734)
+lässt sich derselbe gespeicherte Ablauf im normalen Editor öffnen.
+Die Bereichsauswahl liegt vollständig im sichtbaren Bereich und der
+erneute Export ist bis auf das letzte Byte identisch mit dem Desktop-ZIP.
+
 ## Grenzen dieser Abnahme
 
 Raumgebundene Ressourcen wie die lokale Palette oder Objektzustände
