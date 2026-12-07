@@ -9,6 +9,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import MoveActorStep, parse_document
+from adventure_studio.scumm_actor_scale import ActorScaleStep
 from adventure_studio.scumm_room_palette_actions import RoomColor
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (append_sequence_step, compose_story_project,
@@ -30,15 +31,21 @@ STEPS = {
 }
 
 
-def run(output, previously_authored=None, *, point=False):
+def run(output, previously_authored=None, *, point=False, scale=False):
     condition = f"native:actor-distance:{TECH}:point:80:130" if point else CONDITION
-    boundary = 48 if point else 64
-    target_name = "Raumpunkt (80, 130)" if point else "Relay"
-    target_choice = "Raumpunkt" if point else "Raumobjekt: Ersatzrelais"
+    boundary = 48 if point else 300 if scale else 64
+    target_name = "Raumpunkt (80, 130)" if point else ROBOT if scale else "Relay"
+    target_choice = "Raumpunkt" if point else "Figur: Wartungsroboter" if scale else "Raumobjekt: Ersatzrelais"
     steps_by_hotspot = ({
         "Door2": (MoveActorStep(TECH, 32, 81), RoomColor(12, 115, 121, 131)),
         "Robot": (MoveActorStep(TECH, 32, 85),),
     } if point else STEPS)
+    if scale:
+        condition = f"native:actor-distance:{TECH}:actor:{ROBOT}"
+        steps_by_hotspot = {
+            "Door2": (ActorScaleStep(ROBOT, 127),),
+            "AlarmPanel": (ActorScaleStep(ROBOT, 255),),
+        }
     output.mkdir(parents=True, exist_ok=True)
     source, saved, game = (output / name for name in
                            ("station-existing.studio.json", "station-proximity.studio.json", "adventure.zip"))
@@ -51,12 +58,15 @@ def run(output, previously_authored=None, *, point=False):
             if isinstance(step, MoveActorStep):
                 expected = append_sequence_step(expected, ROOM, hotspot, "LookAt", "Actor versetzen",
                                                 TECH, None, None, None, step.x, step.y)
+            elif isinstance(step, ActorScaleStep):
+                expected = append_sequence_step(expected, ROOM, hotspot, "LookAt", "Actor Größe festlegen",
+                                                ROBOT, None, None, step.scale)
             else:
                 expected = append_sequence_step(expected, ROOM, hotspot, "LookAt", "Raumfarbe setzen",
                                                 None, None, None, 12, subtitle=RESET)
     expected = append_sequence_step(expected, *PANEL, "Raumfarbe setzen", None, None, None, 12, subtitle=NEAR)
-    if point:
-        # Seed only the existing movement and marker witnesses. All distance
+    if point or scale:
+        # Seed only the existing movement, scale and marker witnesses. All distance
         # conditions, the alternative and its distinct effect are authored below.
         source.write_text(canonical_studio_project(story, expected))
         assert not any(item.condition_native for item in parse_document(expected).interaction_sequences
@@ -143,7 +153,7 @@ def run(output, previously_authored=None, *, point=False):
         try:
             if previously_authored is None:
                 load(source, 1440)
-                if point:
+                if point or scale:
                     select("native-condition-sequence", seeded_label)
                 else:
                     for hotspot, steps in steps_by_hotspot.items():
@@ -204,7 +214,7 @@ def run(output, previously_authored=None, *, point=False):
                     compose_story_project(story, saved_raw))
                 hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-proximity.json").write_text(json.dumps({
-                "passed": True, "authored_here": previously_authored is None, "point": point,
+                "passed": True, "authored_here": previously_authored is None, "point": point, "scale": scale,
                 "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(game.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
@@ -221,6 +231,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("previously_authored", nargs="?", type=Path)
-    parser.add_argument("--point", action="store_true")
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument("--point", action="store_true")
+    variant.add_argument("--scale", action="store_true")
     options = parser.parse_args()
-    run(options.output, options.previously_authored, point=options.point)
+    run(options.output, options.previously_authored, point=options.point, scale=options.scale)
