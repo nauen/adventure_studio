@@ -6,6 +6,7 @@ import re
 _ID = r"[A-Za-z][A-Za-z0-9_]*"
 # dimInt takes a signed word maximum index, not a length.
 _MAX_WORD_LIST_LENGTH = 32768
+SHUFFLE_STATE_LIST_KIND = "Werteliste mischen"
 
 
 def state_list_symbol(identifier: str) -> str:
@@ -27,6 +28,22 @@ class StateList:
         if (not isinstance(self.values, tuple) or not 1 <= len(self.values) <= _MAX_WORD_LIST_LENGTH
                 or any(type(value) is not int or not -32768 <= value <= 32767 for value in self.values)):
             raise ValueError("Eine Werteliste braucht 1 bis 32768 ganze SCUMM-Werte von −32768 bis 32767.")
+
+
+@dataclass(frozen=True)
+class ShuffleStateListStep:
+    list_id: str
+    first: int
+    last: int
+
+    def __post_init__(self):
+        state_list_symbol(self.list_id)
+        if (type(self.first) is not int or type(self.last) is not int
+                or not 1 <= self.first <= self.last <= _MAX_WORD_LIST_LENGTH):
+            raise ValueError("Gültige Listenplätze von Anfang bis Ende wählen.")
+
+    def scummc(self):
+        return f"shuffle({state_list_symbol(self.list_id)},{self.first-1},{self.last-1});"
 
 
 def state_list_cell(reference: str) -> tuple[str, int] | None:

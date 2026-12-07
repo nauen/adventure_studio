@@ -16,6 +16,7 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
 from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep,
                                      key_for_form, key_from_form)
 from .scumm_walk_target import (
@@ -5008,6 +5009,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return (f"{native} {step.sound_id or 'ohne VOC'} ({step.actor_id or 'Ego'}): {step.text}"
                 + (" [" + ", ".join(item.language for item in step.variants) + "]"
                    if step.variants else ""))
+    if isinstance(step, ShuffleStateListStep):
+        label = (list_labels or {}).get(step.list_id, step.list_id)
+        return f"{label}: Plätze {step.first} bis {step.last} mischen"
     if isinstance(step, SetGameVariableStep):
         from .scumm_state_lists import state_cell_label
         value = state_cell_label(step.name, list_labels) or f"Spielvariable {step.name}"
@@ -5164,6 +5168,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomCycleSpeed(target_id[6:], int(amount))
     elif kind in ROOM_PALETTE_ACTION_KINDS:
         step = palette_action_from_form(kind, amount, x, y, subtitle)
+    elif kind == SHUFFLE_STATE_LIST_KIND:
+        if not isinstance(target_id, str) or not target_id:
+            raise ValueError("Wähle eine Werteliste zum Mischen.")
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (amount, x)):
+            raise ValueError("Ganze Listenplätze von Anfang bis Ende wählen.")
+        step = ShuffleStateListStep(target_id, int(amount), int(x))
     elif kind in ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
@@ -5573,6 +5583,8 @@ def _step_fields(step):
     if isinstance(step, VoiceLineStep):
         return ("Gesprochene Zeile", step.actor_id, None, step.sound_id,
                 1, 320, 100, "S", step.text)
+    if isinstance(step, ShuffleStateListStep):
+        return (SHUFFLE_STATE_LIST_KIND, None, None, step.list_id, step.first, step.last, None, "S")
     if isinstance(step, SetGameVariableStep):
         if step.random_upper is not None:
             return ("Spielvariable zufällig setzen", None, None, "var:" + step.name,

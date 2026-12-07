@@ -986,8 +986,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
+    from .scumm_state_lists import ShuffleStateListStep
+
     def has_random_step(sequence):
-        return any(isinstance(step, SetGameVariableStep) and step.random_upper is not None
+        return any(isinstance(step, ShuffleStateListStep) or
+                   (isinstance(step, SetGameVariableStep) and step.random_upper is not None)
                    for step in sequence.steps)
 
     def variable_assignment(step):
@@ -1025,6 +1028,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            }\n")
             elif isinstance(step, SetGameVariableStep):
                 instructions.append(f"            {variable_assignment(step)}\n")
+            elif isinstance(step, ShuffleStateListStep):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ObjectClassStep):
                 value = step.class_id | (128 if step.enabled else 0)
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
@@ -1203,7 +1208,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, SetGameVariableStep))
+            if ((track_variables and isinstance(step, (SetGameVariableStep, ShuffleStateListStep)))
                     or (track_motion and isinstance(step, ordered_motion))):
                 actions = instructions[start:]
                 del instructions[start:]
@@ -1685,7 +1690,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
         insertion = segment.index(verb_marker) + len(verb_marker)
-        while segment.startswith(("            int ASBefore_", "            int ASUseVariant;",
+        while segment.startswith(("            int ASBefore_", "            int ASBeforeList_", "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
                                   "            int ASCommittedSteps;"), insertion):
