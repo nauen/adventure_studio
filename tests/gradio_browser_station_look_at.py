@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step, compose_story_project, set_sequence_condition
+from adventure_studio.studio_sequences import append_sequence_step, compose_story_project, sequence_choices, set_sequence_condition
 from examples.build_station import EXAMPLE, author_project
 
 ROOM, PANEL = "Service", "StatusPanel"
@@ -19,16 +19,18 @@ VAR, TEXT = "CodeVisible", "CODE 739"
 KIND = "Raummeldung anzeigen"
 IDENTITY = "Service|StatusPanel|LookAt"
 LOOK = "Service / StatusPanel / LookAt"
-GUARDED = LOOK + " [wenn Variable CodeVisible == 1]"
 
 
-def run(output):
+COMPOUND = ((0, "ACKNOWLEDGE ALARM", 54), (1, "ALARM ACKNOWLEDGED", 70))
+
+
+def run(output, *, compound=False):
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-    initial = append_sequence_step(raw, ROOM, PANEL, "Pull", "Spielvariable setzen",
-                                   None, None, f"var:{VAR}", 1)
+    initial = raw if compound else append_sequence_step(
+        raw, ROOM, PANEL, "Pull", "Spielvariable setzen", None, None, f"var:{VAR}", 1)
     source.write_text(canonical_studio_project(story, initial), encoding="utf-8")
     initial_story, initial_native = parse_studio_project(source.read_text())
     saved = output / "station-look-at.studio.json"
@@ -89,35 +91,50 @@ def run(output):
 
         try:
             load(source)
-            choose("native-action-verb", "LookAt")
-            choose("native-action-kind", KIND)
-            field("native-notice-text", TEXT)
-            field("native-notice-x", "120")
-            field("native-notice-y", "54")
-            page.locator("#native-action-add").click()
-            expect(control("native-action-steps")).to_have_value(re.compile(TEXT))
-            expect(control("native-condition-selection")).to_have_value(LOOK)
-            choose("native-condition-object", f"Variable: {VAR}")
-            field("native-condition-state", "1")
-            page.locator("#native-condition-save").click()
-            expect(control("native-condition-sequence")).to_have_value(GUARDED)
-            expected = append_sequence_step(initial_native, ROOM, PANEL, "LookAt", KIND,
-                                            None, None, None, None, 120, 54, subtitle=TEXT)
-            expected = set_sequence_condition(expected, IDENTITY, f"var:{VAR}", 1)
+            expected = initial_native
+            checks = []
+            for recognized, message, y in (COMPOUND if compound else ((None, TEXT, 54),)):
+                choose("native-action-verb", "LookAt")
+                choose("native-action-kind", KIND)
+                field("native-notice-text", message)
+                field("native-notice-x", "120")
+                field("native-notice-y", str(y))
+                page.locator("#native-action-add").click()
+                expect(control("native-action-steps")).to_have_value(re.compile(message))
+                expect(control("native-condition-selection")).to_have_value(LOOK)
+                variable = "Alarm" if compound else VAR
+                choose("native-condition-object", f"Variable: {variable}")
+                field("native-condition-state", "1")
+                if compound:
+                    choose("native-second-target", "Variable: AlarmAcknowledged")
+                    field("native-second-value", str(recognized))
+                expected = append_sequence_step(expected, ROOM, PANEL, "LookAt", KIND,
+                                                None, None, None, None, 120, y, subtitle=message)
+                previous = {identity for _, identity in sequence_choices(expected)}
+                expected = set_sequence_condition(expected, IDENTITY, f"var:{variable}", 1, **(
+                    dict(second_target="var:AlarmAcknowledged", second_value=recognized) if compound else {}))
+                label = next(name for name, identity in sequence_choices(expected) if identity not in previous)
+                page.locator("#native-condition-save").click()
+                expect(control("native-condition-sequence")).to_have_value(label, timeout=30000)
+                checks.append((label, message, variable, recognized))
             download("studio-project-save", "studio-project-download", saved)
             story, stored = parse_studio_project(saved.read_text())
             assert story == initial_story and parse_document(stored) == parse_document(expected)
             load(saved)
-            choose("native-condition-sequence", GUARDED)
-            expect(control("native-condition-object")).to_have_value(f"Variable: {VAR}")
-            expect(control("native-notice-text")).to_have_value(TEXT)
+            for label, message, variable, recognized in checks:
+                choose("native-condition-sequence", label)
+                expect(control("native-condition-object")).to_have_value(f"Variable: {variable}")
+                expect(control("native-notice-text")).to_have_value(message)
+                if compound:
+                    expect(control("native-second-target")).to_have_value("Variable: AlarmAcknowledged")
+                    expect(control("native-second-value")).to_have_value(str(recognized))
             download("native-game-export-button", "native-game-export-file", archive)
             with ZipFile(archive) as linked:
                 assert parse_document(linked.read("project.json").decode()) == parse_document(
                     compose_story_project(story, expected))
                 hashes = {name: sha256(linked.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-look-at.json").write_text(json.dumps({
-                "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "passed": True, "compound": compound, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
@@ -129,4 +146,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), compound="--compound" in sys.argv[2:])

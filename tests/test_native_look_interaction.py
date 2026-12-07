@@ -48,3 +48,36 @@ class NativeLookInteractionTest(unittest.TestCase):
         self.assertIn("if(ASGameVar_CodeVisible == 1)", witness)
         self.assertLess(witness.index('CODE 739'), witness.index(original))
         self.assertLess(witness.index('return;', witness.index('CODE 739')), witness.index(original))
+
+    def test_two_disjoint_compound_responses_keep_the_original_description(self):
+        with TemporaryDirectory() as work:
+            story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        base_identity = f"{ROOM}|{PANEL}|LookAt"
+        updated = raw
+        for acknowledged, message in ((0, "ACKNOWLEDGE ALARM"), (1, "ALARM ACKNOWLEDGED")):
+            updated = append_sequence_step(updated, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
+                                           None, None, None, None, 120, 45, subtitle=message)
+            updated = set_sequence_condition(updated, base_identity, "var:Alarm", 1,
+                                             second_target="var:AlarmAcknowledged",
+                                             second_value=acknowledged, join="and")
+        _, reopened = parse_studio_project(canonical_studio_project(story, updated))
+        doc = parse_document(reopened)
+        room = next(room for room in doc.rooms if room.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                               doc.interaction_sequences, doc.actors, doc.costumes, room)
+        witness = emitted.split(f"    object {PANEL} {{", 1)[1].split("    object ", 1)[0]
+        self.assertEqual(witness.count("case LookAt:"), 1)
+        for acknowledged, message in ((0, "ACKNOWLEDGE ALARM"), (1, "ALARM ACKNOWLEDGED")):
+            branch = f"if((ASGameVar_Alarm == 1) && (ASGameVar_AlarmAcknowledged == {acknowledged}))"
+            self.assertIn(branch, witness)
+            self.assertLess(witness.index(branch), witness.index(message))
+        base = scummc_room_source(room)
+        original = base.split(f"    object {PANEL} {{", 1)[1].split("case LookAt:", 1)[1].split("return;", 1)[0].strip()
+        self.assertLess(witness.index("ALARM ACKNOWLEDGED"), witness.index(original))
+
+        pending = append_sequence_step(updated, ROOM, PANEL, "LookAt", "Warten",
+                                       None, None, None, 1)
+        with self.assertRaisesRegex(ValueError, "overlapping conditions"):
+            set_sequence_condition(pending, base_identity, "var:Alarm", 1,
+                                   second_target="var:AlarmAcknowledged", second_value=0,
+                                   second_operator=">=", join="and")
