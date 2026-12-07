@@ -91,6 +91,30 @@ def run(output):
                 page.context.close()
             page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(30000)
+            pending = {}
+            def on_req(req):
+                if req.method != "POST" or not req.url.endswith(("/predict", "/join?")):
+                    return
+                try:
+                    data = req.post_data_json
+                    index = data.get("fn_index")
+                    if width == 390 and index in (292, 379, 380):
+                        print("choice request", index, data.get("data", [])[1:3], flush=True)
+                        pending[req] = index
+                except (ValueError, TypeError, AttributeError):
+                    pass
+            def on_resp(r):
+                index = pending.pop(r.request, None)
+                if index is None:
+                    return
+                try:
+                    data = r.json().get("data", ())
+                    print("choice response", index, r.status, len(data), data[-1] if data else None, flush=True)
+                except (ValueError, TypeError, AttributeError) as error:
+                    print("choice response error", index, r.status, str(error), flush=True)
+            page.on("request", on_req)
+            page.on("response", on_resp)
+            page.on("pageerror", lambda error: print("page error", error, flush=True))
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
@@ -204,6 +228,9 @@ def run(output):
         except Exception:
             if page is not None:
                 page.screenshot(path=str(output / "chrome-at-failure.png"), timeout=10000)
+                for name in ("native-condition-sequence", "native-action-kind", "native-action-step-pick",
+                             "native-action-step-selection", "native-action-steps"):
+                    print("failure DOM", name, control(name).input_value(timeout=1000), flush=True)
             raise
         finally:
             browser.close()
