@@ -46,3 +46,14 @@ Raum. [ScummC-Quellinventur](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7
 [Speicherverwaltung](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/resource.cpp#L1079-L1123).
 
 Nur Abnahmevorbereitung. Noch keine neue Studio-Funktion.
+
+## Geprüfter Kaltstart ohne Vorladen
+
+[Stock ScummVM am bestehenden Studio-Export](https://github.com/nauen/adventure_studio/actions/runs/47864344425/artifacts/16078024862):
+Vor dem Statusfeld waren die Raumressourcen 2, 3 und 4 geladen.
+Am Statusfeld blieb die Spielfigur bei unveränderter Position im
+Technikgang (Pixel `82/105/123`). Der echte Klick an der Osttür
+lud erstmals Ressource 1; das Reaktorbild wurde sichtbar
+(`49/84/74`). Die Warmfassung muss diese physische Ladung an den
+Statusfeld-Klick vorziehen und an der Osttür denselben Raum zeigen.
+Die neue Autorenfunktion ist dadurch noch nicht umgesetzt.
