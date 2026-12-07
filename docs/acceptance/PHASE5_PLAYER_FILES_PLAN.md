@@ -39,3 +39,10 @@ liegen nur außerhalb für den Test; unverändertes ScummVM erhält deren
 Pfad nie. Der vorhandene Office-Test prüft hörbare Sprache, Untertitel,
 Mundbewegung und Escape, danach beide ursprünglichen Enden. Ein gezielter
 Test stellt sicher, dass bei abweichenden SOU-Bytes kein Player startet.
+
+[Die isolierte Professor-Sprachprobe](https://github.com/nauen/adventure_studio/actions/runs/47770358882/artifacts/16037762680)
+ist grün. Neben den beiden unveränderten Spieldateien lag ausschließlich
+die native SOU im Spielerordner. Die alte Aufnahme blieb hörbar,
+Untertitel und Mundwechsel sichtbar und Escape beendete die Wiedergabe.
+Beide ursprünglichen Enden bestanden. Dieser Nachweis ergänzt Station 7,
+ist aber keine durchgehende 5-BUILD-Abnahme oder Veröffentlichung.
