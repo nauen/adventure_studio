@@ -12,10 +12,12 @@ from PIL import ImageChops, ImageGrab
 
 from adventure_studio.scumm_station_probe import PANELS, run as play_station
 from replay_station_authored_animation_marker import click
+from station_random_value_contract import random_fixture
 
 
-REGIONS = {"-2": (428, 236, 668, 269), "-1": (428, 287, 668, 320),
-           "0": (428, 332, 668, 365), "not-drawn": (428, 384, 668, 417)}
+VALUES = tuple(str(value) for value, _, _ in random_fixture())
+REGIONS = dict(zip(VALUES, ((428, 236, 668, 269), (428, 287, 668, 320), (428, 332, 668, 365))),
+               **{"not-drawn": (428, 384, 668, 417)})
 VERBS = {"reset": (230, 534), "draw": (232, 565), "read": (399, 552)}
 
 
@@ -59,7 +61,8 @@ def observe(output, process):
     time.sleep(2.2)
     assert read("initial-control") == "not-drawn"
     draws = []
-    for attempt in range(13):
+    zero_based = VALUES[0] == "0"
+    for attempt in range(24 if zero_based else 13):
         press("reset")
         time.sleep(.42)
         press("draw")
@@ -72,9 +75,15 @@ def observe(output, process):
             time.sleep(.6)
             path = "escape"
         observed = read(f"{path}-{attempt:02d}")
-        assert observed in ("-2", "-1", "0"), f"The {path} did not commit a valid draw: {observed}"
+        assert observed in VALUES, f"The {path} did not commit a valid draw: {observed}"
         draws.append({"path": path, "value": int(observed)})
-    assert len({row["value"] for row in draws}) >= 2, "All native draws were identical"
+        if zero_based and attempt > 0 and {row["value"] for row in draws} == set(map(int, VALUES)):
+            break
+    actual = {row["value"] for row in draws}
+    if zero_based:
+        assert actual == set(map(int, VALUES)), f"Not all zero-based values observed: {actual}"
+    else:
+        assert len(actual) >= 2, "All native draws were identical"
     return draws
 
 
@@ -83,6 +92,7 @@ def run(browser, output):
     saved = browser / "station-random-value.studio.json"
     archive = browser / "adventure.zip"
     assert report["passed"] and sha256(saved.read_bytes()).hexdigest() == report["saved_sha256"]
+    assert report.get("bounds", [-2, 0]) == [int(VALUES[0]), int(VALUES[-1])]
     assert sha256(archive.read_bytes()).hexdigest() == report["archive_sha256"]
     game = output / "game"
     game.mkdir(parents=True)
