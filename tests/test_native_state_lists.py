@@ -9,7 +9,7 @@ from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition, set_sequence_skippable
 
 
 CELL = "cell:ArchiveCodes:2"
@@ -80,3 +80,17 @@ class NativeStateListsTest(unittest.TestCase):
         self.assertIn("int* ASStateList_List1;", header)
         with self.assertRaisesRegex(ValueError, "kollidiert"):
             inject_state_lists(boot, "int ASStateList_List1;", "Office", lists)
+
+    def test_relative_list_change_declares_escape_snapshot_before_verb_cases(self):
+        raw = append_sequence_step(self.with_list(), "Office", "Photo", "Pull", "Spielvariable ändern",
+                                   None, None, "var:" + CELL, 1)
+        raw = set_sequence_skippable(raw, "Office|Photo|Pull", True)
+        doc = parse_document(raw)
+        office = next(room for room in doc.rooms if room.name == "Office")
+        source = inject_interaction_sequences(scummc_room_source(office), office.name, doc.interaction_sequences,
+                                              doc.actors, doc.costumes, office, doc.sound_assets,
+                                              inventory_rooms=doc.rooms)
+        snapshot = "ASBeforeList_ArchiveCodes_1"
+        self.assertRegex(source, rf"verb\([^)]*\)\s*\{{\s+int {snapshot};\s+case Pull:")
+        self.assertIn(f"{snapshot} = ASStateList_ArchiveCodes[1];", source)
+        self.assertIn(f"ASStateList_ArchiveCodes[1] = {snapshot};", source)

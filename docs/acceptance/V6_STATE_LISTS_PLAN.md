@@ -73,3 +73,11 @@ Der [Compiler-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/4
 einer Liste ihre freie Kennung wiederverwendet werden kann, auch wenn
 eine andere Liste mit längerer ähnlicher Kennung existiert. Das geprüfte
 ursprüngliche Export-ZIP blieb bytegleich.
+
+Auch **Spielvariable ändern** für einen Listenplatz ist mit aktiviertem
+Escape exportierbar. Der [bisherige Compilerfehler](https://github.com/nauen/adventure_studio/actions/runs/47778853956/job/146492626555)
+ist mit derselben Projektvariante [behoben](https://github.com/nauen/adventure_studio/actions/runs/47779101708/artifacts/16041098617).
+[Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47779505621/artifacts/16041838345)
+bestätigt: Normal bleibt die Eingabe während der Wartezeit gesperrt;
+Escape gibt sie sofort frei. Der Hinweis erscheint in beiden Fällen
+mit genau der einmaligen Änderung, nicht mit einem doppelt erhöhten Wert.
