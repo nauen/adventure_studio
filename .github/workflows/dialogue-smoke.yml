@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -65,7 +65,7 @@ jobs:
             echo 'The baseline unexpectedly linked the skippable relative list step'
             exit 1
           fi
-          grep -Ei 'Office\.scc.*(syntax|error)|syntax error' /tmp/snapshot-proof/baseline.log
+          grep -Ei 'Office\.scc.*(syntax|error)|syntax error|parse error' /tmp/snapshot-proof/baseline.log
           python /tmp/snapshot-proof/build.py /tmp/snapshot-proof/adventure.zip
       - uses: actions/upload-artifact@v4
         if: always()
