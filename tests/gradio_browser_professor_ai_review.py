@@ -130,7 +130,7 @@ def run(output, *, background=False):
 
         def upload(candidate):
             upload = page.locator("#ai-background-upload")
-            remove = upload.get_by_role("button", name="Remove file", exact=True)
+            remove = upload.get_by_role("button", name="Clear", exact=True)
             if remove.is_visible():
                 remove.click()
                 expect(remove).to_have_count(0)
