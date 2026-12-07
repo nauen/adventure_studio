@@ -481,8 +481,8 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
-        post_alarm_observer=None, service_check_only=False, alarm_stopped_by_ack=False,
-        capture_rate=None) -> dict:
+        post_alarm_observer=None, opened_hatch_observer=None,
+        service_check_only=False, alarm_stopped_by_ack=False, capture_rate=None) -> dict:
     if service_check_only and service_observer is None:
         raise ValueError("A service-only check needs an observer")
     if not os.environ.get("DISPLAY"):
@@ -890,6 +890,12 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             report["native_retry_succeeded_and_old_expiry_cannot_overwrite"] = True
             passage((448, 400), "reactor", "opened-hatch-reactor-return")
             passage((768, 400), "airlock", "opened-hatch-airlock-return")
+            if opened_hatch_observer is not None:
+                passage((448, 400), "reactor", "opened-hatch-look-reactor")
+                passage((448, 400), "service", "opened-hatch-look-service")
+                report["opened_hatch_observation"] = opened_hatch_observer(output, process)
+                passage((800, 400), "reactor", "opened-hatch-look-reactor-again")
+                passage((768, 400), "airlock", "opened-hatch-look-airlock")
             wait_for("opened-hatch-persisted", lambda f: window_state(f, "idle", opened=True))
             report["native_open_hatch_persisted"] = True
 

@@ -81,3 +81,52 @@ class NativeLookInteractionTest(unittest.TestCase):
             set_sequence_condition(pending, base_identity, "var:Alarm", 1,
                                    second_target="var:AlarmAcknowledged", second_value=0,
                                    second_operator=">=", join="and")
+
+    def test_three_conditions_can_separate_otherwise_identical_look_variants(self):
+        with TemporaryDirectory() as work:
+            story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        base = f"{ROOM}|{PANEL}|LookAt"
+        updated = raw
+        for opened, message in ((0, "AIRLOCK STILL CLOSED"), (1, "AIRLOCK IS OPEN")):
+            updated = append_sequence_step(updated, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
+                                           None, None, None, None, 120, 45, subtitle=message)
+            updated = set_sequence_condition(updated, base, "var:Alarm", 1,
+                                             second_target="var:AlarmAcknowledged", second_value=1,
+                                             additional_conditions=(("and", "var:AirlockOpened", "==", opened),))
+        _, reopened = parse_studio_project(canonical_studio_project(story, updated))
+        doc = parse_document(reopened)
+        room = next(room for room in doc.rooms if room.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                               doc.interaction_sequences, doc.actors, doc.costumes, room)
+        witness = emitted.split(f"    object {PANEL} {{", 1)[1].split("    object ", 1)[0]
+        self.assertIn("((ASGameVar_Alarm == 1) && (ASGameVar_AlarmAcknowledged == 1)) && (ASGameVar_AirlockOpened == 0)", witness)
+        self.assertIn("((ASGameVar_Alarm == 1) && (ASGameVar_AlarmAcknowledged == 1)) && (ASGameVar_AirlockOpened == 1)", witness)
+        pending = append_sequence_step(updated, ROOM, PANEL, "LookAt", "Warten", None, None, None, 1)
+        with self.assertRaisesRegex(ValueError, "overlapping conditions"):
+            set_sequence_condition(pending, base, "var:Alarm", 1,
+                                   second_target="var:AlarmAcknowledged", second_value=1,
+                                   additional_conditions=(("and", "var:AirlockOpened", ">=", 0),))
+
+    def test_four_conditions_keep_visible_left_grouping_in_export(self):
+        from adventure_studio.studio_sequences import sequence_choices
+
+        with TemporaryDirectory() as work:
+            story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        base = f"{ROOM}|{PANEL}|LookAt"
+        updated = append_sequence_step(raw, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
+                                       None, None, None, None, 120, 45, subtitle="CHECK")
+        updated = set_sequence_condition(updated, base, "var:Alarm", 1,
+                                         second_target="var:AlarmAcknowledged", second_value=1,
+                                         additional_conditions=(("or", "var:AirlockOpened", "==", 1),
+                                                                ("and", "var:MainPower", "==", 1)))
+        _, reopened = parse_studio_project(canonical_studio_project(story, updated))
+        doc = parse_document(reopened)
+        room = next(room for room in doc.rooms if room.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                               doc.interaction_sequences, doc.actors, doc.costumes, room)
+        self.assertIn("(((ASGameVar_Alarm == 1) && (ASGameVar_AlarmAcknowledged == 1)) || "
+                      "(ASGameVar_AirlockOpened == 1)) && (ASGameVar_MainPower == 1)", emitted)
+        label, identity = next((name, value) for name, value in sequence_choices(reopened)
+                               if value.startswith(base))
+        self.assertIn("((Variable Alarm == 1 UND var:AlarmAcknowledged == 1) ODER var:AirlockOpened == 1) UND var:MainPower == 1", label)
+        self.assertTrue(identity.endswith("|or|var:AirlockOpened|==|1|and|var:MainPower|==|1"))
