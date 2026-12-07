@@ -4922,7 +4922,7 @@ def make_app():
             [*extra_inputs, native_second_target], [native_extra_draft, *extra_fields],
             concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
 
-        def condition_form_arguments(target, state, operator, second, value, second_operator, join, rhs, second_rhs):
+        def condition_form_arguments(target, state, operator, second, value, second_operator, join, rhs=None, second_rhs=None):
             return (rhs_value(target, state, rhs), operator, second,
                     rhs_value(second, value, second_rhs), second_operator, join)
 

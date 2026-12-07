@@ -67,3 +67,20 @@ class ConditionDraftContextTest(unittest.TestCase):
         with self.assertRaises(gr.Error):
             add(newer, yes, context, authored, -1,
                 "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 0)
+
+        left, right = "var:AirlockOpened", "var:AlarmAcknowledged"
+        comparison_draft, *_ = add(raw, identity, loaded, draft, -1,
+                                   left, "and", left, "!=", 0, right)
+        both = save(raw, identity, left, None, None, None, loaded, "Service", comparison_draft,
+                    0, "==", left, 1, "<=", "or", right, right)
+        result = next(iter(both.values()))
+        variant_id = both[context_state][0]
+        self.assertEqual(sequence_condition_fields(result, variant_id), (left, right))
+        values = {getattr(widget, "elem_id", None): value for widget, value in both.items()}
+        for name in ("native-condition-rhs", "native-condition-second-rhs"):
+            self.assertEqual(values[name]["value"], right)
+            self.assertTrue(values[name]["visible"])
+        row = callbacks["select_extra_row"].fn(result, variant_id, both[context_state],
+                                                both[rows_state], 0)
+        self.assertEqual(row[-1]["value"], right)
+        self.assertFalse(row[-3]["visible"])

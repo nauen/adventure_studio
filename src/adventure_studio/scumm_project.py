@@ -559,7 +559,7 @@ class InteractionSequence:
     additional_conditions: tuple[tuple[str, str, str, int | str], ...] = ()
 
     @property
-    def condition_tail(self) -> tuple[tuple[str, str, str, int], ...]:
+    def condition_tail(self) -> tuple[tuple[str, str, str, int | str], ...]:
         """Additional comparisons following the primary condition, in author order."""
         if self.condition_second_target is None:
             return self.additional_conditions
