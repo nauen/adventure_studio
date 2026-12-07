@@ -144,6 +144,15 @@ class ProfessorAiReviewPath(unittest.TestCase):
             # This calls the same importer as the existing room form, on
             # a separate draft so it cannot change the author's saved room.
             imported = import_room_background(self.native, "Office", str(png))
+            # Simulate another normal edit while the candidate is pending.
+            # Applying the cached whole draft would silently revert it.
+            current = json.loads(self.native)
+            current["inventory_layout"] = [2, 2]
+            current = json.dumps(current)
+            rebased = parse_document(import_room_background(current, "Office", str(png)))
+            self.assertNotEqual(parse_document(imported).inventory_layout, (2, 2))
+            self.assertEqual(rebased.inventory_layout, (2, 2))
+            self.assertEqual(rebased.rooms, parse_document(imported).rooms)
             # The same display name (even the same temporary path) does not
             # identify the content that was previewed and approved by the author.
             substituted = original.copy()

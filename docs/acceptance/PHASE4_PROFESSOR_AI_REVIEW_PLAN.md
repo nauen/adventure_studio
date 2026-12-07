@@ -124,3 +124,12 @@ Der vorhandene Professor-Fixturetest belegt nun ausdrücklich zwei
 gültig importierbare, aber unterschiedliche Büro-PNGs mit demselben Namen
 und unverändertem Ausgangsprojekt. Er liefert die vorbereitete
 Verwechslungsprobe, nicht bereits die implementierte Bindung im KI-Editor.
+
+Die Probe enthält auch eine Änderung am Inventarraster während der
+Vorschau. Das erneute Anwenden desselben geprüften PNG auf den aktuellen
+Entwurf behält das Raster bei und liefert exakt dieselben Räume wie das
+vorab geprüfte Bild. Eine bloße Übernahme des alten Gesamtentwurfs würde
+das neue Raster verlieren. Nur unabhängige Änderungen dürfen so erhalten
+bleiben; eine zwischenzeitliche Änderung am Zielraum verlangt weiterhin
+eine neue Vorschau. Die Probe belegt den vorhandenen Import, nicht die
+Übernahmefunktion der KI-Oberfläche.
