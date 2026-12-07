@@ -693,7 +693,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, requires_ordered_value_commit)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -1153,6 +1153,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(costume_change(step, "            "))
             elif isinstance(step, CostumePreloadStep):
                 instructions.append(f"            loadCostume(ResRoom::{step.costume}Cost);\n")
+            elif isinstance(step, CostumeProtectionStep):
+                instructions.append(f"            {step.operation}Costume(ResRoom::{step.costume}Cost);\n")
             elif isinstance(step, ActorPaletteStep):
                 color = 255 if step.color is None else step.color
                 instructions.extend((f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n",
@@ -1315,6 +1317,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_sounds = {}
         final_sound_locks = {}
         final_room_locks = {}
+        final_costume_locks = {}
         stop_native_talk = False
         restore_room_notice = False
         for step in sequence.steps:
@@ -1421,6 +1424,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     final_sound_locks[step.sound_id] = step.operation
             elif isinstance(step, RoomProtectionStep):
                 final_room_locks[step.room] = step.operation
+            elif isinstance(step, CostumeProtectionStep):
+                final_costume_locks[step.costume] = step.operation
             elif isinstance(step, VerbPresentationStep):
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
@@ -1597,6 +1602,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                {operation}Sound({sound_id});\n"
         for target_room, operation in final_room_locks.items():
             commit += f"                {operation}Room({target_room});\n"
+        for costume, operation in final_costume_locks.items():
+            commit += f"                {operation}Costume(ResRoom::{costume}Cost);\n"
         return (snapshot + "            cutscene(0) {\n"
                 + "                try {\n"
                 + "".join("        " + line for line in actions.splitlines(True))
