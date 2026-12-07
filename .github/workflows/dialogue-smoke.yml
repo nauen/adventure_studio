@@ -30,6 +30,11 @@ jobs:
       - name: Play the exact Chrome ZIP through completion, interruption, exit and original endings
         run: |
           echo 'a1fc66aff3edbe96de3d1aa10c56fc5fdd7af080e29cfcd7d99171ddd3e7cbe0  /tmp/station-state-browser/station-shared-diagnosis.zip' | sha256sum -c
+          stock_vm="$(command -v scummvm)"
+          mkdir -p /tmp/scummvm-with-script-trace
+          printf '#!/bin/sh\nexec "%s" --debugflags=SCRIPTS --debuglevel=3 "$@"\n' "$stock_vm" >/tmp/scummvm-with-script-trace/scummvm
+          chmod +x /tmp/scummvm-with-script-trace/scummvm
+          export PATH="/tmp/scummvm-with-script-trace:$PATH"
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_game_wide_diagnosis.py /tmp/station-state-browser /tmp/station-state-stock
           test -s /tmp/station-state-stock/native-game-wide-diagnosis.json
       - uses: actions/upload-artifact@v4

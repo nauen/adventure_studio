@@ -3,19 +3,18 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import time
 from zipfile import ZipFile
 
 from PIL import ImageChops, ImageGrab
 
-from adventure_studio.scumm_dialogue_probe import _click, _run, _walk_click
+from adventure_studio.scumm_dialogue_probe import _run, _walk_click
 from adventure_studio.scumm_station_probe import PANELS, in_room, observation, run as play_station
 
 REGIONS = {"running": (428, 236, 668, 269), "completed": (428, 287, 668, 320),
            "aborted": (428, 332, 668, 365)}
-PUSH, PULL, CLOSE, LOOK = (392, 524), (399, 552), (232, 565), (328, 535)
+PUSH, PULL, CLOSE, LOOK = (414, 535), (414, 562), (238, 562), (330, 535)
 STATUS, CONTROL_DOOR, SERVICE_EXIT = PANELS["status"][2], (768, 400), (240, 400)
 
 
@@ -26,11 +25,12 @@ def observe(output, process, mode):
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
     def verb(button, target):
-        _click(*button)
-        time.sleep(.15)
-        # Stock samples hovered objects and clicks on separate frames.
-        _run(["xdotool", "mousemove", *map(str, target), "sleep", "0.15", "click", "1"], timeout=5)
-        _run(["xdotool", "mousemove", "10", "10"])
+        # Aim at the center of the visible verb and hold both positions
+        # through a native frame on either side of the button events.
+        _run(["xdotool", "mousemove", *map(str, button), "sleep", "0.15",
+              "click", "1", "sleep", "0.20", "mousemove", *map(str, target),
+              "sleep", "0.15", "click", "1", "sleep", "0.25",
+              "mousemove", "10", "10"], timeout=5)
 
     def enter(room, target):
         _walk_click(*target)
