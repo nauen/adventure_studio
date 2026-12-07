@@ -5,7 +5,7 @@ Für die Werkzeuge zeigt der [Vergleich nach Autorenaufgabe](SCUMMC_WERKZEUGE.md
 
 | Art | Erfasst | Abgenommen | Teilbelegt | Prüfbedarf | Nicht geprüft | Nur Quellenindex |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Compiler-Builtin | 325 | 2 | 118 | 1 | 204 | 0 |
+| Compiler-Builtin | 325 | 2 | 119 | 1 | 203 | 0 |
 | Werkzeug | 15 | 0 | 13 | 0 | 2 | 0 |
 | Ressource | 24 | 0 | 24 | 0 | 0 | 0 |
 | Grammatik-Index | 74 | 0 | 0 | 0 | 0 | 74 |
@@ -22,6 +22,7 @@ Jede Zeile zeigt die ursprüngliche ScummC-Funktion, den Weg im Studio und die k
 
 | ScummC | Stand | Studio-Zugang | Speichern/Export und Nachweis | Noch offen |
 | --- | --- | --- | --- | --- |
+| [loadRoom](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370) | Teilbelegt | Native Interaktionsabläufe → Raum vorladen → vorhandenen Zielraum wählen, speichern und erneut öffnen. | Station 7: Im bytegleichen Desktop-/Handy-Export lädt der Klick am Statusfeld erstmals den Reaktor, ohne den Raum zu wechseln. Ohne Aktion lädt er erst an der Osttür. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten. [1](https://github.com/nauen/adventure_studio/actions/runs/47870987299/artifacts/16081959000) [2](https://github.com/nauen/adventure_studio/actions/runs/47871966780/artifacts/16083737124) | Weitere Aufrufkontexte und Raumvarianten separat prüfen; Sperren, Entsperren und Vormerken sind eigene Fähigkeiten. |
 | [setBoxFlags](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setBoxFlags.xml) | Teilbelegt | Eine Use-Regel kann ein natives Walkbox-Gate öffnen und wieder schließen. | Zwei reversible Gates über eine Raumrückkehr wurden nativ geprüft. [1](https://github.com/nauen/adventure_studio/actions/runs/45064059570) | Weitere Flag-Kombinationen und ihre Studio-Bedienung abgleichen. |
 | [setRoomColor](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setRoomColor.xml) | Teilbelegt | Native Interaktionsabläufe → Raumfarbe setzen; Vorschau und Speicherung. | Palettenplatz 6 in der Werkstatt färben und wiederherstellen; derselbe Endzustand nach Escape. [1](https://github.com/nauen/adventure_studio/actions/runs/47248935169/artifacts/15798206258) [2](https://github.com/nauen/adventure_studio/actions/runs/47249980051/artifacts/15800050630) | Weitere Raum-/Plattformprofile und Kombinationen mit Farbzyklen prüfen. |
 | [setRoomCycleDelay](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setRoomCycleDelay.xml) | Teilbelegt | Native Interaktionsabläufe → Farbzyklus steuern. Vorhandenen benannten Zyklus wählen, Tick-Intervall sehen und den Schritt speichern. | Hafenwasser mit einer Hotspot-Aktion einfrieren und sichtbar wieder bewegen; Escape kürzt die Pause, beide ursprünglichen Enden bleiben. [1](https://github.com/nauen/adventure_studio/actions/runs/47251394987/artifacts/15802086820) [2](https://github.com/nauen/adventure_studio/actions/runs/47251394987/artifacts/15801403350) | Weitere Geschwindigkeiten, Plattformprofile und Kombinationen mit gemeinsam eingefärbten Objekten nativ prüfen. |

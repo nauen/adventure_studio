@@ -45,8 +45,6 @@ Raum. [ScummC-Quellinventur](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7
 [ScummVM-Handler](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L1775-L1879),
 [Speicherverwaltung](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/resource.cpp#L1079-L1123).
 
-Nur Abnahmevorbereitung. Noch keine neue Studio-Funktion.
-
 ## Geprüfter Kaltstart ohne Vorladen
 
 [Stock ScummVM am bestehenden Studio-Export](https://github.com/nauen/adventure_studio/actions/runs/47864344425/artifacts/16078024862):
@@ -56,4 +54,21 @@ Technikgang (Pixel `82/105/123`). Der echte Klick an der Osttür
 lud erstmals Ressource 1; das Reaktorbild wurde sichtbar
 (`49/84/74`). Die Warmfassung muss diese physische Ladung an den
 Statusfeld-Klick vorziehen und an der Osttür denselben Raum zeigen.
-Die neue Autorenfunktion ist dadurch noch nicht umgesetzt.
+Die Kaltmessung allein belegt keine neue Autorenfunktion.
+
+## Nachweis im regulären Studio
+
+[Chrome: Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/47870987299/artifacts/16081959000): Am
+Statusfeld unter **Aktion hinzufügen / bearbeiten → Raum vorladen**
+den Reaktor gewählt, gespeichert und erneut geöffnet. Desktop und
+Handy erzeugen dieselbe gespeicherte Projektdatei und dasselbe ZIP.
+Das Kontrollprojekt unterscheidet sich nur durch das Vorladen.
+
+[Unverändertes ScummVM: dieselben Exporte](https://github.com/nauen/adventure_studio/actions/runs/47871966780/artifacts/16083737124):
+In beiden Fassungen bleibt das Statusfeld im Technikgang sichtbar.
+Mit Vorladen lädt ScummVM Reaktor-Ressource 1 beim Statusfeld-Klick
+und an der Osttür nicht erneut. Ohne Vorladen lädt sie erstmals
+an der Osttür. Erst der normale Durchgang zeigt in beiden Fassungen
+den Reaktor. Beide bisherigen Endläufe und der unveränderte
+Kontrollspielstand sind separat mit derselben Warmfassung bestätigt.
+Raumschutz und Freigabe bleiben getrennt zu prüfen.
