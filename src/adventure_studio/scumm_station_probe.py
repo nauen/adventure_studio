@@ -482,14 +482,15 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
         post_alarm_observer=None, opened_hatch_observer=None,
-        service_check_only=False, alarm_stopped_by_ack=False) -> dict:
+        service_check_only=False, alarm_stopped_by_ack=False,
+        manifest_path: Path | None = None) -> dict:
     if service_check_only and service_observer is None:
         raise ValueError("A service-only check needs an observer")
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
         raise ValueError("Missing linked Station 7 resources")
-    manifest = json.loads((game / "game-goal.json").read_text(encoding="utf-8"))
+    manifest = json.loads((manifest_path or game / "game-goal.json").read_text(encoding="utf-8"))
     if (manifest.get("condition") != "end_game" or
             {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
             != {("Airlock", "LaunchPanel", "Push")}):

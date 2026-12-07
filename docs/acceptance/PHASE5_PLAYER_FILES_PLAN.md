@@ -1,0 +1,30 @@
+# Phase 5: Spielpaket ohne Autorenprojekt prüfen
+
+**Vorbereitung für 5-BUILD, keine Produktabnahme oder Veröffentlichung.**
+Die reguläre Studio-Projektdatei bleibt für Autoren vollständig.
+Die Stock-Prüfung trennt den spielbaren Teil eines bereits belegten
+Studio-Downloads von Story- und Diagnosematerial.
+
+1. Ein gespeichertes Projekt im dokumentierten Studio öffnen, mit
+   demselben v6-Profil zweimal exportieren und beide Archive vergleichen.
+   Der Prüflauf protokolliert ZIP-Hash, Profil und die nativen Dateien.
+2. In einem frischen Spielordner nur `tentacle.000`, `tentacle.001`
+   und, falls enthalten, `tentacle.sou` bereitstellen. Die Dateien
+   stammen bytegleich aus genau diesem Download. `project.json`,
+   `story.json` und die erwarteten Enden bleiben außerhalb des
+   Spielordners.
+3. Unverändertes ScummVM mit genau diesem Spielordner starten. In
+   Station 7 beide ursprünglichen Enden und die vorhandene native
+   Laden-/Speichernprobe nachweisen. Separat ein bereits vertontes
+   Referenzspiel mit seiner SOU prüfen: Bild, Untertitel und Audio
+   funktionieren aus demselben Paket.
+4. Eine falsche Paket-Summe oder fehlende Spieldateien erklären, bevor
+   der Prüflauf versucht, damit ein Spiel zu starten. Einen bereits
+   existierenden Autorenstand nicht überschreiben.
+
+Der isolierte [Station-Prüfpfad](../../tests/replay_station_player_files.py)
+verwendet die native Spielprobe mit getrennter Diagnose. Ein Lokaltest
+bestätigt die Trennung für Archive mit und ohne das optionale SOU.
+Der Spielpfad aus einem getrennten Ordner und die zusammenhängende
+Distributionsabnahme stehen noch aus; die aktuelle Studio-Exportfunktion
+und die Paketform für Autoren ändern sich hier nicht.
