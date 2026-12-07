@@ -531,6 +531,15 @@ class RoomCue:
     steps: tuple[RoomCueAction, ...]
     on_cancel: tuple[RoomCueAction, ...] = ()
     start_on_entry: bool = False
+    scope: str = "room"
+
+
+def available_room_cues(cues: tuple[RoomCue, ...], room: str) -> tuple[RoomCue, ...]:
+    return tuple(cue for cue in cues if cue.room == room or cue.scope == "game")
+
+
+def global_cue_symbol(cue: RoomCue) -> str:
+    return f"{cue.room}::ASGlobalCue_{cue.id}"
 
 
 INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
@@ -865,7 +874,8 @@ def document_dict(document: GameDocument) -> dict:
             {"room": cue.room, "id": cue.id, "label": cue.label,
              "steps": [_step_dict(step) for step in cue.steps],
              "on_cancel": [_step_dict(step) for step in cue.on_cancel],
-             **({"start_on_entry": True} if cue.start_on_entry else {})}
+             **({"start_on_entry": True} if cue.start_on_entry else {}),
+             **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
                             for item in document.state_lists]} if document.state_lists else {}),
@@ -1486,6 +1496,8 @@ def _validate_document(document: GameDocument) -> None:
         if key in room_cue_keys or not isinstance(cue.label, str) or not cue.label.strip():
             raise ValueError("Ein Hintergrundablauf braucht einen Namen und eine eindeutige ID im Raum.")
         room_cue_keys.add(key)
+        if cue.scope not in ("room", "game"):
+            raise ValueError("Ein Hintergrundablauf ist raumlokal oder spielweit.")
         if type(cue.start_on_entry) is not bool:
             raise ValueError("Der Raumablauf braucht eine gültige Startauslösung.")
         if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
@@ -1495,6 +1507,8 @@ def _validate_document(document: GameDocument) -> None:
         cue_actions = (*((step, False) for step in cue.steps),
                        *((step, True) for step in cue.on_cancel))
         for step, cancelling in cue_actions:
+            if cue.scope == "game" and not isinstance(step, (DelayStep, SetGameVariableStep)):
+                raise ValueError("Spielweite Abläufe brauchen Aktionen ohne Raumziel.")
             if isinstance(step, SoundEffectStep):
                 if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
                         or step.operation not in (("stop",) if cancelling else ("start", "stop"))):
@@ -1510,6 +1524,10 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError(f"{room.name}/{cue.label}: Die Wartezeit muss aus positiven ganzen Sekunden bestehen.")
             elif not isinstance(step, (RoomColor, RoomLight)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
+
+    global_ids = {cue.id for cue in document.room_cues if cue.scope == "game"}
+    if any(sum(cue.id == identifier for cue in document.room_cues) != 1 for identifier in global_ids):
+        raise ValueError("Die ID eines spielweiten Hintergrundablaufs muss im Projekt eindeutig sein.")
 
     timed_targets = set()
     for sequence in document.interaction_sequences:
@@ -1588,8 +1606,7 @@ def _validate_document(document: GameDocument) -> None:
                                     walkbox_count=len(room.walkboxes),
                                     inventory_rooms=document.rooms, room_name=room.name,
                                     costume_ids=costumes_by_name,
-                                    cue_symbols={cue_id: cue_id for owner, cue_id in room_cue_keys
-                                                 if owner == room.name})
+                                    cue_symbols={cue.id: cue.id for cue in available_room_cues(document.room_cues, room.name)})
         if sequence.condition_variable is not None:
             check_value_reference(sequence.condition_variable)
             value = sequence.condition_state
@@ -1743,9 +1760,10 @@ def _validate_document(document: GameDocument) -> None:
                                                  if asset.room == room.name}):
                     raise ValueError("Interaction sound effect requires a room sound and start/stop operation")
             elif isinstance(step, RoomCueStep):
-                if (not isinstance(step.cue_id, str) or (room.name, step.cue_id) not in room_cue_keys
+                if (not isinstance(step.cue_id, str)
+                        or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)
                         or step.operation not in ("start", "stop", "wait")):
-                    raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums.")
+                    raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
                 if sequence.skippable and step.operation != "wait":
                     raise ValueError("Hintergrundabläufe können noch nicht aus einem mit Escape überspringbaren Ablauf gesteuert werden.")
             elif isinstance(step, VoiceLineStep):
@@ -2853,11 +2871,11 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Raumabläufe müssen als Liste gespeichert sein.")
     room_cues = []
     for raw_cue in raw_cues:
-        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry"},
+        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
-                                 item.get("start_on_entry", False)))
+                                 item.get("start_on_entry", False), item.get("scope", "room")))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")

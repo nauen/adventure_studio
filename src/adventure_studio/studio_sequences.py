@@ -34,7 +34,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate, RoomCue, RoomCueStep,
-                            canonical_json, parse_document, resolve_sequence_use_rule)
+                            available_room_cues, canonical_json, parse_document, resolve_sequence_use_rule)
 from .story_document import parse_story_document
 from .story_to_scumm import compile_story_to_scumm
 from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render_costume_frame,
@@ -4496,7 +4496,7 @@ def _room_cue_index(document, room, cue_id):
 
 
 def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
-                  start_on_entry: bool | None = None) -> tuple[str, str]:
+                  start_on_entry: bool | None = None, scope: str | None = None) -> tuple[str, str]:
     """Save the name and trigger without changing the existing cue identity."""
     document = parse_document(raw)
     label = label.strip() if isinstance(label, str) else ""
@@ -4504,13 +4504,17 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                         and cue.label.casefold() == label.casefold() for cue in document.room_cues):
         raise ValueError("Gib dem Hintergrundablauf einen eindeutigen Namen in diesem Raum.")
     settings = {} if start_on_entry is None else {"start_on_entry": start_on_entry}
+    if scope is not None:
+        settings["scope"] = scope
     cues = list(document.room_cues)
     if cue_id is None:
-        owned = {cue.id for cue in cues if cue.room == room}
+        game = scope == "game"
+        prefix = "GameCue" if game else "Cue"
+        occupied = {cue.id for cue in cues if game or cue.room == room or cue.scope == "game"}
         number = 1
-        while f"Cue{number}" in owned:
+        while f"{prefix}{number}" in occupied:
             number += 1
-        cue_id = f"Cue{number}"
+        cue_id = f"{prefix}{number}"
         cues.append(RoomCue(room, cue_id, label, (), **settings))
     else:
         index = _room_cue_index(document, room, cue_id)
@@ -4527,7 +4531,7 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
         raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
     cue = document.room_cues[index]
     for sequence in document.interaction_sequences:
-        if sequence.room != room:
+        if sequence.room != room and cue.scope != "game":
             continue
         guard = sequence.condition_native
         if ((guard is not None and guard.kind == ROOM_CUE_RUNNING and guard.subject == cue_id)
@@ -4608,7 +4612,8 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
 def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     document = parse_document(raw)
     from .scumm_state_lists import state_cell_label
-    cue_labels = {(cue.room, cue.id): cue.label for cue in document.room_cues}
+    cue_labels = {(room.name, cue.id): cue.label for room in document.rooms
+                  for cue in available_room_cues(document.room_cues, room.name)}
     list_labels = {item.id: item.label for item in document.state_lists}
 
     def target_label(target):
@@ -4654,7 +4659,7 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
                      if _identity(item) == identity), None)
     if sequence is None:
         return ()
-    labels = {cue.id: cue.label for cue in document.room_cues if cue.room == sequence.room}
+    labels = {cue.id: cue.label for cue in available_room_cues(document.room_cues, sequence.room)}
     list_labels = {item.id: item.label for item in document.state_lists}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")

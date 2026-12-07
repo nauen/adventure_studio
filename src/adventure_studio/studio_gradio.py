@@ -449,7 +449,7 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
-    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND
+    from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import MODAL_TEXT_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
     from .studio_sequences import COPY_GAME_VALUE_KIND, ROOM_CUE_KINDS, ROOM_CUE_WAIT
@@ -462,7 +462,8 @@ def make_app():
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
         if kind in ROOM_CUE_KINDS:
-            return [(cue.label, cue.id) for cue in document.room_cues if cue.room == room]
+            return [(cue.label + (" (spielweit)" if cue.scope == "game" else ""), cue.id)
+                    for cue in available_room_cues(document.room_cues, room)]
         if kind == SHUFFLE_STATE_LIST_KIND:
             return [(item.label, item.id) for item in document.state_lists]
         if kind == "Spielvariable zufällig setzen":
@@ -4735,7 +4736,7 @@ def make_app():
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
             cue_states = [(f"{cue.label} {label}", f"native:{ROOM_CUE_RUNNING}:{cue.id}:{value}")
-                          for cue in document.room_cues if cue.room == room
+                          for cue in available_room_cues(document.room_cues, room)
                           for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,

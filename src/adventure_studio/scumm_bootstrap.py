@@ -687,7 +687,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
-                                game_variable_symbol, requires_ordered_value_commit)
+                                available_room_cues, game_variable_symbol, global_cue_symbol, requires_ordered_value_commit)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
     from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
@@ -699,12 +699,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
     from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
 
-    cues = {cue.id: cue for cue in room_cues if cue.room == room_name}
+    definitions = {cue.id: cue for cue in room_cues if cue.room == room_name}
+    cues = {cue.id: cue for cue in available_room_cues(room_cues, room_name)}
     # Native symbols are an export detail, independent of user labels and IDs.
     taken = set(re.findall(r"\bASRoomCue[0-9]+\b", source))
     cue_symbols = {}
     number = 0
-    for cue_id in cues:
+    for cue_id, cue in cues.items():
+        if cue.scope == "game":
+            cue_symbols[cue_id] = global_cue_symbol(cue)
+            continue
         while f"ASRoomCue{number}" in taken:
             number += 1
         cue_symbols[cue_id] = f"ASRoomCue{number}"
@@ -825,7 +829,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             source = source[:end] + completion + source[end:]
     active = [sequence for sequence in sequences
               if sequence.room == room_name and sequence not in passage_endings]
-    if not active and not cues:
+    if not active and not definitions:
         return source
     def transfer_plane(step):
         if step.plane != -1:
@@ -862,7 +866,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         recipe = recipes.get(step.result_id)
         if recipe is not None:
             targets.update((recipe.first_id, recipe.second_id))
-    targets.update(step.hotspot_id for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
+    targets.update(step.hotspot_id for cue in definitions.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
@@ -891,7 +895,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         source = source.replace(marker, global_declarations + marker, 1)
     declarations = [f"    object {target};\n" for target in sorted(targets - external)
                     if f"    object {target};\n" not in source]
-    if cues:
+    if definitions:
         # A cue can name any object in its room. Place its declaration
         # before verb bodies and after room resources, never above sounds.
         first_object = re.search(r"^    object \w+ \{\n", source, re.MULTILINE)
@@ -926,10 +930,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             + expire_window(target, step)
             + "    }\n"
             for target, (name, step) in timers.items()]
-    for cue_id, cue in cues.items():
-        name = cue_symbols[cue_id]
+    for cue_id, cue in definitions.items():
+        name = cue_symbols[cue_id].rsplit("::", 1)[-1]
+        local = "local " if cue.scope == "room" else ""
         body = "".join(cue_action(step, "        ") for step in cue.steps)
-        declarations.append(f"    local script {name}() {{\n{body}    }}\n")
+        declarations.append(f"    {local}script {name}() {{\n{body}    }}\n")
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
@@ -1795,9 +1800,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             continue
         segment = segment[:insertion] + native + segment[insertion:]
         source = source[:start] + segment + source[end:]
-    if cues:
+    if definitions:
         entry_marker = "    local script entry() {\n"
-        arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in cues.items()
+        arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                            if cue.start_on_entry)
         if arrivals:
             if source.count(entry_marker) != 1:
@@ -1807,7 +1812,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             end = source.index("\n    }\n", source.index(entry_marker)) + 1
             source = source[:end] + arrivals + source[end:]
         exit_marker = "    local script exit() {\n"
-        cleanup = "".join(cancel_cue(cue_id, "        ") for cue_id in cues)
+        cleanup = "".join(cancel_cue(cue_id, "        ") for cue_id, cue in definitions.items()
+                          if cue.scope == "room")
+        if not cleanup:
+            return source
         if exit_marker in source:
             source = source.replace(exit_marker, exit_marker + cleanup, 1)
         else:

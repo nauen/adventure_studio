@@ -29,10 +29,10 @@ from station_room_entry_fixture import (
 PUZZLE_STATE = "var:Diagnose"
 
 
-def puzzle_witness(project):
+def puzzle_witness(project, verb="Pull"):
     story, raw = parse_studio_project(project)
-    identity = "Service|StatusPanel|Pull"
-    raw = append_sequence_step(raw, "Service", "StatusPanel", "Pull", "Raummeldung anzeigen",
+    identity = f"Service|StatusPanel|{verb}"
+    raw = append_sequence_step(raw, "Service", "StatusPanel", verb, "Raummeldung anzeigen",
                                None, None, None, None, 120, 28, subtitle="DIAGNOSE LAEUFT")
     raw = set_sequence_condition(raw, identity, PUZZLE_STATE, 1)
     for result, text, y in ((2, "BEFUND VERFUEGBAR", 54), (-1, "DIAGNOSE ABGEBROCHEN", 76)):
@@ -48,15 +48,16 @@ def rgb_hex(color):
     return "#{:02x}{:02x}{:02x}".format(*color)
 
 
-def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
-    if entry and puzzle:
-        raise ValueError("This probe isolates the manually triggered puzzle cue.")
+def run(output, *, author_only=False, authored=None, entry=False, puzzle=False, gamewide=False, mobile=False):
+    if sum((entry, puzzle, gamewide)) > 1:
+        raise ValueError("Each cue lifecycle is verified in its own project.")
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     if authored is None:
         with TemporaryDirectory() as work:
             project = author_project(EXAMPLE.read_text(), Path(work))
-        source.write_text(puzzle_witness(project) if puzzle else project, encoding="utf-8")
+        source.write_text(puzzle_witness(project, "LookAt" if gamewide else "Pull") if puzzle or gamewide
+                          else project, encoding="utf-8")
     else:
         copyfile(authored / source.name, source)
     initial_story, original = parse_studio_project(source.read_text())
@@ -68,7 +69,8 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
         exe = os.environ.get("ADVENTURE_STUDIO_TEST_CHROME")
         browser = pw.chromium.launch(headless=True, args=["--no-sandbox"],
                                      **({"executable_path": exe} if exe else {"channel": "chrome"}))
-        page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        page = browser.new_page(viewport={"width": 390 if mobile else 1440, "height": 844 if mobile else 900},
+                                accept_downloads=True)
         page.set_default_timeout(60000)
         for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
             page.route(f"https://{host}/**", lambda route: route.abort())
@@ -162,7 +164,11 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             visible(field("story-change-report"), expected="Gemeinsames Studio-Projekt geladen", timeout=60)
-            visible("[role=tab]", "Native Interaktionsabläufe", action="click")
+            if mobile:
+                page.get_by_role("button", name="More tabs", exact=True).click()
+                page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+            else:
+                visible("[role=tab]", "Native Interaktionsabläufe", action="click")
             visible("[role=tab]", "Native Interaktionsabläufe", expected="true")
             select("native-room", "Service")
 
@@ -204,7 +210,8 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
             visible("#room-cue-step [role=option]", re.compile(rendered_label))
             page.keyboard.press("Escape")
 
-        saved = output / ("station-arrival.studio.json" if entry else "station-warning.studio.json")
+        proof = "arrival" if entry else "shared-diagnosis" if gamewide else "warning"
+        saved = output / f"station-{proof}.studio.json"
         if authored is None:
             load(source)
         if entry and authored is None:
@@ -227,6 +234,30 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
             section("Beim Stoppen")
             append("Sound stoppen", rf"1[.] Sound {ARRIVAL_ID}: stoppen", target=ARRIVAL_ID)
             append("Raumfarbe setzen", r"2[.] Raumfarbe: Platz 9", number=CEILING_INDEX, color=rgb_hex(IDLE_COLOR))
+            download("studio-project-save", "studio-project-download", saved)
+        elif gamewide and authored is None:
+            value("room-cue-name", "Wartungsdiagnose")
+            visible("#room-cue-scope label", "Spielweit", action="click")
+            visible("#room-cue-scope input[type=radio]", "Spielweit", expected="true")
+            click("room-cue-save")
+            visible(field("room-cue-status"), expected="Hintergrundablauf gespeichert.")
+            append("Spielvariable setzen", r"1[.] Spielvariable Diagnose = 1", number=1, target="Diagnose")
+            append("Warten", r"2[.] Warten: 8 s", number=8)
+            append("Spielvariable setzen", r"3[.] Spielvariable Diagnose = 2", number=2, target="Diagnose")
+            section("Beim Stoppen")
+            append("Spielvariable setzen", r"1[.] Spielvariable Diagnose = -1", number=-1, target="Diagnose")
+            for room, target, verb, op in (("Service", "StatusPanel", "Pull", "starten"),
+                                          ("Service", "StatusPanel", "Close", "stoppen"),
+                                          ("Control", "Door", "Push", "starten"),
+                                          ("Control", "Door", "Pull", "stoppen")):
+                select("native-room", room)
+                select("native-hotspot", target)
+                select("native-action-verb", verb)
+                select("native-action-kind", f"Hintergrundablauf {op}")
+                visible("#native-action-cue label", "Wartungsdiagnose (spielweit)", action="click")
+                visible("#native-action-cue input[type=radio]", "Wartungsdiagnose (spielweit)", expected="true")
+                click("native-action-add")
+                visible(field("native-action-steps"), expected=re.compile(f"Hintergrundablauf {op}: Wartungsdiagnose"))
             download("studio-project-save", "studio-project-download", saved)
         elif authored is None:
             value("room-cue-name", "Warnsignal")
@@ -284,6 +315,16 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
             assert asset.voc == entry_sound.read_bytes()
             assert doc == replace(original, room_cues=(cue,), sound_assets=doc.sound_assets)
             assert tuple(item for item in doc.sound_assets if item != asset) == original.sound_assets
+        elif gamewide:
+            assert cue.room == "Service" and cue.scope == "game" and cue.label == "Wartungsdiagnose"
+            assert cue.steps == (SetGameVariableStep("Diagnose", 1), DelayStep(8), SetGameVariableStep("Diagnose", 2))
+            assert cue.on_cancel == (SetGameVariableStep("Diagnose", -1),)
+            linked_steps = {(seq.room, seq.hotspot_id, seq.verb, step.operation)
+                            for seq in doc.interaction_sequences for step in seq.steps
+                            if isinstance(step, RoomCueStep) and step.cue_id == cue.id}
+            assert linked_steps == {("Service", "StatusPanel", "Pull", "start"), ("Service", "StatusPanel", "Close", "stop"),
+                                    ("Control", "Door", "Push", "start"), ("Control", "Door", "Pull", "stop")}
+            assert all(item in doc.interaction_sequences for item in original.interaction_sequences)
         else:
             assert cue.room == "Service" and cue.label == "Warnsignal"
             wait = cue.steps[1 + int(puzzle)]
@@ -313,6 +354,22 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
             section("Ablauf")
             select("room-cue-step", "3. Warten: 3 s")
             visible(field("room-cue-value"), "Sekunden", expected="3")
+        elif gamewide:
+            select("room-cue-select", "Wartungsdiagnose")
+            visible("#room-cue-scope input[type=radio]", "Spielweit", expected="true")
+            section("Ablauf")
+            select("room-cue-step", "2. Warten: 8 s")
+            visible(field("room-cue-value"), "Sekunden", expected="8")
+            if mobile:
+                scope = page.locator("#room-cue-scope")
+                scope.scroll_into_view_if_needed()
+                rect = scope.bounding_box()
+                assert rect and rect["x"] >= 0 and rect["x"] + rect["width"] <= 391, rect
+                page.screenshot(path=str(output / "mobile-game-wide-scope.png"))
+            for label, action in (("Control / Door / Push [sonst/immer]", "starten"),
+                                  ("Service / StatusPanel / Close [sonst/immer]", "stoppen")):
+                select("native-condition-sequence", label)
+                visible(field("native-action-steps"), expected=re.compile(f"Hintergrundablauf {action}: Wartungsdiagnose"))
         else:
             print("Check the reopened warning and its stored duration", flush=True)
             select("room-cue-select", "Warnsignal")
@@ -337,13 +394,13 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
 
         print("Export the reopened project through the visible Studio controls", flush=True)
         # The configured compiler path is shared with the native export in this tab.
-        linked = output / ("station-arrival.zip" if entry else "station-warning.zip")
+        linked = output / f"station-{proof}.zip"
         download("native-game-export-button", "native-game-export-file", linked)
         with ZipFile(linked) as bundle:
             assert parse_document(bundle.read("project.json").decode()) == doc
             hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
         (output / "browser-room-cue.json").write_text(json.dumps({
-            "passed": True, **({"mode": "puzzle-state"} if puzzle else {}),
+            "passed": True, **({"mode": "game-wide"} if gamewide else {"mode": "puzzle-state"} if puzzle else {}),
             "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
             "archive_sha256": sha256(linked.read_bytes()).hexdigest(), "linked_sha256": hashes,
         }, indent=2) + "\n")
@@ -354,4 +411,5 @@ if __name__ == "__main__":
     args = sys.argv[2:]
     authored = Path(args[args.index("--reopen-existing") + 1]) if "--reopen-existing" in args else None
     run(Path(sys.argv[1]), author_only="--author-only" in args, authored=authored,
-        entry="--entry" in args, puzzle="--puzzle-state" in args)
+        entry="--entry" in args, puzzle="--puzzle-state" in args, gamewide="--game-wide" in args,
+        mobile="--mobile" in args)
