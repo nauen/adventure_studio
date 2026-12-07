@@ -135,6 +135,17 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertTrue(next(item for item in parse_document(distinct).room_cues
                              if item.id == shared_id).start_on_game)
 
+        self.assertIn(("Beim Verlassen", "exit"), trigger_options("game", "entry")["choices"])
+        self.assertEqual(trigger_options("room", "exit")["value"], "manual")
+        departing, *_ = name_action(
+            distinct, "Service", shared_id, "Wartungsdiagnose", "steps", None, "exit",
+            refresh(distinct, "Service", shared_id, "steps", None, None)[3], "game")
+        self.assertEqual(refresh(departing, "Service", shared_id, "steps", None, None)[-1]["value"],
+                         "exit")
+        exit_cue = next(item for item in parse_document(departing).room_cues if item.id == shared_id)
+        self.assertTrue(exit_cue.start_on_exit)
+        self.assertFalse(exit_cue.start_on_game)
+
         def shared_options(room):
             updates = dict(zip(labels["outputs"], describe(ROOM_CUE_START, global_raw, room), strict=True))
             return updates[cue_control]["choices"]

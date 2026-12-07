@@ -1822,14 +1822,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         exit_marker = "    local script exit() {\n"
         cleanup = "".join(cancel_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                           if cue.scope == "room")
-        if not cleanup:
+        departures = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
+                             if cue.start_on_exit)
+        exit_actions = cleanup + departures
+        if not exit_actions:
             return source
         if exit_marker in source:
-            source = source.replace(exit_marker, exit_marker + cleanup, 1)
+            source = source.replace(exit_marker, exit_marker + exit_actions, 1)
         else:
             if source.count(entry_marker) != 1:
                 raise ValueError(f"Missing native entry for background cues in {room_name}")
-            source = source.replace(entry_marker, exit_marker + cleanup + "    }\n" + entry_marker, 1)
+            source = source.replace(entry_marker, exit_marker + exit_actions + "    }\n" + entry_marker, 1)
     return source
 
 

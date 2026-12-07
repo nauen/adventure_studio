@@ -533,6 +533,7 @@ class RoomCue:
     start_on_entry: bool = False
     scope: str = "room"
     start_on_game: bool = False
+    start_on_exit: bool = False
 
 
 def available_room_cues(cues: tuple[RoomCue, ...], room: str) -> tuple[RoomCue, ...]:
@@ -877,6 +878,7 @@ def document_dict(document: GameDocument) -> dict:
              "on_cancel": [_step_dict(step) for step in cue.on_cancel],
              **({"start_on_entry": True} if cue.start_on_entry else {}),
              **({"start_on_game": True} if cue.start_on_game else {}),
+             **({"start_on_exit": True} if cue.start_on_exit else {}),
              **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
@@ -1500,12 +1502,13 @@ def _validate_document(document: GameDocument) -> None:
         room_cue_keys.add(key)
         if cue.scope not in ("room", "game"):
             raise ValueError("Ein Hintergrundablauf ist raumlokal oder spielweit.")
-        if type(cue.start_on_entry) is not bool or type(cue.start_on_game) is not bool:
+        triggers = (cue.start_on_entry, cue.start_on_game, cue.start_on_exit)
+        if any(type(trigger) is not bool for trigger in triggers):
             raise ValueError("Der Hintergrundablauf braucht eine gültige Startauslösung.")
-        if cue.start_on_game and cue.scope != "game":
-            raise ValueError("Ein Ablauf beim Spielstart muss spielweit sein.")
-        if cue.start_on_game and cue.start_on_entry:
+        if sum(triggers) > 1:
             raise ValueError("Wähle nur eine automatische Startauslösung.")
+        if cue.scope != "game" and (cue.start_on_game or cue.start_on_exit):
+            raise ValueError("Ein Ablauf beim Spielstart oder beim Verlassen muss spielweit sein.")
         if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
@@ -2877,12 +2880,12 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Raumabläufe müssen als Liste gespeichert sein.")
     room_cues = []
     for raw_cue in raw_cues:
-        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game"},
+        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
                                  item.get("start_on_entry", False), item.get("scope", "room"),
-                                 item.get("start_on_game", False)))
+                                 item.get("start_on_game", False), item.get("start_on_exit", False)))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")
