@@ -12,7 +12,7 @@ from .story_ai import preview_ai_response, proposal_messages
 from .story_document import canonical_story_json, parse_story_document
 from .studio_preview import native_background_image
 from .studio_sequences import compose_story_project, import_room_background
-from .studio_service import StudioProposal, accept_proposal
+from .studio_service import StudioProposal, accept_proposal, export_warning
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,8 @@ def stage_background(native: str, room: str, source_id: str, png: bytes) -> Stag
     before = next((item for item in parse_document(native).rooms if item.name == room), None)
     if before is None:
         raise ValueError("Bitte einen vorhandenen Raum für das Bild wählen")
+    if not png.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("Bitte eine gültige PNG-Datei auswählen")
     digest = sha256(png).hexdigest()
     with TemporaryDirectory() as work:
         snapshot = Path(work) / "background.png"
@@ -61,7 +63,7 @@ def propose_background_change(story: str, native: str, request: str,
     # Validate the combined draft without storing it. The same check must
     # run against the current Studio state again on explicit approval.
     approve_background(story, native, pending, staged, staged)
-    return pending
+    return replace(pending, validate_native_on_apply=True, background=staged)
 
 
 def _matching_native(native: str, previewed: StagedBackground, current_upload: StagedBackground):
@@ -100,3 +102,22 @@ def approve_background(story: str, native: str, proposal: StudioProposal,
     resolved = canonical_story_json(replace(candidate, assets=()))
     compose_story_project(resolved, updated)
     return resolved, updated
+
+
+def read_background_upload(native: str, room: str, path: str) -> StagedBackground:
+    """Read the author's upload, never a path named by a provider."""
+    try:
+        return stage_background(native, room, "StudioBackgroundUpload", Path(path).read_bytes())
+    except OSError as exc:
+        raise ValueError("Das PNG konnte nicht geöffnet werden") from exc
+
+
+def resolved_review(story: str, native: str, proposal: StudioProposal, room: str,
+                    path: str | None) -> tuple[StudioProposal, str]:
+    """Resolve the approved layer again before displaying or accepting changes."""
+    if proposal.background is None or not path:
+        raise ValueError("Bitte die freigegebene PNG-Datei erneut auswählen")
+    current = read_background_upload(native, room, path)
+    resolved, updated = approve_background(story, native, proposal, proposal.background, current)
+    report = replace(proposal.edit.report, export_warning=export_warning(parse_story_document(resolved)))
+    return replace(proposal, edit=replace(proposal.edit, story_json=resolved, report=report)), updated

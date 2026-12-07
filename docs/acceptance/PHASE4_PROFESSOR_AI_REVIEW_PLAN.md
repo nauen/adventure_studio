@@ -161,3 +161,16 @@ Indizes und Paletten wie die normale Raumansicht. Die Probe erkennt
 genau das geänderte 32 × 32-Feld. Ein inzwischen ersetztes Bild oder
 ein geänderter Zielraum sperren auch diese Vorschau. Die Bilder sind
 noch nicht in die KI-Oberfläche eingebunden.
+
+### Vorbereitet: normaler Upload und atomare Übernahme
+
+Im regulären KI-Tab kann der Autor ein eigenes PNG und den Zielraum
+auswählen. Die sichtbare Gegenüberstellung verwendet das lokale,
+tatsächlich exportierbare Raumbild. Der Änderungsvorschlag kann wie
+bisher inhaltlich bearbeitet werden. Erneuter Upload desselben Namens
+mit anderen Bytes macht die alte Vorschau ungültig und verhindert die
+Übernahme. Eine unabhängige Änderung am Inventarraster bleibt erhalten.
+Die Originaldatei wird nicht an den Anbieter gesendet.
+
+Gezielte echte Gradio-Callbacks mit lokalem Testanbieter, keine
+Browser- oder ScummVM-Abnahme für diesen kombinierten Vorschlag.
