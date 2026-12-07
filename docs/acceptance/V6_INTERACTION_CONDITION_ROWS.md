@@ -8,13 +8,11 @@ Skripteingabe, kein Expertenmodus, kein vorab gewähltes Maximum.
 
 ## Probe am bestehenden Statusfeld
 
-Für „Ansehen“ soll der Hinweis auf die geöffnete Schleuse nur erscheinen,
-wenn der Alarm aktiv und quittiert ist und der Spieler zuvor tatsächlich die
-Schleuse geöffnet hat. Den Ansehen-Hinweis vor dem Alarm, nach dem Alarm
-ohne Quittierung und nach Quittierung ohne geöffneten Zugang prüfen.
-Nachdem der Spieler die Schleuse geöffnet hat und zurückgekehrt ist, muss
-er den neuen Hinweis am selben Statusfeld sehen. Beide bisherigen
-Endläufe, Rückwege und Kontrollspielstand bleiben erhalten.
+„Ansehen“ erhält zwei Varianten mit aktivem und quittiertem Alarm.
+Solange die Schleuse geschlossen ist, erscheint der erste Hinweis. Nach
+der regulären Reparatur, Öffnung und Rückkehr erscheint stattdessen der
+zweite. Vor dem Alarm bleibt die ursprüngliche Beschreibung. Beide
+bisherigen Endläufe, Rückwege und Kontrollspielstand bleiben erhalten.
 
 Die normale Oberfläche zeigt die Reihenfolge der Bedingungen und „UND“
 oder „ODER“ zwischen ihnen. Bei einer Mischung sind Klammern sichtbar
@@ -36,5 +34,7 @@ Der Modell- und Quelltest zeigt eine dritte Bedingung, die zwei ansonsten
 identische Varianten trennt, und einen Ausdruck aus vier Vergleichen mit
 sichtbarer Klammerung. Eine absichtlich überlappende dritte Bedingung wird
 abgewiesen. Die zusätzliche Zeile ist optional; bestehende Projektdateien
-werden nicht automatisch migriert. Der reguläre Zeileneditor und die
-Browser-/ScummVM-Abnahmen stehen noch aus.
+werden nicht automatisch migriert. Der reguläre Zeileneditor verwendet dieselben Objekt- und Variablenlisten
+wie die zweite Bedingung. Die Browserprobe ändert eine Zeile, ergänzt
+und entfernt eine vierte und öffnet beide Varianten mobil. Die
+Browser-/ScummVM-Abnahme steht aus.

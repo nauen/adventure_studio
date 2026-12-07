@@ -4629,6 +4629,11 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
             sequence.condition_second_value or 0, sequence.condition_second_operator, sequence.condition_join)
 
 
+def sequence_additional_conditions(document: GameDocument, identity: str | None) -> tuple:
+    sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
+    return sequence.additional_conditions if sequence else ()
+
+
 def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | None, int]:
     return sequence_condition_form(parse_document(raw), identity)[:2]
 
