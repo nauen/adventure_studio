@@ -35,4 +35,22 @@ im selben Bereich. Keine freien Ausdrücke oder neuer Expertenbereich.
   Neue Vergleiche speichern die Referenz, nicht den zufälligen
   aktuellen Wert oder ihre sichtbare Bezeichnung.
 
-Vorgesehen, noch nicht umgesetzt oder abgenommen.
+## Bestanden im normalen Studio und in ScummVM
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47799358143/artifacts/16051475527) erstellt die komplementären Varianten mit der
+normalen Eingabe und einem zur Laufzeit gewählten Archivfach, speichert
+sie und öffnet beide mobil erneut. Das neue und das ältere Formular
+mit festem Vergleichswert exportieren ihre jeweiligen Projekte
+gegenüber den vorherigen Laufzeitproben bytegleich.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47798839755/artifacts/16050986484) spielt genau diesen neuen Export. Bei
+Eingabe/Code 11/11 und 23/23 erscheint der passende Hinweis; bei
+11/23 erscheint der andere. Auswahl 0 löst keinen der beiden Hinweise
+aus, auch nicht bei Ungleichheit. Nach Neustart und Laden passt 23/23
+weiterhin. Beide bisherigen Enden blieben erreichbar.
+Spiel-ZIP: `0a342c40429e02520552ec92baedf03bc38093d849375012bbc54b974f627adc`.
+
+Mehrere Zeilen und umgekehrt angeordnete Operanden sind im
+Modell und Editor-Callback gezielt geprüft, nicht alle nativ
+durchgespielt. Kein allgemeiner Ausdruckseditor oder vollständiger
+ScummC-Abschluss.
