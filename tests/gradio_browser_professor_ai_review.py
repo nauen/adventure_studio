@@ -107,12 +107,13 @@ def run(output, *, background=False):
             if candidate is not None:
                 picker = page.locator("#ai-background-room [role=combobox]")
                 picker.click()
-                # Gradio may put the opened menu outside the wrapper. Select
-                # the visible named Office displayed in that pop-up.
-                option = page.get_by_text("Office", exact=True).filter(visible=True)
-                expect(option).to_be_visible(timeout=20000)
-                option.click()
+                # Select from the visible combobox with its supported
+                # keyboard navigation; Office is first in this project.
+                expect(picker).to_have_attribute("aria-expanded", "true")
+                picker.press("ArrowDown")
+                picker.press("Enter")
                 expect(picker).to_have_value("Office")
+                expect(picker).to_have_attribute("aria-expanded", "false")
                 upload(candidate)
             page.get_by_role("textbox", name="Was soll sich in der Story ändern?").fill(text)
             page.get_by_role("button", name="Mit KI Vorschlag erstellen", exact=True).click()
