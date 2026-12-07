@@ -29,7 +29,10 @@ def run(output):
             box = field(id)
             if box.input_value() != label:
                 box.click()
-                page.locator(f"#{id}").get_by_role("option", name=label, exact=True).click()
+                popup = page.get_by_role("option", name=label, exact=True)
+                option = popup.or_(page.get_by_text(label, exact=True).and_(
+                    page.locator("li, [role=option], [role=menuitem]")))
+                option.filter(visible=True).click()
             expect(box).to_have_value(label)
 
         def fill(id, value):
@@ -69,7 +72,11 @@ def run(output):
             (output / "action-switch.json").write_text(json.dumps({"passed": True, "iterations": len(started)}))
         except Exception:
             page.screenshot(path=str(output / "chrome-at-failure.png"), timeout=10000)
-            (output / "action-switch.json").write_text(json.dumps({"passed": False, "started": started}))
+            (output / "action-switch.json").write_text(json.dumps({
+                "passed": False, "started": started,
+                "menus": page.locator("[role=listbox], [role=option], li").filter(visible=True).all_text_contents()[:40],
+                "hotspot_aria": page.locator("#native-hotspot").aria_snapshot()[:2500],
+            }))
             raise
         finally:
             browser.close()
