@@ -166,3 +166,16 @@ Kontroll-ZIP
 Auch die verlinkten Spieldateien stimmen exakt mit dem oben referenzierten
 ScummVM-Nachweis überein. Kein redundanter nativer Lauf und keine
 Phasenabnahme auf `main`.
+
+### Verträglichkeitsprobe mit weiteren Bedingungszeilen
+
+Der lokale Zusammenbau mit dem [Bedingungseditor-Kandidaten](https://github.com/nauen/adventure_studio/commit/708e4feb6dfe52bd1858aa988288a79fd49c7f87)
+verbindet die Kartenansicht und das Laden der Bedingungszeilen ohne
+zusätzlichen Zustandswechsel. Der einzige Textkonflikt im gemeinsamen
+Spieltest war die Signatur der Station-Probe: Capture-Takt für die Timeline
+und optionale Beobachtung nach der Schleuse bleiben getrennte Schlüsselwortparameter.
+18 Projektions-, Daten- und Quelltests bestanden; neun weitere Checks
+mit real geladenem Gradio bestätigten die verschachtelten Formulare und
+die Abweisung eines veralteten Bedingungsentwurfs. Das war eine lokale
+Integrationsprobe, keine Integration oder erneute Abnahme. Browser und
+ScummVM bleiben für den späteren exakten Timeline-Kandidaten erforderlich.
