@@ -985,25 +985,29 @@
     "builtin:getInventoryCount": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich und Zahl. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur.",
-      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt.",
+      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich und Zahl. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur. Gegenstände → Inventarraster im Spiel: sichtbare Spalten und Zeilen wählen.",
+      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt. Mit geändertem Raster bestätigt ScummVM neun aufgenommene Objekte auf drei Seiten (4, 4, 1), einschließlich Rückblättern.",
       "offen": "Inventar anderer Besitzer und Verwendung der Anzahl außerhalb der regulären Bedingung sind nicht abgenommen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158",
         "https://github.com/nauen/adventure_studio/actions/runs/47422011848/artifacts/15889013326",
-        "https://github.com/nauen/adventure_studio/actions/runs/47426714603/artifacts/15891265938"
+        "https://github.com/nauen/adventure_studio/actions/runs/47426714603/artifacts/15891265938",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
       ]
     },
     "builtin:findInventory": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Der native Export ordnet eingesammelte Gegenstände automatisch den klickbaren Inventarplätzen zu.",
-      "export": "Nach dem Blättern wählt das Spiel tatsächlich das neunte Objekt; es öffnet die native Sperre. Keine alten Symbole auf Seite 2.",
+      "studio": "Der native Export ordnet eingesammelte Gegenstände automatisch den klickbaren Inventarplätzen zu. Gegenstände → Inventarraster im Spiel: die gewählte Seitengröße gilt für Anzeige und Klickziele.",
+      "export": "Nach dem Blättern wählt das Spiel tatsächlich das neunte Objekt; es öffnet die native Sperre. Keine alten Symbole auf Seite 2. Mit geändertem Raster auf Seite 3 spricht der Klick auf das neunte Symbol exakt dessen Objektregel an.",
       "offen": "Der Lookup nach Position wirkt bisher im Inventar; als frei nutzbare Abfrage im Rätsel-Editor und für andere Träger nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158"
+        "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
       ]
     },
     "builtin:getActorCostume": {
@@ -1271,14 +1275,16 @@
     "builtin:setVerbXY": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export.",
-      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze.",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Im normalen Gegenstände-Tab lässt sich außerdem das klassische Inventarraster mit Vorschau ändern.",
+      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze. Das browserseitig gewählte 2×2-Raster wird mit passenden Positionen benutzt und trennt drei Seiten korrekt.",
       "offen": "Der Export positioniert die Sprachleiste automatisch. Frei gestaltbare Verbpositionen und andere Layouts separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L545",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
-        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569"
+        "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
       ]
     },
     "builtin:setVerbOn": {

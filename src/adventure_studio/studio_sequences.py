@@ -4435,6 +4435,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        sound_assets=native.sound_assets,
                        device_sound_assets=native.device_sound_assets,
                        room_cues=native.room_cues,
+                       inventory_layout=native.inventory_layout,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
