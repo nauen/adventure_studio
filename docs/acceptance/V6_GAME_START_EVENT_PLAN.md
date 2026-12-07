@@ -2,7 +2,7 @@
 
 ## Gewünschter Autorenablauf
 
-Die Autorenfunktion „Beim Spielstart“ soll eine Alarmbereitschaft oder
+Die Autorenfunktion „Beim Spielstart“ kann eine Alarmbereitschaft oder
 einen Spieltimer auslösen, ohne dass Spieler zuerst einen bestimmten
 Gegenstand anklicken. Im normalen Hintergrundwerkzeug einen bestehenden
 spielweiten Ablauf wählen und „Beim Spielstart“ als Startart einstellen.
@@ -36,4 +36,23 @@ Der vorhandene native Einstieg ist
 Diesen bestehenden Einstieg mit dem bereits vorhandenen globalen
 Ablauf verknüpfen, nicht die Raum-ENCD erneut verwenden. Das Spiel muss
 ohne experimentelle Engine oder raw Scripts startbar bleiben.
-Plan und fehlender Service-/Bootstrap-Vertrag, keine Abnahme.
+## Nachweis im normalen Studio und in unverändertem ScummVM
+
+- [Chrome auf Desktop und bei 390 px](https://github.com/nauen/adventure_studio/actions/runs/47828648969/artifacts/16062724331): Die
+  Systembereitschaft wurde im normalen Hintergrundwerkzeug angelegt und
+  gespeichert. Beim Wiederöffnen auf dem Telefon sind „Spielweit“ und
+  „Beim Spielstart“ sichtbar. Projektdatei und reguläres Export-ZIP sind
+  gegenüber der Desktop-Fassung bytegleich.
+- [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47829223976/artifacts/16064177044): Die identischen
+  Spieldateien starten den Ablauf vor der ersten Bedienaktion, obwohl er
+  im Technikgang angelegt ist. Dort erscheint „SYSTEM BEREIT“; nach
+  Rückkehr und nach Laden des nativen Spielstands bleibt der Wert 1. Der
+  aufgezeichnete Start des globalen Skripts kommt insgesamt einmal vor.
+  Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- [Kompilierung und Linken](https://github.com/nauen/adventure_studio/actions/runs/47824145357):
+  Der globale Ablauf ist im SCUMM-v6-Bootstrap hinter dem Start des
+  ersten Raums verknüpft.
+
+Der Nachweis gilt für den Spielstart, nicht für beliebige Ereignisse,
+freie Skriptparameter oder die Fortsetzung eines noch laufenden Ablaufs
+nach dem Laden.

@@ -1254,8 +1254,8 @@
     "builtin:startScript0": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Native Interaktionsabläufe → Hintergrundablauf starten.",
-      "export": "In Chrome den benannten raumlokalen Ablauf verknüpfen, speichern, frisch öffnen und nativ exportieren. In ScummVM folgt dem parallelen Warnsignal der sichtbare natürliche Abschluss. Ein separater Test belegt Doppelstart und Neustart nach Abschluss. In Station 7 startet derselbe spielweite Ablauf aus zwei Räumen.",
+      "studio": "Native Interaktionsabläufe → Hintergrundablauf starten. Spielweiter Hintergrundablauf → Beim Spielstart.",
+      "export": "In Chrome den benannten raumlokalen Ablauf verknüpfen, speichern, frisch öffnen und nativ exportieren. In ScummVM folgt dem parallelen Warnsignal der sichtbare natürliche Abschluss. Ein separater Test belegt Doppelstart und Neustart nach Abschluss. In Station 7 startet derselbe spielweite Ablauf aus zwei Räumen. Der regulär gespeicherte Spielstart-Export ruft den globalen Ablauf einmal vor der ersten Bedienaktion auf; Raumwechsel und Laden lösen ihn nicht erneut aus.",
       "offen": "Freie Parameter, weitere Aufrufformen und die flagbasierte Funktion startScript separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1699-L1732",
       "belege": [
@@ -1263,7 +1263,9 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47609809598/artifacts/15970987076",
         "https://github.com/nauen/adventure_studio/actions/runs/47581592506/artifacts/15958308411",
         "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
-        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365"
+        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365",
+        "https://github.com/nauen/adventure_studio/actions/runs/47828648969/artifacts/16062724331",
+        "https://github.com/nauen/adventure_studio/actions/runs/47829223976/artifacts/16064177044"
       ]
     },
     "builtin:stopScript": {
@@ -2028,13 +2030,15 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Geltungsbereich → Spielweit. In normalen Interaktionen den gemeinsamen Ablauf starten oder stoppen.",
-      "export": "Station 7: Ein einziges globales Skript startet aus beiden Räumen, läuft über Türwechsel weiter, startet nicht doppelt und bleibt aus dem anderen Raum stoppbar. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Freie Skriptparameter, automatische globale Auslöser, weitere Aktionen sowie Speichern/Laden eines laufenden globalen Ablaufs sind nicht mit diesem Nachweis abgedeckt.",
+      "studio": "Hintergrundablauf → Geltungsbereich → Spielweit. In normalen Interaktionen den gemeinsamen Ablauf starten oder stoppen. Optional „Beim Spielstart“ einstellen.",
+      "export": "Station 7: Ein einziges globales Skript startet aus beiden Räumen, läuft über Türwechsel weiter, startet nicht doppelt und bleibt aus dem anderen Raum stoppbar. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Der separat geprüfte Spielstart startet einmal vor der ersten Eingabe, nicht erneut bei Rückkehr oder Laden.",
+      "offen": "Freie Skriptparameter, andere automatische Spielereignisse, weitere Aktionen sowie Speichern/Laden eines noch laufenden globalen Ablaufs sind nicht mit diesen Nachweisen abgedeckt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L551",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
-        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365"
+        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365",
+        "https://github.com/nauen/adventure_studio/actions/runs/47828648969/artifacts/16062724331",
+        "https://github.com/nauen/adventure_studio/actions/runs/47829223976/artifacts/16064177044"
       ]
     }
   }
