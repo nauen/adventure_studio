@@ -74,8 +74,20 @@ Kontrollspielstand bleiben erhalten.
 [Reservekostüme ohne Verwendung als Kleidung](https://github.com/nauen/adventure_studio/actions/runs/47937789852/artifacts/16113031131):
 Zwei nur vorgeladene Kostüme sind verlinkt, werden physisch geladen
 und bei Speicherdruck verdrängt. Der Ablauf enthält keinen
-Kostümwechsel. Das Vormerken für eine abweichende Freigabereihenfolge
-bleibt eine eigene Prüfung.
+Kostümwechsel. Die Reihenfolge mit Vormerken wurde separat geprüft.
 
 Teilnachweis für `lockCostume` und `unlockCostume`; keine weitere
 Pflichtabnahme.
+
+## Reihenfolge bei Speicherdruck
+
+[Regulärer Editor und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47942607034/artifacts/16115889315): In beiden
+Fassungen lädt der Alarm dieselben zwei ungetragenen Kostüme. Nur in
+der zweiten Fassung ist das später geladene Kostüm **zur Freigabe
+vorgemerkt**. Es bleibt zunächst geladen und wird erst bei der
+nächsten stummen Belegung von 600.042 Byte vor dem älteren Kostüm
+verdrängt. Ohne Vormerkung ist die Reihenfolge umgekehrt. Keine Figur
+wechselt das Kostüm. Beide Endläufe und der Kontrollspielstand
+bleiben beim bytegleichen Desktop-/Handy-Export erhalten.
+
+Teilnachweis für `nukeCostume`; keine weitere Pflichtabnahme.
