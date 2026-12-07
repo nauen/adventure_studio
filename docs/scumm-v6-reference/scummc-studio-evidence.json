@@ -159,14 +159,16 @@
       ]
     },
     "builtin:getRandomNumber": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Derselbe Studio-Schritt verwendet bei Untergrenze null den Null-basierten Opcode.",
-      "export": "Kleine Stock-Quellprobe zeigt 0 bis 2 und feste Null; Modelltest prüft den erzeugten Opcode.",
-      "offen": "Nullbasierte Variante noch im normalen Studio und mit dessen exakt exportiertem Spiel durchgängig prüfen.",
+      "studio": "Aktion „Spielvariable zufällig setzen“ mit Untergrenze null und inklusiver Obergrenze.",
+      "export": "Im normalen Studio erstellt, gespeichert und geöffnet. Stock ScummVM zieht im identischen Export 0, 1 und 2 über Normalablauf und frühes Escape. Beide alten Enden und der Kontrollspielstand bleiben erhalten. Eine separate Quellprobe bestätigt feste Null.",
+      "offen": "Weitere Obergrenzen, freie Wahl des Zielwertspeichers und Skip nach bereits erfolgter Ziehung nicht durch diesen Lauf belegt; keine Aussage über Verteilung.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L261-L266",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47675680255/artifacts/15999201248"
+        "https://github.com/nauen/adventure_studio/actions/runs/47675680255/artifacts/15999201248",
+        "https://github.com/nauen/adventure_studio/actions/runs/47784639812/artifacts/16044695138",
+        "https://github.com/nauen/adventure_studio/actions/runs/47784639812/artifacts/16045340349"
       ]
     },
     "builtin:getRandomNumberRange": {
