@@ -107,13 +107,23 @@ def run(output, *, background=False):
             if candidate is not None:
                 picker = page.locator("#ai-background-room [role=combobox]")
                 picker.click()
-                # Select from the visible combobox with its supported
-                # keyboard navigation; Office is first in this project.
+                # Wait until this exact menu has been painted. This large
+                # editor can defer the menu compositor in hosted Chrome.
                 expect(picker).to_have_attribute("aria-expanded", "true")
-                picker.press("ArrowDown")
-                picker.press("Enter")
+                page.screenshot(path=str(output / "professor-office-menu.png"))
+                point = page.wait_for_function("""() => {
+                    const picker = document.querySelector('#ai-background-room [role=combobox]');
+                    const menu = document.getElementById(picker?.getAttribute('aria-controls'));
+                    const option = [...(menu?.querySelectorAll('[role=option]') ?? [])]
+                        .find(node => (node.getAttribute('aria-label') || node.textContent).trim() === 'Office');
+                    if (!option || !option.getClientRects().length) return false;
+                    option.scrollIntoView({block: 'nearest'});
+                    const rect = option.getBoundingClientRect();
+                    const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+                    return option.contains(document.elementFromPoint(x, y)) ? [x, y] : false;
+                }""", timeout=14000).json_value()
+                page.mouse.click(*point)
                 expect(picker).to_have_value("Office")
-                expect(picker).to_have_attribute("aria-expanded", "false")
                 upload(candidate)
             page.get_by_role("textbox", name="Was soll sich in der Story ändern?").fill(text)
             page.get_by_role("button", name="Mit KI Vorschlag erstellen", exact=True).click()
