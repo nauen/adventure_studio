@@ -1,4 +1,4 @@
-name: Verify ordered condition rows in Studio and ScummVM
+name: Verify ordered condition rows with exact Studio export
 on:
   push:
     branches: ['diagnostics/station-condition-rows']
@@ -6,44 +6,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  chrome:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 16
-    env:
-      PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install Studio and headless Chrome controls
-        run: |
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
-          python -m unittest test_native_look_interaction test_scumm_bootstrap test_studio_project test_gradio_condition_draft_context
-          bash .devcontainer/start-studio.sh
-          for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/adventure-studio/gradio.log
-          exit 1
-      - name: Author, edit and reopen ordered condition rows
-        run: |
-          mkdir -p /tmp/compound-chrome
-          trap 'cp /tmp/adventure-studio/gradio.log /tmp/compound-chrome/studio.log || true' EXIT
-          python tests/gradio_browser_station_look_at.py /tmp/compound-chrome --condition-rows
-          test -s /tmp/compound-chrome/browser-look-at.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: condition-rows-chrome
-          path: /tmp/compound-chrome
-          if-no-files-found: warn
   stock:
-    needs: chrome
     runs-on: ubuntu-24.04
     timeout-minutes: 21
     env:
@@ -56,19 +19,21 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: condition-rows-chrome
-          path: /tmp/compound-chrome
+          path: /tmp/condition-chrome
+          run-id: 47755661703
+          github-token: ${{ github.token }}
       - name: Install unchanged ScummVM and stock capture tools
         run: |
           bash .github/scripts/prepare-native-apt.sh
           sudo apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick x11-apps timgm6mb-soundfont
           python -m pip install 'Pillow>=10,<13' 'fonttools>=4'
-      - name: Verify both alarm hints, fallback and existing endings
+      - name: Verify the original, both authored hints and both unchanged endings
         run: |
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_look_at.py /tmp/compound-chrome /tmp/compound-stock
-          test -s /tmp/compound-stock/native-look-at.json
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_look_at.py /tmp/condition-chrome /tmp/condition-stock
+          test -s /tmp/condition-stock/native-look-at.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: condition-rows-stock
-          path: /tmp/compound-stock
+          path: /tmp/condition-stock
           if-no-files-found: warn

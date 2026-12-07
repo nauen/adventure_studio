@@ -65,6 +65,13 @@ def observe(output, process):
 
 
 
+def glyph_pixels(frame, area):
+    # The Station notice font uses this blue foreground; the same color is
+    # the outline of its original object description. Broad frame differences
+    # also count Ego walking back to the panel, even if no text has appeared.
+    return sum(pixel == (65, 129, 189) for pixel in frame.crop(area).getdata())
+
+
 def measure_panel(output, process, label, required, prohibited):
     panel = PANELS["status"][2]
 
@@ -72,17 +79,19 @@ def measure_panel(output, process, label, required, prohibited):
         assert process.poll() is None
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
-    def changed(first, second, area):
-        return sum(ImageChops.difference(first.crop(area), second.crop(area))
-                   .convert("L").histogram()[20:])
-
     before = shot()
+    before.save(output / f"{label}-baseline.png")
+    baseline = {area: glyph_pixels(before, area) for area in (required, *prohibited)}
+
+    def ink(frame, area):
+        return glyph_pixels(frame, area) - baseline[area]
+
     panel_verb((335, 534), panel)
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
         candidate = shot()
-        observed = changed(before, candidate, required)
-        if observed >= 100 and max(changed(before, candidate, area) for area in prohibited) < 70:
+        observed = ink(candidate, required)
+        if observed >= 200 and all(ink(candidate, area) < 70 for area in prohibited):
             candidate.save(output / f"{label}.png")
             break
         time.sleep(.045)
@@ -91,9 +100,12 @@ def measure_panel(output, process, label, required, prohibited):
         raise AssertionError(f"Native LookAt did not select {label}")
     clear_deadline = time.monotonic() + 10
     while time.monotonic() < clear_deadline:
-        if changed(before, shot(), required) < 40:
+        candidate = shot()
+        if ink(candidate, required) < 40:
+            candidate.save(output / f"{label}-cleared.png")
             return observed
         time.sleep(.045)
+    candidate.save(output / f"{label}-not-cleared.png")
     raise AssertionError(f"{label} did not clear")
 
 
