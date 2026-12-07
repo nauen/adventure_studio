@@ -129,8 +129,14 @@ def run(output, *, background=False):
             page.get_by_role("button", name="Mit KI Vorschlag erstellen", exact=True).click()
 
         def upload(candidate):
-            page.locator("#ai-background-upload input[type=file]").set_input_files(candidate)
-            expect(page.locator("#ai-background-upload")).to_contain_text("Office.png")
+            upload = page.locator("#ai-background-upload")
+            remove = upload.get_by_role("button", name="Remove file", exact=True)
+            if remove.is_visible():
+                remove.click()
+                expect(remove).to_have_count(0)
+            upload.locator("input[type=file]").set_input_files(candidate)
+            expect(remove).to_be_visible(timeout=60000)
+            expect(upload).to_contain_text("Office.png")
 
         def combination(path):
             story, native = parse_studio_project(path.read_text())
