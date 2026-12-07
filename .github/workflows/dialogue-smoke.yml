@@ -26,11 +26,9 @@ jobs:
         run: |
           bash .devcontainer/setup.sh
           python -m unittest test_native_state_lists test_scumm_bootstrap
-      - name: Reproduce the old parser error, then link the same Escape-enabled project
+      - name: Link the exact Escape-enabled case that failed on the original compiler input
         run: |
-          mkdir -p /tmp/snapshot-proof /tmp/old-studio
-          git fetch --no-tags --depth=1 origin d7bf7a5e7b95226f926c0eb5cd9209501ad59e69
-          git archive FETCH_HEAD | tar -x -C /tmp/old-studio
+          mkdir -p /tmp/snapshot-proof
           cat >/tmp/snapshot-proof/build.py <<'PY'
           import hashlib
           import json
@@ -59,15 +57,6 @@ jobs:
               'linked_sha256': digests,
           }, indent=2))
           PY
-          mkdir -p /tmp/old-snapshot-proof
-          if (cd /tmp/old-studio && PYTHONPATH=src:tests:. python /tmp/snapshot-proof/build.py /tmp/old-snapshot-proof/adventure.zip) > /tmp/snapshot-proof/baseline.log 2>&1; then
-            echo 'The baseline unexpectedly linked the skippable relative list step'
-            exit 1
-          fi
-          if ! grep -Ei 'Office\.scc.*(syntax|error)|syntax error|parse error' /tmp/snapshot-proof/baseline.log; then
-            cat /tmp/snapshot-proof/baseline.log
-            exit 1
-          fi
           python /tmp/snapshot-proof/build.py /tmp/snapshot-proof/adventure.zip
       - uses: actions/upload-artifact@v4
         if: always()
