@@ -9,7 +9,8 @@ from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import game_variable_names, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    append_sequence_step, remove_state_list, save_state_list, sequence_steps, set_sequence_condition,
+    append_sequence_step, duplicate_sequence_variant, remove_state_list, save_state_list,
+    sequence_choices, sequence_steps, set_sequence_condition,
     set_sequence_skippable,
 )
 
@@ -70,3 +71,14 @@ class DynamicStateListIndexTest(unittest.TestCase):
         self.assertEqual(source.count(f"{read} = {read} + (1);"), 2)
         self.assertIn("if (ASCommittedSteps < 1)", source)
         self.assertNotIn("int ASBefore_cellvar", source)
+
+    def test_selected_slot_and_explicit_invalid_selector_can_be_alternative_hints(self):
+        raw = append_sequence_step(self.raw, "Office", "Photo", "LookAt", "Raummeldung anzeigen",
+                                   None, None, None, None, 100, 54, subtitle="FACH GEPRUEFT")
+        raw = set_sequence_condition(raw, "Office|Photo|LookAt", self.reference, 0, "!=")
+        identity, = [value for _, value in sequence_choices(raw) if value.startswith("Office|Photo|LookAt|")]
+        with self.assertRaisesRegex(ValueError, "overlapping conditions"):
+            duplicate_sequence_variant(raw, identity, "var:Archivfach", 2)
+        revised = duplicate_sequence_variant(raw, identity, "var:Archivfach", 0)
+        self.assertEqual(len([s for s in parse_document(revised).interaction_sequences
+                              if (s.room, s.hotspot_id, s.verb) == ("Office", "Photo", "LookAt")]), 2)

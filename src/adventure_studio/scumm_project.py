@@ -1905,7 +1905,13 @@ def _validate_document(document: GameDocument) -> None:
 
     def condition_regions(item):
         def regions(target, operator, value):
-            return [{target: (lo, hi)} for lo, hi in comparison_ranges(operator, value) if lo <= hi]
+            extra = {}
+            if target[0] == "variable":
+                dynamic = dynamic_state_list_cell(target[1])
+                if dynamic is not None:
+                    key, index = dynamic
+                    extra[("variable", index)] = (1, len(state_lists[key].values))
+            return [{**extra, target: (lo, hi)} for lo, hi in comparison_ranges(operator, value) if lo <= hi]
 
         if item.condition_native is not None:
             predicate = item.condition_native
@@ -1987,9 +1993,14 @@ def _validate_document(document: GameDocument) -> None:
             if join == "or":
                 left += right
                 continue
-            left = [{**a, target: (lo, hi)} for a in left for b in right
-                    if (lo := max(a.get(target, b[target])[0], b[target][0])) <=
-                       (hi := min(a.get(target, b[target])[1], b[target][1]))]
+            combined = []
+            for a in left:
+                for b in right:
+                    overlap = {key: (max(a[key][0], b[key][0]), min(a[key][1], b[key][1]))
+                               for key in a.keys() & b.keys()}
+                    if all(lo <= hi for lo, hi in overlap.values()):
+                        combined.append({**a, **b, **overlap})
+            left = combined
         return left
 
     def validate_guard_alternatives(variants):
@@ -2032,7 +2043,7 @@ def _validate_document(document: GameDocument) -> None:
             continue
         guards = [item for item in group if item.has_condition]
         if any(item.condition_native is not None or item.condition_second_target is not None
-               for item in guards):
+               or dynamic_state_list_cell(item.condition_variable) is not None for item in guards):
             # As for Use and traversal, distinguish genuinely ambiguous
             # guards from multiple provably disjoint compound states.
             validate_guard_alternatives(group)
