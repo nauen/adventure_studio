@@ -57,5 +57,23 @@ Klick an der Osttür lädt die Ressource in beiden Fassungen genau
 einmal neu. Beide bisherigen Endläufe und der unveränderte
 Kontrollspielstand sind mit dem geschützten Export bestätigt.
 
-Die Vorrangaktion zum Vormerken, weitere Aufrufkontexte und native
-Raumwerte über 0x7f sind nicht durch diesen Test abgenommen.
+Weitere Aufrufkontexte und native Raumwerte über 0x7f sind nicht
+durch den Schutztest abgenommen.
+
+## Reihenfolge bei Speicherdruck
+
+[Chrome, Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/47894573138/artifacts/16093102607): Von zwei zuvor
+unbesuchten Testnebenräumen nur den zuletzt geladenen Raum mit
+**Raum zur Freigabe vormerken** markieren. Die Kontrollfassung enthält
+dieselbe Vorbereitung ohne Vormerken; der mobile Export ist bytegleich.
+
+[Unverändertes ScummVM mit genau diesen Exporten](https://github.com/nauen/adventure_studio/actions/runs/47909298656/artifacts/16098179988):
+In beiden Fällen lädt dieselbe Interaktion zuerst die Räume 1 und 2,
+ohne den Technikgang zu verlassen oder eine Figur zu versetzen.
+Beide Räume bleiben bis zur stummen 600.042-Byte-Allokation geladen.
+Ohne Vormerken verdrängt der Interpreter 1 vor 2; durch die zusätzliche
+Aktion verdrängt er 2 vor 1. Das Vormerken selbst entlädt nicht und
+hebt keinen Schutz auf. Beide bisherigen Endläufe und der unveränderte
+Kontrollspielstand sind mit derselben markierten Fassung bestätigt.
+Weitere Ressourcentypen, Aufrufkontexte und Raumwerte nicht aus dieser
+Messung ableiten.
