@@ -25,27 +25,34 @@ class RoomNoticeFormTest(unittest.TestCase):
         for id in ("native-action-subtitle", "native-action-x", "native-action-y",
                    "native-action-target", "native-action-actor"):
             self.assertFalse(updates[id]["visible"])
-        self.assertEqual(labels.fn(ROOM_NOTICE_KIND, raw, "Service")[-1], gr.update(visible=True))
+        self.assertFalse(updates["native-verb-availability"]["visible"])
+        self.assertTrue(any(isinstance(widget, gr.Group) and update.get("visible")
+                            for widget, update in zip(labels.outputs, labels.fn(ROOM_NOTICE_KIND, raw, "Service"))))
 
         add = callbacks["add_with_use_source"]
         # Hidden legacy fields contain deliberately conflicting coordinates and text.
         for verb, x, y, expected in (("Pull", 120, 76, "Raummeldung (120, 76): RELAY"),
                                     ("Close", None, None, "Raummeldung: RELAY")):
             result = add.fn(None, raw, "Service", "StatusPanel", verb, ROOM_NOTICE_KIND,
-                            None, None, None, 25, 320, 100, "S", "wrong", None, None, None, None, None,
-                            "RELAY", x, y)
+                            None, None, None, 25, 320, 100, "S", "wrong",
+                            None, None, None, None, None, None, None, None, "RELAY", x, y, None)
             raw = result[add.outputs[0]]
             self.assertEqual(sequence_steps(raw, f"Service|StatusPanel|{verb}"), (expected,))
 
         loaded = callbacks["native_step_update"]
         form = loaded.fn(raw, "Service|StatusPanel|Pull", 0)
-        self.assertEqual(form[-5:-2], ("RELAY", 120, 76))
-        self.assertEqual(loaded.fn(raw, "Service|StatusPanel|Close", 0)[-5:-2], ("RELAY", None, None))
+        def notice_values(values):
+            mapped = {getattr(widget, "elem_id", None): value
+                      for widget, value in zip(loaded.outputs, values, strict=True)}
+            return tuple(mapped[name] for name in ("native-notice-text", "native-notice-x", "native-notice-y"))
+
+        self.assertEqual(notice_values(form), ("RELAY", 120, 76))
+        self.assertEqual(notice_values(loaded.fn(raw, "Service|StatusPanel|Close", 0)), ("RELAY", None, None))
         self.assertEqual(loaded.fn(raw, "Service|StatusPanel|Pull", 0, form[-2]),
                          (gr.skip(),) * len(form))
         replace = callbacks["native_replace_step"]
         edited = replace.fn(None, raw, "Service|StatusPanel|Pull", 0, form[-2], ROOM_NOTICE_KIND,
                             None, None, None, 25, 320, 100, "S", "wrong", None,
-                            "RELAY READY", 120, 76)[replace.outputs[0]]
+                            "RELAY READY", 120, 76, None)[replace.outputs[0]]
         self.assertEqual(sequence_steps(edited, "Service|StatusPanel|Pull"),
                          ("Raummeldung (120, 76): RELAY READY",))

@@ -1962,8 +1962,8 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Im Interaktionseditor Spielvariable setzen und denselben Namen als Bedingung verwenden. „Wert übernehmen“ kopiert den aktuellen Quellwert, etwa aus dem gewählten Platz einer Werteliste. In einer Bedingung lässt sich statt einer festen Zahl ein zweiter laufender Spielwert wählen.",
-      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7. Professor übernimmt im normalen Editor aus Fach 2 oder 4; der gespeicherte Wert bleibt nach Auswahlwechsel, ungültiger Quelle und Laden erhalten. Professor vergleicht Eingabe und gewählten Archivcode. Passender und falscher Code sowie ungültige Auswahl und erneutes Laden sind nativ nachgewiesen.",
+      "studio": "Im Interaktionseditor Spielvariable setzen und denselben Namen als Bedingung verwenden. „Wert übernehmen“ kopiert den aktuellen Quellwert, etwa aus dem gewählten Platz einer Werteliste. In einer Bedingung lässt sich statt einer festen Zahl ein zweiter laufender Spielwert wählen. Auch ein normaler Hintergrundablauf kann getrennt bei Abschluss und beim Stoppen Werte setzen.",
+      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7. Professor übernimmt im normalen Editor aus Fach 2 oder 4; der gespeicherte Wert bleibt nach Auswahlwechsel, ungültiger Quelle und Laden erhalten. Professor vergleicht Eingabe und gewählten Archivcode. Passender und falscher Code sowie ungültige Auswahl und erneutes Laden sind nativ nachgewiesen. Station 7 zeigt je einen sichtbaren Befund nach natürlichem Ende und nach Quittierung oder Raumwechsel. Beides nutzt denselben Browser-Export.",
       "offen": "Bitvariablen, Arrays, feste native Adressen und lokale Deklarationen sind eigene Funktionsfälle.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L360-L389",
       "belege": [
@@ -1972,7 +1972,9 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47795025374/artifacts/16049265409",
         "https://github.com/nauen/adventure_studio/actions/runs/47794445489/artifacts/16047629302",
         "https://github.com/nauen/adventure_studio/actions/runs/47799358143/artifacts/16051475527",
-        "https://github.com/nauen/adventure_studio/actions/runs/47798839755/artifacts/16050986484"
+        "https://github.com/nauen/adventure_studio/actions/runs/47798839755/artifacts/16050986484",
+        "https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16052355733",
+        "https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16053245387"
       ]
     },
     "cutscene-and-override": {

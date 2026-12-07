@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+from itertools import chain
 import re
 import sys
 from dataclasses import asdict, dataclass, replace
@@ -518,7 +519,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight
+RoomCueAction = DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | SetGameVariableStep
 
 
 @dataclass(frozen=True)
@@ -623,10 +624,14 @@ def _encode_pixels(pixels: bytes | None) -> str | None:
 
 
 def game_variable_names(document: GameDocument) -> tuple[str, ...]:
-    names = {step.name for sequence in document.interaction_sequences
-             for step in sequence.steps if isinstance(step, SetGameVariableStep)}
-    names.update(step.value for sequence in document.interaction_sequences
-                 for step in sequence.steps if isinstance(step, SetGameVariableStep) and isinstance(step.value, str))
+    steps = (step for block in document.interaction_sequences for step in block.steps)
+    from_cues = (step for cue in document.room_cues for actions in (cue.steps, cue.on_cancel) for step in actions)
+    names = set()
+    for step in chain(steps, from_cues):
+        if isinstance(step, SetGameVariableStep):
+            names.add(step.name)
+            if isinstance(step.value, str):
+                names.add(step.value)
     names.update(sequence.condition_variable for sequence in document.interaction_sequences
                  if sequence.condition_variable is not None)
     names.update(target[4:] for sequence in document.interaction_sequences
@@ -1072,6 +1077,18 @@ def _validate_document(document: GameDocument) -> None:
             game_variable_symbol(name)
         elif cell[0] not in state_lists or cell[1] >= len(state_lists[cell[0]].values):
             raise ValueError("Wähle einen vorhandenen Listenplatz in einer Werteliste.")
+
+    def check_value_step(step):
+        check_value_reference(step.name)
+        if type(step.relative) is not bool:
+            raise ValueError("Game variable change must be a boolean")
+        if isinstance(step.value, str):
+            check_value_reference(step.value)
+            if step.relative:
+                raise ValueError("Beim Übernehmen eines Spielwerts keine Differenz angeben.")
+        elif type(step.value) is not int or not -32768 <= step.value <= 32767:
+            raise ValueError("Game variable requires a signed 16-bit integer")
+
     costume_frames = {costume.name: {frame.id for frame in costume.frames}
                       for costume in document.costumes}
     seen_template_names = set()
@@ -1486,6 +1503,8 @@ def _validate_document(document: GameDocument) -> None:
                 if (not isinstance(step.hotspot_id, str) or not valid_condition_object(room, step.hotspot_id, step.state)
                         or "::" in step.hotspot_id or (room.name, step.hotspot_id) in talk_targets):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle einen gültigen Zustand für ein Objekt dieses Raums.")
+            elif isinstance(step, SetGameVariableStep):
+                check_value_step(step)
             elif isinstance(step, DelayStep) and not cancelling:
                 if type(step.seconds) is not int or step.seconds < 1:
                     raise ValueError(f"{room.name}/{cue.label}: Die Wartezeit muss aus positiven ganzen Sekunden bestehen.")
@@ -1630,15 +1649,7 @@ def _validate_document(document: GameDocument) -> None:
                 if actor.direction not in {direction.direction for direction in animation.directions}:
                     raise ValueError("Interaction animation lacks Actor direction")
             elif isinstance(step, SetGameVariableStep):
-                check_value_reference(step.name)
-                if type(step.relative) is not bool:
-                    raise ValueError("Game variable change must be a boolean")
-                if isinstance(step.value, str):
-                    check_value_reference(step.value)
-                    if step.relative:
-                        raise ValueError("Beim Übernehmen eines Spielwerts keine Differenz angeben.")
-                elif type(step.value) is not int or not -32768 <= step.value <= 32767:
-                    raise ValueError("Game variable requires a signed 16-bit integer")
+                check_value_step(step)
             elif isinstance(step, ShuffleStateListStep):
                 if step.list_id not in state_lists:
                     raise ValueError("Wähle eine vorhandene Werteliste zum Mischen.")

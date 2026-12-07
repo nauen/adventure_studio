@@ -710,6 +710,50 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         cue_symbols[cue_id] = f"ASRoomCue{number}"
         number += 1
 
+    from .scumm_state_lists import ShuffleStateListStep, dynamic_state_list_cell
+
+    list_lengths = {entry.id: len(entry.values) for entry in state_lists}
+
+    def ordered_value_steps(sequence):
+        return any(requires_ordered_value_commit(step) for step in sequence.steps)
+
+    def valid_list_index(name):
+        dynamic = dynamic_state_list_cell(name)
+        if dynamic is None:
+            return None
+        key, variable = dynamic
+        index = game_variable_symbol(variable)
+        length = list_lengths[key]
+        # The largest list's upper bound cannot be encoded as a signed literal.
+        upper = "(32767 + 1)" if length == 32768 else str(length)
+        return f"{index} >= 1 && {index} <= {upper}"
+
+    def compare_game_value(name, operator, value):
+        rhs = value[4:] if isinstance(value, str) else None
+        expression = game_value_expression(rhs) if rhs is not None else str(value)
+        comparison = f"{game_value_expression(name)} {operator} {expression}"
+        bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(name), valid_list_index(rhs)) if b))
+        # ScummC evaluates both sides of &&. Only the valid ternary arm reads arrays.
+        return f"(({bounds}) ? ({comparison}) : 0)" if bounds else comparison
+
+    def variable_assignment(step):
+        symbol = game_value_expression(step.name)
+        from_value = isinstance(step.value, str)
+        if from_value:
+            expression = game_value_expression(step.value)
+        elif step.random_upper is None:
+            expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
+        elif step.value == 0:
+            expression = f"getRandomNumber({step.random_upper})"
+        else:
+            expression = f"getRandomNumberRange({step.value},{step.random_upper})"
+        assignment = f"{symbol} = {expression};"
+        bounds = valid_list_index(step.name)
+        if from_value:
+            source_bounds = valid_list_index(step.value)
+            bounds = " && ".join(dict.fromkeys(b for b in (bounds, source_bounds) if b))
+        return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
+
     def cue_action(step, indent):
         if isinstance(step, SoundEffectStep):
             return f"{indent}{step.operation}Sound({step.sound_id});\n"
@@ -717,6 +761,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
             return f"{indent}delaySeconds({step.seconds});\n"
+        if isinstance(step, SetGameVariableStep):
+            return f"{indent}{variable_assignment(step)}\n"
         return f"{indent}{palette_action_scummc(step)}\n"
 
     def start_cue(cue_id, indent):
@@ -986,50 +1032,6 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 ASAnimationWaitLeft -= VAR_TIMER;
             }}
 """
-
-    from .scumm_state_lists import ShuffleStateListStep, dynamic_state_list_cell
-
-    list_lengths = {entry.id: len(entry.values) for entry in state_lists}
-
-    def ordered_value_steps(sequence):
-        return any(requires_ordered_value_commit(step) for step in sequence.steps)
-
-    def valid_list_index(name):
-        dynamic = dynamic_state_list_cell(name)
-        if dynamic is None:
-            return None
-        key, variable = dynamic
-        index = game_variable_symbol(variable)
-        length = list_lengths[key]
-        # The largest list's upper bound cannot be encoded as a signed literal.
-        upper = "(32767 + 1)" if length == 32768 else str(length)
-        return f"{index} >= 1 && {index} <= {upper}"
-
-    def compare_game_value(name, operator, value):
-        rhs = value[4:] if isinstance(value, str) else None
-        expression = game_value_expression(rhs) if rhs is not None else str(value)
-        comparison = f"{game_value_expression(name)} {operator} {expression}"
-        bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(name), valid_list_index(rhs)) if b))
-        # ScummC evaluates both sides of &&. Only the valid ternary arm reads arrays.
-        return f"(({bounds}) ? ({comparison}) : 0)" if bounds else comparison
-
-    def variable_assignment(step):
-        symbol = game_value_expression(step.name)
-        from_value = isinstance(step.value, str)
-        if from_value:
-            expression = game_value_expression(step.value)
-        elif step.random_upper is None:
-            expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
-        elif step.value == 0:
-            expression = f"getRandomNumber({step.random_upper})"
-        else:
-            expression = f"getRandomNumberRange({step.value},{step.random_upper})"
-        assignment = f"{symbol} = {expression};"
-        bounds = valid_list_index(step.name)
-        if from_value:
-            source_bounds = valid_list_index(step.value)
-            bounds = " && ".join(dict.fromkeys(b for b in (bounds, source_bounds) if b))
-        return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
 
     def tracks_named_motion(sequence):
         return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep))
