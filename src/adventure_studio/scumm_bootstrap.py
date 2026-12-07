@@ -693,7 +693,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, requires_ordered_value_commit)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -852,7 +852,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return actor.initial_zclip if room_name == actor.room else dict(actor.room_zclips)[room_name]
 
     destinations = {step.room for sequence in active for step in sequence.steps
-                    if isinstance(step, (TransferActorZClipStep, ChangeRoomStep))}
+                    if isinstance(step, (TransferActorZClipStep, ChangeRoomStep, RoomPreloadStep))}
     source = "".join(f"room {target};\n" for target in sorted(destinations)
                      if f"room {target};\n" not in source) + source
     room_sounds = tuple(asset for asset in sound_assets if asset.room == room_name)
@@ -1062,7 +1062,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             start = len(instructions)
             if isinstance(step, (ChangeRoomStep, EndGameStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
-            if isinstance(step, AnimateActorStep):
+            if isinstance(step, RoomPreloadStep):
+                instructions.append(f"            loadRoom({step.room});\n")
+            elif isinstance(step, AnimateActorStep):
                 actor = actors_by_id[step.actor_id]
                 animation = next(item for item in costumes_by_name[actor.costume].animations
                                  if item.name == step.animation)
