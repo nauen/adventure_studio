@@ -1,0 +1,52 @@
+# Professor: unregelmäßige Archivcodes sicher übersetzen
+
+Ein Archivfach kann seine Kennnummer nicht immer als Platznummer verwenden:
+Die drei Fächer sollen die Kennnummern 41, 7 und 83 in ihrer tatsächlichen
+Reihenfolge liefern. Wird in der Szene ein nicht existierendes Fach
+gewählt, soll die Folge auf einen ausdrücklich gewählten Hinweiszustand
+ausweichen. Andernfalls soll nur einer der drei tatsächlich
+ausgegebenen Codes die Freigabe am Lesegerät auslösen. Derselbe
+Baukasten soll auch ohne Ausweichwert gültig begrenzte Werte nutzbar machen.
+
+## Zwei zusammenhängende Autorenschritte
+
+- Im vorhandenen Spielwert-Editor als Quelle „Wert anhand einer Auswahl“
+  anbieten. Äußere Platznummern bleiben wie in der Werteliste ab 1;
+  der Compiler übersetzt nur einmal auf den nativen Index ab 0.
+  Die Reihenfolge der Werte ist Teil des Projekts. Der optionale
+  Ausweichwert ist kein versteckter Vorgabewert.
+- In der vorhandenen Vergleichsbedingung „ist einer von“ anbieten; Werte
+  als sichtbare Zeilen bearbeiten. Dafür keine drei separaten
+  Interaktionsvarianten und keinen Expertenmodus. Erst prüfen, ob sich
+  das bestehende Zahlen-/Listeneditor-Muster direkt wiederverwenden lässt.
+
+## Native Grenzen, keine UI-Quoten
+
+[ScummC-Quellliste: pickOneOf und pickOneOfDefault](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L903-L908)
+und [isAnyOf](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L745-L748)
+verwenden eine Inline-Werteliste, keine bereits gespeicherte Spielwerteliste.
+Die [v6-Auswahl](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L3243-L3266)
+ist deterministisch, weder Zufall noch Gewichtung. Ohne Ausweichwert
+muss der Export vor dem Aufruf ausdrücklich (0 ≤ Index < Anzahl)
+prüfen und bei einer ungültigen Auswahl den Zielwert in Ruhe lassen.
+Der Ausweich-Opcode entscheidet selbst. Der native Handler puffert 100
+Werte; die wirkliche Compiler-/Exportgrenze gesondert mit 100 und 101
+messen, keine niedrigere Quote festschreiben.
+
+## Kleine Gegenprobe im bestehenden Professor-Spiel
+
+| Auswahl im Studio-Export | Ohne Ausweichwert (vorher 12) | Mit Ausweichwert −9 | „ist einer von 41, 7, 83“ |
+| --- | ---: | ---: | --- |
+| 1 | 41 | 41 | Ja |
+| 2 | 7 | 7 | Ja |
+| 3 | 83 | 83 | Ja |
+| 0 oder 4 | 12 | −9 | Nein |
+
+Die vier unterschiedlichen Ergebnisse durch vorhandene benannte Hinweise
+statt durch ein neues Testspiel beobachten. Datei am Handy öffnen und
+denselben Export bytegleich spielen. Mindestens einen gültigen und einen
+Ausweichwert speichern und laden; beide ursprünglichen Enden bleiben
+gleich. Escape bei vorangegangener Änderung des Auswahlwerts aus derselben
+Folge gesondert prüfen, nicht stillschweigend einen alten Wert übernehmen.
+Diese Vorbereitung zählt keine der drei Funktionen als umgesetzt oder
+nachgewiesen.
