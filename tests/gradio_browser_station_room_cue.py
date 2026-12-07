@@ -164,7 +164,11 @@ def run(output, *, author_only=False, authored=None, entry=False, puzzle=False, 
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             visible(field("story-change-report"), expected="Gemeinsames Studio-Projekt geladen", timeout=60)
-            visible("[role=tab]", "Native Interaktionsabläufe", action="click")
+            if mobile:
+                page.get_by_role("button", name="More tabs", exact=True).click()
+                page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+            else:
+                visible("[role=tab]", "Native Interaktionsabläufe", action="click")
             visible("[role=tab]", "Native Interaktionsabläufe", expected="true")
             select("native-room", "Service")
 
