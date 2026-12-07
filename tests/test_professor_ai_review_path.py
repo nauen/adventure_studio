@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from examples.build_professor import EXAMPLE, author_project
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.story_ai import preview_ai_response, propose_story_change, review_combined_proposal, revise_proposed_dialogue
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
@@ -156,6 +156,26 @@ class ProfessorAiReviewPath(unittest.TestCase):
         self.assertEqual(after.actors, baseline.actors)
         self.assertEqual([x for x in after.rooms if x.name != "Office"],
                          [x for x in baseline.rooms if x.name != "Office"])
+        with tempfile.TemporaryDirectory() as work:
+            old_sources, new_sources = (Path(work) / name for name in ("before", "after"))
+            export_document(baseline, old_sources)
+            export_document(after, new_sources)
+            names = {path.name for path in old_sources.iterdir()}
+            self.assertEqual(names, {path.name for path in new_sources.iterdir()})
+            changed = {name for name in names
+                       if (old_sources / name).read_bytes() != (new_sources / name).read_bytes()}
+            self.assertIn("Office.bmp", changed)
+            self.assertTrue(all(name.endswith(".bmp") for name in changed), changed)
+            # Indexed sprites inherit the room palette, so their files can
+            # change even if pixels and transparent positions stay identical.
+            for name in sorted(changed):
+                with Image.open(old_sources / name) as old, Image.open(new_sources / name) as new:
+                    expected_bitmap = candidate if name == "Office.bmp" else old.convert("RGB")
+                    self.assertIsNone(ImageChops.difference(expected_bitmap, new.convert("RGB")).getbbox(),
+                                      name)
+                    if name != "Office.bmp" and old.mode == new.mode == "P":
+                        self.assertEqual(bytes(index == 0 for index in old.tobytes()),
+                                         bytes(index == 0 for index in new.tobytes()), name)
         pending = preview_ai_response(self.story, json.dumps({"operations": [
             {"op": "put", "kind": "asset", "entity": {
                 "id": "OfficeNight", "target_kind": "scene", "target_id": "Office",

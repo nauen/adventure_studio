@@ -81,3 +81,12 @@ dieser real geprüften PNG weist die aktuelle KI-Prüfung die Referenz ab:
 Der Import speichert fertige Raumpixel, aber keine Zuordnung von Asset-ID
 zu nachgewiesenen Quelldaten. Für die spätere Abnahme müssen genau dieser
 positive Pfad und ein absichtlich falscher Hash unterscheidbar sein.
+
+Der reguläre Quell-Export der Bildprobe liefert dieselben Skripte,
+Zielbedingungen und sonstigen Nicht-Bilddateien. Ein ergänzter
+Palettenplatz ändert auch die Bytes einiger indizierter Sprite-BMPs.
+Nach Auflösen der Palette bleiben dort RGB-Pixel und transparente
+Flächen gleich; sichtbar ändert sich nur das markierte Feld im Büro.
+Die spätere Abnahme soll daher Bilder, Transparenz und Spielpfade
+vergleichen und nicht fälschlich das gesamte veränderte ZIP auf
+Bytegleichheit mit der alten Version prüfen.
