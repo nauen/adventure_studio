@@ -10,8 +10,11 @@ die [unverändertes ScummVM im reinen Spielerordner](https://github.com/nauen/ad
 mit Sprache, Untertiteln, Escape und beiden Enden geprüft hat.
 Das gespeicherte Projekt blieb dabei unverändert.
 
-Nächster vorbereiteter Negativtest: Nach einem gültigen Download einen
-nicht vorhandenen Compilerordner wählen. Der Export soll den Fehler
-anzeigen, der alte Download darf nicht wie ein neuer erscheinen.
-Anschließend den ursprünglichen Pfad wiederherstellen und denselben
-Download neu erzeugen. Das ist noch nicht abgenommen.
+[Negativtest auf dem vorherigen Stand](https://github.com/nauen/adventure_studio/actions/runs/47779439690/artifacts/16042146349):
+Trotz Fehlermeldung wurde der vorige Download weiterhin angezeigt,
+wenn beim nächsten Export ein nicht vorhandener Compilerordner
+gewählt wurde. [Der vorbereitete Fix](https://github.com/nauen/adventure_studio/actions/runs/47779835415/artifacts/16042735047)
+entfernt den vorigen Download sofort und bietet erst nach Erfolg wieder
+eine Datei an. Nach Korrektur des Pfades entsteht wieder derselbe
+bytegleiche Download; die gespeicherte Projektdatei bleibt unverändert.
+Separater Vorbereitungszweig, nicht auf main und keine Freigabe.
