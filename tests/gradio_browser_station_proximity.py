@@ -61,6 +61,7 @@ def run(output, previously_authored=None, *, point=False):
         source.write_text(canonical_studio_project(story, expected))
         assert not any(item.condition_native for item in parse_document(expected).interaction_sequences
                        if (item.room, item.hotspot_id, item.verb) == PANEL)
+        seeded_label = next(label for label, identity in sequence_choices(expected) if identity == IDENTITY)
     expected = set_sequence_condition(expected, IDENTITY, condition, boundary, "<=")
     key = next(value for _, value in sequence_choices(expected) if value.startswith(IDENTITY))
     expected = duplicate_sequence_variant(expected, key, condition, boundary, ">")
@@ -143,7 +144,7 @@ def run(output, previously_authored=None, *, point=False):
             if previously_authored is None:
                 load(source, 1440)
                 if point:
-                    select("native-condition-sequence", f"{ROOM} / StatusPanel / Close")
+                    select("native-condition-sequence", seeded_label)
                 else:
                     for hotspot, steps in steps_by_hotspot.items():
                         for step in steps:
