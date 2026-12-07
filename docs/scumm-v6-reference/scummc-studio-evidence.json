@@ -1741,6 +1741,18 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47894573138/artifacts/16093102607",
         "https://github.com/nauen/adventure_studio/actions/runs/47909298656/artifacts/16098179988"
       ]
+    },
+    "builtin:loadCostume": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → Kostüm vorladen → vorhandenes Kostüm wählen, speichern und erneut öffnen.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export lädt das Kostüm am Alarmfeld, ohne eine Figur umzuziehen. Die Technikerin trägt es erst am Statusfeld und mit den im Studio gewählten Farben. Ohne Vorladen wird es erst dort geladen. Beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Aufrufkontexte und Kostümvarianten separat prüfen; Halten, Freigeben und Vormerken sind eigene Fähigkeiten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47920433906/artifacts/16103814380",
+        "https://github.com/nauen/adventure_studio/actions/runs/47926147338/artifacts/16108756998"
+      ]
     }
   },
   "ressourcen": {
