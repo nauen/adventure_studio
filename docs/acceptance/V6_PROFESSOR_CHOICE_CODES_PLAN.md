@@ -50,3 +50,9 @@ gleich. Escape bei vorangegangener Änderung des Auswahlwerts aus derselben
 Folge gesondert prüfen, nicht stillschweigend einen alten Wert übernehmen.
 Diese Vorbereitung zählt keine der drei Funktionen als umgesetzt oder
 nachgewiesen.
+
+## Native Vorprüfung und nächste Prüfstufe
+
+[Unverändertes ScummVM, Compiler-Vorprüfung](https://github.com/nauen/adventure_studio/actions/runs/47942732132/artifacts/16113159237): Die drei Opcodes liefern die oben erwarteten Werte. 100 Inline-Zahlen waren im nativen Aufruf nutzbar. Die bewusst falsche Gegenprobe zeigte die andere Prüffarbe. Das ist noch kein Studio-Nachweis.
+
+Die Archivwert-Aktion wird zuerst im Professor-Export geprüft. Die nachfolgende Bedingung muss den vorhandenen Schutz gegen überlappende Varianten übernehmen: Die Menge {41, 7, 83} ist disjunkt zu Gleichheit mit 12, aber nicht mit Gleichheit zu 7 oder einem Bereich, der 41 umfasst. Doppelte Einträge ändern die Bedeutung nicht. Für variable Listenpositionen gilt dieselbe getrennte Indexprüfung wie bei vorhandenen Spielwertvergleichen; ungültige Verweise sind keine Treffer. Diese Fälle als kleine Modell-/Compiler-Gegenproben neben dem Editor- und Spieltest festhalten.
