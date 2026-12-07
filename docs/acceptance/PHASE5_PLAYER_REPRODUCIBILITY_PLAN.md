@@ -18,3 +18,20 @@ entfernt den vorigen Download sofort und bietet erst nach Erfolg wieder
 eine Datei an. Nach Korrektur des Pfades entsteht wieder derselbe
 bytegleiche Download; die gespeicherte Projektdatei bleibt unverändert.
 Separater Vorbereitungszweig, nicht auf main und keine Freigabe.
+
+## Start nach Wiederaufnahme: Port 7860 nicht mit Studio gleichsetzen
+
+Für 5-SETUP muss ein neuer privater Linux-Codespace ohne vorherigen
+Compiler-Cache über die dokumentierten Lifecycle-Schritte starten,
+ein bestehendes Spiel öffnen und ein spielbares Paket exportieren.
+Die erneute Ausführung des Startschritts darf weder eine zweite Instanz
+starten noch eine fremde Anwendung für Adventure Studio halten.
+
+Der fokussierte Test `python tests/check_codespaces_port_conflict.py`
+benutzt einen isolierten lokalen HTTP-Server, keine Abhängigkeit von
+Codespaces, Studio-Paketen oder ScummC. Der vorige Startschritt meldete
+fälschlich Erfolg, obwohl der Port einer anderen Gradio-Anwendung
+gehörte. Der vorbereitete Startschritt meldet die Portbelegung eindeutig,
+lässt den vorhandenen Server weiterlaufen und behandelt eine bekannte
+Studio-Konfiguration als bereits gestartet. Das ist noch keine Abnahme
+für einen wirklich neu eingerichteten Codespace.
