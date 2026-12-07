@@ -136,7 +136,7 @@ def run(output, *, background=False):
                 expect(remove).to_have_count(0)
             upload.locator("input[type=file]").set_input_files(candidate)
             expect(remove).to_be_visible(timeout=60000)
-            expect(upload).to_contain_text("Office.png")
+            expect(upload.get_by_role("cell", name="Office.png", exact=True)).to_be_visible()
 
         def combination(path):
             story, native = parse_studio_project(path.read_text())
