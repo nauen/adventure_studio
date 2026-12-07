@@ -432,10 +432,13 @@ class MusicLevelStep:
         return (self.percent * 127 + 50) // 100
 
 
+SOUND_EFFECT_OPERATIONS = ("load", "start", "stop", "lock", "unlock", "nuke")
+
+
 @dataclass(frozen=True)
 class SoundEffectStep:
     sound_id: str
-    operation: str  # load, start or stop a native VOC/SOUN effect
+    operation: str
 
 
 @dataclass(frozen=True)
@@ -1520,8 +1523,8 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("Spielweite Abläufe brauchen Aktionen ohne Raumziel.")
             if isinstance(step, SoundEffectStep):
                 if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
-                        or step.operation not in (("stop",) if cancelling else ("load", "start", "stop"))):
-                    raise ValueError(f"{room.name}/{cue.label}: Wähle einen Ton aus diesem Raum; beim Abbruch kann er nur gestoppt werden.")
+                        or step.operation not in (("stop", "unlock", "nuke") if cancelling else SOUND_EFFECT_OPERATIONS)):
+                    raise ValueError(f"{room.name}/{cue.label}: Wähle einen Ton aus diesem Raum. Beim Abbruch sind nur Stopp oder Speicherfreigabe möglich.")
             elif isinstance(step, ObjectStateStep):
                 if (not isinstance(step.hotspot_id, str) or not valid_condition_object(room, step.hotspot_id, step.state)
                         or "::" in step.hotspot_id or (room.name, step.hotspot_id) in talk_targets):
@@ -1764,7 +1767,7 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Die Musikposition benötigt eine MIDI-Musik im Raum.")
                 music_beat_coordinates(music_by_id[room.music_id], step.beat)
             elif isinstance(step, SoundEffectStep):
-                if (step.operation not in ("load", "start", "stop") or not isinstance(step.sound_id, str)
+                if (step.operation not in SOUND_EFFECT_OPERATIONS or not isinstance(step.sound_id, str)
                         or step.sound_id not in {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                                                  if asset.room == room.name}):
                     raise ValueError("Interaction sound effect requires a room sound and a supported operation")

@@ -4488,7 +4488,11 @@ ROOM_CUE_STOP = "Hintergrundablauf stoppen"
 ROOM_CUE_WAIT = "Auf Hintergrundablauf warten"
 ROOM_CUE_NAMES = {"start": ROOM_CUE_START, "stop": ROOM_CUE_STOP, "wait": ROOM_CUE_WAIT}
 ROOM_CUE_KINDS = tuple(ROOM_CUE_NAMES.values())
-SOUND_EFFECT_LABELS = {"load": "Sound vorladen", "start": "Sound starten", "stop": "Sound stoppen"}
+SOUND_EFFECT_LABELS = {
+    "load": "Sound vorladen", "start": "Sound starten", "stop": "Sound stoppen",
+    "lock": "Sound im Speicher halten", "unlock": "Sound-Speicherschutz aufheben",
+    "nuke": "Sound für Speicherfreigabe vormerken",
+}
 SOUND_EFFECT_KINDS = tuple(SOUND_EFFECT_LABELS.values())
 
 
@@ -5018,7 +5022,7 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, MusicLevelStep):
         return f"Musiklautstärke auf {step.percent} % ({step.centiseconds / 100:g} s)"
     if isinstance(step, SoundEffectStep):
-        return f"Sound {step.sound_id}: {SOUND_EFFECT_LABELS[step.operation].removeprefix('Sound ')}"
+        return f"Sound {step.sound_id}: {SOUND_EFFECT_LABELS[step.operation].removeprefix('Sound').lstrip(' -')}"
     if isinstance(step, VerbPresentationStep):
         changes = ([f"Name: {step.label}"] if step.label is not None else [])
         if step.key is not None:
