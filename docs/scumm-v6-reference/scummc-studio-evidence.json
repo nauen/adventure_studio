@@ -1568,6 +1568,22 @@
     }
   },
   "ressourcen": {
+    "ordered-boolean-conditions": {
+      "anzeige": "Verknüpfte Bedingungen (UND/ODER)",
+      "regeln": [
+        "statement"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Interaktionseditor → weitere Bedingung → Objektzustand oder Spielvariable, Vergleich und UND/ODER; hinzufügen, ändern oder entfernen.",
+      "export": "Station 7 unterscheidet nach mobil erneut geöffnetem Studio-Export zwei Hinweise mit denselben ersten zwei Voraussetzungen und unterschiedlichem dritten Schleusenzustand. Modelltest belegt vier Zeilen mit eindeutiger Klammerung. Beide alten Endläufe und der native Kontrollspielstand bleiben erhalten.",
+      "offen": "Freie Verschachtelung, weitere native Prüfungen in jeder Zeile und andere Skriptkontexte sind getrennt zu prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1484-L1492",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47755661703/artifacts/16032371244",
+        "https://github.com/nauen/adventure_studio/actions/runs/47762798070/artifacts/16035004170"
+      ]
+    },
     "room-image": {
       "anzeige": "Raumbild: image",
       "regeln": [

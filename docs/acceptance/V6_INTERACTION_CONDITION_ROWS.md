@@ -1,6 +1,6 @@
 # Station 7: Ein Hinweis aus mehr als zwei Voraussetzungen
 
-Heute zeigt die Oberfläche genau zwei Bedingungsfelder. Dieses Limit
+Die Oberfläche zeigte zuvor höchstens zwei Bedingungsfelder. Dieses Limit
 stammt aus dem Studiomodell, nicht aus booleschen Ausdrücken in ScummC.
 Ein Autor soll eine dritte oder weitere Bedingung im normalen
 Interaktionsablauf hinzufügen, ändern oder löschen können. Keine
@@ -34,7 +34,31 @@ Der Modell- und Quelltest zeigt eine dritte Bedingung, die zwei ansonsten
 identische Varianten trennt, und einen Ausdruck aus vier Vergleichen mit
 sichtbarer Klammerung. Eine absichtlich überlappende dritte Bedingung wird
 abgewiesen. Die zusätzliche Zeile ist optional; bestehende Projektdateien
-werden nicht automatisch migriert. Der reguläre Zeileneditor verwendet dieselben Objekt- und Variablenlisten
-wie die zweite Bedingung. Die Browserprobe ändert eine Zeile, ergänzt
-und entfernt eine vierte und öffnet beide Varianten mobil. Die
-Browser-/ScummVM-Abnahme steht aus.
+werden nicht automatisch migriert. Der reguläre Zeileneditor verwendet dieselben Objekt- und
+Variablenlisten wie die zweite Bedingung. Die Browserprobe ändert eine Zeile, ergänzt
+und entfernt eine vierte und öffnet beide Varianten mobil. Der Browser- und der
+Spielnachweis gelten für genau diesen exportierten Stand.
+
+## Belegt: dritte Bedingung in beiden Varianten
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47755661703/artifacts/16032371244) hat im normalen Interaktionseditor beide Varianten
+mit drei Bedingungen angelegt, die dritte bearbeitet, eine vierte
+hinzugefügt und wieder entfernt. Beide gespeicherten Varianten wurden
+bei 390 px über die normale Navigation geöffnet, geprüft und exportiert.
+Die bestehende Story und alle bisherigen Interaktionsabläufe blieben
+unverändert.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47762798070/artifacts/16035004170) spielte genau dieselben verlinkten
+Ressourcen. Vor dem Alarm blieb die ursprüngliche Beschreibung
+(5032 gemessene Schriftpixel). Nach der Quittierung erschien bei
+geschlossener Schleuse „HATCH STILL CLOSED“ (2336). Nach tatsächlicher
+Öffnung und Rückkehr in den Technikgang erschien „HATCH IS OPEN“
+(1708). Der Test schließt Bewegung der Figuren als Schrift aus
+und prüft, dass die Meldung wieder verschwindet. Beide bisherigen
+Endläufe und der unveränderte native Kontrollspielstand bestanden.
+
+Der Nachweis schließt die feste Zweiergrenze für diese Vergleiche,
+nicht die vollständige ScummC-v6-Abdeckung. Zusätzliche Zeilen
+vergleichen aktuell Objektzustände oder Spielvariablen; frei
+verschachtelte Ausdrücke, weitere native Prüfungen in jeder Zeile und
+andere Skriptkontexte sind nicht durch diesen Ablauf belegt.
