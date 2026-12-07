@@ -11,8 +11,10 @@ from .studio_sequences import (
 def build_room_cue_controls(gr):
     local_triggers = (("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry"))
 
+    game_triggers = (*local_triggers, ("Beim Verlassen", "exit"), ("Beim Spielstart", "game-start"))
+
     def trigger_choices(mode):
-        return (*local_triggers, ("Beim Spielstart", "game-start")) if mode == "game" else local_triggers
+        return game_triggers if mode == "game" else local_triggers
 
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND)
@@ -20,7 +22,7 @@ def build_room_cue_controls(gr):
              ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen, während das Spiel bedienbar bleibt. "
-                    "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Spielstart beginnen. "
+                    "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Verlassen oder beim Spielstart beginnen. "
                     "Raumlokale Abläufe stoppen beim Verlassen des Raums; spielweite laufen weiter.")
         with gr.Row():
             cue = gr.Dropdown(label="Hintergrundablauf", elem_id="room-cue-select")
@@ -78,7 +80,8 @@ def build_room_cue_controls(gr):
             selected_trigger = gr.skip()
             selected_scope = gr.skip()
             if item is not None and (activate or different_cue):
-                mode = "game-start" if item.start_on_game else "entry" if item.start_on_entry else "manual"
+                mode = ("game-start" if item.start_on_game else "exit" if item.start_on_exit
+                        else "entry" if item.start_on_entry else "manual")
                 selected_trigger = gr.update(choices=trigger_choices(item.scope), value=mode)
                 selected_scope = item.scope
             elif item is None and user_selection:
@@ -176,14 +179,14 @@ def build_room_cue_controls(gr):
 
         def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded, selected_scope=None):
             try:
-                if mode not in ("manual", "entry", "game-start"):
+                if mode not in {key for _, key in trigger_choices(selected_scope)}:
                     raise ValueError("Bitte wählen, wann der Ablauf startet.")
                 if selected_cue is not None and (loaded is None or
                         (loaded[0], loaded[2]) != (selected_room, selected_cue)):
                     raise ValueError("Bitte den Hintergrundablauf erneut auswählen.")
                 new, cue_id = save_room_cue(raw, selected_room, selected_cue, name,
                                            start_on_entry=mode == "entry", scope=selected_scope,
-                                           start_on_game=mode == "game-start")
+                                           start_on_game=mode == "game-start", start_on_exit=mode == "exit")
                 return (new, *view(new, selected_room, cue_id, selected_section, number, None, activate=True),
                         "Hintergrundablauf gespeichert.")
             except ValueError as exc:

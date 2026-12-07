@@ -4497,7 +4497,7 @@ def _room_cue_index(document, room, cue_id):
 
 def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                   start_on_entry: bool | None = None, scope: str | None = None,
-                  start_on_game: bool | None = None) -> tuple[str, str]:
+                  start_on_game: bool | None = None, start_on_exit: bool | None = None) -> tuple[str, str]:
     """Save the name and trigger without changing the existing cue identity."""
     document = parse_document(raw)
     label = label.strip() if isinstance(label, str) else ""
@@ -4507,6 +4507,8 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
     settings = {} if start_on_entry is None else {"start_on_entry": start_on_entry}
     if start_on_game is not None:
         settings["start_on_game"] = start_on_game
+    if start_on_exit is not None:
+        settings["start_on_exit"] = start_on_exit
     if scope is not None:
         settings["scope"] = scope
     cues = list(document.room_cues)
