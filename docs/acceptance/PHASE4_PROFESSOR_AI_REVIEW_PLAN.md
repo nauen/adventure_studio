@@ -90,3 +90,12 @@ Flächen gleich; sichtbar ändert sich nur das markierte Feld im Büro.
 Die spätere Abnahme soll daher Bilder, Transparenz und Spielpfade
 vergleichen und nicht fälschlich das gesamte veränderte ZIP auf
 Bytegleichheit mit der alten Version prüfen.
+
+Der vorbereitete Anbieteranschluss verwirft die alte Vorschau, wenn
+der neuere Auftrag keinen Anbieter erreicht oder einen HTTP-Fehler
+erhält. Der Formularnachweis verwendet einen lokalen SDK-Ersatz:
+eine gültige Antwort, anschließend Verbindungsfehler und HTTP 429.
+Das Formular gibt jeweils keine übernehmbare Vorschau zurück und
+zeigt keine internen Fehlerdetails. An den Ersatz gehen nur der
+Story-Entwurf und der ausdrücklich eingegebene Wunsch, keine
+nativen Figuren-, Bild- oder Tondaten. Kein externer API-Aufruf.
