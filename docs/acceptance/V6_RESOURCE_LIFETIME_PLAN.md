@@ -54,4 +54,14 @@ sowie `loadFlObject` haben eigene Pfade und bleiben getrennt.
    sofortige Freigabe. Andere Ressourcenarten erst eintragen, wenn ihre
    eigene normale Autorwahl, Speicherung und native Wirkung belegt sind.
 
-Plan und Quellabgleich, noch keine Produktabnahme.
+## Nachweis: VOC vorladen
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47847432638/artifacts/16071907575) speichert die beiden Aktionen und erzeugt nach
+mobilem Wiederöffnen dieselbe Projektdatei und denselben ZIP-Export.
+Die Kontrollfassung unterscheidet sich nur durch die fehlende Ladeaktion.
+[Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47852504432/artifacts/16075890750) spielt beide Browser-Exporte unverändert:
+Beim Vorbereiten wird nur in der Vorladefassung die Tonressource
+physisch geladen; beide bleiben stumm. Nach dem Klick zum Abspielen
+ertönt dasselbe 1250-Hz-Signal. Beide ursprünglichen Endläufe bestehen,
+der Kontrollspielstand bleibt unverändert. Speicherhalten und
+Verdrängung sind dadurch noch nicht abgenommen.
