@@ -41,4 +41,21 @@ belegt diese Sonderform nicht. Keine zusätzliche Editorgrenze aus den
 niedrigen IDs der Prüfdaten ableiten. Die [Ressourcen-Verdrängung](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/resource.cpp#L1079-L1123)
 und der Schutz des aktiven Raums sind Eigenschaften der Laufzeit.
 
-Nur Planung; keine neue Raum-Speicheraktion im Studio und keine Abnahme.
+## Nachweis im regulären Studio
+
+[Chrome, Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/47883087906/artifacts/16087388474): Im normalen
+Interaktionsablauf zuerst **Raum vorladen** und **Raum im Speicher halten**
+für den Reaktor wählen. Später **Raum-Speicherschutz aufheben** wählen.
+Beim Wiederöffnen bleiben Aktion und Ziel erhalten. Der Handy-Export ist
+bytegleich. Im Kontrollprojekt fehlen nur die beiden Schutzaktionen.
+
+[Unverändertes ScummVM mit genau diesen Exporten](https://github.com/nauen/adventure_studio/actions/runs/47888416347/artifacts/16091786580):
+Die erste stumme 600.042-Byte-Allokation verdrängt nur den
+ungeschützten Reaktor. Das Aufheben des Schutzes entlädt ihn nicht;
+erst die zweite gleich große Allokation verdrängt ihn. Der normale
+Klick an der Osttür lädt die Ressource in beiden Fassungen genau
+einmal neu. Beide bisherigen Endläufe und der unveränderte
+Kontrollspielstand sind mit dem geschützten Export bestätigt.
+
+Die Vorrangaktion zum Vormerken, weitere Aufrufkontexte und native
+Raumwerte über 0x7f sind nicht durch diesen Test abgenommen.
