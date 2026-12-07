@@ -416,6 +416,18 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
         bindings += f'        setActorTalkFrame({frames["talk_start"]}, {frames["talk_stop"]});\n'
         source = source.replace(hero_marker, hero_marker.replace(
             "        setActorCostume(egoCost);\n", bindings + "        setActorCostume(egoCost);\n"), 1)
+    needed = {actor.costume for actor in actors} | set(runtime_costumes)
+    if needed and source.count(cost_marker) != 1:
+        raise ValueError("Missing native costume definitions in ResRoom")
+    if runtime_costumes:
+        marker = "room ResRoom {\n"
+        if header.count(marker) != 1:
+            raise ValueError("Missing native costume declarations in ResRoom")
+        header = header.replace(marker, marker + "".join(
+            f"    cost {name}Cost;\n" for name in sorted(runtime_costumes)), 1)
+    definitions = ''.join(
+        f'    cost {name}Cost = "{name}.cost";\n' for name in sorted(needed))
+    source = source.replace(cost_marker, cost_marker + definitions, 1)
     if not actors:
         return source, header
     if any(actor.id == "hero" for actor in actors):
@@ -434,16 +446,6 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
         f'room {name};\n' for name in room_names[1:]), 1)
     header = header.replace(header_marker, header_marker + ''.join(
         f'actor {actor.id};\n' for actor in actors), 1)
-    needed = {actor.costume for actor in actors} | set(runtime_costumes)
-    if runtime_costumes:
-        marker = "room ResRoom {\n"
-        if header.count(marker) != 1:
-            raise ValueError("Missing native costume declarations in ResRoom")
-        header = header.replace(marker, marker + "".join(
-            f"    cost {name}Cost;\n" for name in sorted(runtime_costumes)), 1)
-    definitions = ''.join(
-        f'    cost {name}Cost = "{name}.cost";\n' for name in sorted(needed))
-    source = source.replace(cost_marker, cost_marker + definitions, 1)
     # The external Road hero setup explicitly initializes its animation
     # speed to 2. Apply the same fixture default to newly authored Actors;
     # this is not a claimed native speed limit or a domain-level constant.
