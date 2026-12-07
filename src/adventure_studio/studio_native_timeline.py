@@ -4,27 +4,31 @@ from dataclasses import dataclass
 from hashlib import sha256
 from html import escape
 
+from .scumm_music_loop import ClearMusicLoopStep, MusicLoopStep, MusicPositionStep
+from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep
 from .scumm_project import (
-    ActorAnimationCadenceStep, ActorPaletteStep, ActorScaleStep,
+    ActorAnimationCadenceStep, ActorCostumeStep, ActorDrawLayerStep, ActorElevationStep, ActorPaletteStep, ActorScaleStep,
     ActorTalkColorStep, ActorTalkPositionStep, ActorWalkPaceStep, ActorZClipStep,
     AnimateActorStep, DelayStep, FaceActorStep, FollowActorCameraStep, GameDocument,
-    MoveActorStep, MusicCueStep, PanCameraStep, RoomColor, RoomCycleSpeed,
+    MoveActorStep, MusicCueStep, MusicLevelStep, PanCameraStep, RoomColor, RoomCueStep, RoomCycleSpeed,
     RoomLight, RoomPaletteSwitch, ScreenFadeStep, ScreenShakeStep,
     ScreenTransitionStep, SetCameraStep, SoundEffectStep, TransferActorZClipStep, VoiceLineStep,
-    WaitActorStep, WaitCameraStep, WalkActorStep, parse_document,
+    WaitActorStep, WaitAnimationMarkerStep, WaitCameraStep, WalkActorStep, parse_document,
 )
-from .studio_sequences import _describe, _identity
+from .studio_sequences import ROOM_CUE_NAMES, _describe, _identity
 
 _LANES = (
     ("camera", (FollowActorCameraStep, PanCameraStep, SetCameraStep)),
     ("actor", (AnimateActorStep, MoveActorStep, WalkActorStep, FaceActorStep,
                TransferActorZClipStep, ActorScaleStep, ActorZClipStep,
                ActorPaletteStep, ActorWalkPaceStep, ActorAnimationCadenceStep,
-               ActorTalkColorStep, ActorTalkPositionStep)),
-    ("audio", (MusicCueStep, SoundEffectStep, VoiceLineStep)),
+               ActorTalkColorStep, ActorTalkPositionStep, ActorCostumeStep, ActorDrawLayerStep,
+               ActorElevationStep, WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep)),
+    ("audio", (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, MusicPositionStep,
+               SoundEffectStep, VoiceLineStep)),
     ("screen", (ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep, RoomColor,
                 RoomLight, RoomCycleSpeed, RoomPaletteSwitch)),
-    ("sync", (DelayStep, WaitActorStep, WaitCameraStep)),
+    ("sync", (DelayStep, WaitActorStep, WaitAnimationMarkerStep, WaitCameraStep, RoomCueStep)),
 )
 _PINNED_LANES = ("sync", "result")
 
@@ -55,12 +59,20 @@ def project_timeline(document: GameDocument, identity: str, *, lanes=None) -> Ti
     visible = None if lanes is None else frozenset(lanes) | frozenset(_PINNED_LANES)
     # Opaque UI state; no persisted indices or assumptions about other sequences.
     revision = sha256(repr((identity, seq.steps)).encode("utf-8")).hexdigest()
+    labels = {cue.id: cue.label for cue in document.room_cues if cue.room == seq.room}
     cues = []
     for index, step in enumerate(seq.steps):
-        lane = next((name for name, kinds in _LANES if isinstance(step, kinds)), "result")
+        lane = ("sync" if isinstance(step, MusicPositionStep) and step.operation == "wait"
+                else next((name for name, kinds in _LANES if isinstance(step, kinds)), "result"))
         if visible is not None and lane not in visible:
             continue
-        cues.append(CueCard(index, lane, type(step).__name__, _describe(step),
+        if isinstance(step, RoomCueStep):
+            title = f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
+            if step.operation == "wait":
+                title += f", höchstens {step.timeout_seconds} s"
+        else:
+            title = _describe(step)
+        cues.append(CueCard(index, lane, type(step).__name__, title,
                             step.seconds if isinstance(step, DelayStep) else None,
                             f"{revision}:{index}"))
     return Timeline(identity, seq.skippable, tuple(cues))

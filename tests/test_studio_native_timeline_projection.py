@@ -28,6 +28,26 @@ class TimelineProjectionTest(unittest.TestCase):
         self.assertEqual(view.cues[11].explicit_seconds, 6)
         self.assertIsNone(view.cues[8].explicit_seconds)
 
+    def test_timing_and_named_motion_keep_their_own_lanes(self):
+        from adventure_studio.scumm_music_loop import MusicPositionStep
+        from adventure_studio.scumm_project import DelayStep, RoomCue, RoomCueStep, WaitAnimationMarkerStep
+        from adventure_studio.scumm_walk_target import WalkActorTargetStep
+
+        sequence = next(seq for seq in self.document.interaction_sequences
+                        if (seq.room, seq.hotspot_id, seq.verb) == ("Airlock", "EvacuationPanel", "Push"))
+        steps = (MusicPositionStep("jump", 4), WaitAnimationMarkerStep("Pilot", 2, 9),
+                 MusicPositionStep("wait", 15), RoomCueStep("Warning", "wait", 5),
+                 WalkActorTargetStep("Pilot", "object", "EvacuationPanel"), DelayStep(2))
+        doc = replace(self.document, interaction_sequences=(replace(sequence, steps=steps),),
+                      room_cues=(RoomCue("Airlock", "Warning", "Warnsignal", (DelayStep(1),)),))
+        visible = project_timeline(doc, IDENTITY)
+        self.assertEqual([x.lane for x in visible.cues], ["audio", "sync", "sync", "sync", "actor", "sync"])
+        self.assertEqual([x.explicit_seconds for x in visible.cues], [None, None, None, None, None, 2])
+        self.assertIn("Warnsignal", visible.cues[3].title)
+        self.assertIn("höchstens 5 s", visible.cues[3].title)
+        audio = project_timeline(doc, IDENTITY, lanes=("audio",))
+        self.assertEqual([x.source_index for x in audio.cues], [0, 1, 2, 3, 5])
+
     def test_filter_keeps_original_indices_waits_and_results(self):
         full = project_timeline(self.document, IDENTITY)
         camera = project_timeline(self.document, IDENTITY, lanes=("camera",))
