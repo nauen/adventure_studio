@@ -174,8 +174,17 @@ def run(output):
                 assert (read.room, read.hotspot_id, read.verb) == ("Office", "Photo", "LookAt")
                 assert (read.condition_variable, read.condition_operator, read.condition_state) == (key, "!=", 0)
             load(saved, 390)
+            if COPY_VALUE:
+                # Open a different ordinary step first. This distinguishes
+                # a real dropdown selection from a preselected option.
+                choose("native-condition-sequence", "Office / Photo / Push [sonst/immer]")
+                expect(control("native-action-movement-selection")).to_have_value("Office / Photo / Push / Schritt 1")
+                expect(control("native-action-kind")).to_have_value("Spielvariable setzen")
             choose("native-condition-sequence", "Office / Photo / Pull [sonst/immer]")
             if COPY_VALUE:
+                expect(control("native-action-movement-selection")).to_have_value("Office / Photo / Pull / Schritt 1")
+                expect(control("native-action-kind")).to_have_value("Wert übernehmen")
+                expect(control("native-action-actor")).to_have_accessible_name("Wert übernehmen aus")
                 expect(control("native-action-actor")).to_have_value(CHOICE)
                 expect(control("native-action-target")).to_have_value(REMEMBERED)
                 expect(control("native-action-amount")).not_to_be_visible()
