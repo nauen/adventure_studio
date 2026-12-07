@@ -22,7 +22,7 @@ jobs:
         run: |
           bash .devcontainer/setup.sh
           python -m pip install 'playwright>=1.55,<2'
-          python -m unittest test_native_look_interaction test_scumm_bootstrap test_studio_project
+          python -m unittest test_native_look_interaction test_scumm_bootstrap test_studio_project test_gradio_condition_draft_context
           bash .devcontainer/start-studio.sh
           for i in {1..60}; do
             if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
