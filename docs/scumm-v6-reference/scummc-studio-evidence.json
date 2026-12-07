@@ -2,6 +2,22 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:dimInt": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Native Interaktionsabläufe → Wertelisten für Rätsel → Liste benennen und Startwerte bearbeiten. Listenplätze in normalen Spielvariablen-Aktionen und Bedingungen wählen. Zusätzlich intern im Inventarraster eingesetzt.",
+      "export": "Professor: drei Plätze im Studio angelegt, gespeichert und mobil wieder geöffnet. Unverändertes ScummVM zeigt den neuen Hinweis erst nach Ändern von Platz 2, mit unveränderten Nachbarn und erneut nach Laden. Beide bisherigen Enden bestanden. Wiederverwendete Listenkennung kompiliert; der bereits geprüfte Export bleibt bytegleich. Kompaktes Inventarraster separat abgenommen.",
+      "offen": "Variable Indizes, erneute Dimensionierung desselben aktiven Feldes und weitere Dimensions-/Feldvarianten separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L793-L811",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47769706477/artifacts/16037912768",
+        "https://github.com/nauen/adventure_studio/actions/runs/47770161932/artifacts/16037393442",
+        "https://github.com/nauen/adventure_studio/actions/runs/47770820064/artifacts/16037029457",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022494626",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
+      ]
+    },
     "builtin:getDistObjPt": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",

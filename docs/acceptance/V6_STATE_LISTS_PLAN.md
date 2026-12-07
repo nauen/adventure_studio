@@ -1,11 +1,10 @@
-# Vorbereiteter ScummC-Abgleich: Rätsel mit einer Wertefolge
+# ScummC v6: Rätsel mit einer Werteliste
 
-Noch keine Umsetzung oder Abnahme. Eine Wertefolge soll in der normalen
-Rätselbearbeitung mehrere zusammengehörige Zustände verwalten, ohne
-dass ein Autor für jeden Platz einen anders benannten Einzelzähler,
-eine versteckte Liste von Opcodes oder ein Skript anlegen muss.
+Eine Werteliste verwaltet in der normalen Rätselbearbeitung mehrere
+zusammengehörige Zustände. Autoren brauchen dafür weder einen eigenen
+Einzelzähler pro Platz noch ein Skript.
 
-## Was bereits benutzt wird und was wirklich fehlt
+## Quell- und Laufzeitvertrag
 
 - [ScummC](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L795-L853)
   stellt dieselbe Funktionsfamilie für ein- und zweidimensionale Felder
@@ -16,9 +15,9 @@ eine versteckte Liste von Opcodes oder ein Skript anlegen muss.
 - Studio erzeugt `dimInt` bereits intern. Das [abgenommene Inventarraster](V6_INVENTORY_LAYOUT_PLAN.md)
   lässt Autoren das Raster ändern und verlinkt den dazu angepassten
   Inventarpuffer. Das belegt keine frei authorierbaren Spielzustandsfelder.
-  Der reguläre Bedingungs- und Aktionseditor hat bisher benannte
-  einzelne Spielvariablen, keine Liste mit eigenständig les- und
-  beschreibbaren Plätzen.
+  Wertelisten ergänzen die benannten einzelnen Spielvariablen im
+  regulären Bedingungs- und Aktionseditor mit
+  eigenständig les- und beschreibbaren Plätzen.
 - [Stock ScummVM v2.8.0](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L282-L339)
   reserviert im klassischen Profil jeweils Obergrenze plus eins;
   klassische nicht-textuelle Feldtypen werden dort intern als Integer
@@ -56,8 +55,21 @@ zweidimensionale Felder, Zeichenketten, Neudimensionieren/Freigeben
 und die eigenständige Reihenfolge-Operation `shuffle` bleiben im
 Abgleich separat und werden nicht aus diesem Nachweis abgeleitet.
 
-Der vorbereitete Editor benutzt das normale Aktions- und Bedingungsformular.
-Wertelisten haben sichtbare Startwerte und benannte Listenplätze. Frühe
-Tests trennen die Daten der drei Plätze, prüfen den Start nur beim
-Booten und weisen fehlende Referenzen sowie das Entfernen benutzter
-Plätze ab. Die echte Browser-, Export- und Spielstandabnahme steht aus.
+## Belegter Autorenablauf (07.12.2026)
+
+Im [normalen Studio](https://github.com/nauen/adventure_studio/actions/runs/47769706477/artifacts/16037912768) wurde „Archivcodes“ mit drei
+Plätzen angelegt, im regulären Projekt gespeichert, in einer frischen
+390-Pixel-Browsersitzung geöffnet und exportiert. Ziehen am Foto schreibt
+nur Platz 2; Ansehen setzt für den neuen Hinweis zusätzlich voraus, dass
+die Nachbarplätze unverändert sind.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47770161932/artifacts/16037393442) verwendete denselben
+Download: vor dem Ziehen kein neuer Hinweis (0 veränderte Pixel im
+Hinweisbereich), danach 1084 und nach Neustart mit dem gespeicherten
+Spielstand erneut 1084. Beide ursprünglichen Enden bestanden.
+Ein separater Raumwechsel mit diesem Listenwert ist nicht belegt.
+
+Der [Compiler-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47770820064/artifacts/16037029457) bestätigt, dass nach Löschen
+einer Liste ihre freie Kennung wiederverwendet werden kann, auch wenn
+eine andere Liste mit längerer ähnlicher Kennung existiert. Das geprüfte
+ursprüngliche Export-ZIP blieb bytegleich.
