@@ -4,8 +4,11 @@ from tempfile import TemporaryDirectory
 import re
 import unittest
 
+from PIL import Image, ImageDraw
+
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_raw_pcm_voc import encode_raw_pcm
+from adventure_studio.studio_actors import create_costume
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import import_room_sound
 from calibrate_v6_costume_preload import COSTUME, ROOM, costume_fixture
@@ -24,6 +27,40 @@ def costume_pressure_fixture(folder):
         asset.write_bytes(encode_raw_pcm(bytes([128 + index]) * SAMPLES).data)
         native = import_room_sound(native, ROOM, name, str(asset))
     return story, native
+
+
+def costume_priority_fixture(folder):
+    story, native = costume_pressure_fixture(folder)
+    with Image.open(folder / "maintenance-coat.png") as original:
+        cape = original.convert("RGBA")
+    ImageDraw.Draw(cape).rectangle((2, 10, 21, 25), fill=(54, 194, 109, 255))
+    asset = folder / "practice-cape.png"
+    cape.save(asset)
+    return story, create_costume(native, str(asset), "PracticeCape", playable=True)
+
+
+def costume_priority_events(before, pressure, *, marked):
+    """Two distinct unopened costumes; only the real release order changes."""
+    waves = [m for m in PRESSURE_ALLOCATION.finditer(pressure) if int(m[2]) >= 600_000]
+    if len(waves) != 1 or PRESSURE_FINISHED not in pressure[waves[0].end():]:
+        raise AssertionError("Expected one completed, real pressure wave")
+    if "triggerSound #" in pressure:
+        raise AssertionError("Pressure must stay silent")
+    wave, = waves
+    pre = pressure[:wave.start()]
+    candidates = [int(m[2]) for m in COSTUME_EVENT.finditer(pre) if m[1] == "loadResource"]
+    if len(candidates) != 2 or len(set(candidates)) != 2:
+        raise AssertionError("Expected two independent physically loaded costumes")
+    if {int(m[2]) for m in COSTUME_EVENT.finditer(before)}.intersection(candidates):
+        raise AssertionError("A costume was used before this action")
+    if any(m[1] == "nukeResource" and int(m[2]) in candidates for m in COSTUME_EVENT.finditer(pre)):
+        raise AssertionError("A costume was discarded before pressure")
+    during = pressure[wave.end():pressure.index(PRESSURE_FINISHED, wave.end())]
+    order = [int(m[2]) for m in COSTUME_EVENT.finditer(during)
+             if m[1] == "nukeResource" and int(m[2]) in candidates]
+    if order != (candidates[::-1] if marked else candidates):
+        raise AssertionError(f"Unexpected physical costume release order: {order} for {candidates}")
+    return {"preloaded": candidates, "eviction_order": order}
 
 
 def costume_retention_events(before, pressure, wardrobe, costume_id, *, protected):
@@ -100,3 +137,25 @@ class V6CostumeRetentionWitnessTest(unittest.TestCase):
             costume_retention_events("", protected, "ensureResourceLoaded(Costume,9)\n", 9, protected=True)
         with self.assertRaises(AssertionError):
             costume_retention_events(load, protected, load, 9, protected=True)
+
+
+    def test_priority_fixture_uses_two_unworn_outfits_and_demands_a_real_order_change(self):
+        with TemporaryDirectory() as work:
+            _, raw = costume_priority_fixture(Path(work))
+        doc = parse_document(raw)
+        candidates = {"PracticeCape", COSTUME}
+        self.assertTrue(candidates <= {costume.name for costume in doc.costumes})
+        self.assertTrue(candidates.isdisjoint({actor.costume for actor in doc.actors} | {doc.ego_costume}))
+        before = "loadResource(Costume,1)\n"
+        load = "loadResource(Costume,5)\nloadResource(Costume,6)\n"
+        wave = "_res->createResource(Sound,15,600042)\n"
+        end = "Expired resources, mem 100000 -> 50000\n"
+        evictions = ["nukeResource(Costume,5)\n", "nukeResource(Costume,6)\n"]
+        for marked in (False, True):
+            raw_trace = load + wave + "".join(evictions[::-1] if marked else evictions) + end
+            self.assertEqual(costume_priority_events(before, raw_trace, marked=marked)["eviction_order"],
+                             [6, 5] if marked else [5, 6])
+        with self.assertRaises(AssertionError):
+            costume_priority_events(before, load + evictions[1] + wave + evictions[0] + end, marked=True)
+        with self.assertRaises(AssertionError):
+            costume_priority_events(before, load + wave + "".join(evictions) + end, marked=True)

@@ -25,7 +25,7 @@ from .scumm_walk_target import (
     WALK_TARGET_KINDS, WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND, WalkActorTargetStep,
 )
 
-from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep
+from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
@@ -4978,6 +4978,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{COSTUME_PRELOAD_KIND}: {step.costume}"
     if isinstance(step, CostumeProtectionStep):
         return f"{COSTUME_PROTECTION_LABELS[step.operation]}: {step.costume}"
+    if isinstance(step, CostumeEvictionHintStep):
+        return f"{COSTUME_EVICTION_HINT_KIND}: {step.costume}"
     if isinstance(step, ActorPaletteStep):
         color = f"→ Raumfarbe {step.color}" if step.color is not None else "wiederherstellen"
         if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
@@ -5404,6 +5406,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     elif kind in COSTUME_PROTECTION_LABELS.values():
         operation = next(op for op, label in COSTUME_PROTECTION_LABELS.items() if label == kind)
         step = CostumeProtectionStep(target_id, operation)
+    elif kind == COSTUME_EVICTION_HINT_KIND:
+        step = CostumeEvictionHintStep(target_id)
     elif kind == ACTOR_PALETTE_KIND:
         if any(type(n) not in (int, float) or not isfinite(n) or n != int(n) for n in (amount, x)):
             raise ValueError("Kostüm- und Raumfarbe brauchen ganzzahlige Palettenplätze.")
@@ -5580,6 +5584,8 @@ def _step_fields(step):
         return (COSTUME_PRELOAD_KIND, None, None, step.costume, 0, 0, 0, "S")
     if isinstance(step, CostumeProtectionStep):
         return (COSTUME_PROTECTION_LABELS[step.operation], None, None, step.costume, 0, 0, 0, "S")
+    if isinstance(step, CostumeEvictionHintStep):
+        return (COSTUME_EVICTION_HINT_KIND, None, None, step.costume, 0, 0, 0, "S")
     if isinstance(step, ActorPaletteStep):
         return (ACTOR_PALETTE_KIND, step.actor_id, None, None, step.slot,
                 -1 if step.color is None else step.color, 0, "S")

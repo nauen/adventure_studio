@@ -202,7 +202,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_project import (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep,
+    from .scumm_project import (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep,
                                 RenameObjectStep, global_cue_symbol)
     bootstrap = retarget_upstream_bootstrap(
         original, start, game_start_cues=tuple(global_cue_symbol(cue)
@@ -213,7 +213,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     from .scumm_native_predicates import ActorCostumePredicate
     runtime_costumes = {step.costume for sequence in document.interaction_sequences
                         for step in sequence.steps
-                        if isinstance(step, (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep))}
+                        if isinstance(step, (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep,
+                                             CostumeEvictionHintStep))}
     runtime_costumes.update(sequence.condition_native.costume
                             for sequence in document.interaction_sequences
                             if isinstance(sequence.condition_native, ActorCostumePredicate))
