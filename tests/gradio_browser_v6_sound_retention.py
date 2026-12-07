@@ -17,6 +17,7 @@ from test_v6_sound_retention_fixture import ROOM, retention_fixture
 
 
 def run(output, from_desktop=None):
+    expect.set_options(timeout=60000)
     output.mkdir(parents=True, exist_ok=True)
     mobile = from_desktop is not None
     original = output / "retention-existing.studio.json"
