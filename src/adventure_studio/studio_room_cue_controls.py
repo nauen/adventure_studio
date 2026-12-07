@@ -1,15 +1,18 @@
 """Normal room interaction controls for a named background action list."""
 
-from .scumm_project import parse_document
+from .scumm_project import game_variable_names, parse_document
+from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
-    ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, _describe, _step_fields,
+    COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, _describe, _step_fields,
     edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue,
 )
 
 
 def build_room_cue_controls(gr):
+    variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
+                      COPY_GAME_VALUE_KIND)
     kinds = ("Sound starten", "Sound stoppen", "Objektzustand setzen", "Warten",
-             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
+             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen, während das Spiel bedienbar bleibt. "
                     "Sie können durch eine Interaktion oder automatisch beim Betreten starten. "
@@ -29,8 +32,10 @@ def build_room_cue_controls(gr):
             kind = gr.Dropdown(choices=kinds, value=kinds[0], label="Aktion im Hintergrundablauf",
                                elem_id="room-cue-action")
             target = gr.Dropdown(label="Ton", elem_id="room-cue-target")
+            source_value = gr.Dropdown(label="Wert übernehmen aus", visible=False, elem_id="room-cue-source")
             amount = gr.Number(label="Wert", value=1, precision=0, visible=False, elem_id="room-cue-value")
-            first = gr.Number(label="Erster Palettenplatz", value=0, precision=0, visible=False)
+            first = gr.Number(label="Erster Palettenplatz", value=0, precision=0, visible=False,
+                              elem_id="room-cue-extra-value")
             last = gr.Number(label="Letzter Palettenplatz", value=255, precision=0, visible=False)
             color = gr.Textbox(label="Farbe", visible=False, elem_id="room-cue-color")
         with gr.Row():
@@ -57,7 +62,8 @@ def build_room_cue_controls(gr):
             identity = (selected_room, cues, selected_cue, selected_section)
             if identity == loaded:
                 return (gr.skip(),) * len(outputs)
-            options = [(f"{i+1}. {_describe(action)}", i) for i, action in enumerate(actions)]
+            labels = {item.id: item.label for item in document.state_lists} if document else {}
+            options = [(f"{i+1}. {_describe(action, labels)}", i) for i, action in enumerate(actions)]
             # Selecting an existing cue may load its title. A passive project,
             # section or room refresh with no cue must not erase a typed name.
             different_cue = loaded is None or (loaded[0], loaded[2]) != (selected_room, selected_cue)
@@ -85,41 +91,61 @@ def build_room_cue_controls(gr):
         clear.click(lambda: (gr.update(value=None), "", gr.update(choices=[], value=None), None, "manual"),
                     [], outputs, show_progress="hidden")
 
-        def operands(raw, selected_room, selected_kind, value=None, number=None, start=None, end=None, text=None):
+        def operands(raw, selected_room, selected_kind, value=None, number=None, start=None, end=None, text=None,
+                     source=None):
             document = parse_document(raw) if raw else None
             area = next((r for r in document.rooms if r.name == selected_room), None) if document else None
             sound = selected_kind in ("Sound starten", "Sound stoppen")
             obj = selected_kind == "Objektzustand setzen"
             lighting = selected_kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
+            variable = selected_kind in variable_kinds
+            copy = selected_kind == COPY_GAME_VALUE_KIND
+            random = selected_kind == "Spielvariable zufällig setzen"
+            names = game_variable_names(document) if variable and document else ()
+            values = [*((name, "var:" + name) for name in names),
+                      *state_value_choices(document.state_lists, names)] if variable and document else []
             choices = ([(name, name) for name in room_action_sound_ids(raw, selected_room)] if sound and area else
-                       [(f"{h.label} ({h.id})", h.id) for h in area.hotspots] if obj and area else [])
-            return (gr.update(choices=choices, label="Ton" if sound else "Objekt",
-                              value=value if value in dict(choices).values() else None, visible=sound or obj),
+                       [(f"{h.label} ({h.id})", h.id) for h in area.hotspots] if obj and area else values)
+            return (gr.update(choices=choices, label=("Spielwert wählen oder Namen eingeben" if variable else "Ton" if sound else "Objekt"),
+                              allow_custom_value=variable, value=value if value in dict(choices).values() else None,
+                              visible=sound or obj or variable),
                     gr.update(label={"Warten": "Sekunden", ROOM_COLOR_KIND: "Palettenplatz",
-                                     ROOM_BRIGHTNESS_KIND: "Helligkeitsfaktor"}.get(selected_kind, "Objektzustand"),
+                                     ROOM_BRIGHTNESS_KIND: "Helligkeitsfaktor", "Spielvariable setzen": "Neuer Wert",
+                                     "Spielvariable ändern": "Änderung um", "Spielvariable zufällig setzen": "Kleinster Zufallswert"}.get(selected_kind, "Objektzustand"),
                               value=number if number is not None else (255 if selected_kind == ROOM_BRIGHTNESS_KIND else 1),
-                              visible=obj or selected_kind in ("Warten", ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND)),
-                    gr.update(value=0 if start is None else start, visible=lighting),
+                              visible=obj or (variable and not copy) or selected_kind in ("Warten", ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND)),
+                    gr.update(label="Größter Zufallswert" if random else "Erster Palettenplatz",
+                              value=0 if start is None else start, visible=lighting or random),
                     gr.update(value=255 if end is None else end, visible=lighting),
                     gr.update(label="Farbe (Hex)" if selected_kind == ROOM_COLOR_KIND else "Rot-, Grün- und Blaufaktor",
                               value=text if text is not None else ("#ffffff" if selected_kind == ROOM_COLOR_KIND else "255, 255, 255"),
-                              visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)))
+                              visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)),
+                    gr.update(choices=values, value=source if copy else None, visible=copy))
 
-        operand_outputs = [target, amount, first, last, color]
+        operand_outputs = [target, amount, first, last, color, source_value]
         gr.on([kind.input, room.change], operands, [native, room, kind], operand_outputs,
               trigger_mode="always_last", show_progress="hidden")
 
+        def refresh_variable_choices(raw, selected_room, selected_kind):
+            if selected_kind not in variable_kinds:
+                return gr.skip(), gr.skip()
+            target_values, *_, source_values = operands(raw, selected_room, selected_kind)
+            return gr.update(choices=target_values["choices"]), gr.update(choices=source_values["choices"])
+
+        native.change(refresh_variable_choices, [native, room, kind], [target, source_value],
+                      trigger_mode="always_last", show_progress="hidden")
+
         def selected(raw, selected_room, selected_cue, selected_section, number):
             if not raw or type(number) is not int:
-                return (gr.skip(),) * 6
+                return (gr.skip(),) * (1 + len(operand_outputs))
             matching = next((item for item in parse_document(raw).room_cues
                              if (item.room, item.id) == (selected_room, selected_cue)), None)
             actions = getattr(matching, selected_section, ()) if matching else ()
             if number not in range(len(actions)):
-                return (gr.skip(),) * 6
+                return (gr.skip(),) * (1 + len(operand_outputs))
             fields = _step_fields(actions[number])
             return (fields[0], *operands(raw, selected_room, fields[0], fields[3], fields[4], fields[5],
-                                         fields[6], fields[8] if len(fields) > 8 else None))
+                                         fields[6], fields[8] if len(fields) > 8 else None, fields[1]))
 
         step.input(selected, [native, room, cue, section, step], [kind, *operand_outputs], show_progress="hidden")
 
@@ -153,11 +179,13 @@ def build_room_cue_controls(gr):
 
         def edit_operation(operation):
             def apply(raw, selected_room, selected_cue, selected_section, number, selected_kind,
-                      resource, value, start, end, text):
+                      resource, value, start, end, text, source=None):
                 try:
+                    if selected_kind in variable_kinds and isinstance(resource, str) and not resource.startswith("var:"):
+                        resource = "var:" + resource.strip()
                     new = edit_room_cue_action(raw, selected_room, selected_cue, selected_section,
                                               operation, number, kind=selected_kind, target_id=resource,
-                                              amount=value, x=start, y=end, subtitle=text)
+                                              amount=value, x=start, y=end, subtitle=text, source=source)
                     position = (number + (-1 if operation == "up" else 1)
                                 if operation in ("up", "down") and type(number) is int else number)
                     choice, _, action, loaded, _ = view(new, selected_room, selected_cue, selected_section, position, None, activate=True)

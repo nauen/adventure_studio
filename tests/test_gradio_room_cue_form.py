@@ -114,7 +114,7 @@ class RoomCueFormTest(unittest.TestCase):
         add_binding, add = handler("add_with_use_source")
         add_args = (None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
                     None, "OtherTarget", None, None, None, None, "",
-                    None, None, None, None, None, None, cue_id, "", None, None, None)
+                    None, None, None, None, None, None, None, cue_id, "", None, None, None)
         self.assertEqual(len(add_args), len(add_binding["inputs"]))
         output = add(*add_args)
         added = next(value for comp, value in output.items() if comp._id == native_state_id)

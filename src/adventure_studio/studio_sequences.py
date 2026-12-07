@@ -4537,7 +4537,7 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
 
 
 def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *,
-                         kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None):
+                         kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None, source=None):
     """Edit the chosen ordered action list without changing other cue data."""
     document = parse_document(raw)
     index = _room_cue_index(document, room, cue_id)
@@ -4548,11 +4548,11 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
     cue = document.room_cues[index]
     actions = list(getattr(cue, section))
     if operation == "append":
-        actions.append(_build_step(kind, None, None, target_id, amount, x, y, None, subtitle))
+        actions.append(_build_step(kind, source, None, target_id, amount, x, y, None, subtitle))
     elif type(position) is not int or not 0 <= position < len(actions):
         raise ValueError("Wähle einen vorhandenen Schritt.")
     elif operation == "replace":
-        actions[position] = _build_step(kind, None, None, target_id, amount, x, y, None, subtitle)
+        actions[position] = _build_step(kind, source, None, target_id, amount, x, y, None, subtitle)
     elif operation == "remove":
         actions.pop(position)
     elif operation in ("up", "down"):

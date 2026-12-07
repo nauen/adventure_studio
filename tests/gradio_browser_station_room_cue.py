@@ -13,8 +13,11 @@ from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
-from adventure_studio.scumm_project import DelayStep, RoomCueStep, SoundEffectStep, parse_document
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.scumm_project import DelayStep, RoomCueStep, SetGameVariableStep, SoundEffectStep, parse_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import (
+    append_sequence_step, duplicate_sequence_variant, replace_sequence_step, sequence_choices, set_sequence_condition,
+)
 from examples.build_station import EXAMPLE, author_project
 
 from station_room_entry_fixture import (
@@ -23,16 +26,37 @@ from station_room_entry_fixture import (
 )
 
 
+PUZZLE_STATE = "var:Diagnose"
+
+
+def puzzle_witness(project):
+    story, raw = parse_studio_project(project)
+    identity = "Service|StatusPanel|Pull"
+    raw = append_sequence_step(raw, "Service", "StatusPanel", "Pull", "Raummeldung anzeigen",
+                               None, None, None, None, 120, 28, subtitle="DIAGNOSE LAEUFT")
+    raw = set_sequence_condition(raw, identity, PUZZLE_STATE, 1)
+    for result, text, y in ((2, "BEFUND VERFUEGBAR", 54), (-1, "DIAGNOSE ABGEBROCHEN", 76)):
+        origin, = [key for _, key in sequence_choices(raw) if key == identity + "|var:Diagnose|1"]
+        raw = duplicate_sequence_variant(raw, origin, PUZZLE_STATE, result)
+        branch, = [key for _, key in sequence_choices(raw) if key == identity + f"|var:Diagnose|{result}"]
+        raw = replace_sequence_step(raw, branch, 0, "Raummeldung anzeigen",
+                                    None, None, None, None, 120, y, "S", text)
+    return canonical_studio_project(story, raw)
+
+
 def rgb_hex(color):
     return "#{:02x}{:02x}{:02x}".format(*color)
 
 
-def run(output, *, author_only=False, authored=None, entry=False):
+def run(output, *, author_only=False, authored=None, entry=False, puzzle=False):
+    if entry and puzzle:
+        raise ValueError("This probe isolates the manually triggered puzzle cue.")
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     if authored is None:
         with TemporaryDirectory() as work:
-            source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
+            project = author_project(EXAMPLE.read_text(), Path(work))
+        source.write_text(puzzle_witness(project) if puzzle else project, encoding="utf-8")
     else:
         copyfile(authored / source.name, source)
     initial_story, original = parse_studio_project(source.read_text())
@@ -163,11 +187,12 @@ def run(output, *, author_only=False, authored=None, entry=False):
         def append(kind, rendered_label, number=None, target=None, color=None):
             select("room-cue-action", kind)
             if target:
-                select("room-cue-target", target, label="Objekt" if kind == "Objektzustand setzen" else "Ton")
+                caption = {"Objektzustand setzen": "Objekt", "Spielvariable setzen": "Spielwert wählen oder Namen eingeben"}
+                select("room-cue-target", target, label=caption.get(kind, "Ton"))
             if number is not None:
                 value("room-cue-value", number, label={
                     "Objektzustand setzen": "Objektzustand", "Warten": "Sekunden",
-                    "Raumfarbe setzen": "Palettenplatz",
+                    "Raumfarbe setzen": "Palettenplatz", "Spielvariable setzen": "Neuer Wert",
                 }[kind])
             if color:
                 value("room-cue-color", color, label="Farbe (Hex)")
@@ -208,14 +233,21 @@ def run(output, *, author_only=False, authored=None, entry=False):
             click("room-cue-save")
             visible(field("room-cue-status"), expected="Hintergrundablauf gespeichert.")
             visible(field("room-cue-select"), expected="Warnsignal")
-            append("Sound starten", r"1[.] Sound StationSiren: starten", target="StationSiren")
-            append("Warten", r"2[.] Warten: 3 s", number=3)
-            append("Sound stoppen", r"3[.] Sound StationSiren: stoppen", target="StationSiren")
-            append("Objektzustand setzen", r"4[.] .*AlarmPanel.*", number=1, target="Alarm ausloesen (AlarmPanel)")
-            append("Raumfarbe setzen", r"5[.] Raumfarbe: Platz 9", number=9, color="#de50aa")
+            offset = int(puzzle)
+            if puzzle:
+                append("Spielvariable setzen", r"1[.] Spielvariable Diagnose = 1", number=1, target="Diagnose")
+            append("Sound starten", rf"{1+offset}[.] Sound StationSiren: starten", target="StationSiren")
+            append("Warten", rf"{2+offset}[.] Warten: 3 s", number=3)
+            append("Sound stoppen", rf"{3+offset}[.] Sound StationSiren: stoppen", target="StationSiren")
+            append("Objektzustand setzen", rf"{4+offset}[.] .*AlarmPanel.*", number=1, target="Alarm ausloesen (AlarmPanel)")
+            append("Raumfarbe setzen", rf"{5+offset}[.] Raumfarbe: Platz 9", number=9, color="#de50aa")
+            if puzzle:
+                append("Spielvariable setzen", r"7[.] Spielvariable Diagnose = 2", number=2, target="Diagnose")
             section("Beim Stoppen")
             append("Sound stoppen", r"1[.] Sound StationSiren: stoppen", target="StationSiren")
             append("Objektzustand setzen", r"2[.] .*AlarmPanel.*", number=1, target="Alarm ausloesen (AlarmPanel)")
+            if puzzle:
+                append("Spielvariable setzen", r"3[.] Spielvariable Diagnose = -1", number=-1, target="Diagnose")
 
             if select("native-condition-sequence", re.compile("^Service / AlarmPanel / Push")):
                 visible(field("native-action-step-selection"), expected="Service / AlarmPanel / Push / Schritt 1")
@@ -254,8 +286,13 @@ def run(output, *, author_only=False, authored=None, entry=False):
             assert tuple(item for item in doc.sound_assets if item != asset) == original.sound_assets
         else:
             assert cue.room == "Service" and cue.label == "Warnsignal"
-            assert isinstance(cue.steps[1], DelayStep) and cue.steps[1].seconds == 3
-            assert len(cue.steps) == 5 and len(cue.on_cancel) == 2
+            wait = cue.steps[1 + int(puzzle)]
+            assert isinstance(wait, DelayStep) and wait.seconds == 3
+            assert len(cue.steps) == 5 + 2 * puzzle and len(cue.on_cancel) == 2 + puzzle
+            if puzzle:
+                assert cue.steps[0] == SetGameVariableStep("Diagnose", 1)
+                assert cue.steps[-1] == SetGameVariableStep("Diagnose", 2)
+                assert cue.on_cancel[-1] == SetGameVariableStep("Diagnose", -1)
             expected = []
             for sequence in original.interaction_sequences:
                 scope = sequence.room, sequence.hotspot_id, sequence.verb
@@ -280,8 +317,14 @@ def run(output, *, author_only=False, authored=None, entry=False):
             print("Check the reopened warning and its stored duration", flush=True)
             select("room-cue-select", "Warnsignal")
             section("Ablauf")
-            select("room-cue-step", "2. Warten: 3 s")
+            select("room-cue-step", f"{2+int(puzzle)}. Warten: 3 s")
             visible(field("room-cue-value"), "Sekunden", expected="3")
+            if puzzle:
+                select("room-cue-step", "7. Spielvariable Diagnose = 2")
+                visible(field("room-cue-value"), "Neuer Wert", expected="2")
+                section("Beim Stoppen")
+                select("room-cue-step", "3. Spielvariable Diagnose = -1")
+                visible(field("room-cue-value"), "Neuer Wert", expected="-1")
             select("native-condition-sequence", re.compile("^Service / StatusPanel / Push"))
             visible(field("native-action-steps"), expected=re.compile("Hintergrundablauf stoppen: Warnsignal"))
 
@@ -300,7 +343,8 @@ def run(output, *, author_only=False, authored=None, entry=False):
             assert parse_document(bundle.read("project.json").decode()) == doc
             hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
         (output / "browser-room-cue.json").write_text(json.dumps({
-            "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+            "passed": True, **({"mode": "puzzle-state"} if puzzle else {}),
+            "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
             "archive_sha256": sha256(linked.read_bytes()).hexdigest(), "linked_sha256": hashes,
         }, indent=2) + "\n")
         browser.close()
@@ -310,4 +354,4 @@ if __name__ == "__main__":
     args = sys.argv[2:]
     authored = Path(args[args.index("--reopen-existing") + 1]) if "--reopen-existing" in args else None
     run(Path(sys.argv[1]), author_only="--author-only" in args, authored=authored,
-        entry="--entry" in args)
+        entry="--entry" in args, puzzle="--puzzle-state" in args)
