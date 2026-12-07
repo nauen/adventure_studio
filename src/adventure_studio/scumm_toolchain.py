@@ -366,7 +366,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if screen_language_gui or (voice_variants and not graphical_language_buttons):
             bootstrap, header = inject_screen_language_verbs(bootstrap, header,
                                                              language_catalog)
-    (resources / "bootstrap.scc").write_text(inject_inventory_objects(bootstrap, icon_ids), encoding="utf-8")
+    (resources / "bootstrap.scc").write_text(
+        inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout), encoding="utf-8")
     (resources / "common.sch").write_text(inject_inventory_declarations(header, icon_ids), encoding="utf-8")
     for name in icon_ids:
         icon = resources / f"Inv_{name}.bmp"

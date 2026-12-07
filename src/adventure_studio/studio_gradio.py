@@ -10,6 +10,7 @@ import tempfile
 import subprocess
 import os
 import json
+from dataclasses import replace
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path
@@ -39,6 +40,7 @@ from .studio_service import (accept_proposal, add_inventory_recipe, add_room_ite
                              report_text, scene_preview, translation_draft, validate_translation_draft)
 from .story_document import canonical_story_json, parse_story_document
 from .studio_export import export_playable, export_native_project
+from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout
 from .scumm_project import INTERACTION_SEQUENCE_VERBS, MAX_OBJECT_WINDOW_SECONDS
 from .scumm_room_cycle_speed import native_cycle_ticks
 from .studio_sequences import (actor_animations, append_sequence_step, append_selected_sequence_step, bind_use_sequence,
@@ -1040,6 +1042,14 @@ def make_app():
                 position_x = gr.Number(label="X (Pixel)", precision=0)
                 position_y = gr.Number(label="Y (Pixel)", precision=0)
             save_position = gr.Button("Position prüfen")
+        def inventory_preview(columns, rows):
+            columns, rows = inventory_layout((columns, rows))
+            slots = '<span class="inventory-layout-slot" style="border:1px solid currentColor;border-radius:4px;aspect-ratio:2"></span>' * (columns * rows)
+            return (f'<div role="img" aria-label="{columns} Spalten, {rows} Zeilen; {columns * rows} sichtbare Plätze" '
+                    f'style="display:grid;grid-template-columns:repeat({columns},minmax(0,1fr));gap:4px;'
+                    f'max-width:{columns * 64}px">{slots}</div>'
+                    f'<p>{columns * rows} sichtbare Plätze; weitere Gegenstände bleiben über die Pfeile erreichbar.</p>')
+
         with gr.Tab("Gegenstände"):
             item_select = gr.Dropdown(label="Gegenstand")
             item_name = gr.Textbox(label="Name")
@@ -1054,6 +1064,20 @@ def make_app():
             new_role = gr.Dropdown(label="Objektart", choices=[("Dekoration", "decoration"),
                                    ("Inventargegenstand", "pickup")], value="decoration")
             add_item = gr.Button("Objekt hinzufügen: Vorschau")
+            gr.Markdown("### Inventarraster im Spiel")
+            with gr.Row():
+                inventory_columns = gr.Dropdown(label="Spalten", choices=list(range(1, DEFAULT_INVENTORY_LAYOUT[0]+1)),
+                                                value=DEFAULT_INVENTORY_LAYOUT[0], interactive=False,
+                                                elem_id="inventory-columns")
+                inventory_rows = gr.Dropdown(label="Zeilen", choices=list(range(1, DEFAULT_INVENTORY_LAYOUT[1]+1)),
+                                             value=DEFAULT_INVENTORY_LAYOUT[1], interactive=False,
+                                             elem_id="inventory-rows")
+            inventory_layout_preview = gr.HTML(inventory_preview(*DEFAULT_INVENTORY_LAYOUT),
+                                               elem_id="inventory-layout-preview")
+            inventory_layout_save = gr.Button("Inventarraster übernehmen", interactive=False,
+                                              elem_id="inventory-layout-save")
+            inventory_layout_report = gr.Markdown("Öffne zuerst ein Studio-Projekt.",
+                                                  elem_id="inventory-layout-report")
         with gr.Tab("Rätsel"):
             puzzle_select = gr.Dropdown(label="Rätsel")
             puzzle_title = gr.Textbox(label="Rätseltitel")
@@ -2458,6 +2482,31 @@ def make_app():
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
                                           outputs=[translation_validated_download])
         game_export_button.click(export_scumm, inputs=[state, scummc_path], outputs=[game_download])
+        def inventory_layout_loaded(raw):
+            columns, rows = (parse_document(raw).inventory_layout if raw else DEFAULT_INVENTORY_LAYOUT)
+            return (gr.update(value=columns, interactive=bool(raw)),
+                    gr.update(value=rows, interactive=bool(raw)),
+                    inventory_preview(columns, rows), gr.update(interactive=bool(raw)),
+                    f"Gespeichertes Raster: {columns} × {rows}" if raw else "Öffne zuerst ein Studio-Projekt.")
+
+        def save_inventory_layout(raw, columns, rows):
+            if not raw:
+                raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            try:
+                layout = inventory_layout((columns, rows))
+                return canonical_project_json(replace(parse_document(raw), inventory_layout=layout))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_state.change(inventory_layout_loaded, [native_state],
+                            [inventory_columns, inventory_rows, inventory_layout_preview,
+                             inventory_layout_save, inventory_layout_report],
+                            show_progress="hidden", concurrency_id="native-step-editor", concurrency_limit=1)
+        gr.on([inventory_columns.input, inventory_rows.input], inventory_preview,
+              [inventory_columns, inventory_rows], [inventory_layout_preview],
+              queue=False, show_progress="hidden")
+        inventory_layout_save.click(save_inventory_layout, [native_state, inventory_columns, inventory_rows],
+                                    [native_state], concurrency_id="native-step-editor", concurrency_limit=1)
         native_outputs = [native_room, native_hotspot, native_actor, native_animation,
                           native_target, native_sequence, native_step, native_steps,
                           native_costume_select, native_actor_list, native_costume_summary,
