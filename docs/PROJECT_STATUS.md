@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 06.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 07.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -36,7 +36,8 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktuelle Abnahmen und nächste Arbeit (06.12.):**
+**Aktuelle Abnahmen und nächste Arbeit (07.12.):**
+- **Station 7:** [Rätsel auf einen festen Raumpunkt reagieren lassen](acceptance/V6_DISTANCE_ROOM_POINT.md). Im normalen Editor X/Y eingeben, außerhalb des Raums liegende Koordinaten abweisen, beide Varianten speichern und nativ bei unveränderter X-Position prüfen. Eine spätere Voreinstellung überschreibt eingegebene Raumfarben nicht mehr.
 - **Station 7:** [Rätsel auf tatsächlichen Abstand reagieren lassen](acceptance/V6_RELATIVE_DISTANCE.md). Dasselbe Statusfeld kann knapp unter, genau an und über einem Grenzwert verschieden reagieren. Das aufgenommene Relais zählt nicht mehr als Raumziel; beide ursprünglichen Enden bleiben erhalten.
 - **Station 7:** [Eine Figur am aktuellen Anlaufpunkt eines Raumobjekts einsetzen](acceptance/V6_PLACE_ACTOR_AT_OBJECT.md). Derselbe Schritt folgt dem verschobenen Ausgang; ein aufgenommenes Ziel versetzt die Figur nicht. Das Türziel ist auch nach Escape belegt. Beide ursprünglichen Enden bleiben erhalten.
 - **Station 7:** [Richtung nach Figur oder Raumobjekt wählen](acceptance/V6_FACE_NAMED_TARGET.md). Derselbe Ablauf richtet den Roboter je nach Standort der Technikerin nach Westen oder Osten aus. Die Drehung vor der Folgeaktion ist auch nach Escape belegt; beide bisherigen Enden bleiben erhalten.
