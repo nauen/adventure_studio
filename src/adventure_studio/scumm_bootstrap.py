@@ -1685,7 +1685,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
         insertion = segment.index(verb_marker) + len(verb_marker)
-        while segment.startswith(("            int ASBefore_", "            int ASUseVariant;",
+        while segment.startswith(("            int ASBefore_", "            int ASBeforeList_", "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
                                   "            int ASCommittedSteps;"), insertion):
