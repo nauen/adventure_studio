@@ -483,9 +483,11 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
         post_alarm_observer=None, opened_hatch_observer=None,
         service_check_only=False, alarm_stopped_by_ack=False,
-        loaded_service_observer=None) -> dict:
+        loaded_service_observer=None, post_alarm_check_only=False) -> dict:
     if service_check_only and service_observer is None:
         raise ValueError("A service-only check needs an observer")
+    if post_alarm_check_only and post_alarm_observer is None:
+        raise ValueError("A post-alarm-only check needs an observer")
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -716,6 +718,9 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
 
             if post_alarm_observer is not None:
                 report["post_alarm_observation"] = post_alarm_observer(output, process)
+            if post_alarm_check_only:
+                report["post_alarm_check_passed"] = True
+                return report
             pickup("relay", "service", "relay-owned")
             passage((800, 400), "reactor", "reactor")
             report["native_reactor_passage_after_alarm"] = True
