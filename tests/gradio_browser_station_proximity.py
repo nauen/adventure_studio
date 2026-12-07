@@ -1,5 +1,4 @@
 """Author complementary proximity conditions and reopen the same saved Station 7 export."""
-from dataclasses import replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -11,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import MoveActorStep, parse_document
 from adventure_studio.scumm_room_palette_actions import RoomColor
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (append_sequence_step, compose_story_project,
                                                duplicate_sequence_variant, replace_sequence_step,
                                                sequence_choices, set_sequence_condition)
@@ -56,6 +55,12 @@ def run(output, previously_authored=None, *, point=False):
                 expected = append_sequence_step(expected, ROOM, hotspot, "LookAt", "Raumfarbe setzen",
                                                 None, None, None, 12, subtitle=RESET)
     expected = append_sequence_step(expected, *PANEL, "Raumfarbe setzen", None, None, None, 12, subtitle=NEAR)
+    if point:
+        # Seed only the existing movement and marker witnesses. All distance
+        # conditions, the alternative and its distinct effect are authored below.
+        source.write_text(canonical_studio_project(story, expected))
+        assert not any(item.condition_native for item in parse_document(expected).interaction_sequences
+                       if (item.room, item.hotspot_id, item.verb) == PANEL)
     expected = set_sequence_condition(expected, IDENTITY, condition, boundary, "<=")
     key = next(value for _, value in sequence_choices(expected) if value.startswith(IDENTITY))
     expected = duplicate_sequence_variant(expected, key, condition, boundary, ">")
@@ -137,23 +142,26 @@ def run(output, previously_authored=None, *, point=False):
         try:
             if previously_authored is None:
                 load(source, 1440)
-                for hotspot, steps in steps_by_hotspot.items():
-                    for step in steps:
-                        begin(hotspot, "LookAt")
-                        if isinstance(step, MoveActorStep):
-                            select("native-action-kind", "Actor versetzen")
-                            select("native-action-actor", TECH)
-                            fill("native-action-x", step.x)
-                            fill("native-action-y", step.y)
-                            summary = f"{TECH}: zu ({step.x}, {step.y}) setzen"
-                        else:
-                            summary = color(RESET)
-                        page.locator("#native-action-add").click()
-                        expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
-                begin("StatusPanel", "Close")
-                summary = color(NEAR)
-                page.locator("#native-action-add").click()
-                expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
+                if point:
+                    select("native-condition-sequence", f"{ROOM} / StatusPanel / Close")
+                else:
+                    for hotspot, steps in steps_by_hotspot.items():
+                        for step in steps:
+                            begin(hotspot, "LookAt")
+                            if isinstance(step, MoveActorStep):
+                                select("native-action-kind", "Actor versetzen")
+                                select("native-action-actor", TECH)
+                                fill("native-action-x", step.x)
+                                fill("native-action-y", step.y)
+                                summary = f"{TECH}: zu ({step.x}, {step.y}) setzen"
+                            else:
+                                summary = color(RESET)
+                            page.locator("#native-action-add").click()
+                            expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
+                    begin("StatusPanel", "Close")
+                    summary = color(NEAR)
+                    page.locator("#native-action-add").click()
+                    expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
                 expect(field("native-condition-selection")).to_have_value(f"{ROOM} / StatusPanel / Close")
                 select("native-condition-object", f"Abstand: Technikerin ({TECH})")
                 select("native-condition-box", target_choice)
