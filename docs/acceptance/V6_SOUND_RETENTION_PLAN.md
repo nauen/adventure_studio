@@ -52,3 +52,14 @@ Die beiden unterschiedlichen PCM-Quellen mit je 600.000 Bytes kommen
 vollständig und jeweils einmal im verlinkten SCUMM-v6-Export vor. Damit
 steht die Testgrundlage, aber eine tatsächliche Verdrängung, die
 Autorenaktionen und ihre Effekte in ScummVM sind noch nicht abgenommen.
+
+[Stock-Allocator-Probe](https://github.com/nauen/adventure_studio/actions/runs/47859257339/artifacts/16078000970)
+mit Exporten aus den regulären Editorfunktionen: Beide Druckwellen
+belegen je 600.042 native Bytes. Ohne Sperre wird Signal 3 in der
+ersten Welle verdrängt. Mit Sperre bleibt es erhalten, wird beim
+Aufheben nicht sofort entladen und wird erst in der zweiten Welle
+verdrängt. Beide bleiben bis zum späteren Start stumm; dann wird
+das Signal neu geladen und ist hörbar. Die exportierten Spiel-JSONs
+unterscheiden sich genau um eine Sperraktion. Der Bruchteil ist kein
+Browser- oder Gesamtspielnachweis. Die eigenständige Änderung der
+Verdrängungsreihenfolge durch Vormerken wurde noch nicht isoliert.
