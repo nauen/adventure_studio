@@ -14,8 +14,7 @@ from adventure_studio.scumm_station_probe import PANELS, in_room, observation, r
 
 REGIONS = {"running": (428, 236, 668, 269), "completed": (428, 287, 668, 320),
            "aborted": (428, 332, 668, 365)}
-# Close and Look at have native shortcuts; Push/Pull have none.
-PUSH, PULL, CLOSE, LOOK = (392, 524), (414, 562), "c", "l"
+PUSH, PULL, CLOSE = (392, 524), (414, 562), (238, 562)
 STATUS, CONTROL_DOOR, SERVICE_EXIT = PANELS["status"][2], (768, 400), (240, 400)
 
 
@@ -26,11 +25,8 @@ def observe(output, process, mode):
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
     def verb(control, target):
-        # Use authored shortcuts where available. The stock trace showed
-        # the previous Look-at pixel hit the blank verb area (cmd=0).
-        select = (["key", control] if isinstance(control, str) else
-                  ["mousemove", *map(str, control), "sleep", "0.15", "click", "1"])
-        _run(["xdotool", *select, "sleep", "0.20", "mousemove", *map(str, target),
+        _run(["xdotool", "mousemove", *map(str, control), "sleep", "0.15",
+              "click", "1", "sleep", "0.20", "mousemove", *map(str, target),
               "sleep", "0.15", "click", "1", "sleep", "0.25",
               "mousemove", "10", "10"], timeout=5)
 
@@ -48,7 +44,11 @@ def observe(output, process, mode):
 
     def read(label):
         baseline = capture()
-        verb(LOOK, STATUS)
+        # Stock's right-click selects the highlighted default Look at
+        # on StatusPanel. Its bootstrap binds but does not dispatch the
+        # 'l' key as a native verb, so use the real object shortcut.
+        _run(["xdotool", "mousemove", *map(str, STATUS), "sleep", "0.20",
+              "click", "3", "sleep", "0.25", "mousemove", "10", "10"], timeout=5)
         needle = time.monotonic() + 6
         while time.monotonic() < needle:
             frame = capture()
@@ -70,10 +70,23 @@ def observe(output, process, mode):
         frame.save(output / f"{label}-missing.png")
         raise AssertionError(f"Diagnosis notice missing during {label}: {pixels}")
 
-    if mode == "complete":
+    def start(key, target):
+        # The character can walk to the target before executing the chosen
+        # sentence. Watch the log of the unmodified interpreter rather than
+        # queueing Look at before that sentence has actually started.
         started = time.monotonic()
-        verb(PULL, STATUS)
-        # Do not send a new WalkTo while the starting verb is still pending.
+        verb(key, target)
+        deadline = started + 8
+        trace = output / "scummvm.log"
+        while time.monotonic() < deadline:
+            if "runScript(Global-25)" in trace.read_text(errors="replace"):
+                return time.monotonic()
+            capture()  # Check the process is still alive.
+            time.sleep(.075)
+        raise AssertionError("The original interpreter did not start the linked diagnosis script")
+
+    if mode == "complete":
+        started = start(PULL, STATUS)
         assert read("started-in-service") == "running"
         enter("control", SERVICE_EXIT)
         verb(PUSH, CONTROL_DOOR)  # Request the same running script, not a second local copy.
@@ -83,10 +96,12 @@ def observe(output, process, mode):
         assert read("finished") == "completed"
         return {"started_in_service": True, "running_after_return": True, "completed_after_return": True}
     enter("control", SERVICE_EXIT)
-    verb(PUSH, CONTROL_DOOR)
+    start(PUSH, CONTROL_DOOR)
     enter("service", CONTROL_DOOR)
     assert read("remote-start") == "running"
     verb(CLOSE, STATUS)
+    # The preceding Look at used the same target, so Ego no longer needs
+    # to walk there to dispatch Close.
     assert read("cancelled-in-new-room") == "aborted"
     return {"running_after_crossing": True, "cancelled_in_different_room": True}
 
