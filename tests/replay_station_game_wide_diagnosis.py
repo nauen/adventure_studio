@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import time
@@ -116,12 +117,66 @@ def observe(output, process, mode):
             enter(room, door)
             wait_trace(offset, shared_start)
             assert count() == number, f"{room} did not receive exactly one departure event"
+            if room == "reactor":
+                enter("airlock", (768, 400))
+                enter("reactor", (448, 400))
+                assert count() == number, "Leaving Reactor re-fired the Service event"
             time.sleep(3.2)
             enter("service", back)
             assert read(f"after-departure-{number}") == expected
             assert count() == number, f"Returning from {room} started a new departure event"
+
+        from adventure_studio.scumm_save_load_probe import (
+            open_native_global_menu, verify_global_menu_ready, verify_no_original_menu_behind_gmm,
+        )
+        from adventure_studio.scumm_dialogue_probe import _click
+        arg, = (value for value in process.args if value.startswith("--savepath="))
+        slot = Path(arg.split("=", 1)[1]) / "tentacle.s01"
+        assert not slot.exists()
+        open_native_global_menu()
+        time.sleep(2)
+        menu = output / "exit-event-save-menu.png"
+        capture().save(menu)
+        verify_global_menu_ready(menu)
+        verify_no_original_menu_behind_gmm(menu)
+        _click(512, 367)
+        time.sleep(2)
+        _click(298, 285)
+        time.sleep(2)
+        _run(["xdotool", "type", "--clearmodifiers", "Station nach zwei Raumwechseln"], timeout=8)
+        _click(618, 414)
+        until = time.monotonic() + 10
+        while not slot.is_file() and time.monotonic() < until:
+            time.sleep(.15)
+        assert slot.is_file() and slot.stat().st_size
+        slot_before = sha256(slot.read_bytes()).hexdigest()
+        enter("control", SERVICE_EXIT)
+        assert count() == 3, "The reference state was not changed after saving"
+        time.sleep(3.2)
+        args = [*process.args[:-1], "--save-slot=1", process.args[-1]]
+        process.terminate()
+        process.wait(timeout=10)
+        trace = output / "exit-event-reload.log"
+        with trace.open("wb") as stream, subprocess.Popen(
+            args, stdout=stream, stderr=subprocess.STDOUT, env={**os.environ, "SDL_AUDIODRIVER": "dummy"},
+        ) as process:
+            try:
+                wait_trace(0, "DEBUG: Area=")
+                time.sleep(2)
+                capture().save(output / "scummvm-exit-event-loaded.png")
+                assert in_room(observation(output, "exit-event-loaded"), "service")
+                assert read("exit-count-after-load") == "completed"
+                assert count() == 0 and sha256(slot.read_bytes()).hexdigest() == slot_before
+            finally:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
         return {"starts_on_two_different_exits": True, "completion_survives_room_change": True,
-                "entry_does_not_start_the_event": True}
+                "entry_and_unrelated_rooms_do_not_start_the_event": True,
+                "native_checkpoint_restores_two_without_refiring": True,
+                "native_exit_checkpoint_sha256": slot_before}
 
     if mode == "game-start":
         boot_trace = trace.read_text(errors="replace").split("DEBUG: Area=", 1)[0]
