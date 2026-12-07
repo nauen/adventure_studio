@@ -1,6 +1,7 @@
-"""Named authoring choices for one figure-relative proximity condition."""
+"""Named authoring choices for room-relative proximity conditions."""
 from collections import Counter
-from .scumm_proximity import DISTANCE_PREFIX, DistanceEndpoint, DistancePredicate, relative_distance_target
+from .scumm_proximity import (DISTANCE_PREFIX, DistanceEndpoint, DistancePredicate,
+                               distance_subject_token, relative_distance_target)
 
 
 DISTANCE_POINT = "point"
@@ -21,8 +22,8 @@ def distance_point_fields(token):
     return token, None, None
 
 
-def relative_distance_selection(actor_id):
-    return DISTANCE_PREFIX + DistanceEndpoint("actor", actor_id).resource
+def relative_distance_selection(resource, kind="actor"):
+    return DISTANCE_PREFIX + distance_subject_token(DistanceEndpoint(kind, resource))
 
 
 def parse_relative_distance(target, operator, value):
@@ -36,7 +37,10 @@ def parse_relative_distance(target, operator, value):
         right = DistanceEndpoint("point", point=(int(tokens[2]), int(tokens[3])))
     else:
         raise ValueError("Bitte eine Figur, ein Objekt oder einen Raumpunkt als Abstandsziel wählen.")
-    return DistancePredicate(DistanceEndpoint("actor", tokens[0]), right, operator, value)
+    token = tokens[0]
+    left = (DistanceEndpoint("object", token.removeprefix("object@")) if token.startswith("object@")
+            else DistanceEndpoint("actor", token))
+    return DistancePredicate(left, right, operator, value)
 
 
 def relative_distance_choices(room_objects, actors):

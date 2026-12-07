@@ -2336,14 +2336,14 @@ def parse_document(source: str) -> GameDocument:
             elif isinstance(native, dict) and native.get("kind") == DISTANCE_KIND:
                 endpoint = "target_point" if native.get("target_kind") == "point" else "target_id"
                 fields = {"kind", "subject", "target_kind", endpoint, "operator", "value"}
-                selection = _only(native, fields, fields)
+                selection = _only(native, fields | {"subject_kind"}, fields)
                 value = selection[endpoint]
                 if endpoint == "target_point" and not isinstance(value, list):
                     raise ValueError("Ein Raumpunkt benötigt zwei Koordinaten.")
                 right = (DistanceEndpoint("point", point=tuple(value)) if endpoint == "target_point"
                          else DistanceEndpoint(selection["target_kind"], value))
-                condition_native = DistancePredicate(DistanceEndpoint("actor", selection["subject"]), right,
-                                                     selection["operator"], selection["value"])
+                left = DistanceEndpoint(selection.get("subject_kind", "actor"), selection["subject"])
+                condition_native = DistancePredicate(left, right, selection["operator"], selection["value"])
             elif isinstance(native, dict) and native.get("kind") == ACTOR_ANIMATION_COUNT:
                 fields = {"kind", "subject", "operator", "value"}
                 comparison = _only(native, fields, fields)

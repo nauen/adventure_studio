@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
-from adventure_studio.scumm_project import MoveActorStep, parse_document
+from adventure_studio.scumm_project import MoveActorStep, MoveObjectStep, parse_document
 from adventure_studio.scumm_actor_scale import ActorScaleStep
 from adventure_studio.scumm_room_palette_actions import RoomColor
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
@@ -31,11 +31,15 @@ STEPS = {
 }
 
 
-def run(output, previously_authored=None, *, point=False, scale=False):
+def run(output, previously_authored=None, *, point=False, scale=False, room_object=False):
+    uses_point = point or room_object
+    x, y = (104, 40) if room_object else (80, 130)
+    subject = "AlarmPanel" if room_object else TECH
+    subject_label = "Alarm ausloesen (Raumobjekt: AlarmPanel)" if room_object else f"Technikerin ({TECH})"
     condition = f"native:actor-distance:{TECH}:point:80:130" if point else CONDITION
-    boundary = 48 if point else 300 if scale else 64
-    target_name = "Raumpunkt (80, 130)" if point else ROBOT if scale else "Relay"
-    target_choice = "Raumpunkt" if point else "Figur: Wartungsroboter" if scale else "Raumobjekt: Ersatzrelais"
+    boundary = 48 if uses_point else 300 if scale else 64
+    target_name = f"Raumpunkt ({x}, {y})" if uses_point else ROBOT if scale else "Relay"
+    target_choice = "Raumpunkt" if uses_point else "Figur: Wartungsroboter" if scale else "Raumobjekt: Ersatzrelais"
     steps_by_hotspot = ({
         "Door2": (MoveActorStep(TECH, 32, 81), RoomColor(12, 115, 121, 131)),
         "Robot": (MoveActorStep(TECH, 32, 85),),
@@ -45,6 +49,12 @@ def run(output, previously_authored=None, *, point=False, scale=False):
         steps_by_hotspot = {
             "Door2": (ActorScaleStep(ROBOT, 127),),
             "AlarmPanel": (ActorScaleStep(ROBOT, 255),),
+        }
+    if room_object:
+        condition = f"native:actor-distance:object@{subject}:point:{x}:{y}"
+        steps_by_hotspot = {
+            "Door2": (MoveObjectStep(subject, 80, 40), RoomColor(12, 115, 121, 131)),
+            "Robot": (MoveObjectStep(subject, 40, 40),),
         }
     output.mkdir(parents=True, exist_ok=True)
     source, saved, game = (output / name for name in
@@ -61,11 +71,14 @@ def run(output, previously_authored=None, *, point=False, scale=False):
             elif isinstance(step, ActorScaleStep):
                 expected = append_sequence_step(expected, ROOM, hotspot, "LookAt", "Actor Größe festlegen",
                                                 ROBOT, None, None, step.scale)
+            elif isinstance(step, MoveObjectStep):
+                expected = append_sequence_step(expected, ROOM, hotspot, "LookAt", "Objekt versetzen",
+                                                None, None, step.hotspot_id, 1, step.x, step.y)
             else:
                 expected = append_sequence_step(expected, ROOM, hotspot, "LookAt", "Raumfarbe setzen",
                                                 None, None, None, 12, subtitle=RESET)
     expected = append_sequence_step(expected, *PANEL, "Raumfarbe setzen", None, None, None, 12, subtitle=NEAR)
-    if point or scale:
+    if uses_point or scale:
         # Seed only the existing movement, scale and marker witnesses. All distance
         # conditions, the alternative and its distinct effect are authored below.
         source.write_text(canonical_studio_project(story, expected))
@@ -139,21 +152,27 @@ def run(output, previously_authored=None, *, point=False, scale=False):
             expect(field("native-action-subtitle")).to_have_value(value)
             return f"Raumfarbe: Platz 12 → {value}"
 
+        def wait_for_condition_draft():
+            # Selecting the stored variant updates its dropdown before the queued
+            # condition form is ready. Wait for the author-visible draft identity.
+            expect(field("native-condition-selection")).to_have_value(
+                f"{ROOM} / StatusPanel / Close", timeout=30000)
+
         def select_rule(operator):
             select("native-condition-sequence",
-                   f"{ROOM} / StatusPanel / Close [wenn Abstand: {TECH} zu {target_name} {operator} {boundary}]")
-            expect(field("native-condition-selection")).to_have_value(f"{ROOM} / StatusPanel / Close")
+                   f"{ROOM} / StatusPanel / Close [wenn Abstand: {subject} zu {target_name} {operator} {boundary}]")
+            wait_for_condition_draft()
             expect(field("native-condition-box")).to_have_value(target_choice)
             expect(field("native-condition-state")).to_have_value(str(boundary))
             expect(field("native-condition-operator")).to_have_value(operator)
-            if point:
-                expect(field("native-condition-point-x")).to_have_value("80")
-                expect(field("native-condition-point-y")).to_have_value("130")
+            if uses_point:
+                expect(field("native-condition-point-x")).to_have_value(str(x))
+                expect(field("native-condition-point-y")).to_have_value(str(y))
 
         try:
             if previously_authored is None:
                 load(source, 1440)
-                if point or scale:
+                if uses_point or scale:
                     select("native-condition-sequence", seeded_label)
                 else:
                     for hotspot, steps in steps_by_hotspot.items():
@@ -173,20 +192,20 @@ def run(output, previously_authored=None, *, point=False, scale=False):
                     summary = color(NEAR)
                     page.locator("#native-action-add").click()
                     expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
-                expect(field("native-condition-selection")).to_have_value(f"{ROOM} / StatusPanel / Close")
-                select("native-condition-object", f"Abstand: Technikerin ({TECH})")
+                wait_for_condition_draft()
+                select("native-condition-object", f"Abstand: {subject_label}")
                 select("native-condition-box", target_choice)
-                if point:
+                if uses_point:
                     expect(field("native-condition-point-x")).to_have_accessible_name("Raumpunkt X")
                     expect(field("native-condition-point-y")).to_have_accessible_name("Raumpunkt Y")
                     fill("native-condition-point-x", 320)
-                    fill("native-condition-point-y", 130)
+                    fill("native-condition-point-y", y)
                 fill("native-condition-state", boundary)
                 select("native-condition-operator", "<=")
                 page.locator("#native-condition-save").click()
-                if point:
+                if uses_point:
                     expect(page.get_by_text(re.compile("Bitte einen Raumpunkt innerhalb"))).to_be_visible(timeout=30000)
-                    fill("native-condition-point-x", 80)
+                    fill("native-condition-point-x", x)
                     page.locator("#native-condition-save").click()
                 select_rule("<=")
                 select("native-condition-operator", ">")
@@ -215,6 +234,7 @@ def run(output, previously_authored=None, *, point=False, scale=False):
                 hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-proximity.json").write_text(json.dumps({
                 "passed": True, "authored_here": previously_authored is None, "point": point, "scale": scale,
+                "room_object": room_object,
                 "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(game.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
@@ -234,5 +254,7 @@ if __name__ == "__main__":
     variant = parser.add_mutually_exclusive_group()
     variant.add_argument("--point", action="store_true")
     variant.add_argument("--scale", action="store_true")
+    variant.add_argument("--room-object", action="store_true")
     options = parser.parse_args()
-    run(options.output, options.previously_authored, point=options.point, scale=options.scale)
+    run(options.output, options.previously_authored, point=options.point, scale=options.scale,
+        room_object=options.room_object)

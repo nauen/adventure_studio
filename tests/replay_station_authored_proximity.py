@@ -104,6 +104,53 @@ def observe_point(output, process):
     restored = await_stage("point-48-after-return", NEAR, y)
     return {"boundary": boundary, "farther": farther, "restored": restored}
 
+
+def observe_room_object(output, process):
+    measure, _, _ = actor_walk_controls(output, process)
+
+    def use(point, verb=CLOSE):
+        click(*verb)
+        time.sleep(.18)
+        click(*point)
+        _run(["xdotool", "mousemove", "813", "232"])
+
+    def await_stage(label, color, expected_x):
+        stable = 0
+        deadline = time.monotonic() + 14
+        while time.monotonic() < deadline:
+            image, result = measure()
+            # The puzzle runs before the alarm is armed, while its panel is green.
+            # Exclude the adjacent StatusPanel, which uses the same idle color.
+            idle = (57, 222, 90)
+            original_region, moved_region = PANELS["alarm"][1], (352, 264, 384, 296)
+            here, other = ((original_region, moved_region) if expected_x == 48
+                           else (moved_region, original_region))
+            count, x = _measure(image, here, idle)
+            other_count, _ = _measure(image, other, idle)
+            pixels = _measure(image, REGION, color)[0]
+            good = (count >= 250 and other_count < 40 and x is not None
+                    and abs(x - expected_x) <= 3 and pixels >= 40)
+            stable = stable + 1 if good else 0
+            if stable >= 4:
+                image.save(output / f"{label}.png")
+                return {"object_center_x": x, "object_pixels": count,
+                        "other_location_pixels": other_count, "cue_pixels": pixels}
+            time.sleep(.08)
+        image.save(output / f"{label}-not-observed.png")
+        raise AssertionError(f"{label}: last native sample object x={x} pixels={count} elsewhere={other_count} marker={pixels}")
+
+    use(PANELS["status"][2])
+    original = await_stage("object-original-far", FAR, 48)
+    use((808, 396), LOOK)
+    await_stage("object-moved-before-testing", RESET, 88)
+    use(PANELS["status"][2])
+    moved = await_stage("object-moved-near", NEAR, 88)
+    use((768, 420), LOOK)
+    await_stage("object-returned-before-testing", NEAR, 48)
+    use(PANELS["status"][2])
+    restored = await_stage("object-restored-far", FAR, 48)
+    return {"original": original, "moved": moved, "restored": restored}
+
 def run(browser, output):
     archive = browser / "adventure.zip"
     saved = browser / "station-proximity.studio.json"
@@ -118,6 +165,8 @@ def run(browser, output):
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == proof["linked_sha256"]
     observer = observe_point if proof.get("point") else observe
+    if proof.get("room_object"):
+        observer = observe_room_object
     if proof.get("scale"):
         from observe_station_actor_distance_scale import observe as observer
     trial = play_station(game, output / "proximity", game / "project.json", service_check_only=True,

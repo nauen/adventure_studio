@@ -4575,6 +4575,8 @@ def make_app():
                              for actor in document.actors for direction, label in ACTOR_FACING_LABELS.items()]
             distances = [(f"Abstand: {actor.display_name or actor.id} ({actor.id})",
                           relative_distance_selection(actor.id)) for actor in document.actors]
+            distances.extend((f"Abstand: {item.label or item.id} (Raumobjekt: {item.id})",
+                              relative_distance_selection(item.id, "object")) for item in room_asset.hotspots)
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
@@ -4600,8 +4602,8 @@ def make_app():
             elif is_cue_condition(target):
                 target = f"{target}:{'running' if state else 'stopped'}"
             if is_distance_condition(target):
-                prefix, kind, actor, box = target.split(":", 3)
-                target = f"{prefix}:{kind}:{actor}"
+                prefix, kind, subject, box = target.split(":", 3)
+                target = f"{prefix}:{kind}:{subject}"
             elif is_costume_condition(target):
                 target, _, box = target.rpartition(":")
             else:
