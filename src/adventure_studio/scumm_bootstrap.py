@@ -693,7 +693,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, requires_ordered_value_commit)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -852,7 +852,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return actor.initial_zclip if room_name == actor.room else dict(actor.room_zclips)[room_name]
 
     destinations = {step.room for sequence in active for step in sequence.steps
-                    if isinstance(step, (TransferActorZClipStep, ChangeRoomStep, RoomPreloadStep))}
+                    if isinstance(step, (TransferActorZClipStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep))}
     source = "".join(f"room {target};\n" for target in sorted(destinations)
                      if f"room {target};\n" not in source) + source
     room_sounds = tuple(asset for asset in sound_assets if asset.room == room_name)
@@ -1064,6 +1064,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 continue  # Terminal actions run only after the native cutscene/override has ended.
             if isinstance(step, RoomPreloadStep):
                 instructions.append(f"            loadRoom({step.room});\n")
+            elif isinstance(step, RoomProtectionStep):
+                instructions.append(f"            {step.operation}Room({step.room});\n")
             elif isinstance(step, AnimateActorStep):
                 actor = actors_by_id[step.actor_id]
                 animation = next(item for item in costumes_by_name[actor.costume].animations
@@ -1308,6 +1310,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_music_loop = None
         final_sounds = {}
         final_sound_locks = {}
+        final_room_locks = {}
         stop_native_talk = False
         restore_room_notice = False
         for step in sequence.steps:
@@ -1412,6 +1415,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     final_sounds[step.sound_id] = step.operation
                 elif step.operation in ("lock", "unlock"):
                     final_sound_locks[step.sound_id] = step.operation
+            elif isinstance(step, RoomProtectionStep):
+                final_room_locks[step.room] = step.operation
             elif isinstance(step, VerbPresentationStep):
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
@@ -1586,6 +1591,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                {operation}Sound({sound_id});\n"
         for sound_id, operation in final_sound_locks.items():
             commit += f"                {operation}Sound({sound_id});\n"
+        for target_room, operation in final_room_locks.items():
+            commit += f"                {operation}Room({target_room});\n"
         return (snapshot + "            cutscene(0) {\n"
                 + "                try {\n"
                 + "".join("        " + line for line in actions.splitlines(True))

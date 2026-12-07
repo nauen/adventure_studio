@@ -381,6 +381,12 @@ class RoomPreloadStep:
 
 
 @dataclass(frozen=True)
+class RoomProtectionStep:
+    room: str
+    operation: str
+
+
+@dataclass(frozen=True)
 class EndGameStep:
     """Terminal native game completion."""
 
@@ -562,7 +568,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | str | None = None
     skippable: bool = False
@@ -741,6 +747,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, ChangeRoomStep)
         else {"type": "preload_room", **vars(step)}
         if isinstance(step, RoomPreloadStep)
+        else {"type": "room_protection", **vars(step)}
+        if isinstance(step, RoomProtectionStep)
         else {"type": "end_game"}
         if isinstance(step, EndGameStep)
         else {"type": "screen_fade", **vars(step)}
@@ -1740,6 +1748,11 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, RoomPreloadStep):
                 if not isinstance(step.room, str) or step.room not in rooms_by_name:
                     raise ValueError("Zum Vorladen einen vorhandenen Raum wählen.")
+            elif isinstance(step, RoomProtectionStep):
+                if not isinstance(step.room, str) or step.room not in rooms_by_name:
+                    raise ValueError("Für Speicherschutz einen vorhandenen Raum wählen.")
+                if step.operation not in ("lock", "unlock"):
+                    raise ValueError("Ungültige Aktion für Raum-Speicherschutz.")
             elif isinstance(step, EndGameStep):
                 if step_index != len(sequence.steps) - 1:
                     raise ValueError("Interaction game completion must be the final step")
@@ -2293,6 +2306,9 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "preload_room":
             step = _only(raw_step, {"type", "room"}, {"type", "room"})
             steps.append(RoomPreloadStep(step["room"]))
+        elif kind == "room_protection":
+            step = _only(raw_step, {"type", "room", "operation"}, {"type", "room", "operation"})
+            steps.append(RoomProtectionStep(step["room"], step["operation"]))
         elif kind == "end_game":
             _only(raw_step, {"type"}, {"type"})
             steps.append(EndGameStep())
