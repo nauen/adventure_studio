@@ -90,6 +90,105 @@ def observe(output, process):
             "new_key_during": new_x, "old_key_after": restored_o, "new_key_after": stale_x}
 
 
+def observe_availability(output, process):
+    look_strip = (294, 525, 378, 545)
+    sentence = (388, 473, 641, 497)
+    panel = PANELS["status"][2]
+
+    def xdo(*args):
+        subprocess.run(["xdotool", *map(str, args)], check=True, timeout=5)
+
+    def shot():
+        assert process.poll() is None, "Stock player terminated before the verb check"
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    def parked():
+        xdo("mousemove", 10, 10)
+        time.sleep(.15)
+
+    def diff(a, b, region):
+        return sum(ImageChops.difference(a.crop(region), b.crop(region)).convert("L").histogram()[20:])
+
+    def sample(label, predicate):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            seen = shot()
+            if predicate(seen):
+                seen.save(output / f"{label}.png")
+                return seen
+            time.sleep(.05)
+        seen.save(output / f"{label}-missing.png")
+        raise AssertionError(f"Native verb visibility not observed: {label}")
+
+    def command(label, how, active):
+        xdo("key", "w")
+        parked()
+        before = shot()
+        if how in ("keyboard", "verb-bar"):
+            if how == "keyboard":
+                xdo("key", "l")
+            else:
+                click((337, 534))
+                parked()
+            if active:
+                # The game's input script and sentence redraw run on native
+                # frames. Wait for Look at to be selected before the object
+                # click, so a dropped key cannot masquerade as a failed verb.
+                sample(label + "-selected", lambda frame: diff(before, frame, sentence) >= 30)
+            else:
+                # Also give a wrongly accepted input the chance to select
+                # the verb, so negative cases use the same event spacing.
+                time.sleep(.2)
+            click(panel)
+        else:
+            xdo("mousemove", *panel)
+            time.sleep(.2)
+            xdo("click", 3)
+        parked()
+        if active:
+            reached = sample(label, lambda frame: diff(before, frame, WITNESS) >= 100)
+            sample(label + "-clear", lambda frame: diff(before, frame, WITNESS) < 20)
+            return diff(before, reached, WITNESS)
+        deadline = time.monotonic() + 1.8
+        peak = 0
+        while time.monotonic() < deadline:
+            peak = max(peak, diff(before, shot(), WITNESS))
+            time.sleep(.05)
+        shot().save(output / f"{label}.png")
+        assert peak < 40, f"{label} still dispatched the unavailable verb: {peak}"
+        return peak
+
+    def switch(point):
+        click(point)
+        click(panel)
+        parked()
+
+    def ink(image):
+        bg = image.getpixel((288, 544))
+        return sum(max(abs(a-b) for a,b in zip(pixel, bg)) >= 30
+                   for pixel in image.crop(look_strip).getdata())
+
+    # Reach the panel first, as in the accepted LookAt test. The pilot's
+    # walk across a witness region must not count as a displayed message.
+    click(panel)
+    parked()
+    time.sleep(2)
+    normal = shot()
+    assert ink(normal) >= 70, "Initially the Look at verb must be visible"
+    modes = ("verb-bar", "keyboard", "right-click")
+    results = {"before": {m: command("enabled-before-"+m, m, True) for m in modes}}
+    switch((399, 552))  # Pull at the StatusPanel hides Look at.
+    hidden = sample("look-hidden", lambda frame: ink(frame) < 30)
+    results["hidden"] = {m: command("hidden-"+m, m, False) for m in modes}
+    switch((410, 534))  # Push switches to visible, disabled.
+    disabled = sample("look-disabled", lambda frame: ink(frame) >= 70 and diff(normal, frame, look_strip) >= 40)
+    results["disabled"] = {m: command("disabled-"+m, m, False) for m in modes}
+    switch((232, 565))  # Close enables Look at again.
+    active = sample("look-enabled-again", lambda frame: ink(frame) >= 70 and diff(normal, frame, look_strip) < 40)
+    results["restored"] = {m: command("enabled-again-"+m, m, True) for m in modes}
+    return {"commands": results, "visible_ink": [ink(normal), ink(hidden), ink(disabled), ink(active)]}
+
+
 def play(browser, output):
     archive = browser / "adventure.zip"
     saved = browser / "station-verb-layout.studio.json"
@@ -105,7 +204,7 @@ def play(browser, output):
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == report["linked_sha256"]
     service = play_station(game, output / "verb", game / "project.json",
-                           service_check_only=True, service_observer=observe)
+                           service_check_only=True, service_observer=observe_availability if report.get("availability") else observe)
     assert service["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]

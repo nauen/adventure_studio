@@ -1359,7 +1359,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
                     step.verb, step.label if step.label is not None or not old else old.label,
-                    step.key if step.key is not None or not old else old.key)
+                    step.key if step.key is not None or not old else old.key,
+                    step.availability if step.availability is not None or not old else old.availability)
             elif isinstance(step, RoomNoticeStep) and step.presentation == "notice":
                 stop_native_talk = True
                 restore_room_notice = True

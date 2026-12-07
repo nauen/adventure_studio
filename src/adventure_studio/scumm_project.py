@@ -712,7 +712,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomNoticeStep)
         else {"type": "verb_presentation", "verb": step.verb,
               **({"label": step.label} if step.label is not None else {}),
-              **({"key": step.key} if step.key is not None else {})}
+              **({"key": step.key} if step.key is not None else {}),
+              **({"availability": step.availability} if step.availability is not None else {})}
         if isinstance(step, VerbPresentationStep)
         else {"type": "room_cue", "cue_id": step.cue_id, "operation": step.operation,
               **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {})}
@@ -2172,8 +2173,8 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, fields | {"timeout_seconds"}, fields)
             steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds")))
         elif kind == "verb_presentation":
-            step = _only(raw_step, {"type", "verb", "label", "key"}, {"type", "verb"})
-            steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key")))
+            step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
+            steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))
         elif kind == "room_notice":
             step = _only(raw_step, {"type", "text", "x", "y", "presentation"}, {"type", "text"})
             steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y"),
