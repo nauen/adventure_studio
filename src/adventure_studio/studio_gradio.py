@@ -453,6 +453,7 @@ def make_app():
     from .scumm_room_notice import MODAL_TEXT_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
     from .studio_sequences import ROOM_CUE_KINDS, ROOM_CUE_WAIT
+    from .scumm_state_lists import state_value_choices
 
     def action_target_choices(raw, room, kind=None):
         rooms, objects, _ = project_choices(raw, room)
@@ -463,7 +464,11 @@ def make_app():
         if kind in ROOM_CUE_KINDS:
             return [(cue.label, cue.id) for cue in document.room_cues if cue.room == room]
         if kind == "Spielvariable zufällig setzen":
-            return [(name, "var:" + name) for name in game_variable_names(document)]
+            return [*((name, "var:" + name) for name in game_variable_names(document)),
+                    *state_value_choices(document.state_lists)]
+        if kind in ("Spielvariable setzen", "Spielvariable ändern"):
+            return [*((f"Variable: {name}", "var:" + name) for name in game_variable_names(document)),
+                    *state_value_choices(document.state_lists)]
         if kind == VERB_PRESENTATION_KIND:
             return [(name, "verb:" + verb) for verb, name in SCREEN_VERBS.items()]
         if kind == "Objekt umbenennen":
@@ -1664,6 +1669,8 @@ def make_app():
             bind_device_sound = build_device_sound_controls(gr)
             from .studio_room_cue_controls import build_room_cue_controls
             bind_room_cues = build_room_cue_controls(gr)
+            from .studio_state_list_controls import build_state_list_controls
+            bind_state_lists = build_state_list_controls(gr)
             from .studio_sequences import (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
                                             ROOM_PALETTE_ACTION_KINDS, render_room_palette_action_preview,
                                             ACTOR_PALETTE_KIND, actor_palette_form_summary,
@@ -1729,7 +1736,7 @@ def make_app():
             gr.Markdown("**Use-Folgesequenz:** Vorhandenes Use-Ziel wählen und Verb Use verwenden. "
                         "Die Schritte laufen ausschließlich nach erfolgreicher Inventarprüfung und der ursprünglichen Antwort. "
                         "Die Inventarbedingungen stammen aus der bestehenden Use-Regel.")
-            gr.Markdown("**Spielvariable setzen:** Im Zielfeld `var:Quest` eingeben oder auswählen und einen ganzzahligen Wert setzen. Variablen beginnen bei 0, gelten raumübergreifend und sind in den Interaktionsbedingungen auswählbar.")
+            gr.Markdown("**Spielvariable setzen:** Im Zielfeld `var:Quest` eingeben oder auswählen und einen ganzzahligen Wert setzen. Variablen beginnen bei 0. Vorhandene Variablen und Plätze aus Wertelisten kannst du auswählen und als Bedingung verwenden.")
             gr.Markdown(f"**Objekt-Zeitfenster starten:** Zielobjekt, Dauer (1–{MAX_OBJECT_WINDOW_SECONDS} Sekunden), X = aktiver Bildzustand (0/2/3), Y = abgelaufener Bildzustand. Einziger Schritt einer nicht überspringbaren Interaktion; wiederholter Start während des aktiven Fensters wird abgewiesen. Ein verlassener Raum setzt ein noch aktives Fenster beim Wiederbetreten auf abgelaufen.")
             gr.Markdown("**Spielvariable ändern:** Positive oder negative Differenz zum aktuellen Wert. Vergleichsoperatoren gelten für Spielvariablen; alternative Bedingungen dürfen sich nicht überschneiden.")
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
@@ -2763,6 +2770,7 @@ def make_app():
                                  [native_state, native_linked, *native_outputs, native_report,
                                   native_dialogue_template_select])
         bind_room_cues(native_state, native_room)
+        bind_state_lists(native_state)
         bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
                          native_outputs, native_report)
         native_music_add.click(native_music_import,
@@ -4627,6 +4635,7 @@ def make_app():
             choices += [(f"{other.name}: {h.id}", f"{other.name}::{h.id}")
                         for other in document.rooms if other.name != room for h in other.hotspots]
             choices += [(f"Variable: {name}", "var:" + name) for name in game_variable_names(document)]
+            choices += state_value_choices(document.state_lists)
             sounds = [(f"Nativer Soundstatus: {asset.id}", f"native:sound-active:{asset.id}")
                       for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room]
             actor_rooms = [(f"Nativer Actor-Aufenthalt: {actor.id}", f"native:actor-in-current-room:{actor.id}")

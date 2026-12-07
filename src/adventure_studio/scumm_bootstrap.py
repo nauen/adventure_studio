@@ -682,7 +682,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_variable_symbol, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CombineInventoryStep, ChangeRoomStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -991,7 +991,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                    for step in sequence.steps)
 
     def variable_assignment(step):
-        symbol = game_variable_symbol(step.name)
+        symbol = game_value_expression(step.name)
         if step.random_upper is None:
             expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
         elif step.value == 0:
@@ -1393,12 +1393,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                            + "".join("        " + line for line in action.splitlines(True))
                            + "                }\n")
         for name, operations in end_game_variables.items():
-            symbol = game_variable_symbol(name)
+            symbol = game_value_expression(name)
             last_set = max((i for i, step in enumerate(operations) if not step.relative), default=-1)
             if last_set >= 0:
                 commit += f"                {symbol} = {operations[last_set].value};\n"
             else:
-                local = "ASBefore_" + name
+                local = game_value_snapshot(name)
                 snapshot += f"            {local} = {symbol};\n"
                 commit += f"                {symbol} = {local};\n"
             for step in operations[last_set+1:]:
@@ -1543,7 +1543,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def condition_expression(sequence):
         if sequence.condition_variable is not None:
-            return game_variable_symbol(sequence.condition_variable)
+            return game_value_expression(sequence.condition_variable)
         if sequence.condition_hotspot_id is not None:
             return f"getObjectState({sequence.condition_hotspot_id})"
         return None
@@ -1561,7 +1561,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 return None
             expression = f"{first} {sequence.condition_operator} {sequence.condition_state}"
         for join, target, operator, value in sequence.condition_tail:
-            left = (game_variable_symbol(target[4:]) if target.startswith("var:") else f"getObjectState({target})")
+            left = (game_value_expression(target[4:]) if target.startswith("var:") else f"getObjectState({target})")
             token = "&&" if join == "and" else "||"
             expression = f"({expression}) {token} ({left} {operator} {value})"
         return expression
@@ -1660,8 +1660,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         local_names = sorted({step.name for item in active if item.hotspot_id == sequence.hotspot_id
                               and item.skippable and not has_random_step(item) and not tracks_named_motion(item) for step in item.steps
                               if isinstance(step, SetGameVariableStep) and step.relative})
-        declarations = "".join(f"            int ASBefore_{name};\n" for name in local_names
-                               if f"int ASBefore_{name};" not in segment)
+        declarations = "".join(f"            int {game_value_snapshot(name)};\n" for name in local_names
+                               if f"int {game_value_snapshot(name)};" not in segment)
         if (any(item.hotspot_id == sequence.hotspot_id and pending_music_position(item) is not None
                 for item in active) and "int ASMusicPositionDone;" not in segment):
             declarations += "            int ASMusicPositionDone;\n"

@@ -29,6 +29,7 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
+from .scumm_state_lists import StateList, state_list_cell, state_list_symbol
 from .scumm_verb_presentation import VerbPresentationStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
@@ -139,6 +140,16 @@ def game_variable_symbol(name: str) -> str:
     if not isinstance(name, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", name) is None:
         raise ValueError("Game variable needs an ASCII identifier of 1 to 32 characters")
     return "ASGameVar_" + name
+
+
+def game_value_expression(name: str) -> str:
+    cell = state_list_cell(name)
+    return f"{state_list_symbol(cell[0])}[{cell[1]}]" if cell else game_variable_symbol(name)
+
+
+def game_value_snapshot(name: str) -> str:
+    cell = state_list_cell(name)
+    return f"ASBeforeList_{cell[0]}_{cell[1]}" if cell else f"ASBefore_{name}"
 
 
 @dataclass(frozen=True)
@@ -577,6 +588,7 @@ class GameDocument:
     device_sound_assets: tuple[NativeDeviceSoundAsset, ...] = ()
     room_cues: tuple[RoomCue, ...] = ()
     inventory_layout: tuple[int, int] = DEFAULT_INVENTORY_LAYOUT
+    state_lists: tuple[StateList, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -605,7 +617,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                  if sequence.condition_variable is not None)
     names.update(target[4:] for sequence in document.interaction_sequences
                  for _, target, _, _ in sequence.condition_tail if target.startswith("var:"))
-    return tuple(sorted(names))
+    return tuple(sorted(name for name in names if state_list_cell(name) is None))
 
 
 def _step_dict(step) -> dict:
@@ -827,6 +839,8 @@ def document_dict(document: GameDocument) -> dict:
              "on_cancel": [_step_dict(step) for step in cue.on_cancel],
              **({"start_on_entry": True} if cue.start_on_entry else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
+        **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
+                            for item in document.state_lists]} if document.state_lists else {}),
         **({"inventory_layout": list(document.inventory_layout)}
            if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
@@ -1016,6 +1030,20 @@ def resolve_sequence_use_rule(rules, sequence: InteractionSequence):
 
 def _validate_document(document: GameDocument) -> None:
     inventory_layout(document.inventory_layout)
+    if (not isinstance(document.state_lists, tuple)
+            or any(not isinstance(item, StateList) for item in document.state_lists)):
+        raise ValueError("Wertelisten müssen aus typisierten Einträgen bestehen.")
+    state_lists = {item.id: item for item in document.state_lists}
+    if (len(state_lists) != len(document.state_lists)
+            or len({item.label.strip().casefold() for item in document.state_lists}) != len(state_lists)):
+        raise ValueError("Wertelisten brauchen eindeutige Namen und IDs.")
+
+    def check_value_reference(name):
+        cell = state_list_cell(name)
+        if cell is None:
+            game_variable_symbol(name)
+        elif cell[0] not in state_lists or cell[1] >= len(state_lists[cell[0]].values):
+            raise ValueError("Wähle einen vorhandenen Listenplatz in einer Werteliste.")
     costume_frames = {costume.name: {frame.id for frame in costume.frames}
                       for costume in document.costumes}
     seen_template_names = set()
@@ -1516,7 +1544,7 @@ def _validate_document(document: GameDocument) -> None:
                                     cue_symbols={cue_id: cue_id for owner, cue_id in room_cue_keys
                                                  if owner == room.name})
         if sequence.condition_variable is not None:
-            game_variable_symbol(sequence.condition_variable)
+            check_value_reference(sequence.condition_variable)
             if (sequence.condition_hotspot_id is not None or type(sequence.condition_state) is not int
                     or not -32768 <= sequence.condition_state <= 32767):
                 raise ValueError("Variable condition requires one named variable and a signed 16-bit value")
@@ -1542,7 +1570,7 @@ def _validate_document(document: GameDocument) -> None:
                     or type(value) is not int):
                 raise ValueError("Combined condition requires valid comparisons")
             if target.startswith("var:"):
-                game_variable_symbol(target[4:])
+                check_value_reference(target[4:])
                 if not -32768 <= value <= 32767:
                     raise ValueError("Additional variable value outside signed 16-bit range")
             elif operator != "==" or not valid_condition_object(room, target, value):
@@ -1569,7 +1597,7 @@ def _validate_document(document: GameDocument) -> None:
                 if actor.direction not in {direction.direction for direction in animation.directions}:
                     raise ValueError("Interaction animation lacks Actor direction")
             elif isinstance(step, SetGameVariableStep):
-                game_variable_symbol(step.name)
+                check_value_reference(step.name)
                 if (type(step.relative) is not bool or type(step.value) is not int
                         or not -32768 <= step.value <= 32767):
                     raise ValueError("Game variable requires a signed 16-bit integer")
@@ -1991,7 +2019,8 @@ def _validate_document(document: GameDocument) -> None:
                        for c, d in comparison_ranges(second.condition_operator, second.condition_state))):
             raise ValueError("Interaction alternatives need distinct states of one object or variable and at most one fallback")
     variable_names = game_variable_names(document)
-    reserved = {game_variable_symbol(name) for name in variable_names}
+    reserved = ({game_variable_symbol(name) for name in variable_names}
+                | {state_list_symbol(name) for name in state_lists})
     symbols = ({room.name for room in document.rooms}
                | {hotspot.id for room in document.rooms for hotspot in room.hotspots}
                | {actor.id for actor in document.actors})
@@ -2222,7 +2251,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -2745,6 +2774,15 @@ def parse_document(source: str) -> GameDocument:
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
                                  item.get("start_on_entry", False)))
+    raw_state_lists = data.get("state_lists", [])
+    if not isinstance(raw_state_lists, list):
+        raise ValueError("Wertelisten müssen als Liste gespeichert sein.")
+    state_lists = []
+    for raw_list in raw_state_lists:
+        item = _only(raw_list, {"id", "label", "values"}, {"id", "label", "values"})
+        if not isinstance(item["values"], list):
+            raise ValueError("Werte einer Werteliste müssen als Liste gespeichert sein.")
+        state_lists.append(StateList(item["id"], item["label"], tuple(item["values"])))
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -2752,7 +2790,7 @@ def parse_document(source: str) -> GameDocument:
                             tuple(animation_cues), tuple(templates), data.get("ego_costume"),
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
-                            inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)))
+                            inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists))
     _validate_document(document)
     return document
 

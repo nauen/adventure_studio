@@ -1,0 +1,70 @@
+"""Named authoring data for native signed-word SCUMM v6 arrays."""
+from dataclasses import dataclass
+import re
+
+
+_ID = r"[A-Za-z][A-Za-z0-9_]*"
+# dimInt takes a signed word maximum index, not a length.
+_MAX_WORD_LIST_LENGTH = 32768
+
+
+def state_list_symbol(identifier: str) -> str:
+    if not isinstance(identifier, str) or re.fullmatch(_ID, identifier) is None:
+        raise ValueError("Eine Werteliste braucht eine gültige ASCII-ID.")
+    return "ASStateList_" + identifier
+
+
+@dataclass(frozen=True)
+class StateList:
+    id: str
+    label: str
+    values: tuple[int, ...]
+
+    def __post_init__(self):
+        state_list_symbol(self.id)
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("Eine Werteliste braucht einen Namen.")
+        if (not isinstance(self.values, tuple) or not 1 <= len(self.values) <= _MAX_WORD_LIST_LENGTH
+                or any(type(value) is not int or not -32768 <= value <= 32767 for value in self.values)):
+            raise ValueError("Eine Werteliste braucht 1 bis 32768 ganze SCUMM-Werte von −32768 bis 32767.")
+
+
+def state_list_cell(reference: str) -> tuple[str, int] | None:
+    """Decode an internal typed selector into an ID and a zero-based index."""
+    if not isinstance(reference, str) or not reference.startswith("cell:"):
+        return None
+    match = re.fullmatch(rf"cell:({_ID}):([1-9][0-9]{{0,4}})", reference)
+    if match is None:
+        raise ValueError("Die Werteliste braucht einen gültigen Listenplatz.")
+    return match[1], int(match[2]) - 1
+
+
+def inject_state_lists(source, header, start_room, state_lists):
+    """Allocate and initialize permanent lists at native new-game startup."""
+    if not state_lists:
+        return source, header
+    entry = f"        startRoom({start_room});\n"
+    if source.count(entry) != 1:
+        raise ValueError("Kein eindeutiger Spielstart für die Wertelisten.")
+    blocks = []
+    for item in state_lists:
+        symbol = state_list_symbol(item.id)
+        if re.search(rf"\b{symbol}\b", header) or re.search(rf"\b{symbol}\b", source):
+            raise ValueError(f"Werteliste kollidiert mit einer bestehenden Ressource: {item.id}")
+        header += f"\nint* {symbol};\n"
+        blocks.append(f"        dimInt({symbol},{len(item.values)-1});\n")
+        blocks.extend(f"        {symbol}[{i}] = {value};\n" for i, value in enumerate(item.values))
+    return source.replace(entry, "".join(blocks) + entry, 1), header
+
+
+def state_cell_label(name, labels=None):
+    cell = state_list_cell(name)
+    if cell is None:
+        return None
+    label = (labels or {}).get(cell[0], cell[0])
+    return f"{label} · Platz {cell[1] + 1}"
+
+
+def state_value_choices(state_lists):
+    return [(f"Werteliste: {item.label} · Platz {i}", f"var:cell:{item.id}:{i}")
+            for item in state_lists for i in range(1, len(item.values) + 1)]
