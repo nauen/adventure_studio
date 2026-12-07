@@ -350,11 +350,17 @@ INVENTORY_HANDOFF_KINDS = (INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND)
 
 
 ACTOR_COSTUME_CHANGE_KIND = "Kostüm wechseln"
+COSTUME_PRELOAD_KIND = "Kostüm vorladen"
 
 
 @dataclass(frozen=True)
 class ActorCostumeStep:
     actor_id: str
+    costume: str
+
+
+@dataclass(frozen=True)
+class CostumePreloadStep:
     costume: str
 
 
@@ -573,7 +579,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | str | None = None
     skippable: bool = False
@@ -736,6 +742,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, ActorPaletteStep)
         else {"type": "actor_costume_change", **vars(step)}
         if isinstance(step, ActorCostumeStep)
+        else {"type": "preload_costume", **vars(step)}
+        if isinstance(step, CostumePreloadStep)
         else {"type": "actor_talk_color", **vars(step)}
         if isinstance(step, ActorTalkColorStep)
         else {"type": "actor_talk_position", **vars(step)}
@@ -1958,6 +1966,9 @@ def _validate_document(document: GameDocument) -> None:
                 if (not isinstance(step.actor_id, str) or step.actor_id not in actors_by_id
                         or not isinstance(step.costume, str) or step.costume not in costumes_by_name):
                     raise ValueError("Kostümwechsel benötigt eine Figur und ein Kostüm des Projekts.")
+            elif isinstance(step, CostumePreloadStep):
+                if not isinstance(step.costume, str) or step.costume not in costumes_by_name:
+                    raise ValueError("Zum Vorladen ein vorhandenes Kostüm wählen.")
             elif isinstance(step, ActorPaletteStep):
                 actor = actors_by_id.get(step.actor_id)
                 if actor is None or (actor.room != room.name and
@@ -2300,6 +2311,9 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "actor_costume_change":
             step = _only(raw_step, {"type", "actor_id", "costume"}, {"type", "actor_id", "costume"})
             steps.append(ActorCostumeStep(step["actor_id"], step["costume"]))
+        elif kind == "preload_costume":
+            step = _only(raw_step, {"type", "costume"}, {"type", "costume"})
+            steps.append(CostumePreloadStep(step["costume"]))
         elif kind == "pickup_object":
             step = _only(raw_step, {"type", "hotspot_id"}, {"type", "hotspot_id"})
             steps.append(PickupObjectStep(step["hotspot_id"]))
@@ -3023,6 +3037,10 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
     entries are absolute *room* palette indices, not RGB entries of their own.
     """
     used_costumes = {actor.costume for actor in document.actors}
+    # A wardrobe change may introduce an outfit no actor wears initially.
+    # Its frame indices must still resolve to the authored RGB in the room.
+    used_costumes.update(step.costume for sequence in document.interaction_sequences
+                         for step in sequence.steps if isinstance(step, ActorCostumeStep))
     if document.ego_costume is not None:
         used_costumes.add(document.ego_costume)
     if not used_costumes:
