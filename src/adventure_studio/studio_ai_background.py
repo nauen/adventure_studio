@@ -10,6 +10,7 @@ from .scumm_assets import RoomAsset
 from .scumm_project import canonical_json, parse_document
 from .story_ai import preview_ai_response, proposal_messages
 from .story_document import canonical_story_json, parse_story_document
+from .studio_preview import native_background_image
 from .studio_sequences import compose_story_project, import_room_background
 from .studio_service import StudioProposal, accept_proposal
 
@@ -63,6 +64,22 @@ def propose_background_change(story: str, native: str, request: str,
     return pending
 
 
+def _matching_native(native: str, previewed: StagedBackground, current_upload: StagedBackground):
+    if previewed != current_upload:
+        raise ValueError("Das Bild stimmt nicht mit der freigegebenen Vorschau überein")
+    document = parse_document(native)
+    original = next((room for room in document.rooms if room.name == previewed.before.name), None)
+    if original != previewed.before:
+        raise ValueError("Der Zielraum wurde seit der Bildvorschau geändert")
+    return document
+
+
+def background_review_images(native: str, previewed: StagedBackground, current_upload: StagedBackground):
+    """Render the still-current reviewed before/after pair without storing it."""
+    _matching_native(native, previewed, current_upload)
+    return native_background_image(previewed.before), native_background_image(previewed.after)
+
+
 def approve_background(story: str, native: str, proposal: StudioProposal,
                        previewed: StagedBackground, current_upload: StagedBackground) -> tuple[str, str]:
     """Validate both layers, then return one complete project state to the caller."""
@@ -72,12 +89,9 @@ def approve_background(story: str, native: str, proposal: StudioProposal,
     asset, = candidate.assets
     expected = ("scene", previewed.before.name, "background", previewed.source_id, previewed.digest)
     actual = (asset.target_kind, asset.target_id, asset.asset_kind, asset.source_id, asset.digest)
-    if previewed != current_upload or actual != expected:
+    if actual != expected:
         raise ValueError("Das Bild stimmt nicht mit der freigegebenen Vorschau überein")
-    document = parse_document(native)
-    original = next((item for item in document.rooms if item.name == asset.target_id), None)
-    if original != previewed.before:
-        raise ValueError("Der Zielraum wurde seit der Bildvorschau geändert")
+    document = _matching_native(native, previewed, current_upload)
     updated = canonical_json(replace(document, rooms=tuple(
         previewed.after if item.name == asset.target_id else item for item in document.rooms
     )))

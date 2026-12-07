@@ -649,14 +649,9 @@ def make_app():
     def native_background_preview(raw, room):
         if raw is None or room is None:
             return None
-        from PIL import Image
+        from .studio_preview import native_background_image
         selected = next((r for r in parse_document(raw).rooms if r.name == room), None)
-        if selected is None:
-            return None
-        image = Image.frombytes("P", (selected.geometry.room_width, selected.geometry.room_height),
-                                selected.pixels)
-        image.putpalette([c for rgb in selected.palette for c in rgb])
-        return image.convert("RGB")
+        return native_background_image(selected) if selected is not None else None
 
     def native_zplane_import(raw, room, index, file_path):
         if raw is None or not file_path:

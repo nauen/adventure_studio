@@ -12,7 +12,9 @@ from examples.build_professor import EXAMPLE, author_project
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.story_ai import preview_ai_response
 from adventure_studio.story_document import parse_story_document
-from adventure_studio.studio_ai_background import approve_background, propose_background_change, stage_background
+from adventure_studio.studio_ai_background import (
+    approve_background, background_review_images, propose_background_change, stage_background,
+)
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project
 from test_professor_ai_review_path import CHOICE, operations
@@ -47,6 +49,18 @@ class StudioAiBackgroundBindingTest(unittest.TestCase):
             "digest": self.first.digest, **attrs,
         }})
         return preview_ai_response(self.story, json.dumps(body))
+
+    def test_review_images_show_exact_bound_pixels_and_are_not_a_write(self):
+        from PIL import ImageChops
+
+        before, after = background_review_images(self.native, self.first, self.first)
+        self.assertEqual(before.mode, "RGB")
+        self.assertEqual(before.size, after.size)
+        self.assertEqual(ImageChops.difference(before, after).getbbox(), (16, 8, 48, 40))
+        self.assertEqual(after.getpixel((16, 8)), (25, 29, 68))
+        self.assertEqual(parse_document(self.native), self.original)
+        with self.assertRaisesRegex(ValueError, "Bild"):
+            background_review_images(self.native, self.first, self.second)
 
     def test_provider_sees_only_one_locally_checked_candidate_not_image_bytes(self):
         expected = {"target_id": "Office", "source_id": self.first.source_id,

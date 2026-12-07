@@ -155,3 +155,9 @@ Die vorbereitete Vorschau fragt den Anbieter nur mit Raum-ID, lokaler
 Ressourcen-ID und Inhalts-Hash an. Ein lokaler Testanbieter bestätigt,
 dass weder Dateipfade noch PNG-Daten übertragen werden. Fehlt im Vorschlag
 die ausdrückliche Bindung, entsteht keine übernehmbare Vorschau.
+
+Die Vorher-/Nachher-Bilder entstehen aus denselben eingebetteten
+Indizes und Paletten wie die normale Raumansicht. Die Probe erkennt
+genau das geänderte 32 × 32-Feld. Ein inzwischen ersetztes Bild oder
+ein geänderter Zielraum sperren auch diese Vorschau. Die Bilder sind
+noch nicht in die KI-Oberfläche eingebunden.
