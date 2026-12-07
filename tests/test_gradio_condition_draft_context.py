@@ -24,26 +24,46 @@ class ConditionDraftContextTest(unittest.TestCase):
         raw = append_sequence_step(prepare(original), "Service", "StatusPanel", "Open",
                                    "Objektzustand setzen", None, None, "StatusPanel", 0)
         app = make_app()
-        callbacks = {getattr(entry.fn, "__name__", ""): entry.fn for entry in app.fns.values()}
+        callbacks = {getattr(entry.fn, "__name__", ""): entry for entry in app.fns.values()}
         identity = "Service|StatusPanel|Open"
-        report = callbacks["native_condition_update"](raw, identity, "Service", None, None)
-        self.assertEqual(report[-1], "Service / StatusPanel / Open")
-        loaded = report[-2]
+        update = callbacks["native_condition_update"]
+        report = update.fn(raw, identity, "Service", None, None)
+        mapped = dict(zip(update.outputs, report, strict=True))
+        self.assertEqual(next(value for widget, value in mapped.items()
+                              if getattr(widget, "elem_id", None) == "native-condition-selection"),
+                         "Service / StatusPanel / Open")
+        context_state, rows_state = (widget for widget in mapped if isinstance(widget, gr.State))
+        loaded, draft = mapped[context_state], mapped[rows_state]
         target = "native:actor-on-walkbox:SpeakerRobot"
         box = walkbox_condition_choices(parse_document(raw), "Service")[1][1]
-        repeated = callbacks["native_condition_update"](raw, identity, "Service", loaded, box)
+        repeated = update.fn(raw, identity, "Service", loaded, box)
         self.assertEqual(repeated, (gr.skip(),) * len(report))
-        save = callbacks["native_condition_save_form"]
-        saved = save(raw, identity, target, box, loaded, "Service", 1, "==", None, 0, "==", "and")
+        save = callbacks["native_condition_save_form"].fn
+        saved = save(raw, identity, target, box, None, None, loaded, "Service", draft,
+                     1, "==", None, 0, "==", "and")
         newer = next(iter(saved.values()))
         yes = f"{identity}|{target}:2|1"
-        context = next(v for v in saved.values() if isinstance(v, tuple) and len(v) == 5 and v[0] == yes)
-        duplicate = callbacks["native_duplicate_variant"]
-        result = duplicate(newer, yes, target, box, context, "Service", 0, "==", None, 0, "==", "and")
+        context = saved[context_state]
+        self.assertEqual(context[0], yes)
+        duplicate = callbacks["native_duplicate_variant"].fn
+        result = duplicate(newer, yes, target, box, None, None, context, "Service", saved[rows_state],
+                           0, "==", None, 0, "==", "and")
         copied = next(iter(result.values()))
         self.assertEqual(sequence_condition_fields(copied, f"{identity}|{target}:2|0"), (target+":2", 0))
         self.assertEqual(sequence_condition_fields(copied, yes), (target+":2", 1))
-        self.assertEqual(sequence_condition_fields(newer, f"{identity}|{target}:2|1"),(target+":2",1))
-        for bad_target, wrong_context in ((None, loaded), (target, None)):
+        self.assertEqual(sequence_condition_fields(newer, yes), (target+":2", 1))
+        for bad_target, wrong_context, wrong_draft in (
+                (None, loaded, draft), (target, None, draft), (target, loaded, saved[rows_state])):
             with self.subTest(target=bad_target, loaded=wrong_context is not None), self.assertRaises(gr.Error):
-                save(raw, identity, bad_target, box, wrong_context, "Service", 1, "==", None, 0, "==", "and")
+                save(raw, identity, bad_target, box, None, None, wrong_context, "Service", wrong_draft,
+                     1, "==", None, 0, "==", "and")
+
+        # A queued refresh for the same interaction cannot reset the rows draft.
+        add = callbacks["edit_extra_row"].fn
+        authored, *_ = add(raw, identity, loaded, draft, -1,
+                            "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 1)
+        self.assertEqual(authored, (identity, (("and", "var:AirlockOpened", "==", 1),)))
+        self.assertEqual(update.fn(raw, identity, "Service", loaded, box), (gr.skip(),) * len(report))
+        with self.assertRaises(gr.Error):
+            add(newer, yes, context, authored, -1,
+                "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 0)

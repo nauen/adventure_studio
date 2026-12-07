@@ -532,6 +532,15 @@ class InteractionSequence:
     story_generated: bool = False  # derived from the Story final puzzle, not an authored override
     use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
     condition_native: RuntimePredicate | None = None
+    additional_conditions: tuple[tuple[str, str, str, int], ...] = ()
+
+    @property
+    def condition_tail(self) -> tuple[tuple[str, str, str, int], ...]:
+        """Additional comparisons following the primary condition, in author order."""
+        if self.condition_second_target is None:
+            return self.additional_conditions
+        return ((self.condition_join, self.condition_second_target,
+                 self.condition_second_operator, self.condition_second_value), *self.additional_conditions)
 
     @property
     def has_condition(self) -> bool:
@@ -593,8 +602,8 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
              for step in sequence.steps if isinstance(step, SetGameVariableStep)}
     names.update(sequence.condition_variable for sequence in document.interaction_sequences
                  if sequence.condition_variable is not None)
-    names.update(sequence.condition_second_target[4:] for sequence in document.interaction_sequences
-                 if sequence.condition_second_target is not None and sequence.condition_second_target.startswith("var:"))
+    names.update(target[4:] for sequence in document.interaction_sequences
+                 for _, target, _, _ in sequence.condition_tail if target.startswith("var:"))
     return tuple(sorted(names))
 
 
@@ -801,6 +810,8 @@ def document_dict(document: GameDocument) -> dict:
                                             "condition_second_operator": sequence.condition_second_operator,
                                             "condition_join": sequence.condition_join}
                                            if sequence.condition_second_target is not None else {}),
+                                        **({"additional_conditions": [list(row) for row in sequence.additional_conditions]}
+                                           if sequence.additional_conditions else {}),
                                         **({"requires_inventory": list(sequence.requires_inventory)}
                                            if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
@@ -1515,19 +1526,23 @@ def _validate_document(document: GameDocument) -> None:
             if (sequence.condition_second_value is not None or sequence.condition_second_operator != "=="
                     or sequence.condition_join != "and"):
                 raise ValueError("Second condition requires a target")
-        else:
-            if (not isinstance(second, str) or not sequence.has_condition
-                    or sequence.condition_join not in ("and", "or")
-                    or sequence.condition_second_operator not in ("==", "!=", "<", "<=", ">", ">=")
-                    or type(sequence.condition_second_value) is not int):
-                raise ValueError("Combined condition requires two valid comparisons")
-            if second.startswith("var:"):
-                game_variable_symbol(second[4:])
-                if not -32768 <= sequence.condition_second_value <= 32767:
-                    raise ValueError("Second variable value outside signed 16-bit range")
-            elif (sequence.condition_second_operator != "=="
-                    or not valid_condition_object(room, second, sequence.condition_second_value)):
-                raise ValueError("Second object condition requires a room object and native state")
+        clauses = sequence.additional_conditions
+        if not isinstance(clauses, tuple) or (clauses and second is None):
+            raise ValueError("Additional conditions require an existing second comparison")
+        for clause in sequence.condition_tail:
+            if not isinstance(clause, tuple) or len(clause) != 4:
+                raise ValueError("An additional condition requires a join, target, operator and value")
+            join, target, operator, value = clause
+            if (not isinstance(target, str) or not sequence.has_condition
+                    or join not in ("and", "or") or operator not in ("==", "!=", "<", "<=", ">", ">=")
+                    or type(value) is not int):
+                raise ValueError("Combined condition requires valid comparisons")
+            if target.startswith("var:"):
+                game_variable_symbol(target[4:])
+                if not -32768 <= value <= 32767:
+                    raise ValueError("Additional variable value outside signed 16-bit range")
+            elif operator != "==" or not valid_condition_object(room, target, value):
+                raise ValueError("Additional object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
             if sequence.verb == "WalkTo" and (isinstance(step, ChangeRoomStep)
                     or isinstance(step, EndGameStep) and not sequence.story_generated):
@@ -1907,17 +1922,16 @@ def _validate_document(document: GameDocument) -> None:
             first = (("variable", item.condition_variable) if item.condition_variable is not None
                      else ("object", item.condition_hotspot_id))
             left = regions(first, item.condition_operator, item.condition_state)
-        second = item.condition_second_target
-        if second is None:
-            return left
-        target = ("variable", second[4:]) if second.startswith("var:") else ("object", second)
-        right = regions(target, item.condition_second_operator, item.condition_second_value)
-        if item.condition_join == "or":
-            return left + right
-        if target != first:
-            return [{**a, **b} for a in left for b in right]
-        return [{first: (lo, hi)} for a in left for b in right
-                if (lo := max(a[first][0], b[first][0])) <= (hi := min(a[first][1], b[first][1]))]
+        for join, operand, operator, value in item.condition_tail:
+            target = ("variable", operand[4:]) if operand.startswith("var:") else ("object", operand)
+            right = regions(target, operator, value)
+            if join == "or":
+                left += right
+                continue
+            left = [{**a, target: (lo, hi)} for a in left for b in right
+                    if (lo := max(a.get(target, b[target])[0], b[target][0])) <=
+                       (hi := min(a.get(target, b[target])[1], b[target][1]))]
+        return left
 
     def validate_guard_alternatives(variants):
         guarded = [item for item in variants if item.has_condition]
@@ -2315,7 +2329,7 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native"},
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions"},
                      {"room", "hotspot_id", "verb", "steps"})
         steps = _parse_steps(item["steps"])
         required = item.get("requires_inventory", [])
@@ -2369,6 +2383,9 @@ def parse_document(source: str) -> GameDocument:
             else:
                 fields = {"kind", "subject", "want"}
                 condition_native = NativePredicate(**_only(native, fields | {"box_index"}, fields))
+        clauses = item.get("additional_conditions", [])
+        if not isinstance(clauses, list) or any(not isinstance(row, list) for row in clauses):
+            raise ValueError("Additional conditions require a list of comparisons")
         interaction_sequences.append(InteractionSequence(item["room"], item["hotspot_id"],
                                                          item["verb"], tuple(steps),
                                                          item.get("condition_hotspot_id"),
@@ -2381,7 +2398,8 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("condition_second_operator", "=="),
                                                          item.get("condition_join", "and"), tuple(required),
                                                          item.get("story_generated", False),
-                                                         item.get("use_item_id"), condition_native))
+                                                         item.get("use_item_id"), condition_native,
+                                                         tuple(map(tuple, clauses))))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
@@ -2758,7 +2776,9 @@ def export_document(document: GameDocument, directory: Path) -> None:
                          "condition_second_value": sequence.condition_second_value,
                          "condition_second_operator": sequence.condition_second_operator,
                          "condition_join": sequence.condition_join}
-                        if sequence.condition_second_target is not None else {})}
+                        if sequence.condition_second_target is not None else {}),
+                     **({"additional_conditions": [list(row) for row in sequence.additional_conditions]}
+                        if sequence.additional_conditions else {})}
                     for sequence in document.interaction_sequences
                     if isinstance(sequence.steps[-1], EndGameStep))
     write_game_sources(rooms, directory, endings=endings)

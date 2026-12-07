@@ -823,8 +823,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                    if endpoint.kind == "object")
     targets.update(ref for item in active for ref in item.requires_inventory)
     targets.update(item.condition_hotspot_id for item in active if item.condition_hotspot_id is not None)
-    targets.update(item.condition_second_target for item in active if item.condition_second_target is not None
-                   and not item.condition_second_target.startswith("var:"))
+    targets.update(target for item in active for _, target, _, _ in item.condition_tail
+                   if not target.startswith("var:"))
     # ScummC resolves qualified object resources at global scope. Declare
     # their owning rooms first; the state itself remains native and global.
     external = {target for target in targets if "::" in target}
@@ -1557,13 +1557,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if first is None:
                 return None
             expression = f"{first} {sequence.condition_operator} {sequence.condition_state}"
-        second = sequence.condition_second_target
-        if second is None:
-            return expression
-        right = (game_variable_symbol(second[4:]) if second.startswith("var:")
-                 else f"getObjectState({second})")
-        join = "&&" if sequence.condition_join == "and" else "||"
-        return f"({expression}) {join} ({right} {sequence.condition_second_operator} {sequence.condition_second_value})"
+        for join, target, operator, value in sequence.condition_tail:
+            left = (game_variable_symbol(target[4:]) if target.startswith("var:") else f"getObjectState({target})")
+            token = "&&" if join == "and" else "||"
+            expression = f"({expression}) {token} ({left} {operator} {value})"
+        return expression
 
     for group in grouped.values():
         sequence = group[0]
