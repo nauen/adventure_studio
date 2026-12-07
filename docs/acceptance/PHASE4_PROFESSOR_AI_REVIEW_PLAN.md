@@ -150,3 +150,8 @@ Der Dienst ist auf diesem Vorbereitungszweig getestet. Upload, sichtbare
 Vorschau und Übernahme sind noch nicht an die reguläre Oberfläche
 angeschlossen, und der geänderte Export ist noch nicht in ScummVM
 durchgespielt. Daher bleiben 4-KI und 4-PLAY offen.
+
+Die vorbereitete Vorschau fragt den Anbieter nur mit Raum-ID, lokaler
+Ressourcen-ID und Inhalts-Hash an. Ein lokaler Testanbieter bestätigt,
+dass weder Dateipfade noch PNG-Daten übertragen werden. Fehlt im Vorschlag
+die ausdrückliche Bindung, entsteht keine übernehmbare Vorschau.

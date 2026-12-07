@@ -12,7 +12,7 @@ from examples.build_professor import EXAMPLE, author_project
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.story_ai import preview_ai_response
 from adventure_studio.story_document import parse_story_document
-from adventure_studio.studio_ai_background import approve_background, stage_background
+from adventure_studio.studio_ai_background import approve_background, propose_background_change, stage_background
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project
 from test_professor_ai_review_path import CHOICE, operations
@@ -47,6 +47,35 @@ class StudioAiBackgroundBindingTest(unittest.TestCase):
             "digest": self.first.digest, **attrs,
         }})
         return preview_ai_response(self.story, json.dumps(body))
+
+    def test_provider_sees_only_one_locally_checked_candidate_not_image_bytes(self):
+        expected = {"target_id": "Office", "source_id": self.first.source_id,
+                    "digest": self.first.digest}
+        seen = []
+
+        def generate(system, user):
+            self.assertIn("available_background", system)
+            payload = json.loads(user)
+            self.assertEqual(set(payload), {"story", "request", "available_background"})
+            self.assertEqual(payload["available_background"], expected)
+            seen.append(payload["request"])
+            body = json.loads(operations())
+            body["operations"].append({"op": "put", "kind": "asset", "entity": {
+                "id": "OfficeNight", "target_kind": "scene", "asset_kind": "background",
+                **expected,
+            }})
+            return json.dumps(body)
+
+        pending = propose_background_change(self.story, self.native, "Setze das bereitgestellte Bürobild ein.",
+                                            self.first, generate)
+        self.assertEqual(seen, ["Setze das bereitgestellte Bürobild ein."])
+        self.assertEqual(pending.base_json, self.proposed().base_json)
+        current_office = next(room for room in parse_document(self.native).rooms if room.name == "Office")
+        self.assertEqual(current_office, self.office)
+        self.assertFalse(parse_story_document(self.story).assets)
+        with self.assertRaisesRegex(ValueError, "Bild"):
+            propose_background_change(self.story, self.native, "Ändere das Bild.", self.first,
+                                      lambda *_: operations())  # No explicit resource attachment.
 
     def test_approval_is_atomic_and_preserves_independent_native_edit(self):
         story_before = parse_story_document(self.story)

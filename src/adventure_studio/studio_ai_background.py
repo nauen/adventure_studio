@@ -1,11 +1,14 @@
 """Resolve a single local background only against an author's approved upload."""
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from hashlib import sha256
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .scumm_assets import RoomAsset
 from .scumm_project import canonical_json, parse_document
+from .story_ai import preview_ai_response, proposal_messages
 from .story_document import canonical_story_json, parse_story_document
 from .studio_sequences import compose_story_project, import_room_background
 from .studio_service import StudioProposal, accept_proposal
@@ -31,6 +34,33 @@ def stage_background(native: str, room: str, source_id: str, png: bytes) -> Stag
         draft = parse_document(import_room_background(native, room, str(snapshot)))
     after = next(item for item in draft.rooms if item.name == room)
     return StagedBackground(source_id, digest, before, after)
+
+
+def propose_background_change(story: str, native: str, request: str,
+                              staged: StagedBackground,
+                              generate: Callable[[str, str], str]) -> StudioProposal:
+    """Share only the approved candidate's identifier, room and digest."""
+    current_room = next((room for room in parse_document(native).rooms if room.name == staged.before.name), None)
+    if current_room != staged.before:
+        raise ValueError("Der Zielraum wurde seit der Bildvorschau geändert")
+    system, user = proposal_messages(story, request)
+    payload = json.loads(user)
+    payload["available_background"] = {
+        "target_id": staged.before.name, "source_id": staged.source_id, "digest": staged.digest,
+    }
+    system += (
+        "\nFür diese Änderung ist genau ein vom Autor bereitgestelltes Bild unter available_background verfügbar. "
+        "Verwende einen neuen AssetRef mit target_kind=scene und asset_kind=background sowie genau diesen "
+        "Werten für target_id, source_id und digest. Erfinde kein Bild und gib keinen Dateipfad an."
+    )
+    response = generate(system, json.dumps(payload, ensure_ascii=False))
+    if not isinstance(response, str):
+        raise ValueError("KI-Antwort ist kein JSON-Text")
+    pending = preview_ai_response(story, response)
+    # Validate the combined draft without storing it. The same check must
+    # run against the current Studio state again on explicit approval.
+    approve_background(story, native, pending, staged, staged)
+    return pending
 
 
 def approve_background(story: str, native: str, proposal: StudioProposal,
