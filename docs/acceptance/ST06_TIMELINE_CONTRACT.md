@@ -179,3 +179,17 @@ mit real geladenem Gradio bestätigten die verschachtelten Formulare und
 die Abweisung eines veralteten Bedingungsentwurfs. Das war eine lokale
 Integrationsprobe, keine Integration oder erneute Abnahme. Browser und
 ScummVM bleiben für den späteren exakten Timeline-Kandidaten erforderlich.
+
+## Abgleich mit dem Stand nach den Listenänderungen, 07.12.2026
+
+[Die erneute Browserprobe](https://github.com/nauen/adventure_studio/actions/runs/47784075420/artifacts/16043587066)
+auf Basis von main `2d1be9b` und dem aktualisierten Vorbereitungszweig
+bestand mit der regulären verwalteten Compilerinstallation. Die regulär
+bearbeiteten Karten, das mobile Wiederöffnen und beide Studio-Downloads
+sind erneut bestätigt. Der Browserbericht und beide ZIPs waren vollständig
+bytegleich mit der [früheren Browserprobe](https://github.com/nauen/adventure_studio/actions/runs/47506019987/artifacts/15926667689).
+Damit bleiben die zugehörigen
+[ScummVM-Ergebnisse](https://github.com/nauen/adventure_studio/actions/runs/47506019987/artifacts/15927168842)
+für genau diese Spieldateien gültig; kein weiterer Spieltest war für
+denselben Stand erforderlich. Keine Integration und keine Änderung
+der Pflichtabnahme vor der vollständigen Phase 2.
