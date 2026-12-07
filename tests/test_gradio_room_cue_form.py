@@ -44,7 +44,7 @@ class RoomCueFormTest(unittest.TestCase):
         _, name_action = handler("name_action")
         raw, pick, label, _step, _state, _scope, mode, status = name_action(
             raw, "Service", None, "Warnsignal", "steps", None, "manual", fresh[3])
-        self.assertEqual(mode, "manual")
+        self.assertEqual(mode["value"], "manual")
         self.assertEqual(label, "Warnsignal")
         self.assertEqual(status, "Hintergrundablauf gespeichert.")
         cue_id = pick["value"]
@@ -60,7 +60,7 @@ class RoomCueFormTest(unittest.TestCase):
 
         entry, *_ = name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", loaded)
         reopened = refresh(entry, "Service", cue_id, "steps", None, None)
-        self.assertEqual(reopened[-1], "entry")
+        self.assertEqual(reopened[-1]["value"], "entry")
         self.assertTrue(parse_document(entry).room_cues[0].start_on_entry)
         with self.assertRaisesRegex(gr.Error, "erneut auswählen"):
             name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", fresh[3])
@@ -124,6 +124,16 @@ class RoomCueFormTest(unittest.TestCase):
         global_raw, global_pick, *_ = name_action(
             raw, "Service", None, "Wartungsdiagnose", "steps", None, "manual", None, "game")
         shared_id = global_pick["value"]
+        _, trigger_options = handler("scope_trigger_options")
+        self.assertIn(("Beim Spielstart", "game-start"), trigger_options("game", "entry")["choices"])
+        self.assertEqual(trigger_options("room", "game-start")["value"], "manual")
+        distinct, *_ = name_action(
+            global_raw, "Service", shared_id, "Wartungsdiagnose", "steps", None, "game-start",
+            refresh(global_raw, "Service", shared_id, "steps", None, None)[3], "game")
+        reopened_trigger = refresh(distinct, "Service", shared_id, "steps", None, None)[-1]
+        self.assertEqual(reopened_trigger["value"], "game-start")
+        self.assertTrue(next(item for item in parse_document(distinct).room_cues
+                             if item.id == shared_id).start_on_game)
 
         def shared_options(room):
             updates = dict(zip(labels["outputs"], describe(ROOM_CUE_START, global_raw, room), strict=True))

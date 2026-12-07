@@ -482,7 +482,8 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
         post_alarm_observer=None, opened_hatch_observer=None,
-        service_check_only=False, alarm_stopped_by_ack=False) -> dict:
+        service_check_only=False, alarm_stopped_by_ack=False,
+        loaded_service_observer=None) -> dict:
     if service_check_only and service_observer is None:
         raise ValueError("A service-only check needs an observer")
     if not os.environ.get("DISPLAY"):
@@ -1117,6 +1118,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             if not inventory_matches(loaded_control) or loaded_control["pickups"]["tool"] >= 10:
                 raise RuntimeError("Load lost the tool or duplicated it in Control")
             passage((768, 400), "service", "loaded-service-return")
+            if loaded_service_observer is not None:
+                report["loaded_service_observation"] = loaded_service_observer(output, process)
             passage((800, 400), "reactor", "loaded-reactor-return")
             passage((768, 400), "airlock", "loaded-airlock-return")
             wait_for("loaded-window-still-idle", checkpoint_ready)

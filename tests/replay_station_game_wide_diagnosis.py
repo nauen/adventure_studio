@@ -103,6 +103,21 @@ def observe(output, process, mode):
         wait_trace(offset, sentence_ended)
         return started
 
+    if mode == "game-start":
+        boot_trace = trace.read_text(errors="replace").split("DEBUG: Area=", 1)[0]
+        assert boot_trace.count(shared_start) == 1, "The new-game routine did not start before player input"
+        assert read("new-game-status") == "running"  # This fixture uses the same slot for “SYSTEM BEREIT”.
+        enter("control", SERVICE_EXIT)
+        enter("service", CONTROL_DOOR)
+        assert read("after-room-return") == "running"
+        assert trace.read_text(errors="replace").count(shared_start) == 1
+        return {"new_game_before_input": True, "still_once_after_room_return": True}
+    if mode == "game-load":
+        # The previous fresh run and the native reload share the same trace.
+        assert trace.read_text(errors="replace").count(shared_start) == 1
+        assert read("after-native-load") == "running"
+        return {"preserved_single_start_after_native_load": True}
+
     if mode == "complete":
         started = start(PULL, STATUS)
         assert read("started-in-service") == "running"
@@ -125,12 +140,13 @@ def observe(output, process, mode):
     return {"running_after_crossing": True, "cancelled_in_different_room": True}
 
 
-def run(browser, output):
+def run(browser, output, *, game_start=False):
     output.mkdir(parents=True, exist_ok=True)
     evidence = json.loads((browser / "browser-room-cue.json").read_text())
-    saved = browser / "station-shared-diagnosis.studio.json"
-    archive = browser / "station-shared-diagnosis.zip"
-    assert evidence["passed"] and evidence.get("mode") == "game-wide"
+    file = "station-start-event" if game_start else "station-shared-diagnosis"
+    saved = browser / f"{file}.studio.json"
+    archive = browser / f"{file}.zip"
+    assert evidence["passed"] and evidence.get("mode") == ("game-start" if game_start else "game-wide")
     assert sha256(saved.read_bytes()).hexdigest() == evidence["saved_sha256"]
     assert sha256(archive.read_bytes()).hexdigest() == evidence["archive_sha256"]
     game = output / "game"
@@ -140,13 +156,21 @@ def run(browser, output):
             (game / name).write_bytes(linked.read(name))
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == evidence["linked_sha256"]
-    result = {}
-    for mode in ("complete", "cancel"):
-        attempt = play_station(game, output / mode, game / "project.json", service_check_only=True,
-                               service_observer=lambda folder, player: observe(folder, player, mode))
-        assert attempt["service_check_passed"]
-        result[mode] = attempt["service_observation"]
-    endings = play_station(game, output / "both-endings", game / "project.json")
+    if game_start:
+        endings = play_station(
+            game, output / "both-endings", game / "project.json",
+            service_observer=lambda folder, player: observe(folder, player, "game-start"),
+            loaded_service_observer=lambda folder, player: observe(folder, player, "game-load"),
+        )
+        result = {**endings["service_observation"], **endings["loaded_service_observation"]}
+    else:
+        result = {}
+        for mode in ("complete", "cancel"):
+            attempt = play_station(game, output / mode, game / "project.json", service_check_only=True,
+                                   service_observer=lambda folder, player: observe(folder, player, mode))
+            assert attempt["service_check_passed"]
+            result[mode] = attempt["service_observation"]
+        endings = play_station(game, output / "both-endings", game / "project.json")
     assert endings["passed"] and endings["native_both_endings_same_visible_consequence"]
     (output / "native-game-wide-diagnosis.json").write_text(json.dumps({
         **evidence, "lifecycle": result,
@@ -155,4 +179,4 @@ def run(browser, output):
 
 
 if __name__ == "__main__":
-    run(*map(Path, sys.argv[1:]))
+    run(*map(Path, sys.argv[1:3]), game_start="--game-start" in sys.argv[3:])

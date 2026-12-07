@@ -9,13 +9,18 @@ from .studio_sequences import (
 
 
 def build_room_cue_controls(gr):
+    local_triggers = (("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry"))
+
+    def trigger_choices(mode):
+        return (*local_triggers, ("Beim Spielstart", "game-start")) if mode == "game" else local_triggers
+
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND)
     kinds = ("Sound starten", "Sound stoppen", "Objektzustand setzen", "Warten",
              ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen, während das Spiel bedienbar bleibt. "
-                    "Sie können durch eine Interaktion oder automatisch beim Betreten starten. "
+                    "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Spielstart beginnen. "
                     "Raumlokale Abläufe stoppen beim Verlassen des Raums; spielweite laufen weiter.")
         with gr.Row():
             cue = gr.Dropdown(label="Hintergrundablauf", elem_id="room-cue-select")
@@ -25,7 +30,7 @@ def build_room_cue_controls(gr):
             delete = gr.Button("Ablauf löschen")
         scope = gr.Radio([("Nur in diesem Raum", "room"), ("Spielweit", "game")],
                          value="room", label="Geltungsbereich", interactive=True, elem_id="room-cue-scope")
-        trigger = gr.Radio([("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry")],
+        trigger = gr.Radio(trigger_choices("room"),
                            value="manual", label="Starten", interactive=True, elem_id="room-cue-trigger")
         section = gr.Radio([("Ablauf", "steps"), ("Beim Stoppen", "on_cancel")],
                            value="steps", label="Aktionen bearbeiten", elem_id="room-cue-section")
@@ -73,10 +78,12 @@ def build_room_cue_controls(gr):
             selected_trigger = gr.skip()
             selected_scope = gr.skip()
             if item is not None and (activate or different_cue):
-                selected_trigger = "entry" if item.start_on_entry else "manual"
+                mode = "game-start" if item.start_on_game else "entry" if item.start_on_entry else "manual"
+                selected_trigger = gr.update(choices=trigger_choices(item.scope), value=mode)
                 selected_scope = item.scope
             elif item is None and user_selection:
-                selected_trigger, selected_scope = "manual", "room"
+                selected_trigger = gr.update(choices=trigger_choices("room"), value="manual")
+                selected_scope = "room"
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
                              **({"value": item.id if item else None} if activate else {}))
             return (pick, name, gr.update(choices=options,
@@ -92,7 +99,8 @@ def build_room_cue_controls(gr):
                         loaded, user_selection=True)
 
         cue.input(select_cue, inputs, outputs, show_progress="hidden")
-        clear.click(lambda: (gr.update(value=None), "", gr.update(choices=[], value=None), None, "room", "manual"),
+        clear.click(lambda: (gr.update(value=None), "", gr.update(choices=[], value=None), None, "room",
+                             gr.update(choices=trigger_choices("room"), value="manual")),
                     [], outputs, show_progress="hidden")
 
         def scope_actions(mode, current):
@@ -100,6 +108,13 @@ def build_room_cue_controls(gr):
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         scope.change(scope_actions, [scope, kind], [kind], queue=False, show_progress="hidden")
+
+        def scope_trigger_options(mode, previous):
+            choices = trigger_choices(mode)
+            return gr.update(choices=choices,
+                             value=previous if previous in {key for _, key in choices} else "manual")
+
+        scope.input(scope_trigger_options, [scope, trigger], [trigger], queue=False, show_progress="hidden")
 
         def operands(raw, selected_room, selected_kind, value=None, number=None, start=None, end=None, text=None,
                      source=None):
@@ -161,13 +176,14 @@ def build_room_cue_controls(gr):
 
         def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded, selected_scope=None):
             try:
-                if mode not in ("manual", "entry"):
+                if mode not in ("manual", "entry", "game-start"):
                     raise ValueError("Bitte wählen, wann der Ablauf startet.")
                 if selected_cue is not None and (loaded is None or
                         (loaded[0], loaded[2]) != (selected_room, selected_cue)):
                     raise ValueError("Bitte den Hintergrundablauf erneut auswählen.")
                 new, cue_id = save_room_cue(raw, selected_room, selected_cue, name,
-                                           start_on_entry=mode == "entry", scope=selected_scope)
+                                           start_on_entry=mode == "entry", scope=selected_scope,
+                                           start_on_game=mode == "game-start")
                 return (new, *view(new, selected_room, cue_id, selected_section, number, None, activate=True),
                         "Hintergrundablauf gespeichert.")
             except ValueError as exc:
@@ -177,7 +193,8 @@ def build_room_cue_controls(gr):
             try:
                 new = remove_room_cue(raw, selected_room, selected_cue)
                 choice, _, action, loaded, _, _ = view(new, selected_room, None, selected_section, None, None, activate=True)
-                return (new, choice, "", action, loaded, "room", "manual", "Hintergrundablauf gelöscht.")
+                return (new, choice, "", action, loaded, "room",
+                        gr.update(choices=trigger_choices("room"), value="manual"), "Hintergrundablauf gelöscht.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
 
