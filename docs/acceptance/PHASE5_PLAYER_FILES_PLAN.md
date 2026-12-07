@@ -28,3 +28,12 @@ bestätigt die Trennung für Archive mit und ohne das optionale SOU.
 Der Spielpfad aus einem getrennten Ordner und die zusammenhängende
 Distributionsabnahme stehen noch aus; die aktuelle Studio-Exportfunktion
 und die Paketform für Autoren ändern sich hier nicht.
+
+Die getrennte Sprachprobe verwendet den bereits erzeugten [Professor-Export
+mit nativer SOU](https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904)
+und prüft ihn gegen die drei gespeicherten Dateihashes. Der Player-Ordner
+enthält ausschließlich diese drei Dateien. Projekt und Zielbeschreibung
+liegen nur außerhalb für den Test; unverändertes ScummVM erhält deren
+Pfad nie. Der vorhandene Office-Test prüft hörbare Sprache, Untertitel,
+Mundbewegung und Escape, danach beide ursprünglichen Enden. Ein gezielter
+Test stellt sicher, dass bei abweichenden SOU-Bytes kein Player startet.

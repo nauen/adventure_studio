@@ -591,7 +591,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         lantern_observer=None, workshop_inventory_observer=None,
         workshop_handoff_observer=None, lighthouse_before_note_observer=None,
         lighthouse_return_checkpoint_only=False, professor_office_choice_label: str | None = None,
-        professor_archive_choice_label: str | None = None) -> dict:
+        professor_archive_choice_label: str | None = None,
+        professor_goal_path: Path | None = None) -> dict:
     if lighthouse_return_checkpoint_only and (reward_rgb is None or harbor_observer is None):
         raise ValueError("A focused Lighthouse return requires the room observer")
     if workshop_scale_profile not in ("perspective", "fixed"):
@@ -1442,7 +1443,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Laboratory knowledge was not verified after room return")
 
                 # PF05: both ends originate at the same native saved checkpoint.
-                manifest = json.loads((game_directory / "game-goal.json").read_text(encoding="utf-8"))
+                goal_path = professor_goal_path or game_directory / "game-goal.json"
+                manifest = json.loads(goal_path.read_text(encoding="utf-8"))
                 if (manifest.get("condition") != "end_game" or
                         {(e["room_id"], e["hotspot_id"], e["verb"]) for e in manifest["endings"]}
                         != {("Labor", "PublishResearch", "Push"), ("Labor", "ProtectResearch", "Push")}):
