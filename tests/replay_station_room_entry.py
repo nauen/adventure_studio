@@ -41,7 +41,7 @@ def voice_power(audio):
                for channel in channels for offset in (0, 9, 18))
 
 
-def arrival_route(game, output):
+def arrival_route(game, output, *, look_only=False):
     output.mkdir()
     audio = output / "arrival.raw"
     font = sorted(Path("/usr/share/sounds").rglob("*.sf2"))[0]
@@ -84,22 +84,38 @@ def arrival_route(game, output):
         return until(label, lambda room, row, _: room == "service" and row.routine_finished
                      and not row.warning_audible and row.seconds >= active_since + DELAY + SETTLE)
 
-    def approach_service(label, door):
+    def approach_service(label, door, *, retry_control=False):
         _walk_click(*door)
-        return until(label, lambda room, row, _: room == "service" and row.warning_lit and row.warning_audible)
+
+        def active(room, row, _):
+            return room == "service" and row.warning_lit and row.warning_audible
+
+        if retry_control:
+            # Like the reference replay, retry a missed opening input
+            # only while the original room is still positively visible.
+            sent = time.monotonic() - started
+            result = until(label + "-first-input", lambda room, row, image:
+                           active(room, row, image) or (room == "control" and row.seconds >= sent + 4))
+            if result.warning_lit and result.warning_audible:
+                return result
+            _walk_click(*door)
+        return until(label, active)
 
     try:
         until("control-before-entry", lambda room, row, _: room == "control" and not row.warning_audible)
         time.sleep(2)
-        # Looking at the door is not a room arrival. Test the actual native
-        # shortcut before taking the real passage.
-        subprocess.run(["xdotool", "mousemove", "768", "400"], check=True, timeout=5)
-        time.sleep(.2)
-        subprocess.run(["xdotool", "click", "3"], check=True, timeout=5)
-        marker = time.monotonic() - started
-        until("look-alone-does-not-enter", lambda room, row, _: room == "control" and
-              not row.warning_audible and row.seconds >= marker + 2.3)
-        first = approach_service("arrival-from-control", (768, 400))
+        if look_only:
+            # Looking is a separate native route. An in-progress description
+            # must not suppress the first WalkTo in the positive replay.
+            subprocess.run(["xdotool", "mousemove", "768", "400"], check=True, timeout=5)
+            time.sleep(.2)
+            subprocess.run(["xdotool", "click", "3"], check=True, timeout=5)
+            marker = time.monotonic() - started
+            until("look-alone-does-not-enter", lambda room, row, _: room == "control" and
+                  not row.warning_audible and row.seconds >= marker + 7)
+            assert all(room == "control" and not row.warning_audible for room, row in trace)
+            return
+        first = approach_service("arrival-from-control", (768, 400), retry_control=True)
         _walk_click(240, 400)
         until("control-during-aborted-cue", lambda room, row, _: room == "control"
               and row.seconds < first.seconds + DELAY)
@@ -142,6 +158,7 @@ def run(browser, output):
             (game / name).write_bytes(linked.read(name))
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in ("tentacle.000", "tentacle.001")} == report["linked_sha256"]
+    arrival_route(game, output / "look-only", look_only=True)
     arrival_route(game, output / "entries")
     # Keep the new arrival tone out of the existing alarm baseline without
     # modifying the Studio ZIP or how the original game is played.
