@@ -59,3 +59,13 @@ Skript pro Tür, keine neue Runtime und keine manuelle Exportbearbeitung.
    und die im Spiel verwendeten Ressourcendateien per SHA-256 koppeln.
    Laden eines bereits gespeicherten Zustands nicht mit einer
    regulären Türpassage gleichsetzen; nur gemessenes Verhalten zählen.
+
+[ScummVM verlässt den alten Raum über EXCD, bevor es dessen lokale Skripte und Ressourcen beendet](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/room.cpp#L75-L82).
+[ENCD läuft nach dem Einblenden der gleich wieder verwendbaren Figuren, aber vor der letzten v6-Ego-Positionskorrektur](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/room.cpp#L195-L228);
+die erste Abnahme vermeidet daher explizite Ego-Positionsmessungen.
+[ScummC übersetzt den direkten Aufruf einer lokalen Routine zu startScript0](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1699-L1725).
+Die Wartezeit gehört in die lokale Routine und nicht in den Einstieg.
+Die [gezielte RED-Probe](../../tests/test_native_room_entry_cue.py)
+reproduziert die heutige Feldablehnung beim Speichern; sie definiert
+auch den unveränderten Exit und die Abwesenheit des Aufrufs in anderen
+Räumen. Erst nach echter Spielprobe zählt das als Autorennachweis.
