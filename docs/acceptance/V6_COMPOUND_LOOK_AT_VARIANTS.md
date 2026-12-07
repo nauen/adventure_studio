@@ -16,4 +16,16 @@ zusätzlicher Modelltest weist eine überlappende Variante ab.
 
 Der gezielte Modellsicherungstest reproduzierte die künstliche Ein-Varianten-
 Grenze. Die neue Regel nutzt die bereits für Inventar und Übergänge
-verwendete Überlappungsprüfung. Browser- und Spielnachweis stehen noch aus.
+verwendete Überlappungsprüfung.
+
+## Nachweis
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/47748230205/artifacts/16028643288)
+legte beide Varianten im regulären Editor an, speicherte das Projekt, öffnete
+es erneut und exportierte es. Die bereits vorhandenen Abläufe blieben unverändert.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47748230205/artifacts/16029242126)
+verwendete dieselben Spieldateien und zeigte am Statusfeld nacheinander
+die ursprüngliche Beschreibung, den Hinweis zur Quittierung und deren
+Bestätigung. Beide bisherigen Endläufe und der Kontrollspielstand blieben
+erhalten. Weitere Verknüpfungsformen sind durch diese Probe nicht abgenommen.
