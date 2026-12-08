@@ -2002,6 +2002,28 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48058350051/artifacts/16168086823"
       ]
+    },
+    "builtin:setActorWalkFrame": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → „Laufanimation der Figur setzen“. Bestehende benannte Animation des Kostüms wählen, ohne Figur oder Kostüm zu wechseln.",
+      "export": "Desktop und Handy öffnen die gespeicherte Auswahl wieder. Der Pilot zeigt beim tatsächlichen Gehen die ausgewählte Signalpose, anstelle der bisherigen Laufanimation. Nach Rückstellen bleiben beide bisherigen Enden und der Kontrollspielstand in unverändertem ScummVM erhalten.",
+      "offen": "Ein späterer Kostümwechsel lädt dessen Standardzuordnung. Die Sonderfälle mit Raumwechsel oder Escape wurden für diese Aktion nicht separat im Spiel geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L425-L426",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48063268300/artifacts/16170550200"
+      ]
+    },
+    "builtin:setActorStandFrame": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → „Ruheanimation der Figur setzen“. Bestehende benannte Animation des Kostüms wählen, ohne Figur oder Kostüm zu wechseln.",
+      "export": "Desktop und Handy öffnen die gespeicherte Auswahl wieder. Der Pilot spielt am Ziel bei unveränderter Position beide Bilder der gewählten Ruheanimation. Nach Rückstellen bleiben beide bisherigen Enden und der Kontrollspielstand in unverändertem ScummVM erhalten.",
+      "offen": "Ein späterer Kostümwechsel lädt dessen Standardzuordnung. Die Sonderfälle mit Raumwechsel oder Escape wurden für diese Aktion nicht separat im Spiel geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L431-L432",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48063268300/artifacts/16170550200"
+      ]
     }
   },
   "ressourcen": {
