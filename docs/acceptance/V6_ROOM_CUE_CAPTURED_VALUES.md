@@ -1,6 +1,6 @@
 # Station 7: Ein Hintergrundablauf merkt sich Spielwerte beim Start
 
-**Produktabnahme offen.** Im normalen Editor für Hintergrundabläufe
+**Dieser reguläre Autorenablauf ist abgenommen.** Im normalen Editor für Hintergrundabläufe
 soll dieselbe Wartungsabfrage von mehreren Interaktionen gestartet werden.
 Ein als „Spielwert vom Ablaufstart übernehmen“ gewählter Schritt übernimmt
 später den zum Start gültigen Wert. „Wert übernehmen“ liest den aktuellen
@@ -41,3 +41,15 @@ kann für einen solchen Ablauf aber nur die lokalen Adressen 0x4000 bis
 dieses Compilers, keine aus dem größeren Interpreterpuffer abgeleitete
 Studio-Grenze. Frei je Aufruf gebundene Parameter, andere native
 Startvarianten und weitere Ausdrucksformen bleiben offen.
+
+## Beleg im regulären Studio
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48100156366/artifacts/16187705037) haben denselben
+regulären Export geprüft. Im bestehenden Formular wurde der gemerkte
+Spielwert angelegt, gespeichert und bei 430 px erneut geöffnet. In
+ScummVM wechselte die Quelle nach 0,374 s auf 41; der bereits laufende
+Ablauf verwendete trotzdem 7. Erst der nächste Aufruf verwendete 41.
+Beide bisherigen Endläufe und der Kontrollspielstand blieben erhalten.
+Der gesonderte Compilerlauf linkte den Spielstart mit Eingabewert und
+den Eintrittsablauf mit 16 Werten; das ist kein Spielnachweis für diese
+automatischen Auslösungen.
