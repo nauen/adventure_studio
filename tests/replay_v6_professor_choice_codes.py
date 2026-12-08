@@ -25,6 +25,7 @@ MARK_AREA = (470, 244, 566, 298)
 
 # Full author scenario is in Professor. Here only the three shared VM operations
 # are exercised with an established native pixel oracle, without adding UI.
+VALUES_100 = ",".join(map(str, range(1, 101)))
 CHECKS = (
     "pickOneOf(0, [41,7,83]) == 41",
     "pickOneOf(1, [41,7,83]) == 7",
@@ -34,7 +35,12 @@ CHECKS = (
     "(pickOneOfDefault(3, [41,7,83], -9) == -9)",
     "isAnyOf(7, [41,7,83])",
     "!isAnyOf(12, [41,7,83])",
-    f"pickOneOf(99, [{','.join(map(str, range(1, 101)))}]) == 100",
+    f"pickOneOf(99, [{VALUES_100}]) == 100",
+    "isAnyOf(-9, [41,-9,7,-9,83])",
+    "isAnyOf(0, [0])",
+    f"isAnyOf(1, [{VALUES_100}])",
+    f"isAnyOf(100, [{VALUES_100}])",
+    f"!isAnyOf(101, [{VALUES_100}])",
 )
 
 
@@ -44,7 +50,7 @@ def make_case(compiler, output, negative):
     native = append_sequence_step(native, ROOM, PANEL, VERB, "Warten", None, None, None, 13)
     checks = list(CHECKS)
     if negative:
-        checks[1] = "pickOneOf(1, [41,7,83]) == 41"
+        checks[-1] = f"isAnyOf(101, [{VALUES_100}])"
     condition = " && ".join(f"({item})" for item in checks)
     marked = 0
 
