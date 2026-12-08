@@ -13,7 +13,7 @@ from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (CAMERA_SAVED_POSITION_KIND, append_sequence_step,
-                                               compose_story_project, set_sequence_skippable)
+                                               compose_story_project, replace_sequence_step, set_sequence_skippable)
 from lighthouse_camera_cut_contract import SEQUENCE, SHOTS
 
 
@@ -24,6 +24,14 @@ def saved_shots():
     hold = "Warten", 2, "Warten: 2 s"
     return (write(480), saved, hold, write(-1), saved, hold, write(240),
             saved, hold, write(160), saved, write(480))
+
+
+def seed_saved_camera(raw):
+    for kind, value, _ in saved_shots():
+        output = "var:Focus" if kind == "Spielvariable setzen" else None
+        raw = append_sequence_step(raw, *SEQUENCE, "Kamera direkt setzen" if kind == CAMERA_SAVED_POSITION_KIND else kind,
+                                   None, None, output, value, x=160 if kind == CAMERA_SAVED_POSITION_KIND else None)
+    return raw
 
 
 def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut", reopen_width=1440):
@@ -66,6 +74,11 @@ def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut",
             if current != label:
                 box.click(no_wait_after=True)
                 option = wrapper.get_by_role("option", name=label, exact=True)
+                if control == "native-action-target" and proof == "camera-saved":
+                    # The action switch redraws this picker asynchronously. Do
+                    # not select an identically labelled entry in the old menu.
+                    expect(wrapper.get_by_role("option", name=re.compile(r"^Objekt: "))).to_have_count(0)
+                    expect(option).to_have_count(1)
                 expect(option).to_be_visible()
                 option.click(no_wait_after=True)
             expect(box).to_have_value(label)
@@ -90,30 +103,44 @@ def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut",
             select("native-hotspot", hotspot)
             select("native-action-verb", verb)
             steps = page.locator("#native-action-steps textarea")
-            summary = []
-            for number, (kind, value, label) in enumerate(shots, 1):
-                select("native-action-kind", kind)
-                x = None
-                duration = 1
-                target = None
-                if kind in ("Kamera direkt setzen", "Kamera schwenken"):
-                    x = value
-                    fill("native-action-x", x)
-                    camera = page.locator("#native-action-camera-pan-info textarea, #native-action-camera-pan-info input")
-                    expect(camera).to_have_value(re.compile(f"Wunsch-X {x}; begrenzte Mitte X{x};"))
-                elif kind in ("Spielvariable setzen", CAMERA_SAVED_POSITION_KIND):
-                    target = "var:Focus"
+            identity = "|".join(sequence)
+            if proof == "camera-saved":
+                select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
+                summary = [f"{number}. " + ("Kamera direkt zu X=160" if kind == CAMERA_SAVED_POSITION_KIND else label)
+                           for number, (kind, _, label) in enumerate(shots, 1)]
+                expect(steps).to_have_value("\n".join(summary))
+                for number, (kind, _, label) in enumerate(shots, 1):
+                    if kind != CAMERA_SAVED_POSITION_KIND:
+                        continue
+                    select("native-action-step-pick", summary[number - 1])
+                    expect(page.locator("#native-action-step-selection :is(textarea,input)")).to_have_value(
+                        f"{room} / {hotspot} / {verb} / Schritt {number}")
+                    expect(page.locator("#native-action-kind input")).to_have_value("Kamera direkt setzen")
+                    select("native-action-kind", kind)
+                    expect(page.locator("#native-action-target").get_by_text("X-Spielwert", exact=True)).to_be_visible()
                     select("native-action-target", "Variable: Focus")
-                    if kind == "Spielvariable setzen":
+                    page.locator("#native-action-replace").click(no_wait_after=True)
+                    summary[number - 1] = f"{number}. {label}"
+                    expect(steps).to_have_value("\n".join(summary))
+                    raw = replace_sequence_step(raw, identity, number - 1, kind, None, None, "var:Focus", None)
+            else:
+                summary = []
+                for number, (kind, value, label) in enumerate(shots, 1):
+                    select("native-action-kind", kind)
+                    x = None
+                    duration = 1
+                    if kind in ("Kamera direkt setzen", "Kamera schwenken"):
+                        x = value
+                        fill("native-action-x", x)
+                        camera = page.locator("#native-action-camera-pan-info textarea, #native-action-camera-pan-info input")
+                        expect(camera).to_have_value(re.compile(f"Wunsch-X {x}; begrenzte Mitte X{x};"))
+                    elif kind == "Warten":
                         duration = value
                         fill("native-action-amount", duration)
-                elif kind == "Warten":
-                    duration = value
-                    fill("native-action-amount", duration)
-                page.locator("#native-action-add").click(no_wait_after=True)
-                summary.append(f"{number}. {label}")
-                expect(steps).to_have_value("\n".join(summary))
-                raw = append_sequence_step(raw, *sequence, kind, None, None, target, duration, x=x)
+                    page.locator("#native-action-add").click(no_wait_after=True)
+                    summary.append(f"{number}. {label}")
+                    expect(steps).to_have_value("\n".join(summary))
+                    raw = append_sequence_step(raw, *sequence, kind, None, None, None, duration, x=x)
             select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
             skip = page.get_by_role("checkbox", name="Mit Escape überspringbar")
             skip.check()
@@ -153,8 +180,7 @@ if __name__ == "__main__":
     if "--saved" in sys.argv[3:]:
         evidence.mkdir(parents=True, exist_ok=True)
         story, raw = parse_studio_project(source.read_text())
-        seeded = append_sequence_step(raw, "Harbor", "HarborNote", "Close", "Spielvariable setzen",
-                                      None, None, "var:Focus", 160)
+        seeded = seed_saved_camera(raw)
         source = evidence / "seed.studio.json"
         source.write_text(canonical_studio_project(story, seeded))
         run(source, evidence, shots=saved_shots(), proof="camera-saved", reopen_width=430)
