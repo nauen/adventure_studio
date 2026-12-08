@@ -1,6 +1,6 @@
 # Station 7: Eine eigene Spielaktion in der Aktionsleiste
 
-**Produktabnahme offen.** Eine Autorin ergänzt „Scannen“ in der sichtbaren
+**Im regulären Studio und in unverändertem ScummVM nachgewiesen.** Eine Autorin ergänzt „Scannen“ in der sichtbaren
 Aktionsleiste. Die native Aktion hat eine eigene ID und eine eigene
 Interaktion am Statuspult. Die vorhandenen Aktionen werden nicht umbenannt.
 
@@ -30,3 +30,15 @@ unsichtbar auf dem Raum. Das sind Quellproben, keine Studio-Abnahme.
 Die UI legt kein zusätzliches Mengenlimit für eigene Aktionen fest.
 Grafikvarianten, Übersetzung und dynamische Aktivierung einzelner neuer
 Verben sind in dieser Abnahme noch nicht nachgewiesen.
+
+## Nachweis im regulären Studio
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48105439476/artifacts/16187633528):
+„Scannen“ in der Projektübersicht angelegt und dem Statuspult zugeordnet,
+bei 430 px in einer frischen Sitzung wieder geöffnet und ohne Nacharbeit
+exportiert. Die beiden tatsächlich gespielten Spieldateien stimmen
+bytegenau mit dem Studio-Export überein. Das Spiel zeigt die neue
+Beschriftung; Klick und Taste Z führen denselben Scan aus. „Schließen“
+bleibt getrennt. Beide bisherigen Endläufe und der Kontrollspielstand
+sind unverändert. Gezielte Modell- und UI-Tests prüfen die zweite ID,
+Ändern ohne Verlust der Referenz sowie den Schutz beim Löschen.
