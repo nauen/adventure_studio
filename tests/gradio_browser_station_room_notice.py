@@ -128,7 +128,27 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
             if raster_layout:
                 page.locator("#native-raster-alignment").get_by_role("radio", name="Zentriert").check()
                 field("native-raster-clip", "172")
-            page.locator("#native-action-replace").click()
+            if raster_layout:
+                for key in ("native-notice-text", "native-notice-x", "native-notice-y", "native-raster-clip"):
+                    print(f"before replace {key}: {control(key).input_value()}", flush=True)
+                config = page.evaluate("window.gradio_config")
+                components = {component["id"]: component["props"].get("elem_id")
+                              for component in config["components"]}
+                dep = next(dep for dep in config["dependencies"]
+                           if any(components.get(element) == "native-action-replace" and event == "click"
+                                  for element, event in dep["targets"]))
+                with page.expect_response(lambda r: "/queue/join" in r.url and r.request.method == "POST"
+                                          and r.request.post_data_json.get("fn_index") == dep["id"]) as pending:
+                    page.locator("#native-action-replace").click()
+                req = pending.value.request.post_data_json
+                fields = {components.get(key): val for key, val in zip(dep["inputs"], req["data"])
+                          if components.get(key) in {"native-notice-text", "native-notice-x", "native-notice-y",
+                                                     "native-raster-clip", "native-raster-alignment",
+                                                     "native-action-kind", "native-condition-sequence",
+                                                     "native-action-step-pick"}}
+                print(f"replace payload {fields}", flush=True)
+            else:
+                page.locator("#native-action-replace").click()
             expect(control("native-action-steps")).to_have_value(re.compile(re.escape(first_text)))
             add("Close", second_text, second_x, second_y)
             download("studio-project-save", "studio-project-download", saved)

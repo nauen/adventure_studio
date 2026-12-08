@@ -7326,6 +7326,7 @@ def make_app():
                                    native_move_y, native_face_direction, native_subtitle, native_cue_target, *notice_inputs],
                                   action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
         def native_replace_step(draft, raw, identity, number, loaded, *args):
+            print("RASTER REPLACE SERVER", identity, number, args, flush=True)
             if (not raw or not identity or number is None
                     or native_step_context(raw, identity, number) != loaded):
                 raise gr.Error("Bitte den ausgewählten Aktionsschritt abwarten.")

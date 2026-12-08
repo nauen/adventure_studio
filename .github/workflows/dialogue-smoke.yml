@@ -43,7 +43,11 @@ jobs:
           cat /tmp/raster-proof/studio.log
           exit 1
       - name: Author and revise text layout, save and reopen on mobile
-        run: python tests/gradio_browser_station_room_notice.py /tmp/raster-proof/browser --raster-layout
+        run: |
+          status=0
+          python tests/gradio_browser_station_room_notice.py /tmp/raster-proof/browser --raster-layout || status=$?
+          grep 'RASTER REPLACE SERVER' /tmp/raster-proof/studio.log || true
+          exit "$status"
       - name: Observe centered cropped text and both endings from that exact archive
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_raster_text.py /tmp/raster-proof/browser /tmp/raster-proof/native
       - uses: actions/upload-artifact@v4
