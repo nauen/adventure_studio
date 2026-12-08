@@ -1,0 +1,41 @@
+# Station 7: Zwei veränderliche Relaissignale abstimmen
+
+Separates vorbereitetes Phase-2-Paket, noch keine Studio-Abnahme.
+Der ScummC-Eintrag **abs** im Autorenbereich Spielablauf ist noch ungeprüft.
+
+## Autorenablauf
+
+Eine Ingenieurin will die Freigabe am Statusfeld davon abhängig machen, dass
+zwei gespeicherte Signalwerte höchstens drei Einheiten auseinanderliegen.
+Es spielt keine Rolle, welches Signal zuerst eintrifft. Die Signale bleiben
+Spielwerte, so dass derselbe normale Ablauf neue Einstellungen auswertet.
+
+Kleinste vollständige Variante: im normalen Spielwert-Werkzeug eine Aktion,
+die die Abweichung zweier vorhandener Spielwerte ohne Vorzeichen in einen
+Spielwert übernimmt. Bestehende numerische Bedingungen für die Toleranz
+verwenden, kein zweiter Bedingungstyp und keine freie Skripteingabe.
+Ungültige dynamische Quell-/Zielplätze bleiben geschützt; die Aktion schreibt
+dann nicht in eine benachbarte Zelle oder einen Ersatzwert.
+
+## Abnahme
+
+- In Station 7 beide vorhandenen Signale und den Zielwert per regulärer
+  Auswahl verbinden. Desktop speichern, mobil wieder öffnen und denselben
+  Export erzeugen. Normale, vorhandene Grenze 3 für die Freigabe verwenden.
+- ScummVM zeigt bei gleicher Einstellung und bei Abweichung 3 in beiden
+  Richtungen die Freigabe, nicht bei Abweichung 4. Beide ursprünglichen
+  Enden bleiben erhalten. Positive und negative Kontrollen sind sichtbar.
+- Native Zwischenwerte als Zahlen prüfen: 32-Bit-Verhalten am skalaren Ziel
+  und Zeichen-/Wortverhalten eines expliziten Listenplatzes auseinanderhalten.
+  abs(-32768) ist kein gültiger vorzeichenbehafteter Word-Literalwert als
+  Ergebnis; das ist kein Grund, den normalen nativen Auftrag abzulehnen.
+
+## Native Probe
+
+Die bestehende Station-7-Statusfläche steuert nur den Farbzeugen für die
+vorhandenen ScummC-/ScummVM-Operationen. Die Compilerprobe überprüft zwei
+tatsächliche Spielwerte, Differenz, abs, Grenzen und einen eigenständigen
+falschen Erwartungskontrolllauf. Das ist keine Bedien- oder Produktabnahme.
+
+[ScummC-Builtin abs](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L844-L848) ·
+[ScummVM classic v6](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2826-L2829)
