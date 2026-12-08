@@ -99,16 +99,54 @@ def main() -> None:
                 expect(report).to_have_value("Natives Projekt geladen und validiert", timeout=30000)
                 boxes = page.locator("#native-scal-boxes textarea, #native-scal-boxes input")
                 expect(boxes).to_have_value("1,2", timeout=30000)
-                boxes.fill("1")
-                page.locator("#native-scal-add").click()
-                expect(report).to_have_value(re.compile(r"SCAL-Kurve 1.*gespeichert"), timeout=30000)
-                previous_href = link.first.get_attribute("href") if link.count() else None
-                page.locator("#native-project-export-button").click()
-                expect(link.first).to_be_visible(timeout=30000)
-                if previous_href:
-                    expect(link.first).not_to_have_attribute("href", previous_href, timeout=30000)
-                with page.expect_download() as downloading:
-                    link.first.click()
+                requests = []
+                found = page.evaluate("""() => {
+                    const c = window.gradio_config;
+                    const keys = ['native-scal-add', 'native-project-export-button', 'native-scal-boxes'];
+                    const ids = c.components.filter(x => keys.includes(x.props.elem_id)).map(x => x.id);
+                    return c.dependencies.filter(x => x.targets.some(([id]) => ids.includes(id))).map(x => x.id);
+                }""")
+                def observe_request(request):
+                    if request.method == 'POST' and '/queue/join' in request.url:
+                        data = request.post_data_json
+                        if data.get('fn_index') in found:
+                            requests.append({'fn': data['fn_index'],
+                                'fields': [x for x in data.get('data', [])
+                                           if x is None or isinstance(x,(int,float)) or (isinstance(x,str) and len(x)<=80)]})
+                page.on('request', observe_request)
+                page.evaluate("""() => {
+                    window.scalProbe = [];
+                    const field = id => document.querySelector('#' + id + ' input, #' + id + ' textarea')?.value;
+                    window.scalProbeTimer = setInterval(() => {
+                        const state = {
+                            room: field('native-room'), boxes: field('native-scal-boxes'),
+                            saved: field('native-project-report')
+                        };
+                        const compact = JSON.stringify(state);
+                        if (window.scalProbe.at(-1)?.value !== compact) {
+                            window.scalProbe.push({t:performance.now(),value:compact});
+                        }
+                    },35);
+                }""")
+                try:
+                    boxes.fill("1")
+                    page.locator("#native-scal-add").click()
+                    expect(report).to_have_value(re.compile(r"SCAL-Kurve 1.*gespeichert"), timeout=30000)
+                    previous_href = link.first.get_attribute("href") if link.count() else None
+                    page.locator("#native-project-export-button").click()
+                    expect(link.first).to_be_visible(timeout=30000)
+                    if previous_href:
+                        expect(link.first).not_to_have_attribute("href", previous_href, timeout=30000)
+                    with page.expect_download() as downloading:
+                        link.first.click()
+                finally:
+                    events = page.evaluate("""() => {
+                        clearInterval(window.scalProbeTimer); return window.scalProbe;
+                    }""")
+                    (evidence / "scal-reopen-diagnostic.json").write_text(json.dumps({
+                        "inputs": requests, "screen": events,
+                    }, indent=2))
+                    page.remove_listener('request', observe_request)
                 reduced = evidence / "reduced-scal-project.json"
                 downloading.value.save_as(str(reduced))
                 edited = next(item for item in parse_document(reduced.read_text()).rooms
