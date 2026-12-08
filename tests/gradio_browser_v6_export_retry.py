@@ -3,19 +3,19 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import shlex
+import shutil
 import sys
 import tempfile
 
 
 def failing_scummc(real: Path, proxy: Path):
     """Shadow just the compiler, in scratch, without changing the installed toolchain."""
-    for entry in real.iterdir():
-        if entry.name != "scc":
-            (proxy / entry.name).symlink_to(entry.resolve(), target_is_directory=entry.is_dir())
-    compiler = real / "scc"
-    if not compiler.is_file():
-        raise ValueError(f"No root scc executable in {real}")
-    shim = proxy / "scc"
+    from adventure_studio.scumm_toolchain import _tool
+
+    compiler = _tool(real, "scc")
+    shutil.copytree(real, proxy, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+    shim = proxy / "scc"  # The Studio selects this before searching nested tools.
+    shim.unlink(missing_ok=True)
     shim.write_text('''#!/bin/sh
 for argument do
     case "$argument" in
