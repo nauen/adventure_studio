@@ -57,7 +57,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, CAMERA_POSITION_KINDS, CAMERA_FOLLOW_EGO_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_POSITION_KINDS, MUSIC_WAIT_KIND, STOP_ACTOR_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_choices, CAMERA_POSITION_KINDS, CAMERA_FOLLOW_EGO_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_POSITION_KINDS, MUSIC_WAIT_KIND, STOP_ACTOR_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids, room_action_sound_ids, assign_room_device_sound, room_device_sound_scope,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -490,6 +490,8 @@ def make_app():
             return [(f"Sound: {name}", name) for name in room_action_sound_ids(raw, room)]
         if kind == "Objekt umbenennen":
             return list(object_rename_target_choices(document, room))
+        if kind == OBJECT_MOVEMENT_KIND:
+            return object_movement_choices(document, room)
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
         if kind == START_ROOM_OBJECT_KIND:
             return room_object_start_choices(room, active_room.hotspots, document.interaction_sequences)
@@ -1807,7 +1809,10 @@ def make_app():
             gr.Markdown("**Actor-Raumtransfer mit Z-Clipping:** Actor, Zielraum, X/Y und Ziel-Z-Ebene wählen. Transfer am Ende der Sequenz, optional gefolgt von einem Raumwechsel.")
             gr.Markdown("**Actor Z-Clipping:** 1–4 erzwingt eine vorhandene Raum-Z-Maske; 0 stellt die automatische Walkbox-Verdeckung wieder her. -1 stellt das authorierte Z-Clipping-Profil des aktuellen Raums wieder her. Die Aktion wirkt nur auf einen im aktuellen Raum anwesenden Actor, auch nach authoriertem Raumtransfer.")
             gr.Markdown("**Actor Sprechfarbe / Sprechtext-Position:** Nativen Palettenindex (0–255) beziehungsweise X/Y-Offset relativ zur Figur einstellen. Die Werte wirken auf folgende Actor-Sprechtexte und bleiben bis zur nächsten Änderung erhalten.")
-            gr.Markdown("**Objekt versetzen:** Ein Raumobjekt mit Bild auswählen und X/Y in Raumpixeln (Vielfache von 8) angeben. Ein Klick rastet auf die linke obere Ecke der 8-Pixel-Zelle ein. Die Vorschau zeigt IM01 mit vollständiger Bildgröße. Die native Aktion verschiebt Bild und Hotspot und setzt Bildzustand 1. Danach kann ein weiterer Objektzustand gesetzt werden. Inventargegenstände sind ausgeschlossen.")
+            gr.Markdown("**Objekt versetzen:** Ziel im Bild wählen oder X/Y als Vielfache von 8 eingeben. "
+                        "Bei einer freistehenden Requisite aus einem anderen Raum bleiben ihr ursprünglicher Platz "
+                        "und ihre Beschreibung erhalten. Hier verwendet sie die Farben des Zielraums und bleibt bis "
+                        "zum Verlassen dieses Raums. Bildzustand 1 gilt für dieselbe Requisite auch im Ursprungsraum.")
             gr.Markdown("**Objekt anklickbar / unanklickbar:** Ändert die native Untouchable-Klasse (32), ohne den Bildzustand zu ändern. **Objektklasse setzen / entfernen:** Andere native oder spielinterne Klassen 1–32 einzeln ändern; bestehende Klassen bleiben erhalten.")
             gr.Markdown("**Use-Folgesequenz:** Vorhandenes Use-Ziel wählen und Verb Use verwenden. "
                         "Die Schritte laufen ausschließlich nach erfolgreicher Inventarprüfung und der ursprünglichen Antwort. "
@@ -3921,6 +3926,12 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Zielobjekt und Aktion", visible=True, allow_custom_value=False),
                         gr.update(visible=False), gr.update(visible=False))
+            if kind == OBJECT_MOVEMENT_KIND:
+                return (gr.update(visible=False), gr.update(label="Ziel-X", precision=0, visible=True),
+                        gr.update(label="Ziel-Y", precision=0, visible=True),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label="Raumobjekt oder Requisite", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == "Objekt umbenennen":
                 return (*[gr.update(visible=False) for _ in range(3)],
                         gr.update(label="Neuer Objektname", placeholder="Name, der im Spiel sichtbar wird", visible=True),
@@ -4028,7 +4039,7 @@ def make_app():
 
         def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
             updates = list(native_action_field_labels(kind))
-            if kind not in ("Objekt umbenennen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, *NAMED_TARGET_KINDS, *ROOM_CUE_KINDS):
+            if kind not in ("Objekt umbenennen", OBJECT_MOVEMENT_KIND, SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, *NAMED_TARGET_KINDS, *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
             updates[3].setdefault("lines", 1)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
@@ -4037,7 +4048,7 @@ def make_app():
                           "Text im Testprotokoll" if kind == DEBUG_CHECKPOINT_KIND else
                           "Taste (leer: unverändert)" if kind == VERB_PRESENTATION_KIND else "Text der Raummeldung")
             text_placeholder = "Zum Beispiel x; Keine Taste entfernt die Belegung" if kind == VERB_PRESENTATION_KIND else ""
-            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, *MOVEMENT_ANIMATION_KINDS, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ACTOR_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
+            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", OBJECT_MOVEMENT_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, *MOVEMENT_ANIMATION_KINDS, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ACTOR_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
                     native_cue_options(raw, room, kind),
                     gr.update(label=text_label, placeholder=text_placeholder),
                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
@@ -4155,7 +4166,7 @@ def make_app():
             if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind)
-            if kind in ("Gesprochene Zeile", "Objekt umbenennen", *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, *SOUND_EFFECT_KINDS) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", "Objekt umbenennen", OBJECT_MOVEMENT_KIND, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, *SOUND_EFFECT_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 

@@ -969,6 +969,31 @@ def _validate_native_gate_routes(room: RoomAsset) -> None:
                          "or remove the walkbox gate.")
 
 
+def movable_room_object(document, room_name, target):
+    """The object image can be moved in its own room or loaded as a freestanding prop."""
+    if not isinstance(target, str):
+        return None
+    source_name, separator, identifier = target.partition("::")
+    if not separator:
+        source_name, identifier = room_name, source_name
+    source = next((room for room in document.rooms if room.name == source_name), None)
+    if source is None or (separator and source_name == room_name):
+        return None
+    item = next((obj for obj in source.hotspots if obj.id == identifier), None)
+    if item is None or item.pickup or item.sprite_pixels is None:
+        return None
+    if separator and (item.exit_destination or item.parent_id or item.talk_lines or item.talk_rewards
+                      or item.object_background_key is not None
+                      or any(obj.parent_id == identifier for obj in source.hotspots)
+                      or any(rule.target_id == identifier for rule in source.use_rules)
+                      or any(actor.room == source_name and actor.talk_hotspot == identifier
+                             for actor in document.actors)
+                      or any(seq.room == source_name and seq.hotspot_id == identifier
+                             for seq in document.interaction_sequences)):
+        return None
+    return item
+
+
 def runtime_object_name_symbol(room: str, hotspot: str) -> str:
     """Save-backed state only for objects given an authored runtime name."""
     key = f"{room}::{hotspot}"

@@ -1888,9 +1888,10 @@ def _validate_document(document: GameDocument) -> None:
                         or type(step.enabled) is not bool):
                     raise ValueError("Object class requires a room object, class 1 to 32 and a boolean operation")
             elif isinstance(step, MoveObjectStep):
-                hotspot = next((item for item in room.hotspots if item.id == step.hotspot_id), None)
-                if hotspot is None or hotspot.pickup or hotspot.sprite_pixels is None:
-                    raise ValueError("Object movement requires a visible non-inventory object in the sequence room")
+                from .scumm_assets import movable_room_object
+                hotspot = movable_room_object(document, room.name, step.hotspot_id)
+                if hotspot is None:
+                    raise ValueError("Wähle ein Objekt mit Bild; aus einem anderen Raum kann nur eine freistehende Requisite ohne raumgebundene Aktion geladen werden.")
                 if (type(step.x) is not int or type(step.y) is not int
                         or step.x < 0 or step.y < 0 or step.x % 8 or step.y % 8
                         or step.x + hotspot.width > room.geometry.room_width

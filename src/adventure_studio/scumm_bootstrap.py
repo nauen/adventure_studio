@@ -1089,7 +1089,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def move_object_code(hotspot, x, y, indent):
         # Mark the old strips for redraw before drawObjectAt changes the position.
-        return (f"{indent}setObjectState({hotspot},0);\n"
+        owner, foreign, _ = hotspot.partition("::")
+        load = f"{indent}loadFlObject({hotspot},{owner});\n" if foreign else ""
+        return (load + f"{indent}setObjectState({hotspot},0);\n"
                 f"{indent}drawObjectAt({hotspot},{x // 8},{y // 8});\n"
                 + refresh_object_children(room_asset, hotspot, indent))
 

@@ -165,6 +165,31 @@ def _runtime_costumes(document):
     return runtime_costumes
 
 
+def floating_prop_link_options(document):
+    """Allocate local slots for authored first loads, including the native cursor."""
+    from .scumm_project import MoveObjectStep
+
+    in_room = {}
+    for sequence in document.interaction_sequences:
+        for step in sequence.steps:
+            if isinstance(step, MoveObjectStep) and "::" in step.hotspot_id:
+                in_room.setdefault(sequence.room, set()).add(step.hotspot_id)
+    if not in_room:
+        return []
+    # Slot 0 is reserved; a loaded cursor can occupy another slot.
+    reserved = 1 + (document.cursor_appearance is not None)
+    floating = max(map(len, in_room.values())) + reserved
+    # limit: native: ScummVM 2.8.1 saveload.cpp:1113 saves fl_object_index as one byte.
+    if floating > 256:
+        raise ValueError("Zu viele verschiedene gleichzeitig ladbare Requisiten in einem Raum: "
+                         "der native Spielstand kann höchstens 255 Ressourcenplätze adressieren.")
+    local = max(len(room.hotspots) + len(in_room.get(room.name, ())) + reserved
+                for room in document.rooms)
+    # Keep pinned ScummC defaults unless the project's resource table must grow.
+    return (["-max-local", str(local)] if local > 200 else []) + (
+            ["-max-flobj", str(floating)] if floating > 20 else [])
+
+
 def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        runner: Callable = subprocess.run,
                        language_room_probe: bool = False,
@@ -494,7 +519,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         staged = Path(tmp).resolve()
         target = staged / "tentacle"
         runner([str(linker), "-o", str(target), "-key", "0x69",
-                str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
+                *floating_prop_link_options(document), str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
         for suffix in (".000", ".001"):
             binary = target.with_suffix(suffix)
             if not binary.is_file() or binary.stat().st_size == 0:
