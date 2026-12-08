@@ -5,21 +5,23 @@ ein vorhandenes Inventarsymbol wählen. „Text anzeigen“ stellt die
 ursprüngliche Darstellung wieder her. Mehrere Aktionen dürfen dasselbe Bild
 verwenden; ihre Beschriftungen, Tasten und Spiellogik bleiben unabhängig.
 
-## Nachweis und offene Abnahme
+## Nachweis im regulären Studio
 
-- [Native Grundlage](https://github.com/nauen/adventure_studio/actions/runs/48022967072/artifacts/16151530314):
-  In Station 7 lösen Bild und Taste dieselbe Aktion am selben Objekt aus.
-  Der Vergleich ohne getrennte Beschriftung verliert 308 Pixel der
-  Aktionszeile; mit getrenntem Text ist die Zeile pixelgleich zum Textlauf.
-  Das ist eine native Probe, keine Abnahme des Studios.
-- Desktop und Handy: zwei Aktionen einstellen, speichern, frisch öffnen,
-  eine davon auf Text zurückstellen und erneut speichern. Nur die
-  Bildzuordnungen ändern sich; die Kontrollgeschichte bleibt unangetastet.
-- Unverändertes ScummVM: denselben Studio-Export spielen und Grafik,
-  Beschriftung, Tastenkürzel, echte Klickflächen sowie ausgeblendet,
-  gesperrt und wieder freigegeben prüfen. Eine Änderung der Aktionsbeschriftung
-  darf das Bild nicht entfernen. Benachbarte Aktionen bleiben unabhängig
-  erreichbar; beide Station-7-Enden und der Spielstand bleiben erhalten.
-- Native Bildaktionen verwenden die aktive Raumpalette und das Bild eines
-  vorhandenen Inventarobjekts. Neue unabhängige Symbolressourcen,
-  alternative Verbleisten und dynamische Bildwechsel sind getrennte Fälle.
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48033775341/artifacts/16156501238):
+Desktop und Handy speichern zwei getrennte Zuordnungen und erzeugen
+bytegleiche Exporte. Beim Zurückstellen einer Aktion auf Text bleibt das
+andere Bild erhalten. In Station 7 lösen Bild und Taste auch nach dem
+Umbenennen dieselbe Aktion aus. Das gesperrte Bild ist sichtbar, reagiert
+aber weder auf Klick noch auf Taste; ausgeblendet ist es unsichtbar.
+Nach Freigabe funktionieren beide Eingabewege wieder. Benachbarte Aktionen,
+beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+
+Die vorhandene Grafik wird für das klassische Raster auf 24 × 8 Pixel
+eingepasst. Das Inventarbild selbst bleibt unverändert. Klickfläche und
+Zeichenposition liegen auf demselben Acht-Pixel-Streifen.
+
+## Noch nicht abgedeckt
+
+Unabhängig importierte Aktionssymbole, frei platzierte Aktionsleisten,
+ein zur Laufzeit frei wählbarer Bildwechsel und `setVerbImage` mit einem
+Objektbild aus dem aktuellen Raum.
