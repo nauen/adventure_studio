@@ -3,16 +3,16 @@
 **[Vollständige Liste öffnen (CSV)](scummc-studio-abgleich.csv).** Nach Art, Bereich oder Stand filtern.
 Für die Werkzeuge zeigt der [Vergleich nach Autorenaufgabe](SCUMMC_WERKZEUGE.md) direkt, was ScummC liefert, im Studio funktioniert oder noch nicht belegt ist. Hier stehen der Überblick und die bereits zugeordneten Fähigkeiten.
 
-| Art | Erfasst | Abgenommen | Teilbelegt | Prüfbedarf | Nicht geprüft | Nur Quellenindex |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Compiler-Builtin | 325 | 2 | 144 | 1 | 178 | 0 |
-| Werkzeug | 15 | 0 | 14 | 0 | 1 | 0 |
-| Ressource | 24 | 0 | 24 | 0 | 0 | 0 |
-| Grammatik-Index | 74 | 0 | 0 | 0 | 0 | 74 |
+| Art | Erfasst | Abgenommen | Teilbelegt | Prüfbedarf | Nicht im v6-Ziel | Nicht geprüft | Nur Quellenindex |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Compiler-Builtin | 325 | 2 | 144 | 1 | 0 | 178 | 0 |
+| Werkzeug | 15 | 0 | 14 | 0 | 0 | 1 | 0 |
+| Ressource | 24 | 0 | 24 | 0 | 0 | 0 | 0 |
+| Grammatik-Index | 74 | 0 | 0 | 0 | 0 | 0 | 74 |
 
 Das sind **Zuordnungen**, keine Produktprozente. Eine Zeile kann Varianten haben; ein Werkzeug steht für mehrere Optionen. Parserregeln sind ein Quellenindex, keine einzeln abnehmbaren Funktionen. Die konkreten Ressourcenzeilen ergänzen ihn schrittweise; sie sind noch kein vollständiges Ressourceninventar. SCUMM v7 ist nicht Teil dieses Abgleichs.
 
-**Abgenommen:** Studio-Zugang, gespeichertes/exportiertes Ergebnis und Nachweis für den gesamten ausgewiesenen v6-Umfang. **Teilbelegt:** ein konkreter Teil funktioniert. **Prüfbedarf:** bekannte unbelegte Stelle. **Nicht geprüft:** noch keine Aussage, ob sie fehlt.
+**Abgenommen:** Studio-Zugang, gespeichertes/exportiertes Ergebnis und Nachweis für den gesamten ausgewiesenen v6-Umfang. **Teilbelegt:** ein konkreter Teil funktioniert. **Prüfbedarf:** bekannte unbelegte Stelle. **Nicht im v6-Ziel:** die behauptete Funktion ist im klassischen v6-Zielinterpreter nicht verfügbar; der Eintrag bleibt mit Beleg sichtbar und zählt nicht als Studio-Lücke. **Nicht geprüft:** noch keine Aussage, ob sie fehlt.
 
 ## Funktionen nach Autorenaufgabe
 

@@ -76,8 +76,10 @@ der ersten Position für die nächste Meldung.
 1. **Produktabnahme:** vollständig abgenommene Phasen / alle Produktphasen.
    Das ist kein Maß für die geleistete Arbeit oder Restdauer.
 2. **Compiler-Nachweis:** vollständig belegte v6-Builtin-Namen / inventarisierte
-   eindeutige v6-Builtin-Namen. Teilbelegte und ungeprüfte Zeilen werden separat
-   gezeigt. Das misst den dokumentierten Nachweis, nicht den Implementierungsgrad.
+   eindeutige Namen im v6-Zielprofil. Teilbelegte und ungeprüfte Zeilen werden separat
+   gezeigt. Belegt außerhalb des klassischen v6-Ziels liegende Einträge bleiben
+   sichtbar, zählen aber weder zum Nenner noch als Abnahme. Das misst den
+   dokumentierten Nachweis, nicht den Implementierungsgrad.
 3. **Vollständiger v6-Funktionsumfang:** Erst sinnvoll, wenn die konkreten
    Autorenfähigkeiten und Varianten aus Compiler, Sprache, Ressourcen und
    Werkzeugen vollständig zugeordnet sind und einen stabilen Nenner bilden.
