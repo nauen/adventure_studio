@@ -7121,17 +7121,21 @@ def make_app():
         studio_file_outputs = [state, pending, *refreshed, report,
                                native_state, native_linked, *native_outputs, native_report,
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file,
-                               *native_use_form, native_use_consumptions]
+                               *native_use_form, native_use_consumptions, *condition_outputs]
 
-        def studio_load_with_scal(path, slot):
+        def studio_load_with_room_forms(path, slot):
             result = studio_load(path)
             raw = result[studio_file_outputs.index(native_state)]
             room = result[studio_file_outputs.index(native_room)]["value"]
             index = studio_file_outputs.index(native_scal_s1)
             scal = native_scal_fields(raw, room, slot, None)
-            return (*result[:index], *scal, *result[index + 1:])
+            identity = result[studio_file_outputs.index(native_sequence)]["value"]
+            # The selected variant and its condition should arrive in one
+            # response. Do not rely on an asynchronous room refresh on open.
+            condition = native_condition_update(raw, identity, room, None, None)
+            return (*result[:index], *scal, *result[index + 1:], *condition)
 
-        walkbox_history.reset_on_load(studio_file.change, studio_load_with_scal,
+        walkbox_history.reset_on_load(studio_file.change, studio_load_with_room_forms,
                                       [studio_file, native_scal_slot], studio_file_outputs, native_state)
         studio_save_button.click(studio_download, [state, native_state, native_translation_file], [studio_download_file])
     return app
