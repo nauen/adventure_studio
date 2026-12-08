@@ -38,9 +38,9 @@ from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_l
 from .scumm_verb_presentation import VerbIconBinding, VerbPresentationStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
-                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
+                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      native_predicate_dict, native_predicate_source)
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
@@ -2229,6 +2229,11 @@ def _validate_document(document: GameDocument) -> None:
                 left = [{**available, (predicate.kind, pair): ((lo, hi),)}
                         for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, (1 << 31) - 1)
                         if lo <= hi]
+            elif isinstance(predicate, ActorCurrentScalePredicate):
+                present = ("actor-in-current-room", predicate.subject)
+                left = [{first: ((lo, hi),), present: ((1, 1),)}
+                        for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, 255)
+                        if lo <= hi]
             elif isinstance(predicate, ActorLayerPredicate):
                 left = [{first: ((lo, hi),)} for lo, hi in comparison_ranges(
                     predicate.operator, predicate.value, -(1 << 31), (1 << 31) - 1) if lo <= hi]
@@ -2744,10 +2749,11 @@ def parse_document(source: str) -> GameDocument:
                   and native["kind"] in ROOM_POSITION):
                 fields = {"kind", "subject", "operator", "value"}
                 condition_native = RoomPositionPredicate(**_only(native, fields, fields))
-            elif isinstance(native, dict) and native.get("kind") in (ACTOR_LAYER, ACTOR_ELEVATION):
+            elif isinstance(native, dict) and native.get("kind") in (ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X):
                 fields = {"kind", "subject", "operator", "value"}
                 comparison = _only(native, fields, fields)
-                predicate = ActorLayerPredicate if comparison["kind"] == ACTOR_LAYER else ActorElevationPredicate
+                predicate = {ACTOR_LAYER: ActorLayerPredicate, ACTOR_ELEVATION: ActorElevationPredicate,
+                             ACTOR_SCALE_X: ActorCurrentScalePredicate}[comparison["kind"]]
                 condition_native = predicate(comparison["subject"], comparison["operator"], comparison["value"])
             elif isinstance(native, dict) and native.get("kind") == DISTANCE_KIND:
                 endpoint = "target_point" if native.get("target_kind") == "point" else "target_id"
