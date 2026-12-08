@@ -1,7 +1,7 @@
 name: Check legacy ScummC debugger against exact Studio exports
 on:
   push:
-    branches: ['diagnostics/scvm-author-preview-reference']
+    branches: ['diagnostics/scvm-resume-two-pauses']
 permissions:
   contents: read
   actions: read
@@ -48,7 +48,7 @@ jobs:
             mkdir -p "$path/reports"
             ( cd "$path" && sha256sum tentacle.000 tentacle.001 >reports/linked.sha256 )
             set +e
-            printf '%s\n' 'help' 'help show' 'show vm' 'breakpoint 1 0' 'run' 'show vm' 'show thread' 'show actor 1' 'quit' |
+            printf '%s\n' 'help' 'help show' 'show vm' 'breakpoint 1 0' 'breakpoint 1 6' 'run' 'show vm' 'show thread' 'run' 'show vm' 'show thread' 'show actor 1' 'quit' |
               timeout 25s xvfb-run -a "$LEGACY_SCVM" -dir "$path" -key 105 -dbg tentacle >"$path/reports/debugger.log" 2>&1
             rc="$?"
             set -e
@@ -56,7 +56,7 @@ jobs:
             ( cd "$path" && sha256sum -c reports/linked.sha256 )
             grep -aE 'Invalid index|Cycle|Breakpoint|breakpoint|Added breakpoint|Room|Thread|code|unimplemented|Unsupported' "$path/reports/debugger.log" | tail -50 || true
           done
-          python scripts/probe_scvm_author_preview.py /tmp/scvm-proof
+          python scripts/probe_scvm_pause_points.py /tmp/scvm-proof
       - uses: actions/upload-artifact@v4
         if: always()
         with:
