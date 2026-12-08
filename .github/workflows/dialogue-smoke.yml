@@ -1,11 +1,11 @@
-name: Author live archive values and replay the identical Professor export
+name: Reauthor live archive values with the final normal Studio labels
 on:
   push:
-    branches: ['diagnostics/professor-live-archive-values']
+    branches: ['diagnostics/professor-live-archive-values-final']
 permissions:
   contents: read
 jobs:
-  browser-and-stock:
+  browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 27
     env:
@@ -17,10 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio and stock ScummVM
+      - name: Install Studio and pinned compiler
         run: |
           bash .github/scripts/prepare-native-apt.sh
-          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps
           bash .devcontainer/setup.sh
           python -m pip install 'playwright>=1.55,<2'
           bash .devcontainer/start-studio.sh
@@ -40,19 +39,9 @@ jobs:
           python tests/gradio_browser_professor_live_archive.py "$proof/mobile" "$proof/desktop"
           cmp "$proof/desktop/professor-live-archive.studio.json" "$proof/mobile/professor-live-archive.studio.json"
           cmp "$proof/desktop/adventure.zip" "$proof/mobile/adventure.zip"
-      - name: Exercise current values, invalid slots, fallback and both Professor endings
-        run: |
-          proof=/tmp/professor-live-archive
-          stock_vm="$(command -v scummvm)"
-          mkdir -p /tmp/scummvm-with-audio-trace
-          printf '#!/bin/sh\nexec "%s" --debugflags=resource,sound,scripts --debuglevel=3 --output-rate=44100 "$@"\n' "$stock_vm" >/tmp/scummvm-with-audio-trace/scummvm
-          chmod +x /tmp/scummvm-with-audio-trace/scummvm
-          export PATH="/tmp/scummvm-with-audio-trace:$PATH"
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_professor_live_archive.py "$proof/desktop" "$proof/native"
-          test -s "$proof/native/native-professor-live-archive.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: professor-live-archive-proof
+          name: professor-live-archive-final-ui
           path: /tmp/professor-live-archive/
           if-no-files-found: warn

@@ -102,6 +102,7 @@ def run(output, from_desktop=None):
             open_sequence("Office / Notebook / Push [sonst/immer]")
             select(page, "native-action-kind", ACTION_LABEL)
             expect(control("native-action-actor")).to_have_accessible_name("Auswahlwert (Platznummer)")
+            expect(control("native-action-subtitle")).to_have_accessible_name("Auswahlliste (eine Zeile pro Platz)")
             select(page, "native-action-actor", "Variable: SelectionIndex")
             select(page, "native-action-target", "Variable: ChosenCode")
             add_from_picker("native-choice-member", "native-action-subtitle")
