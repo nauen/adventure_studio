@@ -20,6 +20,21 @@ from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_sta
 LANGUAGE_VERB_ROW = 193
 SCREEN_LANGUAGE_GUI_MAX = 5
 
+# Road's types 0–2 own cursor and verb visibility. An explicitly authored
+# scene owns both native counters instead, but still uses the engine override.
+_AUTHORED_SCENE_CONTROLS = -1
+
+
+def inject_authored_scene_control_hooks(source: str) -> str:
+    """Let opted-in scenes balance input/cursor themselves, not Road's hooks."""
+    for name in ("cutsceneStart", "cutsceneEnd"):
+        marker = f"    script {name}(int type) {{\n"
+        if source.count(marker) != 1:
+            raise ValueError(f"Unexpected upstream scene control hook: {name}")
+        source = source.replace(marker, marker + f"        if(type == {_AUTHORED_SCENE_CONTROLS}) return;\n")
+    return source
+
+
 
 def retarget_upstream_bootstrap(source: str, room_name: str, *,
                                 game_start_cues: tuple[str, ...] = ()) -> str:
@@ -1690,7 +1705,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                {operation}Room({target_room});\n"
         for costume, operation in final_costume_locks.items():
             commit += f"                {operation}Costume(ResRoom::{costume}Cost);\n"
-        return (suspend + snapshot + "            cutscene(0) {\n"
+        scene_type = _AUTHORED_SCENE_CONTROLS if controls else 0
+        return (suspend + snapshot + f"            cutscene({scene_type}) {{\n"
                 + "                try {\n"
                 + "".join("        " + line for line in actions.splitlines(True))
                 + "                } override {\n"

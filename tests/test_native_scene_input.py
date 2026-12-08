@@ -6,7 +6,7 @@ import json
 import unittest
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
-from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+from adventure_studio.scumm_bootstrap import inject_authored_scene_control_hooks, inject_interaction_sequences
 from adventure_studio.scumm_project import (
     ChangeRoomStep, DelayStep, GameDocument, InteractionSequence, canonical_json,
     export_document, parse_document,
@@ -74,9 +74,27 @@ class NativeSceneInputTest(unittest.TestCase):
                         self.assertLess(source.index("delaySeconds(1);"), source.index(end))
                         self.assertLess(source.index(end), source.index(f"startRoom({self.target.name});"))
                         if skip:
-                            self.assertLess(source.index(begin), source.index("cutscene(0)"))
+                            self.assertLess(source.index(begin), source.index("cutscene(-1)"))
                             self.assertLess(source.index("} override {"), source.index(end))
                 self.assertNotRegex(source, r"(?m)\b(?:userPut|cursor)(?:Off|On)\(\);")
                 if not (block or hide):
                     self.assertEqual(source, inject_interaction_sequences(
                         room_source, self.room.name, (base,), (), (), room_asset=self.room))
+
+    def test_only_opted_in_scenes_bypass_road_control_hooks(self):
+        before = (
+            "    script cutsceneStart(int type) {\n"
+            "        hideCursor();\n"
+            "    }\n"
+            "    script cutsceneEnd(int type) {\n"
+            "        showCursor();\n"
+            "    }\n"
+        )
+        after = inject_authored_scene_control_hooks(before)
+        bypass = "        if(type == -1) return;\n"
+        self.assertEqual(after.count(bypass), 2)
+        self.assertIn(bypass + "        hideCursor();", after)
+        self.assertIn(bypass + "        showCursor();", after)
+        self.assertEqual(after.replace(bypass, ""), before)
+        with self.assertRaisesRegex(ValueError, "cutsceneEnd"):
+            inject_authored_scene_control_hooks(before.replace("cutsceneEnd", "renamed"))
