@@ -21,7 +21,7 @@ from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_ob
                               inject_actor_bindings, inject_actor_room_animations, inject_actor_room_zclip,
                               inject_actor_initial_flags, inject_actor_count_rules, inject_actor_input_rules,
                               inject_actor_animation_triggers, inject_actor_talk_bindings,
-                              inject_interaction_sequences,
+                              inject_interaction_sequences, inject_authored_scene_control_hooks,
                               inject_language_keys, inject_language_room_probe, inject_multilingual_charset,
                               inject_screen_language_verbs, retarget_upstream_bootstrap)
 from .scumm_font_probe import verify_char_resource
@@ -208,6 +208,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         original, start, game_start_cues=tuple(global_cue_symbol(cue)
                                                for cue in document.room_cues if cue.start_on_game),
     )
+    if any(scene.skippable and (scene.block_input or scene.hide_cursor)
+           for scene in document.interaction_sequences):
+        bootstrap = inject_authored_scene_control_hooks(bootstrap)
     from .scumm_state_lists import inject_state_lists
     bootstrap, header = inject_state_lists(bootstrap, header, start, document.state_lists)
     from .scumm_native_predicates import ActorCostumePredicate

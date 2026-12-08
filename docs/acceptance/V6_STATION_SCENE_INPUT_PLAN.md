@@ -68,3 +68,16 @@ ist keine Abnahme der Studio-Bedienung.
   Klicks normal und nach Escape, die unabhängige Cursor-Sichtbarkeit und
   erhaltene äußere Sperre. Ein bestehender Wartepunkt reicht als Szene;
   keine neue Timeline oder Runtime dafür einführen.
+
+### Erkenntnis aus der ersten Studio-Abnahme
+
+[Desktop und Mobil](https://github.com/nauen/adventure_studio/actions/runs/47989130212)
+erzeugten denselben gespeicherten Stand und verlinkten Export. Das
+unveränderte ScummVM zeigte bei einer überspringbaren Szene mit reiner
+Eingabesperre dennoch keinen Zeiger (sichtbarer positiver Kontrollfall
+vorher). ScummC Roads beide Cutscene-Hooks schalten Zeiger *und* Eingabe
+fest aus und wieder ein. Nur ausdrücklich konfigurierte Szenen erhalten
+deshalb einen eigenen Szenentyp: Die vorhandenen Hooks überlassen
+ihnen die beiden separaten weichen Zähler, während der native
+Escape-Override unverändert aktiv bleibt. Projekte ohne diese
+Einstellungen behalten den unveränderten Bootstrap.
