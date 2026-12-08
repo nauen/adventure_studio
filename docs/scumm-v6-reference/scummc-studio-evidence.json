@@ -1328,30 +1328,32 @@
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
       "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Interaktionseditor → Spielverb beschriften oder Taste ändern für vorhandene sichtbare Verben.",
-      "export": "Die Sprachplätze tragen die Kürzel des gespeicherten Katalogs; beim Blättern erscheinen andere Kürzel in derselben Bildschirmzeile. In Station 7 wird Open im Spiel zu Scan und zurück.",
-      "offen": "Weitere Schriftprofile, Bildverben und eigene Verb-IDs.",
+      "export": "Die Sprachplätze tragen die Kürzel des gespeicherten Katalogs; beim Blättern erscheinen andere Kürzel in derselben Bildschirmzeile. In Station 7 wird Open im Spiel zu Scan und zurück. Eine klassische Bildaktion behält beim Umbenennen ihr Bild, während sich der Text in der Aktionszeile ändert.",
+      "offen": "Weitere Schriftprofile, frei verwendbare Bildressourcen und eigene Verb-IDs.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L536",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
         "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569",
         "https://github.com/nauen/adventure_studio/actions/runs/47680140830/artifacts/16000697352",
-        "https://github.com/nauen/adventure_studio/actions/runs/47679155414/artifacts/15999439411"
+        "https://github.com/nauen/adventure_studio/actions/runs/47679155414/artifacts/15999439411",
+        "https://github.com/nauen/adventure_studio/actions/runs/48033775341/artifacts/16156501238"
       ]
     },
     "builtin:setVerbXY": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
       "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Im normalen Gegenstände-Tab lässt sich außerdem das klassische Inventarraster mit Vorschau ändern.",
-      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze. Das browserseitig gewählte 2×2-Raster wird mit passenden Positionen benutzt und trennt drei Seiten korrekt.",
-      "offen": "Der Export positioniert die Sprachleiste automatisch. Frei gestaltbare Verbpositionen und andere Layouts separat prüfen.",
+      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze. Das browserseitig gewählte 2×2-Raster wird mit passenden Positionen benutzt und trennt drei Seiten korrekt. Bildaktionen liegen auf den ausgerichteten nativen Klickstreifen.",
+      "offen": "Frei gestaltbare Verbpositionen und andere Layouts separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L545",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15975001718",
         "https://github.com/nauen/adventure_studio/actions/runs/47617080204/artifacts/15974200569",
         "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
-        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116",
+        "https://github.com/nauen/adventure_studio/actions/runs/48033775341/artifacts/16156501238"
       ]
     },
     "builtin:setVerbOn": {
@@ -1960,6 +1962,17 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
         "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+      ]
+    },
+    "builtin:setVerbObject": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Projektübersicht → Bildsymbole für Spielaktionen. Vorhandenes Inventarbild einer klassischen Aktion zuweisen oder die Textdarstellung wiederherstellen.",
+      "export": "Desktop und Handy speichern und exportieren bytegleich. In Station 7 bleiben Bild, Klickfläche, Taste und Aktionszeilentext unabhängig; gesperrt, ausgeblendet und wieder freigegeben sind im unveränderten ScummVM geprüft.",
+      "offen": "Unabhängige Aktionssymbole, frei platzierte Leisten und frei wählbare Bildwechsel zur Laufzeit.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L575",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48033775341/artifacts/16156501238"
       ]
     }
   },
