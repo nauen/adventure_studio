@@ -90,7 +90,9 @@ def run(output):
                 duration.press("Tab")
                 page.locator("#native-action-add-selected").click()
                 expect(steps).to_have_value(re.compile(r"WAIT COMPLETE.*Auf Objektablauf von AlarmPanel warten, höchstens 7 s", re.S))
-                page.get_by_role("button", name="Schritt nach oben", exact=True).click()
+                expect(page.locator("#native-action-step-pick [role=combobox]")).to_have_value(
+                    re.compile("Auf Objektablauf von AlarmPanel warten"))
+                page.locator("#native-action-step-up").click()
                 expect(steps).to_have_value(ordered)
                 download(page, "studio-project-save", "studio-project-download", saved)
                 saved_story, saved_raw = parse_studio_project(saved.read_text())

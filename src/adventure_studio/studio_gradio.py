@@ -2427,7 +2427,7 @@ def make_app():
                 native_dialogue_animation_remove = gr.Button("Sprechanimation entfernen")
             with gr.Row():
                 native_replace = gr.Button("Ausgewählten Schritt mit Formularwerten ersetzen", elem_id="native-action-replace")
-                native_up = gr.Button("Schritt nach oben")
+                native_up = gr.Button("Schritt nach oben", elem_id="native-action-step-up")
                 native_down = gr.Button("Schritt nach unten")
                 native_remove = gr.Button("Schritt entfernen")
             native_report = gr.Textbox(label="Projektstatus", interactive=False, elem_id="native-project-report")
