@@ -723,7 +723,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -827,6 +827,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             source_bounds = valid_list_index(step.value)
             bounds = " && ".join(dict.fromkeys(b for b in (bounds, source_bounds) if b))
         return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
+
+    def sample_room_position(step):
+        subject = step.subject
+        query = f"getObject{step.axis.upper()}({subject})"
+        guards = ([f"getActorRoom({subject}) == VAR_ROOM"] if step.subject_kind == "actor"
+                  else [f"getObjectOwner({subject}) == 15"])
+        if bounds := valid_list_index(step.name):
+            guards.append(bounds)
+        assignment = f"{game_value_expression(step.name)} = {query};"
+        if step.subject_kind == "object":
+            # A room-owned but unavailable resource can still return -1.
+            assignment = f"if ({query} >= 0) {{ {assignment} }}"
+        return f"if ({' && '.join(guards)}) {{ {assignment} }}"
 
     def measure_gap_assignment(step):
         target, left, right = map(game_value_expression, (step.name, step.left, step.right))
@@ -1009,6 +1022,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         later_action_targets = {step.object_id for step in sequence.steps
                                 if isinstance(step, (StartRoomObjectStep, StopRoomObjectStep, WaitRoomObjectStep))}
         predicate = sequence.condition_native
+        later_action_targets.update(step.subject for step in sequence.steps
+                                    if isinstance(step, SampleRoomPositionStep) and step.subject_kind == "object")
         if isinstance(predicate, NativePredicate) and predicate.kind == ROOM_OBJECT_SCRIPT_RUNNING:
             later_action_targets.add(predicate.subject)
         owner = source.find(f"    object {sequence.hotspot_id} {{\n")
@@ -1188,7 +1203,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def tracks_named_motion(sequence):
         # A stop observes the current point, not the previous walk destination.
         # Escape must preserve action order instead of teleporting to that destination.
-        return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep, StopActorStep))
+        return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep, StopActorStep,
+                                                               SampleRoomPositionStep))
                                           for step in sequence.steps)
 
     ordered_motion = (MoveActorStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
@@ -1219,6 +1235,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            }\n")
             elif isinstance(step, SetGameVariableStep):
                 instructions.append(f"            {variable_assignment(step)}\n")
+            elif isinstance(step, SampleRoomPositionStep):
+                instructions.append(f"            {sample_room_position(step)}\n")
             elif isinstance(step, MeasureGameValueGapStep):
                 instructions.append(f"            {measure_gap_assignment(step)}\n")
             elif isinstance(step, SelectGameValueStep):
@@ -1429,7 +1447,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep)))
+            if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+                                                     SampleRoomPositionStep)))
                     or (track_motion and isinstance(step, ordered_motion))):
                 actions = instructions[start:]
                 del instructions[start:]
