@@ -733,7 +733,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
-    from .scumm_room_object_start import StartRoomObjectStep, room_object_start_source
+    from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
+                                        room_object_start_source, room_object_stop_source)
     from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
     from .scumm_native_predicates import ActorAnimationCountPredicate, native_predicate_source
     from .scumm_proximity import DistancePredicate
@@ -1366,6 +1367,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
                 else:
                     instructions.append(cancel_cue(step.cue_id, "            "))
+            elif isinstance(step, StopRoomObjectStep):
+                instructions.append(room_object_stop_source(step, "            "))
             elif isinstance(step, StartRoomObjectStep):
                 instructions.append(room_object_start_source(step, "            "))
             elif isinstance(step, SoundEffectStep):
