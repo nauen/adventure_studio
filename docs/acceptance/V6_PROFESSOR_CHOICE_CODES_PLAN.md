@@ -102,3 +102,15 @@ Der vorbereitete Helfer hat drei isolierte Prüfungen bestanden.
 Zusätzlich stimmten 16.129 Paare aus einer kleinen endlichen Domäne
 mit der direkten exakten Mengenschnitt-Vergleichsrechnung überein.
 Der Helfer ist noch nicht mit dem Studio-Formular oder Export verbunden.
+
+## Leere Listen sind im Zielprofil zulässig
+
+[Quellgrammatik](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1785-L1799)
+und [Codegenerator](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_code.c#L812-L825)
+lassen null Werte zu. Die [native Gegenprobe](https://github.com/nauen/adventure_studio/actions/runs/47961718024/artifacts/16124520958)
+zeigt: Die leere Auswahl mit Ersatzwert ergibt den Ersatzwert;
+die leere Vergleichsliste trifft nie. Bei leerer Auswahl ohne Ersatzwert
+den Zielwert unverändert lassen und keinen nativen Arrayzugriff aufrufen.
+Der leere Vergleichszweig kann sich mit keinem anderen überschneiden.
+Der ergänzte RED-Test beschreibt das normale Speichern und den Export;
+er ist keine Studio-Abnahme.
