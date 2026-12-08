@@ -30,6 +30,7 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
+from .scumm_room_object_start import StartRoomObjectStep, validate_room_object_start
 from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges, membership_values
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
@@ -634,7 +635,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -800,6 +801,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, WaitRoomObjectStep)
         else {"type": "actor_zclip", **vars(step)}
         if isinstance(step, ActorZClipStep)
+        else {"type": "start_room_object", **vars(step)}
+        if isinstance(step, StartRoomObjectStep)
         else {"type": "actor_draw_layer", **vars(step)}
         if isinstance(step, ActorDrawLayerStep)
         else {"type": "actor_elevation", **vars(step)}
@@ -1930,6 +1933,11 @@ def _validate_document(document: GameDocument) -> None:
                         or step.sound_id not in {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                                                  if asset.room == room.name}):
                     raise ValueError("Interaction sound effect requires a room sound and a supported operation")
+            elif isinstance(step, StartRoomObjectStep):
+                validate_room_object_start(step, room.name, sequence.hotspot_id, room.hotspots,
+                                           document.interaction_sequences)
+                if sequence.skippable:
+                    raise ValueError("Eine andere Objektaktion lässt sich nicht beim Überspringen mit Escape nachholen.")
             elif isinstance(step, RoomCueStep):
                 if (not isinstance(step.cue_id, str)
                         or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)
@@ -2436,6 +2444,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "actor_zclip":
             step = _only(raw_step, {"type", "actor_id", "plane"}, {"type", "actor_id", "plane"})
             steps.append(ActorZClipStep(step["actor_id"], step["plane"]))
+        elif kind == "start_room_object":
+            fields = {"type", "object_id", "verb"}
+            step = _only(raw_step, fields, fields)
+            steps.append(StartRoomObjectStep(step["object_id"], step["verb"]))
         elif kind == "actor_draw_layer":
             fields = {"type", "actor_id", "layer"}
             step = _only(raw_step, fields, fields)
