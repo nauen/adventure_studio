@@ -242,8 +242,42 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 const image = document.querySelector('#native-placement-preview img');
                 return image && image.complete && image.naturalWidth === 640 && image.naturalHeight === 200;
             }""", timeout=30000)
-            click_image_pixel(page, actor_preview, 168, 130)
-            expect(placement_x).to_have_value("168", timeout=30000)
+            selected_requests = []
+            placement_selector = "#native-placement-preview"
+            deps = page.evaluate("""() => {
+                const c = window.gradio_config;
+                const image = c.components.find(x => x.props.elem_id === 'native-placement-preview');
+                return c.dependencies.filter(x => x.targets.some(([id, event]) =>
+                    image.id === id && event === 'select')).map(x => x.id);
+            }""")
+            def track_request(request):
+                if request.method == 'POST' and '/queue/join' in request.url:
+                    data = request.post_data_json
+                    if data.get('fn_index') in deps:
+                        selected_requests.append({'fn': data['fn_index'], 'event': data.get('event_data')})
+            page.on('request', track_request)
+            page.evaluate("""id => {
+                window.placementProbe = [];
+                document.addEventListener('click', event => {
+                    const image = document.querySelector(id + ' img');
+                    const r = image.getBoundingClientRect();
+                    const target = event.target;
+                    window.placementProbe.push({
+                        pointer: [event.clientX, event.clientY], target: target.tagName,
+                        targetId: target.closest('[id]')?.id, rect: [r.left, r.top, r.width, r.height],
+                        natural: [image.naturalWidth, image.naturalHeight],
+                    });
+                }, {capture: true, once: true});
+            }""", placement_selector)
+            try:
+                click_image_pixel(page, actor_preview, 168, 130)
+                expect(placement_x).to_have_value("168", timeout=30000)
+            finally:
+                (evidence / "actor-placement-event.json").write_text(json.dumps({
+                    "select_dependencies": deps, "requests": selected_requests,
+                    "dom": page.evaluate("window.placementProbe"), "x": placement_x.input_value(),
+                }, indent=2))
+                page.remove_listener('request', track_request)
             expect(placement_y).to_have_value("130", timeout=30000)
             actor_preview.screenshot(path=str(evidence / "harbor-actor-visual.png"))
             # A visual position is only a draft until the explicit save.
