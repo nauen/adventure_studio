@@ -27,7 +27,7 @@ from .scumm_walk_target import (
 )
 
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
-from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
+from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
@@ -4978,6 +4978,7 @@ def _base_identity(sequence: InteractionSequence) -> str:
             f"{base}|{sequence.condition_hotspot_id}|{sequence.condition_state}")
 
 
+STOP_ACTOR_KIND = "Figur anhalten"
 WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
@@ -5004,6 +5005,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{step.actor_id} zu {step.target_id} drehen"
     if isinstance(step, PlaceActorAtObjectStep):
         return f"{step.actor_id} bei {step.target_id} platzieren"
+    if isinstance(step, StopActorStep):
+        return f"Figur {step.actor_id} anhalten"
     if isinstance(step, WaitActorStep):
         return f"Auf Actor {step.actor_id} warten"
     if isinstance(step, WaitRoomObjectStep):
@@ -5434,6 +5437,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = FaceActorTargetStep(actor_id, "actor" if kind == FACE_ACTOR_KIND else "object", target_id)
     elif kind == PLACE_OBJECT_KIND:
         step = PlaceActorAtObjectStep(actor_id, target_id)
+    elif kind == STOP_ACTOR_KIND:
+        step = StopActorStep(actor_id)
     elif kind == "Auf Actor warten":
         step = WaitActorStep(actor_id)
     elif kind == WAIT_ROOM_OBJECT_KIND:
@@ -5637,6 +5642,8 @@ def _step_fields(step):
         return (kind, step.actor_id, None, step.target_id, 0, 0, 0, "S")
     if isinstance(step, PlaceActorAtObjectStep):
         return (PLACE_OBJECT_KIND, step.actor_id, None, step.target_id, 0, 0, 0, "S")
+    if isinstance(step, StopActorStep):
+        return (STOP_ACTOR_KIND, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitActorStep):
         return ("Auf Actor warten", step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitRoomObjectStep):

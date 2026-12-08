@@ -293,6 +293,11 @@ class WaitCameraStep:
 
 
 @dataclass(frozen=True)
+class StopActorStep:
+    actor_id: str
+
+
+@dataclass(frozen=True)
 class WaitActorStep:
     actor_id: str
 
@@ -635,7 +640,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -793,6 +798,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, SetCameraStep)
         else {"type": "wait_camera"}
         if isinstance(step, WaitCameraStep)
+        else {"type": "stop_actor", **vars(step)}
+        if isinstance(step, StopActorStep)
         else {"type": "wait_actor", **vars(step)}
         if isinstance(step, WaitActorStep)
         else {"type": "wait_animation_marker", **vars(step)}
@@ -2062,10 +2069,12 @@ def _validate_document(document: GameDocument) -> None:
                         or step.object_id == sequence.hotspot_id
                         or not any(h.id == step.object_id for h in room.hotspots)):
                     raise ValueError("Die Warteaktion benötigt ein anderes Objekt im selben Raum.")
-            elif isinstance(step, (WaitActorStep, WaitAnimationMarkerStep)):
+            elif isinstance(step, (StopActorStep, WaitActorStep, WaitAnimationMarkerStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
                                      (actor.id, room.name) not in transfer_destinations):
+                    if isinstance(step, StopActorStep):
+                        raise ValueError("Zum Anhalten eine Figur im gewählten Raum auswählen.")
                     raise ValueError("Der Wartepunkt benötigt eine Figur im gewählten Raum."
                                      if isinstance(step, WaitAnimationMarkerStep)
                                      else "Interaction wait requires an Actor in the sequence room")
@@ -2435,6 +2444,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "wait_camera":
             _only(raw_step, {"type"}, {"type"})
             steps.append(WaitCameraStep())
+        elif kind == "stop_actor":
+            fields = {"type", "actor_id"}
+            step = _only(raw_step, fields, fields)
+            steps.append(StopActorStep(step["actor_id"]))
         elif kind == "wait_actor":
             step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
             steps.append(WaitActorStep(step["actor_id"]))
