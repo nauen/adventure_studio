@@ -40,14 +40,14 @@ class ConditionDraftContextTest(unittest.TestCase):
         self.assertEqual(repeated, (gr.skip(),) * len(report))
         save = callbacks["native_condition_save_form"].fn
         saved = save(raw, identity, target, box, None, None, loaded, "Service", draft,
-                     1, "==", None, 0, "==", "and")
+                     1, "==", None, 0, "==", "and", None, None, "", "")
         newer = next(iter(saved.values()))
         yes = f"{identity}|{target}:2|1"
         context = saved[context_state]
         self.assertEqual(context[0], yes)
         duplicate = callbacks["native_duplicate_variant"].fn
         result = duplicate(newer, yes, target, box, None, None, context, "Service", saved[rows_state],
-                           0, "==", None, 0, "==", "and")
+                           0, "==", None, 0, "==", "and", None, None, "", "")
         copied = next(iter(result.values()))
         self.assertEqual(sequence_condition_fields(copied, f"{identity}|{target}:2|0"), (target+":2", 0))
         self.assertEqual(sequence_condition_fields(copied, yes), (target+":2", 1))
@@ -56,7 +56,7 @@ class ConditionDraftContextTest(unittest.TestCase):
                 (None, loaded, draft), (target, None, draft), (target, loaded, saved[rows_state])):
             with self.subTest(target=bad_target, loaded=wrong_context is not None), self.assertRaises(gr.Error):
                 save(raw, identity, bad_target, box, None, None, wrong_context, "Service", wrong_draft,
-                     1, "==", None, 0, "==", "and")
+                     1, "==", None, 0, "==", "and", None, None, "", "")
 
         # A queued refresh for the same interaction cannot reset the rows draft.
         add = callbacks["edit_extra_row"].fn
@@ -72,7 +72,7 @@ class ConditionDraftContextTest(unittest.TestCase):
         comparison_draft, *_ = add(raw, identity, loaded, draft, -1,
                                    left, "and", left, "!=", 0, right)
         both = save(raw, identity, left, None, None, None, loaded, "Service", comparison_draft,
-                    0, "==", left, 1, "<=", "or", right, right)
+                    0, "==", left, 1, "<=", "or", right, right, "", "")
         result = next(iter(both.values()))
         variant_id = both[context_state][0]
         self.assertEqual(sequence_condition_fields(result, variant_id), (left, right))
@@ -80,7 +80,22 @@ class ConditionDraftContextTest(unittest.TestCase):
         for name in ("native-condition-rhs", "native-condition-second-rhs"):
             self.assertEqual(values[name]["value"], right)
             self.assertTrue(values[name]["visible"])
-        row = callbacks["select_extra_row"].fn(result, variant_id, both[context_state],
-                                                both[rows_state], 0)
-        self.assertEqual(row[-1]["value"], right)
-        self.assertFalse(row[-3]["visible"])
+        select_row = callbacks["select_extra_row"]
+        row = select_row.fn(result, variant_id, both[context_state], both[rows_state], 0)
+        fields = {widget.elem_id: value for widget, value in zip(select_row.outputs, row, strict=True)}
+        self.assertEqual(fields["native-condition-row-rhs"]["value"], right)
+        self.assertFalse(fields["native-condition-row-value"]["visible"])
+        self.assertFalse(fields["native-condition-row-members"]["visible"])
+
+        # The same editor can store an empty right side without converting it
+        # to a literal zero or resurrecting a hidden variable reference.
+        members = save(raw, identity, left, None, None, None, loaded, "Service", draft,
+                       0, "one_of", left, 1, "one_of", "and", right, right, "41\n7", "")
+        member_fields = {getattr(widget, "elem_id", None): value for widget, value in members.items()}
+        for name, value in (("native-condition-members", "41\n7"), ("native-condition-second-members", "")):
+            self.assertTrue(member_fields[name]["visible"])
+            self.assertEqual(member_fields[name]["value"], value)
+        for name in ("native-condition-rhs", "native-condition-second-rhs"):
+            self.assertFalse(member_fields[name]["visible"])
+        self.assertEqual(sequence_condition_fields(next(iter(members.values())), members[context_state][0]),
+                         (left, (41, 7)))
