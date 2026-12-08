@@ -632,6 +632,10 @@ def global_cue_symbol(cue: RoomCue) -> str:
     return f"{cue.room}::ASGlobalCue_{cue.id}"
 
 
+# The pinned ScummC v6 target allocates local addresses 0x4000–0x400F.
+SCUMMC_V6_CUE_INPUTS = 16
+
+
 def room_cue_inputs(cue: RoomCue) -> tuple[str, ...]:
     """One native local per distinct authored source, in step order."""
     return tuple(dict.fromkeys(step.value for step in cue.steps
@@ -1701,9 +1705,10 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError(f"{room.name}/{cue.label}: Die Wartezeit muss aus positiven ganzen Sekunden bestehen.")
             elif not isinstance(step, (RoomColor, RoomLight)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
-        # limit: native: ScummVM v6 o6_startScriptQuick passes a 25-slot argument list.
-        if len(room_cue_inputs(cue)) > 25:
-            raise ValueError("SCUMM v6 kann höchstens 25 verschiedene Spielwerte beim Ablaufstart übernehmen.")
+        # limit: resource: the pinned ScummC v6 target caps readable local addresses at 0x400F.
+        if len(room_cue_inputs(cue)) > SCUMMC_V6_CUE_INPUTS:
+            raise ValueError(f"Das mitgelieferte ScummC v6 kann beim Ablaufstart höchstens "
+                             f"{SCUMMC_V6_CUE_INPUTS} verschiedene Spielwerte übergeben.")
 
     global_ids = {cue.id for cue in document.room_cues if cue.scope == "game"}
     if any(sum(cue.id == identifier for cue in document.room_cues) != 1 for identifier in global_ids):

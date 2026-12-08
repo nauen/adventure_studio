@@ -87,7 +87,7 @@ class RoomCueCapturedValuesTest(unittest.TestCase):
                     native = "ASRoomCue0" if mode == "entry" else global_cue_symbol(cue)
                     self.assertIn(f"{native}(ASGameVar_ProbeInput);", section)
 
-    def test_native_input_boundary_counts_distinct_sources_not_actions(self):
+    def test_compiler_input_boundary_counts_distinct_sources_not_actions(self):
         from dataclasses import replace
         from adventure_studio.scumm_project import SetGameVariableStep, canonical_json, room_cue_inputs
 
@@ -95,11 +95,11 @@ class RoomCueCapturedValuesTest(unittest.TestCase):
         doc = parse_document(raw)
         cue, = doc.room_cues
         steps = tuple(SetGameVariableStep("ProbeResult", f"Probe{i}", capture_at_cue_start=True)
-                      for i in range(25))
+                      for i in range(16))
         full = replace(doc, room_cues=(replace(cue, steps=(*steps, steps[0])),))
-        self.assertEqual(len(room_cue_inputs(parse_document(canonical_json(full)).room_cues[0])), 25)
-        too_many = replace(doc, room_cues=(replace(cue, steps=(*steps, replace(steps[-1], value="Probe25"))),))
-        with self.assertRaisesRegex(ValueError, "25 verschiedene Spielwerte"):
+        self.assertEqual(len(room_cue_inputs(parse_document(canonical_json(full)).room_cues[0])), 16)
+        too_many = replace(doc, room_cues=(replace(cue, steps=(*steps, replace(steps[-1], value="Probe16"))),))
+        with self.assertRaisesRegex(ValueError, "16 verschiedene Spielwerte"):
             parse_document(canonical_json(too_many))
 
 
@@ -142,16 +142,16 @@ def compiler_probe(compiler, output):
     raw, maximum = save_room_cue(raw, "Service", None, "Wartungsabfrage", start_on_entry=True)
     doc = parse_document(raw)
     steps = tuple(SetGameVariableStep("ProbeResult", f"Probe{i}", capture_at_cue_start=True)
-                  for i in range(25))
+                  for i in range(16))
     model = replace(doc, room_cues=tuple(replace(cue, steps=steps) if cue.id == maximum else cue
                                          for cue in doc.room_cues))
     archive = export_native_project(canonical_json(model), compiler, output / "automatic-and-capacity.zip",
                                     story_raw=story)
     with ZipFile(archive) as linked:
         actual = parse_document(linked.read("project.json").decode())
-        assert len(next(cue for cue in actual.room_cues if cue.id == maximum).steps) == 25
+        assert len(next(cue for cue in actual.room_cues if cue.id == maximum).steps) == 16
     (output / "compile-only.json").write_text(json.dumps({
-        "passed": True, "scope": "compiled game-wide automatic start and 25-input room entry",
+        "passed": True, "scope": "compiled game-wide automatic start and 16-input room entry",
         "gameplay_claim": False,
     }, indent=2) + "\n")
 
