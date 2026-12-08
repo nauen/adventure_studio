@@ -80,7 +80,11 @@ def click_image_pixel(page, image, x, y):
         const r = img.getBoundingClientRect();
         return [r.left, r.top, r.width, r.height, img.naturalWidth, img.naturalHeight];
     }""")
-    page.mouse.click(*screen_image_point(geometry[:4], geometry[4:], (x, y)))
+    px, py = screen_image_point(geometry[:4], geometry[4:], (x, y))
+    # Keep the pointer relative to the image. Chrome may still move the
+    # scrolled view when lazy previews above it finish rendering. Locator
+    # click waits for the image to be stable and to receive the actual click.
+    image.click(position={"x": px - geometry[0], "y": py - geometry[1]})
 
 
 def select_lighthouse_guard(page, guard, value, target_label):
