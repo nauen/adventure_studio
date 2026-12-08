@@ -5013,15 +5013,16 @@ def make_app():
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
                      native_verb_availability, native_step_loaded, native_step_selection]
-        def native_choose_sequence(raw, identity, room=None):
+        def native_choose_sequence(raw, room, evt: gr.SelectData):
+            identity = evt.value if evt.selected else None
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
             return (*view, *condition, *native_step_update(raw, identity, view[0]["value"]))
 
-        # Selecting an existing interaction only reads the document. Return
-        # both drafts together without waiting behind room preview refreshes.
+        # Use the explicit chosen identity. Gradio also emits generic input
+        # on blur, which is not an authoritative new interaction selection.
         # Edits still validate their loaded identity against the project.
-        native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room],
+        native_sequence.select(native_choose_sequence, [native_state, native_room],
                               [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
                               queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,

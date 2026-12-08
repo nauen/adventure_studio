@@ -112,6 +112,10 @@ def run(output, from_desktop=None):
             expect(tab).to_have_attribute("aria-selected", "true")
             expect(control("native-project-report")).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             select(page, "native-room", "Office")
+            # Verify that the room-dependent author controls are ready, not
+            # just that the global upload finished.
+            select(page, "native-hotspot", "Photo")
+            expect(control("native-workspace-context")).to_have_value(re.compile("Office"))
 
         def open_sequence(hotspot, verb):
             select(page, "native-condition-sequence", f"Office / {hotspot} / {verb} [sonst/immer]")
