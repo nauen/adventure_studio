@@ -713,6 +713,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, requires_ordered_value_commit)
+    from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
     from .scumm_room_object_start import StartRoomObjectStep, room_object_start_source
@@ -885,6 +886,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return (f"{indent}if (getActorRoom({step.actor_id}) == {room}) {{\n"
                 f"{indent}    setCurrentActor({step.actor_id});\n"
                 f"{op}{indent}    setCurrentActor(VAR_EGO);\n{indent}}}\n")
+
+    def movement_animation_code(step, indent, room="VAR_ROOM"):
+        actor = actors_by_id[step.actor_id]
+        costume = costumes_by_name[actor.costume]
+        return (f"{indent}if (getActorRoom({actor.id}) == {room} && "
+                f"getActorCostume({actor.id}) == ResRoom::{costume.name}Cost) {{\n"
+                f"{indent}    setCurrentActor({actor.id});\n"
+                f"{indent}    {movement_animation_command(step, costume)}\n"
+                f"{indent}    setCurrentActor(VAR_EGO);\n{indent}}}\n")
 
     def costume_change(step, indent):
         frames = {row.name: row.index for row in costumes_by_name[step.costume].animations}
@@ -1143,7 +1153,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     ordered_motion = (MoveActorStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
                       WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
-                      ActorCostumeStep, FaceActorStep, FaceActorTargetStep, PlaceActorAtObjectStep)
+                      ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
+                      FaceActorTargetStep, PlaceActorAtObjectStep)
 
     def instructions_for(sequence, last_position, track_variables, track_motion=False):
         instructions = []
@@ -1245,6 +1256,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      "            }\n"))
             elif isinstance(step, (ActorScaleStep, ActorWalkPaceStep, ActorAnimationCadenceStep, ActorElevationStep)):
                 instructions.append(actor_setting_code(step, "            "))
+            elif isinstance(step, ActorMovementAnimationStep):
+                instructions.append(movement_animation_code(step, "            "))
             elif isinstance(step, ActorCostumeStep):
                 instructions.append(costume_change(step, "            "))
             elif isinstance(step, CostumePreloadStep):
@@ -1409,6 +1422,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_scales = {}
         end_elevations = {}
         end_pacing = {}
+        end_movement_animations = {}
         final_camera = None
         final_camera_wait = False
         inventory_steps = []
@@ -1474,7 +1488,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 # Both Classic box-mode operations clear force-clip themselves.
                 # Only a subsequently authored clip belongs in the override.
                 end_clipping.pop(step.actor_id, None)
+            elif isinstance(step, ActorMovementAnimationStep):
+                if not track_motion:
+                    end_movement_animations[step.actor_id, step.role] = step
             elif isinstance(step, ActorCostumeStep):
+                for key in tuple(end_movement_animations):
+                    if key[0] == step.actor_id:
+                        del end_movement_animations[key]
                 end_costumes[step.actor_id] = step
                 final_stands.pop(step.actor_id, None)
                 for key in tuple(end_costume_colors):
@@ -1616,6 +1636,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        "                }\n")
         for step in (() if track_motion else end_costumes.values()):
             commit += costume_change(step, "                ")
+        for step in end_movement_animations.values():
+            destination = end_positions.get(step.actor_id)
+            target = destination[2] if destination is not None and destination[2] != room_name else "VAR_ROOM"
+            commit += movement_animation_code(step, "                ", target)
         for actor, index in final_stands.items():
             commit += (f"                if (getActorRoom({actor}) == VAR_ROOM) {{\n"
                        f"                    animateActor({actor},{index});\n"
