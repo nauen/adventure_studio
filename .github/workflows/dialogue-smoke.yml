@@ -1,5 +1,7 @@
 name: Native contract – reuse a prop in another room
-on: workflow_dispatch
+on:
+  push:
+    branches: [diagnostics/v6-reusable-room-prop]
 jobs:
   linked-floating-prop:
     runs-on: ubuntu-24.04
