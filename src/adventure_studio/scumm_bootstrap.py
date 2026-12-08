@@ -708,7 +708,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
-                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
+                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
@@ -1216,6 +1216,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                waitForActor({step.actor_id});\n"
                                     "            }\n")
+            elif isinstance(step, WaitRoomObjectStep):
+                instructions.append(native_bounded_wait(step.timeout_seconds, f"isRoomScriptRunning({step.object_id})"))
             elif isinstance(step, WaitAnimationMarkerStep):
                 pending = native_predicate_source(ActorAnimationCountPredicate(step.actor_id, "<", step.marker),
                                                   (), actor_ids=actors_by_id)
@@ -1857,7 +1859,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                              "            int ASMusicPreviousBeat;\n"
                              "            int ASMusicPreviousTick;\n")
         if (any(item.hotspot_id == sequence.hotspot_id and any(
-                isinstance(step, WaitAnimationMarkerStep)
+                isinstance(step, (WaitAnimationMarkerStep, WaitRoomObjectStep))
                 or (isinstance(step, RoomCueStep) and step.operation == "wait")
                 for step in item.steps)
                 for item in active) and "int ASAnimationWaitLeft;" not in segment):
