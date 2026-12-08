@@ -4,9 +4,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND
+from adventure_studio.scumm_room_notice import RASTER_TEXT_KIND, ROOM_NOTICE_KIND
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import sequence_steps
+from adventure_studio.studio_sequences import sequence_step_fields, sequence_steps
 from examples.build_station import EXAMPLE, author_project
 
 
@@ -57,3 +57,23 @@ class RoomNoticeFormTest(unittest.TestCase):
                             "RELAY READY", 120, 76, "unchanged", None, "default", None)[replace.outputs[0]]
         self.assertEqual(sequence_steps(edited, "Service|StatusPanel|Pull"),
                          ("Raummeldung (120, 76): RELAY READY",))
+
+        # Blank means no override, not native coordinate zero. Both must reopen
+        # through the registered editor callback without converting one to the other.
+        for value, expected in (("", None), ("0", 0), (" -18 ", -18)):
+            with self.subTest(edge=value):
+                result = add.fn(None, raw, "Service", "StatusPanel", "LookAt", RASTER_TEXT_KIND,
+                                None, None, None, None, None, None, "S", "",
+                                None, None, None, None, None, None, None, None, None, None,
+                                "CAPTION", 120, 76, "unchanged", None, "center", value)
+                project = result[add.outputs[0]]
+                identity = "Service|StatusPanel|LookAt"
+                self.assertEqual(sequence_step_fields(project, identity, 0)[4], expected)
+                restored = {widget.elem_id: field for widget, field in
+                            zip(loaded.outputs, loaded.fn(project, identity, 0), strict=True)}
+                self.assertEqual(restored["native-raster-clip"], "" if expected is None else str(expected))
+        with self.assertRaisesRegex(gr.Error, "ganze Zahl"):
+            add.fn(None, raw, "Service", "StatusPanel", "LookAt", RASTER_TEXT_KIND,
+                   None, None, None, None, None, None, "S", "",
+                   None, None, None, None, None, None, None, None, None, None,
+                   "CAPTION", 120, 76, "unchanged", None, "center", "1.5")
