@@ -6,6 +6,8 @@ on:
   schedule:
     - cron: '15 2 * * *'
   workflow_dispatch:
+  push:
+    branches: ['diagnostics/main-regression-lighthouse-repaired']
 
 permissions:
   contents: read
