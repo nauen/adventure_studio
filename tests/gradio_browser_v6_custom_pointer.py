@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from PIL import Image
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError, expect, sync_playwright
 from adventure_studio.scumm_cursor import import_cursor_png
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
@@ -63,7 +63,16 @@ def run(output):
             expect(field).to_have_value("Eigener Mauszeiger gespeichert.")
             for axis, coord in zip(("x", "y"), ANCHOR):
                 expect(page.locator(f"#studio-pointer-{axis} input")).to_have_value(str(coord))
-            expect(preview).to_be_visible()
+            # Saved previews use a lazy image; opening a project leaves this section below the fold on mobile.
+            page.locator("#studio-pointer-preview").evaluate("(section) => section.scrollIntoView({block: 'center'})")
+            try:
+                expect(preview).to_be_visible()
+                page.wait_for_function(
+                    "() => document.querySelector('#studio-pointer-preview img')?.naturalWidth > 0"
+                )
+            except (AssertionError, TimeoutError):
+                page.screenshot(path=str(output / f"{label}-pointer-unavailable.png"))
+                raise
             project = output / f"{label}.studio.json"
             download(page, "studio-project-save", "studio-project-download", project)
             got_story, got_raw = parse_studio_project(project.read_text())
