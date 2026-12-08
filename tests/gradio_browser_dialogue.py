@@ -455,13 +455,52 @@ def main() -> None:
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
             expect(draft_save_status).to_contain_text(
                 "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
-            sequence_input.fill("SpeakAlt, Speak, SpeakAlt")
-            page.locator("#native-dialogue-sequence-apply").click()
-            expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
-            expect(draft_save_status).to_contain_text(
-                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
-            expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
+            event_requests = []
+            watch_ids = page.evaluate("""() => {
+                const c = window.gradio_config;
+                const keys = ['native-dialogue-line', 'native-dialogue-sequence-apply'];
+                const ids = c.components.filter(x => keys.includes(x.props.elem_id)).map(x => x.id);
+                return c.dependencies.filter(x => x.targets.some(([id]) => ids.includes(id))).map(x => x.id);
+            }""")
+            def trace_request(request):
+                if request.method == 'POST' and '/queue/join' in request.url:
+                    payload = request.post_data_json
+                    if payload.get('fn_index') in watch_ids:
+                        event_requests.append({'fn': payload.get('fn_index'),
+                            'text_fields': [x for x in payload.get('data', [])
+                                            if isinstance(x,str) and len(x) <= 140]})
+            page.on('request', trace_request)
+            page.evaluate("""() => {
+                window.speakingProbe = [];
+                const field = id => document.querySelector('#' + id + ' input, #' + id + ' textarea')?.value;
+                window.speakingProbeTimer = setInterval(() => {
+                    const state = {
+                        line: field('native-dialogue-line'),
+                        sequence: field('native-dialogue-speaking-sequence'),
+                        saved: field('native-dialogue-saved-sequence'),
+                        status: field('native-dialogue-draft-save-status')
+                    };
+                    const old = window.speakingProbe.at(-1);
+                    const compact = JSON.stringify(state);
+                    if (old?.value !== compact) window.speakingProbe.push({t: performance.now(),value: compact});
+                }, 35);
+            }""")
+            try:
+                sequence_input.fill("SpeakAlt, Speak, SpeakAlt")
+                page.locator("#native-dialogue-sequence-apply").click()
+                expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
+                expect(draft_save_status).to_contain_text(
+                    "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
+                select_option(page, "native-dialogue-line", first[0])
+                expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
+            finally:
+                browser_events = page.evaluate("""() => {
+                    clearInterval(window.speakingProbeTimer); return window.speakingProbe;
+                }""")
+                (evidence / "speaking-switch-diagnostic.json").write_text(json.dumps({
+                    "inputs": event_requests, "screen": browser_events,
+                }, indent=2))
+                page.remove_listener('request', trace_request)
             page.screenshot(path=str(evidence / "line-sequences-authored.png"), full_page=True)
             page.locator("#native-project-export-button").click()
             sequence_link = page.locator("#native-project-export-file a[download]")
