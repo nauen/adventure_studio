@@ -4815,7 +4815,7 @@ def make_app():
         from .scumm_proximity import DISTANCE_PREFIX
         from .studio_proximity import (DISTANCE_POINT, distance_point_fields, distance_point_token,
                                        relative_distance_choices, relative_distance_selection)
-        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
+        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING)
 
@@ -4851,6 +4851,8 @@ def make_app():
                 return "Zeichenebene (0 = nach Bodenhöhe)"
             if isinstance(target, str) and target.startswith(ACTOR_ELEVATION_PREFIX):
                 return "Höhe über dem Boden (Pixel, 0 = Bodenhöhe)"
+            if isinstance(target, str) and target.startswith(ACTOR_SCALE_X_PREFIX):
+                return "Aktuelle Figurengröße (255 = normal)"
             if isinstance(target, str) and target.startswith(ROOM_POSITION_PREFIXES):
                 kind = target.split(":", 2)[1]
                 axis = kind[-1].upper()
@@ -5017,7 +5019,8 @@ def make_app():
             actor_depths = [(f"{actor.display_name or actor.id}: {label}", f"{prefix}{actor.id}")
                             for actor in document.actors
                             for prefix, label in ((ACTOR_LAYER_PREFIX, "Zeichenebene"),
-                                                  (ACTOR_ELEVATION_PREFIX, "Höhe über dem Boden"))]
+                                                  (ACTOR_ELEVATION_PREFIX, "Höhe über dem Boden"),
+                                                  (ACTOR_SCALE_X_PREFIX, "Aktuelle Größe"))]
             actor_markers = [(f"{actor.display_name or actor.id}: Animationsmarker",
                               f"{ACTOR_ANIMATION_COUNT_PREFIX}{actor.id}") for actor in document.actors]
             object_positions = [(f"{item.label} ({item.id}): Anlaufpunkt {label}",

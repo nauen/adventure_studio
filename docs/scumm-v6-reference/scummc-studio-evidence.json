@@ -1991,6 +1991,17 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48048461869/artifacts/16163226959",
         "https://github.com/nauen/adventure_studio/actions/runs/48052844313/artifacts/16164308968"
       ]
+    },
+    "builtin:getActorXScale": {
+      "status": "Teilbelegt",
+      "bereich": "Figuren und Animation",
+      "studio": "Native Interaktionsabläufe → Bedingung „Aktuelle Größe“ einer Figur. Vergleicht die tatsächliche horizontale Größe; 255 entspricht Originalgröße, keine zusätzliche Spielvariable.",
+      "export": "Station 7: Zwei komplementäre Bedingungen im Studio angelegt, gespeichert und mobil sowie am Desktop wieder geöffnet. Unverändertes ScummVM zeigt beim Wechsel 255 → 127 → 255 die passende Pultanzeige, ohne den Roboter zu versetzen. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Die Raumprüfung ist im Modell und Quelltext belegt.",
+      "offen": "Die Spielprobe verwendet feste Größen; ein Wechsel der tatsächlichen Größe allein durch die Laufbereichsperspektive wurde für diese Bedingung noch nicht separat im Spiel geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L641-L642",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48058350051/artifacts/16168086823"
+      ]
     }
   },
   "ressourcen": {

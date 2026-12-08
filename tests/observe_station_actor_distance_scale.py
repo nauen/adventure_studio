@@ -1,4 +1,4 @@
-"""Proposed native witness for distance changes from scale, not movement."""
+"""Observe a native rule reacting to scale rather than world position."""
 import time
 
 from adventure_studio.scumm_dialogue_probe import _click as click, _run
@@ -7,7 +7,7 @@ from replay_station_authored_proximity import CLOSE, FAR, LOOK, NEAR, REGION
 from replay_station_authored_walk_targets import SERVICE_ACTOR_REGION, actor_walk_controls
 
 
-def observe(output, process):
+def observe(output, process, *, distance=True):
     measure, _, _ = actor_walk_controls(output, process)
 
     def use(position, verb=CLOSE):
@@ -39,15 +39,15 @@ def observe(output, process):
         raise AssertionError(f"{label}: ratio={ratio}, color count={pixels}, native actors={result}")
 
     use(PANELS["status"][2])
-    initial = watch("size-255-distance-256", NEAR)
+    initial = watch("size-255-distance-256" if distance else "size-255-rule", NEAR)
     # Choose fixed authored room hotspots rather than an actor sprite shrinking
     # underneath the pointer. Neither action may change native coordinates.
     use((808, 396), LOOK)
     watch("robot-shrinks-without-moving", original=initial, reduced=True)
     use(PANELS["status"][2])
-    reduced = watch("size-127-distance-341", FAR, initial, True)
+    reduced = watch("size-127-distance-341" if distance else "size-127-rule", FAR, initial, True)
     use(PANELS["alarm"][2], LOOK)
     watch("robot-restores-without-moving", original=initial)
     use(PANELS["status"][2])
-    restored = watch("size-255-distance-256-again", NEAR, initial)
+    restored = watch("size-255-distance-256-again" if distance else "size-255-rule-again", NEAR, initial)
     return {"original": initial, "reduced": reduced, "restored": restored}

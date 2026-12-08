@@ -44,9 +44,9 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
 from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_proximity import DISTANCE_PREFIX, DistancePredicate
 from .studio_proximity import parse_relative_distance
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
-                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
+                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
                                      INVENTORY_COUNT_TARGET, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
@@ -4867,7 +4867,8 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=InventoryCountPredicate(operator, int(state)))
     for prefix, predicate in ((ACTOR_LAYER_PREFIX, ActorLayerPredicate),
-                              (ACTOR_ELEVATION_PREFIX, ActorElevationPredicate)):
+                              (ACTOR_ELEVATION_PREFIX, ActorElevationPredicate),
+                              (ACTOR_SCALE_X_PREFIX, ActorCurrentScalePredicate)):
         if target.startswith(prefix):
             return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                         condition_operator="==",
