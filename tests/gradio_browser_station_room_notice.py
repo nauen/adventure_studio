@@ -74,8 +74,16 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(control("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen", timeout=60000)
-            tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
-            tab.click()
+            name = "Native Interaktionsabläufe"
+            tab = page.get_by_role("tab", name=name, exact=True)
+            more = page.get_by_role("button", name="More tabs", exact=True)
+            # Later Gradio tabs use the regular navigation menu on mobile.
+            expect(tab.or_(more).first).to_be_visible(timeout=60000)
+            if tab.is_visible():
+                tab.click(no_wait_after=True)
+            else:
+                more.click(no_wait_after=True)
+                page.get_by_role("button", name=name, exact=True).click(no_wait_after=True)
             expect(tab).to_have_attribute("aria-selected", "true")
             expect(control("native-project-report")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
