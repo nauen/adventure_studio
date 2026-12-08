@@ -39,13 +39,10 @@ CHECKS = (
 def make_case(compiler, output, negative):
     with TemporaryDirectory() as work:
         story, native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-    for name, value in (("ReactorSignal", 48), ("RelaySignal", 45)):
+    for name, value in (("ReactorSignal", 48), ("RelaySignal", 45), ("SignedCeil", 32767)):
         native = append_sequence_step(native, ROOM, PANEL, VERB, "Spielvariable setzen",
                                       None, None, f"var:{name}", value)
     native = append_sequence_step(native, ROOM, PANEL, VERB, "Warten", None, None, None, 13)
-    checks = list(CHECKS)
-    if negative:
-        checks[4] = "abs((ASGameVar_RelaySignal + 7) - ASGameVar_ReactorSignal) == 3"
     condition = " && ".join(f"({item})" for item in checks)
     marked = 0
 
@@ -94,17 +91,21 @@ def observe(output, process, expected):
 
 def run(compiler, output):
     results = {}
-    for case, negative in (("matching", False), ("changed-expectation", True)):
-        root = output / case
+    report = output / "native-v6-station-relay-offset.json"
+    changed = (*CHECKS[:4], "abs((ASGameVar_RelaySignal + 7) - ASGameVar_ReactorSignal) == 3", *CHECKS[5:])
+    for name, checks, color in (("matching", CHECKS, PASS), ("changed-expectation", changed, FAIL),
+                                ("word-edge", WORD_EDGE_CHECKS, PASS)):
+        root = output / name
         root.mkdir(parents=True, exist_ok=True)
-        game = make_case(compiler, root, negative)
+        game = make_case(compiler, root, checks)
         result = play_station(game, root / "trace", game / "project.json", service_check_only=True,
-                              service_observer=lambda folder, player: observe(folder, player, FAIL if negative else PASS))
+                              service_observer=lambda folder, player: observe(folder, player, color))
         assert result["service_check_passed"]
-        results[case] = result["service_observation"]
-    (output / "native-v6-station-relay-offset.json").write_text(json.dumps({
-        "passed": True, "checks": CHECKS, "controls": results,
-    }, indent=2) + "\n")
+        results[name] = result["service_observation"]
+        report.write_text(json.dumps({
+            "passed": len(results) == 3, "checks": CHECKS, "word_edge_checks": WORD_EDGE_CHECKS,
+            "controls": results,
+        }, indent=2) + "\n")
 
 
 if __name__ == "__main__":
