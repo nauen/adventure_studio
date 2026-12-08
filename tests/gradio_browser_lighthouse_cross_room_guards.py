@@ -44,9 +44,24 @@ def run(output):
             expect(tab).to_have_attribute("aria-selected", "true", timeout=30000)
             expect(report).to_have_value("Story, Actors, Costumes und Interaktionen gemeinsam geladen",
                                          timeout=60000)
+            # Match the full LH06 rehearsal's Story sync and preceding Workshop selection.
+            page.locator("#native-sync").click(no_wait_after=True)
+            from re import compile
+            expect(report).to_have_value(compile("Story-Räume übernommen"), timeout=60000)
+
+        def workshop_context():
+            room = page.locator("#native-room input")
+            room.click(no_wait_after=True)
+            page.get_by_role("option", name="Workshop", exact=True).click(no_wait_after=True)
+            expect(room).to_have_value("Workshop", timeout=30000)
+            hotspot = page.locator("#native-hotspot input")
+            hotspot.click(no_wait_after=True)
+            page.get_by_role("option", name="DoorLocalRestorePower", exact=True).click(no_wait_after=True)
+            expect(hotspot).to_have_value("DoorLocalRestorePower", timeout=30000)
 
         try:
             load(original)
+            workshop_context()
             for guard, before, after, label in CHANGES:
                 select_lighthouse_guard(page, guard, before, label)
                 value = page.locator("#native-condition-state input")
