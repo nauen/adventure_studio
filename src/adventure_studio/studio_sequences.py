@@ -26,7 +26,7 @@ from .scumm_walk_target import (
 )
 
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
-from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep,
+from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
@@ -4977,6 +4977,7 @@ def _base_identity(sequence: InteractionSequence) -> str:
 
 
 WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
+WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 
 def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None) -> str:
@@ -5001,6 +5002,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{step.actor_id} bei {step.target_id} platzieren"
     if isinstance(step, WaitActorStep):
         return f"Auf Actor {step.actor_id} warten"
+    if isinstance(step, WaitRoomObjectStep):
+        return f"Auf Objektablauf von {step.object_id} warten, höchstens {step.timeout_seconds} s"
     if isinstance(step, WaitAnimationMarkerStep):
         return f"Auf {step.actor_id} warten: Marker {step.marker}, höchstens {step.timeout_seconds} s"
     if isinstance(step, FollowActorCameraStep):
@@ -5425,6 +5428,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = PlaceActorAtObjectStep(actor_id, target_id)
     elif kind == "Auf Actor warten":
         step = WaitActorStep(actor_id)
+    elif kind == WAIT_ROOM_OBJECT_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Die maximale Wartezeit braucht ganze Sekunden.")
+        step = WaitRoomObjectStep(target_id, int(amount))
     elif kind == WAIT_ANIMATION_MARKER_KIND:
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Animationsmarker benötigen eine ganze Zahl.")
@@ -5624,6 +5631,8 @@ def _step_fields(step):
         return (PLACE_OBJECT_KIND, step.actor_id, None, step.target_id, 0, 0, 0, "S")
     if isinstance(step, WaitActorStep):
         return ("Auf Actor warten", step.actor_id, None, None, 1, 320, 100, "S")
+    if isinstance(step, WaitRoomObjectStep):
+        return (WAIT_ROOM_OBJECT_KIND, None, None, step.object_id, step.timeout_seconds, 0, 0, "S")
     if isinstance(step, WaitAnimationMarkerStep):
         return (WAIT_ANIMATION_MARKER_KIND, step.actor_id, None, None, step.marker, step.timeout_seconds, 0, "S")
     if isinstance(step, FollowActorCameraStep):
