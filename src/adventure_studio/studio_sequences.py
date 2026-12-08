@@ -5066,7 +5066,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Spielverb {SCREEN_VERBS[step.verb]}: " + ", ".join(changes)
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
-        kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung"}[step.presentation]
+        kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
+                "debug": "Testmarke"}[step.presentation]
         return f"{kind}{position}: {step.text}"
     if isinstance(step, VoiceLineStep):
         native = (f"native Sprachzeile ({len(step.native_mouth_ticks)} Mundmarken)"

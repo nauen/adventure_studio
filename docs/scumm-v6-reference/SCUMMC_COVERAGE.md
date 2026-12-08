@@ -58,7 +58,7 @@ wirkt. [Die Ausgabewege unterscheiden sich](https://github.com/scummvm/scummvm/b
 | Ein Raum meldet etwas, ohne dass eine Figur spricht | `print` | [Im normalen Studio](../acceptance/V6_ROOM_NOTICE_PLAN.md) mit Standard- und eigener Position belegt. Farbe, Ausrichtung, persistente Vorgaben und weitere Kontexte separat prüfen. |
 | Text gezielt im Bild zeichnen | `cursorPrint` | [Im normalen Studio](../acceptance/V6_RASTER_TEXT_PLAN.md) getrennt von der Raummeldung belegt; Ausrichtung, Farbe und weitere Redraw-Fälle bleiben offen. |
 | Eine wichtige Meldung bestätigen lassen | `sysPrint` | [Im normalen Studio](../acceptance/V6_MODAL_MESSAGE_PLAN.md) und in der klassischen Spieloberfläche belegt. Andere Spieloberflächen und Varianten separat prüfen. |
-| Entwicklungsdiagnose ausgeben | `dbgPrint` | Getrennter Ausgabekanal, durch Meldungsfenster und Untertitel nicht belegt. |
+| Entwicklungsdiagnose ausgeben | `dbgPrintBegin`, `dbgPrint` | [Testmarke im normalen Interaktionseditor](../acceptance/V6_STATION_DEBUG_CHECKPOINT.md#nachweis-im-regulären-studio) im ScummVM-Protokoll belegt; weitere Aufrufkontexte und Parameterformen separat prüfen. |
 
 Der [im regulären Studio gespeicherte Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131)
 dient als Gegenprobe. Seine vertonte Notiz benutzt `egoSay` und verlinkte
