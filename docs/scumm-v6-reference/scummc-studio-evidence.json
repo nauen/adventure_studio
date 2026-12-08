@@ -2035,6 +2035,29 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48068168850/artifacts/16171188021"
       ]
+    },
+    "builtin:actorFreeze": {
+      "status": "Nicht im v6-Ziel",
+      "bereich": "Figuren und Animation",
+      "export": "Lauf pausieren ist im klassischen v6 nicht verfügbar: Der Befehl setzt ein Flag, das der v7-Läufer prüft. In unverändertem ScummVM 2.8.1 lief der Roboter nach nachweislicher Ausführung von actorFreeze bis zum Ziel weiter; mit setActorStanding blieb er am Kontrollpunkt stehen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L520-L522",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48068351901/artifacts/16171771963",
+        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L2164-L2168",
+        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/scumm.cpp#L1765-L1770",
+        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/actor.cpp#L1359-L1361"
+      ]
+    },
+    "builtin:actorUnfreeze": {
+      "status": "Nicht im v6-Ziel",
+      "bereich": "Figuren und Animation",
+      "export": "Einen so pausierten Lauf fortsetzen ist im klassischen v6 ebenfalls nicht verfügbar. Der Quellcode zeigt nur das Löschen desselben Flags; die Laufzeitprobe belegt das fehlende Pausieren, nicht eine separate Ausführung von actorUnfreeze.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L523-L525",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L2164-L2168",
+        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/scumm.cpp#L1765-L1770",
+        "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/actor.cpp#L1359-L1361"
+      ]
     }
   },
   "ressourcen": {
