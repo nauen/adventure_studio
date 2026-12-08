@@ -94,16 +94,51 @@ def observe_dynamic_list(game, output, mode=None):
             assert maximum < 70, f"Unexpected hint for {name}: {maximum}"
             return maximum
 
-        def act(verb):
+        def act(verb, point=PHOTO):
             _click(*verb)
             time.sleep(.28)
-            _click(*PHOTO)
+            _click(*point)
             park()
             time.sleep(.75)
 
         try:
             office("before-change")
-            if mode == "compare":
+            if mode == "choice":
+                # These are the five distinct authored text positions, not popup
+                # text from the room menus or a value inferred from the export.
+                def choice_hint(code, label):
+                    # Keep every box wholly within the room. The stock
+                    # command line below it also draws "Look at Notizbuch".
+                    positions = {41: 20, 7: 37, 83: 54, -9: 71, 12: 88}
+                    y = 184 + 2 * positions[code]
+                    return expect_hint(label, point=NOTEBOOK, box=(548, y - 8, 820, y + 24))
+
+                act(PUSH)  # Sets the current value to 12 and selected position to 1.
+                act(CLOSE)
+                act(PULL)
+                above = choice_hint(12, "position-four-preserves-value")
+                act(CLOSE, NOTEBOOK)
+                act(PULL)
+                below = choice_hint(12, "position-zero-preserves-value")
+                act(PUSH)
+                act(PULL)
+                first = choice_hint(41, "selected-code-41")
+                act(OPEN)
+                act(PULL)
+                second = choice_hint(7, "selected-code-7")
+                act(OPEN, NOTEBOOK)
+                act(PULL, NOTEBOOK)
+                third = choice_hint(83, "selected-code-83")
+                act(CLOSE, NOTEBOOK)
+                act(PULL, NOTEBOOK)
+                fallback_below = choice_hint(-9, "position-zero-uses-fallback")
+                act(OPEN, NOTEBOOK)
+                act(PULL, NOTEBOOK)
+                choice_hint(83, "valid-selection-replaces-fallback")
+                act(CLOSE)
+                act(PULL, NOTEBOOK)
+                fallback_above = choice_hint(-9, "position-four-uses-fallback")
+            elif mode == "compare":
                 invalid_before = expect_absent("invalid-at-start", box=(HINT[0], HINT[1], WITNESS[2], WITNESS[3]))
                 act(PUSH)  # Compare 11 to the live code in slot 2: 11.
                 first_match = expect_hint("code-11-matches")
@@ -167,6 +202,11 @@ def observe_dynamic_list(game, output, mode=None):
             player.wait(timeout=10)
             player = start(load=True)
             office("loaded-office")
+            if mode == "choice":
+                restored = choice_hint(-9, "fallback-restored-after-load")
+                assert sha256(slot.read_bytes()).hexdigest() == digest
+                return {"position_pixels": [first, second, third], "unchanged_pixels": [below, above],
+                        "fallback_pixels": [fallback_below, fallback_above, restored], "native_slot_sha256": digest}
             if mode == "compare":
                 loaded = expect_hint("code-23-matches-after-load")
                 assert sha256(slot.read_bytes()).hexdigest() == digest

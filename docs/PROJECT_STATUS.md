@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 07.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 08.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -36,7 +36,8 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktuelle Abnahmen und nächste Arbeit (07.12.):**
+**Aktuelle Abnahmen und nächste Arbeit (08.12.):**
+- **Professor:** [Archivwerte per Platznummer zuordnen](acceptance/V6_PROFESSOR_CHOICE_CODES.md). Desktop und Handy exportieren bytegleich. In unverändertem ScummVM bleibt ohne Ersatzwert der vorige Code erhalten; mit Ersatzwert wird dieser auch nach dem Laden nachgewiesen. Beide Enden bleiben erhalten.
 - **Station 7:** [Kostüm für die nächste Speicherfreigabe vormerken](acceptance/V6_COSTUME_RESOURCE_PLAN.md#reihenfolge-bei-speicherdruck). Im bytegleichen Desktop-/Handy-Export kehrt ScummVM die Verdrängungsreihenfolge zweier ungetragener Kostüme um. Keines wird sofort entladen. Beide Endläufe und der Kontrollspielstand bleiben erhalten.
 - **Station 7:** [Vorgeladenes Kostüm schützen und wieder freigeben](acceptance/V6_COSTUME_RESOURCE_PLAN.md#speicherschutz-und-freigabe). Im bytegleichen Desktop-/Handy-Export bleibt das geschützte Kostüm beim ersten Speicherschub erhalten; nach der Freigabe verdrängt es erst der zweite Schub. Reservekostüme werden auch ohne vorhandenen Wechsel exportiert. Beide ursprünglichen Endläufe und der Kontrollspielstand bleiben erhalten.
 - **Station 7:** [Kostüm vor einem sichtbaren Wechsel vorbereiten](acceptance/V6_COSTUME_RESOURCE_PLAN.md#nachweis-im-regulären-studio). Desktop und Handy exportieren bytegleich. In unverändertem ScummVM lädt das Kostüm beim Alarmfeld, ohne das Aussehen zu ändern; der Wechsel am Statusfeld übernimmt die Studiofarben. Beide ursprünglichen Endläufe und der Kontrollspielstand bleiben erhalten.

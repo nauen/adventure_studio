@@ -138,6 +138,25 @@ class SetGameVariableStep:
             raise ValueError("Der native Zufallsbereich kann höchstens 32768 verschiedene Werte erreichen.")
 
 
+CHOICE_GAME_VALUE_KIND = "Wert anhand einer Auswahl setzen"
+
+
+@dataclass(frozen=True)
+class SelectGameValueStep:
+    name: str
+    index: str
+    values: tuple[int, ...]
+    fallback: int | None = None
+
+    def __post_init__(self):
+        # Both stock v6 selection opcodes read into an array of 100 stack values.
+        if (not isinstance(self.values, tuple) or not 1 <= len(self.values) <= 100
+                or any(type(value) is not int or not -32768 <= value <= 32767 for value in self.values)):
+            raise ValueError("Für die Auswahl 1 bis 100 ganzzahlige SCUMM-Werte eingeben.")
+        if self.fallback is not None and (type(self.fallback) is not int or not -32768 <= self.fallback <= 32767):
+            raise ValueError("Der Ersatzwert braucht eine ganze SCUMM-Zahl.")
+
+
 def game_variable_symbol(name: str) -> str:
     if not isinstance(name, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", name) is None:
         raise ValueError("Game variable needs an ASCII identifier of 1 to 32 characters")
@@ -154,7 +173,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return isinstance(step, ShuffleStateListStep) or (
+    return isinstance(step, (SelectGameValueStep, ShuffleStateListStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -593,7 +612,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: int | str | None = None
     skippable: bool = False
@@ -682,6 +701,8 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
             names.add(step.name)
             if isinstance(step.value, str):
                 names.add(step.value)
+        elif isinstance(step, SelectGameValueStep):
+            names.update((step.name, step.index))
     names.update(sequence.condition_variable for sequence in document.interaction_sequences
                  if sequence.condition_variable is not None)
     names.update(target[4:] for sequence in document.interaction_sequences
@@ -704,6 +725,9 @@ def _step_dict(step) -> dict:
               **({"relative": True} if step.relative else {}),
               **({"random_upper": step.random_upper} if step.random_upper is not None else {})}
         if isinstance(step, SetGameVariableStep)
+        else {"type": "select_game_value", "name": step.name, "index": step.index, "values": list(step.values),
+              **({"fallback": step.fallback} if step.fallback is not None else {})}
+        if isinstance(step, SelectGameValueStep)
         else {"type": "shuffle_state_list", **vars(step)}
         if isinstance(step, ShuffleStateListStep)
         else {"type": "object_class", **vars(step)}
@@ -1727,6 +1751,9 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction animation lacks Actor direction")
             elif isinstance(step, SetGameVariableStep):
                 check_value_step(step)
+            elif isinstance(step, SelectGameValueStep):
+                check_value_reference(step.name)
+                check_value_reference(step.index)
             elif isinstance(step, ShuffleStateListStep):
                 if step.list_id not in state_lists:
                     raise ValueError("Wähle eine vorhandene Werteliste zum Mischen.")
@@ -2225,6 +2252,12 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, {"type", "name", "value", "relative", "random_upper"}, {"type", "name", "value"})
             steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False),
                                               step.get("random_upper")))
+        elif kind == "select_game_value":
+            fields = {"type", "name", "index", "values"}
+            step = _only(raw_step, fields | {"fallback"}, fields)
+            if not isinstance(step["values"], list):
+                raise ValueError("Werte für die Auswahl müssen als Liste vorliegen.")
+            steps.append(SelectGameValueStep(step["name"], step["index"], tuple(step["values"]), step.get("fallback")))
         elif kind == "shuffle_state_list":
             fields = {"type", "list_id", "first", "last"}
             step = _only(raw_step, fields, fields)
