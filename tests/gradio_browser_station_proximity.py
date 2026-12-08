@@ -31,7 +31,9 @@ STEPS = {
 }
 
 
-def run(output, previously_authored=None, *, point=False, scale=False, room_object=False):
+def run(output, previously_authored=None, *, point=False, scale=False, room_object=False, current_scale=False):
+    scale_fixture = scale or current_scale
+    first_op, second_op = (">=", "<") if current_scale else ("<=", ">")
     uses_point = point or room_object
     x, y = (104, 40) if room_object else (80, 130)
     subject = "AlarmPanel" if room_object else TECH
@@ -46,6 +48,13 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
     } if point else STEPS)
     if scale:
         condition = f"native:actor-distance:{TECH}:actor:{ROBOT}"
+        steps_by_hotspot = {
+            "Door2": (ActorScaleStep(ROBOT, 127),),
+            "AlarmPanel": (ActorScaleStep(ROBOT, 255),),
+        }
+    if current_scale:
+        condition = f"native:actor-scale-x:{ROBOT}"
+        boundary = 200
         steps_by_hotspot = {
             "Door2": (ActorScaleStep(ROBOT, 127),),
             "AlarmPanel": (ActorScaleStep(ROBOT, 255),),
@@ -78,16 +87,16 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
                 expected = append_sequence_step(expected, ROOM, hotspot, "LookAt", "Raumfarbe setzen",
                                                 None, None, None, 12, subtitle=RESET)
     expected = append_sequence_step(expected, *PANEL, "Raumfarbe setzen", None, None, None, 12, subtitle=NEAR)
-    if uses_point or scale:
+    if uses_point or scale_fixture:
         # Seed only the existing movement, scale and marker witnesses. All distance
         # conditions, the alternative and its distinct effect are authored below.
         source.write_text(canonical_studio_project(story, expected))
         assert not any(item.condition_native for item in parse_document(expected).interaction_sequences
                        if (item.room, item.hotspot_id, item.verb) == PANEL)
         seeded_label = next(label for label, identity in sequence_choices(expected) if identity == IDENTITY)
-    expected = set_sequence_condition(expected, IDENTITY, condition, boundary, "<=")
+    expected = set_sequence_condition(expected, IDENTITY, condition, boundary, first_op)
     key = next(value for _, value in sequence_choices(expected) if value.startswith(IDENTITY))
-    expected = duplicate_sequence_variant(expected, key, condition, boundary, ">")
+    expected = duplicate_sequence_variant(expected, key, condition, boundary, second_op)
     alternate = next(value for _, value in sequence_choices(expected)
                      if value.startswith(IDENTITY) and value != key)
     expected = replace_sequence_step(expected, alternate, 0, "Raumfarbe setzen", None, None, None, 12, subtitle=FAR)
@@ -159,10 +168,14 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
                 f"{ROOM} / StatusPanel / Close", timeout=30000)
 
         def select_rule(operator):
-            select("native-condition-sequence",
-                   f"{ROOM} / StatusPanel / Close [wenn Abstand: {subject} zu {target_name} {operator} {boundary}]")
+            clause = (f"{ROBOT}: Aktuelle Figurengröße" if current_scale else f"Abstand: {subject} zu {target_name}")
+            select("native-condition-sequence", f"{ROOM} / StatusPanel / Close [wenn {clause} {operator} {boundary}]")
             wait_for_condition_draft()
-            expect(field("native-condition-box")).to_have_value(target_choice)
+            if current_scale:
+                expect(field("native-condition-object")).to_have_value("Wartungsroboter: Aktuelle Größe")
+                expect(field("native-condition-state")).to_have_accessible_name("Aktuelle Figurengröße (255 = normal)")
+            else:
+                expect(field("native-condition-box")).to_have_value(target_choice)
             expect(field("native-condition-state")).to_have_value(str(boundary))
             expect(field("native-condition-operator")).to_have_value(operator)
             if uses_point:
@@ -172,7 +185,7 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
         try:
             if previously_authored is None:
                 load(source, 1440)
-                if uses_point or scale:
+                if uses_point or scale_fixture:
                     select("native-condition-sequence", seeded_label)
                 else:
                     for hotspot, steps in steps_by_hotspot.items():
@@ -193,24 +206,27 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
                     page.locator("#native-action-add").click()
                     expect(field("native-action-steps")).to_have_value(re.compile(re.escape(summary)), timeout=30000)
                 wait_for_condition_draft()
-                select("native-condition-object", f"Abstand: {subject_label}")
-                select("native-condition-box", target_choice)
+                if current_scale:
+                    select("native-condition-object", "Wartungsroboter: Aktuelle Größe")
+                else:
+                    select("native-condition-object", f"Abstand: {subject_label}")
+                    select("native-condition-box", target_choice)
                 if uses_point:
                     expect(field("native-condition-point-x")).to_have_accessible_name("Raumpunkt X")
                     expect(field("native-condition-point-y")).to_have_accessible_name("Raumpunkt Y")
                     fill("native-condition-point-x", 320)
                     fill("native-condition-point-y", y)
                 fill("native-condition-state", boundary)
-                select("native-condition-operator", "<=")
+                select("native-condition-operator", first_op)
                 page.locator("#native-condition-save").click()
                 if uses_point:
                     expect(page.get_by_text(re.compile("Bitte einen Raumpunkt innerhalb"))).to_be_visible(timeout=30000)
                     fill("native-condition-point-x", x)
                     page.locator("#native-condition-save").click()
-                select_rule("<=")
-                select("native-condition-operator", ">")
+                select_rule(first_op)
+                select("native-condition-operator", second_op)
                 page.locator("#native-variant-add").click()
-                select_rule(">")
+                select_rule(second_op)
                 expect(field("native-action-step-selection")).to_have_value(f"{ROOM} / StatusPanel / Close / Schritt 1")
                 summary = color(FAR)
                 page.locator("#native-action-replace").click()
@@ -223,9 +239,9 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
             for width in (390, 1440):
                 load(saved, width)
                 expect(field("native-condition-selection")).to_have_value(re.compile(r".+ / .+ / .+"), timeout=30000)
-                select_rule("<=")
+                select_rule(first_op)
                 expect(field("native-action-steps")).to_have_value(re.compile(re.escape(NEAR)))
-                select_rule(">")
+                select_rule(second_op)
                 expect(field("native-action-steps")).to_have_value(re.compile(re.escape(FAR)))
             download("native-game-export-button", "native-game-export-file", game)
             with ZipFile(game) as bundle:
@@ -234,7 +250,7 @@ def run(output, previously_authored=None, *, point=False, scale=False, room_obje
                 hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (output / "browser-proximity.json").write_text(json.dumps({
                 "passed": True, "authored_here": previously_authored is None, "point": point, "scale": scale,
-                "room_object": room_object,
+                "room_object": room_object, "current_scale": current_scale,
                 "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(game.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
@@ -255,6 +271,7 @@ if __name__ == "__main__":
     variant.add_argument("--point", action="store_true")
     variant.add_argument("--scale", action="store_true")
     variant.add_argument("--room-object", action="store_true")
+    variant.add_argument("--current-scale", action="store_true")
     options = parser.parse_args()
     run(options.output, options.previously_authored, point=options.point, scale=options.scale,
-        room_object=options.room_object)
+        room_object=options.room_object, current_scale=options.current_scale)
