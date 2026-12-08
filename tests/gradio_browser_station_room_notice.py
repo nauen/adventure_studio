@@ -124,10 +124,24 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
             else:
                 expect(control("native-notice-x")).to_have_value(first_x)
                 expect(control("native-notice-y")).to_have_value(first_y)
-            field("native-notice-text", first_text)
             if raster_layout:
-                page.locator("#native-raster-alignment").get_by_role("radio", name="Zentriert").check()
-                field("native-raster-clip", "172")
+                expect(control("native-action-step-selection")).to_have_value(
+                    f"{ROOM} / {PANEL} / {first_verb} / Schritt 1")
+                expect(control("native-notice-text")).to_have_value("PRELIMINARY")
+                def enter(id, value):
+                    editor = control(id)
+                    editor.click()
+                    editor.press("ControlOrMeta+a")
+                    editor.press_sequentially(value)
+                    editor.press("Tab")
+                    expect(editor).to_have_value(value)
+                enter("native-notice-text", first_text)
+                center = page.locator("#native-raster-alignment").get_by_role("radio", name="Zentriert")
+                center.click()
+                expect(center).to_be_checked()
+                enter("native-raster-clip", "172")
+            else:
+                field("native-notice-text", first_text)
             if raster_layout:
                 for key in ("native-notice-text", "native-notice-x", "native-notice-y", "native-raster-clip"):
                     print(f"before replace {key}: {control(key).input_value()}", flush=True)
@@ -137,6 +151,15 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
                 dep = next(dep for dep in config["dependencies"]
                            if any(components.get(element) == "native-action-replace" and event == "click"
                                   for element, event in dep["targets"]))
+                page.evaluate("""() => {
+                    document.querySelector("#native-action-replace").addEventListener("click", () => {
+                        const fields = ["native-notice-text", "native-notice-x", "native-notice-y", "native-raster-clip"];
+                        window.rasterAtReplaceClick = Object.fromEntries(fields.map(id =>
+                            [id, document.querySelector("#" + id + " :is(input,textarea)")?.value]));
+                        window.rasterAtReplaceClick.alignment =
+                            document.querySelector("#native-raster-alignment input:checked")?.value;
+                    }, {capture: true, once: true});
+                }""")
                 with page.expect_response(lambda r: "/queue/join" in r.url and r.request.method == "POST"
                                           and r.request.post_data_json.get("fn_index") == dep["id"]) as pending:
                     page.locator("#native-action-replace").click()
@@ -146,6 +169,7 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
                                                      "native-raster-clip", "native-raster-alignment",
                                                      "native-action-kind", "native-condition-sequence",
                                                      "native-action-step-pick"}}
+                print("actual DOM values on button click", page.evaluate("window.rasterAtReplaceClick"), flush=True)
                 print(f"replace payload {fields}", flush=True)
             else:
                 page.locator("#native-action-replace").click()
