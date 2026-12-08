@@ -294,11 +294,21 @@ def render_action_movement_preview(raw: str, room_name: str, kind: str,
 
 
 def _movable_object(raw: str, room_name: str, target: str | None):
-    room = next((r for r in parse_document(raw).rooms if r.name == room_name), None)
-    hotspot = next((h for h in room.hotspots if h.id == target), None) if room else None
-    if hotspot is None or hotspot.pickup or hotspot.sprite_pixels is None:
-        return None, None
+    from .scumm_assets import movable_room_object
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    hotspot = movable_room_object(document, room_name, target) if room else None
     return room, hotspot
+
+
+def object_movement_choices(document, room_name: str):
+    from .scumm_assets import movable_room_object
+    return tuple((label, target)
+                 for room in sorted(document.rooms, key=lambda room: room.name != room_name)
+                 for obj in room.hotspots
+                 for label, target in ((f"Objekt: {obj.id}", obj.id) if room.name == room_name
+                                       else (f"{room.name}: {obj.label or obj.id}", f"{room.name}::{obj.id}"),)
+                 if movable_room_object(document, room_name, target) is not None)
 
 
 def object_movement_click_position(raw: str, room_name: str, target: str,
@@ -328,8 +338,9 @@ def render_object_movement_preview(raw: str, room_name: str, target: str,
         return None
     image = render_room_walkbox_preview(raw, room_name, None)
     draw = ImageDraw.Draw(image)
-    draw.rectangle((hotspot.x, hotspot.y, hotspot.x + hotspot.width - 1,
-                    hotspot.y + hotspot.height - 1), outline=(255, 190, 60), width=1)
+    if "::" not in target:
+        draw.rectangle((hotspot.x, hotspot.y, hotspot.x + hotspot.width - 1,
+                        hotspot.y + hotspot.height - 1), outline=(255, 190, 60), width=1)
     if draft is not None:
         x, y = object_movement_click_position(raw, room_name, target, draft)
         if (x, y) != tuple(draft):
