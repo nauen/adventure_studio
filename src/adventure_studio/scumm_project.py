@@ -30,6 +30,7 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
+from .scumm_membership import intersect_domains, membership_ranges, membership_values
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
 from .scumm_verb_presentation import VerbPresentationStep
@@ -138,6 +139,10 @@ class SetGameVariableStep:
             raise ValueError("Der native Zufallsbereich kann höchstens 32768 verschiedene Werte erreichen.")
 
 
+VALUE_COMPARISON_OPERATORS = ("==", "!=", "<", "<=", ">", ">=", "one_of")
+ComparisonValue = int | str | tuple[int, ...]
+
+
 CHOICE_GAME_VALUE_KIND = "Wert anhand einer Auswahl setzen"
 
 
@@ -150,9 +155,9 @@ class SelectGameValueStep:
 
     def __post_init__(self):
         # Both stock v6 selection opcodes read into an array of 100 stack values.
-        if (not isinstance(self.values, tuple) or not 1 <= len(self.values) <= 100
+        if (not isinstance(self.values, tuple) or len(self.values) > 100
                 or any(type(value) is not int or not -32768 <= value <= 32767 for value in self.values)):
-            raise ValueError("Für die Auswahl 1 bis 100 ganzzahlige SCUMM-Werte eingeben.")
+            raise ValueError("Für die Auswahl höchstens 100 ganzzahlige SCUMM-Werte eingeben.")
         if self.fallback is not None and (type(self.fallback) is not int or not -32768 <= self.fallback <= 32767):
             raise ValueError("Der Ersatzwert braucht eine ganze SCUMM-Zahl.")
 
@@ -614,22 +619,22 @@ class InteractionSequence:
     verb: str
     steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep, ...]
     condition_hotspot_id: str | None = None
-    condition_state: int | str | None = None
+    condition_state: ComparisonValue | None = None
     skippable: bool = False
     condition_variable: str | None = None
     condition_operator: str = "=="
     condition_second_target: str | None = None
-    condition_second_value: int | str | None = None
+    condition_second_value: ComparisonValue | None = None
     condition_second_operator: str = "=="
     condition_join: str = "and"
     requires_inventory: tuple[str, ...] = ()
     story_generated: bool = False  # derived from the Story final puzzle, not an authored override
     use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
     condition_native: RuntimePredicate | None = None
-    additional_conditions: tuple[tuple[str, str, str, int | str], ...] = ()
+    additional_conditions: tuple[tuple[str, str, str, ComparisonValue], ...] = ()
 
     @property
-    def condition_tail(self) -> tuple[tuple[str, str, str, int | str], ...]:
+    def condition_tail(self) -> tuple[tuple[str, str, str, ComparisonValue], ...]:
         """Additional comparisons following the primary condition, in author order."""
         if self.condition_second_target is None:
             return self.additional_conditions
@@ -1677,7 +1682,7 @@ def _validate_document(document: GameDocument) -> None:
                         or sequence.steps[0].sound_id is not None or sequence.steps[0].actor_id is not None
                         or sequence.steps[0].variants))):
                 raise ValueError("Story-generated ending must remain derived from the final puzzle")
-        if sequence.condition_operator not in ("==", "!=", "<", "<=", ">", ">=") or (
+        if sequence.condition_operator not in VALUE_COMPARISON_OPERATORS or (
                 sequence.condition_variable is None and sequence.condition_operator != "=="):
             raise ValueError("Only variable conditions support numeric comparisons")
         if sequence.condition_native is not None:
@@ -1696,7 +1701,9 @@ def _validate_document(document: GameDocument) -> None:
             value = sequence.condition_state
             if sequence.condition_hotspot_id is not None:
                 raise ValueError("Variable condition cannot also compare an object state")
-            if isinstance(value, str) and value.startswith("var:"):
+            if sequence.condition_operator == "one_of":
+                membership_values(value)
+            elif isinstance(value, str) and value.startswith("var:"):
                 check_value_reference(value[4:])
             elif type(value) is not int or not -32768 <= value <= 32767:
                 raise ValueError("Variable condition requires a game value or a signed 16-bit number")
@@ -1718,11 +1725,13 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError("An additional condition requires a join, target, operator and value")
             join, target, operator, value = clause
             if (not isinstance(target, str) or not sequence.has_condition
-                    or join not in ("and", "or") or operator not in ("==", "!=", "<", "<=", ">", ">=")):
+                    or join not in ("and", "or") or operator not in VALUE_COMPARISON_OPERATORS):
                 raise ValueError("Combined condition requires valid comparisons")
             if target.startswith("var:"):
                 check_value_reference(target[4:])
-                if isinstance(value, str) and value.startswith("var:"):
+                if operator == "one_of":
+                    membership_values(value)
+                elif isinstance(value, str) and value.startswith("var:"):
                     check_value_reference(value[4:])
                 elif type(value) is not int or not -32768 <= value <= 32767:
                     raise ValueError("Additional variable value outside signed 16-bit range")
@@ -2052,6 +2061,8 @@ def _validate_document(document: GameDocument) -> None:
             elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
+        if operator == "one_of":
+            return membership_ranges(value)
         return {"==": ((value, value),), "!=": ((low, value-1), (value+1, high)),
                 "<": ((low, value-1),), "<=": ((low, value),),
                 ">": ((value+1, high),), ">=": ((value, high),)}[operator]
@@ -2068,8 +2079,9 @@ def _validate_document(document: GameDocument) -> None:
                     if dynamic is not None:
                         key, index = dynamic
                         column = ("variable", index)
-                        extra[column] = (1, min(extra.get(column, (1, len(state_lists[key].values)))[1],
-                                                len(state_lists[key].values)))
+                        length = len(state_lists[key].values)
+                        prior = extra.get(column, ((1, length),))[0][1]
+                        extra[column] = ((1, min(prior, length)),)
                 if rhs is not None:
                     a, b = sorted((lhs, rhs))
                     if a != lhs:
@@ -2078,14 +2090,16 @@ def _validate_document(document: GameDocument) -> None:
                     # correlations among distinct pairs or individual values.
                     target, value = ("value-pair", a, b), 0
                     low, high = (0, 0) if a == b else (-65535, 65535)
-            return [{**extra, target: (lo, hi)} for lo, hi in comparison_ranges(operator, value, low, high)
-                    if lo <= hi]
+            intervals = tuple((lo, hi) for lo, hi in comparison_ranges(operator, value, low, high)
+                              if lo <= hi)
+            combined = intersect_domains(extra, {target: intervals})
+            return [] if combined is None else [combined]
 
         if item.condition_native is not None:
             predicate = item.condition_native
             first = (predicate.kind, predicate.subject)
             if isinstance(predicate, InventoryCountPredicate):
-                left = [{first: (max(0, lo), hi)}
+                left = [{first: ((max(0, lo), hi),)}
                         for lo, hi in comparison_ranges(predicate.operator, predicate.value)
                         if max(0, lo) <= hi]
             elif isinstance(predicate, ActorCostumePredicate):
@@ -2095,7 +2109,7 @@ def _validate_document(document: GameDocument) -> None:
                 left = regions(first, "==" if predicate.want else "!=", symbol_rank)
             elif isinstance(predicate, ActorFacingPredicate):
                 present = ("actor-in-current-room", predicate.subject)
-                left = [{**value, present: (1, 1)}
+                left = [{**value, present: ((1, 1),)}
                         for value in regions(first, "==", actor_facing_angle(predicate.direction))]
             elif isinstance(predicate, ObjectClassPredicate):
                 left = regions((*first, predicate.class_id), "==", int(predicate.want))
@@ -2105,50 +2119,50 @@ def _validate_document(document: GameDocument) -> None:
                 left = regions(coordinate, predicate.operator, predicate.value)
                 if resource == "actor":
                     present = ("actor-in-current-room", predicate.subject)
-                    left = [{**value, present: (1, 1)} for value in left]
+                    left = [{**value, present: ((1, 1),)} for value in left]
             elif isinstance(predicate, DistancePredicate):
                 endpoints = (predicate.left, predicate.right)
                 pair = tuple(sorted((end.kind, end.resource, end.point) for end in endpoints))
-                available = {("actor-in-current-room", end.resource): (1, 1)
+                available = {("actor-in-current-room", end.resource): ((1, 1),)
                              for end in endpoints if end.kind == "actor"}
-                left = [{**available, (predicate.kind, pair): (lo, hi)}
+                left = [{**available, (predicate.kind, pair): ((lo, hi),)}
                         for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, (1 << 31) - 1)
                         if lo <= hi]
             elif isinstance(predicate, ActorLayerPredicate):
-                left = [{first: (lo, hi)} for lo, hi in comparison_ranges(
+                left = [{first: ((lo, hi),)} for lo, hi in comparison_ranges(
                     predicate.operator, predicate.value, -(1 << 31), (1 << 31) - 1) if lo <= hi]
             elif isinstance(predicate, ActorAnimationCountPredicate):
                 present = ("actor-in-current-room", predicate.subject)
-                left = [{first: (lo, hi), present: (1, 1)}
+                left = [{first: ((lo, hi),), present: ((1, 1),)}
                         for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, 65535)
                         if lo <= hi]
             elif predicate.kind == ACTOR_MOVING:
                 present = ("actor-in-current-room", predicate.subject)
-                left = [{**value, present: (1, 1)}
+                left = [{**value, present: ((1, 1),)}
                         for value in regions(first, "==", int(predicate.want))]
             elif predicate.kind == ASSIGNED_WALKBOX:
                 # Assigned boxes share one numeric domain and imply current-room presence.
                 present = ("actor-in-current-room", predicate.subject)
                 operator = "==" if predicate.want else "!="
-                left = [{**value, present: (1, 1)}
+                left = [{**value, present: ((1, 1),)}
                         for value in regions(first, operator, predicate.box_index)]
                 if not predicate.want:
-                    left += [{present: (0, 0)}]
+                    left += [{present: ((0, 0),)}]
             elif predicate.kind == GEOMETRIC_WALKBOX:
                 # Different polygons can simultaneously contain the same point.
                 first = (*first, predicate.box_index)
                 present = ("actor-in-current-room", predicate.subject)
-                left = [{**value, present: (1, 1)}
+                left = [{**value, present: ((1, 1),)}
                         for value in regions(first, "==", int(predicate.want))]
                 if not predicate.want:
-                    left += [{present: (0, 0)}]
+                    left += [{present: ((0, 0),)}]
                 else:
                     # Stock v6 rejects points outside the corner extents before testing edges.
                     # Let provably separated regions coexist; touching ranges are still ambiguous.
                     box = rooms_by_name[item.room].walkboxes[predicate.box_index-1]
                     for dimension, coords in zip(("x", "y"), zip(*box.corners)):
                         for area in left:
-                            area[("actor-room-coordinate", predicate.subject, dimension)] = (min(coords), max(coords))
+                            area[("actor-room-coordinate", predicate.subject, dimension)] = ((min(coords), max(coords)),)
             else:
                 left = regions(first, "==", int(predicate.want))
         else:
@@ -2161,23 +2175,20 @@ def _validate_document(document: GameDocument) -> None:
             if join == "or":
                 left += right
                 continue
-            combined = []
-            for a in left:
-                for b in right:
-                    overlap = {key: (max(a[key][0], b[key][0]), min(a[key][1], b[key][1]))
-                               for key in a.keys() & b.keys()}
-                    if all(lo <= hi for lo, hi in overlap.values()):
-                        combined.append({**a, **b, **overlap})
-            left = combined
+            left = [common for a in left for b in right
+                    if (common := intersect_domains(a, b)) is not None]
         return left
 
     def validate_guard_alternatives(variants):
         guarded = [item for item in variants if item.has_condition]
+        keys = {(item.condition_hotspot_id, item.condition_state, item.condition_variable,
+                 item.condition_operator, item.condition_native, item.condition_tail) for item in guarded}
+        if len(keys) != len(guarded):
+            raise ValueError("Interaction alternatives have duplicate conditions")
         if len(variants) - len(guarded) > 1:
             raise ValueError("Interaction alternatives allow at most one unconditional fallback")
         predicates = [condition_regions(item) for item in guarded]
-        if any(all(max(a[key][0], b[key][0]) <= min(a[key][1], b[key][1])
-                   for key in a.keys() & b.keys())
+        if any(intersect_domains(a, b) is not None
                for i, first in enumerate(predicates) for second in predicates[i+1:]
                for a in first for b in second):
             raise ValueError("Interaction alternatives have overlapping conditions")
@@ -2211,7 +2222,7 @@ def _validate_document(document: GameDocument) -> None:
             continue
         guards = [item for item in group if item.has_condition]
         if any(item.condition_native is not None or item.condition_second_target is not None
-               or isinstance(item.condition_state, str)
+               or isinstance(item.condition_state, (str, tuple))
                or dynamic_state_list_cell(item.condition_variable) is not None for item in guards):
             # As for Use and traversal, distinguish genuinely ambiguous
             # guards from multiple provably disjoint compound states.
@@ -2222,7 +2233,8 @@ def _validate_document(document: GameDocument) -> None:
                 or any(max(a, c) <= min(b, d)
                        for i, first in enumerate(guards) for second in guards[i+1:]
                        for a, b in comparison_ranges(first.condition_operator, first.condition_state)
-                       for c, d in comparison_ranges(second.condition_operator, second.condition_state))):
+                       for c, d in comparison_ranges(second.condition_operator, second.condition_state)
+                       if a <= b and c <= d)):
             raise ValueError("Interaction alternatives need distinct states of one object or variable and at most one fallback")
     variable_names = game_variable_names(document)
     reserved = ({game_variable_symbol(name) for name in variable_names}
@@ -2652,22 +2664,26 @@ def parse_document(source: str) -> GameDocument:
                 fields = {"kind", "subject", "want"}
                 condition_native = NativePredicate(**_only(native, fields | {"box_index"}, fields))
         clauses = item.get("additional_conditions", [])
-        if not isinstance(clauses, list) or any(not isinstance(row, list) for row in clauses):
+        if not isinstance(clauses, list) or any(not isinstance(row, list) or len(row) != 4 for row in clauses):
             raise ValueError("Additional conditions require a list of comparisons")
+        def comparison_operand(operator, value):
+            return membership_values(value) if operator == "one_of" else value
+
         interaction_sequences.append(InteractionSequence(item["room"], item["hotspot_id"],
                                                          item["verb"], tuple(steps),
                                                          item.get("condition_hotspot_id"),
-                                                         item.get("condition_state"),
+                                                         comparison_operand(item.get("condition_operator"), item.get("condition_state")),
                                                          item.get("skippable", False),
                                                          item.get("condition_variable"),
                                                          item.get("condition_operator", "=="),
                                                          item.get("condition_second_target"),
-                                                         item.get("condition_second_value"),
+                                                         comparison_operand(item.get("condition_second_operator"), item.get("condition_second_value")),
                                                          item.get("condition_second_operator", "=="),
                                                          item.get("condition_join", "and"), tuple(required),
                                                          item.get("story_generated", False),
                                                          item.get("use_item_id"), condition_native,
-                                                         tuple(map(tuple, clauses))))
+                                                         tuple((join, target, operator, comparison_operand(operator, value))
+                                                               for join, target, operator, value in clauses)))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",

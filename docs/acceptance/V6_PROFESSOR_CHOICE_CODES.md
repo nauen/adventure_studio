@@ -22,6 +22,27 @@ Stack-Listenobergrenze, nicht einer kleineren Produktquote.
 · [Bestehende Variantenabnahme](https://github.com/nauen/adventure_studio/actions/runs/47961419981/job/147124492931)
 · [Eigenständige native Leerlistenprüfung](https://github.com/nauen/adventure_studio/actions/runs/47961718024/artifacts/16124520958)
 
-Der Befund zählt als zwei Teilnachweise, nicht als eine neue
-Pflichtabnahme. Die nachfolgende Vergleichsbedingung **ist einer von**
-sowie native Escape-, Leerlisten- und dynamische Listenplatzproben sind nicht enthalten.
+Der Befund zählt als Teilnachweise, nicht als neue Pflichtabnahme.
+Native Escape- und dynamische Auswahl-/Zielplätze bleiben separat.
+
+## Mehrere erlaubte Archivcodes
+
+Im vorhandenen Bedingungsformular einen Spielwert oder Wertelistenplatz und
+**ist einer von** wählen. Jede Zahl kommt in eine eigene Zeile; ohne Werte
+passt die Bedingung nie. Dieselbe Auswahl gibt es in der zweiten und in
+weiteren Vergleichszeilen. Zwei Varianten dürfen sich nicht überschneiden.
+
+Das Projekt wurde im normalen Desktop-Studio bearbeitet, gespeichert, auf
+Desktop und Handy erneut geöffnet und bytegleich exportiert. In unverändertem
+ScummVM akzeptierte eine einzige Bedingung 41, 7 und 83. Code 12 nahm den
+separaten Zweig; −8 löste keine der Meldungen aus. Der dynamisch gewählte
+Registerplatz 1 passte, Platz 2 sowie ungültige Plätze 0 und 3 nicht, obwohl
+0 in der erlaubten Liste stand. Die leere Auswahlaktion erhielt 12 ohne
+Ersatzwert; mit Ersatzwert setzte sie −9. Beide bestehenden Endläufe bestanden.
+
+[Desktop- und Handy-Editor](https://github.com/nauen/adventure_studio/actions/runs/47968103127/artifacts/16125174824) ·
+[Identischer Export in Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47967451577/artifacts/16126886290) ·
+[Bestehende Variantenabnahme](https://github.com/nauen/adventure_studio/actions/runs/47968105450/job/147146918826)
+
+Die Funktionsliste weist konkrete Teilnachweise aus. Spielwerte und Ausdrücke
+innerhalb der rechten Auswahlliste und zusätzliche Aufrufkontexte sind offen.
