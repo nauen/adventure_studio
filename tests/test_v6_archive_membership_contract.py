@@ -1,8 +1,4 @@
-"""Planned contract for the ordinary 'ist einer von' game-value comparison.
-
-This test is intentionally a red specification until the new comparison is
-implemented. It is not part of the production test suite on this plan branch.
-"""
+"""Professor archive membership through the standard condition editor and export."""
 from functools import partial
 import unittest
 

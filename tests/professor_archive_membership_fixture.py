@@ -15,7 +15,7 @@ CODE_CASES = (
     ("Photo", "Close", 7, "ARCHIV OFFEN"),
     ("Photo", "Pull", 83, "ARCHIV OFFEN"),
     ("Notebook", "Open", 12, "ERSATZABTEIL"),
-    ("Photo", "Push", -9, None),
+    ("Photo", "Push", -8, None),
 )
 # Equal guards in the first two columns: suitable to share one verb iff
 # their native outcome sets are disjoint, not iff their labels differ.
@@ -33,7 +33,7 @@ LIST_CASES = (
     ("Notebook", "Push", 1, True),
     ("Notebook", "Pull", 2, False),
     ("Notebook", "Close", 0, False),
-    ("Photo", "LookAt", 3, False),
+    ("Photo", "Open", 3, False),
 )
 
 

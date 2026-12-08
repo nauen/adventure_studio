@@ -1,4 +1,4 @@
-"""RED authoring contract for the small empty archive choice case."""
+"""Empty Professor archive choices: preserve the value or use the authored fallback."""
 import unittest
 
 from adventure_studio.scumm_assets import scummc_room_source
