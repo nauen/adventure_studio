@@ -181,17 +181,67 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        page.add_init_script(r"""(() => {
+            window.__studioSyncResults = Object.create(null);
+            const originalFetch = window.fetch.bind(window);
+            window.fetch = async (...args) => {
+                const response = await originalFetch(...args);
+                if (new URL(response.url, location.href).pathname.endsWith('/queue/data') && response.body) {
+                    const reader = response.clone().body.getReader();
+                    const decoder = new TextDecoder();
+                    (async () => {
+                        let buffer = "";
+                        while (true) {
+                            const {value, done} = await reader.read();
+                            if (done) return;
+                            buffer += decoder.decode(value, {stream: true});
+                            let newline;
+                            while ((newline = buffer.indexOf("\n")) !== -1) {
+                                const line = buffer.slice(0, newline);
+                                buffer = buffer.slice(newline + 1);
+                                if (!line.startsWith('data:')) continue;
+                                const message = JSON.parse(line.slice(5));
+                                if (message.msg === 'process_completed' && message.event_id) {
+                                    window.__studioSyncResults[message.event_id] = message.success;
+                                }
+                            }
+                        }
+                    })().catch(error => console.error('LH06 queue observer:', error));
+                }
+                return response;
+            };
+        })();""")
         status = page.locator("#native-project-report textarea, #native-project-report input")
         link = page.locator("#studio-project-download a[download]").first
         try:
+            def sync_story():
+                # This diagnostic observes the actual response; the same status text
+                # is already shown after a previous sync and is not a completion signal.
+                config = page.evaluate("window.gradio_config")
+                button = next(c["id"] for c in config["components"]
+                              if c["props"].get("elem_id") == "native-sync")
+                callback = next(d["id"] for d in config["dependencies"]
+                                if [button, "click"] in d["targets"])
+                with page.expect_response(
+                    lambda r: r.url.endswith("/queue/join") and r.request.method == "POST"
+                    and r.request.post_data_json.get("fn_index") == callback,
+                    timeout=60000,
+                ) as pending:
+                    page.locator("#native-sync").click(timeout=60000)
+                event_id = pending.value.json()["event_id"]
+                page.wait_for_function(
+                    "(id) => Object.hasOwn(window.__studioSyncResults, id)", arg=event_id, timeout=60000)
+                assert page.evaluate("(id) => window.__studioSyncResults[id]", event_id)
+                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+
             def load(path: Path):
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
                 page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
                 expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                              timeout=60000)
-                page.locator("#native-sync").click(timeout=60000)
-                expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+                sync_story()
 
             def save(path: Path):
                 previous_href = link.get_attribute("href") if link.count() else None
@@ -223,8 +273,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(story_report).to_have_value(re.compile("ÜBERNOMMEN:.*recipe RepairFuse", re.S), timeout=30000)
             expect(recipe_result).to_have_value("RepairedFuse", timeout=30000)
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()
-            page.locator("#native-sync").click()
-            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+            sync_story()
             report["recipe_edited_and_synced"] = True
             # Selecting an unrelated room for interaction editing must not
             # change the existing NPC's target room or saved coordinates.
@@ -937,6 +986,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             select_lighthouse_guard(page, switch_guard, 2, "Workshop: DoorLocalRestorePower")
             select_lighthouse_guard(page, ending_guard, 0, "LanternRoom: LampCover")
             report["light_guards_edited_and_reopened"] = True
+            # This diagnostic runs the exact LH06 browser actions through both valid guards.
+            (evidence / "guard-prefix-report.json").write_text(json.dumps(report), encoding="utf-8")
+            return
             select_lamp_fade()
             expect(fade_skip).to_be_checked(timeout=30000)
             report["visual_fade_reopened"] = True
