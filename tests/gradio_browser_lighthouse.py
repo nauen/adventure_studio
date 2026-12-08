@@ -206,7 +206,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                                 }
                             }
                         }
-                    })().catch(error => console.error('LH06 queue observer:', error));
+                    })().catch(error => { if (error.name !== 'AbortError') console.error('LH06 queue observer:', error); });
                 }
                 return response;
             };
@@ -223,7 +223,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 callback = next(d["id"] for d in config["dependencies"]
                                 if [button, "click"] in d["targets"])
                 with page.expect_response(
-                    lambda r: r.url.endswith("/queue/join") and r.request.method == "POST"
+                    lambda r: "/queue/join" in r.url and r.request.method == "POST"
                     and r.request.post_data_json.get("fn_index") == callback,
                     timeout=60000,
                 ) as pending:
