@@ -22,7 +22,7 @@ Stack-Listenobergrenze, nicht einer kleineren Produktquote.
 · [Bestehende Variantenabnahme](https://github.com/nauen/adventure_studio/actions/runs/47961419981/job/147124492931)
 · [Eigenständige native Leerlistenprüfung](https://github.com/nauen/adventure_studio/actions/runs/47961718024/artifacts/16124520958)
 
-Der Befund zählt als Teilnachweise, nicht als neue Pflichtabnahme.
+Der Befund zählt als Teilnachweis, nicht als neue Pflichtabnahme.
 Native Escape- und dynamische Auswahl-/Zielplätze bleiben separat.
 
 ## Mehrere erlaubte Archivcodes
@@ -44,5 +44,7 @@ Ersatzwert; mit Ersatzwert setzte sie −9. Beide bestehenden Endläufe bestande
 [Identischer Export in Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47967451577/artifacts/16126886290) ·
 [Bestehende Variantenabnahme](https://github.com/nauen/adventure_studio/actions/runs/47968105450/job/147146918826)
 
-Die Funktionsliste weist konkrete Teilnachweise aus. Spielwerte und Ausdrücke
-innerhalb der rechten Auswahlliste und zusätzliche Aufrufkontexte sind offen.
+Die Funktionsliste weist konkrete Teilnachweise aus. [Aktuelle Spielwerte
+in den Listen](V6_LIVE_SELECTION_OPERANDS_PLAN.md#nachweis-im-regulären-studio)
+sind inzwischen im normalen Studio und in ScummVM bestätigt. Freie Ausdrücke
+und weitere Aufrufkontexte bleiben offen.

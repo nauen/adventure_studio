@@ -3643,7 +3643,7 @@ def make_app():
             if kind == CHOICE_GAME_VALUE_KIND:
                 return (gr.update(label="Ersatzwert (optional)", visible=True),
                         gr.update(visible=False), gr.update(visible=False),
-                        gr.update(label="Werte (eine ganze Zahl pro Zeile, ab Platz 1)", lines=4,
+                        gr.update(label="Auswahlliste (eine Zeile pro Platz)", lines=4,
                                   placeholder="Zum Beispiel: 41, 7 und 83 in drei Zeilen", visible=True),
                         gr.update(visible=False),
                         gr.update(label="Zielwert (neue Variable als var:Name)", visible=True),

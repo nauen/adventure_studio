@@ -1,7 +1,6 @@
 # Professor: gespeicherte Spielwerte in Auswahllisten
 
-Vorbereitung für Phase 2, nicht auf main und keine Produktabnahme. Erst nach
-Archivbedingungen #744 in das reguläre Produkt einplanen.
+Teilnachweis für Phase 2. Ergänzt die [Archivbedingungen](V6_PROFESSOR_CHOICE_CODES.md#mehrere-erlaubte-archivcodes), ist aber keine neue Pflichtabnahme.
 
 ## Warum
 
@@ -53,7 +52,7 @@ Quellen: [Grammatik, list/cargs](https://github.com/AlbanBedel/scummc/blob/2f61c
 falsche Erwartung in einer anderen Farbe. Der abgelegte Compilertext zeigt
 einen wirklichen Spielwert (41), die wirkliche Registerlesung (zweiter Platz,
 12) und Arithmetik im nativen Aufruf (z. B. 12 + 6 als Auswahlergebnis).
-Kein Nachweis im Studio und keine Abnahme.
+Diese Compilerprobe allein ist kein Studionachweis.
 
 Sicherheitsvertrag für die Ausgabe: SCUMM berechnet alle Elemente einer
 Argumentliste vor dem nativen Aufruf. Bei einer dynamischen Referenz die
@@ -62,3 +61,29 @@ Zahlenwert für „ungültig“: Ein echter Spielwert könnte ihm entsprechen.
 Eine feste 41 muss weiterhin passen, wenn der daneben eingetragene
 dynamische Platz gerade ungültig ist. Bei nummerierter Auswahl keine
 Positionen entfernen oder nachrücken lassen.
+
+## Nachweis im regulären Studio
+
+Im bestehenden Bedingungsformular **ist einer von** lassen sich feste Zahlen,
+Spielvariablen und feste oder zur Laufzeit gewählte Wertelistenplätze in
+derselben Regel kombinieren. Dieselbe Auswahl gibt es in **Wert anhand einer
+Auswahl setzen**. Auch der Ersatzwert kann eine Spielvariable sein.
+
+Desktop und Handy öffneten das gespeicherte Projekt erneut. Aus beiden
+Browserläufen sind Projektdatei, Export-ZIP und die darin enthaltenen ScummC-
+Spielressourcen bytegleich. Genau diesen Export spielte unverändertes ScummVM:
+41 war gültig, nach dem Wechsel auf 7 nicht mehr; die nummerierte Auswahl
+lieferte jetzt 7. Der gültige Registerplatz lieferte 12. Ungültige Plätze
+erzeugten keinen Treffer für 0 und störten den festen Code 83 nicht. Eine
+ungültige Auswahl lieferte je nach aktuellem Ersatzwert −9 oder −10.
+Beide bisherigen Professor-Enden bestanden.
+
+[Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/47971143819/artifacts/16127822624) · [Derselbe Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47969940079/artifacts/16127573040) ·
+[Bestehende Station-7-Aktionen und Varianten](https://github.com/nauen/adventure_studio/actions/runs/47969996000/job/147153372355)
+
+Die gezielten Modelltests prüfen auch den unveränderten Zielwert, wenn ein
+ungültiger Platz ohne Ersatz gewählt wird. Freie Ausdrücke, Escape, dynamische
+Auswahl- und Zielplätze sowie ein dynamischer Listenplatz als Ersatz bleiben
+separate Nachweise. Für dynamische Argumente schreibt der Export eine
+Gültigkeitsprüfung um die native Auswahl; das ist kein Nachweis jedes
+direkten Aufrufs von `pickOneOfDefault`.
