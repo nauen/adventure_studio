@@ -50,6 +50,8 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
                                      INVENTORY_COUNT_TARGET, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
+from .scumm_actor_movement_animation import (ActorMovementAnimationStep, MOVEMENT_ANIMATION_KINDS,
+                                               movement_animation_choices)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
@@ -5023,6 +5025,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return "Auf Kamera warten"
     if isinstance(step, ActorZClipStep):
         return f"Actor {step.actor_id}: Z-Clipping {'Raumprofil' if step.plane == -1 else step.plane or 'automatisch'}"
+    if isinstance(step, ActorMovementAnimationStep):
+        role = "Laufanimation" if step.role == "walk" else "Ruheanimation"
+        return f"{role} für {step.actor_id}: {step.animation}"
     if isinstance(step, ActorWalkPaceStep):
         return f"Actor {step.actor_id}: Lauftempo X {step.x}, Y {step.y}"
     if isinstance(step, ActorAnimationCadenceStep):
@@ -5169,12 +5174,14 @@ def project_choices(raw: str, room_name: str | None = None) -> tuple[tuple[str, 
     return rooms, objects, actors
 
 
-def actor_animations(raw: str, actor_id: str | None) -> tuple[str, ...]:
+def actor_animations(raw: str, actor_id: str | None, *, movement_role=False) -> tuple[str, ...]:
     document = parse_document(raw)
     actor = next((actor for actor in document.actors if actor.id == actor_id), None)
     if actor is None:
         return ()
     costume = next(costume for costume in document.costumes if costume.name == actor.costume)
+    if movement_role:
+        return tuple(animation.name for animation in movement_animation_choices(costume))
     return tuple(animation.name for animation in costume.animations
                  if animation.index is not None
                  and actor.direction in {direction.direction for direction in animation.directions})
@@ -5267,6 +5274,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             step = RoomCueStep(target_id, operation, int(amount))
         else:
             step = RoomCueStep(target_id, operation)
+    elif kind in MOVEMENT_ANIMATION_KINDS:
+        step = ActorMovementAnimationStep(actor_id, animation, MOVEMENT_ANIMATION_KINDS[kind])
     elif kind == START_ROOM_OBJECT_KIND:
         if not isinstance(target_id, str) or ":" not in target_id:
             raise ValueError("Bitte eine vorhandene Objektaktion wählen.")
@@ -5626,6 +5635,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
 
 
 def _step_fields(step):
+    if isinstance(step, ActorMovementAnimationStep):
+        label = next(name for name, role in MOVEMENT_ANIMATION_KINDS.items() if role == step.role)
+        return (label, step.actor_id, step.animation, None, 1, 320, 100, "S")
     if isinstance(step, AnimateActorStep):
         return ("Actor animieren", step.actor_id, step.animation, None, 1, 320, 100, "S")
     if isinstance(step, MoveActorStep):

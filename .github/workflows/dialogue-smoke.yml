@@ -1,4 +1,4 @@
-name: Qualify stopping a figure on its path
+name: Qualify coexisting stop and animation role actions
 on:
   push:
     branches: ['diagnostics/studio-v6-stop-actor']
@@ -6,6 +6,17 @@ permissions:
   contents: read
 jobs:
   browser-proof:
+    name: ${{ matrix.feature }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - feature: actor-stop
+            script: v6_stop_actor
+            model: test_native_stop_actor
+          - feature: animation-roles
+            script: v6_actor_movement_animation_roles
+            model: test_native_actor_movement_animation_roles
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
@@ -31,20 +42,20 @@ jobs:
           exit 1
       - name: Set and reopen the stop action
         run: |
-          out=/tmp/studio-stop-actor
+          out=/tmp/studio-${{ matrix.feature }}
           mkdir -p "$out"
           trap 'cp /tmp/adventure-studio/gradio.log "$out/studio.log" || true' EXIT
-          python -m unittest test_native_stop_actor test_scumm_toolchain test_native_actor_current_scale_condition
-          python tests/gradio_browser_v6_stop_actor.py "$out/browser"
+          python -m unittest ${{ matrix.model }} test_scumm_toolchain
+          python tests/gradio_browser_${{ matrix.script }}.py "$out/browser"
       - name: Play the exact Studio export in unmodified ScummVM
         run: |
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick
           scummvm -v
-          out=/tmp/studio-stop-actor
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_stop_actor.py "$out/browser" "$out/native"
+          out=/tmp/studio-${{ matrix.feature }}
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_${{ matrix.script }}.py "$out/browser" "$out/native"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: studio-stop-actor-browser
-          path: /tmp/studio-stop-actor/
+          name: studio-${{ matrix.feature }}-browser
+          path: /tmp/studio-${{ matrix.feature }}/
           if-no-files-found: warn

@@ -20,6 +20,7 @@ from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection, CostumeLayerTrack,
                            CostumeFrame, validate_costume, write_costume_sources)
 from .scumm_boxedit_compiler import NativeBoxeditLayout
+from .scumm_actor_movement_animation import ActorMovementAnimationStep, movement_animation_index
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
@@ -640,7 +641,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -814,6 +815,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, ActorDrawLayerStep)
         else {"type": "actor_elevation", **vars(step)}
         if isinstance(step, ActorElevationStep)
+        else {"type": "actor_movement_animation", **vars(step)}
+        if isinstance(step, ActorMovementAnimationStep)
         else {"type": "actor_walk_pace", **vars(step)}
         if isinstance(step, ActorWalkPaceStep)
         else {"type": "actor_animation_cadence", **vars(step)}
@@ -2087,6 +2090,12 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Actor Z-clip requires a room Actor and -1, 0 or an existing native room Z-plane (1–4)")
                 if step.plane == -1 and actor.room != room.name and room.name not in dict(actor.room_zclips):
                     raise ValueError("Actor Z-clip profile restoration requires an authored destination profile")
+            elif isinstance(step, ActorMovementAnimationStep):
+                actor = actors_by_id.get(step.actor_id)
+                if actor is None or (actor.room != room.name and
+                                     (actor.id, room.name) not in transfer_destinations):
+                    raise ValueError("Die Bewegungsanimation braucht eine Figur in diesem Raum.")
+                movement_animation_index(step, costumes_by_name[actor.costume])
             elif isinstance(step, (ActorWalkPaceStep, ActorAnimationCadenceStep)):
                 actor = actors_by_id.get(step.actor_id)
                 if actor is None or (actor.room != room.name and
@@ -2474,6 +2483,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id", "height"}
             step = _only(raw_step, fields, fields)
             steps.append(ActorElevationStep(step["actor_id"], step["height"]))
+        elif kind == "actor_movement_animation":
+            fields = {"type", "actor_id", "animation", "role"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorMovementAnimationStep(step["actor_id"], step["animation"], step["role"]))
         elif kind == "actor_walk_pace":
             fields = {"type", "actor_id", "x", "y"}
             step = _only(raw_step, fields, fields)
