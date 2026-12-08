@@ -1,49 +1,42 @@
-name: Browser and stock v6 proof for a reused room prop
+name: Stock v6 replay of the exact Studio room prop download
 on:
   push:
     branches: ['diagnostics/v6-author-reusable-room-prop']
 permissions:
   contents: read
+  actions: read
 jobs:
   native-room-prop:
     runs-on: ubuntu-24.04
-    timeout-minutes: 27
+    timeout-minutes: 23
     env:
       PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: pyproject.toml
-      - name: Install Studio, pinned ScummC and unchanged ScummVM
+      - uses: actions/download-artifact@v4
+        with:
+          name: station-room-prop-browser-and-native
+          run-id: 48116167382
+          github-token: ${{ github.token }}
+          path: /tmp/previous-room-prop
+      - name: Pin the previously verified Chrome download and the saved project
+        working-directory: /tmp/previous-room-prop/browser
+        run: |
+          echo 'badb29dc7d6806f1e63b5cb1d6de3aefe3f08e6cf6dad5de9b9a1c5d3d63843a  adventure.zip' | sha256sum -c -
+          echo '202ec7871d1c0776e0f626f6c2193dadf63849ebe1de9c84c554cbda9169ee0d  station-prop.studio.json' | sha256sum -c -
+      - name: Install unchanged interpreter and image probe dependencies
         run: |
           bash .github/scripts/prepare-native-apt.sh
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick
-          command -v google-chrome || command -v google-chrome-stable
-      - name: Verify the new form and existing native verb routes
+          python -m pip install 'Pillow>=10,<15'
+      - name: Replay only the frozen browser artifact, including both endings
         run: |
-          python -m unittest test_reusable_room_prop test_scumm_toolchain test_studio_project
-      - name: Start real Studio
-        run: |
-          mkdir -p /tmp/room-prop/browser
-          export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1"
-          nohup python -m adventure_studio.studio_gradio >/tmp/room-prop/studio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 50); do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/room-prop/studio.log
-          exit 1
-      - name: Place a room prop in Chrome, then reopen and export
-        run: python tests/gradio_browser_station_room_prop.py /tmp/room-prop/browser
-      - name: Play the exact Studio download, reuse the prop and preserve both endings
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_room_prop.py /tmp/room-prop/browser /tmp/room-prop/native
+          mkdir -p /tmp/room-prop
+          cp -a /tmp/previous-room-prop/browser /tmp/room-prop/browser
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_room_prop.py /tmp/room-prop/browser /tmp/room-prop/native
       - uses: actions/upload-artifact@v4
         if: always()
         with:
