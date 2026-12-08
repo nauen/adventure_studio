@@ -1,6 +1,6 @@
 # Station 7: Ein laufendes Rätsel während einer Einspielung anhalten
 
-**Phase 2, nicht abgenommen.** Eine eingeblendete Wartungsanweisung soll
+**Phase 2, dieser Autorenablauf ist abgenommen.** Eine eingeblendete Wartungsanweisung soll
 kein bereits gestartetes Rätselzeitfenster verbrauchen. Die Einspielung
 läuft weiter; der Uhrablauf wartet und setzt danach mit der restlichen
 Zeit fort, statt neu zu starten. Musik und Spielfiguren-Animation nicht
@@ -42,3 +42,20 @@ freigegeben wurde. So kann ein durch den Spieler ausgelöster Raumwechsel
 nicht den Aufruf beenden, der die Freigabe ausführen muss. Explizite
 Raumwechsel folgen der gemeinsamen Freigabe. Ein aktueller Zeiger wird
 durch die Pausenoption nicht automatisch versteckt.
+
+## Nachweis im regulären Studio
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48123225418/artifacts/16198005876): Im Statuspult für
+„Öffnen“ und „Ziehen“ im Bereich „Szenenbedienung“ die Rätselzeit anhalten;
+„Schließen“ bleibt unverändert. Der gespeicherte Stand ändert genau diese
+zwei Einstellungen. Nach frischem Öffnen bei 430 px exportiert das Studio
+das getestete Spiel. Die beiden Spieldateien stimmen bytegenau mit den vom
+nativen Test verwendeten Dateien überein.
+
+In der 7,062-s-Szene blieb der laufende Timer stehen. Er lief nach normalem
+Ende noch 3,941 s, nach Escape noch 3,888 s, ohne Neustart. Escape verkürzte
+die Szene im Test auf 1,031 s. Die Bedienung und der Rückweg waren wieder
+frei. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+
+Das belegt nicht das pauschale Anhalten von Bewegung oder Sound, frei
+verschachtelte Stopps oder die harte Variante.
