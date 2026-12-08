@@ -80,7 +80,11 @@ def click_image_pixel(page, image, x, y):
         const r = img.getBoundingClientRect();
         return [r.left, r.top, r.width, r.height, img.naturalWidth, img.naturalHeight];
     }""")
-    page.mouse.click(*screen_image_point(geometry[:4], geometry[4:], (x, y)))
+    px, py = screen_image_point(geometry[:4], geometry[4:], (x, y))
+    # Keep the pointer relative to the image. Chrome may still move the
+    # scrolled view when lazy previews above it finish rendering. Locator
+    # click waits for the image to be stable and to receive the actual click.
+    image.click(position={"x": px - geometry[0], "y": py - geometry[1]})
 
 
 def select_lighthouse_guard(page, guard, value, target_label):
@@ -930,8 +934,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(layer).to_have_value("0", timeout=30000)
             select_room("MachineRoom")
             expect(layer).to_have_value("1", timeout=30000)
-            select_guard(switch_guard, 2, "Workshop: DoorLocalRestorePower")
-            select_guard(ending_guard, 0, "LanternRoom: LampCover")
+            select_lighthouse_guard(page, switch_guard, 2, "Workshop: DoorLocalRestorePower")
+            select_lighthouse_guard(page, ending_guard, 0, "LanternRoom: LampCover")
             report["light_guards_edited_and_reopened"] = True
             select_lamp_fade()
             expect(fade_skip).to_be_checked(timeout=30000)
