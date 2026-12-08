@@ -41,6 +41,8 @@ CHECKS = (
     f"isAnyOf(1, [{VALUES_100}])",
     f"isAnyOf(100, [{VALUES_100}])",
     f"!isAnyOf(101, [{VALUES_100}])",
+    "(pickOneOfDefault(0, [], -9) == -9)",
+    "!isAnyOf(7, [])",
 )
 
 
@@ -50,7 +52,7 @@ def make_case(compiler, output, negative):
     native = append_sequence_step(native, ROOM, PANEL, VERB, "Warten", None, None, None, 13)
     checks = list(CHECKS)
     if negative:
-        checks[-1] = f"isAnyOf(101, [{VALUES_100}])"
+        checks[-1] = "isAnyOf(7, [])"
     condition = " && ".join(f"({item})" for item in checks)
     marked = 0
 
