@@ -479,7 +479,7 @@ class StudioPositionTests(unittest.TestCase):
             compose_story_project, room_camera_cue_steps, edit_room_camera_cues,
             room_camera_form_values, author_room_camera_plan)
         from adventure_studio.scumm_project import parse_document
-        from adventure_studio.scumm_assets import CameraCue
+        from adventure_studio.scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue
 
         raw = compose_story_project(SAMPLE)
         draft = "follow_ego"
@@ -496,9 +496,14 @@ class StudioPositionTests(unittest.TestCase):
         self.assertEqual(room_camera_cue_steps(raw, "Harbor", draft),
                          (CameraCue("set", 160), CameraCue("pan", 460),
                           CameraCue("wait"), CameraCue("hold", ticks=60)))
+        for hold in (601, CAMERA_HOLD_MAX_TICKS):
+            with self.subTest(valid_hold=hold):
+                extended = edit_room_camera_cues(raw, "Harbor", draft, "append", None, "hold", hold)
+                self.assertEqual(room_camera_cue_steps(raw, "Harbor", extended)[-1],
+                                 CameraCue("hold", ticks=hold))
         for action, index, kind, value in (
             ("append", None, "pan", 640), ("append", None, "hold", 0),
-            ("append", None, "hold", 601), ("append", None, "set", True),
+            ("append", None, "hold", CAMERA_HOLD_MAX_TICKS + 1), ("append", None, "set", True),
             ("replace", 0, "pan", 20.5), ("up", 0, None, None),
             ("down", 3, None, None), ("remove", 4, None, None)):
             with self.subTest(action=action, index=index, kind=kind), self.assertRaises(ValueError):
