@@ -724,7 +724,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
-                                MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
+                                MoveActorStep, PlaceActorAtSavedPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
@@ -840,6 +840,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             # A room-owned but unavailable resource can still return -1.
             assignment = f"if ({query} >= 0) {{ {assignment} }}"
         return f"if ({' && '.join(guards)}) {{ {assignment} }}"
+
+    def place_actor_at_saved_position(step):
+        actor = step.actor_id
+        x, y = map(game_value_expression, (step.x_value, step.y_value))
+        bounds = [f"getActorRoom({actor}) == VAR_ROOM"]
+        bounds.extend(dict.fromkeys(b for ref in (step.x_value, step.y_value) if (b := valid_list_index(ref))))
+        # ScummC evaluates both sides of &&. Check list indices in an outer
+        # branch before evaluating any dynamic cell, not merely in a conjunct.
+        extent = f"{x} >= 0 && {x} < {room_asset.geometry.room_width} && {y} >= 0 && {y} < {room_asset.geometry.room_height}"
+        return (f"            if ({' && '.join(bounds)}) {{\n"
+                f"                if ({extent}) putActorAt({actor}, {x}, {y}, VAR_ROOM);\n"
+                "            }\n")
 
     def measure_gap_assignment(step):
         target, left, right = map(game_value_expression, (step.name, step.left, step.right))
@@ -1204,10 +1216,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # A stop observes the current point, not the previous walk destination.
         # Escape must preserve action order instead of teleporting to that destination.
         return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep, StopActorStep,
-                                                               SampleRoomPositionStep))
+                                                               SampleRoomPositionStep, PlaceActorAtSavedPositionStep))
                                           for step in sequence.steps)
 
-    ordered_motion = (MoveActorStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
+    ordered_motion = (MoveActorStep, PlaceActorAtSavedPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
                       StopActorStep, WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
@@ -1269,6 +1281,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     object_state_code(room_asset, step.hotspot_id, step.active_state, "            "),
                     f"            {name}();\n",
                 ))
+            elif isinstance(step, PlaceActorAtSavedPositionStep):
+                instructions.append(place_actor_at_saved_position(step))
             elif isinstance(step, MoveActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                putActorAt({step.actor_id}, {step.x}, {step.y}, {room_name});\n"
@@ -1546,7 +1560,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         if item.name == "stand")
                 else:
                     final_stands.pop(step.actor_id, None)
-            elif isinstance(step, (WalkActorTargetStep, PlaceActorAtObjectStep, StopActorStep)):
+            elif isinstance(step, (WalkActorTargetStep, PlaceActorAtObjectStep, PlaceActorAtSavedPositionStep, StopActorStep)):
                 final_stands.pop(step.actor_id, None)
                 end_positions.pop(step.actor_id, None)
             elif isinstance(step, (MoveActorStep, WalkActorStep)):
