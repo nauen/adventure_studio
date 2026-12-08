@@ -4799,19 +4799,20 @@ def make_app():
                                        relative_distance_choices, relative_distance_selection)
         from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
-                                              ROOM_CUE_RUNNING)
+                                              ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING)
 
         def is_motion_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_MOVING}:")
 
-        def is_cue_condition(target):
-            return isinstance(target, str) and target.startswith(f"native:{ROOM_CUE_RUNNING}:")
+        def is_running_condition(target):
+            return isinstance(target, str) and target.startswith((f"native:{ROOM_CUE_RUNNING}:",
+                                                                  f"native:{ROOM_OBJECT_SCRIPT_RUNNING}:"))
 
         def is_object_class_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:")
 
         def has_named_condition_value(target):
-            return (is_motion_condition(target) or is_cue_condition(target)
+            return (is_motion_condition(target) or is_running_condition(target)
                     or (isinstance(target, str) and target.startswith(f"native:{ACTOR_FACING}:"))
                     or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
 
@@ -5024,9 +5025,15 @@ def make_app():
             cue_states = [(f"{cue.label} {label}", f"native:{ROOM_CUE_RUNNING}:{cue.id}:{value}")
                           for cue in available_room_cues(document.room_cues, room)
                           for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
+            object_scripts = [
+                (f"Objektablauf: {item.label or item.id} {label}",
+                 f"native:{ROOM_OBJECT_SCRIPT_RUNNING}:{item.id}:{value}")
+                for item in room_asset.hotspots
+                for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))
+            ]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states, *object_scripts]
             secondary_choices = [("Keine", None), *choices]
             extras = sequence_additional_conditions(document, identity)
             context = (identity, form, extras, tuple(primary_choices), tuple(secondary_choices),
@@ -5046,7 +5053,7 @@ def make_app():
             named_value = has_named_condition_value(target)
             if is_motion_condition(target):
                 target = f"{target}:{'moving' if state else 'standing'}"
-            elif is_cue_condition(target):
+            elif is_running_condition(target):
                 target = f"{target}:{'running' if state else 'stopped'}"
             if is_distance_condition(target):
                 prefix, kind, subject, box = target.split(":", 3)
