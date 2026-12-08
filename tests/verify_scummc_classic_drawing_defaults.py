@@ -19,6 +19,7 @@ from test_native_object_script_running import source_fixture
 
 
 DRAWING = (340, 275, 710, 327)
+CONFIG_NOTICE = (236, 206, 447, 239)
 CONFIGURE = ('cursorPrintBegin();\n            cursorPrintAt(150,54);\n'
              '            cursorPrintLeft();\n            cursorPrint("CONFIGURE ONLY");')
 NEXT_DRAW = 'cursorPrintBegin();\n            cursorPrint("CONTROL PANEL READY");'
@@ -44,7 +45,10 @@ def create(upstream, output, mode):
             original = source.read_text()
             assert original.count(CONFIGURE) == 1 and original.count(NEXT_DRAW) == 1
             base = CONFIGURE.split("cursorPrintLeft();", 1)[0]
-            modified = original.replace(CONFIGURE, base + CASES[mode] + "\n            cursorPrintEnd();")
+            marker = ("cursorPrintEnd();", "printBegin();", "printAt(24,16);", "printLeft();",
+                      'print("CONFIG APPLIED");', "waitForMessage();", "printBegin();")
+            modified = original.replace(CONFIGURE, base + CASES[mode] +
+                                        "\n            " + "\n            ".join(marker))
             assert "CONFIGURE ONLY" not in modified and modified.count(NEXT_DRAW) == 1
             source.write_text(modified)
             (output / "Service.scc").write_text(modified)
@@ -71,8 +75,8 @@ def observation(output, process):
         click(*PANELS["status"][2])
         _run(["xdotool", "mousemove", "10", "10"])
 
-    def differences(base, image):
-        delta = ImageChops.difference(base.crop(DRAWING), image.crop(DRAWING)).convert("L")
+    def differences(base, image, region=DRAWING):
+        delta = ImageChops.difference(base.crop(region), image.crop(region)).convert("L")
         mask = delta.point(lambda value: 255 if value >= 20 else 0)
         box = mask.getbbox()
         return (list(box) if box is not None else [], mask.histogram()[255])
@@ -81,11 +85,24 @@ def observation(output, process):
     time.sleep(.30)
     before = screenshot()
     before.save(output / "before.png")
-    press(399, 552)
-    time.sleep(.28)
-    configured = screenshot()
+    # Pull is left of the inventory arrows, centered over the entire verb word.
+    press(420, 562)
+    until = time.monotonic() + 10
+    saw_marker = False
+    while time.monotonic() < until:
+        configured = screenshot()
+        marker_pixels = differences(before, configured, CONFIG_NOTICE)[1]
+        if marker_pixels >= 60 and not saw_marker:
+            configured.save(output / "confirmed-configure.png")
+            saw_marker = True
+        if saw_marker and marker_pixels < 25:
+            break
+        time.sleep(.05)
+    else:
+        configured.save(output / "missing-configure.png")
+        raise AssertionError(f"Configure verb/notice not observed or did not finish: {saw_marker}, {marker_pixels}")
     configured.save(output / "after-configure.png")
-    assert differences(before, configured)[1] < 30, "Configuring defaults must not draw text"
+    assert differences(before, configured)[1] < 30, "Configuring defaults must not draw raster text"
     press(232, 565)
     until = time.monotonic() + 8
     while time.monotonic() < until:
