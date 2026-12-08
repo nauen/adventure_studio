@@ -19,10 +19,12 @@ ROOM, PANEL = "Service", "StatusPanel"
 TEXT = "RELAY READY"
 
 
-def run(output, *, raster=False, modal=False):
+def run(output, *, raster=False, modal=False, raster_layout=False):
     first_kind = MODAL_TEXT_KIND if modal else RASTER_TEXT_KIND if raster else ROOM_NOTICE_KIND
     first_text = "CONFIRM 100% READY" if modal else "RASTER LABEL" if raster else TEXT
     first_x, first_y = ("", "") if modal else ("120", "54" if raster else "76")
+    if raster_layout:
+        first_text, first_x = "CONTROL PANEL READY", "150"
     first_verb = "Close" if modal else "Pull"
     second_text = "TERMINAL CONFIRMED" if modal else "ORDINARY NOTICE" if raster else TEXT
     second_x, second_y = ("120", "28") if modal or raster else ("", "")
@@ -59,11 +61,12 @@ def run(output, *, raster=False, modal=False):
             box.press("Tab")
             expect(box).to_have_value(value)
 
-        def load(path):
+        def load(path, *, mobile=False):
             nonlocal page
             if page is not None:
                 page.context.close()
-            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            viewport = {"width": 430, "height": 840} if mobile else {"width": 1440, "height": 900}
+            page = browser.new_page(viewport=viewport, accept_downloads=True)
             page.set_default_timeout(30000)
             page.on("pageerror", lambda error: errors.append(str(error)))
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
@@ -122,6 +125,9 @@ def run(output, *, raster=False, modal=False):
                 expect(control("native-notice-x")).to_have_value(first_x)
                 expect(control("native-notice-y")).to_have_value(first_y)
             field("native-notice-text", first_text)
+            if raster_layout:
+                page.locator("#native-raster-alignment").get_by_role("radio", name="Zentriert").check()
+                field("native-raster-clip", "172")
             page.locator("#native-action-replace").click()
             expect(control("native-action-steps")).to_have_value(re.compile(re.escape(first_text)))
             add("Close", second_text, second_x, second_y)
@@ -131,10 +137,13 @@ def run(output, *, raster=False, modal=False):
             rows = ((first_verb, first_kind, first_text, first_x, first_y),
                     ("Close", ROOM_NOTICE_KIND, second_text, second_x, second_y))
             for verb, kind, text, x, y in rows:
-                expected = append_sequence_step(expected, ROOM, PANEL, verb, kind, None, None, None, None,
-                                                int(x) if x else None, int(y) if y else None, subtitle=text)
+                custom_layout = raster_layout and kind == RASTER_TEXT_KIND
+                expected = append_sequence_step(expected, ROOM, PANEL, verb, kind, None, None, None,
+                                                172 if custom_layout else None, int(x) if x else None,
+                                                int(y) if y else None, "center" if custom_layout else None,
+                                                subtitle=text)
             assert story == initial_story and parse_document(raw) == parse_document(expected)
-            load(saved)
+            load(saved, mobile=raster_layout)
             for verb, kind, text, x, y in rows:
                 select_notice(verb)
                 if modal:
@@ -143,6 +152,11 @@ def run(output, *, raster=False, modal=False):
                     choose("native-action-step-pick", caption)
                 expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(kind)
                 expect(control("native-notice-text")).to_have_value(text)
+                if raster_layout and kind == RASTER_TEXT_KIND:
+                    expect(page.locator("#native-raster-alignment").get_by_role("radio", name="Zentriert")).to_be_checked()
+                    expect(control("native-raster-clip")).to_have_value("172")
+                elif raster_layout:
+                    expect(page.locator("#native-raster-alignment")).to_be_hidden()
                 if kind == MODAL_TEXT_KIND:
                     expect(control("native-notice-x")).to_be_hidden()
                 else:
@@ -156,6 +170,7 @@ def run(output, *, raster=False, modal=False):
             (output / report_name).write_text(json.dumps({
                 "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
+                **({"centered_and_clipped_after_mobile_reopen": True} if raster_layout else {}),
             }, indent=2) + "\n")
         except Exception:
             (output / "chrome-errors.json").write_text(json.dumps(errors, indent=2))
@@ -167,4 +182,6 @@ def run(output, *, raster=False, modal=False):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), raster="--raster" in sys.argv[2:], modal="--modal" in sys.argv[2:])
+    layout = "--raster-layout" in sys.argv[2:]
+    run(Path(sys.argv[1]), raster=layout or "--raster" in sys.argv[2:],
+        modal="--modal" in sys.argv[2:], raster_layout=layout)

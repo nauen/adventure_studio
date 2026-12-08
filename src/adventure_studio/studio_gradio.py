@@ -1783,6 +1783,13 @@ def make_app():
                     with gr.Row():
                         native_notice_x = gr.Number(label="Abstand von links (X)", precision=0, elem_id="native-notice-x")
                         native_notice_y = gr.Number(label="Abstand von oben (Y)", precision=0, elem_id="native-notice-y")
+                    with gr.Row(visible=False) as native_raster_layout:
+                        native_raster_alignment = gr.Radio(
+                            label="Ausrichtung am X-Punkt",
+                            choices=[("Standard", "default"), ("Linksbündig", "left"), ("Zentriert", "center")],
+                            value="default", elem_id="native-raster-alignment")
+                        native_raster_clip = gr.Number(label="Rechter Textrand (X, optional)", precision=0,
+                                                       elem_id="native-raster-clip")
             with gr.Group(visible=False) as native_room_light:
                 gr.Markdown("Ändert die Raumpalette im Spiel. Vorschau auf dem Hintergrund; "
                             "Objekte mit demselben Palettenplatz können sich ebenfalls ändern.")
@@ -4029,13 +4036,14 @@ def make_app():
                     gr.update(label=text_label, placeholder=text_placeholder),
                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
                     gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND),
-                    gr.update(visible=kind == VERB_PRESENTATION_KIND))
+                    gr.update(visible=kind == VERB_PRESENTATION_KIND),
+                    gr.update(visible=kind == RASTER_TEXT_KIND))
 
         # Paint the selected action's fields without waiting behind preview work.
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation],
                            [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
-                            native_target, native_actor, native_animation, native_face_direction, native_cue_target, native_notice_text, native_notice_position, native_notice, native_verb_availability],
+                            native_target, native_actor, native_animation, native_face_direction, native_cue_target, native_notice_text, native_notice_position, native_notice, native_verb_availability, native_raster_layout],
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def music_action_defaults(kind):
@@ -5390,6 +5398,8 @@ def make_app():
                 amount, availability = None, fields[4]
                 notice = (fields[7] or "", None, None)
                 face = gr.skip()
+            elif fields[0] == RASTER_TEXT_KIND:
+                amount, face = None, gr.skip()
 
             return (fields[0], gr.update(choices=sources, value=fields[1]),
                     animation,
@@ -5397,13 +5407,15 @@ def make_app():
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
                     cue,
                     amount, gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, text, None,
-                    *notice, availability or "unchanged", picker, fallback, context, selection)
+                    *notice, availability or "unchanged", picker, fallback,
+                    (fields[7] if fields[0] == RASTER_TEXT_KIND and fields[7] != "S" else "default"),
+                    fields[4] if fields[0] == RASTER_TEXT_KIND else None, context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
                      native_verb_availability, native_choice_picker, native_choice_fallback,
-                     native_step_loaded, native_step_selection]
+                     native_raster_alignment, native_raster_clip, native_step_loaded, native_step_selection]
         def native_choose_sequence(raw, identity, room=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -7230,7 +7242,7 @@ def make_app():
             control.input(lambda: None, [], [native_movement_draft])
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
@@ -7251,8 +7263,13 @@ def make_app():
             if kind in ROOM_NOTICE_KINDS:
                 if kind in POSITIONLESS_NOTICE_KINDS:
                     notice_x = notice_y = None
-                args = (*args[:index + 2], notice_x, notice_y, args[index + 4],
-                        notice_text, *args[index + 6:])
+                if kind == RASTER_TEXT_KIND:
+                    alignment = None if raster_align == "default" else raster_align
+                    args = (*args[:index + 1], raster_clip, notice_x, notice_y, alignment,
+                            notice_text, *args[index + 6:])
+                else:
+                    args = (*args[:index + 2], notice_x, notice_y, args[index + 4],
+                            notice_text, *args[index + 6:])
             elif kind == VERB_PRESENTATION_KIND:
                 availability = None if verb_availability == "unchanged" else verb_availability
                 args = (*args[:index + 1], availability, *args[index + 2:index + 4],
@@ -7265,12 +7282,13 @@ def make_app():
             return native_edit(action, raw, *args, **options)
 
         def add_with_use_source(draft, raw, *args):
-            target, box, x, y, condition_state, reference, operator, members, source, cue, *notice = args[-15:]
+            tail = 10 + len(notice_inputs)
+            target, box, x, y, condition_state, reference, operator, members, source, cue, *notice = args[-tail:]
             # WalkTo and TalkTo create their first guard atomically. Other
             # interactions keep the existing separate "Bedingung speichern" edit.
             atomic_operator = operator if args[2] in ("WalkTo", "TalkTo") and variable_value(target) else "=="
             choices = live_value_choices(parse_document(raw)) if raw and atomic_operator == "one_of" else ()
-            args = (*args[:-15], condition_box_target(raw, target, box, args[0], x, y),
+            args = (*args[:-tail], condition_box_target(raw, target, box, args[0], x, y),
                     rhs_value(target, condition_state, reference, atomic_operator, members, choices))
             if raw and args[2] == "Use":
                 room = next(r for r in parse_document(raw).rooms if r.name == args[0])
@@ -7290,7 +7308,8 @@ def make_app():
         native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
                               [native_state, native_sequence, native_use_source],
                               [native_state, *native_outputs, native_report])
-        notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability, native_choice_fallback]
+        notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability,
+                         native_choice_fallback, native_raster_alignment, native_raster_clip]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

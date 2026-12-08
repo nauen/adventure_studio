@@ -891,7 +891,9 @@ def _step_dict(step) -> dict:
         if isinstance(step, VoiceLineStep)
         else {"type": "room_notice", "text": step.text,
               **({"presentation": step.presentation} if step.presentation != "notice" else {}),
-              **({"x": step.x, "y": step.y} if step.x is not None else {})}
+              **({"x": step.x, "y": step.y} if step.x is not None else {}),
+              **({"alignment": step.alignment} if step.alignment is not None else {}),
+              **({"clip_right": step.clip_right} if step.clip_right is not None else {})}
         if isinstance(step, RoomNoticeStep)
         else {"type": "verb_presentation", "verb": step.verb,
               **({"label": step.label} if step.label is not None else {}),
@@ -2604,9 +2606,11 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
             steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))
         elif kind == "room_notice":
-            step = _only(raw_step, {"type", "text", "x", "y", "presentation"}, {"type", "text"})
+            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right"},
+                         {"type", "text"})
             steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y"),
-                                        step.get("presentation", "notice")))
+                                        step.get("presentation", "notice"), step.get("alignment"),
+                                        step.get("clip_right")))
         elif kind == "voice_line":
             step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks"},
                          {"type", "sound_id", "text"})
