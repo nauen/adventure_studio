@@ -78,7 +78,62 @@ def observe(out, process):
             "second_start_did_not_restart": True}
 
 
-def play(browser, output):
+
+def observe_cancel(out, process):
+    from adventure_studio.scumm_station_probe import _click, close_rgb
+    from replay_station_v6_balanced_scene_pause import OPEN, CLOSE, ROOF, TIMER, COMPANION
+
+    armed, cancel = (40,175,235), (240,210,61)
+    target_waiting, target_done = (80,105,125), (245,105,35)
+    companion_waiting, companion_done = (74,81,91), (156,90,234)
+
+    def act(verb):
+        _click(*verb)
+        _click(*PANELS["status"][2])
+        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+
+    def capture():
+        assert process.poll() is None
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    def tint(image, point, rgb):
+        return close_rgb(image.getpixel(point), rgb, 8)
+
+    def wait(label, *colors):
+        end = time.monotonic() + 10
+        while time.monotonic() < end:
+            image = capture()
+            if all(tint(image, point, value) for point, value in colors):
+                image.save(out / (label + ".png"))
+                return time.monotonic()
+            time.sleep(.045)
+        image.save(out / (label + "-missing.png"))
+        raise AssertionError(label)
+
+    def start(label):
+        act(OPEN)
+        return wait(label, (ROOF, armed), (TIMER, target_waiting), (COMPANION, companion_waiting))
+
+    act(CLOSE)
+    wait("idle-cancel-requests-do-not-harm-input", (ROOF, cancel))
+    begun = start("both-object-actions-begin")
+    act(CLOSE)
+    stopped = wait("cancel-action-executed", (ROOF, cancel), (TIMER, target_waiting))
+    assert stopped - begun < 2.5
+    independent = wait("companion-completes", (COMPANION, companion_done), (TIMER, target_waiting))
+    assert 1.8 < independent - begun < 4.5
+    while time.monotonic() < begun + 6.1:
+        image = capture()
+        assert tint(image, TIMER, target_waiting) and tint(image, COMPANION, companion_done)
+        time.sleep(.05)
+    image.save(out / "cancelled-target-never-completed.png")
+    again = start("new-interaction-can-restart-target")
+    done = wait("new-target-run-finishes", (TIMER, target_done), (COMPANION, companion_done))
+    assert 3.8 < done - again < 6.8
+    return {"cancelled_target": True, "other_object_completed_seconds": round(independent-begun,3),
+            "can_restart": True, "restarted_completes_seconds": round(done-again,3)}
+
+def play(browser, output, cancel=False):
     archive = browser / "studio.zip"
     report = json.loads((browser / "browser-start-room-object.json").read_text())
     assert sha256(archive.read_bytes()).hexdigest() == report["archive_sha256"]
@@ -91,7 +146,7 @@ def play(browser, output):
     for name, digest in report["linked_sha256"].items():
         assert sha256((game / name).read_bytes()).hexdigest() == digest
     native = play_station(game, output / "object-script", game / "project.json",
-                          service_check_only=True, service_observer=observe)
+                          service_check_only=True, service_observer=observe_cancel if cancel else observe)
     assert native["service_check_passed"]
     endings = play_station(game, output / "both-endings", game / "project.json")
     assert endings["passed"] and endings["native_both_endings_same_visible_consequence"]
@@ -103,4 +158,4 @@ def play(browser, output):
 
 
 if __name__ == "__main__":
-    play(*map(Path, sys.argv[1:]))
+    play(*map(Path, sys.argv[1:3]), "--cancel" in sys.argv[3:])

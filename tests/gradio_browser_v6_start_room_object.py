@@ -11,30 +11,52 @@ from playwright.sync_api import expect, sync_playwright
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, append_selected_sequence_step, compose_story_project
-from adventure_studio.scumm_room_object_start import START_ROOM_OBJECT_KIND as KIND
+from adventure_studio.scumm_room_object_start import START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND
 from gradio_browser_v6_costume_preload import download
 from test_native_object_script_running import rule, source_fixture
 
-ACTION = "Service / StatusPanel / Open"
-KEY = "Service|StatusPanel|Open"
+def armed_fixture():
+    story, raw = source_fixture(seconds=5)
+    def step(obj, verb, kind, value=None, *, target=None, color=None):
+        nonlocal raw
+        raw = append_sequence_step(raw, "Service", obj, verb, kind,
+                                   None, None, target, value, subtitle=color)
+
+    step("AlarmPanel", "Pull", "Raumfarbe setzen", 10, color="#f56923")
+    step("Door2", "Push", "Warten", 3)
+    step("Door2", "Push", "Raumfarbe setzen", 11, color="#9c5aea")
+    for index, value in ((9, "#28afeb"), (10, "#50697d"), (11, "#4a515b")):
+        step("StatusPanel", "Open", "Raumfarbe setzen", index, color=value)
+    step("StatusPanel", "Open", START_ROOM_OBJECT_KIND, target="AlarmPanel:Pull")
+    step("StatusPanel", "Open", START_ROOM_OBJECT_KIND, target="Door2:Push")
+    step("StatusPanel", "Close", "Raumfarbe setzen", 9, color="#f0d23d")
+    return story, raw
 
 
-def run(output):
+def run(output, cancel=False):
     output.mkdir()
-    story, raw = source_fixture(seconds=8)
-    raw = append_sequence_step(raw, "Service", "StatusPanel", "Open", "Warten",
-                               None, None, None, 1)
-    raw = rule(raw, "AlarmPanel", "running", "MACHINE IS RUNNING")
-    raw = rule(raw, "AlarmPanel", "stopped", "MACHINE IS STOPPED")
+    kind = STOP_ROOM_OBJECT_KIND if cancel else START_ROOM_OBJECT_KIND
+    verb = "Close" if cancel else "Open"
+    action, key = f"Service / StatusPanel / {verb}", f"Service|StatusPanel|{verb}"
+    if cancel:
+        story, raw = armed_fixture()
+    else:
+        story, raw = source_fixture(seconds=8)
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Open", "Warten",
+                                   None, None, None, 1)
+        raw = rule(raw, "AlarmPanel", "running", "MACHINE IS RUNNING")
+        raw = rule(raw, "AlarmPanel", "stopped", "MACHINE IS STOPPED")
     source = output / "original.studio.json"
     source.write_text(canonical_studio_project(story, compose_story_project(story, raw)))
     story, raw = parse_studio_project(source.read_text())
     project = parse_document(raw)
     expected = parse_document(append_selected_sequence_step(
-        raw, KEY, KIND, None, None, "AlarmPanel:Pull", None))
+        raw, key, kind, None, None, "AlarmPanel" if cancel else "AlarmPanel:Pull", None))
     service = next(item for item in project.rooms if item.name == "Service")
     alarm = next(h for h in service.hotspots if h.id == "AlarmPanel")
-    target = f"{alarm.label}: Ziehen"
+    target = alarm.label if cancel else f"{alarm.label}: Ziehen"
+    description = "AlarmPanel: laufende Objektaktion abbrechen" if cancel else "AlarmPanel: Ziehen auslösen"
+    expected_steps = re.compile(re.escape(description) if cancel else r"Warten: 1 s.*"+re.escape(description), re.S)
     saved = output / "saved.studio.json"
     archive = output / "studio.zip"
     with sync_playwright() as pw:
@@ -69,26 +91,26 @@ def run(output):
                 page.locator(f"{workspace} button.label-wrap.open").click()
             choose("native-room", "Service")
             choose("native-hotspot", "StatusPanel")
-            choose("native-condition-sequence", ACTION + " [sonst/immer]")
-            expect(page.locator("#native-condition-selection textarea")).to_have_value(ACTION)
+            choose("native-condition-sequence", action + " [sonst/immer]")
+            expect(page.locator("#native-condition-selection textarea")).to_have_value(action)
             steps = page.locator("#native-action-steps textarea")
             action_form = page.locator("#native-action-kind [role=combobox]")
             if width > 400:
-                choose("native-action-kind", KIND)
+                choose("native-action-kind", kind)
                 choose("native-action-target", target)
                 page.locator("#native-action-add-selected").click()
-                expect(steps).to_have_value(re.compile(r"Warten: 1 s.*AlarmPanel: Ziehen auslösen", re.S))
+                expect(steps).to_have_value(expected_steps)
                 download(page, "studio-project-save", "studio-project-download", saved)
                 stored_story, stored_raw = parse_studio_project(saved.read_text())
                 assert stored_story == story and parse_document(stored_raw) == expected
             else:
-                expect(steps).to_have_value(re.compile(r"Warten: 1 s.*AlarmPanel: Ziehen auslösen", re.S))
+                expect(steps).to_have_value(expected_steps)
                 picker = page.locator("#native-action-step-pick")
                 combo = picker.get_by_role("combobox")
-                if "AlarmPanel: Ziehen auslösen" not in combo.input_value():
+                if description not in combo.input_value():
                     combo.click()
-                    picker.get_by_role("option", name=re.compile("AlarmPanel: Ziehen auslösen")).click()
-                expect(action_form).to_have_value(KIND)
+                    picker.get_by_role("option", name=re.compile(re.escape(description))).click()
+                expect(action_form).to_have_value(kind)
                 expect(page.locator("#native-action-target [role=combobox]")).to_have_value(target)
                 download(page, "native-game-export-button", "native-game-export-file", archive)
             page.context.close()
@@ -104,4 +126,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), "--cancel" in sys.argv[2:])

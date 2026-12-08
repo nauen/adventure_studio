@@ -16,7 +16,8 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
-from .scumm_room_object_start import START_ROOM_OBJECT_KIND, StartRoomObjectStep
+from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
+                                     StartRoomObjectStep, StopRoomObjectStep)
 from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
 from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep,
                                      key_for_form, key_from_form)
@@ -5039,6 +5040,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
         return f"Warten: {step.seconds} s"
+    if isinstance(step, StopRoomObjectStep):
+        return f"{step.object_id}: laufende Objektaktion abbrechen"
     if isinstance(step, StartRoomObjectStep):
         return f"{step.object_id}: {SCREEN_VERBS[step.verb]} auslösen"
     if isinstance(step, TimedObjectStateStep):
@@ -5326,6 +5329,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             step = RoomCueStep(target_id, operation)
     elif kind in MOVEMENT_ANIMATION_KINDS:
         step = ActorMovementAnimationStep(actor_id, animation, MOVEMENT_ANIMATION_KINDS[kind])
+    elif kind == STOP_ROOM_OBJECT_KIND:
+        step = StopRoomObjectStep(target_id)
     elif kind == START_ROOM_OBJECT_KIND:
         if not isinstance(target_id, str) or ":" not in target_id:
             raise ValueError("Bitte eine vorhandene Objektaktion wählen.")
@@ -5762,6 +5767,8 @@ def _step_fields(step):
                 step.timeout_seconds or 0, 0, 0, "S")
     if isinstance(step, DelayStep):
         return ("Warten", None, None, None, step.seconds, 320, 100, "S")
+    if isinstance(step, StopRoomObjectStep):
+        return (STOP_ROOM_OBJECT_KIND, None, None, step.object_id, 0, 0, 0, "S")
     if isinstance(step, StartRoomObjectStep):
         return (START_ROOM_OBJECT_KIND, None, None, f"{step.object_id}:{step.verb}", 0, 0, 0, "S")
     if isinstance(step, TimedObjectStateStep):
