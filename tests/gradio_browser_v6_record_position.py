@@ -70,8 +70,8 @@ def return_fixture():
 
 def run(output, restore=False, walk=False):
     output.mkdir(parents=True, exist_ok=True)
-    story, raw = return_fixture() if restore else fixture()
     restore = restore or walk
+    story, raw = return_fixture() if restore else fixture()
     position_kind = WALK_TO_SAVED_POSITION_KIND if walk else SAVED_ACTOR_POSITION_KIND
     verb = "Pull" if restore else "Open"
     identity = f"{ROOM}|{PANEL}|{verb}"
