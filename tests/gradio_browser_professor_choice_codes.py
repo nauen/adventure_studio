@@ -84,6 +84,11 @@ def run(output, from_desktop=None):
 
         def open_sequence(hotspot, verb):
             select(page, "native-condition-sequence", f"Office / {hotspot} / {verb} [sonst/immer]")
+            # Complete the ordinary dropdown focus cycle before reading the
+            # loaded draft. Its caption alone is not the stored interaction.
+            field = page.locator("#native-condition-sequence").get_by_role("combobox")
+            field.focus()
+            field.press("Tab")
             expect(control("native-condition-selection")).to_have_value(f"Office / {hotspot} / {verb}", timeout=30000)
             expect(control("native-action-step-selection")).to_have_value(f"Office / {hotspot} / {verb} / Schritt 1")
 
