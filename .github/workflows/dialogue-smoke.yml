@@ -9,12 +9,24 @@ jobs:
   editor:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [candidate, baseline]
     steps:
       - uses: actions/checkout@v4
+      - if: matrix.code == 'baseline'
+        uses: actions/checkout@v4
+        with:
+          ref: 50263d2e90f0a613dae41e8039a5779d62cbc1da
+          path: base-studio
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+      - name: Install the selected Studio version
+        run: |
+          if [ '${{ matrix.code }}' = baseline ]; then cd base-studio; fi
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
       - uses: actions/download-artifact@v4
         with:
           name: station-v6-assigned-walkbox-product
@@ -22,7 +34,9 @@ jobs:
           github-token: ${{ github.token }}
           path: /tmp/station-reference
       - name: Run focused Studio callback tests
-        run: PYTHONPATH=tests:. python -m unittest test_gradio_step_draft_context test_gradio_condition_draft_context
+        run: |
+          if [ '${{ matrix.code }}' = baseline ]; then cd base-studio; fi
+          PYTHONPATH=tests:. python -m unittest test_gradio_step_draft_context test_gradio_condition_draft_context
       - name: Check existing actions and opposite variants via real Chrome
         timeout-minutes: 12
         run: |
@@ -41,6 +55,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: studio-quick-action-roundtrip-log
+          name: studio-quick-action-roundtrip-${{ matrix.code }}
           path: /tmp/editor-short/
           if-no-files-found: ignore

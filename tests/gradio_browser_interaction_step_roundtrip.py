@@ -64,9 +64,31 @@ def verify(source, chromium, reopen_sound=False):
 
         def set_value(value):
             amount = field("native-action-amount")
-            amount.fill(str(value), timeout=60000)
-            page.keyboard.press("Tab")
+            amount.press("ControlOrMeta+a")
+            amount.press(str(value))
+            amount.press("Tab")
             expect(amount).to_have_value(str(value), timeout=60000)
+
+        def submit_action(id, value):
+            # Capture only the action's numeric argument, not the project
+            # carried in the same Gradio request. The input's visible value
+            # and the queued value must agree.
+            config = page.request.get("http://127.0.0.1:7860/config").json()
+            widgets = {w["props"].get("elem_id"): w["id"] for w in config["components"]}
+            endpoint, = (action for action in config["dependencies"]
+                         if [widgets[id], "click"] in action["targets"])
+            offset = endpoint["inputs"].index(widgets["native-action-amount"])
+
+            def intended(request):
+                return (request.url.endswith("/queue/join")
+                        and request.method == "POST"
+                        and request.post_data_json.get("fn_index") == endpoint["id"])
+
+            with page.expect_request(intended, timeout=30000) as sent:
+                click(id)
+            sent_value = sent.value.post_data_json["data"][offset]
+            print(f"{id}: Studio queued amount {sent_value!r}", flush=True)
+            assert sent_value == value, (id, value, sent_value)
 
         def step(value):
             expect(field("native-action-steps")).to_have_value(
@@ -93,13 +115,13 @@ def verify(source, chromium, reopen_sound=False):
         pick("native-action-kind", "Objektzustand setzen")
         pick("native-action-target", "Objekt: StatusPanel")
         set_value(0)
-        click("native-action-add")
+        submit_action("native-action-add", 0)
         step(0)
         expect(field("native-action-step-selection")).to_have_value(
             "Service / StatusPanel / Close / Schritt 1", timeout=90000)
         print("New action 0 was saved; prepare replacement", flush=True)
         set_value(1)
-        click("native-action-replace")
+        submit_action("native-action-replace", 1)
         step(1)
         positive = "Service / StatusPanel / Close [wenn AlarmPanel=1]"
         negative = "Service / StatusPanel / Close [wenn AlarmPanel=0]"
@@ -117,7 +139,7 @@ def verify(source, chromium, reopen_sound=False):
         expect(field("native-condition-sequence")).to_have_value(negative)
         step(1)
         set_value(0)
-        click("native-action-replace")
+        submit_action("native-action-replace", 0)
         step(0)
         click("studio-project-save")
         link = page.locator("#studio-project-download a[download]").first
