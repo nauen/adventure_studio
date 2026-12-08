@@ -5013,23 +5013,17 @@ def make_app():
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
                      native_verb_availability, native_step_loaded, native_step_selection]
-        def native_choose_sequence(raw, identity, room=None, loaded_step=None, loaded_condition=None):
-            step_owns_selection = loaded_step is not None and loaded_step[0] == identity
-            condition = native_condition_update(raw, identity, room, loaded_condition, None)
-            if step_owns_selection:
-                # The authoring write already published its step. A separate
-                # condition refresh must not reset that step or its draft.
-                return (*((gr.skip(),) * 3), *condition, *((gr.skip(),) * len(step_form)))
+        def native_choose_sequence(raw, identity, room=None):
             view = native_sequence_update(raw, identity)
+            condition = native_condition_update(raw, identity, room, None, None)
             return (*view, *condition, *native_step_update(raw, identity, view[0]["value"]))
 
-        # A changed selection loads both drafts. Programmatic updates that
-        # already published the same identity are skipped above.
-        native_sequence.change(native_choose_sequence,
-                              [native_state, native_sequence, native_room, native_step_loaded, native_condition_loaded],
+        # Selecting an existing interaction only reads the document. Return
+        # both drafts together without waiting behind room preview refreshes.
+        # Edits still validate their loaded identity against the project.
+        native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room],
                               [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
-                              trigger_mode="always_last", show_progress="hidden",
-                              concurrency_id="native-step-editor", concurrency_limit=1)
+                              queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,
                           [native_state, native_sequence, native_step, native_step_loaded], step_form,
                           trigger_mode="always_last", concurrency_id="native-step-editor",

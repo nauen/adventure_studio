@@ -50,7 +50,7 @@ class StepDraftContextTest(unittest.TestCase):
         self.assertEqual(sequence_steps(edited, yes), ("Objekt StatusPanel: Zustand 0",))
         self.assertEqual(action_amount(updater, updater.fn(edited, no, 0, shown[-2])), 1)
 
-    def test_switched_interaction_shares_authoring_order_with_variant_edits(self):
+    def test_only_direct_selection_can_reload_the_shared_step_form(self):
         from adventure_studio.studio_gradio import make_app
         app = make_app()
         sequence = next(c for c in app.blocks.values()
@@ -59,18 +59,17 @@ class StepDraftContextTest(unittest.TestCase):
                       if getattr(c, "elem_id", None) == "native-action-amount")
         by_name = {getattr(f.fn, "__name__", ""): f for f in app.fns.values()}
         direct = by_name["native_choose_sequence"]
-        self.assertEqual(direct.targets, [(sequence._id, "change")])
-        self.assertEqual(direct.concurrency_id, "native-step-editor")
-        self.assertEqual(direct.concurrency_limit, 1)
+        self.assertIn((sequence._id, "input"), direct.targets)
+        self.assertFalse(direct.queue, "Selecting an interaction must not wait on unrelated refresh jobs")
         self.assertIn(amount, direct.outputs)
         condition_selection = next(c for c in app.blocks.values()
                                    if getattr(c, "elem_id", None) == "native-condition-selection")
         self.assertIn(condition_selection, direct.outputs)
         self.assertNotIn((sequence._id, "change"), by_name["native_condition_update"].targets)
-        self.assertTrue(all(event == "input" for _, event in by_name["native_step_update"].targets))
+        for name in ("native_choose_sequence", "native_step_update"):
+            self.assertTrue(all(event == "input" for _, event in by_name[name].targets))
 
     def test_choose_sequence_sets_amount_and_summary_together(self):
-        import gradio as gr
         from adventure_studio.studio_gradio import make_app
         with tempfile.TemporaryDirectory() as work:
             _, original = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
@@ -87,19 +86,4 @@ class StepDraftContextTest(unittest.TestCase):
         by_field = {getattr(control, "elem_id", None): value
                     for control, value in zip(select.outputs, chosen, strict=True)}
         self.assertEqual(by_field["native-condition-selection"], "Service / StatusPanel / Open")
-        context = by_field["native-action-step-selection"]
-        self.assertEqual(context, "Service / StatusPanel / Open / Schritt 1")
-        # A selection emitted by a publish already owns this form. It must
-        # not reset the draft or snap the author back to the first step.
-        updater = next(f for f in app.fns.values()
-                       if getattr(f.fn, "__name__", "") == "native_condition_update")
-        loaded_condition = next(value for control, value in zip(select.outputs, chosen, strict=True)
-                                if control is updater.inputs[3])
-        self.assertEqual(loaded_condition[0], "Service|StatusPanel|Open")
-        stayed = select.fn(raw, "Service|StatusPanel|Open", "Service",
-                           ("Service|StatusPanel|Open", 1, chosen[-2][2]), loaded_condition)
-        self.assertEqual(stayed, (gr.skip(),) * len(chosen))
-        refreshed = select.fn(raw, "Service|StatusPanel|Open", "Service", chosen[-2], None)
-        self.assertEqual(action_amount(select, refreshed), gr.skip())
-        switched = select.fn(raw, "Service|AlarmPanel|Close", "Service", chosen[-2], loaded_condition)
-        self.assertEqual(action_amount(select, switched), 1)
+        self.assertEqual(action_amount(select, select.fn(raw, "Service|AlarmPanel|Close")), 1)
