@@ -604,16 +604,16 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 return report
             baseline_start = capture("before-alarm")["pcm_offset"]
             # Before the alarm the acknowledgement must be rejected.
-            _click(392, 524)
-            _click(*PANELS["status"][2])
+            _push_terminal(*PANELS["status"][2])
             time.sleep(2)
             initial = capture("acknowledgement-blocked")
             if not service_ready(initial):
                 raise RuntimeError("Acknowledgement changed the room before the alarm")
             baseline_end = initial["pcm_offset"]
             report["native_acknowledgement_blocked_before_alarm"] = True
-            _click(392, 524)
-            _click(*PANELS["alarm"][2])
+            # Park the real cursor outside both indicator regions before
+            # taking color samples; its authored palette can match a cover.
+            _push_terminal(*PANELS["alarm"][2])
             started = time.monotonic()
             ack_sent = False
             ack_index = None
@@ -627,11 +627,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 if panel_active(item, "alarm") and not ack_sent:
                     # No host waits for Actor completion; issue another real
                     # verb input as soon as the alarm is visibly active.
-                    # Keep two distinct X11 clicks. A zero-delay combined
-                    # command can move the pointer before ScummVM samples the
-                    # verb selection, causing WalkTo instead of Push.
-                    _click(392, 524)
-                    _click(*PANELS["status"][2])
+                    _push_terminal(*PANELS["status"][2])
                     ack_sent = True
                 if panel_active(item, "status") and ack_index is None:
                     if not ack_sent:
