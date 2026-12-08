@@ -36,7 +36,7 @@ jobs:
           trap 'cp /tmp/adventure-studio/gradio.log /tmp/professor-choice-values/studio.log || true' EXIT
           python -m unittest test_v6_choice_game_value test_game_value_transfer test_live_game_value_comparison
           python tests/gradio_browser_professor_choice_codes.py /tmp/professor-choice-values/desktop
-          python tests/gradio_browser_v6_costume_priority.py /tmp/professor-choice-values/mobile /tmp/professor-choice-values/desktop
+          python tests/gradio_browser_professor_choice_codes.py /tmp/professor-choice-values/mobile /tmp/professor-choice-values/desktop
           cmp /tmp/professor-choice-values/desktop/professor-choice.studio.json /tmp/professor-choice-values/mobile/professor-choice.studio.json
           cmp /tmp/professor-choice-values/desktop/adventure.zip /tmp/professor-choice-values/mobile/adventure.zip
       - name: Play the exact exports and both reference endings

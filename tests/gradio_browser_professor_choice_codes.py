@@ -51,15 +51,19 @@ def run(output, from_desktop=None):
     saved, game = output / "professor-choice.studio.json", output / "adventure.zip"
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
-        page = browser.new_page(viewport={"width": 390 if mobile else 1440, "height": 900}, accept_downloads=True)
-        page.set_default_timeout(60000)
-        for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
-            page.route(f"https://{host}/**", lambda route: route.abort())
+        page = None
 
         def control(item):
             return page.locator(f"#{item} input, #{item} textarea").first
 
         def load(path):
+            nonlocal page
+            if page is not None:
+                page.context.close()
+            page = browser.new_page(viewport={"width": 390 if mobile else 1440, "height": 900}, accept_downloads=True)
+            page.set_default_timeout(60000)
+            for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+                page.route(f"https://{host}/**", lambda route: route.abort())
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(control("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen", timeout=60000)
@@ -76,9 +80,26 @@ def run(output, from_desktop=None):
             expect(control("native-project-report")).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
             select(page, "native-room", "Office")
 
+        def open_sequence(hotspot, verb):
+            select(page, "native-condition-sequence", f"Office / {hotspot} / {verb} [sonst/immer]")
+            expect(control("native-condition-selection")).to_have_value(f"Office / {hotspot} / {verb}", timeout=30000)
+            expect(control("native-action-step-selection")).to_have_value(f"Office / {hotspot} / {verb} / Schritt 1")
+
+        def choice_form(fallback):
+            expect(control("native-action-kind")).to_have_value(LABEL)
+            expect(control("native-action-actor")).to_have_value("Variable: Archivfach")
+            expect(control("native-action-target")).to_have_value("Variable: Code")
+            expect(control("native-action-subtitle")).to_have_value("\n".join(map(str, VALUES)))
+            expect(control("native-action-amount")).to_have_value("" if fallback is None else str(fallback))
+
         def author(hotspot, fallback):
+            # Paired existing interaction provides a deterministic, distinct
+            # loaded identity and visible editor state before authoring Pull.
+            open_sequence(hotspot, "Close")
+            expect(control("native-action-kind")).to_have_value("Spielvariable setzen")
             select(page, "native-hotspot", hotspot)
             select(page, "native-action-verb", "Pull")
+            expect(control("native-action-verb")).to_have_value("Pull")
             select(page, "native-action-kind", LABEL)
             expect(control("native-action-actor")).to_have_accessible_name("Auswahlwert (Platznummer)")
             select(page, "native-action-actor", "Variable: Archivfach")
@@ -87,11 +108,14 @@ def run(output, from_desktop=None):
             values.fill("\n".join(map(str, VALUES)))
             values.press("Tab")
             amount = control("native-action-amount")
+            expect(amount).to_have_accessible_name("Ersatzwert (optional)")
             expect(amount).to_have_value("")
             if fallback is not None:
                 amount.fill(str(fallback))
                 amount.press("Tab")
+            choice_form(fallback)
             page.locator("#native-action-add").click()
+            expect(control("native-condition-selection")).to_have_value(f"Office / {hotspot} / Pull", timeout=30000)
             expect(control("native-action-steps")).to_have_value(re.compile(r"1\. Wert anhand einer Auswahl setzen: Archivfach → Code"))
 
         try:
@@ -100,15 +124,14 @@ def run(output, from_desktop=None):
             else:
                 load(original)
                 for hotspot, fallback in ACT_PATHS:
-                    # Each operation starts from a deliberate kind selection so the optional
-                    # blank for the first action is not accidentally reused as a typed value.
-                    select(page, "native-action-kind", "Warten")
                     author(hotspot, fallback)
                 download(page, "studio-project-save", "studio-project-download", saved)
                 load(saved)
-            for hotspot, _ in ACT_PATHS:
-                select(page, "native-condition-sequence", f"Office / {hotspot} / Pull [sonst/immer]")
+            for hotspot, fallback in ACT_PATHS:
+                open_sequence(hotspot, "Close")
+                open_sequence(hotspot, "Pull")
                 expect(control("native-action-steps")).to_have_value(re.compile(r"Archivfach → Code"))
+                choice_form(fallback)
             if mobile:
                 download(page, "studio-project-save", "studio-project-download", saved)
             download(page, "native-game-export-button", "native-game-export-file", game)
@@ -127,7 +150,8 @@ def run(output, from_desktop=None):
                 "archive_sha256": sha256(game.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
-            page.screenshot(path=str(output / "professor-choice-browser-failure.png"), timeout=10000)
+            if page is not None:
+                page.screenshot(path=str(output / "professor-choice-browser-failure.png"), timeout=10000)
             raise
         finally:
             browser.close()
