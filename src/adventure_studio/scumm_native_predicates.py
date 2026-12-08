@@ -19,6 +19,7 @@ ACTOR_LAYER_PREFIX = f"native:{ACTOR_LAYER}:"
 ACTOR_ELEVATION = "actor-elevation"
 ACTOR_ELEVATION_PREFIX = f"native:{ACTOR_ELEVATION}:"
 ROOM_CUE_RUNNING = "room-cue-running"
+ROOM_OBJECT_SCRIPT_RUNNING = "room-object-script-running"
 OBJECT_CLASS = "object-class"
 UNTOUCHABLE_CLASS = 32
 ACTOR_FACING = "actor-facing"
@@ -263,7 +264,8 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         return (f"getActorCostume({predicate.subject}) "
                 f"{'==' if predicate.want else '!='} ResRoom::{predicate.costume}Cost")
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
-                "sound-active", "actor-in-current-room", ACTOR_MOVING, ROOM_CUE_RUNNING, INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
+                "sound-active", "actor-in-current-room", ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING,
+                INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
             or type(predicate.want) is not bool):
         raise ValueError("Keine unterstützte native Bedingung.")
     if (not isinstance(predicate.subject, str)
@@ -282,6 +284,10 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         return condition if predicate.want else f"!{condition}"
     if predicate.box_index is not None:
         raise ValueError("Nur eine Laufbox-Bedingung kann eine Laufbox-Nummer enthalten")
+    if predicate.kind == ROOM_OBJECT_SCRIPT_RUNNING:
+        _require_room_object(predicate.subject, inventory_rooms, room_name)
+        # Native v6 checks the object ID in WIO_ROOM, not local/global cue slots.
+        return f"isRoomScriptRunning({predicate.subject}) {'!=' if predicate.want else '=='} 0"
     if predicate.kind == ROOM_CUE_RUNNING:
         native = (cue_symbols or {}).get(predicate.subject)
         if native is None:

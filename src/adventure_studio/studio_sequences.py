@@ -43,7 +43,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
 from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_proximity import DISTANCE_PREFIX, DistancePredicate
 from .studio_proximity import parse_relative_distance
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
@@ -4619,6 +4619,8 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         return f"{predicate.subject} {'in Bewegung' if predicate.want else 'steht'} im Raum"
     if predicate.kind == "actor-in-current-room":
         return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}"
+    if predicate.kind == ROOM_OBJECT_SCRIPT_RUNNING:
+        return f"Objektablauf von {predicate.subject} {'läuft' if predicate.want else 'läuft nicht'}"
     if predicate.kind == ROOM_CUE_RUNNING:
         return f"{room_cue_label or predicate.subject} {'läuft' if predicate.want else 'läuft nicht'}"
     return f"Sound {predicate.subject} {'aktiv' if predicate.want else 'aus'}"
@@ -4823,7 +4825,8 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
             raise ValueError("»ist einer von« benötigt links einen Spielwert.")
         return dict(condition_hotspot_id=None, condition_variable=target[4:],
                     condition_state=membership_values(state), condition_operator=operator, condition_native=None)
-    if isinstance(target, str) and target.startswith(f"native:{ROOM_CUE_RUNNING}:"):
+    if isinstance(target, str) and target.startswith((f"native:{ROOM_CUE_RUNNING}:",
+                                                     f"native:{ROOM_OBJECT_SCRIPT_RUNNING}:")):
         root, _, selected = target.rpartition(":")
         if selected in ("running", "stopped"):
             target, state, operator = root, int(selected == "running"), "=="
