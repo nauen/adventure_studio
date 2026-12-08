@@ -29,9 +29,9 @@ Die [v6-Auswahl](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/sc
 ist deterministisch, weder Zufall noch Gewichtung. Ohne Ausweichwert
 muss der Export vor dem Aufruf ausdrücklich (0 ≤ Index < Anzahl)
 prüfen und bei einer ungültigen Auswahl den Zielwert in Ruhe lassen.
-Der Ausweich-Opcode entscheidet selbst. Der native Handler puffert 100
-Werte; die wirkliche Compiler-/Exportgrenze gesondert mit 100 und 101
-messen, keine niedrigere Quote festschreiben.
+Der Ausweich-Opcode entscheidet selbst. Die v6-Handler puffern 100 Werte;
+[ScummVM weist bei 101 Listeneinträgen den Aufruf zurück](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L466-L480).
+Keine niedrigere UI-Quote festschreiben.
 
 ## Kleine Gegenprobe im bestehenden Professor-Spiel
 
@@ -72,3 +72,17 @@ lesen. Vor beiden Negativfällen wieder einen Treffer auslösen, damit ein
 veraltetes Ergebnis auffällt. Nach dem Wiederöffnen beide Bedingungstypen
 sichtbar prüfen. Browser und natives Spiel nutzen dasselbe ZIP; 12 und
 die bisherigen Enden müssen unverändert erreichbar bleiben.
+
+[Separater nativer Vergleichsnachweis](https://github.com/nauen/adventure_studio/actions/runs/47952193726/artifacts/16120300021):
+1 und 100 treffen in derselben 100-Werte-Liste, 101 nicht. Eine
+doppelte negative Zahl und die Null als einziger Wert treffen.
+Die bewusst invertierte Abwesenheitsprüfung zeigte die Gegenfarbe.
+Das belegt den Laufzeitvertrag, nicht die Studio-Bedingung.
+
+Für die Überlappungsprüfung denselben Wertschlüssel und dieselben
+Indexgrenzen wie bei normalen Gleichheitsvergleichen verwenden.
+Eine Mitgliedsmenge besteht dort aus der Vereinigung einzelner
+Werte; sie darf nicht zur durchgehenden Spanne 7–83 verbreitert werden.
+Sind beide Varianten an dieselbe dynamische Listenposition gebunden,
+gehören die Positionsgrenzen in jede Teilregion. Die Compilerprüfung
+der Position bleibt ein eigener Schutzblock vor dem Zugriff.
