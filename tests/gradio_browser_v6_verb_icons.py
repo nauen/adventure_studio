@@ -21,15 +21,24 @@ from gradio_browser_v6_costume_preload import download
 BINDINGS = (VerbIconBinding("Open", "Relay"), VerbIconBinding("Use", "Coolant"))
 
 
-def run(output):
-    output.mkdir()
+def fixture_project():
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
     raw = append_sequence_step(raw, "Service", "StatusPanel", "Open", "Raummeldung anzeigen",
                                None, None, None, None, 120, 54, subtitle="OPEN COMMAND ACTIVE")
     raw = append_sequence_step(raw, "Service", "StatusPanel", "Pull", VERB_PRESENTATION_KIND,
                                None, None, "verb:Open", None, subtitle="Scan")
-    raw = compose_story_project(story, raw)
+    for target, verb, availability in (("StatusPanel", "LookAt", "disabled"),
+                                       ("StatusPanel", "Close", "hidden"),
+                                       ("AlarmPanel", "Pull", "available")):
+        raw = append_sequence_step(raw, "Service", target, verb, VERB_PRESENTATION_KIND,
+                                   None, None, "verb:Open", availability)
+    return story, compose_story_project(story, raw)
+
+
+def run(output):
+    output.mkdir()
+    story, raw = fixture_project()
     source = output / "station-existing.studio.json"
     source.write_text(canonical_studio_project(story, raw))
     story, raw = parse_studio_project(source.read_text())

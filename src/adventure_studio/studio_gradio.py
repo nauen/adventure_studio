@@ -1041,13 +1041,17 @@ def make_app():
                     pointer_status = gr.Textbox(label="Mauszeiger", interactive=False, elem_id="studio-pointer-status")
                 pointer_preview = gr.Image(label="Vorschau mit Klickpunkt", interactive=False,
                                            show_label=True, elem_id="studio-pointer-preview")
+            from .scumm_verb_presentation import SCREEN_VERBS
             with gr.Group():
                 gr.Markdown("### Bildsymbole für Spielaktionen\n"
                             "Ein vorhandenes Inventarsymbol statt Text anzeigen. "
                             "Tastenkürzel und Aktionszeile bleiben erhalten.")
                 with gr.Row():
-                    verb_icon_verb = gr.Dropdown(label="Spielaktion", elem_id="studio-verb-icon-action",
-                                                 interactive=False)
+                    verb_icon_verb = gr.Dropdown(
+                        label="Spielaktion", elem_id="studio-verb-icon-action",
+                        choices=[(name, key) for key, name in SCREEN_VERBS.items()],
+                        value=next(iter(SCREEN_VERBS)), interactive=True,
+                    )
                     verb_icon_item = gr.Dropdown(label="Darstellung", elem_id="studio-verb-icon-art",
                                                  interactive=False)
                 verb_icon_save = gr.Button("Darstellung übernehmen", interactive=False,
@@ -2614,22 +2618,21 @@ def make_app():
               queue=False, show_progress="hidden")
         inventory_layout_save.click(save_inventory_layout, [native_state, inventory_columns, inventory_rows],
                                     [native_state], concurrency_id="native-step-editor", concurrency_limit=1)
-        from .scumm_verb_presentation import SCREEN_VERBS, VerbIconBinding
+        from .scumm_verb_presentation import VerbIconBinding
 
-        verb_icon_fields = [verb_icon_verb, verb_icon_item, verb_icon_save, verb_icon_status]
+        # The picker owns its selection. A delayed project or save refresh
+        # must not send an older selection back to this same input.
+        verb_icon_fields = [verb_icon_item, verb_icon_save, verb_icon_status]
 
         def verb_icon_current(raw, verb):
             if not raw:
-                return gr.update(interactive=False), gr.update(interactive=False), gr.update(
-                    interactive=False), "Öffne zuerst ein Studio-Projekt."
+                return gr.update(interactive=False), gr.update(interactive=False), "Öffne zuerst ein Studio-Projekt."
             project = parse_document(raw)
             selected = verb if verb in SCREEN_VERBS else next(iter(SCREEN_VERBS))
             images = {spot.id: spot.label for room in project.rooms for spot in room.hotspots if spot.pickup}
             bindings = {binding.verb: binding.item_id for binding in project.verb_icons}
             picked = bindings.get(selected)
             return (
-                gr.update(choices=[(name, key) for key, name in SCREEN_VERBS.items()],
-                          value=selected, interactive=True),
                 gr.update(choices=[("Text anzeigen", ""), *((name, key) for key, name in sorted(images.items()))],
                           value=picked or "", interactive=True),
                 gr.update(interactive=True),
@@ -2649,9 +2652,10 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        gr.on([native_state.change, verb_icon_verb.input], verb_icon_current,
-              [native_state, verb_icon_verb], verb_icon_fields,
-              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+        native_state.change(verb_icon_current, [native_state, verb_icon_verb], verb_icon_fields,
+                            concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+        verb_icon_verb.change(verb_icon_current, [native_state, verb_icon_verb], verb_icon_fields,
+                             concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
         verb_icon_save.click(save_verb_icon, [native_state, verb_icon_verb, verb_icon_item],
                              [native_state, *verb_icon_fields],
                              concurrency_id="native-step-editor", concurrency_limit=1)

@@ -1512,7 +1512,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
 
 def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False,
                        use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None,
-                       combination_bindings=None, traversed_passages=frozenset()) -> tuple[Path, Path]:
+                       combination_bindings=None, traversed_passages=frozenset(),
+                       verb_icon_ids=frozenset()) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
     source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids,
@@ -1598,6 +1599,14 @@ def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bo
                 (directory / f"Inv_{hotspot.id}.bmp").write_bytes(
                     _indexed_bmp(icon_width, icon_height, bytes(icon_pixels), room.palette)
                 )
+                if hotspot.id in verb_icon_ids:
+                    from .scumm_verb_presentation import (VERB_ICON_WIDTH, VERB_ICON_HEIGHT,
+                                                          verb_icon_object, verb_icon_pixels)
+                    for disabled in (False, True):
+                        pixels = verb_icon_pixels(sprite, (hotspot.width, hotspot.height), disabled=disabled)
+                        name = verb_icon_object(hotspot.id, disabled=disabled)
+                        (directory / f"{name}.bmp").write_bytes(
+                            _indexed_bmp(VERB_ICON_WIDTH, VERB_ICON_HEIGHT, pixels, room.palette))
     return bmp, scc
 
 
@@ -1736,7 +1745,7 @@ def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]) -> tuple[tuple[
 
 
 def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
-                       *, endings: tuple[dict, ...] = ()) -> tuple[tuple[Path, Path], ...]:
+                       *, endings: tuple[dict, ...] = (), verb_icon_ids=frozenset()) -> tuple[tuple[Path, Path], ...]:
     """Validate all destinations before writing any linked-room source files."""
     validate_project_room_count(len(rooms))
     names = [room.name for room in rooms]
@@ -1766,7 +1775,7 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
     rooms, icons = _align_inventory_icon_palettes(rooms)
     generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms,
                                         use_source_ids={item for owner, item in sources if owner == room.name},
-                                        inventory_icon_pixels=icons,
+                                        inventory_icon_pixels=icons, verb_icon_ids=verb_icon_ids,
                                         combination_bindings=room_combination_bindings(room.name, rooms),
                                         traversed_passages=traversed_passages)
                       for room in rooms)
