@@ -102,7 +102,8 @@ class RoomCueFormTest(unittest.TestCase):
         loaded = read_step(raw, alarm, 2)[-2]
         change_binding, change = handler("native_replace_step")
         change_args = (None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
-                       "OtherTarget", None, None, None, None, "", cue_id, "", None, None, None)
+                       "OtherTarget", None, None, None, None, "", cue_id,
+                       "", None, None, "unchanged", None, "default", None)
         self.assertEqual(len(change_args), len(change_binding["inputs"]))
         result = change(*change_args)
         native_state_id = handler("name_action")[0]["outputs"][0]
@@ -115,7 +116,8 @@ class RoomCueFormTest(unittest.TestCase):
         add_binding, add = handler("add_with_use_source")
         add_args = (None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
                     None, "OtherTarget", None, None, None, None, "",
-                    None, None, None, None, None, None, None, cue_id, "", None, None, None)
+                    None, None, None, None, None, None, None, None, None, cue_id,
+                    "", None, None, "unchanged", None, "default", None)
         self.assertEqual(len(add_args), len(add_binding["inputs"]))
         output = add(*add_args)
         added = next(value for comp, value in output.items() if comp._id == native_state_id)

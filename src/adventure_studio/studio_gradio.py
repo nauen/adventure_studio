@@ -1789,6 +1789,7 @@ def make_app():
                             choices=[("Standard", "default"), ("Linksbündig", "left"), ("Zentriert", "center")],
                             value="default", elem_id="native-raster-alignment")
                         native_raster_clip = gr.Number(label="Rechter Textrand (X, optional)", precision=0,
+                                                       placeholder="Kein rechter Rand",
                                                        elem_id="native-raster-clip")
             with gr.Group(visible=False) as native_room_light:
                 gr.Markdown("Ändert die Raumpalette im Spiel. Vorschau auf dem Hintergrund; "
@@ -5416,15 +5417,16 @@ def make_app():
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
                      native_verb_availability, native_choice_picker, native_choice_fallback,
                      native_raster_alignment, native_raster_clip, native_step_loaded, native_step_selection]
-        def native_choose_sequence(raw, identity, room=None):
+        def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
-            return (*view, *condition, *native_step_update(raw, identity, view[0]["value"]))
+            # Selecting the already loaded step must not replace the author's draft.
+            return (*view, *condition, *native_step_update(raw, identity, view[0]["value"], loaded))
 
         # Selecting an existing interaction only reads the document. Return
         # both drafts together without waiting behind room preview refreshes.
         # Edits still validate their loaded identity against the project.
-        native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room],
+        native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room, native_step_loaded],
                               [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
                               queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,

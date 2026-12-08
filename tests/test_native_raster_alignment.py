@@ -6,6 +6,7 @@ import unittest
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_room_notice import RoomNoticeStep, emit_room_notice
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, sequence_step_fields
 from examples.build_station import EXAMPLE, author_project
@@ -37,3 +38,9 @@ class NativeRasterAlignmentTest(unittest.TestCase):
         self.assertIn("cursorPrintBegin()", close)
         self.assertNotIn("cursorPrintCenter()", close)
         self.assertNotIn("cursorPrintClipped(", close)
+
+    def test_explicit_zero_right_edge_is_distinct_from_no_override(self):
+        default = RoomNoticeStep("LABEL", presentation="raster")
+        clipped = RoomNoticeStep("LABEL", presentation="raster", clip_right=0)
+        self.assertNotIn("cursorPrintClipped(", emit_room_notice(default, ""))
+        self.assertIn("cursorPrintClipped(0);", emit_room_notice(clipped, ""))

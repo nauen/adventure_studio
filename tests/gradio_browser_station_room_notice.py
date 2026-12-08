@@ -124,6 +124,8 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
             else:
                 expect(control("native-notice-x")).to_have_value(first_x)
                 expect(control("native-notice-y")).to_have_value(first_y)
+            if raster_layout:
+                expect(control("native-raster-clip")).to_have_value("")
             field("native-notice-text", first_text)
             if raster_layout:
                 page.locator("#native-raster-alignment").get_by_role("radio", name="Zentriert").check()

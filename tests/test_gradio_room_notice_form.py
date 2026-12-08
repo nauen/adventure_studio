@@ -35,7 +35,8 @@ class RoomNoticeFormTest(unittest.TestCase):
                                     ("Close", None, None, "Raummeldung: RELAY")):
             result = add.fn(None, raw, "Service", "StatusPanel", verb, ROOM_NOTICE_KIND,
                             None, None, None, 25, 320, 100, "S", "wrong",
-                            None, None, None, None, None, None, None, None, "RELAY", x, y, None)
+                            None, None, None, None, None, None, None, None, None, None,
+                            "RELAY", x, y, "unchanged", None, "default", None)
             raw = result[add.outputs[0]]
             self.assertEqual(sequence_steps(raw, f"Service|StatusPanel|{verb}"), (expected,))
 
@@ -53,6 +54,6 @@ class RoomNoticeFormTest(unittest.TestCase):
         replace = callbacks["native_replace_step"]
         edited = replace.fn(None, raw, "Service|StatusPanel|Pull", 0, form[-2], ROOM_NOTICE_KIND,
                             None, None, None, 25, 320, 100, "S", "wrong", None,
-                            "RELAY READY", 120, 76, None)[replace.outputs[0]]
+                            "RELAY READY", 120, 76, "unchanged", None, "default", None)[replace.outputs[0]]
         self.assertEqual(sequence_steps(edited, "Service|StatusPanel|Pull"),
                          ("Raummeldung (120, 76): RELAY READY",))
