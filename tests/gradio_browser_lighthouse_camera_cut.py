@@ -11,12 +11,22 @@ from zipfile import ZipFile
 from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step, compose_story_project, set_sequence_skippable
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import (CAMERA_SAVED_POSITION_KIND, append_sequence_step,
+                                               compose_story_project, set_sequence_skippable)
 from lighthouse_camera_cut_contract import SEQUENCE, SHOTS
 
 
-def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut"):
+def saved_shots():
+    def write(x):
+        return "Spielvariable setzen", x, f"Spielvariable Focus = {x}"
+    saved = CAMERA_SAVED_POSITION_KIND, None, "Kamera direkt zu gemerktem X: Focus"
+    hold = "Warten", 2, "Warten: 2 s"
+    return (write(480), saved, hold, write(-1), saved, hold, write(240),
+            saved, hold, write(160), saved, write(480))
+
+
+def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut", reopen_width=1440):
     evidence.mkdir(parents=True, exist_ok=True)
     story, raw = parse_studio_project(source.read_text())
     room, hotspot, verb = sequence
@@ -27,11 +37,11 @@ def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut")
                                      **({"executable_path": executable} if executable else {"channel": "chrome"}))
         page = None
 
-        def open_project(path):
+        def open_project(path, width=1440):
             nonlocal page
             if page is not None:
                 page.close()
-            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(120000)
             page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
             page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
@@ -39,7 +49,11 @@ def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(page.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
             tab = page.get_by_role("tab", name="Native Interaktionsabläufe")
-            tab.click()
+            if width < 500:
+                page.get_by_role("button", name="More tabs", exact=True).click()
+                page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+            else:
+                tab.click()
             expect(tab).to_have_attribute("aria-selected", "true")
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
@@ -81,18 +95,25 @@ def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut")
                 select("native-action-kind", kind)
                 x = None
                 duration = 1
+                target = None
                 if kind in ("Kamera direkt setzen", "Kamera schwenken"):
                     x = value
                     fill("native-action-x", x)
                     camera = page.locator("#native-action-camera-pan-info textarea, #native-action-camera-pan-info input")
                     expect(camera).to_have_value(re.compile(f"Wunsch-X {x}; begrenzte Mitte X{x};"))
+                elif kind in ("Spielvariable setzen", CAMERA_SAVED_POSITION_KIND):
+                    target = "var:Focus"
+                    select("native-action-target", "Variable: Focus")
+                    if kind == "Spielvariable setzen":
+                        duration = value
+                        fill("native-action-amount", duration)
                 elif kind == "Warten":
                     duration = value
                     fill("native-action-amount", duration)
                 page.locator("#native-action-add").click(no_wait_after=True)
                 summary.append(f"{number}. {label}")
                 expect(steps).to_have_value("\n".join(summary))
-                raw = append_sequence_step(raw, *sequence, kind, None, None, None, duration, x=x)
+                raw = append_sequence_step(raw, *sequence, kind, None, None, target, duration, x=x)
             select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
             skip = page.get_by_role("checkbox", name="Mit Escape überspringbar")
             skip.check()
@@ -103,7 +124,7 @@ def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut")
             download("studio-project-save", "studio-project-download", saved)
             new_story, new_raw = parse_studio_project(saved.read_text())
             assert new_story == story and parse_document(new_raw) == parse_document(raw)
-            open_project(saved)
+            open_project(saved, reopen_width)
             select("native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
             expect(page.locator("#native-action-steps textarea")).to_have_value("\n".join(summary))
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
@@ -114,7 +135,8 @@ def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut")
                 hashes = {name: sha256(bundle.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
             (evidence / f"browser-{proof}.json").write_text(json.dumps({
                 "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
-                "linked_sha256": hashes,
+                "linked_sha256": hashes, "archive_sha256": sha256(linked.read_bytes()).hexdigest(),
+                "reopen_width": reopen_width,
             }, indent=2) + "\n")
         except Exception:
             if page is not None:
@@ -127,4 +149,14 @@ def run(source, evidence, *, sequence=SEQUENCE, shots=SHOTS, proof="camera-cut")
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    source, evidence = map(Path, sys.argv[1:3])
+    if "--saved" in sys.argv[3:]:
+        evidence.mkdir(parents=True, exist_ok=True)
+        story, raw = parse_studio_project(source.read_text())
+        seeded = append_sequence_step(raw, "Harbor", "HarborNote", "Close", "Spielvariable setzen",
+                                      None, None, "var:Focus", 160)
+        source = evidence / "seed.studio.json"
+        source.write_text(canonical_studio_project(story, seeded))
+        run(source, evidence, shots=saved_shots(), proof="camera-saved", reopen_width=430)
+    else:
+        run(source, evidence)

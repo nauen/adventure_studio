@@ -52,10 +52,51 @@ def observe_cut(viewport, output, process, door):
     return {"first-cut": cut, "pan": pan, "last-cut": end, "escape-end": skipped}
 
 
+def observe_saved(viewport, output, process, door):
+    def begin():
+        _click(414, 534)
+        time.sleep(.25)
+        _click(*door)
+        subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+
+    def await_x(target, label, timeout=7, previous=None):
+        trace = []
+        end = time.monotonic() + timeout
+        while time.monotonic() < end and process.poll() is None:
+            frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+            value = viewport.read(frame)
+            if value is not None and (not trace or value != trace[-1]):
+                trace.append(value)
+            if value == target:
+                frame.save(output / f"camera-saved-{label}.png")
+                assert previous is None or set(trace) <= {previous,target}, trace
+                return trace
+        frame.save(output / f"camera-saved-{label}-last.png")
+        raise AssertionError((label,target,trace))
+
+    await_x(160,"baseline")
+    begin()
+    right = await_x(480,"first",previous=160)
+    start = time.monotonic()
+    center = await_x(240,"second",previous=480)
+    elapsed = time.monotonic() - start
+    assert elapsed > 3.2, elapsed  # cross the invalid target plus its two-second hold
+    left = await_x(160,"normal-final",previous=240)
+    begin()
+    await_x(480,"before-escape",previous=160)
+    start = time.monotonic()
+    skipped = await_x(160,"escape-final",timeout=1.8)
+    assert time.monotonic() - start < 1.8
+    return {"first":right,"second":center,"invalid_retained":True,"normal_final":left,"escape_final":skipped}
+
+
 def run(evidence, *, observer=observe_cut, proof="camera-cut"):
     browser = json.loads((evidence / f"browser-{proof}.json").read_text())
     saved = evidence / f"lighthouse-{proof}.studio.json"
     assert browser["passed"] and sha256(saved.read_bytes()).hexdigest() == browser["saved_sha256"]
+    if proof == "camera-saved":
+        assert browser["reopen_width"] == 430
+        assert sha256((evidence / "adventure.zip").read_bytes()).hexdigest() == browser["archive_sha256"]
     game = evidence / "game"
     game.mkdir(exist_ok=True)
     names = ("tentacle.000", "tentacle.001")
@@ -80,4 +121,7 @@ def run(evidence, *, observer=observe_cut, proof="camera-cut"):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    if "--saved" in sys.argv[2:]:
+        run(Path(sys.argv[1]), observer=observe_saved, proof="camera-saved")
+    else:
+        run(Path(sys.argv[1]))

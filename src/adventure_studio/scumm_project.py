@@ -314,8 +314,8 @@ class PanCameraStep:
 
 @dataclass(frozen=True)
 class SetCameraStep:
-    """Cut immediately to world X without following the previous Actor."""
-    x: int
+    """Cut immediately to a fixed or a stored world X."""
+    x: int | str
 
 
 @dataclass(frozen=True)
@@ -788,6 +788,8 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
             names.add(step.name)
         elif isinstance(step, SavedActorPositionStep):
             names.update((step.x_value, step.y_value))
+        elif isinstance(step, SetCameraStep) and isinstance(step.x, str):
+            names.add(step.x)
         elif isinstance(step, SelectGameValueStep):
             names.update((step.name, step.index))
             names.update(value[4:] for value in (*step.values, step.fallback) if isinstance(value, str))
@@ -853,7 +855,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, FollowActorCameraStep)
         else {"type": "pan_camera", **vars(step)}
         if isinstance(step, PanCameraStep)
-        else {"type": "set_camera", **vars(step)}
+        else {"type": "set_camera_from_value" if isinstance(step.x, str) else "set_camera", "x": step.x}
         if isinstance(step, SetCameraStep)
         else {"type": "wait_camera"}
         if isinstance(step, WaitCameraStep)
@@ -2170,6 +2172,8 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                                      (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Native camera follow requires an Actor in the sequence room")
+            elif isinstance(step, SetCameraStep) and isinstance(step.x, str):
+                check_value_reference(step.x)
             elif isinstance(step, (PanCameraStep, SetCameraStep)):
                 if type(step.x) is not int or not 0 <= step.x < room.geometry.room_width:
                     raise ValueError("Native interaction camera requires a world X in this room")
@@ -2565,8 +2569,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "pan_camera":
             step = _only(raw_step, {"type", "x"}, {"type", "x"})
             steps.append(PanCameraStep(step["x"]))
-        elif kind == "set_camera":
+        elif kind in ("set_camera", "set_camera_from_value"):
             step = _only(raw_step, {"type", "x"}, {"type", "x"})
+            if type(step["x"]) is not (str if kind == "set_camera_from_value" else int):
+                raise ValueError("Kameraschnitt benötigt eine Raumkoordinate oder einen Spielwert.")
             steps.append(SetCameraStep(step["x"]))
         elif kind == "wait_camera":
             _only(raw_step, {"type"}, {"type"})
