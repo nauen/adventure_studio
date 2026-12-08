@@ -36,3 +36,7 @@ ist keine Abnahme der Studio-Bedienung.
 - Nur das benutzte Paar an Aktionen ist mit diesem Szenario abgenommen.
   Die restlichen Cursor-Optionen (Bild, Hotspot, Transparenz) sind eigenständige
   Autorenfälle. Keine Änderung der bestehenden drei Referenzspiele.
+
+### Native Beobachtung
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47978600855/artifacts/16131762495) bestätigte Zeiger- und Eingabezähler einschließlich der verschachtelten Werte, 28 Frames ohne Auslösen des gesperrten Klicks, anschließende Freigabe und den erfolgreichen neuen Klick. Alle drei Farbzeugen hatten jeweils 2.112 sichtbare Pixel. Escape, Raumwechsel und der normale Autorenweg bleiben offen.
