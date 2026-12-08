@@ -1,6 +1,6 @@
 # Station 7: Eine Figur an eine gemerkte Position zurücksetzen
 
-**Phase 2, native Autorenabnahme offen.** Eine Figur soll nach einer
+**Phase 2, Teilabnahme im regulären Studio und in unverändertem ScummVM belegt.** Eine Figur soll nach einer
 Einspielung an einen zuvor gespeicherten Punkt zurückkehren, nicht an
 eine fest eingetragene Koordinate. Die X- und Y-Werte können aus einer
 Messung, einer Variable oder einer Werteliste stammen. Die Figur wird
@@ -19,3 +19,11 @@ geführt. Ungültige Werte ändern die Position nicht.
   prüft der Export den Platz vor dem Lesen; danach gelten die tatsächlichen
   Raumgrenzen. Nicht im Raum befindliche Figuren werden nicht teleportiert.
   Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+
+[Chrome- und ScummVM-Berichte mit demselben Export](https://github.com/nauen/adventure_studio/actions/runs/48157760147/artifacts/16213179172):
+Der gespeicherte Standsunterschied ist genau eine neue Aktion. Der erste
+Punkt (288, 135) war nach 4,027 s erreicht. Ein X-Wert von −1 ließ
+die Figur bei (220, 116). Mit dem zweiten gemerkten Punkt (220, 116)
+stellte Escape die neue Position schon nach 0,631 s wieder her.
+Beide bisherigen Endläufe und der Kontrollspielstand blieben unverändert.
+Dynamische Wertelisten sind gezielt im Exporttest geprüft, nicht in diesem Spiellauf.
