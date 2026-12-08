@@ -182,6 +182,30 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47676295313/artifacts/15998359288"
       ]
     },
+    "builtin:cursorPrintCenter": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Native Interaktionsabläufe → Bildtext zeichnen → Zentriert, bezogen auf die gewählte X-Position.",
+      "export": "In Station 7 gespeichert, schmal wieder geöffnet und nativ exportiert. Der Text erstreckt sich sichtbar links des X-Punkts; die getrennte Raummeldung bleibt unverändert.",
+      "offen": "Kein dauerhaft gespeicherter Schriftstandard. Weitere Kanäle, Redraw- und Escape-Fälle sind nicht geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L35-L40",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48091981678/artifacts/16183281086",
+        "https://github.com/nauen/adventure_studio/actions/runs/48080266926/artifacts/16175618799"
+      ]
+    },
+    "builtin:cursorPrintClipped": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Native Interaktionsabläufe → Bildtext zeichnen → optionalen rechten Rand als X-Koordinate setzen.",
+      "export": "Derselbe gespeicherte Station-7-Export begrenzt den zentrierten Text in unverändertem ScummVM am gewünschten Rand. Ohne Eintrag bleibt die Aktion ohne zusätzlichen Rand.",
+      "offen": "Nur der einzelne Bildtextschritt ist belegt; andere Kanäle und dauerhaft gespeicherte Ränder bleiben offen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L35-L40",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48091981678/artifacts/16183281086",
+        "https://github.com/nauen/adventure_studio/actions/runs/48080266926/artifacts/16175618799"
+      ]
+    },
     "builtin:getRandomNumber": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
