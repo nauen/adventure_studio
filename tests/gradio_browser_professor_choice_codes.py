@@ -52,6 +52,7 @@ def run(output, from_desktop=None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = None
+        diagnostics = []
 
         def control(item):
             return page.locator(f"#{item} input, #{item} textarea").first
@@ -64,7 +65,39 @@ def run(output, from_desktop=None):
             page.set_default_timeout(60000)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
+            traffic = []
+            page.on("pageerror", lambda error: traffic.append({"page_error": str(error)}))
+            page.on("console", lambda event: (
+                traffic.append({"console_error": event.text}) if event.type == "error" else None))
+
+            def protocol(request):
+                if request.method != "POST" or "127.0.0.1:7860" not in request.url:
+                    return
+                try:
+                    body = request.post_data_json
+                except (ValueError, TypeError):
+                    return
+                if isinstance(body, dict) and "fn_index" in body:
+                    data = [str(x)[:96] for x in body.get("data", ())]
+                    traffic.append({"path": request.url.split("7860")[-1], "fn_index": body["fn_index"],
+                                    "data": data})
+
+            page.on("request", protocol)
+            page.on("response", lambda response: traffic.append({"http_status": response.status,
+                "path": response.url.split("7860")[-1]}) if response.status >= 400 else None)
+            diagnostics.append(traffic)
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+            config = page.request.get("http://127.0.0.1:7860/config").json()
+            wrappers = {component["id"]: component.get("props", {}).get("elem_id")
+                        for component in config["components"]}
+            (output / "interaction-event-map.json").write_text(json.dumps({
+                dep["id"]: {"targets": [[wrappers.get(id_), event] for id_, event in dep["targets"]],
+                            "inputs": [wrappers.get(id_) for id_ in dep["inputs"]],
+                            "outputs": [wrappers.get(id_) for id_ in dep["outputs"]]}
+                for dep in config["dependencies"]
+                if any((wrappers.get(id_) or "").startswith("native-")
+                       for id_, _event in dep["targets"])
+            }, indent=2) + "\n")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
             expect(control("story-change-report")).to_have_value("Gemeinsames Studio-Projekt geladen", timeout=60000)
             name = "Native Interaktionsabläufe"
@@ -154,6 +187,7 @@ def run(output, from_desktop=None):
                 page.screenshot(path=str(output / "professor-choice-browser-failure.png"), timeout=10000)
             raise
         finally:
+            (output / "interaction-browser-events.json").write_text(json.dumps(diagnostics, indent=2) + "\n")
             browser.close()
 
 
