@@ -30,7 +30,7 @@ from .scumm_walk_target import (
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
-                            InteractionSequence, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
+                            InteractionSequence, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, SampleRoomPositionStep, ROOM_POSITION_VALUE_KIND, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
@@ -5178,6 +5178,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ShuffleStateListStep):
         label = (list_labels or {}).get(step.list_id, step.list_id)
         return f"{label}: Plätze {step.first} bis {step.last} mischen"
+    if isinstance(step, SampleRoomPositionStep):
+        return f"{step.axis.upper()}-Position von {step.subject} in {step.name} speichern"
     if isinstance(step, MeasureGameValueGapStep):
         return f"{GAME_VALUE_GAP_KIND}: {step.left} / {step.right} → {step.name}"
     if isinstance(step, SelectGameValueStep):
@@ -5358,6 +5360,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (amount, x)):
             raise ValueError("Ganze Listenplätze von Anfang bis Ende wählen.")
         step = ShuffleStateListStep(target_id, int(amount), int(x))
+    elif kind == ROOM_POSITION_VALUE_KIND:
+        if not (isinstance(actor_id, str) and actor_id.count(":") == 2
+                and isinstance(target_id, str) and target_id.startswith("var:")):
+            raise ValueError("Quellposition und Zielwert auswählen.")
+        step = SampleRoomPositionStep(target_id[4:], *actor_id.split(":"))
     elif kind == GAME_VALUE_GAP_KIND:
         keys = (target_id, actor_id, animation)
         if not all(isinstance(item, str) and item.startswith("var:") for item in keys):
@@ -5837,6 +5844,9 @@ def _step_fields(step):
                 1, 320, 100, "S", step.text)
     if isinstance(step, ShuffleStateListStep):
         return (SHUFFLE_STATE_LIST_KIND, None, None, step.list_id, step.first, step.last, None, "S")
+    if isinstance(step, SampleRoomPositionStep):
+        return (ROOM_POSITION_VALUE_KIND, f"{step.subject_kind}:{step.axis}:{step.subject}",
+                None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, MeasureGameValueGapStep):
         return (GAME_VALUE_GAP_KIND, "var:" + step.left, "var:" + step.right, "var:" + step.name,
                 None, None, None, "S")

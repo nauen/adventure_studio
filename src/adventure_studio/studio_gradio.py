@@ -459,8 +459,9 @@ def make_app():
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
-    from .studio_sequences import CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_CUE_KINDS, ROOM_CUE_WAIT
-    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND)
+    from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
+                                   ROOM_POSITION_VALUE_KIND, ROOM_CUE_KINDS, ROOM_CUE_WAIT)
+    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POSITION_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -3785,6 +3786,14 @@ def make_app():
             return actors
 
         def action_source_choices(raw, room, kind):
+            if kind == ROOM_POSITION_VALUE_KIND:
+                d = parse_document(raw)
+                area = next((item for item in d.rooms if item.name == room), None)
+                actors = [(a.display_name or a.id, a.id) for a in d.actors]
+                objects = [(h.label or h.id, h.id) for h in area.hotspots] if area else []
+                return [(f"{label} · {axis.upper()} ({caption})", f"{family}:{axis}:{subject}")
+                        for family, caption, subjects in (("actor", "Figur", actors), ("object", "Objekt-Anlaufpunkt", objects))
+                        for label, subject in subjects for axis in ("x", "y")]
             if kind in value_source_actions:
                 return action_target_choices(raw, room, kind)
             return [("Ego (für gesprochene Zeile)", None),
@@ -3893,7 +3902,8 @@ def make_app():
             if kind in value_source_actions:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Zielwert (neue Variable als var:Name)", visible=True),
-                        gr.update(label="Wert übernehmen aus", visible=True), gr.update(visible=False))
+                        gr.update(label="Quellposition" if kind == ROOM_POSITION_VALUE_KIND else "Wert übernehmen aus",
+                                  visible=True), gr.update(visible=False))
             if kind == SHUFFLE_STATE_LIST_KIND:
                 return (gr.update(label="Erster Platz", visible=True),
                         gr.update(label="Letzter Platz", precision=0, visible=True),
