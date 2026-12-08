@@ -1788,9 +1788,10 @@ def make_app():
                             label="Ausrichtung am X-Punkt",
                             choices=[("Standard", "default"), ("Linksbündig", "left"), ("Zentriert", "center")],
                             value="default", elem_id="native-raster-alignment")
-                        native_raster_clip = gr.Number(label="Rechter Textrand (X, optional)", precision=0,
-                                                       placeholder="Kein rechter Rand",
-                                                       elem_id="native-raster-clip")
+                        # The number widget silently turns a missing value into zero.
+                        native_raster_clip = gr.Textbox(label="Rechter Textrand (X, optional)",
+                                                        value="", placeholder="Kein rechter Rand",
+                                                        elem_id="native-raster-clip")
             with gr.Group(visible=False) as native_room_light:
                 gr.Markdown("Ändert die Raumpalette im Spiel. Vorschau auf dem Hintergrund; "
                             "Objekte mit demselben Palettenplatz können sich ebenfalls ändern.")
@@ -5410,7 +5411,8 @@ def make_app():
                     amount, gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, text, None,
                     *notice, availability or "unchanged", picker, fallback,
                     (fields[7] if fields[0] == RASTER_TEXT_KIND and fields[7] != "S" else "default"),
-                    fields[4] if fields[0] == RASTER_TEXT_KIND else None, context, selection)
+                    str(fields[4]) if fields[0] == RASTER_TEXT_KIND and fields[4] is not None else "",
+                    context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -7267,7 +7269,12 @@ def make_app():
                     notice_x = notice_y = None
                 if kind == RASTER_TEXT_KIND:
                     alignment = None if raster_align == "default" else raster_align
-                    args = (*args[:index + 1], raster_clip, notice_x, notice_y, alignment,
+                    edge = (raster_clip or "").strip()
+                    try:
+                        clip_right = int(edge) if edge else None
+                    except ValueError as error:
+                        raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
+                    args = (*args[:index + 1], clip_right, notice_x, notice_y, alignment,
                             notice_text, *args[index + 6:])
                 else:
                     args = (*args[:index + 2], notice_x, notice_y, args[index + 4],
