@@ -380,6 +380,14 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     if any(isinstance(step, VerbPresentationStep) and step.availability is not None
            for sequence in document.interaction_sequences for step in sequence.steps):
         bootstrap, header = inject_classic_verb_availability(bootstrap, header)
+    if document.cursor_appearance is not None:
+        from .scumm_assets import _indexed_bmp
+        from .scumm_cursor import install_cursor_appearance
+        w, h, pixels = document.cursor_appearance.padded()
+        palette = document.rooms[0].palette
+        bmp_palette = palette + ((0, 0, 0),) * (256 - len(palette))
+        (road / "cursor.bmp").write_bytes(_indexed_bmp(w, h, pixels, bmp_palette))
+        bootstrap = install_cursor_appearance(bootstrap, document.cursor_appearance)
     (resources / "bootstrap.scc").write_text(
         inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout), encoding="utf-8")
     global_cues = [cue for cue in document.room_cues if cue.scope == "game"]
@@ -466,6 +474,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             binary = target.with_suffix(suffix)
             if not binary.is_file() or binary.stat().st_size == 0:
                 raise RuntimeError(f"Linker did not produce {binary.name}")
+        if document.cursor_appearance is not None:
+            from .scumm_cursor import validate_linked_cursor
+            validate_linked_cursor(target.with_suffix(".001").read_bytes())
         sou = target.with_suffix(".sou")
         validate_classic_sou(sou.read_bytes() if sou.is_file() else None, classic_voices)
         shutil.copyfile(resources / "game-goal.json", staged / "game-goal.json")

@@ -1025,6 +1025,22 @@ def make_app():
         overview = gr.Markdown()
         with gr.Tab("Projektübersicht"):
             catalog_summary = gr.Markdown()
+            with gr.Row():
+                with gr.Column():
+                    gr.Markdown("### Mauszeiger im Spiel\nPNG wählen und den Klickpunkt in der Vorschau setzen. "
+                                "Die Farben folgen der jeweiligen Raumpalette.")
+                    pointer_png = gr.File(label="Zeigergrafik (PNG)", file_types=[".png"], type="filepath",
+                                          elem_id="studio-pointer-png")
+                    with gr.Row():
+                        pointer_x = gr.Number(label="Klickpunkt X", value=0, precision=0, elem_id="studio-pointer-x")
+                        pointer_y = gr.Number(label="Klickpunkt Y", value=0, precision=0, elem_id="studio-pointer-y")
+                    with gr.Row():
+                        pointer_save = gr.Button("Zeiger übernehmen", interactive=False, elem_id="studio-pointer-save")
+                        pointer_reset = gr.Button("Standardzeiger wiederherstellen", interactive=False,
+                                                  elem_id="studio-pointer-reset")
+                    pointer_status = gr.Textbox(label="Mauszeiger", interactive=False, elem_id="studio-pointer-status")
+                pointer_preview = gr.Image(label="Vorschau mit Klickpunkt", interactive=False,
+                                           show_label=True, elem_id="studio-pointer-preview")
             with gr.Accordion("Kapitel", open=False):
                 chapter_grid = gr.Dataframe(headers=["ID", "Titel", "Inhalt"], interactive=False)
             with gr.Accordion("Szenen", open=True):
@@ -2585,6 +2601,91 @@ def make_app():
               queue=False, show_progress="hidden")
         inventory_layout_save.click(save_inventory_layout, [native_state, inventory_columns, inventory_rows],
                                     [native_state], concurrency_id="native-step-editor", concurrency_limit=1)
+        from .scumm_cursor import import_cursor_png, preview_cursor
+
+        pointer_seen = gr.State(None)
+        pointer_outputs = [pointer_png, pointer_x, pointer_y, pointer_preview,
+                           pointer_status, pointer_save, pointer_reset, pointer_seen]
+
+        def current_pointer(raw):
+            document = parse_document(raw)
+            return document, (document.id, document.cursor_appearance, document.rooms[0].palette)
+
+        def pointer_fields(raw, seen=None):
+            if not raw:
+                return None, 0, 0, None, "Öffne zuerst ein Studio-Projekt.", gr.update(
+                    interactive=False), gr.update(interactive=False), None
+            document, context = current_pointer(raw)
+            if seen == context:
+                return (gr.skip(),) * len(pointer_outputs)
+            pointer = document.cursor_appearance
+            return (None, pointer.x if pointer else 0, pointer.y if pointer else 0,
+                    preview_cursor(pointer, context[2]) if pointer else None,
+                    "Eigener Mauszeiger gespeichert." if pointer else "Standardzeiger aktiv.",
+                    gr.update(interactive=True), gr.update(interactive=bool(pointer)), context)
+
+        def pointer_choice(raw, path, x, y):
+            if not raw:
+                raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            document, context = current_pointer(raw)
+            if any(type(n) not in (int, float) or not float(n).is_integer() for n in (x, y)):
+                raise gr.Error("Gib ganze Pixelkoordinaten für den Klickpunkt ein.")
+            x, y = int(x), int(y)
+            pointer = document.cursor_appearance
+            try:
+                if path:
+                    pointer = import_cursor_png(path, context[2], x, y)
+                elif pointer:
+                    pointer = replace(pointer, x=x, y=y)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+            return document, context, pointer
+
+        def preview_pointer_draft(raw, path, x, y):
+            if not raw or (path is None and not parse_document(raw).cursor_appearance):
+                return None
+            _, context, pointer = pointer_choice(raw, path, x, y)
+            return preview_cursor(pointer, context[2])
+
+        def pick_pointer(raw, path, x, y, selected: gr.SelectData):
+            if not raw or (path is None and not parse_document(raw).cursor_appearance):
+                return gr.skip(), gr.skip(), gr.skip()
+            _, context, pointer = pointer_choice(raw, path, x, y)
+            preview = preview_cursor(pointer, context[2])
+            px, py = selected.index
+            anchor = (px * pointer.width // preview.width, py * pointer.height // preview.height)
+            _, _, pointer = pointer_choice(raw, path, *anchor)
+            return (*anchor, preview_cursor(pointer, context[2]))
+
+        def commit_pointer(raw, path, x, y, seen, reset=False):
+            if not raw:
+                raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            document, context = current_pointer(raw)
+            if context != seen:
+                raise gr.Error("Lade zuerst den Zeiger dieses Projekts.")
+            pointer = None
+            if not reset:
+                _, _, pointer = pointer_choice(raw, path, x, y)
+                if pointer is None:
+                    raise gr.Error("Wähle zuerst ein PNG für den Mauszeiger.")
+            updated = canonical_project_json(replace(document, cursor_appearance=pointer))
+            return (updated, *pointer_fields(updated))
+
+        native_state.change(pointer_fields, [native_state, pointer_seen], pointer_outputs,
+                            concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+        pointer_png.upload(lambda raw, path: (0, 0, preview_pointer_draft(raw, path, 0, 0)),
+                           [native_state, pointer_png], [pointer_x, pointer_y, pointer_preview],
+                           show_progress="hidden")
+        gr.on([pointer_x.input, pointer_y.input, pointer_png.clear], preview_pointer_draft,
+              [native_state, pointer_png, pointer_x, pointer_y], [pointer_preview], show_progress="hidden")
+        pick_pointer.__annotations__["selected"] = gr.SelectData
+        pointer_preview.select(pick_pointer, [native_state, pointer_png, pointer_x, pointer_y],
+                               [pointer_x, pointer_y, pointer_preview], show_progress="hidden")
+        pointer_save.click(commit_pointer, [native_state, pointer_png, pointer_x, pointer_y, pointer_seen],
+                           [native_state, *pointer_outputs], concurrency_id="native-step-editor", concurrency_limit=1)
+        pointer_reset.click(lambda raw, seen: commit_pointer(raw, None, 0, 0, seen, reset=True),
+                            [native_state, pointer_seen], [native_state, *pointer_outputs],
+                            concurrency_id="native-step-editor", concurrency_limit=1)
         native_outputs = [native_room, native_hotspot, native_actor, native_animation,
                           native_target, native_sequence, native_step, native_steps,
                           native_costume_select, native_actor_list, native_costume_summary,
@@ -7121,7 +7222,7 @@ def make_app():
         studio_file_outputs = [state, pending, *refreshed, report,
                                native_state, native_linked, *native_outputs, native_report,
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file,
-                               *native_use_form, native_use_consumptions, *condition_outputs]
+                               *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs]
 
         def studio_load_with_room_forms(path, slot):
             result = studio_load(path)
@@ -7133,7 +7234,7 @@ def make_app():
             # The selected variant and its condition should arrive in one
             # response. Do not rely on an asynchronous room refresh on open.
             condition = native_condition_update(raw, identity, room, None, None)
-            return (*result[:index], *scal, *result[index + 1:], *condition)
+            return (*result[:index], *scal, *result[index + 1:], *condition, *pointer_fields(raw))
 
         walkbox_history.reset_on_load(studio_file.change, studio_load_with_room_forms,
                                       [studio_file, native_scal_slot], studio_file_outputs, native_state)
