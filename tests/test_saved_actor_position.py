@@ -58,6 +58,29 @@ class SavedActorPositionTest(unittest.TestCase):
         self.assertLess(index, read)
         self.assertIn(") {\n                if (ASStateList_Targets[", src[index:])
 
+    def test_walk_to_saved_point_keeps_native_path_and_escape_order(self):
+        label = "Figur zu gespeicherter Position laufen lassen"
+        raw = append_sequence_step(self.raw, "Service", "StatusPanel", "Pull", label,
+                                   "SpeakerRobot", "var:SavedY", "var:SavedX", None)
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Pull", "Auf Actor warten",
+                                   "SpeakerRobot", None, None, None)
+        raw = set_sequence_skippable(raw, KEY, True)
+        _, reopened = parse_studio_project(canonical_studio_project(self.story, raw))
+        self.assertEqual(sequence_step_fields(reopened, KEY, 0)[:4],
+                         (label, "SpeakerRobot", "var:SavedY", "var:SavedX"))
+        doc = parse_document(reopened)
+        room = next(x for x in doc.rooms if x.name == "Service")
+        src = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                          doc.interaction_sequences, doc.actors, doc.costumes, room)
+        normal, override = src.split("} override {", 1)
+        walk = "walkActorTo(SpeakerRobot, ASGameVar_SavedX, ASGameVar_SavedY);"
+        for section in (normal, override):
+            self.assertLess(section.index("ASGameVar_SavedX >= 0"), section.index(walk))
+            self.assertLess(section.index(walk), section.index("waitForActor(SpeakerRobot);"))
+            self.assertNotIn("putActorAt(SpeakerRobot, ASGameVar_SavedX", section)
+        self.assertIn("ASCommittedSteps < 1", override)
+        self.assertIn("ASCommittedSteps < 2", override)
+
     def test_cannot_read_arbitrary_expression_or_place_unknown_actor(self):
         for kw in ({"actor":"NotAnActor"}, {"x":"var:Outside()+1"}, {"y":"13"}):
             with self.subTest(kw=kw), self.assertRaises(ValueError):
