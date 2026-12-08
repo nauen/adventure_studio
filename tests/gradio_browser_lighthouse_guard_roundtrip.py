@@ -49,17 +49,47 @@ def run(project, output):
                 chooser.click()
                 page.locator("#native-condition-sequence").get_by_role("option", name=label, exact=True).click()
             expect(chooser).to_have_value(label)
+            changes.append(("chosen", label))
             expect(locator("native-condition-selection")).to_have_value(f"{room} / {hotspot} / {verb}")
             expect(locator("native-condition-object")).to_have_value(reference.replace("::", ": "))
             expect(locator("native-condition-state")).to_have_value(str(state))
 
-        def record_change(event):
-            if "/queue/join" in event.url and event.method == "POST":
-                params = event.post_data_json
-                if "event_data" in params:
-                    changes.append((params.get("fn_index"), params["event_data"]))
+        def callback_data(req):
+            if req.method != "POST" or "/gradio_api/" not in req.url:
+                return None
+            try:
+                payload = req.post_data_json
+            except Exception:
+                return None
+            if not isinstance(payload, dict) or "fn_index" not in payload:
+                return None
+            fn = payload["fn_index"]
+            name = callbacks.get(fn, {}).get("api_name")
+            if name not in ("native_choose_sequence", "native_condition_update", "native_condition_save_form"):
+                return None
+            return fn, name, [x for x in payload.get("data", []) if isinstance(x, str) and "|" in x and len(x) < 256]
 
+        def record_change(event):
+            found = callback_data(event)
+            if found:
+                changes.append(("request", *found))
+
+        def record_return(response):
+            found = callback_data(response.request)
+            if not found:
+                return
+            changes.append(("response", *found, response.status))
+
+        config = page.request.get("http://127.0.0.1:7860/config").json()
+        callbacks = {d["id"]: d for d in config["dependencies"]}
+        component_ids = {c["id"]: c.get("props", {}).get("elem_id") for c in config["components"]}
+        for d in callbacks.values():
+            if d.get("api_name") in ("native_choose_sequence", "native_condition_update", "native_condition_save_form"):
+                changes.append(("config", d["id"], d["api_name"], d["queue"], d["targets"],
+                                [component_ids[i] for i in d["inputs"]],
+                                [component_ids[i] for i in d["outputs"]]))
         page.on("request", record_change)
+        page.on("response", record_return)
         try:
             open_project(project)
             for guard in GUARDS:
