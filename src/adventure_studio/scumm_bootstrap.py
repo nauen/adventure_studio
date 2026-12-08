@@ -742,17 +742,35 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         upper = "(32767 + 1)" if length == 32768 else str(length)
         return f"{index} >= 1 && {index} <= {upper}"
 
-    def compare_game_value(name, operator, value):
-        rhs = value[4:] if isinstance(value, str) else None
-        expression = game_value_expression(rhs) if rhs is not None else str(value)
-        if operator == "one_of":
-            choices = ",".join(map(str, value))
-            comparison = f"isAnyOf({game_value_expression(name)}, [{choices}])"
-        else:
-            comparison = f"{game_value_expression(name)} {operator} {expression}"
-        bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(name), valid_list_index(rhs)) if b))
+    def choice_expression(value):
+        return game_value_expression(value[4:]) if isinstance(value, str) else str(value)
+
+    def choice_bounds(value):
+        return valid_list_index(value[4:]) if isinstance(value, str) else None
+
+    def guarded_expression(bounds, expression):
         # ScummC evaluates both sides of &&. Only the valid ternary arm reads arrays.
-        return f"(({bounds}) ? ({comparison}) : 0)" if bounds else comparison
+        return f"(({bounds}) ? ({expression}) : 0)" if bounds else expression
+
+    def compare_game_value(name, operator, value):
+        left = game_value_expression(name)
+        if operator == "one_of":
+            direct = []
+            lazy = []
+            for entry in value:
+                expression = choice_expression(entry)
+                if bounds := choice_bounds(entry):
+                    lazy.append(guarded_expression(bounds, f"isAnyOf({left}, [{expression}])"))
+                else:
+                    direct.append(expression)
+            if direct or not lazy:
+                lazy.insert(0, f"isAnyOf({left}, [{','.join(direct)}])")
+            comparison = " || ".join(lazy)
+            bounds = valid_list_index(name)
+        else:
+            comparison = f"{left} {operator} {choice_expression(value)}"
+            bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(name), choice_bounds(value)) if b))
+        return guarded_expression(bounds, comparison)
 
     def variable_assignment(step):
         symbol = game_value_expression(step.name)
@@ -775,15 +793,42 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def select_value_assignment(step):
         index = game_value_expression(step.index)
         target = game_value_expression(step.name)
-        values = ",".join(map(str, step.values))
-        args = f"{index} - 1, [{values}]"
-        if step.fallback is None:
-            if not step.values:
-                return ""
-            code = f"if ({index} >= 1 && {index} <= {len(step.values)}) {{ {target} = pickOneOf({args}); }}"
+        fallback_value = step.fallback
+        if fallback_value is None and not step.values:
+            return ""
+        member_bounds = [choice_bounds(value) for value in step.values]
+        fallback_bounds = choice_bounds(fallback_value)
+        needs_split = fallback_bounds or any(member_bounds)
+        in_range = f"{index} >= 1 && {index} <= {len(step.values)}"
+        if not needs_split:
+            values = ",".join(map(choice_expression, step.values))
+            args = f"{index} - 1, [{values}]"
+            if fallback_value is None:
+                code = f"if ({in_range}) {{ {target} = pickOneOf({args}); }}"
+            else:
+                code = f"{target} = pickOneOfDefault({args}, {choice_expression(fallback_value)});"
         else:
-            code = f"{target} = pickOneOfDefault({args}, {step.fallback});"
-        # Guard list references in a separate block. ScummC evaluates both sides of &&.
+            invalid = [f"!({in_range})"]
+            values = []
+            for i, (value, member_guard) in enumerate(zip(step.values, member_bounds, strict=True), 1):
+                expression = choice_expression(value)
+                if member_guard:
+                    invalid.append(f"({index} == {i} && !({member_guard}))")
+                values.append(guarded_expression(member_guard, expression))
+            invalid = " || ".join(invalid)
+            # Guard the selected member before using pickOneOf. Other dynamic
+            # arguments are eager, but their guarded results are not selected.
+            choose = (f"{target} = pickOneOf({index} - 1, [{','.join(values)}]);"
+                      if values else "")
+            if fallback_value is None:
+                code = f"if (!({invalid})) {{ {choose} }}"
+            else:
+                fallback = f"{target} = {choice_expression(fallback_value)};"
+                if fallback_bounds:
+                    fallback = f"if ({fallback_bounds}) {{ {fallback} }}"
+                code = f"if ({invalid}) {{ {fallback} }}"
+                if choose:
+                    code += f" else {{ {choose} }}"
         bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(step.index), valid_list_index(step.name)) if b))
         return f"if ({bounds}) {{ {code} }}" if bounds else code
 

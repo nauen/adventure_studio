@@ -123,7 +123,7 @@ from .studio_sequences import (dialogue_ending_animation_selection,
                                isolate_dialogue_speaker_costume)
 from .scumm_project import canonical_json as canonical_project_json, parse_document
 from .scumm_project import game_variable_names, VALUE_COMPARISON_OPERATORS
-from .scumm_membership import membership_text
+from .scumm_membership import choice_label, choices_text, membership_text
 from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
 from .studio_actors import (add_actor, actor_summary, costume_names, costume_summary,
@@ -458,6 +458,10 @@ def make_app():
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
+    def live_value_choices(document):
+        names = game_variable_names(document)
+        return [(f"Variable: {name}", f"var:{name}") for name in names] + state_value_choices(document.state_lists, names)
+
     def action_target_choices(raw, room, kind=None):
         rooms, objects, _ = project_choices(raw, room)
         if kind == "Gesprochene Zeile":
@@ -473,8 +477,7 @@ def make_app():
             return [*((name, "var:" + name) for name in game_variable_names(document)),
                     *state_value_choices(document.state_lists, game_variable_names(document))]
         if kind in ("Spielvariable setzen", "Spielvariable ändern", *value_source_actions):
-            return [*((f"Variable: {name}", "var:" + name) for name in game_variable_names(document)),
-                    *state_value_choices(document.state_lists, game_variable_names(document))]
+            return live_value_choices(document)
         if kind == VERB_PRESENTATION_KIND:
             return [(name, "verb:" + verb) for verb, name in SCREEN_VERBS.items()]
         if kind in ROOM_CACHE_KINDS:
@@ -1715,6 +1718,11 @@ def make_app():
                                                 elem_id="native-action-camera-pan-info")
             native_subtitle = gr.Textbox(label="Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",
                                          placeholder="Text, den die Spielfigur spricht", elem_id="native-action-subtitle")
+            with gr.Row():
+                native_choice_picker = gr.Dropdown(label="Spielwert zur Liste hinzufügen", visible=False,
+                                                   elem_id="native-choice-member")
+                native_choice_fallback = gr.Dropdown(label="Spielwert als Ersatzwert", visible=False,
+                                                     elem_id="native-choice-fallback")
             with gr.Group(visible=False) as native_notice:
                 native_notice_text = gr.Textbox(label="Text der Raummeldung", lines=2,
                                                 elem_id="native-notice-text")
@@ -1759,7 +1767,7 @@ def make_app():
 
             def condition_members(elem_id):
                 return gr.Textbox(label="Erlaubte Werte", lines=3, visible=False, elem_id=elem_id,
-                                  info="Eine ganze Zahl pro Zeile. Leer bedeutet: kein Treffer.")
+                                  info="Eine ganze Zahl pro Zeile oder einen Spielwert hinzufügen. Leer bedeutet: kein Treffer.")
 
             with gr.Row():
                 native_condition_object = gr.Dropdown(
@@ -3591,6 +3599,7 @@ def make_app():
         def action_runtime_help(kind):
             if kind == CHOICE_GAME_VALUE_KIND:
                 return gr.update(value="Die Auswahl 1 verwendet die erste Zeile, 2 die zweite und so weiter. "
+                                       "Pro Zeile eine Zahl eingeben oder einen Spielwert hinzufügen. "
                                        "Bei einer leeren Liste oder ungültigen Auswahl gilt der Ersatzwert. Ohne Ersatzwert bleibt das Ziel unverändert.",
                                  visible=True)
             if kind == ACTOR_ELEVATION_KIND:
@@ -4700,20 +4709,36 @@ def make_app():
         def operator_control(target, operator, **kwargs):
             return gr.update(choices=operator_choices(target), value=operator, **kwargs)
 
-        def rhs_value(target, number, reference, operator, members):
+        def parse_choice_editor(text, choices):
+            try:
+                return membership_text(text or "", choices)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        def append_live_value(raw, reference, lines):
+            if reference is None or raw is None:
+                return gr.skip()
+            choices = live_value_choices(parse_document(raw))
+            label = dict((key, label) for label, key in choices).get(reference)
+            if label is None:
+                raise gr.Error("Bitte einen vorhandenen Spielwert hinzufügen.")
+            updated = "\n".join(filter(None, ((lines or "").rstrip(), choice_label(label))))
+            parse_choice_editor(updated, choices)
+            return gr.update(value=updated)
+
+        def rhs_value(target, number, reference, operator, members, choices):
             if has_membership(target, operator):
-                try:
-                    return membership_text(members or "")
-                except ValueError as error:
-                    raise gr.Error(str(error)) from error
+                return parse_choice_editor(members, choices)
             return reference if variable_value(target) and reference is not None else number
 
         def rhs_control(choices, target=None, value=None, operator="==", *, keep_value=False):
-            update = dict(choices=[("Fester Wert", None),
+            update = dict(choices=[("Kein Spielwert", None),
                                    *((label, key) for label, key in choices if variable_value(key))])
             if not keep_value:
                 update.update(value=value if variable_value(value) else None,
-                              visible=variable_value(target) and not has_membership(target, operator))
+                              visible=variable_value(target),
+                              label="Spielwert zur Liste hinzufügen" if has_membership(target, operator)
+                              else "Vergleichen mit")
             return gr.update(**update)
 
         def numeric_condition(target, value, operator="=="):
@@ -4722,15 +4747,15 @@ def make_app():
                              visible=not membership and not variable_value(value)
                              and not has_named_condition_value(target))
 
-        def members_control(target=None, value=None, operator="=="):
-            return gr.update(value="\n".join(map(str, value)) if isinstance(value, tuple) else "",
+        def members_control(target=None, value=None, operator="==", choices=()):
+            return gr.update(value=choices_text(value, choices) if isinstance(value, tuple) else "",
                              visible=has_membership(target, operator))
 
         def extra_row_view(rows, choices, index=-1):
             names = {value: label for label, value in choices}
             labels = [("Neue Zeile", -1)]
             for i, (join, target, op, value) in enumerate(rows):
-                display = (f"ist einer von: {', '.join(map(str, value)) or '(keine Werte)'}"
+                display = (f"ist einer von: {', '.join(str(names.get(entry, entry)) for entry in value) or '(keine Werte)'}"
                            if op == "one_of" else f"{op} {names.get(value, value)}")
                 labels.append((f"{i + 3}. {'UND' if join == 'and' else 'ODER'} "
                                f"{names.get(target, target)} {display}", i))
@@ -4738,7 +4763,7 @@ def make_app():
             return (gr.update(choices=labels, value=index), join,
                     gr.update(choices=choices, value=target), operator_control(target, op),
                     numeric_condition(target, value, op), gr.update(interactive=index >= 0),
-                    rhs_control(choices, target, value, op), members_control(target, value, op))
+                    rhs_control(choices, target, value, op), members_control(target, value, op, choices))
 
         extra_fields = [native_extra_pick, native_extra_join, native_extra_target,
                         native_extra_operator, native_extra_value, native_extra_remove,
@@ -4761,8 +4786,7 @@ def make_app():
             choices = [(hotspot.id, hotspot.id) for hotspot in room_asset.hotspots]
             choices += [(f"{other.name}: {h.id}", f"{other.name}::{h.id}")
                         for other in document.rooms if other.name != room for h in other.hotspots]
-            choices += [(f"Variable: {name}", "var:" + name) for name in game_variable_names(document)]
-            choices += state_value_choices(document.state_lists, game_variable_names(document))
+            choices += live_value_choices(document)
             sounds = [(f"Nativer Soundstatus: {asset.id}", f"native:sound-active:{asset.id}")
                       for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room]
             actor_rooms = [(f"Nativer Actor-Aufenthalt: {actor.id}", f"native:actor-in-current-room:{actor.id}")
@@ -4855,7 +4879,8 @@ def make_app():
                     gr.update(visible=bool(second or extras)), *extra_row_view(extras, choices),
                     rhs_control(choices, target, state, operator),
                     rhs_control(choices, second, value, second_operator),
-                    members_control(target, state, operator), members_control(second, value, second_operator))
+                    members_control(target, state, operator, choices),
+                    members_control(second, value, second_operator, choices))
 
         condition_outputs = [
             native_condition_object, native_condition_state, native_condition_operator,
@@ -4893,8 +4918,9 @@ def make_app():
         def operand_visibility(target, reference, operator):
             membership = has_membership(target, operator)
             reference_selected = variable_value(target) and reference is not None
-            return (gr.update(visible=variable_value(target) and not membership,
-                              **({} if variable_value(target) else {"value": None})),
+            clear = membership or not variable_value(target)
+            label = "Spielwert zur Liste hinzufügen" if membership else "Vergleichen mit"
+            return (gr.update(visible=variable_value(target), label=label, **({"value": None} if clear else {})),
                     gr.update(visible=not membership and not reference_selected
                               and not has_named_condition_value(target)),
                     gr.update(visible=membership))
@@ -4905,6 +4931,12 @@ def make_app():
                 operator = "=="
             return (*operand_visibility(target, reference, operator), operator_control(target, operator))
 
+        def choose_condition_rhs(raw, target, reference, operator, text):
+            dropdown, number, members = operand_visibility(target, reference, operator)
+            if has_membership(target, operator):
+                members.update(append_live_value(raw, reference, text))
+            return dropdown, number, members
+
         for lhs, rhs, number, operator, members in (
                 (native_condition_object, native_condition_rhs, native_condition_state,
                  native_condition_operator, native_condition_members),
@@ -4914,8 +4946,10 @@ def make_app():
                  native_extra_operator, native_extra_members)):
             lhs.input(choose_condition_target, [lhs, rhs, operator], [rhs, number, members, operator],
                       queue=False, trigger_mode="always_last", show_progress="hidden")
-            gr.on([rhs.input, operator.input], operand_visibility, [lhs, rhs, operator],
-                  [rhs, number, members], queue=False, trigger_mode="always_last", show_progress="hidden")
+            operator.input(operand_visibility, [lhs, rhs, operator], [rhs, number, members],
+                           queue=False, trigger_mode="always_last", show_progress="hidden")
+            rhs.input(choose_condition_rhs, [native_state, lhs, rhs, operator, members], [rhs, number, members],
+                      queue=False, trigger_mode="once", show_progress="hidden")
 
         def show_point_fields(target, box):
             visible = is_distance_condition(target) and box == DISTANCE_POINT
@@ -4982,7 +5016,7 @@ def make_app():
             else:
                 if not second:
                     raise gr.Error("Bitte zuerst die zweite Bedingung wählen.")
-                value = rhs_value(target, value, reference, op, members)
+                value = rhs_value(target, value, reference, op, members, choices)
                 if target not in {key for _, key in choices} or value is None:
                     raise gr.Error("Bitte ein Objekt oder eine Spielvariable und einen Wert wählen.")
                 row = (join, target, op, value)
@@ -5011,19 +5045,40 @@ def make_app():
             [*extra_inputs, native_second_target], [native_extra_draft, *extra_fields],
             concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
 
-        def condition_form_arguments(target, state, operator, second, value, second_operator, join,
+        def condition_form_arguments(raw, target, state, operator, second, value, second_operator, join,
                                      rhs, second_rhs, members, second_members):
-            return (rhs_value(target, state, rhs, operator, members), operator, second,
-                    rhs_value(second, value, second_rhs, second_operator, second_members), second_operator, join)
+            choices = (live_value_choices(parse_document(raw))
+                       if "one_of" in (operator, second_operator) else ())
+            return (rhs_value(target, state, rhs, operator, members, choices), operator, second,
+                    rhs_value(second, value, second_rhs, second_operator, second_members, choices), second_operator, join)
 
         def native_condition_save_form(raw, identity, target, box, x, y, loaded, action_room, draft, *args):
             rows = extra_rows(raw, identity, loaded, draft)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
-            result = native_edit(set_sequence_condition, raw, identity, target, *condition_form_arguments(target, *args),
+            result = native_edit(set_sequence_condition, raw, identity, target, *condition_form_arguments(raw, target, *args),
                                  additional_conditions=rows)
             return publish_condition(publish_action(result, 0), action_room)
+
+        def action_choice_pickers(raw, kind):
+            visible = raw is not None and kind == CHOICE_GAME_VALUE_KIND
+            choices = live_value_choices(parse_document(raw)) if visible else ()
+            return (gr.update(choices=choices, visible=visible),
+                    gr.update(choices=[("Kein Spielwert", None), *choices], visible=visible))
+
+        gr.on([native_state.change, native_kind.change], action_choice_pickers, [native_state, native_kind],
+              [native_choice_picker, native_choice_fallback], queue=False,
+              trigger_mode="always_last", show_progress="hidden")
+        native_kind.input(lambda: None, [], [native_choice_fallback], queue=False, show_progress="hidden")
+        native_choice_picker.input(
+            lambda raw, ref, text: (append_live_value(raw, ref, text), None),
+            [native_state, native_choice_picker, native_subtitle], [native_subtitle, native_choice_picker],
+            queue=False, trigger_mode="once", show_progress="hidden")
+        native_choice_fallback.input(lambda ref: None if ref is not None else gr.skip(),
+                                     [native_choice_fallback], [native_amount], queue=False, show_progress="hidden")
+        native_amount.input(lambda kind: None if kind == CHOICE_GAME_VALUE_KIND else gr.skip(),
+                            [native_kind], [native_choice_fallback], queue=False, show_progress="hidden")
 
         def native_step_context(raw, identity, number):
             return (identity, number, sequence_step_fields(raw, identity, number))
@@ -5048,6 +5103,14 @@ def make_app():
             notice = (fields[8], fields[5], fields[6]) if fields[0] in ROOM_NOTICE_KINDS else ("", None, None)
             face = fields[7]
             amount, availability = fields[4], None
+            text = fields[8] if len(fields) > 8 else ""
+            picker, fallback = action_choice_pickers(raw, fields[0])
+            if fields[0] == CHOICE_GAME_VALUE_KIND:
+                text = choices_text(text.splitlines(), sources)
+                if variable_value(amount):
+                    fallback["value"], amount = amount, None
+                else:
+                    fallback["value"] = None
             if fields[0] == VERB_PRESENTATION_KIND:
                 amount, availability = None, fields[4]
                 notice = (fields[7] or "", None, None)
@@ -5058,13 +5121,14 @@ def make_app():
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
                     cue,
-                    amount, gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, fields[8] if len(fields) > 8 else "", None,
-                    *notice, availability or "unchanged", context, selection)
+                    amount, gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, text, None,
+                    *notice, availability or "unchanged", picker, fallback, context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
-                     native_verb_availability, native_step_loaded, native_step_selection]
+                     native_verb_availability, native_choice_picker, native_choice_fallback,
+                     native_step_loaded, native_step_selection]
         def native_choose_sequence(raw, identity, room=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -5106,7 +5170,7 @@ def make_app():
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
             result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target,
-                                                *condition_form_arguments(target, *args), additional_conditions=rows), 0)
+                                                *condition_form_arguments(raw, target, *args), additional_conditions=rows), 0)
             return publish_condition(result, action_room)
 
         native_variant_add.click(native_duplicate_variant,
@@ -6891,13 +6955,22 @@ def make_app():
             control.input(lambda: None, [], [native_movement_draft])
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            *args, cue, notice_text, notice_x, notice_y, verb_availability = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
                 room = (args[0] or "").split("|", 1)[0]
                 index = 4 if action is append_selected_sequence_step else 5
                 kind = args[index - 3]
+            if kind == CHOICE_GAME_VALUE_KIND and raw:
+                choices = live_value_choices(parse_document(raw))
+                entries = parse_choice_editor(args[index + 5], choices)
+                fallback = args[index + 1]
+                if choice_fallback is not None:
+                    if choice_fallback not in {key for _, key in choices}:
+                        raise gr.Error("Bitte einen vorhandenen Ersatzwert wählen.")
+                    fallback = choice_fallback
+                args = (*args[:index + 1], fallback, *args[index + 2:index + 5], entries, *args[index + 6:])
             if kind in ROOM_CUE_KINDS:
                 args = (*args[:index], cue, *args[index + 1:])
             if kind in ROOM_NOTICE_KINDS:
@@ -6917,12 +6990,13 @@ def make_app():
             return native_edit(action, raw, *args, **options)
 
         def add_with_use_source(draft, raw, *args):
-            target, box, x, y, condition_state, reference, operator, members, source, cue, *notice = args[-14:]
+            target, box, x, y, condition_state, reference, operator, members, source, cue, *notice = args[-15:]
             # WalkTo and TalkTo create their first guard atomically. Other
             # interactions keep the existing separate "Bedingung speichern" edit.
             atomic_operator = operator if args[2] in ("WalkTo", "TalkTo") and variable_value(target) else "=="
-            args = (*args[:-14], condition_box_target(raw, target, box, args[0], x, y),
-                    rhs_value(target, condition_state, reference, atomic_operator, members))
+            choices = live_value_choices(parse_document(raw)) if raw and atomic_operator == "one_of" else ()
+            args = (*args[:-15], condition_box_target(raw, target, box, args[0], x, y),
+                    rhs_value(target, condition_state, reference, atomic_operator, members, choices))
             if raw and args[2] == "Use":
                 room = next(r for r in parse_document(raw).rooms if r.name == args[0])
                 rules = [r for r in room.use_rules if r.target_id == args[1]]
@@ -6941,7 +7015,7 @@ def make_app():
         native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
                               [native_state, native_sequence, native_use_source],
                               [native_state, *native_outputs, native_report])
-        notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability]
+        notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability, native_choice_fallback]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

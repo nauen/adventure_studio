@@ -70,7 +70,7 @@ class ConditionDraftContextTest(unittest.TestCase):
         create = callbacks["add_with_use_source"].fn
         created = create(None, raw, "Service", "StatusPanel", "Close", "Objektzustand setzen",
                          None, None, "StatusPanel", 0, 320, 100, "S", "",
-                         None, None, None, None, 0, None, "==", "", None, None, "", None, None, "unchanged")
+                         None, None, None, None, 0, None, "==", "", None, None, "", None, None, "unchanged", None)
         created_doc = parse_document(next(iter(created.values())))
         created_step = next(s.steps[0] for s in created_doc.interaction_sequences
                             if (s.room, s.hotspot_id, s.verb) == ("Service", "StatusPanel", "Close"))
@@ -108,6 +108,19 @@ class ConditionDraftContextTest(unittest.TestCase):
             self.assertTrue(member_fields[name]["visible"])
             self.assertEqual(member_fields[name]["value"], value)
         for name in ("native-condition-rhs", "native-condition-second-rhs"):
-            self.assertFalse(member_fields[name]["visible"])
+            self.assertTrue(member_fields[name]["visible"])
+            self.assertEqual(member_fields[name]["label"], "Spielwert zur Liste hinzufügen")
+            self.assertIsNone(member_fields[name]["value"])
         self.assertEqual(sequence_condition_fields(next(iter(members.values())), members[context_state][0]),
                          (left, (41, 7)))
+
+
+        # Pick an existing reference, keep the exact row order, and reopen it.
+        pick = callbacks["choose_condition_rhs"].fn
+        updated, _, textarea = pick(raw, left, right, "one_of", "41")
+        self.assertIsNone(updated["value"])
+        self.assertEqual(textarea["value"], "41\nVariable: AlarmAcknowledged")
+        saved = save(raw, identity, left, None, None, None, loaded, "Service", draft,
+                     0, "one_of", None, 0, "==", "and", None, None, textarea["value"], "")
+        self.assertEqual(sequence_condition_fields(next(iter(saved.values())), saved[context_state][0]),
+                         (left, (41, right)))

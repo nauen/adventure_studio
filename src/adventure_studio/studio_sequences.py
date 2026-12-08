@@ -4637,7 +4637,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
 
     def comparison_label(value):
         if isinstance(value, tuple):
-            return ", ".join(map(str, value)) or "(keine Werte)"
+            return ", ".join(str(comparison_label(entry)) for entry in value) or "(keine Werte)"
         if isinstance(value, str) and value.startswith("var:"):
             return state_cell_label(value[4:], list_labels) or f"Variable {value[4:]}"
         return value
@@ -5247,13 +5247,16 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     elif kind == CHOICE_GAME_VALUE_KIND:
         if not all(isinstance(item, str) and item.startswith("var:") for item in (actor_id, target_id)):
             raise ValueError("Auswahl und Zielwert wählen.")
+        from .scumm_membership import membership_text, membership_values
         try:
-            values = tuple(int(line) for line in (subtitle or "").splitlines() if line.strip())
+            values = membership_values(subtitle) if isinstance(subtitle, tuple) else membership_text(subtitle or "")
         except ValueError as exc:
-            raise ValueError("Werte für die Auswahl als ganze Zahl pro Zeile eingeben.") from exc
-        if amount is not None and (type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount):
-            raise ValueError("Der Ersatzwert muss ganzzahlig sein.")
-        step = SelectGameValueStep(target_id[4:], actor_id[4:], values, None if amount is None else int(amount))
+            raise ValueError(f"Werte für die Auswahl: {exc}") from exc
+        if amount is not None and not (isinstance(amount, str) and amount.startswith("var:")):
+            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+                raise ValueError("Der Ersatzwert benötigt eine ganze Zahl oder einen Spielwert.")
+            amount = int(amount)
+        step = SelectGameValueStep(target_id[4:], actor_id[4:], values, amount)
     elif kind == COPY_GAME_VALUE_KIND:
         if not all(isinstance(item, str) and item.startswith("var:") for item in (actor_id, target_id)):
             raise ValueError("Quell- und Zielwert zum Übernehmen wählen.")
