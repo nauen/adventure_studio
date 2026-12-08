@@ -8,7 +8,7 @@ import sys
 import time
 from zipfile import ZipFile
 
-from PIL import ImageChops, ImageGrab
+from PIL import ImageGrab
 
 from adventure_studio.scumm_station_probe import PANELS, run as play_station
 from gradio_browser_v6_station_debug_checkpoint import MARKER
@@ -32,19 +32,49 @@ def make_observer(debug):
 
         click(panel)
         time.sleep(2)
+        box = (192, 184, 832, 260)
+        glyph = (65, 129, 189)  # Station's actual stock notice ink.
+        def ink(image):
+            return sum(color == glyph for color in image.crop(box).getdata())
+        baseline = frame()
+        before = ink(baseline)
         assert not lines(), "No checkpoint was activated yet"
+
+        # Verify the same observer can see a normal caption before claiming
+        # that a debug message had none. Palette or cursor changes alone
+        # must not be interpreted as text.
+        command((335, 534))  # Stock LookAt text on the status panel.
+        timeout = time.monotonic() + 8
+        visible = 0
+        while time.monotonic() < timeout:
+            current = frame()
+            visible = ink(current) - before
+            if visible >= 120:
+                current.save(output / "ordinary-caption-control.png")
+                break
+            time.sleep(.052)
+        assert visible >= 120, "Positive control: no ordinary caption found"
+        timeout = time.monotonic() + 9
+        while ink(frame()) - before >= 40 and time.monotonic() < timeout:
+            time.sleep(.05)
+        assert ink(frame()) - before < 40, "Ordinary caption did not clear"
+
         command((232, 565))  # Close: neighbouring ordinary action, no marker
         time.sleep(1)
         assert not lines(), "The other action emitted the checkpoint"
         baseline = frame()
         baseline.save(output / "checkpoint-before.png")
+        before = ink(baseline)
         command((399, 552))  # Pull: author-created checkpoint
-        box = (192, 184, 832, 250)  # default speakerless text area
         deadline = time.monotonic() + (6 if debug else 2)
         witnessed = False
+        peak = 0
         while time.monotonic() < deadline:
             current = frame()
-            assert ImageChops.difference(baseline.crop(box), current.crop(box)).getbbox() is None, "A debug line was drawn in the game"
+            peak = max(peak, ink(current) - before)
+            if peak >= 55:
+                current.save(output / "unexpected-caption.png")
+                raise AssertionError(f"Unexpected caption ink during debug marker: {peak}")
             if lines():
                 current.save(output / "checkpoint-after.png")
                 witnessed = True
@@ -55,7 +85,8 @@ def make_observer(debug):
             assert witnessed and len(dose) == 1 and dose[0].endswith("DEBUG: " + MARKER), dose
         else:
             assert not witnessed and not dose, dose
-        return {"diagnostic_enabled": debug, "marker_observed": witnessed, "marker_count": len(dose), "no_caption": True}
+        return {"diagnostic_enabled": debug, "marker_observed": witnessed, "marker_count": len(dose), "no_caption": True,
+                "ordinary_caption_control_pixels": visible, "checkpoint_peak_caption_pixels": peak}
     return observe
 
 
