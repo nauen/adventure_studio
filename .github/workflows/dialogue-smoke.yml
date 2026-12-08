@@ -34,7 +34,7 @@ jobs:
           out=/tmp/studio-named-movement-animation-roles
           mkdir -p "$out"
           trap 'cp /tmp/adventure-studio/gradio.log "$out/studio.log" || true' EXIT
-          python -m unittest test_native_actor_movement_animation_roles test_scumm_actor_cadence test_scumm_actor_bindings
+          python -m unittest test_native_actor_movement_animation_roles test_scumm_toolchain test_scumm_actor_cadence test_scumm_actor_bindings test_native_actor_current_scale_condition
           python tests/gradio_browser_v6_actor_movement_animation_roles.py "$out/browser"
       - name: Play the exact Studio export in unmodified ScummVM
         run: |

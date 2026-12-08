@@ -167,8 +167,10 @@ def run(browser, output):
     observer = observe_point if proof.get("point") else observe
     if proof.get("room_object"):
         observer = observe_room_object
-    if proof.get("scale"):
-        from observe_station_actor_distance_scale import observe as observer
+    if proof.get("scale") or proof.get("current_scale"):
+        from functools import partial
+        from observe_station_actor_distance_scale import observe as observe_scale
+        observer = partial(observe_scale, distance=not proof.get("current_scale"))
     trial = play_station(game, output / "proximity", game / "project.json", service_check_only=True,
                          service_observer=observer)
     assert trial["service_check_passed"]

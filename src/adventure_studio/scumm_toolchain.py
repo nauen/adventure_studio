@@ -230,11 +230,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bootstrap = inject_authored_scene_control_hooks(bootstrap)
     from .scumm_state_lists import inject_state_lists
     bootstrap, header = inject_state_lists(bootstrap, header, start, document.state_lists)
+    runtime_costumes = _runtime_costumes(document)
     bootstrap, header = inject_actor_bindings(
         bootstrap, header, document.actors, document.costumes,
         tuple(room.name for room in document.rooms), document.ego_costume,
         tuple(room.name for room in document.rooms if not room.walkboxes),
-        runtime_costumes=_runtime_costumes(document))
+        runtime_costumes=runtime_costumes)
     header = inject_actor_initial_flags(header, document.actors)
     arrival_rooms = {h.exit_destination for room in document.rooms for h in room.hotspots
                      if h.arrival_position is not None}
