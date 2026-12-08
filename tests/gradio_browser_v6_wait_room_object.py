@@ -44,7 +44,7 @@ def run(output):
     target = next(item.label or item.id for item in service.hotspots if item.id == "AlarmPanel")
     saved = output / "saved.studio.json"
     archive = output / "studio.zip"
-    ordered = re.compile(r"(?s)Auf Objektablauf von AlarmPanel warten, höchstens 7 s.*WAIT COMPLETE")
+    ordered = re.compile(r"Auf Objektablauf von AlarmPanel warten, höchstens 7 s.*WAIT COMPLETE", re.S)
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -89,7 +89,7 @@ def run(output):
                 duration.fill("7")
                 duration.press("Tab")
                 page.locator("#native-action-add-selected").click()
-                expect(steps).to_have_value(re.compile(r"(?s)WAIT COMPLETE.*Auf Objektablauf von AlarmPanel warten, höchstens 7 s"))
+                expect(steps).to_have_value(re.compile(r"WAIT COMPLETE.*Auf Objektablauf von AlarmPanel warten, höchstens 7 s", re.S))
                 page.get_by_role("button", name="Schritt nach oben", exact=True).click()
                 expect(steps).to_have_value(ordered)
                 download(page, "studio-project-save", "studio-project-download", saved)
