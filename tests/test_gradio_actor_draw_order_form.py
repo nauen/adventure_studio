@@ -44,7 +44,8 @@ class ActorDrawOrderFormTest(unittest.TestCase):
         for verb, layer in TARGETS.items():
             result = add.fn(None, raw, ROOM, PANEL, verb, KIND, ACTOR, None, None,
                             layer, None, None, None, "",
-                            None, None, None, None, None, None, None, None, "", None, None, None)
+                            None, None, None, None, None, None, None, None, None, None,
+                            "", None, None, "unchanged", None, "default", None)
             raw = result[add.outputs[0]]
             self.assertEqual(sequence_steps(raw, f"{ROOM}|{PANEL}|{verb}"),
                              (f"Zeichenreihenfolge {ACTOR}: {layer}",))

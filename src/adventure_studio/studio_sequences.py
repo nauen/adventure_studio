@@ -5414,8 +5414,13 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(value is not None and (type(value) not in (int, float)
                or not isfinite(value) or int(value) != value) for value in (x, y)):
             raise ValueError("Die Position benötigt ganze Pixelkoordinaten.")
-        step = RoomNoticeStep(subtitle, None if x is None else int(x),
-                              None if y is None else int(y), ROOM_NOTICE_KINDS[kind])
+        mode = ROOM_NOTICE_KINDS[kind]
+        clip = amount if mode == "raster" else None
+        if clip is not None and (type(clip) not in (int, float) or not isfinite(clip) or int(clip) != clip):
+            raise ValueError("Die rechte Textgrenze benötigt eine ganze Pixelkoordinate.")
+        align = direction if mode == "raster" and direction != "S" else None
+        step = RoomNoticeStep(subtitle, None if x is None else int(x), None if y is None else int(y),
+                              mode, align, None if clip is None else int(clip))
     elif kind == "Gesprochene Zeile":
         step = VoiceLineStep(target_id or None, subtitle, actor_id)
     elif kind == "Objekt-Zeitfenster starten":
@@ -5765,7 +5770,8 @@ def _step_fields(step):
         return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
                 step.availability, None, None, key_for_form(step.key), step.label or "")
     if isinstance(step, RoomNoticeStep):
-        return (step.action_kind, None, None, None, None, step.x, step.y, "S", step.text)
+        return (step.action_kind, None, None, None, step.clip_right, step.x, step.y,
+                step.alignment or "S", step.text)
     if isinstance(step, VoiceLineStep):
         return ("Gesprochene Zeile", step.actor_id, None, step.sound_id,
                 1, 320, 100, "S", step.text)

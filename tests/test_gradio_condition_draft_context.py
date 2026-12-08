@@ -70,7 +70,8 @@ class ConditionDraftContextTest(unittest.TestCase):
         create = callbacks["add_with_use_source"].fn
         created = create(None, raw, "Service", "StatusPanel", "Close", "Objektzustand setzen",
                          None, None, "StatusPanel", 0, 320, 100, "S", "",
-                         None, None, None, None, 0, None, "==", "", None, None, "", None, None, "unchanged", None)
+                         None, None, None, None, 0, None, "==", "", None, None, "", None, None, "unchanged", None,
+                         "default", None)
         created_doc = parse_document(next(iter(created.values())))
         created_step = next(s.steps[0] for s in created_doc.interaction_sequences
                             if (s.room, s.hotspot_id, s.verb) == ("Service", "StatusPanel", "Close"))

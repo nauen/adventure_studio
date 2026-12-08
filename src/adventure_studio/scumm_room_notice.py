@@ -27,6 +27,8 @@ class RoomNoticeStep:
     x: int | None = None
     y: int | None = None
     presentation: str = "notice"
+    alignment: str | None = None
+    clip_right: int | None = None
 
     @property
     def action_kind(self):
@@ -48,6 +50,13 @@ class RoomNoticeStep:
             raise ValueError("Die Position des Bestätigungsfensters legt das Spiel fest.")
         if self.presentation == "debug" and (self.x is not None or self.y is not None):
             raise ValueError("Die Testmarke braucht keine Position.")
+        if self.presentation != "raster" and (self.alignment is not None or self.clip_right is not None):
+            raise ValueError("Ausrichtung und rechte Textgrenze sind Optionen für Bildtext.")
+        if self.alignment not in (None, "left", "center"):
+            raise ValueError("Bildtext bitte linksbündig oder zentriert ausrichten.")
+        if self.clip_right is not None and (type(self.clip_right) is not int or
+                                            not -32768 <= self.clip_right <= 32767):
+            raise ValueError("Die rechte Textgrenze muss ein ganzer, vorzeichenbehafteter SCUMM-Wert sein.")
         if (self.x is None) != (self.y is None):
             raise ValueError("Für eine eigene Position beide Koordinaten angeben.")
         if self.x is not None and any(type(value) is not int or not -32768 <= value <= 32767
@@ -109,7 +118,13 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None):
     channel = {"raster": "cursorPrint", "debug": "dbgPrint", "notice": "print"}[step.presentation]
     commands = [f"{channel}Begin();"]
     if step.x is not None:
-        commands += [f"{channel}At({step.x},{step.y});", f"{channel}Left();"]
+        commands.append(f"{channel}At({step.x},{step.y});")
+    if step.alignment == "center":
+        commands.append(f"{channel}Center();")
+    elif step.x is not None or step.alignment == "left":
+        commands.append(f"{channel}Left();")
+    if step.clip_right is not None:
+        commands.append(f"{channel}Clipped({step.clip_right});")
     literal = room_notice_literal(step.text, byte_for, limit=TEXT_LIMITS[step.presentation])
     commands.append(f"{channel}({literal});")
     if step.presentation == "notice":
