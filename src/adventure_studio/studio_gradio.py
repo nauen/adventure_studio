@@ -51,6 +51,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                 sequence_inventory_requirements, set_sequence_inventory_requirements,
                                duplicate_sequence_variant, sequence_skip_enabled,
                                set_sequence_skippable,
+                               sequence_scene_input_context, set_sequence_scene_input,
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
@@ -1830,6 +1831,14 @@ def make_app():
             with gr.Row():
                 native_skippable = gr.Checkbox(label="Mit Escape überspringbar", value=False)
                 native_skip_save = gr.Button("Skip-Einstellung speichern")
+            with gr.Row():
+                native_scene_block = gr.Checkbox(label="Eingaben während der Szene sperren",
+                                                 elem_id="native-scene-block-input", interactive=False)
+                native_scene_hide = gr.Checkbox(label="Mauszeiger während der Szene ausblenden",
+                                                elem_id="native-scene-hide-cursor", interactive=False)
+                native_scene_input_save = gr.Button("Szenenbedienung speichern",
+                                                    elem_id="native-scene-input-save", interactive=False)
+            native_scene_input_loaded = gr.State(None)
             gr.Markdown("Beim Überspringen übernimmt SCUMM die **letzten Objektzustände, Actor-Zielpositionen und Blickrichtungen sowie Inventaraufnahmen und -kombinationen** der Sequenz. Für *Inventar kombinieren* ein Ergebnisobjekt mit vorhandener Raum-Kombinationsregel wählen. *Raum wechseln* und *Spiel beenden* müssen jeweils der letzte Schritt sein; sie erfolgen nach dem normalen Ablauf oder nach Escape und dem Setzen aller Endzustände. Spiel beenden schließt das native Spiel.")
             gr.Markdown("*Raum vorladen* bereitet einen Raum vor, ohne ihn zu betreten. *Raum im Speicher halten* schützt einen vorgeladenen Raum vor Verdrängung, bis du den Schutz aufhebst. Die Tür bleibt unverändert. *Raum zur Freigabe vormerken* ändert nur die Reihenfolge bei Speicherdruck; der Schutz bleibt bestehen. Escape übernimmt den letzten Schutz, ohne Vorladen oder Vormerken zu wiederholen.")
             gr.Markdown("*Bildschirmwackeln starten/stoppen* schaltet den nativen Effekt. Für einen kurzen Stoß dazwischen *Warten* einfügen. Beim Überspringen gilt der zuletzt gewählte Zustand.")
@@ -4999,6 +5008,37 @@ def make_app():
                                [native_state, *native_outputs, native_report],
                                concurrency_id="native-step-editor", concurrency_limit=1,
                                show_progress="hidden")
+        scene_input_outputs = [native_scene_block, native_scene_hide, native_scene_input_save,
+                               native_scene_input_loaded]
+
+        def scene_input_view(context):
+            active = context is not None
+            block, hide = context[-2:] if active else (False, False)
+            return (gr.update(value=block, interactive=active),
+                    gr.update(value=hide, interactive=active),
+                    gr.update(interactive=active), context)
+
+        def refresh_scene_input(raw, identity, loaded):
+            context = sequence_scene_input_context(raw, identity)
+            return (gr.skip(),) * len(scene_input_outputs) if context == loaded else scene_input_view(context)
+
+        gr.on([native_state.change, native_sequence.change],
+              refresh_scene_input, [native_state, native_sequence, native_scene_input_loaded],
+              scene_input_outputs, queue=False, trigger_mode="always_last", show_progress="hidden")
+
+        def save_scene_input(raw, identity, block, hide, loaded):
+            result = native_edit(set_sequence_scene_input, raw, identity, block, hide, loaded)
+            feedback = ("Szenenbedienung gespeichert: "
+                        + ("Eingaben gesperrt" if block else "Eingaben möglich") + ", "
+                        + ("Zeiger ausgeblendet" if hide else "Zeiger sichtbar"))
+            return (*result[:-1], feedback, *scene_input_view(sequence_scene_input_context(result[0], identity)))
+
+        native_scene_input_save.click(
+            save_scene_input, [native_state, native_sequence, native_scene_block,
+                               native_scene_hide, native_scene_input_loaded],
+            [native_state, *native_outputs, native_report, *scene_input_outputs],
+            concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
         def validate_condition_selection(raw, identity, loaded):
             if raw is not None and identity and loaded is not None:
                 document = parse_document(raw)

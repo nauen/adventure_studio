@@ -4727,6 +4727,33 @@ def sequence_skip_enabled(raw: str, identity: str | None) -> bool:
     return sequence.skippable if sequence else False
 
 
+def sequence_scene_input_context(raw: str | None, identity: str | None) -> tuple | None:
+    if raw is None or identity is None:
+        return None
+    document = parse_document(raw)
+    sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
+    if sequence is None or sequence.story_generated:
+        return None
+    return document.id, identity, sequence.block_input, sequence.hide_cursor
+
+
+def set_sequence_scene_input(raw: str, identity: str, block_input: bool, hide_cursor: bool,
+                             loaded: tuple | None) -> str:
+    """Save both independent temporary controls for the selected authored variant."""
+    if type(block_input) is not bool or type(hide_cursor) is not bool:
+        raise ValueError("Interaction scene input settings must be boolean")
+    document = parse_document(raw)
+    sequences = list(document.interaction_sequences)
+    index = next((i for i, item in enumerate(sequences) if _identity(item) == identity), None)
+    if index is None or sequences[index].story_generated:
+        raise ValueError("Bitte einen selbst erstellten Interaktionsablauf auswählen")
+    current = sequences[index]
+    if loaded != (document.id, identity, current.block_input, current.hide_cursor):
+        raise ValueError("Bitte warten, bis die aktuelle Szenenbedienung geladen ist")
+    sequences[index] = replace(current, block_input=block_input, hide_cursor=hide_cursor)
+    return _checked(replace(document, interaction_sequences=tuple(sequences)))
+
+
 def sequence_inventory_requirements(raw: str, identity: str | None) -> tuple[str, ...]:
     sequence = next((item for item in parse_document(raw).interaction_sequences
                      if _identity(item) == identity), None)

@@ -639,6 +639,8 @@ class InteractionSequence:
     use_item_id: str | None = None  # explicit source of the native Use rule; None is legacy unique target
     condition_native: RuntimePredicate | None = None
     additional_conditions: tuple[tuple[str, str, str, ComparisonValue], ...] = ()
+    block_input: bool = False
+    hide_cursor: bool = False
 
     @property
     def condition_tail(self) -> tuple[tuple[str, str, str, ComparisonValue], ...]:
@@ -960,6 +962,8 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"requires_inventory": list(sequence.requires_inventory)}
                                            if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
+                                        **({"block_input": True} if sequence.block_input else {}),
+                                        **({"hide_cursor": True} if sequence.hide_cursor else {}),
                                         **({"story_generated": True} if sequence.story_generated else {}),
                                         **({"use_item_id": sequence.use_item_id} if sequence.use_item_id is not None else {}),
                                         "steps": [_step_dict(step) for step in sequence.steps]}
@@ -1685,6 +1689,8 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Interaction sequence requires ordered steps")
         if type(sequence.skippable) is not bool or type(sequence.story_generated) is not bool:
             raise ValueError("Interaction skip and Story ownership settings must be boolean")
+        if type(sequence.block_input) is not bool or type(sequence.hide_cursor) is not bool:
+            raise ValueError("Interaction scene input settings must be boolean")
         if sequence.story_generated:
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
             passage = sequence.verb == "WalkTo"
@@ -1692,7 +1698,8 @@ def _validate_document(document: GameDocument) -> None:
                     or (passage and (target.return_of is not None
                         or f"{room.name}::{target.id}" not in traversed_passages))
                     or (not passage and target.exit_destination is not None)
-                    or target.pickup or sequence.skippable or sequence.has_condition or sequence.condition_second_target is not None
+                    or target.pickup or sequence.skippable or sequence.block_input or sequence.hide_cursor
+                    or sequence.has_condition or sequence.condition_second_target is not None
                     or sequence.requires_inventory or not isinstance(sequence.steps[-1], EndGameStep)
                     or (sequence.verb in ("Use", "WalkTo") and sequence.steps != (EndGameStep(),))
                     or (sequence.verb == "Open" and (len(sequence.steps) != 2
@@ -2652,7 +2659,8 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions"},
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions",
+                                    "block_input", "hide_cursor"},
                      {"room", "hotspot_id", "verb", "steps"})
         steps = _parse_steps(item["steps"])
         required = item.get("requires_inventory", [])
@@ -2726,7 +2734,9 @@ def parse_document(source: str) -> GameDocument:
                                                          item.get("story_generated", False),
                                                          item.get("use_item_id"), condition_native,
                                                          tuple((join, target, operator, comparison_operand(operator, value))
-                                                               for join, target, operator, value in clauses)))
+                                                               for join, target, operator, value in clauses),
+                                                         block_input=item.get("block_input", False),
+                                                         hide_cursor=item.get("hide_cursor", False)))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
