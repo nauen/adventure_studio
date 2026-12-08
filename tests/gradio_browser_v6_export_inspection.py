@@ -47,9 +47,11 @@ def run(original_browser_output, rd_dump, output, mobile):
                 more.click()
                 page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
             expect(native).to_have_attribute("aria-selected", "true")
-            upload = page.locator("#native-export-inspect-source input[type=file]")
+            source_widget = page.locator("#native-export-inspect-source")
+            upload = source_widget.locator("input[type=file]")
             if mobile:
                 upload.set_input_files(str(reference))
+                expect(source_widget.get_by_text(reference.name, exact=False).first).to_be_visible()
             else:
                 observed = output / "adventure.zip"
                 download(page, "native-game-export-button", "native-game-export-file", observed)
@@ -77,8 +79,10 @@ def run(original_browser_output, rd_dump, output, mobile):
             broken = output / "missing-index.zip"
             with ZipFile(reference) as exported, ZipFile(broken, "w") as fixture:
                 fixture.writestr("tentacle.001", exported.read("tentacle.001"))
+            if mobile:
+                source_widget.get_by_role("button", name=re.compile("Clear", re.I)).click()
             upload.set_input_files(str(broken))
-            expect(page.locator("#native-export-inspect-source").get_by_text(broken.name, exact=False).first).to_be_visible()
+            expect(source_widget.get_by_text(broken.name, exact=False).first).to_be_visible()
             inspect()
             expect(message).to_have_value(re.compile(r"Kein Spielpaket geprüft: tentacle\.000"))
             expect(page.locator("#native-export-inspect-download a[download]")).to_have_count(0)
