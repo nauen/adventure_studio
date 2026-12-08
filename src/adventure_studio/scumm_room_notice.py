@@ -5,7 +5,10 @@ from dataclasses import dataclass
 ROOM_NOTICE_KIND = "Raummeldung anzeigen"
 RASTER_TEXT_KIND = "Bildtext zeichnen"
 MODAL_TEXT_KIND = "Bestätigung anzeigen"
-ROOM_NOTICE_KINDS = {ROOM_NOTICE_KIND: "notice", RASTER_TEXT_KIND: "raster", MODAL_TEXT_KIND: "modal"}
+DEBUG_CHECKPOINT_KIND = "Testmarke protokollieren"
+POSITIONLESS_NOTICE_KINDS = (MODAL_TEXT_KIND, DEBUG_CHECKPOINT_KIND)
+ROOM_NOTICE_KINDS = {ROOM_NOTICE_KIND: "notice", RASTER_TEXT_KIND: "raster",
+                     MODAL_TEXT_KIND: "modal", DEBUG_CHECKPOINT_KIND: "debug"}
 # Stock v6 actorTalk passes its 512-byte charset buffer to the conversion
 # routine, which needs a terminator. This is bytes after SCUMM encoding.
 NOTICE_BYTES = 511
@@ -13,7 +16,9 @@ NOTICE_BYTES = 511
 RASTER_BYTES = 269
 # Stock v6 showMessageDialog has a 500-byte input buffer, including NUL.
 MODAL_BYTES = 499
-TEXT_LIMITS = {"notice": NOTICE_BYTES, "raster": RASTER_BYTES, "modal": MODAL_BYTES}
+# Stock v6 debugMessage also consumes a 500-byte input buffer (including NUL).
+DEBUG_BYTES = 499
+TEXT_LIMITS = {"notice": NOTICE_BYTES, "raster": RASTER_BYTES, "modal": MODAL_BYTES, "debug": DEBUG_BYTES}
 
 
 @dataclass(frozen=True)
@@ -31,7 +36,7 @@ class RoomNoticeStep:
         if not isinstance(self.presentation, str) or self.presentation not in TEXT_LIMITS:
             raise ValueError("Unbekannte Textausgabe.")
         if not isinstance(self.text, str) or not self.text.strip():
-            raise ValueError("Eine Raummeldung braucht sichtbaren Text.")
+            raise ValueError("Die Aktion braucht einen Text.")
         if any(char != "\n" and (ord(char) < 32 or 127 <= ord(char) <= 159) for char in self.text):
             raise ValueError("Die Raummeldung enthält ein nicht unterstütztes Steuerzeichen.")
         limit = TEXT_LIMITS[self.presentation]
@@ -41,6 +46,8 @@ class RoomNoticeStep:
             raise ValueError(f"Der Text belegt mehr als {limit} SCUMM-Textbytes.")
         if modal and (self.x is not None or self.y is not None):
             raise ValueError("Die Position des Bestätigungsfensters legt das Spiel fest.")
+        if self.presentation == "debug" and (self.x is not None or self.y is not None):
+            raise ValueError("Die Testmarke braucht keine Position.")
         if (self.x is None) != (self.y is None):
             raise ValueError("Für eine eigene Position beide Koordinaten angeben.")
         if self.x is not None and any(type(value) is not int or not -32768 <= value <= 32767
@@ -99,13 +106,12 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None):
     """Emit the selected speakerless channel."""
     if step.presentation == "modal":
         return "".join(indent + command + "\n" for command in _modal_banner(step, byte_for, palette))
-    raster = step.presentation == "raster"
-    channel = "cursorPrint" if raster else "print"
+    channel = {"raster": "cursorPrint", "debug": "dbgPrint", "notice": "print"}[step.presentation]
     commands = [f"{channel}Begin();"]
     if step.x is not None:
         commands += [f"{channel}At({step.x},{step.y});", f"{channel}Left();"]
     literal = room_notice_literal(step.text, byte_for, limit=TEXT_LIMITS[step.presentation])
     commands.append(f"{channel}({literal});")
-    if not raster:
+    if step.presentation == "notice":
         commands += ["waitForMessage();", "printBegin();"]
     return "".join(indent + command + "\n" for command in commands)
