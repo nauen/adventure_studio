@@ -3,7 +3,8 @@
 from .scumm_project import game_variable_names, parse_document
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
-    COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, SOUND_EFFECT_KINDS, _describe, _step_fields,
+    CAPTURE_CUE_VALUE_KIND, COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND,
+    SOUND_EFFECT_KINDS, _describe, _step_fields,
     edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue,
 )
 
@@ -17,7 +18,7 @@ def build_room_cue_controls(gr):
         return game_triggers if mode == "game" else local_triggers
 
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
-                      COPY_GAME_VALUE_KIND)
+                      COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten",
              ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds)
     with gr.Group(elem_id="room-cue-editor"):
@@ -106,11 +107,11 @@ def build_room_cue_controls(gr):
                              gr.update(choices=trigger_choices("room"), value="manual")),
                     [], outputs, show_progress="hidden")
 
-        def scope_actions(mode, current):
+        def scope_actions(mode, current, part):
             actions = ("Warten", *variable_kinds) if mode == "game" else kinds
+            if part == "on_cancel":
+                actions = tuple(action for action in actions if action != CAPTURE_CUE_VALUE_KIND)
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
-
-        scope.change(scope_actions, [scope, kind], [kind], queue=False, show_progress="hidden")
 
         def scope_trigger_options(mode, previous):
             choices = trigger_choices(mode)
@@ -127,11 +128,12 @@ def build_room_cue_controls(gr):
             obj = selected_kind == "Objektzustand setzen"
             lighting = selected_kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
             variable = selected_kind in variable_kinds
-            copy = selected_kind == COPY_GAME_VALUE_KIND
+            capture = selected_kind == CAPTURE_CUE_VALUE_KIND
+            copy = capture or selected_kind == COPY_GAME_VALUE_KIND
             random = selected_kind == "Spielvariable zufällig setzen"
             names = game_variable_names(document) if variable and document else ()
-            values = [*((name, "var:" + name) for name in names),
-                      *state_value_choices(document.state_lists, names)] if variable and document else []
+            scalar_values = [(name, "var:" + name) for name in names]
+            values = [*scalar_values, *state_value_choices(document.state_lists, names)] if variable and document else []
             choices = ([(name, name) for name in room_action_sound_ids(raw, selected_room)] if sound and area else
                        [(f"{h.label} ({h.id})", h.id) for h in area.hotspots] if obj and area else values)
             return (gr.update(choices=choices, label=("Spielwert wählen oder Namen eingeben" if variable else "Ton" if sound else "Objekt"),
@@ -148,9 +150,19 @@ def build_room_cue_controls(gr):
                     gr.update(label="Farbe (Hex)" if selected_kind == ROOM_COLOR_KIND else "Rot-, Grün- und Blaufaktor",
                               value=text if text is not None else ("#ffffff" if selected_kind == ROOM_COLOR_KIND else "255, 255, 255"),
                               visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)),
-                    gr.update(choices=values, value=source if copy else None, visible=copy))
+                    gr.update(label="Spielwert beim Start merken" if capture else "Wert übernehmen aus",
+                              choices=scalar_values if capture else values, value=source if copy else None, visible=copy))
 
         operand_outputs = [target, amount, first, last, color, source_value]
+
+        def refresh_action_scope(raw, selected_room, mode, current, part):
+            update = scope_actions(mode, current, part)
+            next_kind = update.get("value")
+            return (update, *(operands(raw, selected_room, next_kind) if next_kind else
+                              (gr.skip(),) * len(operand_outputs)))
+
+        gr.on([scope.change, section.input], refresh_action_scope, [native, room, scope, kind, section],
+              [kind, *operand_outputs], queue=False, show_progress="hidden")
         gr.on([kind.input, room.change], operands, [native, room, kind], operand_outputs,
               trigger_mode="always_last", show_progress="hidden")
 

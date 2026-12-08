@@ -220,11 +220,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_project import RenameObjectStep, global_cue_symbol
-    bootstrap = retarget_upstream_bootstrap(
-        original, start, game_start_cues=tuple(global_cue_symbol(cue)
-                                               for cue in document.room_cues if cue.start_on_game),
-    )
+    from .scumm_bootstrap import inject_game_start_cues
+    from .scumm_project import RenameObjectStep, global_cue_symbol, room_cue_inputs
+    bootstrap = retarget_upstream_bootstrap(original, start)
     if any(scene.skippable and (scene.block_input or scene.hide_cursor)
            for scene in document.interaction_sequences):
         bootstrap = inject_authored_scene_control_hooks(bootstrap)
@@ -255,6 +253,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
+    bootstrap = inject_game_start_cues(bootstrap, start, tuple(
+        (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)))
+        for cue in document.room_cues if cue.start_on_game))
     from .scumm_assets import runtime_object_name_symbol
     renamed_objects: dict[str, dict[str, list[str]]] = {}
     for sequence in document.interaction_sequences:
