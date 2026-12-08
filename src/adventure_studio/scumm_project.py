@@ -623,6 +623,7 @@ class RoomCue:
     scope: str = "room"
     start_on_game: bool = False
     start_on_exit: bool = False
+    continue_during_scene: bool = False
 
 
 def available_room_cues(cues: tuple[RoomCue, ...], room: str) -> tuple[RoomCue, ...]:
@@ -1021,6 +1022,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"start_on_entry": True} if cue.start_on_entry else {}),
              **({"start_on_game": True} if cue.start_on_game else {}),
              **({"start_on_exit": True} if cue.start_on_exit else {}),
+             **({"continue_during_scene": True} if cue.continue_during_scene else {}),
              **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
@@ -1684,6 +1686,8 @@ def _validate_document(document: GameDocument) -> None:
         triggers = (cue.start_on_entry, cue.start_on_game, cue.start_on_exit)
         if any(type(trigger) is not bool for trigger in triggers):
             raise ValueError("Der Hintergrundablauf braucht eine gültige Startauslösung.")
+        if type(cue.continue_during_scene) is not bool:
+            raise ValueError("Für die Szenenpause muss Ein oder Aus gewählt werden.")
         if sum(triggers) > 1:
             raise ValueError("Wähle nur eine automatische Startauslösung.")
         if cue.scope != "game" and (cue.start_on_game or cue.start_on_exit):
@@ -3203,12 +3207,14 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Raumabläufe müssen als Liste gespeichert sein.")
     room_cues = []
     for raw_cue in raw_cues:
-        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit"},
+        item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
+                               "continue_during_scene"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
                                  item.get("start_on_entry", False), item.get("scope", "room"),
-                                 item.get("start_on_game", False), item.get("start_on_exit", False)))
+                                 item.get("start_on_game", False), item.get("start_on_exit", False),
+                                 item.get("continue_during_scene", False)))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")

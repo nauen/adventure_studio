@@ -35,6 +35,9 @@ def build_room_cue_controls(gr):
                          value="room", label="Geltungsbereich", interactive=True, elem_id="room-cue-scope")
         trigger = gr.Radio(trigger_choices("room"),
                            value="manual", label="Starten", interactive=True, elem_id="room-cue-trigger")
+        continues = gr.Checkbox(label="Während einer Szenenpause weiterlaufen",
+                                 info="Für Abläufe, die eine Einspielung ausdrücklich nicht anhalten soll.",
+                                 elem_id="room-cue-continues-during-scene")
         section = gr.Radio([("Ablauf", "steps"), ("Beim Stoppen", "on_cancel")],
                            value="steps", label="Aktionen bearbeiten", elem_id="room-cue-section")
         step = gr.Dropdown(label="Vorhandener Schritt", elem_id="room-cue-step")
@@ -80,21 +83,25 @@ def build_room_cue_controls(gr):
             name = item.label if item is not None and different_cue else gr.skip()
             selected_trigger = gr.skip()
             selected_scope = gr.skip()
+            selected_continues = gr.skip()
             if item is not None and (activate or different_cue):
                 mode = ("game-start" if item.start_on_game else "exit" if item.start_on_exit
                         else "entry" if item.start_on_entry else "manual")
                 selected_trigger = gr.update(choices=trigger_choices(item.scope), value=mode)
                 selected_scope = item.scope
+                selected_continues = item.continue_during_scene
             elif item is None and user_selection:
                 selected_trigger = gr.update(choices=trigger_choices("room"), value="manual")
                 selected_scope = "room"
+                selected_continues = False
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
                              **({"value": item.id if item else None} if activate else {}))
             return (pick, name, gr.update(choices=options,
-                    value=selected_step if selected_step in range(len(actions)) else None), identity, selected_scope, selected_trigger)
+                    value=selected_step if selected_step in range(len(actions)) else None), identity, selected_scope,
+                    selected_trigger, selected_continues)
 
         inputs = [native, room, cue, section, step, snapshot]
-        outputs = [cue, label, step, snapshot, scope, trigger]
+        outputs = [cue, label, step, snapshot, scope, trigger, continues]
         gr.on([native.change, room.change, section.input], view, inputs, outputs,
               trigger_mode="always_last", show_progress="hidden")
 
@@ -104,7 +111,7 @@ def build_room_cue_controls(gr):
 
         cue.input(select_cue, inputs, outputs, show_progress="hidden")
         clear.click(lambda: (gr.update(value=None), "", gr.update(choices=[], value=None), None, "room",
-                             gr.update(choices=trigger_choices("room"), value="manual")),
+                             gr.update(choices=trigger_choices("room"), value="manual"), False),
                     [], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part):
@@ -189,7 +196,8 @@ def build_room_cue_controls(gr):
 
         step.input(selected, [native, room, cue, section, step], [kind, *operand_outputs], show_progress="hidden")
 
-        def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded, selected_scope=None):
+        def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded,
+                        selected_scope=None, continue_during_scene=None):
             try:
                 if mode not in {key for _, key in trigger_choices(selected_scope)}:
                     raise ValueError("Bitte wählen, wann der Ablauf startet.")
@@ -198,7 +206,8 @@ def build_room_cue_controls(gr):
                     raise ValueError("Bitte den Hintergrundablauf erneut auswählen.")
                 new, cue_id = save_room_cue(raw, selected_room, selected_cue, name,
                                            start_on_entry=mode == "entry", scope=selected_scope,
-                                           start_on_game=mode == "game-start", start_on_exit=mode == "exit")
+                                           start_on_game=mode == "game-start", start_on_exit=mode == "exit",
+                                           continue_during_scene=continue_during_scene)
                 return (new, *view(new, selected_room, cue_id, selected_section, number, None, activate=True),
                         "Hintergrundablauf gespeichert.")
             except ValueError as exc:
@@ -207,14 +216,14 @@ def build_room_cue_controls(gr):
         def delete_action(raw, selected_room, selected_cue, selected_section):
             try:
                 new = remove_room_cue(raw, selected_room, selected_cue)
-                choice, _, action, loaded, _, _ = view(new, selected_room, None, selected_section, None, None, activate=True)
+                choice, _, action, loaded, _, _, _ = view(new, selected_room, None, selected_section, None, None, activate=True)
                 return (new, choice, "", action, loaded, "room",
-                        gr.update(choices=trigger_choices("room"), value="manual"), "Hintergrundablauf gelöscht.")
+                        gr.update(choices=trigger_choices("room"), value="manual"), False, "Hintergrundablauf gelöscht.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
 
         results = [native, *outputs, status]
-        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope], results,
+        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues], results,
                    concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
         delete.click(delete_action, [native, room, cue, section], results,
                      concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
@@ -230,9 +239,9 @@ def build_room_cue_controls(gr):
                                               amount=value, x=start, y=end, subtitle=text, source=source)
                     position = (number + (-1 if operation == "up" else 1)
                                 if operation in ("up", "down") and type(number) is int else number)
-                    choice, _, action, loaded, _, _ = view(new, selected_room, selected_cue, selected_section, position, None, activate=True)
+                    choice, _, action, loaded, _, _, _ = view(new, selected_room, selected_cue, selected_section, position, None, activate=True)
                     count = len(action["choices"])
-                    return (new, choice, gr.skip(), action, loaded, gr.skip(), gr.skip(),
+                    return (new, choice, gr.skip(), action, loaded, gr.skip(), gr.skip(), gr.skip(),
                             f"Aktionen gespeichert: {count} {'Schritt' if count == 1 else 'Schritte'}.")
                 except ValueError as exc:
                     raise gr.Error(str(exc)) from exc

@@ -1,0 +1,23 @@
+# Station 7: Eine Wartungsanzeige während einer Einspielung weiterlaufen lassen
+
+**Phase 2, native Autorenabnahme offen.** Eine eingeblendete Wartungsanweisung
+soll das laufende Rätselzeitfenster anhalten, die unabhängige Wartungsanzeige
+aber darf währenddessen fertig werden. Die Einstellung gehört zum benannten
+Hintergrundablauf und ist standardmäßig aus. Auslöser, Abbruch, Raumgrenzen und
+beim Start gemerkte Werte bleiben getrennt.
+
+- Im regulären Editor an der Wartungsanzeige „Während einer Szenenpause
+  weiterlaufen“ einstellen. Die Schaltfrist behält die Voreinstellung.
+  Speichern, bei 430 px frisch öffnen und das Projekt unverändert exportieren.
+- In unverändertem ScummVM beide Abläufe mit derselben Interaktion starten.
+  Während die Szene weiterläuft, endet die Wartungsanzeige sichtbar, die
+  Schaltfrist nicht. Nach Szenenende und Escape kehrt die Bedienung zurück;
+  die Schaltfrist endet mit ihrer Restzeit. Beide bisherigen Endläufe und
+  der Kontrollspielstand bleiben erhalten.
+- [Native Ausgangsprobe](https://github.com/nauen/adventure_studio/actions/runs/48122482065/artifacts/16194957729):
+  `startScript(1, …)` schützt diesen Aufruf vor weichem Stopp. Das ist
+  keine Garantie gegen einen harten Stopp und keine Ausweitung des
+  Raum-Geltungsbereichs. Der Ausgangsbeleg ersetzt nicht den Studiopfad.
+- Manuelle Auslösung, Raumeintritt, Raumaustritt und Spielstart verwenden
+  dieselbe Aufrufregel. Unit-Tests prüfen die native Argumentreihenfolge
+  und weiterhin keinen zweiten Aufruf eines bereits laufenden Ablaufs.

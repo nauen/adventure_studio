@@ -78,7 +78,7 @@ class RoomCueCapturedValuesTest(unittest.TestCase):
                                                       doc.sound_assets, room_cues=doc.room_cues)
                 if mode == "game":
                     startup = retarget_upstream_bootstrap(BOOTSTRAP, "Control")
-                    emitted = inject_game_start_cues(startup, "Control", ((global_cue_symbol(cue), arguments),))
+                    emitted = inject_game_start_cues(startup, "Control", ((global_cue_symbol(cue), arguments, cue.continue_during_scene),))
                     self.assertIn(f"{global_cue_symbol(cue)}(ASGameVar_ProbeInput);", emitted)
                     self.assertLess(emitted.index("startRoom(Control);"),
                                     emitted.index("(ASGameVar_ProbeInput);"))
