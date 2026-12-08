@@ -223,6 +223,7 @@ CAMERA_FOLLOW_EGO_KIND = "Kamera folgt Spielfigur"
 CAMERA_PAN_KIND = "Kamera schwenken"
 CAMERA_SET_KIND = "Kamera direkt setzen"
 CAMERA_POSITION_KINDS = (CAMERA_PAN_KIND, CAMERA_SET_KIND)
+CAMERA_SAVED_POSITION_KIND = "Kamera auf gemerkte Position setzen"
 
 
 def action_movement_room(room_name: str, kind: str, target: str | None) -> str | None:
@@ -5078,6 +5079,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, PanCameraStep):
         return f"Kamera zu X={step.x}"
     if isinstance(step, SetCameraStep):
+        if isinstance(step.x, str):
+            return f"Kamera direkt zu gemerktem X: {step.x}"
         return f"Kamera direkt zu X={step.x}"
     if isinstance(step, WaitCameraStep):
         return "Auf Kamera warten"
@@ -5544,6 +5547,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not actor_id:
             raise ValueError("Bitte eine Figur wählen.")
         step = FollowActorCameraStep(actor_id)
+    elif kind == CAMERA_SAVED_POSITION_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Wähle einen X-Spielwert für die Kamera.")
+        step = SetCameraStep(target_id[4:])
     elif kind in CAMERA_POSITION_KINDS:
         if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
             raise ValueError("Kamera-X benötigt eine ganze Pixelkoordinate")
@@ -5746,6 +5753,8 @@ def _step_fields(step):
     if isinstance(step, PanCameraStep):
         return (CAMERA_PAN_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, SetCameraStep):
+        if isinstance(step.x, str):
+            return (CAMERA_SAVED_POSITION_KIND, None, None, "var:" + step.x, None, None, None, "S")
         return (CAMERA_SET_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, WaitCameraStep):
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")

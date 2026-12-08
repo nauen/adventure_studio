@@ -1213,12 +1213,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
+    def tracks_saved_camera(sequence):
+        return sequence.skippable and any(isinstance(step, SetCameraStep) and isinstance(step.x, str)
+                                          for step in sequence.steps)
+
     def tracks_named_motion(sequence):
         # A stop observes the current point, not the previous walk destination.
         # Escape must preserve action order instead of teleporting to that destination.
-        return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep, StopActorStep,
-                                                               SampleRoomPositionStep, SavedActorPositionStep))
-                                          for step in sequence.steps)
+        return sequence.skippable and (tracks_saved_camera(sequence) or
+            any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
+                                  StopActorStep, SampleRoomPositionStep, SavedActorPositionStep))
+                for step in sequence.steps))
 
     ordered_motion = (MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
                       StopActorStep, WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
@@ -1226,7 +1231,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
 
+    ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep)
+
     def instructions_for(sequence, last_position, track_variables, track_motion, restore):
+        track_camera = tracks_saved_camera(sequence)
         instructions = []
         pending = []
         for index, step in enumerate(sequence.steps):
@@ -1327,7 +1335,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, PanCameraStep):
                 instructions.append(f"            panCameraTo({step.x});\n")
             elif isinstance(step, SetCameraStep):
-                instructions.append(f"            setCameraAt({step.x});\n")
+                if isinstance(step.x, str):
+                    x = game_value_expression(step.x)
+                    limit = f"if ({x} >= 0 && {x} < {room_asset.geometry.room_width}) setCameraAt({x});"
+                    bounds = valid_list_index(step.x)
+                    code = f"if ({bounds}) {{ {limit} }}" if bounds else limit
+                    instructions.append(f"            {code}\n")
+                else:
+                    instructions.append(f"            setCameraAt({step.x});\n")
             elif isinstance(step, WaitCameraStep):
                 instructions.append("            waitForCamera();\n")
             elif isinstance(step, ActorZClipStep):
@@ -1464,7 +1479,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleRoomPositionStep)))
-                    or (track_motion and isinstance(step, ordered_motion))):
+                    or (track_motion and isinstance(step, ordered_motion))
+                    or (track_camera and isinstance(step, ordered_camera))):
                 actions = instructions[start:]
                 del instructions[start:]
                 # A cut during the native turn wait must not pick a new target.
@@ -1476,6 +1492,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def playable_sequence(sequence):
         last_position = pending_music_position(sequence)
         track_motion = tracks_named_motion(sequence)
+        track_camera = tracks_saved_camera(sequence)
         track_variables = track_motion or (sequence.skippable and ordered_value_steps(sequence))
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
@@ -1604,6 +1621,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_talk_positions[step.actor_id] = (step.x, step.y)
             elif isinstance(step, FaceActorStep):
                 end_directions[step.actor_id] = step.direction
+            elif track_camera and isinstance(step, ordered_camera):
+                continue  # Keep the camera and its changing operands in order on Escape.
             elif isinstance(step, (FollowActorCameraStep, PanCameraStep, SetCameraStep)):
                 final_camera = step
                 final_camera_wait = False

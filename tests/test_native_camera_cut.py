@@ -52,6 +52,25 @@ class NativeCameraCutTest(unittest.TestCase):
         self.assertEqual(source.count("setCameraAt(239);"), 2)
         self.assertNotIn("panCameraTo(239);", source)
 
+    def test_sampled_x_cuts_in_authored_order_on_escape(self):
+        action = "Kamera auf gemerkte Position setzen"
+        raw = self.author((("Kamera direkt setzen", 240),))
+        raw = append_sequence_step(raw, *self.target, "Spielvariable setzen", None, None, "var:Focus", 460)
+        raw = append_sequence_step(raw, *self.target, action, None, None, "var:Focus", None)
+        raw = append_sequence_step(raw, *self.target, "Spielvariable setzen", None, None, "var:Focus", 230)
+        key = "|".join(self.target)
+        raw = set_sequence_skippable(raw, key, True)
+        self.assertEqual(raw, canonical_json(parse_document(raw)))
+        self.assertEqual(sequence_step_fields(raw, key, 2)[:4], (action, None, None, "var:Focus"))
+        source = self.compiled(raw)
+        for part in source.split("} override {", 1):
+            order = tuple(part.index(fragment) for fragment in
+                          ("setCameraAt(240);", "ASGameVar_Focus = 460;",
+                           "setCameraAt(ASGameVar_Focus);", "ASGameVar_Focus = 230;"))
+            self.assertEqual(tuple(sorted(order)), order)
+            self.assertIn("ASGameVar_Focus >= 0 && ASGameVar_Focus < 640", part)
+        self.assertIn("ASCommittedSteps < 3", source.split("} override {", 1)[1])
+
     def test_invalid_cut_has_no_silent_fallback(self):
         for x in (-1, 640, 200.5):
             with self.subTest(x=x), self.assertRaises(ValueError):
