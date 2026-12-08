@@ -73,8 +73,11 @@ def run(output, from_desktop=None):
             def protocol(request):
                 if request.method != "POST" or "127.0.0.1:7860" not in request.url:
                     return
+                path = request.url.split("7860")[-1]
+                if not any(route in path for route in ("/queue/join", "/run/", "/api/")):
+                    return
                 try:
-                    body = request.post_data_json
+                    body = json.loads(request.post_data or "{}")
                 except (ValueError, TypeError):
                     return
                 if isinstance(body, dict) and "fn_index" in body:
