@@ -708,7 +708,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
-                                MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
+                                MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
@@ -1147,11 +1147,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 """
 
     def tracks_named_motion(sequence):
-        return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep))
+        # A stop observes the current point, not the previous walk destination.
+        # Escape must preserve action order instead of teleporting to that destination.
+        return sequence.skippable and any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep, StopActorStep))
                                           for step in sequence.steps)
 
     ordered_motion = (MoveActorStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
-                      WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
+                      StopActorStep, WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
@@ -1224,6 +1226,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.extend(face_actor_target_source(step, "            "))
             elif isinstance(step, PlaceActorAtObjectStep):
                 instructions.append(place_actor_at_object_source(step, room_name, "            "))
+            elif isinstance(step, StopActorStep):
+                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
+                                    f"                setCurrentActor({step.actor_id});\n"
+                                    "                setActorStanding();\n"
+                                    "                setCurrentActor(VAR_EGO);\n"
+                                    "            }\n")
             elif isinstance(step, WaitActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                waitForActor({step.actor_id});\n"
@@ -1469,7 +1477,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         if item.name == "stand")
                 else:
                     final_stands.pop(step.actor_id, None)
-            elif isinstance(step, (WalkActorTargetStep, PlaceActorAtObjectStep)):
+            elif isinstance(step, (WalkActorTargetStep, PlaceActorAtObjectStep, StopActorStep)):
                 final_stands.pop(step.actor_id, None)
                 end_positions.pop(step.actor_id, None)
             elif isinstance(step, (MoveActorStep, WalkActorStep)):
