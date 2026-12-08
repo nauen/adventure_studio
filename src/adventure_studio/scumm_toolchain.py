@@ -280,7 +280,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         header += f"\nint {symbol};\n"
     bootstrap = inject_game_start_cues(bootstrap, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
-         cue.continue_during_scene)
+         cue.native_start_flags)
         for cue in document.room_cues if cue.start_on_game))
     from .scumm_assets import runtime_object_name_symbol
     renamed_objects: dict[str, dict[str, list[str]]] = {}

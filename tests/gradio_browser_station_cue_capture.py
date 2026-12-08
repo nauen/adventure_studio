@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    CAPTURE_CUE_VALUE_KIND, ROOM_CUE_START, append_sequence_step, edit_room_cue_action,
+    CAPTURE_CUE_VALUE_KIND, ROOM_CUE_START, ROOM_CUE_STOP, append_sequence_step, edit_room_cue_action,
     save_room_cue, set_sequence_condition,
 )
 from examples.build_station import EXAMPLE, author_project
@@ -39,14 +39,22 @@ def fixture():
     return story, raw, cue
 
 
-def run(output):
+def run(output, parallel=False):
     output.mkdir(parents=True, exist_ok=True)
     story, raw, cue = fixture()
+    captured = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind=CAPTURE_CUE_VALUE_KIND,
+                                    source="var:ProbeInput", target_id="var:ProbeResult")
+    if parallel:
+        raw = append_sequence_step(captured, ROOM, PANEL, "LookAt", ROOM_CUE_STOP,
+                                   None, None, cue, None)
+        raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", "Raumfarbe setzen",
+                                   None, None, None, 9, subtitle="#f0d23d")
+        expected, _ = save_room_cue(raw, ROOM, cue, CUE_TITLE, allow_parallel_starts=True)
+    else:
+        expected = captured
     original = output / "station-existing.studio.json"
     original.write_text(canonical_studio_project(story, raw), encoding="utf-8")
     saved, archive = output / "station-cue-capture.studio.json", output / "adventure.zip"
-    expected = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind=CAPTURE_CUE_VALUE_KIND,
-                                    source="var:ProbeInput", target_id="var:ProbeResult")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = None
@@ -98,15 +106,24 @@ def run(output):
 
         try:
             load(original, 1440)
-            choose("room-cue-action", CAPTURE_CUE_VALUE_KIND)
-            choose("room-cue-source", "ProbeInput")
-            choose("room-cue-target", "ProbeResult")
-            page.locator("#room-cue-add").click()
-            expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
+            flag = "#room-cue-parallel-starts input[type=checkbox]"
+            if parallel:
+                expect(page.locator(flag)).not_to_be_checked()
+                page.locator(flag).check()
+                page.locator("#room-cue-save").click()
+                expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
+            else:
+                choose("room-cue-action", CAPTURE_CUE_VALUE_KIND)
+                choose("room-cue-source", "ProbeInput")
+                choose("room-cue-target", "ProbeResult")
+                page.locator("#room-cue-add").click()
+                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
             download("studio-project-save", "studio-project-download", saved)
             actual_story, actual = parse_studio_project(saved.read_text(encoding="utf-8"))
             assert actual_story == story and parse_document(actual) == parse_document(expected)
             load(saved, 430)
+            if parallel:
+                expect(page.locator(flag)).to_be_checked()
             choose("room-cue-step", CAPTURE_STEP)
             expect(field("room-cue-action")).to_have_value(CAPTURE_CUE_VALUE_KIND)
             expect(field("room-cue-source")).to_have_value("ProbeInput")
@@ -130,4 +147,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), "--parallel" in sys.argv[2:])

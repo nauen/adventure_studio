@@ -42,7 +42,7 @@ class CueDuringSceneTest(unittest.TestCase):
                 symbol = "Harbor::ASGlobalCue_"+cue if mode in ("game", "exit") else "ASRoomCue0"
                 if mode=="game":
                     source = inject_game_start_cues("startRoom(Harbor);", "Harbor",
-                                                   ((symbol, ("ASGameVar_Code",), True),))
+                                                   ((symbol, ("ASGameVar_Code",), 1),))
                 else:
                     source = inject_interaction_sequences(scummc_room_source(self.room), "Harbor",
                                                            doc.interaction_sequences, (), (),
