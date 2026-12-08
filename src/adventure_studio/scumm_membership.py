@@ -3,8 +3,8 @@ ChoiceValue = int | str
 
 
 def membership_values(items: tuple[ChoiceValue, ...] | list[ChoiceValue]) -> tuple[ChoiceValue, ...]:
+    # limit: native: ScummVM 2.8.1 script_v6.cpp:2527–2532 (o6_isAnyOf uses int list[100]).
     if not isinstance(items, (tuple, list)) or len(items) > 100:
-        # Stock v6's getStackList accepts an empty list and up to 100 entries.
         raise ValueError("Eine Auswahl darf höchstens 100 Einträge enthalten.")
     if any(not (type(value) is int and -32768 <= value <= 32767)
            and not (isinstance(value, str) and value.startswith("var:")) for value in items):
