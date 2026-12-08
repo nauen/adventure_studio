@@ -114,3 +114,20 @@ den Zielwert unverändert lassen und keinen nativen Arrayzugriff aufrufen.
 Der leere Vergleichszweig kann sich mit keinem anderen überschneiden.
 Der ergänzte RED-Test beschreibt das normale Speichern und den Export;
 er ist keine Studio-Abnahme.
+
+## Formulardetails für die nächste Autorenabnahme
+
+- In der vorhandenen Zeile zuerst links einen Spielwert oder Wertelistenplatz
+  wählen. Dann **ist einer von** im normalen Vergleich. Nur bei diesem
+  Vergleich erscheint die mehrzeilige Zahlenliste an der Stelle der
+  bisherigen rechten Zahl. Andernfalls bleiben Zahl und vergleichbarer
+  Spielwert wie vorher. Dieselbe Regel gilt für die zweite oder weitere Zeile;
+  kein abweichender Schalter, kein Expertenmodus.
+- Sichtbarer Hinweis: „Eine ganze Zahl pro Zeile. Leer bedeutet: kein
+  Treffer.“ Bei erneutem Öffnen darf leere Liste weder als fehlender Entwurf
+  gelesen werden noch eine vorher erfasste Zahl zurückholen. Ein Wechsel weg
+  von „ist einer von“ darf keine Liste als rechte Zahl speichern.
+- Für spätere Ausdrucksvarianten lässt der Compiler Werte aus Variablen in
+  Inline-Listen zu. Sie sind von **dynamischem linken Listenplatz** zu
+  unterscheiden. In der ersten begrenzten Abnahme bewusst getrennt führen;
+  die Zahleneingabe ist kein Skriptfeld.
