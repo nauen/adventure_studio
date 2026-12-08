@@ -5463,7 +5463,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
-                         use_item_id: str | None = None) -> str:
+                         use_item_id: str | None = None, *, condition_operator: str = "==") -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
     if verb not in INTERACTION_SEQUENCE_VERBS:
@@ -5483,7 +5483,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
         if not condition_target or condition_state is None:
             raise ValueError(f"{verb} benötigt eine ausdrückliche Zustandsbedingung")
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,),
-                                             **_primary_condition(condition_target, condition_state)))
+                                             **_primary_condition(condition_target, condition_state, condition_operator)))
     elif index is None:
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,), use_item_id=use_item_id))
     else:

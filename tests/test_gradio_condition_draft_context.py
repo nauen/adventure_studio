@@ -64,6 +64,18 @@ class ConditionDraftContextTest(unittest.TestCase):
                             "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 1)
         self.assertEqual(authored, (identity, (("and", "var:AirlockOpened", "==", 1),)))
         self.assertEqual(update.fn(raw, identity, "Service", loaded, box), (gr.skip(),) * len(report))
+
+        # Entering value zero and creating a new action must not reuse the
+        # previously selected step's value or break when no guard is selected.
+        create = callbacks["add_with_use_source"].fn
+        created = create(None, raw, "Service", "StatusPanel", "Close", "Objektzustand setzen",
+                         None, None, "StatusPanel", 0, 320, 100, "S", "",
+                         None, None, None, None, 0, None, "==", "", None, None, "", None, None, "unchanged")
+        created_doc = parse_document(next(iter(created.values())))
+        created_step = next(s.steps[0] for s in created_doc.interaction_sequences
+                            if (s.room, s.hotspot_id, s.verb) == ("Service", "StatusPanel", "Close"))
+        self.assertEqual(created_step.state, 0)
+
         with self.assertRaises(gr.Error):
             add(newer, yes, context, authored, -1,
                 "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 0)

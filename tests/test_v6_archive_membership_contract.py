@@ -93,6 +93,20 @@ class ArchiveMembershipContract(unittest.TestCase):
         self.assertEqual(len([s for s in parse_document(both).interaction_sequences
                               if (s.room, s.hotspot_id, s.verb) == ("Office", "Notebook", "LookAt")]), 2)
 
+    def test_talk_and_walk_create_the_first_guard_and_step_together(self):
+        for hotspot, verb in (("Assistant", "TalkTo"), ("Door", "WalkTo")):
+            with self.subTest(verb=verb):
+                raw = append_sequence_step(self.raw, "Office", hotspot, verb,
+                                           "Raummeldung anzeigen", None, None, None, None,
+                                           180, 20, subtitle="ARCHIV OFFEN",
+                                           condition_target="var:Code", condition_state=MEMBERS,
+                                           condition_operator=MEMBERSHIP)
+                doc = parse_document(raw)
+                seq, = (seq for seq in doc.interaction_sequences
+                        if (seq.room, seq.hotspot_id, seq.verb) == ("Office", hotspot, verb))
+                self.assertEqual((seq.condition_operator, seq.condition_state), (MEMBERSHIP, MEMBERS))
+                self.assertIn("isAnyOf(ASGameVar_Code, [41,7,83])", self.source(raw))
+
     def test_only_the_proven_native_cap_and_signed_values(self):
         self.assertIn("isAnyOf(ASGameVar_Code", self.source(self.primary(tuple(range(100)))))
         for values in (tuple(range(101)), (True,), (32768,), (-32769,), (1.5,)):

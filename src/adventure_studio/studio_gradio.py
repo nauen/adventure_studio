@@ -6890,7 +6890,7 @@ def make_app():
         for control in (native_move_x, native_move_y):
             control.input(lambda: None, [], [native_movement_draft])
 
-        def movement_guarded_edit(action, draft, raw, *form):
+        def movement_guarded_edit(action, draft, raw, *form, **options):
             *args, cue, notice_text, notice_x, notice_y, verb_availability = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
@@ -6914,12 +6914,15 @@ def make_app():
                 validate_action_movement_draft(action_movement_room(room, kind, target), kind, x, y, draft, target=target)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
-            return native_edit(action, raw, *args)
+            return native_edit(action, raw, *args, **options)
 
         def add_with_use_source(draft, raw, *args):
-            target, box, x, y, condition_state, reference, source, cue, *notice = args[-12:]
-            args = (*args[:-12], condition_box_target(raw, target, box, args[0], x, y),
-                    rhs_value(target, condition_state, reference))
+            target, box, x, y, condition_state, reference, operator, members, source, cue, *notice = args[-14:]
+            # WalkTo and TalkTo create their first guard atomically. Other
+            # interactions keep the existing separate "Bedingung speichern" edit.
+            atomic_operator = operator if args[2] in ("WalkTo", "TalkTo") and variable_value(target) else "=="
+            args = (*args[:-14], condition_box_target(raw, target, box, args[0], x, y),
+                    rhs_value(target, condition_state, reference, atomic_operator, members))
             if raw and args[2] == "Use":
                 room = next(r for r in parse_document(raw).rooms if r.name == args[0])
                 rules = [r for r in room.use_rules if r.target_id == args[1]]
@@ -6931,7 +6934,8 @@ def make_app():
                     if source not in {r.item_id for r in rules}:
                         raise gr.Error("Bitte eine vorhandene Use-Quelle wählen")
                     args = (*args, source)
-            action = publish_action(movement_guarded_edit(append_sequence_step, draft, raw, *args, cue, *notice))
+            action = publish_action(movement_guarded_edit(append_sequence_step, draft, raw, *args, cue, *notice,
+                                                         condition_operator=atomic_operator))
             return publish_condition(action, args[0])
 
         native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
@@ -6943,7 +6947,8 @@ def make_app():
                           native_kind, native_actor, native_animation, native_target, native_amount,
                           native_move_x, native_move_y, native_face_direction, native_subtitle,
                           native_condition_object, native_condition_box, native_point_x, native_point_y,
-                           native_condition_state, native_condition_rhs, native_use_source, native_cue_target, *notice_inputs],
+                           native_condition_state, native_condition_rhs, native_condition_operator, native_condition_members,
+                           native_use_source, native_cue_target, *notice_inputs],
                          list(dict.fromkeys([*action_outputs, *condition_outputs])),
                          concurrency_id="native-step-editor", concurrency_limit=1)
         native_add_selected.click(lambda *args: publish_action(
