@@ -147,6 +147,24 @@ def _stage_assigned_charset(assignment, resources: Path, road: Path, catalog) ->
                                  encoding="utf-8")
 
 
+def _runtime_costumes(document):
+    """Costume resources whose IDs are referenced outside the bootstrap room."""
+    from .scumm_actor_movement_animation import ActorMovementAnimationStep
+    from .scumm_project import ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
+    from .scumm_native_predicates import ActorCostumePredicate
+    runtime_costumes = {step.costume for sequence in document.interaction_sequences
+                        for step in sequence.steps
+                        if isinstance(step, (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep,
+                                             CostumeEvictionHintStep))}
+    runtime_costumes.update(sequence.condition_native.costume
+                            for sequence in document.interaction_sequences
+                            if isinstance(sequence.condition_native, ActorCostumePredicate))
+    actors = {actor.id: actor.costume for actor in document.actors}
+    runtime_costumes.update(actors[step.actor_id] for sequence in document.interaction_sequences
+                            for step in sequence.steps if isinstance(step, ActorMovementAnimationStep))
+    return runtime_costumes
+
+
 def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        runner: Callable = subprocess.run,
                        language_room_probe: bool = False,
@@ -202,8 +220,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_project import (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep,
-                                RenameObjectStep, global_cue_symbol)
+    from .scumm_project import RenameObjectStep, global_cue_symbol
     bootstrap = retarget_upstream_bootstrap(
         original, start, game_start_cues=tuple(global_cue_symbol(cue)
                                                for cue in document.room_cues if cue.start_on_game),
@@ -213,19 +230,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bootstrap = inject_authored_scene_control_hooks(bootstrap)
     from .scumm_state_lists import inject_state_lists
     bootstrap, header = inject_state_lists(bootstrap, header, start, document.state_lists)
-    from .scumm_native_predicates import ActorCostumePredicate
-    runtime_costumes = {step.costume for sequence in document.interaction_sequences
-                        for step in sequence.steps
-                        if isinstance(step, (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep,
-                                             CostumeEvictionHintStep))}
-    runtime_costumes.update(sequence.condition_native.costume
-                            for sequence in document.interaction_sequences
-                            if isinstance(sequence.condition_native, ActorCostumePredicate))
     bootstrap, header = inject_actor_bindings(
         bootstrap, header, document.actors, document.costumes,
         tuple(room.name for room in document.rooms), document.ego_costume,
         tuple(room.name for room in document.rooms if not room.walkboxes),
-        runtime_costumes=runtime_costumes)
+        runtime_costumes=_runtime_costumes(document))
     header = inject_actor_initial_flags(header, document.actors)
     arrival_rooms = {h.exit_destination for room in document.rooms for h in room.hotspots
                      if h.arrival_position is not None}

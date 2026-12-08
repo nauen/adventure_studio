@@ -34,6 +34,15 @@ class NativeMovementAnimationRolesTest(unittest.TestCase):
         self.assertIn("setActorWalkFrame(24);", emitted)
         self.assertIn("setActorStandFrame(8);", emitted)
 
+    def test_role_guards_register_only_the_referenced_costume_for_room_compilation(self):
+        from adventure_studio.scumm_toolchain import _runtime_costumes
+
+        _, raw = source_fixture()
+        base = _runtime_costumes(parse_document(raw))
+        self.assertNotIn("StationPilotCostume", base)
+        edited = bind(raw, "Laufanimation der Figur setzen", "gesture")
+        self.assertEqual(_runtime_costumes(parse_document(edited)), base | {"StationPilotCostume"})
+
     def test_invalid_animation_is_not_silently_substituted(self):
         _, raw = source_fixture()
         with self.assertRaisesRegex(ValueError, "Animation"):
