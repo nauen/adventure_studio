@@ -1,5 +1,6 @@
 """Re-use authored room art and its click target without moving the source."""
 import json
+from importlib.util import find_spec
 from types import SimpleNamespace
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -67,6 +68,16 @@ class ReusableRoomPropTest(unittest.TestCase):
         self.assertEqual(choices["Control: Prueflampe"], TARGET)
         self.assertNotIn("Control::Tool", choices.values())
         self.assertNotIn("Control::Door", choices.values())
+
+    @unittest.skipUnless(find_spec("gradio"), "Studio dependencies unavailable")
+    def test_gradio_keeps_existing_local_label_and_offers_foreign_prop(self):
+        from adventure_studio.studio_gradio import make_app
+        app = make_app()
+        handler = next(fn for fn in app.fns.values()
+                       if fn.fn and fn.fn.__name__ == "refresh_action_target_options")
+        choices = dict(handler.fn(self.raw, ROOM, KIND, TARGET)["choices"])
+        self.assertEqual(choices["Objekt: StatusPanel"], "StatusPanel")
+        self.assertEqual(choices["Control: Prueflampe"], TARGET)
 
     def test_linker_tables_grow_with_distinct_room_loads_and_not_action_count(self):
         from adventure_studio.scumm_toolchain import floating_prop_link_options

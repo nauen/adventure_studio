@@ -306,7 +306,7 @@ def object_movement_choices(document, room_name: str):
     return tuple((label, target)
                  for room in sorted(document.rooms, key=lambda room: room.name != room_name)
                  for obj in room.hotspots
-                 for label, target in ((obj.label or obj.id, obj.id) if room.name == room_name
+                 for label, target in ((f"Objekt: {obj.id}", obj.id) if room.name == room_name
                                        else (f"{room.name}: {obj.label or obj.id}", f"{room.name}::{obj.id}"),)
                  if movable_room_object(document, room_name, target) is not None)
 
