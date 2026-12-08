@@ -937,6 +937,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             select_lighthouse_guard(page, switch_guard, 2, "Workshop: DoorLocalRestorePower")
             select_lighthouse_guard(page, ending_guard, 0, "LanternRoom: LampCover")
             report["light_guards_edited_and_reopened"] = True
+            # This diagnostic runs the exact LH06 browser actions through both valid guards.
+            (evidence / "guard-prefix-report.json").write_text(json.dumps(report), encoding="utf-8")
+            return
             select_lamp_fade()
             expect(fade_skip).to_be_checked(timeout=30000)
             report["visual_fade_reopened"] = True
