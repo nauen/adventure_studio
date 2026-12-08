@@ -122,6 +122,30 @@
       "offen": "Verschachtelung, freie Ende-Hooks und mehrere Unterbrechungen derselben Skriptinstanz nicht separat geprüft.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_code.c#L1215-L1227"
     },
+    "builtin:dbgPrintBegin": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionseditor → Testmarke protokollieren. Kennzeichnung eingeben und speichern.",
+      "export": "In Station 7 erscheint die Kennzeichnung nur bei aktiver Diagnose im ScummVM-Protokoll, ohne sichtbaren Spieltext. Der Desktop-/Handy-Export ist bytegleich zum gespielten ZIP; beide ursprünglichen Endläufe bestanden.",
+      "offen": "Weitere Aufrufkontexte und getrennte Drucksequenzen mit zusätzlichen Parametern prüfen. Die Aktion ersetzt keinen interaktiven Debugger.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L778",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47981586338/artifacts/16132917925",
+        "https://github.com/nauen/adventure_studio/actions/runs/47979097561/artifacts/16132356180"
+      ]
+    },
+    "builtin:dbgPrint": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionseditor → Testmarke protokollieren. Kennzeichnung eingeben und speichern.",
+      "export": "In Station 7 erscheint die Kennzeichnung nur bei aktiver Diagnose im ScummVM-Protokoll, ohne sichtbaren Spieltext. Der Desktop-/Handy-Export ist bytegleich zum gespielten ZIP; beide ursprünglichen Endläufe bestanden.",
+      "offen": "Weitere Aufrufkontexte und getrennte Drucksequenzen mit zusätzlichen Parametern prüfen. Die Aktion ersetzt keinen interaktiven Debugger.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L778",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47981586338/artifacts/16132917925",
+        "https://github.com/nauen/adventure_studio/actions/runs/47979097561/artifacts/16132356180"
+      ]
+    },
     "builtin:cursorPrint": {
       "status": "Teilbelegt",
       "bereich": "Text und Ton",

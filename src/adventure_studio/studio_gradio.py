@@ -2580,9 +2580,16 @@ def make_app():
                           native_target, native_sequence, native_step, native_steps,
                           native_costume_select, native_actor_list, native_costume_summary,
                           native_actor_initial]
-        def native_load_with_drafts(path):
-            return (*native_load(path), {"target": None, "drafts": {}, "file": path},
-                    None,  # Reset the SCAL draft when a project load is accepted.
+        scal_form_outputs = [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
+                             native_scal_loaded, native_scal_sample]
+
+        def native_load_with_drafts(path, scal_slot):
+            result = native_load(path)
+            # Publish the form with the accepted project. A later refresh
+            # must not overwrite edits made after the loaded status appears.
+            scal = native_scal_fields(result[0], result[2]["value"], scal_slot, None)
+            return (*result, {"target": None, "drafts": {}, "file": path},
+                    *scal,
                     None, "", gr.update(value="", visible=False),
                     gr.update(choices=[], value=None, visible=False),
                     gr.update(visible=False),
@@ -2590,12 +2597,12 @@ def make_app():
 
         native_file_outputs = [native_state, native_linked, *native_outputs,
                                native_report, native_dialogue_template_select, native_dialogue_draft_session,
-                               native_scal_loaded, native_pending_file, native_file_switch_status,
+                               *scal_form_outputs, native_pending_file, native_file_switch_status,
                                native_file_switch_drafts,
                                native_file_switch_target, native_file_switch_open,
                                native_file_switch_confirm, native_file_switch_cancel]
 
-        def request_native_file_load(path, raw, line, direction, sequence, session):
+        def request_native_file_load(path, raw, line, direction, sequence, session, scal_slot):
             if not path:
                 return (gr.skip(),) * len(native_file_outputs)
             entries = (unsaved_dialogue_speaking_draft_entries(
@@ -2614,15 +2621,15 @@ def make_app():
                          gr.update(choices=options, value=options[0][1], visible=True),
                          gr.update(visible=True),
                          gr.update(visible=True), gr.update(visible=True)))
-            return native_load_with_drafts(path)
+            return native_load_with_drafts(path, scal_slot)
 
         walkbox_history.reset_on_load(
             native_file.change, request_native_file_load,
             [native_file, native_state, native_dialogue_animation_line,
              native_dialogue_direction, native_dialogue_speaking_sequence,
-             native_dialogue_draft_session], native_file_outputs, native_state)
+             native_dialogue_draft_session, native_scal_slot], native_file_outputs, native_state)
         walkbox_history.reset_on_load(native_file_switch_confirm.click, native_load_with_drafts,
-                                      [native_pending_file], native_file_outputs, native_state)
+                                      [native_pending_file, native_scal_slot], native_file_outputs, native_state)
 
         def open_unsaved_speaking_target(raw, line, direction, sequence, session,
                                          selected):
@@ -4342,9 +4349,7 @@ def make_app():
             return (*room_scale_form_values(raw, selected.name, int(slot)), identity, None)
 
         scal_form_inputs = [native_state, native_room, native_scal_slot, native_scal_loaded]
-        scal_form_outputs = [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
-                             native_scal_loaded, native_scal_sample]
-        for control in (native_room, native_state, native_scal_slot, native_scal_loaded):
+        for control in (native_room, native_state, native_scal_slot):
             control.change(native_scal_fields, scal_form_inputs, scal_form_outputs,
                            concurrency_id="scal-form", trigger_mode="always_last", show_progress="hidden")
         # A manual Room selection can change choices without dispatching Dropdown.change.
@@ -7073,11 +7078,21 @@ def make_app():
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
                                                native_translation_file],
                                  [native_game_download])
-        walkbox_history.reset_on_load(studio_file.change, studio_load, [studio_file],
-                                      [state, pending, *refreshed, report,
-                                       native_state, native_linked, *native_outputs, native_report,
-                                       native_dialogue_template_select, native_scal_loaded, native_translation_file,
-                                       *native_use_form, native_use_consumptions], native_state)
+        studio_file_outputs = [state, pending, *refreshed, report,
+                               native_state, native_linked, *native_outputs, native_report,
+                               native_dialogue_template_select, *scal_form_outputs, native_translation_file,
+                               *native_use_form, native_use_consumptions]
+
+        def studio_load_with_scal(path, slot):
+            result = studio_load(path)
+            raw = result[studio_file_outputs.index(native_state)]
+            room = result[studio_file_outputs.index(native_room)]["value"]
+            index = studio_file_outputs.index(native_scal_s1)
+            scal = native_scal_fields(raw, room, slot, None)
+            return (*result[:index], *scal, *result[index + 1:])
+
+        walkbox_history.reset_on_load(studio_file.change, studio_load_with_scal,
+                                      [studio_file, native_scal_slot], studio_file_outputs, native_state)
         studio_save_button.click(studio_download, [state, native_state, native_translation_file], [studio_download_file])
     return app
 

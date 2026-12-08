@@ -33,3 +33,13 @@ wurden nicht eingeschränkt: Ein Logeintrag hat keine Bildschirmposition.
 - Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
   Live-Kontrollpunkte, Variableninspektion und Steuerung des Interpreters
   werden getrennt geprüft; keine Entwicklerskript-Konsole im normalen UI.
+
+## Nachweis im regulären Studio
+
+[Speichern, Wiederöffnen und Export auf Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/47981586338/artifacts/16132917925)
+erzeugen genau dieselbe Projektdatei und dasselbe ZIP wie der
+[gespielte Export](https://github.com/nauen/adventure_studio/actions/runs/47979097561/artifacts/16132356180). ScummVM protokolliert die Marke bei aktiver
+Diagnose einmal, sonst gar nicht. In beiden Fällen bleibt der
+Testmarkentext unsichtbar; ein normaler Beschriftungs-Kontrollfall
+ist weiterhin sichtbar. Beide bisherigen Endläufe und der
+Kontrollspielstand bestehen.
