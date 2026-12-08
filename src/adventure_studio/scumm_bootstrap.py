@@ -1214,7 +1214,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 """
 
     def tracks_saved_camera(sequence):
-        return sequence.skippable and any(isinstance(step, SetCameraStep) and isinstance(step.x, str)
+        return sequence.skippable and any(isinstance(step, (PanCameraStep, SetCameraStep)) and isinstance(step.x, str)
                                           for step in sequence.steps)
 
     def tracks_named_motion(sequence):
@@ -1332,17 +1332,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({actor}) == VAR_ROOM) {{\n"
                                     f"                cameraFollowActor({actor});\n"
                                     "            }\n")
-            elif isinstance(step, PanCameraStep):
-                instructions.append(f"            panCameraTo({step.x});\n")
-            elif isinstance(step, SetCameraStep):
+            elif isinstance(step, (PanCameraStep, SetCameraStep)):
+                camera_command = "panCameraTo" if isinstance(step, PanCameraStep) else "setCameraAt"
                 if isinstance(step.x, str):
                     x = game_value_expression(step.x)
-                    limit = f"if ({x} >= 0 && {x} < {room_asset.geometry.room_width}) setCameraAt({x});"
+                    limit = f"if ({x} >= 0 && {x} < {room_asset.geometry.room_width}) {camera_command}({x});"
                     bounds = valid_list_index(step.x)
                     code = f"if ({bounds}) {{ {limit} }}" if bounds else limit
                     instructions.append(f"            {code}\n")
                 else:
-                    instructions.append(f"            setCameraAt({step.x});\n")
+                    instructions.append(f"            {camera_command}({step.x});\n")
             elif isinstance(step, WaitCameraStep):
                 instructions.append("            waitForCamera();\n")
             elif isinstance(step, ActorZClipStep):

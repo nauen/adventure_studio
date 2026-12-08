@@ -71,6 +71,26 @@ class NativeCameraCutTest(unittest.TestCase):
             self.assertIn("ASGameVar_Focus >= 0 && ASGameVar_Focus < 640", part)
         self.assertIn("ASCommittedSteps < 3", source.split("} override {", 1)[1])
 
+    def test_pan_to_sampled_x_waits_and_keeps_authored_value_on_escape(self):
+        action = "Kamera zu gemerkter Position schwenken"
+        raw = self.author((("Kamera direkt setzen", 160),))
+        raw = append_sequence_step(raw, *self.target, "Spielvariable setzen", None, None, "var:Focus", 460)
+        raw = append_sequence_step(raw, *self.target, action, None, None, "var:Focus", None)
+        raw = append_sequence_step(raw, *self.target, "Auf Kamera warten", None, None, None, None)
+        raw = append_sequence_step(raw, *self.target, "Spielvariable setzen", None, None, "var:Focus", 240)
+        key = "|".join(self.target)
+        raw = set_sequence_skippable(raw, key, True)
+        self.assertEqual(raw, canonical_json(parse_document(raw)))
+        self.assertEqual(sequence_step_fields(raw, key, 2)[:4], (action, None, None, "var:Focus"))
+        source = self.compiled(raw)
+        for part in source.split("} override {", 1):
+            order = tuple(part.index(fragment) for fragment in
+                          ("ASGameVar_Focus = 460;", "panCameraTo(ASGameVar_Focus);",
+                           "waitForCamera();", "ASGameVar_Focus = 240;"))
+            self.assertEqual(tuple(sorted(order)), order)
+            self.assertIn("ASGameVar_Focus >= 0 && ASGameVar_Focus < 640", part)
+        self.assertNotIn("setCameraAt(ASGameVar_Focus);", source)
+
     def test_invalid_cut_has_no_silent_fallback(self):
         for x in (-1, 640, 200.5):
             with self.subTest(x=x), self.assertRaises(ValueError):

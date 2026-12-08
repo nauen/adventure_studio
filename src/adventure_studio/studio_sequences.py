@@ -224,6 +224,8 @@ CAMERA_PAN_KIND = "Kamera schwenken"
 CAMERA_SET_KIND = "Kamera direkt setzen"
 CAMERA_POSITION_KINDS = (CAMERA_PAN_KIND, CAMERA_SET_KIND)
 CAMERA_SAVED_POSITION_KIND = "Kamera auf gemerkte Position setzen"
+CAMERA_SAVED_PAN_KIND = "Kamera zu gemerkter Position schwenken"
+CAMERA_SAVED_KINDS = (CAMERA_SAVED_POSITION_KIND, CAMERA_SAVED_PAN_KIND)
 
 
 def action_movement_room(room_name: str, kind: str, target: str | None) -> str | None:
@@ -5077,7 +5079,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, FollowActorCameraStep):
         return CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else f"Kamera folgt Actor {step.actor_id}"
     if isinstance(step, PanCameraStep):
-        return f"Kamera zu X={step.x}"
+        return (f"Kamera zu gemerktem X schwenken: {step.x}" if isinstance(step.x, str)
+                else f"Kamera zu X={step.x}")
     if isinstance(step, SetCameraStep):
         if isinstance(step.x, str):
             return f"Kamera direkt zu gemerktem X: {step.x}"
@@ -5547,10 +5550,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not actor_id:
             raise ValueError("Bitte eine Figur wählen.")
         step = FollowActorCameraStep(actor_id)
-    elif kind == CAMERA_SAVED_POSITION_KIND:
+    elif kind in CAMERA_SAVED_KINDS:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Wähle einen X-Spielwert für die Kamera.")
-        step = SetCameraStep(target_id[4:])
+        step = (PanCameraStep if kind == CAMERA_SAVED_PAN_KIND else SetCameraStep)(target_id[4:])
     elif kind in CAMERA_POSITION_KINDS:
         if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
             raise ValueError("Kamera-X benötigt eine ganze Pixelkoordinate")
@@ -5751,6 +5754,8 @@ def _step_fields(step):
         kind = CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else "Kamera folgt Actor"
         return (kind, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, PanCameraStep):
+        if isinstance(step.x, str):
+            return (CAMERA_SAVED_PAN_KIND, None, None, "var:" + step.x, None, None, None, "S")
         return (CAMERA_PAN_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, SetCameraStep):
         if isinstance(step.x, str):
