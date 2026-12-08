@@ -47,7 +47,8 @@ def run(browser, output):
             (game / name).write_bytes(linked.read(name))
     assert {name: sha256((game / name).read_bytes()).hexdigest()
             for name in browser_report["linked_sha256"]} == browser_report["linked_sha256"]
-    report = play_station(game, output / "trace", game / "project.json", service_observer=observe)
+    report = play_station(game, output / "trace", game / "project.json",
+                          service_observer=observe, park_custom_cursor=True)
     assert report["passed"] and report["native_both_endings_same_visible_consequence"] and report["native_checkpoint_unchanged"]
     (output / "native-pointer.json").write_text(json.dumps({
         **browser_report, "pointer": report["service_observation"],
