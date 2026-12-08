@@ -35,3 +35,16 @@ gehörte. Der vorbereitete Startschritt meldet die Portbelegung eindeutig,
 lässt den vorhandenen Server weiterlaufen und behandelt eine bekannte
 Studio-Konfiguration als bereits gestartet. Das ist noch keine Abnahme
 für einen wirklich neu eingerichteten Codespace.
+
+## Gemessen: Erneuter Start desselben laufenden Studios
+
+Der ergänzende lokale Test `bash tests/check_codespaces_real_resume.sh`
+startet die echte Studio-Oberfläche mit den installierten
+Studio-Abhängigkeiten und einem isolierten Benutzerverzeichnis. Nach
+Erreichen der echten Studio-Konfiguration führt er das Startskript
+nochmals aus. Es erkennt dieselbe Instanz, startet keinen zweiten
+Prozess, und die vorherige Prozess-ID antwortet weiterhin.
+
+Das prüft die tatsächliche Installation im lokalen Linux-Test, nicht
+die Ersteinrichtung eines neuen privaten Codespace oder die
+anschließende native Auslieferung.
