@@ -40,25 +40,6 @@ def make_observer(debug):
         before = ink(baseline)
         assert not lines(), "No checkpoint was activated yet"
 
-        # Verify the same observer can see a normal caption before claiming
-        # that a debug message had none. Palette or cursor changes alone
-        # must not be interpreted as text.
-        command((335, 534))  # Stock LookAt text on the status panel.
-        timeout = time.monotonic() + 8
-        visible = 0
-        while time.monotonic() < timeout:
-            current = frame()
-            visible = ink(current) - before
-            if visible >= 120:
-                current.save(output / "ordinary-caption-control.png")
-                break
-            time.sleep(.052)
-        assert visible >= 120, "Positive control: no ordinary caption found"
-        timeout = time.monotonic() + 9
-        while ink(frame()) - before >= 40 and time.monotonic() < timeout:
-            time.sleep(.05)
-        assert ink(frame()) - before < 40, "Ordinary caption did not clear"
-
         command((232, 565))  # Close: neighbouring ordinary action, no marker
         time.sleep(1)
         assert not lines(), "The other action emitted the checkpoint"
@@ -85,6 +66,19 @@ def make_observer(debug):
             assert witnessed and len(dose) == 1 and dose[0].endswith("DEBUG: " + MARKER), dose
         else:
             assert not witnessed and not dose, dose
+        # Calibrate with the existing normal description after the test
+        # marker. It must not be present while observing the marker.
+        command((335, 534))  # Stock LookAt text on the status panel.
+        timeout = time.monotonic() + 8
+        visible = 0
+        while time.monotonic() < timeout:
+            current = frame()
+            visible = ink(current) - before
+            if visible >= 120:
+                current.save(output / "ordinary-caption-control.png")
+                break
+            time.sleep(.052)
+        assert visible >= 120, "Positive control: no ordinary caption found"
         return {"diagnostic_enabled": debug, "marker_observed": witnessed, "marker_count": len(dose), "no_caption": True,
                 "ordinary_caption_control_pixels": visible, "checkpoint_peak_caption_pixels": peak}
     return observe
