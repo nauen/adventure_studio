@@ -6,7 +6,7 @@ Für die Werkzeuge zeigt der [Vergleich nach Autorenaufgabe](SCUMMC_WERKZEUGE.md
 | Art | Erfasst | Abgenommen | Teilbelegt | Prüfbedarf | Nicht geprüft | Nur Quellenindex |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Compiler-Builtin | 325 | 2 | 129 | 1 | 193 | 0 |
-| Werkzeug | 15 | 0 | 13 | 0 | 2 | 0 |
+| Werkzeug | 15 | 0 | 14 | 0 | 1 | 0 |
 | Ressource | 24 | 0 | 24 | 0 | 0 | 0 |
 | Grammatik-Index | 74 | 0 | 0 | 0 | 0 | 74 |
 
@@ -192,6 +192,7 @@ Jede Zeile zeigt die ursprüngliche ScummC-Funktion, den Weg im Studio und die k
 
 | ScummC | Stand | Studio-Zugang | Speichern/Export und Nachweis | Noch offen |
 | --- | --- | --- | --- | --- |
+| [rd](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/read.c#L1468-L1608) | Teilbelegt | Normaler Exportbereich → Ressourcen im Spielpaket → gebautes oder hochgeladenes ZIP prüfen, nach Raum und Typ filtern und Originalressource einzeln oder als ZIP entnehmen. | Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt. [1](https://github.com/nauen/adventure_studio/actions/runs/47974158793) [2](https://github.com/nauen/adventure_studio/actions/runs/47975063214/artifacts/16129218051) [3](https://github.com/nauen/adventure_studio/actions/runs/47969940079/artifacts/16127573040) | Weitere Paketprofile sowie spezifische Audio-Unterblöcke und Formatvarianten separat prüfen. Nicht der interaktive scvm-Debugger. |
 | [scc](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/scc.xml) | Teilbelegt | Spielbares SCUMM-ZIP direkt im Studio erzeugen. | Aus dem Browser in ScummC kompiliertes Leuchtturm-Projekt und natives Replay. [1](https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360) | Compiler-Einstellungen, Fehlerdiagnosen und alle v6-Quellfunktionen abgleichen. |
 | [sld](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/sld.xml) | Teilbelegt | Linken nativer Spieldateien im Studio-Export. | Das im Browser erzeugte Leuchtturm-ZIP wurde unverändert in ScummVM gespielt. [1](https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360) | Benötigte Linker-Einstellungen, Optionen und Diagnosen einzeln prüfen. |
 

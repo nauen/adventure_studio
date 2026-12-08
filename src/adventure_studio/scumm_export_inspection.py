@@ -1,0 +1,128 @@
+"""Read-only inventory of the native resources in an existing SCUMM v6 ZIP."""
+from dataclasses import dataclass
+from os import PathLike
+from zipfile import BadZipFile, ZipFile
+
+from .scumm_binary import Chunk, parse_chunks
+
+
+_DIRECTORY = {"DSCR": "SCRP", "DCOS": "COST", "DCHR": "CHAR", "DSOU": "SOUN"}
+
+
+@dataclass(frozen=True)
+class ExportResource:
+    room: int
+    tag: str
+    number: int
+    in_room: bool
+    data: bytes
+
+    @property
+    def key(self) -> str:
+        # Keep source labels for display, but let arbitrary chunk tags
+        # neither become paths nor collide with their escaped spelling.
+        tag = self.tag if self.tag.isalnum() else "_" + self.tag.encode("ascii").hex()
+        parent = f"room-{self.room}" + ("/room" if self.in_room else "")
+        return f"{parent}/{tag}-{self.number}"
+
+
+def _decode(data):
+    return bytes(byte ^ 0x69 for byte in data)
+
+
+def _regions(index: bytes, chunks: tuple[Chunk, ...]):
+    entries = {}
+    seen = set()
+    for block in chunks:
+        tag = _DIRECTORY.get(block.tag)
+        if tag is None:
+            continue
+        if tag in seen:
+            raise ValueError(f"{block.tag}: doppeltes Ressourcenverzeichnis.")
+        seen.add(tag)
+        items = index[block.offset + 8:block.end]
+        count = int.from_bytes(items[:2], "little")
+        if len(items) != 2 + 5 * count:
+            raise ValueError(f"{block.tag}: ungültige Länge des Ressourcenverzeichnisses.")
+        for number in range(count):
+            if (room := items[2 + number]) == 0:
+                continue
+            pointer = 2 + count + number * 4
+            offset = int.from_bytes(items[pointer:pointer + 4], "little")
+            location = (tag, room, offset)
+            if location in entries:
+                raise ValueError(f"{tag} {number}: doppelte Adresse in Raum {room}.")
+            entries[location] = number
+    return entries
+
+
+def _room_ids(binary: bytes, loff: Chunk):
+    payload = binary[loff.offset + 8:loff.end]
+    if not payload or len(payload) != 1 + 5 * payload[0]:
+        raise ValueError("LOFF: ungültige Länge des Raumverzeichnisses.")
+    by_offset = {}
+    room_ids = set()
+    for cursor in range(1, len(payload), 5):
+        number = payload[cursor]
+        offset = int.from_bytes(payload[cursor + 1:cursor + 5], "little")
+        if number in room_ids or offset in by_offset or number == 0:
+            raise ValueError(f"LOFF: ungültige oder doppelte Adresse für Raum {number}.")
+        by_offset[offset] = number
+        room_ids.add(number)
+    return by_offset
+
+
+def inspect_export(path: str | PathLike) -> tuple[ExportResource, ...]:
+    """Inspect an archived v6 pair without extracting to disk or changing it."""
+    try:
+        with ZipFile(path) as archive:
+            wanted = ("tentacle.000", "tentacle.001")
+            names = archive.namelist()
+            contents = []
+            for name in wanted:
+                match = [entry for entry in names if entry.lower() == name]
+                if len(match) != 1:
+                    raise ValueError(f"{name}: muss einmal im Export-ZIP enthalten sein.")
+                contents.append(_decode(archive.read(match[0])))
+    except BadZipFile as error:
+        raise ValueError("Kein gültiges SCUMM-Export-ZIP.") from error
+    index, binary = contents
+    roots = parse_chunks(binary)
+    if len(roots) != 1 or roots[0].tag != "LECF" or not roots[0].children:
+        raise ValueError("tentacle.001: erwarteter SCUMM-v6-LECF-Block fehlt.")
+    loff, *containers = roots[0].children
+    if loff.tag != "LOFF":
+        raise ValueError("tentacle.001: das LOFF-Raumverzeichnis fehlt.")
+    room_ids = _room_ids(binary, loff)
+    directory = _regions(index, parse_chunks(index))
+    found = set()
+    rows = []
+    unindexed = []
+    for container in containers:
+        if container.tag != "LFLF" or not container.children or container.children[0].tag != "ROOM":
+            raise ValueError("tentacle.001: erwarteter LFLF-Raumblock fehlt.")
+        room_block, *others = container.children
+        room = room_ids.get(room_block.offset)
+        if room is None:
+            raise ValueError(f"LOFF: kein Raum für Position {room_block.offset}.")
+        found.add(room_block.offset)
+        for position, block in enumerate(room_block.children):
+            rows.append(ExportResource(room, block.tag, position, True, binary[block.offset:block.end]))
+        for position, block in enumerate(others):
+            if block.tag in _DIRECTORY.values():
+                location = (block.tag, room, block.offset - room_block.offset)
+                number = directory.pop(location, None)
+                if number is None:
+                    unindexed.append(f"{block.tag} in Raum {room} an Position {block.offset}")
+                    continue
+            else:
+                number = position
+            rows.append(ExportResource(room, block.tag, number, False, binary[block.offset:block.end]))
+    if directory:
+        (tag, room, _), number = next(iter(directory.items()))
+        raise ValueError(f"{tag} {number}: Adresse aus tentacle.000 zeigt nicht auf die Ressource in Raum {room}.")
+    if unindexed:
+        raise ValueError("Kein passender Eintrag in tentacle.000: " + unindexed[0] + ".")
+    if found != room_ids.keys():
+        raise ValueError("LOFF: mindestens eine eingetragene Raumadresse hat keinen Raumblock.")
+    return tuple(sorted(rows, key=lambda row: (row.room, row.in_room, row.tag, row.number)))
