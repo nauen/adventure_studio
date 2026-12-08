@@ -80,11 +80,7 @@ def click_image_pixel(page, image, x, y):
         const r = img.getBoundingClientRect();
         return [r.left, r.top, r.width, r.height, img.naturalWidth, img.naturalHeight];
     }""")
-    px, py = screen_image_point(geometry[:4], geometry[4:], (x, y))
-    # Keep the pointer relative to the image. Chrome may still move the
-    # scrolled view when lazy previews above it finish rendering. Locator
-    # click waits for the image to be stable and to receive the actual click.
-    image.click(position={"x": px - geometry[0], "y": py - geometry[1]})
+    page.mouse.click(*screen_image_point(geometry[:4], geometry[4:], (x, y)))
 
 
 def select_lighthouse_guard(page, guard, value, target_label):
@@ -92,12 +88,16 @@ def select_lighthouse_guard(page, guard, value, target_label):
     from playwright.sync_api import expect
 
     label = "{} / {} / {} [wenn {}={}]".format(*guard, value)
-    field = page.locator("#native-condition-sequence input")
+    field = page.locator("#native-condition-sequence").get_by_role("combobox")
     if field.input_value() != label:
-        field.click(timeout=90000, no_wait_after=True)
-        field.fill(label)
-        page.get_by_role("option", name=label, exact=True).click(timeout=90000, no_wait_after=True)
+        field.click(timeout=90000)
+        menu_id = field.get_attribute("aria-controls")
+        assert menu_id, "Opening the interaction picker did not expose a menu"
+        page.locator('[id="' + menu_id + '"]').get_by_role(
+            "option", name=label, exact=True).click(timeout=90000)
     expect(field).to_have_value(label, timeout=30000)
+    expect(page.locator("#native-condition-selection input, #native-condition-selection textarea").first
+           ).to_have_value(" / ".join(guard[:3]), timeout=30000)
     expect(page.locator("#native-condition-object input")).to_have_value(target_label, timeout=30000)
     expect(page.locator("#native-condition-state input")).to_have_value(str(value), timeout=30000)
 
@@ -934,8 +934,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(layer).to_have_value("0", timeout=30000)
             select_room("MachineRoom")
             expect(layer).to_have_value("1", timeout=30000)
-            select_lighthouse_guard(page, switch_guard, 2, "Workshop: DoorLocalRestorePower")
-            select_lighthouse_guard(page, ending_guard, 0, "LanternRoom: LampCover")
+            select_guard(switch_guard, 2, "Workshop: DoorLocalRestorePower")
+            select_guard(ending_guard, 0, "LanternRoom: LampCover")
             report["light_guards_edited_and_reopened"] = True
             select_lamp_fade()
             expect(fade_skip).to_be_checked(timeout=30000)
