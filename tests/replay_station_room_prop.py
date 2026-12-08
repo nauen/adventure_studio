@@ -8,15 +8,26 @@ import sys
 import time
 from zipfile import ZipFile
 
-from PIL import ImageChops, ImageGrab
+from PIL import ImageDraw, ImageGrab
 
-from adventure_studio.scumm_station_probe import PANELS, _click, _walk_click, close_rgb, run
+from adventure_studio.scumm_dialogue_probe import color_mask
+from adventure_studio.scumm_station_probe import ITEMS, PANELS, _click, _walk_click, close_rgb, run
 
 # Native 320x200 rendered twice at (192,184) on the Station Xvfb screen.
 DESTINATION, ORIGINAL = (416, 344, 448, 376), (608, 328, 640, 360)
 LAMP, OPEN_MARKER = (225, 80, 180), (85, 205, 150)
 SERVICE, CONTROL = (80, 105, 125), (65, 88, 120)
-CAPTION_AREA = (192, 184, 832, 304)
+CAPTION_AREA = (192, 184, 832, 432)
+
+
+def caption_pixels(image):
+    # Road sets Ego speech to palette slot 7, the same ink as the magenta
+    # prop and relay. Exclude both rectangles and the native action bar.
+    ink = color_mask(image, CAPTION_AREA, LAMP, 9)
+    for box in (DESTINATION, ITEMS["relay"][1]):
+        l, t, r, b = box
+        ImageDraw.Draw(ink).rectangle((l-192,t-184,r-193,b-185), fill=0)
+    return ink.histogram()[255]
 
 
 def observe(output, process):
@@ -59,12 +70,10 @@ def observe(output, process):
     initial.save(output / "service-before-use.png")
     act((230,534), PANELS["status"][2])
     visible = wait("prop-placed-at-authored-target", displayed)
+    assert caption_pixels(visible) < 20
     act((335,534), (432,360))
-    def caption(image):
-        delta = ImageChops.difference(image.crop(CAPTION_AREA), visible.crop(CAPTION_AREA))
-        return sum(delta.convert("L").histogram()[40:])
-    spoken = wait("prop-description-reachable", lambda f: displayed(f) and caption(f) >= 75)
-    wait("prop-description-clears", lambda f: displayed(f) and caption(f) < 20)
+    spoken = wait("prop-description-reachable", lambda f: displayed(f) and caption_pixels(f) >= 75)
+    wait("prop-description-clears", lambda f: displayed(f) and caption_pixels(f) < 20)
     _walk_click(240,400)
     wait("original-in-its-own-room", lambda f: room(f, CONTROL) and lamp(f, ORIGINAL)>800)
     _walk_click(768,400)
@@ -77,7 +86,7 @@ def observe(output, process):
         act((230,534), PANELS["status"][2])
     again = wait("fresh-action-loads-same-prop", displayed)
     return {"pixels": lamp(visible, DESTINATION), "reloaded_pixels": lamp(again, DESTINATION),
-            "caption_pixels": caption(spoken), "source_intact": True}
+            "caption_pixels": caption_pixels(spoken), "source_intact": True}
 
 
 def verify(browser, output):
