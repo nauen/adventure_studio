@@ -74,7 +74,7 @@ class ReusableRoomPropTest(unittest.TestCase):
         from adventure_studio.studio_gradio import make_app
         app = make_app()
         handler = next(fn for fn in app.fns.values()
-                       if fn.fn and fn.fn.__name__ == "refresh_action_target_options")
+                       if getattr(fn.fn, "__name__", "") == "refresh_action_target_options")
         choices = dict(handler.fn(self.raw, ROOM, KIND, TARGET)["choices"])
         self.assertEqual(choices["Objekt: StatusPanel"], "StatusPanel")
         self.assertEqual(choices["Control: Prueflampe"], TARGET)
