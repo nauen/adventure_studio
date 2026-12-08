@@ -33,10 +33,14 @@ CHECKS = (
     "abs((ASGameVar_RelaySignal + 7) - ASGameVar_ReactorSignal) == 4",
     "abs(ASGameVar_RelaySignal - ASGameVar_ReactorSignal) <= 3",
     "abs((ASGameVar_RelaySignal + 7) - ASGameVar_ReactorSignal) > 3",
-    "abs(-32768) == (32767 + 1)",
+)
+WORD_EDGE_CHECKS = (
+    "abs(-32768) > 32767",
+    "abs(-32768) == (ASGameVar_SignedCeil + 1)",
 )
 
-def make_case(compiler, output, negative):
+
+def make_case(compiler, output, checks):
     with TemporaryDirectory() as work:
         story, native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
     for name, value in (("ReactorSignal", 48), ("RelaySignal", 45), ("SignedCeil", 32767)):
