@@ -692,7 +692,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, TransferActorZClipStep, WalkActorStep, WaitActorStep, WaitAnimationMarkerStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -788,6 +788,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if from_value:
             source_bounds = valid_list_index(step.value)
             bounds = " && ".join(dict.fromkeys(b for b in (bounds, source_bounds) if b))
+        return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
+
+    def measure_gap_assignment(step):
+        target, left, right = map(game_value_expression, (step.name, step.left, step.right))
+        assignment = f"{target} = abs({left} - {right});"
+        bounds = " && ".join(dict.fromkeys(
+            b for name in (step.name, step.left, step.right) if (b := valid_list_index(name))
+        ))
         return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
 
     def select_value_assignment(step):
@@ -1143,6 +1151,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            }\n")
             elif isinstance(step, SetGameVariableStep):
                 instructions.append(f"            {variable_assignment(step)}\n")
+            elif isinstance(step, MeasureGameValueGapStep):
+                instructions.append(f"            {measure_gap_assignment(step)}\n")
             elif isinstance(step, SelectGameValueStep):
                 instructions.append(f"            {select_value_assignment(step)}\n")
             elif isinstance(step, ShuffleStateListStep):
@@ -1331,7 +1341,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, ShuffleStateListStep)))
+            if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep)))
                     or (track_motion and isinstance(step, ordered_motion))):
                 actions = instructions[start:]
                 del instructions[start:]
