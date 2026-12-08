@@ -1,4 +1,4 @@
-name: Author and qualify the remote object action
+name: Qualify composed start and wait room actions
 on:
   push:
     branches: ['diagnostics/studio-v6-start-room-object']
@@ -34,14 +34,16 @@ jobs:
           out=/tmp/studio-start-room-object
           mkdir -p "$out"
           trap 'cp /tmp/adventure-studio/gradio.log "$out/studio.log" || true' EXIT
-          python -m unittest test_native_room_object_start test_native_object_script_running test_native_room_cue_puzzle_state test_native_wait_room_cue
+          python -m unittest test_native_room_object_start test_native_wait_room_object test_native_object_script_running test_native_room_cue_puzzle_state test_native_wait_room_cue
           python tests/gradio_browser_v6_start_room_object.py "$out/browser"
+          python tests/gradio_browser_v6_wait_room_object.py "$out/wait-browser"
       - name: Play the exact Studio export in unmodified ScummVM
         run: |
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick
           scummvm -v
           out=/tmp/studio-start-room-object
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_start_room_object.py "$out/browser" "$out/native"
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_wait_room_object.py "$out/wait-browser" "$out/wait-native"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
