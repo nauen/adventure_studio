@@ -1,0 +1,61 @@
+# Phase 5: Reproduzierbarer Export eines vertonten Spiels
+
+**Vorbereitung für 5-BUILD, keine Produktabnahme oder Veröffentlichung.**
+Mit dem normalen Studio und der verwalteten ScummC-Installation wurde
+dasselbe gespeicherte Professor-Projekt unabhängig in einer Desktop- und
+einer mobilen Sitzung geöffnet und exportiert. Die beiden
+[Studio-Downloads](https://github.com/nauen/adventure_studio/actions/runs/47778960257/artifacts/16041379560)
+sind bytegleich. Die drei Spieldateien stimmen exakt mit denen überein,
+die [unverändertes ScummVM im reinen Spielerordner](https://github.com/nauen/adventure_studio/actions/runs/47770358882/artifacts/16037762680)
+mit Sprache, Untertiteln, Escape und beiden Enden geprüft hat.
+Das gespeicherte Projekt blieb dabei unverändert.
+
+[Negativtest auf dem vorherigen Stand](https://github.com/nauen/adventure_studio/actions/runs/47779439690/artifacts/16042146349):
+Trotz Fehlermeldung wurde der vorige Download weiterhin angezeigt,
+wenn beim nächsten Export ein nicht vorhandener Compilerordner
+gewählt wurde. [Der vorbereitete Fix](https://github.com/nauen/adventure_studio/actions/runs/47779835415/artifacts/16042735047)
+entfernt den vorigen Download sofort und bietet erst nach Erfolg wieder
+eine Datei an. Nach Korrektur des Pfades entsteht wieder derselbe
+bytegleiche Download; die gespeicherte Projektdatei bleibt unverändert.
+Separater Vorbereitungszweig, nicht auf main und keine Freigabe.
+
+## Start nach Wiederaufnahme: Port 7860 nicht mit Studio gleichsetzen
+
+Für 5-SETUP muss ein neuer privater Linux-Codespace ohne vorherigen
+Compiler-Cache über die dokumentierten Lifecycle-Schritte starten,
+ein bestehendes Spiel öffnen und ein spielbares Paket exportieren.
+Die erneute Ausführung des Startschritts darf weder eine zweite Instanz
+starten noch eine fremde Anwendung für Adventure Studio halten.
+
+Der fokussierte Test `python tests/check_codespaces_port_conflict.py`
+benutzt einen isolierten lokalen HTTP-Server, keine Abhängigkeit von
+Codespaces, Studio-Paketen oder ScummC. Der vorige Startschritt meldete
+fälschlich Erfolg, obwohl der Port einer anderen Gradio-Anwendung
+gehörte. Der vorbereitete Startschritt meldet die Portbelegung eindeutig,
+lässt den vorhandenen Server weiterlaufen und behandelt eine bekannte
+Studio-Konfiguration als bereits gestartet. Das ist noch keine Abnahme
+für einen wirklich neu eingerichteten Codespace.
+
+## Gemessen: Erneuter Start desselben laufenden Studios
+
+Der ergänzende lokale Test `bash tests/check_codespaces_real_resume.sh`
+startet die echte Studio-Oberfläche mit den installierten
+Studio-Abhängigkeiten und einem isolierten Benutzerverzeichnis. Nach
+Erreichen der echten Studio-Konfiguration führt er das Startskript
+nochmals aus. Es erkennt dieselbe Instanz, startet keinen zweiten
+Prozess, und die vorherige Prozess-ID antwortet weiterhin.
+
+Das prüft die tatsächliche Installation im lokalen Linux-Test, nicht
+die Ersteinrichtung eines neuen privaten Codespace oder die
+anschließende native Auslieferung.
+
+## Fehler beim Raumexport verständlich wiedergeben
+
+Beim Versuch aus Station 7 fehlte die Deklaration eines später definierten
+Zielobjekts. Im Studio war nur ein abgebrochener Compileraufruf zu sehen.
+Diese isolierte Vorbereitung nennt stattdessen Raum, Zeile und Ressource,
+ohne den temporären Build-Pfad in der Nutzeransicht offenzulegen. Der
+vollständige Compilerhinweis bleibt im Build-Protokoll. Ein fehlgeschlagener
+Aufruf erzeugt kein neues Spielpaket. Start-/Portprüfungen und 15 gezielte
+Toolchain- und Konfigurationsprüfungen bestanden auf dem zusammengesetzten
+Stand; kein neuer Browser- oder Veröffentlichungsnachweis.
