@@ -1,0 +1,137 @@
+"""One authored classic VGA pointer, mapped to the native room palette."""
+from dataclasses import dataclass
+from functools import lru_cache
+
+# ScummVM 2.8.1 _grabbedCursor and Road's configured 320×144 playfield.
+_NATIVE_CURSOR_BYTES = 16384
+_VIEWPORT = (320, 144)
+
+
+def _geometry(width, height):
+    if any(type(n) is not int or n <= 0 for n in (width, height)):
+        raise ValueError("Die Zeigergrafik braucht eine positive Breite und Höhe.")
+    w, h = ((n + 7) // 8 * 8 for n in (width, height))
+    if w > _VIEWPORT[0] or h > _VIEWPORT[1] or w * h > _NATIVE_CURSOR_BYTES:
+        raise ValueError("Das Zeigerbild überschreitet den nativen Bildbereich oder Zeigerspeicher.")
+    return w, h
+
+
+@dataclass(frozen=True)
+class CursorAppearance:
+    width: int
+    height: int
+    pixels: bytes
+    x: int
+    y: int
+    transparent: int
+
+    def __post_init__(self):
+        _geometry(self.width, self.height)
+        if (type(self.x) is not int or type(self.y) is not int
+                or not (0 <= self.x < self.width and 0 <= self.y < self.height)):
+            raise ValueError("Der Klickpunkt muss innerhalb der Zeigergrafik liegen.")
+        if type(self.transparent) is not int or not 0 <= self.transparent <= 255:
+            raise ValueError("Ungültige Transparenzfarbe der Zeigergrafik.")
+        if (not isinstance(self.pixels, bytes) or len(self.pixels) != self.width * self.height
+                or not any(p not in (self.transparent, 255) for p in self.pixels)):
+            raise ValueError("Die Zeigergrafik muss sichtbare Pixel in gültiger Größe enthalten.")
+
+    def padded(self):
+        w, h = _geometry(self.width, self.height)
+        tail = bytes([self.transparent]) * (w - self.width)
+        pixels = b"".join(self.pixels[i:i+self.width] + tail
+                          for i in range(0, len(self.pixels), self.width))
+        return w, h, pixels + bytes([self.transparent]) * (w * (h - self.height))
+
+
+def import_cursor_png(path, palette, x=0, y=0):
+    from PIL import Image
+
+    try:
+        with Image.open(path) as source:
+            if source.format != "PNG":
+                raise ValueError("Bitte eine PNG-Datei als Zeigergrafik wählen.")
+            w, h = source.size
+            _geometry(w, h)
+            rgba = source.convert("RGBA")
+    except (OSError, Image.DecompressionBombError) as error:
+        raise ValueError("Die Zeigergrafik konnte nicht gelesen werden.") from error
+
+    @lru_cache(maxsize=16384)
+    def index(rgb):
+        return min(range(min(255, len(palette))), key=lambda i: sum((a-b)**2 for a, b in zip(rgb, palette[i])))
+
+    indices = [index(pixel[:3]) if pixel[3] >= 128 else 255 for pixel in rgba.getdata()]
+    used = set(indices)
+    transparent = next((i for i in range(min(254, len(palette)), -1, -1) if i not in used), 255)
+    return CursorAppearance(w, h, bytes(transparent if p == 255 else p for p in indices),
+                            x, y, transparent)
+
+
+def preview_cursor(appearance, palette, *, mark=True):
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGBA", (appearance.width, appearance.height))
+    image.putdata([(0, 0, 0, 0) if c in (appearance.transparent, 255)
+                   else (*(palette[c] if c < len(palette) else (0, 0, 0)), 255) for c in appearance.pixels])
+    scale = max(1, min(12, 144 // max(image.size)))
+    image = image.resize((image.width * scale, image.height * scale), Image.Resampling.NEAREST)
+    if mark:
+        draw = ImageDraw.Draw(image)
+        x, y = appearance.x * scale + scale // 2, appearance.y * scale + scale // 2
+        draw.line((x-5, y, x+5, y), fill="white", width=3)
+        draw.line((x, y-5, x, y+5), fill="white", width=3)
+        draw.line((x-5, y, x+5, y), fill="black")
+        draw.line((x, y-5, x, y+5), fill="black")
+    return image
+
+
+def install_cursor_appearance(source, appearance):
+    """Reuse Road's non-interactive pointer object and native show hook."""
+    before = ("    object cursor {\n        x = 0;\n        y = 0;\n        w = 16;\n"
+              '        h = 16;\n        name = "cursor";')
+    w, h, _ = appearance.padded()
+    after = before.replace("w = 16;", f"w = {w};").replace("h = 16;", f"h = {h};").replace(
+        '"cursor";', '"Studio Pointer";')
+    hook = "        if(cursorOn) return;"
+    if source.count(before) != 1 or source.count(hook) != 1:
+        raise ValueError("Die erwartete native Zeigerressource fehlt im ScummC-Exportprofil.")
+    return source.replace(before, after).replace(hook, hook + f"""
+
+        unless(cursorLoaded) {{
+            cursorLoaded = 1;
+            loadFlObject(cursor,ResRoom);
+            setCursorImage(cursor,ResRoom);
+            setCursorHotspot({appearance.x},{appearance.y});
+            setCursorTransparency({appearance.transparent});
+        }}
+""")
+
+
+def validate_linked_cursor(binary):
+    """Check the actual encoded frame size, not a guessed image limit."""
+    from .scumm_binary import parse_chunks, _descendants
+
+    raw = bytes(byte ^ 0x69 for byte in binary)
+    rooms = [c for c in _descendants(parse_chunks(raw)) if c.tag == "ROOM"]
+    found = []
+    for room in rooms:
+        # Road's resource-only room has an 8×8 placeholder. Authored
+        # playable rooms are at least the 320-pixel native viewport.
+        if not any(raw[n.offset+8:n.offset+12] == b"\x08\x00\x08\x00"
+                   for n in room.find("RMHD")):
+            continue
+        for obj in room.find("OBCD"):
+            if not any(raw[n.offset+8:n.end].split(b"\0", 1)[0] == b"Studio Pointer"
+                       for n in obj.find("OBNA")):
+                continue
+            head, = obj.find("CDHD")
+            encoded_id = raw[head.offset+8:head.offset+10]
+            for image in room.find("OBIM"):
+                ih, = image.find("IMHD")
+                if raw[ih.offset+8:ih.offset+10] == encoded_id:
+                    found.extend(image.find("IM01"))
+    if len(found) != 1:
+        raise ValueError("Die native Zeigergrafik konnte im Export nicht eindeutig bestätigt werden.")
+    if found[0].size > _NATIVE_CURSOR_BYTES:
+        raise ValueError("Das codierte Zeigerbild überschreitet den nativen Speicher; weniger Bildfläche oder Farbdetails verwenden.")

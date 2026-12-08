@@ -43,6 +43,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
                                      native_predicate_dict, native_predicate_source)
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
+from .scumm_cursor import CursorAppearance
 from .scumm_assets import (DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -685,6 +686,7 @@ class GameDocument:
     room_cues: tuple[RoomCue, ...] = ()
     inventory_layout: tuple[int, int] = DEFAULT_INVENTORY_LAYOUT
     state_lists: tuple[StateList, ...] = ()
+    cursor_appearance: CursorAppearance | None = None
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -982,6 +984,12 @@ def document_dict(document: GameDocument) -> dict:
                             for item in document.state_lists]} if document.state_lists else {}),
         **({"inventory_layout": list(document.inventory_layout)}
            if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
+        **({"cursor_appearance": {
+            "width": document.cursor_appearance.width, "height": document.cursor_appearance.height,
+            "pixels": _encode_pixels(document.cursor_appearance.pixels),
+            "x": document.cursor_appearance.x, "y": document.cursor_appearance.y,
+            "transparent": document.cursor_appearance.transparent,
+        }} if document.cursor_appearance is not None else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
                               for asset in document.music_assets]}
            if document.music_assets else {}),
@@ -1169,6 +1177,8 @@ def resolve_sequence_use_rule(rules, sequence: InteractionSequence):
 
 def _validate_document(document: GameDocument) -> None:
     inventory_layout(document.inventory_layout)
+    if document.cursor_appearance is not None and not isinstance(document.cursor_appearance, CursorAppearance):
+        raise ValueError("Ungültige Zeigergrafik.")
     if (not isinstance(document.state_lists, tuple)
             or any(not isinstance(item, StateList) for item in document.state_lists)):
         raise ValueError("Wertelisten müssen aus typisierten Einträgen bestehen.")
@@ -2548,7 +2558,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -3088,6 +3098,11 @@ def parse_document(source: str) -> GameDocument:
         if not isinstance(item["values"], list):
             raise ValueError("Werte einer Werteliste müssen als Liste gespeichert sein.")
         state_lists.append(StateList(item["id"], item["label"], tuple(item["values"])))
+    cursor = None
+    if "cursor_appearance" in data:
+        fields = {"width", "height", "pixels", "x", "y", "transparent"}
+        cursor_data = _only(data["cursor_appearance"], fields, fields)
+        cursor = CursorAppearance(**{**cursor_data, "pixels": _decode_pixels(cursor_data["pixels"])})
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -3095,7 +3110,7 @@ def parse_document(source: str) -> GameDocument:
                             tuple(animation_cues), tuple(templates), data.get("ego_costume"),
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
-                            inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists))
+                            inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor)
     _validate_document(document)
     return document
 
