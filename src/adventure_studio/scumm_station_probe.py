@@ -483,7 +483,21 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         raw_pcm: bool = False, service_observer=None, airlock_pacing_observer=None,
         post_alarm_observer=None, opened_hatch_observer=None,
         service_check_only=False, alarm_stopped_by_ack=False,
-        loaded_service_observer=None, post_alarm_check_only=False) -> dict:
+        loaded_service_observer=None, post_alarm_check_only=False,
+        park_custom_cursor=False) -> dict:
+    # Move the live cursor away after each playback click. Only the dedicated
+    # pointer observer should deliberately leave authored artwork in a sample.
+    # Preserve the input cadence and exact color thresholds for all witnesses.
+    def click_for_playback(x, y):
+        _click(x, y)
+        if park_custom_cursor:
+            _run(["xdotool", "mousemove", "10", "10"])
+
+    def walk_for_playback(x, y):
+        _walk_click(x, y)
+        if park_custom_cursor:
+            _run(["xdotool", "mousemove", "10", "10"])
+
     if service_check_only and service_observer is None:
         raise ValueError("A service-only check needs an observer")
     if post_alarm_check_only and post_alarm_observer is None:
@@ -579,13 +593,13 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
 
             wait_for("control", lambda f: close_rgb(f["room_pixel"], (65, 88, 120), 8))
             time.sleep(2)
-            _walk_click(768, 400)
+            walk_for_playback(768, 400)
             # A real click can be missed during SDL startup. Retry only
             # while the original room is still positively identified.
             time.sleep(4)
             first_entry = capture("first-service-entry")
             if close_rgb(first_entry["room_pixel"], (65, 88, 120), 8):
-                _walk_click(768, 400)
+                walk_for_playback(768, 400)
                 report["service_entry_retried"] = True
 
             def service_ready(f):
@@ -602,25 +616,18 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 # instance, so interaction probes cannot affect its inputs.
                 report["service_check_passed"] = True
                 return report
-            def push_and_park_during_motion(point):
-                # Preserve the fast real clicks: the two actors cross the
-                # foreground while acknowledgement is being issued. The
-                # ordinary terminal helper pauses long enough to miss that.
-                _click(392, 524)
-                _click(*point)
-                # The authored graphic can match the old latch color.
-                _run(["xdotool", "mousemove", "10", "10"])
-
             baseline_start = capture("before-alarm")["pcm_offset"]
             # Before the alarm the acknowledgement must be rejected.
-            push_and_park_during_motion(PANELS["status"][2])
+            click_for_playback(392, 524)
+            click_for_playback(*PANELS["status"][2])
             time.sleep(2)
             initial = capture("acknowledgement-blocked")
             if not service_ready(initial):
                 raise RuntimeError("Acknowledgement changed the room before the alarm")
             baseline_end = initial["pcm_offset"]
             report["native_acknowledgement_blocked_before_alarm"] = True
-            push_and_park_during_motion(PANELS["alarm"][2])
+            click_for_playback(392, 524)
+            click_for_playback(*PANELS["alarm"][2])
             started = time.monotonic()
             ack_sent = False
             ack_index = None
@@ -634,7 +641,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 if panel_active(item, "alarm") and not ack_sent:
                     # No host waits for Actor completion; issue another real
                     # verb input as soon as the alarm is visibly active.
-                    push_and_park_during_motion(PANELS["status"][2])
+                    click_for_playback(392, 524)
+                    click_for_playback(*PANELS["status"][2])
                     ack_sent = True
                 if panel_active(item, "status") and ack_index is None:
                     if not ack_sent:
@@ -674,7 +682,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                            else frame["inventory"][name] < 10 for name, count in owned.items())
 
             def passage(click, room, label):
-                _walk_click(*click)
+                walk_for_playback(*click)
                 wait_for(label, lambda f: in_room(f, room) and inventory_matches(f))
                 time.sleep(2)
 
@@ -682,8 +690,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 before = capture(label + "-before")
                 if not in_room(before, room) or before["pickups"][name] < 40 or not inventory_matches(before):
                     raise RuntimeError(f"Original {name} not available in {room}")
-                _click(328, 506)
-                _click(*ITEMS[name][2])
+                click_for_playback(328, 506)
+                click_for_playback(*ITEMS[name][2])
                 after = wait_for(label, lambda f: in_room(f, room)
                                  and f["inventory"][name] >= 40 and f["pickups"][name] < 10
                                  and all(f["inventory"][other] == count if count else f["inventory"][other] < 10
@@ -692,7 +700,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 time.sleep(2)
 
             def blocked_airlock(label, powered=False):
-                _walk_click(768, 400)
+                walk_for_playback(768, 400)
                 deadline = time.monotonic() + 6
                 while time.monotonic() < deadline:
                     current = capture(label)
@@ -704,11 +712,11 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 before = capture(label + "-before")
                 if not inventory_matches(before) or not owned[name]:
                     raise RuntimeError(f"Cannot use unowned {name}")
-                _click(408, 506)
+                click_for_playback(408, 506)
                 time.sleep(0.3)
-                _click(*authored_item_center(output, label + "-before", ITEMS[name][0], inventory=True))
+                click_for_playback(*authored_item_center(output, label + "-before", ITEMS[name][0], inventory=True))
                 time.sleep(0.3)
-                _click(*click)
+                click_for_playback(*click)
 
             def denied(name, click, label):
                 use(name, click, label)
@@ -804,7 +812,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             wait_for("checkpoint-ready", checkpoint_ready)
             if airlock_pacing_observer is not None:
                 report["airlock_pacing_observation"] = airlock_pacing_observer(output, process)
-                _walk_click(306, 400)
+                walk_for_playback(306, 400)
                 wait_for("pacing-returned", checkpoint_ready)
             from .scumm_save_load_probe import (
                 open_native_global_menu, verify_global_menu_ready,
@@ -817,16 +825,16 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             verify_no_original_menu_behind_gmm(output / "scummvm-checkpoint-save-menu.png")
             verify_save_menu_open(output / "scummvm-checkpoint-ready.png",
                                   output / "scummvm-checkpoint-save-menu.png")
-            _click(512, 367)
+            click_for_playback(512, 367)
             time.sleep(2)
             capture("checkpoint-save-picker")
             verify_save_menu_open(output / "scummvm-checkpoint-save-menu.png",
                                   output / "scummvm-checkpoint-save-picker.png")
-            _click(298, 285)
+            click_for_playback(298, 285)
             time.sleep(2)
             _run(["xdotool", "type", "--clearmodifiers", "--delay", "60",
                   "Station vor Zeitfenster"], timeout=15)
-            _click(618, 414)
+            click_for_playback(618, 414)
             slot = saves / "tentacle.s01"
             wait_for("checkpoint-saved", lambda f: slot.is_file() and slot.stat().st_size > 0
                      and checkpoint_ready(f))
@@ -940,7 +948,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 denied_frame = capture(prefix + "-launch-denied")
                 if not launch_closed(denied_frame) or denied_frame["evacuation"]["panel_ready"] >= 40:
                     raise RuntimeError("Launch bypassed the evacuation preparation")
-                _walk_click(306, 400)
+                walk_for_playback(306, 400)
                 wait_for(prefix + "-launch-denied-cleared", evacuation_ready)
                 report[prefix + "_native_launch_requires_preparation"] = True
                 if shake:
@@ -956,9 +964,9 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                 if raw_pcm and not skip:
                     # Use Open for the new raw sample. Push remains the
                     # existing playable evacuation cutscene.
-                    _click(232, 535)
+                    click_for_playback(232, 535)
                     time.sleep(0.25)
-                    _click(*EVACUATION_CLICK)
+                    click_for_playback(*EVACUATION_CLICK)
                     _run(["xdotool", "mousemove", "10", "10"])
                     deadline = time.monotonic() + 16
                     peak = 0.0
