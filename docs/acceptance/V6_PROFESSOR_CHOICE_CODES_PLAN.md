@@ -86,3 +86,19 @@ Werte; sie darf nicht zur durchgehenden Spanne 7–83 verbreitert werden.
 Sind beide Varianten an dieselbe dynamische Listenposition gebunden,
 gehören die Positionsgrenzen in jede Teilregion. Die Compilerprüfung
 der Position bleibt ein eigener Schutzblock vor dem Zugriff.
+
+## Kompakte Gültigkeitsbereiche für mehrere normale Bedingungen
+
+Erlaubte Werte einer Variablen als Vereinigung disjunkter Intervalle
+speichern, getrennt von anderen Variablen. Benachbarte Werte dürfen in
+einem Intervall liegen; Lücken wie die 12 zwischen 7 und 41 bleiben frei.
+Bei UND nur gemeinsame Felder schneiden, nicht die Kombination aller
+Werte verschiedener Variablen erzeugen. Damit bleiben auch zwei
+unabhängige Listen mit je 100 Werten ohne künstliche UI-Grenze prüfbar.
+ODER behält getrennte Zweige. Die Positionsgrenzen eines dynamischen
+Listenplatzes gehören als eigenes Feld zum gleichen Zweig.
+
+Der vorbereitete Helfer hat drei isolierte Prüfungen bestanden.
+Zusätzlich stimmten 16.129 Paare aus einer kleinen endlichen Domäne
+mit der direkten exakten Mengenschnitt-Vergleichsrechnung überein.
+Der Helfer ist noch nicht mit dem Studio-Formular oder Export verbunden.
