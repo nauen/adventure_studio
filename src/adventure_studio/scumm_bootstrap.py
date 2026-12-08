@@ -1359,8 +1359,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
                       "            shutdown();\n" if isinstance(sequence.steps[-1], EndGameStep) else "")
+        # Balance each native counter rather than forcing it to 0 or 1:
+        # another scope may already have disabled either control.
+        controls = [name for name, enabled in (("softUserPut", sequence.block_input),
+                                                ("softCursor", sequence.hide_cursor)) if enabled]
+        suspend = "".join(f"            {name}Off();\n" for name in controls)
+        restore = "".join(f"            {name}On();\n" for name in reversed(controls))
         if not sequence.skippable:
-            return actions + transition
+            return suspend + actions + restore + transition
         # ScummC's native try/override is backed by the SCUMM v6 override
         # opcodes. Escape jumps to override; every persistent effect must be
         # committed there even when the ordinary action list did not finish.
@@ -1684,7 +1690,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                {operation}Room({target_room});\n"
         for costume, operation in final_costume_locks.items():
             commit += f"                {operation}Costume(ResRoom::{costume}Cost);\n"
-        return (snapshot + "            cutscene(0) {\n"
+        return (suspend + snapshot + "            cutscene(0) {\n"
                 + "                try {\n"
                 + "".join("        " + line for line in actions.splitlines(True))
                 + "                } override {\n"
@@ -1693,7 +1699,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 + "                    }\n"
                 + "                }\n"
                 + "            }\n"
-                + transition)
+                + restore + transition)
 
     def condition_expression(sequence):
         if sequence.condition_variable is not None:
