@@ -5013,7 +5013,7 @@ def make_app():
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
                      native_verb_availability, native_step_loaded, native_step_selection]
-        def native_choose_sequence(raw, identity, room, loaded_step, loaded_condition):
+        def native_choose_sequence(raw, identity, room=None, loaded_step=None, loaded_condition=None):
             if (loaded_step is not None and loaded_step[0] == identity
                     and loaded_condition is not None and loaded_condition[0] == identity):
                 # An authoring action already loaded this identity atomically.

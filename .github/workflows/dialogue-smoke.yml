@@ -1,56 +1,46 @@
-name: Author Professor archive choices and play the exact stock export
+name: Studio action edit and saved-selection check (no game export)
 on:
   push:
-    branches: ['diagnostics/professor-choice-values']
+    branches: ['diagnostics/v6-sequence-draft-switch']
 permissions:
   contents: read
+  actions: read
 jobs:
-  browser-and-stock:
+  editor:
     runs-on: ubuntu-24.04
-    timeout-minutes: 27
-    env:
-      PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio and stock ScummVM
+      - run: python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+      - uses: actions/download-artifact@v4
+        with:
+          name: station-v6-assigned-walkbox-product
+          run-id: 47315222918
+          github-token: ${{ github.token }}
+          path: /tmp/station-reference
+      - name: Run focused Studio callback tests
+        run: PYTHONPATH=tests:. python -m unittest test_gradio_step_draft_context test_gradio_condition_draft_context
+      - name: Check existing actions and opposite variants via real Chrome
+        timeout-minutes: 12
         run: |
-          bash .github/scripts/prepare-native-apt.sh
-          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
-          bash .devcontainer/start-studio.sh
-          for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
+          echo 'ff97cdf30df63241a75956c73c1ded651358f44086761ff596ccbfe2dce163b6  /tmp/station-reference/station-assigned-walkbox.studio.json' | sha256sum --check
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          mkdir -p /tmp/editor-short
+          CODESPACES=true nohup python -m adventure_studio.studio_gradio >/tmp/editor-short/studio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then break; fi
             sleep 1
           done
-          cat /tmp/adventure-studio/gradio.log
-          exit 1
-      - name: Author and reopen both cases; require an exact mobile export
-        run: |
-          mkdir -p /tmp/professor-choice-values/{desktop,mobile}
-          trap 'cp /tmp/adventure-studio/gradio.log /tmp/professor-choice-values/studio.log || true' EXIT
-          python -m unittest test_v6_choice_game_value test_game_value_transfer test_live_game_value_comparison
-          python tests/gradio_browser_professor_choice_codes.py /tmp/professor-choice-values/desktop
-          python tests/gradio_browser_professor_choice_codes.py /tmp/professor-choice-values/mobile /tmp/professor-choice-values/desktop
-          cmp /tmp/professor-choice-values/desktop/professor-choice.studio.json /tmp/professor-choice-values/mobile/professor-choice.studio.json
-          cmp /tmp/professor-choice-values/desktop/adventure.zip /tmp/professor-choice-values/mobile/adventure.zip
-      - name: Play the exact exports and both reference endings
-        run: |
-          stock_vm="$(command -v scummvm)"
-          mkdir -p /tmp/scummvm-with-audio-trace
-          printf '#!/bin/sh\nexec "%s" --debugflags=resource,sound,scripts --debuglevel=3 --output-rate=44100 "$@"\n' "$stock_vm" >/tmp/scummvm-with-audio-trace/scummvm
-          chmod +x /tmp/scummvm-with-audio-trace/scummvm
-          export PATH="/tmp/scummvm-with-audio-trace:$PATH"
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_professor_choice_codes.py /tmp/professor-choice-values/desktop /tmp/professor-choice-values/native
-          test -s /tmp/professor-choice-values/native/native-professor-choice.json
-      - uses: actions/upload-artifact@v4
+          curl -fsS -o /dev/null http://127.0.0.1:7860/config
+          export STUDIO_TEST_EVIDENCE=/tmp/editor-short
+          python tests/gradio_browser_interaction_step_roundtrip.py /tmp/station-reference/station-assigned-walkbox.studio.json "$chrome"
+      - name: Keep the server logs
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: professor-choice-values-proof
-          path: /tmp/professor-choice-values/
-          if-no-files-found: warn
+          name: studio-quick-action-roundtrip-log
+          path: /tmp/editor-short/
+          if-no-files-found: ignore
