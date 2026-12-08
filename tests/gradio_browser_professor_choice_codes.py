@@ -22,8 +22,8 @@ from test_v6_choice_game_value import LABEL
 VALUES = [41, 7, 83]
 ACT_PATHS = (("Photo", None), ("Notebook", -9))
 HINTS = (
-    (41, "FACH EINS", 49), (7, "FACH ZWEI", 73), (83, "FACH DREI", 97),
-    (-9, "ERSATZCODE", 121), (12, "CODE UNVERAENDERT", 145),
+    (41, "FACH EINS", 20), (7, "FACH ZWEI", 37), (83, "FACH DREI", 54),
+    (-9, "ERSATZCODE", 71), (12, "CODE UNVERAENDERT", 88),
 )
 
 
@@ -38,7 +38,7 @@ def source_project():
                                None, None, "var:Code", 12)
     for code, text, y in HINTS:
         raw = append_sequence_step(raw, "Office", "Notebook", "LookAt", "Raummeldung anzeigen",
-                                   None, None, None, None, 120, y, subtitle=text)
+                                   None, None, None, None, 180, y, subtitle=text)
         raw = set_sequence_condition(raw, "Office|Notebook|LookAt", "var:Code", code)
     return canonical_studio_project(story, raw)
 
