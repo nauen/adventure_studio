@@ -18,6 +18,8 @@ ACTOR_LAYER = "actor-layer"
 ACTOR_LAYER_PREFIX = f"native:{ACTOR_LAYER}:"
 ACTOR_ELEVATION = "actor-elevation"
 ACTOR_ELEVATION_PREFIX = f"native:{ACTOR_ELEVATION}:"
+ACTOR_SCALE_X = "actor-scale-x"
+ACTOR_SCALE_X_PREFIX = f"native:{ACTOR_SCALE_X}:"
 ROOM_CUE_RUNNING = "room-cue-running"
 ROOM_OBJECT_SCRIPT_RUNNING = "room-object-script-running"
 OBJECT_CLASS = "object-class"
@@ -97,6 +99,18 @@ class ActorElevationPredicate(ActorLayerPredicate):
     kind = ACTOR_ELEVATION
     label = "Höhe über dem Boden"
     getter = "getActorElevation"
+
+
+@dataclass(frozen=True)
+class ActorCurrentScalePredicate(ActorLayerPredicate):
+    kind = ACTOR_SCALE_X
+    label = "Aktuelle Figurengröße"
+    getter = "getActorXScale"
+
+    def __post_init__(self):
+        if type(self.value) is not int or not 0 <= self.value <= 255:
+            raise ValueError(f"{self.label} benötigt einen Wert von 0 bis 255.")
+        super().__post_init__()
 
 
 @dataclass(frozen=True)
@@ -223,7 +237,10 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
     if isinstance(predicate, ActorLayerPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
-        return f"{predicate.getter}({predicate.subject}) {predicate.operator} {predicate.value}"
+        query = f"{predicate.getter}({predicate.subject}) {predicate.operator} {predicate.value}"
+        if isinstance(predicate, ActorCurrentScalePredicate):
+            return f"(getActorRoom({predicate.subject}) == VAR_ROOM && {query})"
+        return query
     if isinstance(predicate, ActorAnimationCountPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
