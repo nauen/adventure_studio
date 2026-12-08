@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -493,8 +494,24 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                        encoding="utf-8")
         target = resources / f"{room.name}.roobj"
         target.unlink(missing_ok=True)
-        runner([str(compiler), "-V", "6", *include_args, "-R", str(resources),
-                "-o", str(target), str(compiler_source)], check=True)
+        try:
+            result = runner([str(compiler), "-V", "6", *include_args, "-R", str(resources),
+                             "-o", str(target), str(compiler_source)], check=True,
+                            stderr=subprocess.PIPE, text=True, errors="replace")
+        except subprocess.CalledProcessError as error:
+            diagnostic = error.stderr or ""
+            if diagnostic:
+                print(diagnostic, end="", file=sys.stderr)
+            # Surface only known compiler diagnostics in the authoring UI.
+            # The full diagnostic remains available in build logs.
+            match = re.search(re.escape(str(compiler_source))
+                              + r":([0-9]+): ([A-Za-z][A-Za-z0-9_:]*) is not a declared resource\.",
+                              diagnostic)
+            if match:
+                raise RuntimeError(f"ScummC in {room.name}:{match[1]}: Ressource {match[2]} ist nicht deklariert.") from error
+            raise RuntimeError(f"ScummC konnte Raum {room.name} nicht übersetzen (Code {error.returncode}).") from error
+        if result is not None and result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
         if room.palette_cycles:
