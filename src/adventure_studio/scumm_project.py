@@ -30,7 +30,7 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_room_notice import RoomNoticeStep
-from .scumm_membership import intersect_domains, membership_ranges, membership_values
+from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges, membership_values
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
 from .scumm_verb_presentation import VerbPresentationStep
@@ -140,7 +140,7 @@ class SetGameVariableStep:
 
 
 VALUE_COMPARISON_OPERATORS = ("==", "!=", "<", "<=", ">", ">=", "one_of")
-ComparisonValue = int | str | tuple[int, ...]
+ComparisonValue = ChoiceValue | tuple[ChoiceValue, ...]
 
 
 CHOICE_GAME_VALUE_KIND = "Wert anhand einer Auswahl setzen"
@@ -150,16 +150,15 @@ CHOICE_GAME_VALUE_KIND = "Wert anhand einer Auswahl setzen"
 class SelectGameValueStep:
     name: str
     index: str
-    values: tuple[int, ...]
-    fallback: int | None = None
+    values: tuple[ChoiceValue, ...]
+    fallback: ChoiceValue | None = None
 
     def __post_init__(self):
-        # Both stock v6 selection opcodes read into an array of 100 stack values.
-        if (not isinstance(self.values, tuple) or len(self.values) > 100
-                or any(type(value) is not int or not -32768 <= value <= 32767 for value in self.values)):
-            raise ValueError("Für die Auswahl höchstens 100 ganzzahlige SCUMM-Werte eingeben.")
-        if self.fallback is not None and (type(self.fallback) is not int or not -32768 <= self.fallback <= 32767):
-            raise ValueError("Der Ersatzwert braucht eine ganze SCUMM-Zahl.")
+        if not isinstance(self.values, tuple):
+            raise ValueError("Werte für die Auswahl brauchen eine geordnete Liste.")
+        membership_values(self.values)
+        if self.fallback is not None:
+            membership_values((self.fallback,))
 
 
 def game_variable_symbol(name: str) -> str:
@@ -708,13 +707,15 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                 names.add(step.value)
         elif isinstance(step, SelectGameValueStep):
             names.update((step.name, step.index))
+            names.update(value[4:] for value in (*step.values, step.fallback) if isinstance(value, str))
     names.update(sequence.condition_variable for sequence in document.interaction_sequences
                  if sequence.condition_variable is not None)
     names.update(target[4:] for sequence in document.interaction_sequences
                  for _, target, _, _ in sequence.condition_tail if target.startswith("var:"))
-    names.update(value[4:] for sequence in document.interaction_sequences
-                 for value in (sequence.condition_state, *(row[3] for row in sequence.condition_tail))
-                 if isinstance(value, str))
+    for sequence in document.interaction_sequences:
+        for value in (sequence.condition_state, *(row[3] for row in sequence.condition_tail)):
+            entries = value if isinstance(value, tuple) else (value,)
+            names.update(entry[4:] for entry in entries if isinstance(entry, str))
     def scalar(name):
         dynamic = dynamic_state_list_cell(name)
         return dynamic[1] if dynamic is not None else name
@@ -1171,6 +1172,11 @@ def _validate_document(document: GameDocument) -> None:
             game_variable_symbol(name)
         elif cell[0] not in state_lists or cell[1] >= len(state_lists[cell[0]].values):
             raise ValueError("Wähle einen vorhandenen Listenplatz in einer Werteliste.")
+
+    def check_member_references(items):
+        for value in membership_values(items):
+            if isinstance(value, str):
+                check_value_reference(value[4:])
 
     def check_value_step(step):
         check_value_reference(step.name)
@@ -1702,7 +1708,7 @@ def _validate_document(document: GameDocument) -> None:
             if sequence.condition_hotspot_id is not None:
                 raise ValueError("Variable condition cannot also compare an object state")
             if sequence.condition_operator == "one_of":
-                membership_values(value)
+                check_member_references(value)
             elif isinstance(value, str) and value.startswith("var:"):
                 check_value_reference(value[4:])
             elif type(value) is not int or not -32768 <= value <= 32767:
@@ -1730,7 +1736,7 @@ def _validate_document(document: GameDocument) -> None:
             if target.startswith("var:"):
                 check_value_reference(target[4:])
                 if operator == "one_of":
-                    membership_values(value)
+                    check_member_references(value)
                 elif isinstance(value, str) and value.startswith("var:"):
                     check_value_reference(value[4:])
                 elif type(value) is not int or not -32768 <= value <= 32767:
@@ -1763,6 +1769,9 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, SelectGameValueStep):
                 check_value_reference(step.name)
                 check_value_reference(step.index)
+                check_member_references(step.values)
+                if isinstance(step.fallback, str):
+                    check_value_reference(step.fallback[4:])
             elif isinstance(step, ShuffleStateListStep):
                 if step.list_id not in state_lists:
                     raise ValueError("Wähle eine vorhandene Werteliste zum Mischen.")
@@ -2069,6 +2078,21 @@ def _validate_document(document: GameDocument) -> None:
 
     def condition_regions(item):
         def regions(target, operator, value):
+            if operator == "one_of":
+                references = tuple(entry[4:] for entry in value if isinstance(entry, str))
+                if references:
+                    literals = tuple(entry for entry in value if type(entry) is int)
+                    # Compare runtime pairs conservatively. Keep shared domains
+                    # (including dynamic-slot bounds) without a Cartesian
+                    # multiplication of unrelated live members across clauses.
+                    if len(references) == 1 and not literals:
+                        return regions(target, "==", "var:" + references[0])
+                    required = {}
+                    dynamic = dynamic_state_list_cell(target[1])
+                    if dynamic is not None:
+                        key, index = dynamic
+                        required[("variable", index)] = ((1, len(state_lists[key].values)),)
+                    return [required]
             extra = {}
             low, high = -32768, 32767
             if target[0] == "variable":
