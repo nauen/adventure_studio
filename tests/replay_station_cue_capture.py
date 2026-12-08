@@ -13,12 +13,12 @@ from PIL import ImageChops, ImageGrab
 from adventure_studio.scumm_dialogue_probe import _click
 from adventure_studio.scumm_station_probe import PANELS, close_rgb, run as play_station
 
-VERBS = {"Pull": (420, 562), "Open": (230, 534), "Close": (232, 565)}
+VERBS = {"Pull": (420, 562), "Open": (230, 534), "Close": (232, 565), "LookAt": (337, 534)}
 FINISH_TEXT = {"seven": (428, 236, 668, 269), "forty-one": (428, 287, 668, 320)}
 ROOF = (400, 192)
 
 
-def witness(path, process):
+def witness(path, process, parallel=False):
     def frame():
         assert process.poll() is None, "ScummVM stopped"
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
@@ -45,6 +45,8 @@ def witness(path, process):
     assert close_rgb(baseline.getpixel(ROOF), (39, 49, 62), 10), baseline.getpixel(ROOF)
     press("Pull")
     pull_at = until("pull-seven-start", lambda f: time.monotonic() if close_rgb(f.getpixel(ROOF), (138, 178, 67), 10) else None)
+    if parallel:
+        time.sleep(max(0, pull_at + 2.15 - time.monotonic()))
     press("Open")
     open_at = until("open-global-changed", lambda f: time.monotonic() if close_rgb(f.getpixel(ROOF), (190, 132, 59), 10) else None)
     assert 0 < open_at - pull_at < 3, (pull_at, open_at)
@@ -68,13 +70,34 @@ def witness(path, process):
     # Check clearing against the same palette, not the room before the source changed.
     until("first-notice-cleared", lambda f: max(sum(ImageChops.difference(
         idle_text.crop(box), f.crop(box)).convert("L").histogram()[20:]) for box in FINISH_TEXT.values()) < 50)
-    press("Open")
-    time.sleep(4.5)
-    second, _ = text_seen("second-result", "forty-one")
-    return {"source_switch_s": open_at - pull_at, "first": first, "second": second}
+    if parallel:
+        time.sleep(max(0, open_at + 4.35 - time.monotonic()))
+    else:
+        press("Open")
+        time.sleep(4.5)
+    second, idle_text = text_seen("second-result", "forty-one")
+    result = {"source_switch_s": open_at - pull_at, "first": first, "second": second}
+    if parallel:
+        until("second-notice-cleared", lambda f: max(sum(ImageChops.difference(
+            idle_text.crop(box), f.crop(box)).convert("L").histogram()[20:]) for box in FINISH_TEXT.values()) < 50)
+        # Both new starts carry seven. After the one stop, neither slot
+        # may change the observed result from forty-one to seven.
+        press("Pull")
+        pending = until("new-seven-attempt", lambda f: time.monotonic() if close_rgb(
+            f.getpixel(ROOF), (138, 178, 67), 10) else None)
+        time.sleep(.65)
+        press("Pull")
+        press("LookAt")
+        stopped = until("cancel-acknowledged", lambda f: time.monotonic() if close_rgb(
+            f.getpixel(ROOF), (240,210,61), 8) else None)
+        assert stopped - pending < 3.2
+        time.sleep(4.45)
+        result["after_cancelling_both"], _ = text_seen("both-cancelled", "forty-one")
+        result["second_completed_without_third_trigger"] = True
+    return result
 
 
-def verify(browser, output):
+def verify(browser, output, parallel=False):
     output.mkdir(parents=True, exist_ok=True)
     metadata = json.loads((browser / "browser-cue-capture.json").read_text())
     project = browser / "station-cue-capture.studio.json"
@@ -90,7 +113,8 @@ def verify(browser, output):
     for name in ("tentacle.000", "tentacle.001"):
         assert sha256((game / name).read_bytes()).hexdigest() == metadata["linked_sha256"][name]
     detail = play_station(game, output / "value-proof", game / "project.json",
-                          service_check_only=True, service_observer=witness)
+                          service_check_only=True,
+                          service_observer=lambda folder, proc: witness(folder, proc, parallel))
     assert detail["service_check_passed"]
     end = play_station(game, output / "both-endings", game / "project.json")
     assert end["passed"] and end["native_both_endings_same_visible_consequence"]
@@ -103,4 +127,4 @@ def verify(browser, output):
 
 
 if __name__ == "__main__":
-    verify(*map(Path, sys.argv[1:]))
+    verify(*map(Path, sys.argv[1:3]), "--parallel" in sys.argv[3:])

@@ -56,29 +56,29 @@ def retarget_upstream_bootstrap(source: str, room_name: str, *,
             raise ValueError(f"Unexpected upstream bootstrap layout: {expression}")
     for expression in original:
         source = source.replace(expression, expression.replace("Road", room_name))
-    return inject_game_start_cues(source, room_name, tuple((cue, (), False) for cue in game_start_cues))
+    return inject_game_start_cues(source, room_name, tuple((cue, (), 0) for cue in game_start_cues))
 
 
-def _guarded_cue_start(name: str, arguments: tuple[str, ...], continues: bool) -> str:
+def _cue_start(name: str, arguments: tuple[str, ...], flags: int) -> str:
     values = ",".join(arguments)
-    # Native flag 1 exempts a slot from the scene's soft freeze.
-    call = f"startScript(1,{name},[{values}])" if continues else f"{name}({values})"
-    return f"if (!isScriptRunning({name})) {call};"
+    call = f"startScript({flags},{name},[{values}]);" if flags else f"{name}({values});"
+    # Bit 2 preserves existing slots; the default must not replace them.
+    return call if flags & 2 else f"if (!isScriptRunning({name})) {call}"
 
 
-def inject_game_start_cues(source: str, room_name: str, cues: tuple[tuple[str, tuple[str, ...], bool], ...]) -> str:
+def inject_game_start_cues(source: str, room_name: str, cues: tuple[tuple[str, tuple[str, ...], int], ...]) -> str:
     if not cues:
         return source
     start = f"startRoom({room_name});"
     if source.count(start) != 1:
         raise ValueError("Missing game-start room transition")
     calls = []
-    for cue, arguments, continues in cues:
+    for cue, arguments, flags in cues:
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", cue):
             raise ValueError("Invalid game-start cue identifier")
         if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in arguments):
             raise ValueError("Invalid game-start cue input")
-        calls.append("\n        " + _guarded_cue_start(cue, arguments, continues))
+        calls.append("\n        " + _cue_start(cue, arguments, flags))
     return source.replace(start, start + "".join(calls), 1)
 
 
@@ -894,7 +894,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         name = cue_symbols[cue_id]
         cue = cues[cue_id]
         arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(cue))
-        return indent + _guarded_cue_start(name, arguments, cue.continue_during_scene) + "\n"
+        return indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
 
     def cancel_cue(cue_id, indent):
         name = cue_symbols[cue_id]
