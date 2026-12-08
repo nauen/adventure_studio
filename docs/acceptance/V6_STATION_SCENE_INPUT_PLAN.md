@@ -81,3 +81,19 @@ deshalb einen eigenen Szenentyp: Die vorhandenen Hooks überlassen
 ihnen die beiden separaten weichen Zähler, während der native
 Escape-Override unverändert aktiv bleibt. Projekte ohne diese
 Einstellungen behalten den unveränderten Bootstrap.
+
+### Nachweis im regulären Studio
+
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740):
+Beide Optionen wurden an zwei verschiedenen Interaktionen eingestellt,
+gespeichert und mobil erneut geöffnet. Desktop und Mobil erzeugten
+dasselbe Spiel-ZIP. In beiden Durchläufen ignorierte die Eingabesperre
+den echten Klick (je 18 gemessene Frames), ließ den Zeiger aber bei
+300 gemessenen Cursor-Pixeln sichtbar. Erst ein neuer Klick nach dem
+normalen Abschluss oder Escape löste Schließen aus. Bei der getrennten
+Zeigeroption fiel die sichtbare Änderung auf 0 Pixel; nach dem
+Raumwechsel waren der Zeiger und eine neue Tür-Eingabe wieder verfügbar.
+Beide ursprünglichen Endläufe und der Kontrollspielstand bestanden.
+
+Der frühere direkt native Zählertest ist weiterhin ein eigener Nachweis;
+verschachtelte Studioprojekte sind damit nicht vollständig abgenommen.

@@ -1881,6 +1881,50 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47970975243/artifacts/16127767696",
         "https://github.com/nauen/adventure_studio/actions/runs/47973807477/artifacts/16129008495"
       ]
+    },
+    "builtin:softCursorOn": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Szenenoptionen. Eingaben sperren und Mauszeiger ausblenden getrennt speichern.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export blockiert die Eingabesperre echte Klicks bei sichtbarem Zeiger. Die getrennte Option blendet den Zeiger aus. Normaler Abschluss, Escape und Raumwechsel geben die Bedienung frei; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Verschachtelte Autorenabläufe und weitere Aufrufkontexte nicht im Studio getestet. Zeigerbild, Hotspot und Transparenz sind eigene Funktionen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L172",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
+      ]
+    },
+    "builtin:softCursorOff": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Szenenoptionen. Eingaben sperren und Mauszeiger ausblenden getrennt speichern.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export blockiert die Eingabesperre echte Klicks bei sichtbarem Zeiger. Die getrennte Option blendet den Zeiger aus. Normaler Abschluss, Escape und Raumwechsel geben die Bedienung frei; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Verschachtelte Autorenabläufe und weitere Aufrufkontexte nicht im Studio getestet. Zeigerbild, Hotspot und Transparenz sind eigene Funktionen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L175",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
+      ]
+    },
+    "builtin:softUserPutOn": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Szenenoptionen. Eingaben sperren und Mauszeiger ausblenden getrennt speichern.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export blockiert die Eingabesperre echte Klicks bei sichtbarem Zeiger. Die getrennte Option blendet den Zeiger aus. Normaler Abschluss, Escape und Raumwechsel geben die Bedienung frei; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Verschachtelte Autorenabläufe und weitere Aufrufkontexte nicht im Studio getestet. Zeigerbild, Hotspot und Transparenz sind eigene Funktionen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L178",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
+      ]
+    },
+    "builtin:softUserPutOff": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Szenenoptionen. Eingaben sperren und Mauszeiger ausblenden getrennt speichern.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export blockiert die Eingabesperre echte Klicks bei sichtbarem Zeiger. Die getrennte Option blendet den Zeiger aus. Normaler Abschluss, Escape und Raumwechsel geben die Bedienung frei; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Verschachtelte Autorenabläufe und weitere Aufrufkontexte nicht im Studio getestet. Zeigerbild, Hotspot und Transparenz sind eigene Funktionen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L181",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
+      ]
     }
   },
   "ressourcen": {
