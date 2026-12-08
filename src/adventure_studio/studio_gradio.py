@@ -772,21 +772,29 @@ def make_app():
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_connection_fields(raw, room, hotspot):
+    def native_connection_fields(raw, room, hotspot, loaded):
+        choices, destination = (), None
         if raw is not None:
             document = parse_document(raw)
             selected = next((h for r in document.rooms if r.name == room
                              for h in r.hotspots if h.id == hotspot), None)
-            return gr.update(choices=[r.name for r in document.rooms if r.name != room],
-                             value=selected.exit_destination if selected and selected.authored_exit_connection else None)
-        return gr.update(choices=[], value=None)
+            choices = tuple(r.name for r in document.rooms if r.name != room)
+            if selected and selected.authored_exit_connection:
+                destination = selected.exit_destination
+        context = (room, hotspot, choices, destination)
+        if loaded == context:
+            # Queued refreshes for the same object must leave its unsaved choice alone.
+            return gr.skip(), gr.skip()
+        return gr.update(choices=list(choices), value=destination), context
 
-    def native_connection_author(raw, room, hotspot, destination):
+    def native_connection_author(raw, room, hotspot, destination, *, remove=False):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
+        if not remove and not destination:
+            raise gr.Error("Bitte zuerst den Zielraum auswählen")
         try:
             updated = author_exit_connection(raw, room, hotspot, destination)
-            return updated, (f"Raumverbindung {hotspot} → {destination} gespeichert" if destination
+            return updated, (f"Raumverbindung {hotspot} → {destination} gespeichert" if not remove
                              else f"Raumverbindung {hotspot} entfernt")
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
@@ -3000,14 +3008,17 @@ def make_app():
         native_connection_save.click(native_connection_author,
                                      [native_state, native_room, native_hotspot, native_connection_target],
                                      [native_state, native_report])
-        native_connection_remove.click(lambda raw, room, hotspot: native_connection_author(raw, room, hotspot, None),
+        native_connection_remove.click(lambda raw, room, hotspot: native_connection_author(
+                                           raw, room, hotspot, None, remove=True),
                                        [native_state, native_room, native_hotspot],
                                        [native_state, native_report])
         # Room and hotspot arrive in separate browser updates. These read-only
         # previews already ignore mismatched pairs; leave write validation intact.
+        native_connection_loaded = gr.State()
         gr.on([native_state.change, native_room.change, native_hotspot.change],
-              native_connection_fields, [native_state, native_room, native_hotspot], [native_connection_target],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+              native_connection_fields, [native_state, native_room, native_hotspot, native_connection_loaded],
+              [native_connection_target, native_connection_loaded], preprocess=False,
+              trigger_mode="always_last", show_progress="hidden")
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y],
