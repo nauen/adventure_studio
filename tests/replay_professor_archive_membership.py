@@ -8,7 +8,7 @@ import sys
 import time
 from zipfile import ZipFile
 
-from PIL import ImageChops, ImageGrab
+from PIL import ImageGrab
 
 from adventure_studio.scumm_dialogue_probe import _click, _run, close_rgb, run as play_professor
 from replay_professor_dynamic_list_index import CLOSE, NOTEBOOK, OFFICE_RGB, OPEN, PHOTO, PULL, PUSH
@@ -48,7 +48,7 @@ def observe(game, output):
             park()
             time.sleep(.75)
 
-        def look(name, point, required, absent=()):
+        def look(name, point, required, absent=(), *, original_text=False):
             baseline = capture()
             _run(["xdotool", "mousemove", *map(str, point)])
             time.sleep(.24)
@@ -58,11 +58,15 @@ def observe(game, output):
             if required is not None:
                 rows.add(required)
 
-            def ink(image, row):
+            def ink(image, row, rgb=(98, 72, 49)):
                 y = 184 + 2 * row
                 box = (548, y - 8, 820, y + 24)
-                return sum(ImageChops.difference(baseline.crop(box), image.crop(box))
-                           .convert("L").histogram()[20:])
+                # Professor's authored screen notices are brown. Its regular
+                # notebook description is pink and crosses the second row.
+                # Count new pixels of the appropriate ink, not all changes.
+                return sum(current == rgb and before != rgb
+                           for before, current in zip(baseline.crop(box).getdata(),
+                                                      image.crop(box).getdata()))
 
             if required is not None:
                 shown = wait(name, lambda image: ink(image, required) >= 200)
@@ -71,12 +75,19 @@ def observe(game, output):
             else:
                 deadline = time.monotonic() + 3.2
                 peaks = {row: 0 for row in rows}
+                default_peak = 0
                 while time.monotonic() < deadline:
                     shown = capture()
                     for row in rows:
                         peaks[row] = max(peaks[row], ink(shown, row))
+                    if original_text and (pink := ink(shown, 37, (230, 80, 180))) > default_peak:
+                        default_peak = pink
+                        shown.save(output / f"{name}-ordinary-notebook.png")
                     time.sleep(.045)
                 shown.save(output / f"{name}.png")
+                if original_text:
+                    assert default_peak >= 200, "The original notebook response must still be visible"
+                    peaks["ordinary-notebook"] = default_peak
             assert all(peaks[row] < 70 for row in absent), (name, peaks)
             return peaks
 
@@ -93,7 +104,7 @@ def observe(game, output):
             act(CLOSE, NOTEBOOK)  # Same target, now with explicit -9 fallback.
             proof["empty_fallback"] = look("empty-default-minus-nine", NOTEBOOK, 54, absent=(20, 37))
             act(PUSH)  # Unlisted -8, without any alternative.
-            proof["ignored_minus_eight"] = look("unlisted-minus-eight", NOTEBOOK, None, absent=(20, 37, 54))
+            proof["ignored_minus_eight"] = look("unlisted-minus-eight", NOTEBOOK, None, absent=(20, 37, 54), original_text=True)
             for verb, point, number, expected in ((PUSH, NOTEBOOK, 1, True), (PULL, NOTEBOOK, 2, False),
                                                   (PUSH, NOTEBOOK, 1, True), (CLOSE, NOTEBOOK, 0, False),
                                                   (PUSH, NOTEBOOK, 1, True), (OPEN, PHOTO, 3, False)):

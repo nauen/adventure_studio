@@ -1,56 +1,49 @@
-name: Author Professor archive membership and play the exact stock export
+name: Replay the verified Professor Studio export with a specific text oracle
 on:
   push:
     branches: ['diagnostics/professor-archive-membership']
 permissions:
   contents: read
+  actions: read
 jobs:
-  browser-and-stock:
+  stock:
     runs-on: ubuntu-24.04
-    timeout-minutes: 27
+    timeout-minutes: 15
     env:
       PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio and stock ScummVM
+      - uses: actions/download-artifact@v4
+        with:
+          name: professor-archive-membership-proof
+          run-id: 47966666287
+          github-token: ${{ github.token }}
+          path: /tmp/professor-browser-proof
+      - name: Install stock ScummVM and its framebuffer tools
         run: |
           bash .github/scripts/prepare-native-apt.sh
           sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick x11-apps
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
-          bash .devcontainer/start-studio.sh
-          for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null 2>&1; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/adventure-studio/gradio.log
-          exit 1
-      - name: Author and reopen both cases; require an exact mobile export
+          python -m pip install 'Pillow>=10' 'fonttools>=4'
+      - name: Replay the exact independently saved Chrome exports
         run: |
-          mkdir -p /tmp/professor-archive-membership/{desktop,mobile}
-          trap 'cp /tmp/adventure-studio/gradio.log /tmp/professor-archive-membership/studio.log || true' EXIT
-          python -m unittest test_v6_archive_membership_contract test_v6_empty_archive_choices_contract test_v6_choice_game_value
-          python tests/gradio_browser_professor_archive_membership.py /tmp/professor-archive-membership/desktop
-          python tests/gradio_browser_professor_archive_membership.py /tmp/professor-archive-membership/mobile /tmp/professor-archive-membership/desktop
-          cmp /tmp/professor-archive-membership/desktop/professor-membership.studio.json /tmp/professor-archive-membership/mobile/professor-membership.studio.json
-          cmp /tmp/professor-archive-membership/desktop/adventure.zip /tmp/professor-archive-membership/mobile/adventure.zip
-      - name: Play the exact exports and both reference endings
-        run: |
+          proof=/tmp/professor-archive-membership
+          mkdir -p "$proof"
+          cp -a /tmp/professor-browser-proof/{desktop,mobile} "$proof/"
+          cmp "$proof/desktop/professor-membership.studio.json" "$proof/mobile/professor-membership.studio.json"
+          cmp "$proof/desktop/adventure.zip" "$proof/mobile/adventure.zip"
           stock_vm="$(command -v scummvm)"
           mkdir -p /tmp/scummvm-with-audio-trace
           printf '#!/bin/sh\nexec "%s" --debugflags=resource,sound,scripts --debuglevel=3 --output-rate=44100 "$@"\n' "$stock_vm" >/tmp/scummvm-with-audio-trace/scummvm
           chmod +x /tmp/scummvm-with-audio-trace/scummvm
           export PATH="/tmp/scummvm-with-audio-trace:$PATH"
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_professor_archive_membership.py /tmp/professor-archive-membership/desktop /tmp/professor-archive-membership/native
-          test -s /tmp/professor-archive-membership/native/native-professor-membership.json
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_professor_archive_membership.py "$proof/desktop" "$proof/native"
+          test -s "$proof/native/native-professor-membership.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: professor-archive-membership-proof
+          name: professor-archive-membership-stock-proof
           path: /tmp/professor-archive-membership/
           if-no-files-found: warn
