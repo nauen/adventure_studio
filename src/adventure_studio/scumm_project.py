@@ -129,6 +129,7 @@ class SetGameVariableStep:
     value: int | str
     relative: bool = False
     random_upper: int | None = None
+    capture_at_cue_start: bool = False
 
     def __post_init__(self):
         if self.random_upper is None:
@@ -631,6 +632,16 @@ def global_cue_symbol(cue: RoomCue) -> str:
     return f"{cue.room}::ASGlobalCue_{cue.id}"
 
 
+# The pinned ScummC v6 target allocates local addresses 0x4000–0x400F.
+SCUMMC_V6_CUE_INPUTS = 16
+
+
+def room_cue_inputs(cue: RoomCue) -> tuple[str, ...]:
+    """One native local per distinct authored source, in step order."""
+    return tuple(dict.fromkeys(step.value for step in cue.steps
+                               if isinstance(step, SetGameVariableStep) and step.capture_at_cue_start))
+
+
 INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
 
 
@@ -760,7 +771,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, AnimateActorStep)
         else {"type": "set_game_variable", "name": step.name, "value": step.value,
               **({"relative": True} if step.relative else {}),
-              **({"random_upper": step.random_upper} if step.random_upper is not None else {})}
+              **({"random_upper": step.random_upper} if step.random_upper is not None else {}),
+              **({"capture_at_cue_start": True} if step.capture_at_cue_start else {})}
         if isinstance(step, SetGameVariableStep)
         else {"type": "select_game_value", "name": step.name, "index": step.index, "values": list(step.values),
               **({"fallback": step.fallback} if step.fallback is not None else {})}
@@ -1242,7 +1254,15 @@ def _validate_document(document: GameDocument) -> None:
             if isinstance(value, str):
                 check_value_reference(value[4:])
 
-    def check_value_step(step):
+    def check_value_step(step, *, cue_frame=False):
+        if type(step.capture_at_cue_start) is not bool:
+            raise ValueError("Die Auswahl für den Ablaufstart muss eindeutig sein.")
+        if step.capture_at_cue_start:
+            if not cue_frame:
+                raise ValueError("Ein Wert vom Ablaufstart ist nur im Hintergrundablauf verfügbar.")
+            if not isinstance(step.value, str) or step.relative or step.random_upper is not None:
+                raise ValueError("Wähle einen Spielwert, der beim Ablaufstart übernommen wird.")
+            game_variable_symbol(step.value)
         check_value_reference(step.name)
         if type(step.relative) is not bool:
             raise ValueError("Game variable change must be a boolean")
@@ -1677,12 +1697,18 @@ def _validate_document(document: GameDocument) -> None:
                         or "::" in step.hotspot_id or (room.name, step.hotspot_id) in talk_targets):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle einen gültigen Zustand für ein Objekt dieses Raums.")
             elif isinstance(step, SetGameVariableStep):
-                check_value_step(step)
+                if cancelling and step.capture_at_cue_start:
+                    raise ValueError("Ein Wert vom Ablaufstart ist beim Stoppen nicht verfügbar.")
+                check_value_step(step, cue_frame=not cancelling)
             elif isinstance(step, DelayStep) and not cancelling:
                 if type(step.seconds) is not int or step.seconds < 1:
                     raise ValueError(f"{room.name}/{cue.label}: Die Wartezeit muss aus positiven ganzen Sekunden bestehen.")
             elif not isinstance(step, (RoomColor, RoomLight)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
+        # limit: resource: the pinned ScummC v6 target caps readable local addresses at 0x400F.
+        if len(room_cue_inputs(cue)) > SCUMMC_V6_CUE_INPUTS:
+            raise ValueError(f"Das mitgelieferte ScummC v6 kann beim Ablaufstart höchstens "
+                             f"{SCUMMC_V6_CUE_INPUTS} verschiedene Spielwerte übergeben.")
 
     global_ids = {cue.id for cue in document.room_cues if cue.scope == "game"}
     if any(sum(cue.id == identifier for cue in document.room_cues) != 1 for identifier in global_ids):
@@ -2378,9 +2404,10 @@ def _parse_steps(raw_steps) -> tuple:
                          {"type", "actor_id", "animation"})
             steps.append(AnimateActorStep(step["actor_id"], step["animation"]))
         elif kind == "set_game_variable":
-            step = _only(raw_step, {"type", "name", "value", "relative", "random_upper"}, {"type", "name", "value"})
+            step = _only(raw_step, {"type", "name", "value", "relative", "random_upper",
+                                    "capture_at_cue_start"}, {"type", "name", "value"})
             steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False),
-                                              step.get("random_upper")))
+                                              step.get("random_upper"), step.get("capture_at_cue_start", False)))
         elif kind == "measure_game_value_gap":
             fields = {"type", "name", "left", "right"}
             step = _only(raw_step, fields, fields)

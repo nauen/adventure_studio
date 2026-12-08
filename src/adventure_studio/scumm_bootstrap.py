@@ -56,14 +56,23 @@ def retarget_upstream_bootstrap(source: str, room_name: str, *,
             raise ValueError(f"Unexpected upstream bootstrap layout: {expression}")
     for expression in original:
         source = source.replace(expression, expression.replace("Road", room_name))
-    if game_start_cues:
-        start = f"startRoom({room_name});"
-        for cue in game_start_cues:
-            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", cue):
-                raise ValueError("Invalid game-start cue identifier")
-        source = source.replace(start, start + "".join(f"\n        if (!isScriptRunning({cue})) {cue}();"
-                                                       for cue in game_start_cues))
-    return source
+    return inject_game_start_cues(source, room_name, tuple((cue, ()) for cue in game_start_cues))
+
+
+def inject_game_start_cues(source: str, room_name: str, cues: tuple[tuple[str, tuple[str, ...]], ...]) -> str:
+    if not cues:
+        return source
+    start = f"startRoom({room_name});"
+    if source.count(start) != 1:
+        raise ValueError("Missing game-start room transition")
+    calls = []
+    for cue, arguments in cues:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", cue):
+            raise ValueError("Invalid game-start cue identifier")
+        if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in arguments):
+            raise ValueError("Invalid game-start cue input")
+        calls.append(f"\n        if (!isScriptRunning({cue})) {cue}({','.join(arguments)});")
+    return source.replace(start, start + "".join(calls), 1)
 
 
 def inject_inventory_objects(source: str, icon_ids: tuple[str, ...],
@@ -712,7 +721,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
-                                available_room_cues, game_variable_symbol, global_cue_symbol, requires_ordered_value_commit)
+                                available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
+                                requires_ordered_value_commit)
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
@@ -789,10 +799,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(name), choice_bounds(value)) if b))
         return guarded_expression(bounds, comparison)
 
-    def variable_assignment(step):
+    def variable_assignment(step, captured=None):
         symbol = game_value_expression(step.name)
-        from_value = isinstance(step.value, str)
-        if from_value:
+        from_value = isinstance(step.value, str) and captured is None
+        if captured is not None:
+            expression = captured
+        elif from_value:
             expression = game_value_expression(step.value)
         elif step.random_upper is None:
             expression = f"{symbol} + ({step.value})" if step.relative else str(step.value)
@@ -857,7 +869,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(step.index), valid_list_index(step.name)) if b))
         return f"if ({bounds}) {{ {code} }}" if bounds else code
 
-    def cue_action(step, indent):
+    def cue_action(step, indent, captured=None):
         if isinstance(step, SoundEffectStep):
             return f"{indent}{step.operation}Sound({step.sound_id});\n"
         if isinstance(step, ObjectStateStep):
@@ -865,12 +877,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if isinstance(step, DelayStep):
             return f"{indent}delaySeconds({step.seconds});\n"
         if isinstance(step, SetGameVariableStep):
-            return f"{indent}{variable_assignment(step)}\n"
+            local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
+            return f"{indent}{variable_assignment(step, local)}\n"
         return f"{indent}{palette_action_scummc(step)}\n"
 
     def start_cue(cue_id, indent):
         name = cue_symbols[cue_id]
-        return f"{indent}if (!isScriptRunning({name})) {name}();\n"
+        arguments = ",".join(game_variable_symbol(value) for value in room_cue_inputs(cues[cue_id]))
+        return f"{indent}if (!isScriptRunning({name})) {name}({arguments});\n"
 
     def cancel_cue(cue_id, indent):
         name = cue_symbols[cue_id]
@@ -1041,8 +1055,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     for cue_id, cue in definitions.items():
         name = cue_symbols[cue_id].rsplit("::", 1)[-1]
         local = "local " if cue.scope == "room" else ""
-        body = "".join(cue_action(step, "        ") for step in cue.steps)
-        declarations.append(f"    {local}script {name}() {{\n{body}    }}\n")
+        captured = {value: f"ASCueInput{i}" for i, value in enumerate(room_cue_inputs(cue))}
+        parameters = ",".join(f"int {name}" for name in captured.values())
+        body = "".join(cue_action(step, "        ", captured) for step in cue.steps)
+        declarations.append(f"    {local}script {name}({parameters}) {{\n{body}    }}\n")
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:

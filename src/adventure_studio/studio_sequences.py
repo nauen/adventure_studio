@@ -4484,6 +4484,7 @@ def remove_state_list(raw, identifier):
 
 
 COPY_GAME_VALUE_KIND = "Wert übernehmen"
+CAPTURE_CUE_VALUE_KIND = "Spielwert vom Ablaufstart übernehmen"
 
 
 ROOM_CUE_START = "Hintergrundablauf starten"
@@ -5132,7 +5133,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         value = state_cell_label(step.name, list_labels) or f"Spielvariable {step.name}"
         if isinstance(step.value, str):
             source = state_cell_label(step.value, list_labels) or f"Spielvariable {step.value}"
-            return f"{value}: Wert aus {source} übernehmen"
+            timing = " vom Ablaufstart" if step.capture_at_cue_start else ""
+            return f"{value}: Wert aus {source}{timing} übernehmen"
         if step.random_upper is not None:
             return f"{value}: Zufallswert von {step.value} bis {step.random_upper}"
         return (f"{value}: Änderung {step.value:+d}" if step.relative
@@ -5318,10 +5320,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 raise ValueError("Der Ersatzwert benötigt eine ganze Zahl oder einen Spielwert.")
             amount = int(amount)
         step = SelectGameValueStep(target_id[4:], actor_id[4:], values, amount)
-    elif kind == COPY_GAME_VALUE_KIND:
+    elif kind in (COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND):
         if not all(isinstance(item, str) and item.startswith("var:") for item in (actor_id, target_id)):
             raise ValueError("Quell- und Zielwert zum Übernehmen wählen.")
-        step = SetGameVariableStep(target_id[4:], actor_id[4:])
+        step = SetGameVariableStep(target_id[4:], actor_id[4:], capture_at_cue_start=kind == CAPTURE_CUE_VALUE_KIND)
     elif kind in ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
@@ -5785,7 +5787,8 @@ def _step_fields(step):
                 step.fallback, None, None, "S", "\n".join(map(str, step.values)))
     if isinstance(step, SetGameVariableStep):
         if isinstance(step.value, str):
-            return COPY_GAME_VALUE_KIND, "var:" + step.value, None, "var:" + step.name, None, None, None, "S"
+            kind = CAPTURE_CUE_VALUE_KIND if step.capture_at_cue_start else COPY_GAME_VALUE_KIND
+            return kind, "var:" + step.value, None, "var:" + step.name, None, None, None, "S"
         if step.random_upper is not None:
             return ("Spielvariable zufällig setzen", None, None, "var:" + step.name,
                     step.value, step.random_upper, None, "S")
