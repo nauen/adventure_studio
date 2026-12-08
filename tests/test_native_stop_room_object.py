@@ -43,6 +43,34 @@ class NativeStopRoomObjectTest(unittest.TestCase):
             with self.subTest(target=target), self.assertRaisesRegex(ValueError, "Objekt"):
                 author(self.raw, target)
 
+    def test_start_cancel_wait_and_activity_can_address_an_object_defined_later(self):
+        from adventure_studio.studio_sequences import set_sequence_condition
+
+        base = append_sequence_step(self.raw, "Service", "Door2", "Push", "Warten",
+                                    None, None, None, 2)
+        for kind, subject, amount in (("Andere Objektaktion auslösen", "Door2:Push", None),
+                                      (KIND, "Door2", None),
+                                      ("Auf Objektablauf warten", "Door2", 7),
+                                      ("Aktivitätsbedingung", None, None)):
+            with self.subTest(kind=kind):
+                if subject is None:
+                    changed = append_sequence_step(base, "Service", "StatusPanel", "Close", "Warten",
+                                                   None, None, None, 1)
+                    changed = set_sequence_condition(changed, "Service|StatusPanel|Close",
+                                                     "native:room-object-script-running:Door2:running", None)
+                else:
+                    changed = append_sequence_step(base, "Service", "StatusPanel", "Close", kind,
+                                                   None, None, subject, amount)
+                d = parse_document(changed)
+                room = next(r for r in d.rooms if r.name == "Service")
+                original = scummc_room_source(room)
+                self.assertLess(original.index("object StatusPanel {"), original.index("object Door2 {"))
+                source = inject_interaction_sequences(original, room.name, d.interaction_sequences,
+                                                      d.actors, d.costumes, room, d.sound_assets,
+                                                      inventory_rooms=d.rooms)
+                self.assertLess(source.index("    object Door2;"), source.index("object StatusPanel {"))
+                self.assertEqual(source.count("    object Door2;"), 1)
+
     def test_followup_edit_cannot_make_any_target_variant_unsafe_to_cancel(self):
         d = parse_document(author(self.raw, "AlarmPanel"))
         victim = next(item for item in d.interaction_sequences

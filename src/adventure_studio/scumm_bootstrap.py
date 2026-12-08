@@ -736,7 +736,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
     from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
-    from .scumm_native_predicates import ActorAnimationCountPredicate, native_predicate_source
+    from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
+                                          NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
@@ -1002,6 +1003,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
                    or (isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object"))
+    # ScummC parses verb bodies in room-object definition order. Declare
+    # later action targets without changing already resolvable room resources.
+    for sequence in active:
+        later_action_targets = {step.object_id for step in sequence.steps
+                                if isinstance(step, (StartRoomObjectStep, StopRoomObjectStep, WaitRoomObjectStep))}
+        predicate = sequence.condition_native
+        if isinstance(predicate, NativePredicate) and predicate.kind == ROOM_OBJECT_SCRIPT_RUNNING:
+            later_action_targets.add(predicate.subject)
+        owner = source.find(f"    object {sequence.hotspot_id} {{\n")
+        targets.update(target for target in later_action_targets
+                       if source.find(f"    object {target} {{\n") > owner)
     # A proximity target can be defined after the interaction that queries it.
     targets.update(endpoint.resource for item in active
                    if isinstance(item.condition_native, DistancePredicate)
