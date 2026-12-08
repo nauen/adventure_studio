@@ -26,7 +26,7 @@ class NativeActorFacingConditionTest(unittest.TestCase):
         variants = [key for _,key in sequence_choices(raw) if key.startswith(identity + "|")]
         self.assertCountEqual([sequence_condition_form(doc, key)[:3] for key in variants],
                               [(f"native:actor-facing:SpeakerRobot:{direction}", 1, "==") for direction in ("W", "E")])
-        with self.assertRaisesRegex(ValueError, "overlapping"):
+        with self.assertRaisesRegex(ValueError, "duplicate conditions"):
             duplicate_sequence_variant(raw, variants[0], "native:actor-facing:SpeakerRobot:E", 1)
         for target in ("native:actor-facing:SpeakerRobot:NE", "native:actor-facing:OtherFigure:E"):
             with self.subTest(target=target), self.assertRaisesRegex(ValueError, "Blickrichtung|Figur des Projekts"):
