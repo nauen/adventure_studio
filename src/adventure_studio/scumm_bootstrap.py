@@ -745,7 +745,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def compare_game_value(name, operator, value):
         rhs = value[4:] if isinstance(value, str) else None
         expression = game_value_expression(rhs) if rhs is not None else str(value)
-        comparison = f"{game_value_expression(name)} {operator} {expression}"
+        if operator == "one_of":
+            choices = ",".join(map(str, value))
+            comparison = f"isAnyOf({game_value_expression(name)}, [{choices}])"
+        else:
+            comparison = f"{game_value_expression(name)} {operator} {expression}"
         bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(name), valid_list_index(rhs)) if b))
         # ScummC evaluates both sides of &&. Only the valid ternary arm reads arrays.
         return f"(({bounds}) ? ({comparison}) : 0)" if bounds else comparison
@@ -774,6 +778,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         values = ",".join(map(str, step.values))
         args = f"{index} - 1, [{values}]"
         if step.fallback is None:
+            if not step.values:
+                return ""
             code = f"if ({index} >= 1 && {index} <= {len(step.values)}) {{ {target} = pickOneOf({args}); }}"
         else:
             code = f"{target} = pickOneOfDefault({args}, {step.fallback});"
@@ -1736,12 +1742,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         elif len(group) == 1:
             expression = condition_expression(sequence)
             inverse = {"==": "!=", "!=": "==", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
-            guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
-                     if expression is not None else "")
             if (sequence.condition_native is not None or sequence.condition_second_target is not None
-                    or isinstance(sequence.condition_state, str)
+                    or isinstance(sequence.condition_state, (str, tuple))
                     or dynamic_state_list_cell(sequence.condition_variable) is not None):
                 guard = f"            if(!({full_condition(sequence)})) return;\n"
+            else:
+                guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
+                         if expression is not None else "")
             native = (f"        case {sequence.verb}:\n" + guard
                       + playable_sequence(sequence) + "            return;\n")
         else:

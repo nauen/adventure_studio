@@ -50,6 +50,6 @@ class ChoiceGameValueTest(unittest.TestCase):
         text = "\n".join(map(str, range(1, 101)))
         raw = self.step(self.native, values=text)
         self.assertEqual(sequence_step_fields(raw, "Office|Photo|Pull", 0)[8], text)
-        for values in ("", "41\nvier", "32768", text + "\n101"):
+        for values in ("41\nvier", "32768", text + "\n101"):
             with self.subTest(values=values[-10:]), self.assertRaisesRegex(ValueError, "Werte"):
                 self.step(self.native, values=values)

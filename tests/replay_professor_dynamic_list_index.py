@@ -107,9 +107,11 @@ def observe_dynamic_list(game, output, mode=None):
                 # These are the five distinct authored text positions, not popup
                 # text from the room menus or a value inferred from the export.
                 def choice_hint(code, label):
-                    positions = {41: 49, 7: 73, 83: 97, -9: 121, 12: 145}
+                    # Keep every box wholly within the room. The stock
+                    # command line below it also draws "Look at Notizbuch".
+                    positions = {41: 20, 7: 37, 83: 54, -9: 71, 12: 88}
                     y = 184 + 2 * positions[code]
-                    return expect_hint(label, point=NOTEBOOK, box=(420, y - 8, 765, y + 24))
+                    return expect_hint(label, point=NOTEBOOK, box=(548, y - 8, 820, y + 24))
 
                 act(PUSH)  # Sets the current value to 12 and selected position to 1.
                 act(CLOSE)

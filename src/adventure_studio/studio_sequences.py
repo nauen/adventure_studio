@@ -4636,14 +4636,20 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
                 if target.startswith("var:") else target)
 
     def comparison_label(value):
+        if isinstance(value, tuple):
+            return ", ".join(map(str, value)) or "(keine Werte)"
         if isinstance(value, str) and value.startswith("var:"):
             return state_cell_label(value[4:], list_labels) or f"Variable {value[4:]}"
         return value
 
+    def comparison_text(operator, value):
+        label = "ist einer von" if operator == "one_of" else operator
+        return f"{label} {comparison_label(value)}"
+
     def describe(item):
         if item.condition_variable is not None:
             label = state_cell_label(item.condition_variable, list_labels) or f"Variable {item.condition_variable}"
-            primary = f"{label} {item.condition_operator} {comparison_label(item.condition_state)}"
+            primary = f"{label} {comparison_text(item.condition_operator, item.condition_state)}"
         elif item.condition_hotspot_id is not None:
             primary = f"{item.condition_hotspot_id}={item.condition_state}"
         elif item.condition_native is not None:
@@ -4653,13 +4659,13 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         if item.additional_conditions:
             expression = primary
             for join, target, operator, value in item.condition_tail:
-                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {operator} {comparison_label(value)})"
+                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {comparison_text(operator, value)})"
             guard = f" [wenn {expression[1:-1]}]"
         else:
             guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
             if item.condition_second_target is not None:
                 guard += (f" {item.condition_join.upper()} {target_label(item.condition_second_target)} "
-                          f"{item.condition_second_operator} {comparison_label(item.condition_second_value)}")
+                          f"{comparison_text(item.condition_second_operator, item.condition_second_value)}")
         return (f"{item.room} / {item.hotspot_id} / {item.verb}" + guard
                 + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
                 + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""))
@@ -4702,7 +4708,8 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     else:
         target, state = sequence.condition_hotspot_id, sequence.condition_state or 0
     return (target, state, operator, sequence.condition_second_target,
-            sequence.condition_second_value or 0, sequence.condition_second_operator, sequence.condition_join)
+            0 if sequence.condition_second_value is None else sequence.condition_second_value,
+            sequence.condition_second_operator, sequence.condition_join)
 
 
 def sequence_additional_conditions(document: GameDocument, identity: str | None) -> tuple:
@@ -4761,10 +4768,15 @@ def sequence_second_condition_fields(raw: str, identity: str | None) -> tuple:
 
 
 def _second_condition(target, value, operator, join):
+    from .scumm_membership import membership_values
     if target is None:
         return dict(condition_second_target=None, condition_second_value=None,
                     condition_second_operator="==", condition_join="and")
-    if isinstance(target, str) and target.startswith("var:") and isinstance(value, str) and value.startswith("var:"):
+    if operator == "one_of":
+        if not isinstance(target, str) or not target.startswith("var:"):
+            raise ValueError("»ist einer von« benötigt links einen Spielwert.")
+        comparison = membership_values(value)
+    elif isinstance(target, str) and target.startswith("var:") and isinstance(value, str) and value.startswith("var:"):
         comparison = value
     elif type(value) in (int, float) and isfinite(value) and int(value) == value:
         comparison = int(value)
@@ -4778,6 +4790,12 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target is None:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=None)
+    if operator == "one_of":
+        from .scumm_membership import membership_values
+        if not isinstance(target, str) or not target.startswith("var:"):
+            raise ValueError("»ist einer von« benötigt links einen Spielwert.")
+        return dict(condition_hotspot_id=None, condition_variable=target[4:],
+                    condition_state=membership_values(state), condition_operator=operator, condition_native=None)
     if isinstance(target, str) and target.startswith(f"native:{ROOM_CUE_RUNNING}:"):
         root, _, selected = target.rpartition(":")
         if selected in ("running", "stopped"):
@@ -4858,8 +4876,8 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
 
 
 def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
-                           state: int | float | str | None, operator: str = "==",
-                           second_target: str | None = None, second_value: int | str = 0,
+                           state: int | float | str | tuple[int, ...] | None, operator: str = "==",
+                           second_target: str | None = None, second_value: int | str | tuple[int, ...] = 0,
                            second_operator: str = "==", join: str = "and", *,
                            additional_conditions=None) -> str:
     """Set or clear a native guard; foreign objects use Room::Object references."""
@@ -4877,8 +4895,8 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
 
 
 def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
-                               state: int | float | str | None, operator: str = "==",
-                               second_target: str | None = None, second_value: int | str = 0,
+                               state: int | float | str | tuple[int, ...] | None, operator: str = "==",
+                               second_target: str | None = None, second_value: int | str | tuple[int, ...] = 0,
                                second_operator: str = "==", join: str = "and", *,
                            additional_conditions=None) -> str:
     """Copy the selected action sequence as an independently editable state branch."""
@@ -5444,7 +5462,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          target_id: str | None, amount: int | float | None,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
-                         condition_target: str | None = None, condition_state: int | float | str | None = None,
+                         condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
                          use_item_id: str | None = None) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)

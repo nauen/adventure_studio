@@ -1787,6 +1787,30 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47942607034/artifacts/16115889315"
       ]
+    },
+    "builtin:pickOneOf": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Native Interaktionsabläufe → Wert anhand einer Auswahl setzen → Auswahlwert, Zielwert und eine Zahl je Zeile. Ersatzwert leer lassen.",
+      "export": "Professor auf Desktop und Handy bytegleich exportiert. Drei gewählte Plätze lieferten 41, 7 und 83 in unverändertem ScummVM. Platz 0 und 4 ließen den vorherigen Code 12 unverändert. Beide ursprünglichen Enden bestanden.",
+      "offen": "Leere Listen sind nativ möglich; der Studio-Autorenweg dafür fehlt. Variable Listenplätze als Auswahl und Ziel, Werte aus Variablen in der Auswahlliste und Escape separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L903-L908",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47960976000/artifacts/16124500878",
+        "https://github.com/nauen/adventure_studio/actions/runs/47942732132/artifacts/16113159237"
+      ]
+    },
+    "builtin:pickOneOfDefault": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Native Interaktionsabläufe → Wert anhand einer Auswahl setzen → Auswahlwert, Zielwert und eine Zahl je Zeile. Ersatzwert eingeben.",
+      "export": "Professor auf Desktop und Handy bytegleich exportiert. Drei gewählte Plätze lieferten 41, 7 und 83 in unverändertem ScummVM. Platz 0 und 4 ergaben −9, auch nach erneutem Laden beobachtet. Beide ursprünglichen Enden bestanden.",
+      "offen": "Leere Listen sind nativ möglich; der Studio-Autorenweg dafür fehlt. Variable Listenplätze als Auswahl und Ziel, Werte aus Variablen in der Auswahlliste und Escape separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L903-L908",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/47960976000/artifacts/16124500878",
+        "https://github.com/nauen/adventure_studio/actions/runs/47942732132/artifacts/16113159237"
+      ]
     }
   },
   "ressourcen": {
