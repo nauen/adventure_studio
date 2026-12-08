@@ -56,3 +56,19 @@ nachgewiesen.
 [Unverändertes ScummVM, Compiler-Vorprüfung](https://github.com/nauen/adventure_studio/actions/runs/47942732132/artifacts/16113159237): Die drei Opcodes liefern die oben erwarteten Werte. 100 Inline-Zahlen waren im nativen Aufruf nutzbar. Die bewusst falsche Gegenprobe zeigte die andere Prüffarbe. Das ist noch kein Studio-Nachweis.
 
 Die Archivwert-Aktion wird zuerst im Professor-Export geprüft. Die nachfolgende Bedingung muss den vorhandenen Schutz gegen überlappende Varianten übernehmen: Die Menge {41, 7, 83} ist disjunkt zu Gleichheit mit 12, aber nicht mit Gleichheit zu 7 oder einem Bereich, der 41 umfasst. Doppelte Einträge ändern die Bedeutung nicht. Für variable Listenpositionen gilt dieselbe getrennte Indexprüfung wie bei vorhandenen Spielwertvergleichen; ungültige Verweise sind keine Treffer. Diese Fälle als kleine Modell-/Compiler-Gegenproben neben dem Editor- und Spieltest festhalten.
+
+## Vorbereitete Professor-Fixture für „ist einer von“
+
+[`professor_archive_membership_fixture.py`](../../tests/professor_archive_membership_fixture.py)
+bereitet nur die Eingaben über vorhandene Studio-Dienste vor. Die neue
+Bedingung selbst wird erst im normalen Editor angelegt: am Notizbuch auf
+„Ansehen“ sowohl „Code ist einer von 41 / 7 / 83“ für „ARCHIV OFFEN“
+als auch „Code ist 12“ für „ERSATZABTEIL“. Zuerst 41, 7, 83 und den
+unabhängigen Sonderweg 12 spielen, dann −9 ohne Hinweis prüfen. Auf einem
+anderen regulären Panelverb denselben Vergleich mit dem dynamischen
+Platz aus „Archivregister“ anlegen. Bei Platz 1 sieht man den Hinweis, bei
+Platz 2 nicht; Platz 0 und 3 dürfen keinen Wert aus einem Nachbarplatz
+lesen. Vor beiden Negativfällen wieder einen Treffer auslösen, damit ein
+veraltetes Ergebnis auffällt. Nach dem Wiederöffnen beide Bedingungstypen
+sichtbar prüfen. Browser und natives Spiel nutzen dasselbe ZIP; 12 und
+die bisherigen Enden müssen unverändert erreichbar bleiben.
