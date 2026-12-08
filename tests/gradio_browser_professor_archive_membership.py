@@ -97,8 +97,10 @@ def run(output, from_desktop=None, *, author_only=False):
             field.focus()
             field.press("Tab")
             summary = " / ".join(label.split(" / ")[:2]) + " / " + label.split(" / ")[2].split(" [")[0]
-            expect(control("native-condition-selection")).to_have_value(summary)
-            expect(control("native-action-step-selection")).to_have_value(f"{summary} / Schritt {step}")
+            # A fresh load can still be building room previews independently
+            # of the available dropdown choices. Read the actual drafts too.
+            expect(control("native-condition-selection")).to_have_value(summary, timeout=30000)
+            expect(control("native-action-step-selection")).to_have_value(f"{summary} / Schritt {step}", timeout=30000)
 
         def edit_membership(lhs, operator, rhs, number, label, values):
             select(page, lhs, label)
@@ -122,7 +124,7 @@ def run(output, from_desktop=None, *, author_only=False):
             page.locator("#native-condition-row-apply").click()
             expect(control("native-condition-row")).to_have_value(re.compile("ODER.*keine Werte"))
             page.locator("#native-condition-save").click()
-            expect(control("native-condition-sequence")).to_have_value(re.compile("ARCHIV|41, 7, 83"))
+            expect(control("native-condition-sequence")).to_have_value(re.compile("41, 7, 83"))
             open_sequence(PHOTO + " [sonst/immer]")
             edit_membership("native-condition-object", "native-condition-operator",
                             "native-condition-members", "native-condition-state", DYNAMIC, "7\n0")
@@ -147,6 +149,7 @@ def run(output, from_desktop=None, *, author_only=False):
         def check_loaded(path):
             raw = parse_studio_project(path.read_text())[1]
             labels = [label for label, _ in sequence_choices(raw)]
+            open_sequence("Office / Notebook / Open [sonst/immer]")
             open_sequence(next(label for label in labels if label.startswith(PRIMARY) and "41, 7, 83" in label))
             expect(control("native-condition-members")).to_have_value(MEMBERS_TEXT)
             expect(control("native-condition-second-members")).to_have_value(MEMBERS_TEXT)

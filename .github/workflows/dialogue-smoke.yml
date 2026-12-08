@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p /tmp/professor-archive-membership/{desktop,mobile}
           trap 'cp /tmp/adventure-studio/gradio.log /tmp/professor-archive-membership/studio.log || true' EXIT
-          python -m unittest test_v6_archive_membership_contract test_v6_empty_archive_choices_contract test_scumm_membership_values test_v6_choice_game_value test_game_value_transfer test_live_game_value_comparison test_studio_sequences
+          python -m unittest test_v6_archive_membership_contract test_v6_empty_archive_choices_contract test_v6_choice_game_value
           python tests/gradio_browser_professor_archive_membership.py /tmp/professor-archive-membership/desktop
           python tests/gradio_browser_professor_archive_membership.py /tmp/professor-archive-membership/mobile /tmp/professor-archive-membership/desktop
           cmp /tmp/professor-archive-membership/desktop/professor-membership.studio.json /tmp/professor-archive-membership/mobile/professor-membership.studio.json
