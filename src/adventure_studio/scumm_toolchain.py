@@ -396,6 +396,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = install_verb_graphics(
         bootstrap, header, {verb: verb_icon_object(item_id) for verb, item_id in verb_icons.items()})
     bootstrap, header = install_verb_icon_objects(bootstrap, header, verb_icons)
+    from .scumm_custom_verbs import install_custom_verbs
+    bootstrap, header = install_custom_verbs(bootstrap, header, document.custom_verbs,
+                                             byte_for=voice_charset.byte_for if voice_charset else None)
     if document.cursor_appearance is not None:
         from .scumm_assets import _indexed_bmp
         from .scumm_cursor import install_cursor_appearance

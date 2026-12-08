@@ -4440,12 +4440,43 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        device_sound_assets=native.device_sound_assets,
                        room_cues=native.room_cues,
                        inventory_layout=native.inventory_layout, cursor_appearance=native.cursor_appearance,
-                       verb_icons=native.verb_icons, state_lists=native.state_lists,
+                       verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
+                       state_lists=native.state_lists,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
                        speaking_sequence_templates=native.speaking_sequence_templates)
     return canonical_json(composed)
+
+
+def save_custom_verb(raw, identifier, label, x, y, key=None):
+    """Update an action label/layout without rebinding its interactions."""
+    from .scumm_custom_verbs import CustomVerb
+
+    document = parse_document(raw)
+    if identifier is None:
+        previous = {verb.id for verb in document.custom_verbs}
+        number = 0
+        while f"ASCustomVerb{number}" in previous:
+            number += 1
+        identifier = f"ASCustomVerb{number}"
+        verbs = (*document.custom_verbs, CustomVerb(identifier, label, x, y, key))
+    else:
+        if all(verb.id != identifier for verb in document.custom_verbs):
+            raise ValueError("Bitte eine vorhandene eigene Spielaktion wählen.")
+        verbs = tuple(CustomVerb(identifier, label, x, y, key) if verb.id == identifier else verb
+                      for verb in document.custom_verbs)
+    return _checked(replace(document, custom_verbs=verbs)), identifier
+
+
+def remove_custom_verb(raw, identifier):
+    document = parse_document(raw)
+    if identifier not in {verb.id for verb in document.custom_verbs}:
+        raise ValueError("Bitte eine vorhandene eigene Spielaktion wählen.")
+    if any(seq.verb == identifier for seq in document.interaction_sequences):
+        raise ValueError("Entferne zuerst die Interaktionen dieser Spielaktion.")
+    return _checked(replace(document, custom_verbs=tuple(
+        verb for verb in document.custom_verbs if verb.id != identifier)))
 
 
 def save_state_list(raw, identifier, label, values):
@@ -4636,6 +4667,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     cue_labels = {(room.name, cue.id): cue.label for room in document.rooms
                   for cue in available_room_cues(document.room_cues, room.name)}
     list_labels = {item.id: item.label for item in document.state_lists}
+    verb_labels = {item.id: item.label for item in document.custom_verbs}
 
     def target_label(target):
         return (state_cell_label(target[4:], list_labels) or target
@@ -4672,7 +4704,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
             if item.condition_second_target is not None:
                 guard += (f" {item.condition_join.upper()} {target_label(item.condition_second_target)} "
                           f"{comparison_text(item.condition_second_operator, item.condition_second_value)}")
-        return (f"{item.room} / {item.hotspot_id} / {item.verb}" + guard
+        return (f"{item.room} / {item.hotspot_id} / {verb_labels.get(item.verb, item.verb)}" + guard
                 + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
                 + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""))
 
@@ -5543,8 +5575,8 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          use_item_id: str | None = None, *, condition_operator: str = "==") -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
-    if verb not in INTERACTION_SEQUENCE_VERBS:
-        raise ValueError("Unbekanntes Verb")
+    if verb not in INTERACTION_SEQUENCE_VERBS and not any(item.id == verb for item in document.custom_verbs):
+        raise ValueError("Unbekannte Spielaktion.")
     if verb == "Use" and condition_target is not None:
         raise ValueError("Use-Zustandsbedingung nach Anlage über die Sequenzbedingung setzen")
     if verb != "Use" and use_item_id is not None:

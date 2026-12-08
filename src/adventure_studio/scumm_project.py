@@ -35,6 +35,7 @@ from .scumm_room_object_start import StartRoomObjectStep, validate_room_object_s
 from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges, membership_values
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
+from .scumm_custom_verbs import CustomVerb, validate_custom_verbs
 from .scumm_verb_presentation import VerbIconBinding, VerbPresentationStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
@@ -715,6 +716,7 @@ class GameDocument:
     state_lists: tuple[StateList, ...] = ()
     cursor_appearance: CursorAppearance | None = None
     verb_icons: tuple[VerbIconBinding, ...] = ()
+    custom_verbs: tuple[CustomVerb, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1032,6 +1034,9 @@ def document_dict(document: GameDocument) -> dict:
         **({"verb_icons": [{"verb": icon.verb, "item_id": icon.item_id}
                            for icon in sorted(document.verb_icons, key=lambda x: x.verb)]}
            if document.verb_icons else {}),
+        **({"custom_verbs": [{"id": verb.id, "label": verb.label, "x": verb.x, "y": verb.y,
+                              **({"key": verb.key} if verb.key is not None else {})}
+                             for verb in document.custom_verbs]} if document.custom_verbs else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
                               for asset in document.music_assets]}
            if document.music_assets else {}),
@@ -1221,6 +1226,8 @@ def _validate_document(document: GameDocument) -> None:
     inventory_layout(document.inventory_layout)
     if document.cursor_appearance is not None and not isinstance(document.cursor_appearance, CursorAppearance):
         raise ValueError("Ungültige Zeigergrafik.")
+    validate_custom_verbs(document.custom_verbs)
+
     if not isinstance(document.verb_icons, tuple) or any(
             not isinstance(binding, VerbIconBinding) for binding in document.verb_icons):
         raise ValueError("Spielverbsymbole benötigen gültige Zuordnungen.")
@@ -1715,6 +1722,7 @@ def _validate_document(document: GameDocument) -> None:
         raise ValueError("Die ID eines spielweiten Hintergrundablaufs muss im Projekt eindeutig sein.")
 
     timed_targets = set()
+    allowed_verbs = set(INTERACTION_SEQUENCE_VERBS).union(verb.id for verb in document.custom_verbs)
     for sequence in document.interaction_sequences:
         if not isinstance(sequence, InteractionSequence):
             raise ValueError("Invalid typed interaction sequence")
@@ -1722,8 +1730,8 @@ def _validate_document(document: GameDocument) -> None:
         if room is None or not isinstance(sequence.hotspot_id, str) or sequence.hotspot_id not in {
                 hotspot.id for hotspot in room.hotspots}:
             raise ValueError("Interaction sequence requires an existing room hotspot")
-        if sequence.verb not in INTERACTION_SEQUENCE_VERBS:
-            raise ValueError("Unsupported interaction sequence verb")
+        if not isinstance(sequence.verb, str) or sequence.verb not in allowed_verbs:
+            raise ValueError("Die Interaktion braucht eine vorhandene Spielaktion.")
         if sequence.verb == "TalkTo":
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
             if not sequence.has_condition or not (target.talk_lines or any(
@@ -2664,7 +2672,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance", "verb_icons"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance", "verb_icons", "custom_verbs"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -3215,6 +3223,12 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Spielverbsymbole müssen als Liste vorliegen.")
     icon_fields = {"verb", "item_id"}
     verb_icons = tuple(VerbIconBinding(**_only(icon, icon_fields, icon_fields)) for icon in raw_icons)
+    raw_custom_verbs = data.get("custom_verbs", [])
+    if not isinstance(raw_custom_verbs, list):
+        raise ValueError("Eigene Spielaktionen müssen als Liste vorliegen.")
+    verb_fields = {"id", "label", "x", "y"}
+    custom_verbs = tuple(CustomVerb(**_only(verb, verb_fields | {"key"}, verb_fields))
+                         for verb in raw_custom_verbs)
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -3223,7 +3237,7 @@ def parse_document(source: str) -> GameDocument:
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
-                            verb_icons)
+                            verb_icons, custom_verbs)
     _validate_document(document)
     return document
 

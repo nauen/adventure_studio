@@ -1070,6 +1070,8 @@ def make_app():
                                            elem_id="studio-verb-icon-save")
                 verb_icon_status = gr.Textbox(label="Gespeicherte Darstellung", interactive=False,
                                             elem_id="studio-verb-icon-status")
+            from .studio_custom_verb_controls import build_custom_verb_controls
+            bind_custom_verbs = build_custom_verb_controls(gr)
             with gr.Accordion("Kapitel", open=False):
                 chapter_grid = gr.Dataframe(headers=["ID", "Titel", "Inhalt"], interactive=False)
             with gr.Accordion("Szenen", open=True):
@@ -2680,6 +2682,8 @@ def make_app():
         verb_icon_save.click(save_verb_icon, [native_state, verb_icon_verb, verb_icon_item],
                              [native_state, *verb_icon_fields],
                              concurrency_id="native-step-editor", concurrency_limit=1)
+
+        bind_custom_verbs(native_state, native_verb, native_sequence)
 
         from .scumm_cursor import import_cursor_png, preview_cursor
 
@@ -5012,6 +5016,15 @@ def make_app():
                         native_extra_operator, native_extra_value, native_extra_remove,
                         native_extra_rhs, native_extra_members]
 
+        def action_subject(raw, identity):
+            if not identity:
+                return ""
+            parts = identity.split("|")[:3]
+            if raw and len(parts) == 3 and parts[2].startswith("ASCustomVerb"):
+                parts[2] = next((verb.label for verb in parse_document(raw).custom_verbs
+                                 if verb.id == parts[2]), parts[2])
+            return " / ".join(parts)
+
         def native_condition_update(raw, identity, action_room, loaded, current_box):
             if raw is None:
                 return (gr.update(choices=[("Immer ausführen", None)], value=None),
@@ -5118,7 +5131,7 @@ def make_app():
                 box = stored_box_token(boxes, room, target)
                 if box is not None:
                     target = target.rpartition(":")[0]
-            selection = " / ".join(identity.split("|")[:3]) if identity else ""
+            selection = action_subject(raw, identity)
             return (gr.update(choices=primary_choices, value=target),
                     {**numeric_condition(target, state, operator), "label": condition_value_label(target)},
                     operator_control(target, operator, visible=not named_value and not is_object_class_condition(target)),
@@ -5371,7 +5384,7 @@ def make_app():
                 # refresh of the same step must not overwrite an in-progress edit.
                 return (gr.skip(),) * len(step_form)
             fields = context[2]
-            selection = (" / ".join(identity.split("|")[:3]) + f" / Schritt {int(number)+1}"
+            selection = (action_subject(raw, identity) + f" / Schritt {int(number)+1}"
                          if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
             sources = action_source_choices(raw, sequence_room, fields[0])
