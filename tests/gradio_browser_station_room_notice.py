@@ -68,6 +68,68 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
             viewport = {"width": 430, "height": 840} if mobile else {"width": 1440, "height": 900}
             page = browser.new_page(viewport=viewport, accept_downloads=True)
             page.set_default_timeout(30000)
+            if raster_layout:
+                page.add_init_script(r"""(() => {
+                    let current = null;
+                    const stamp = () => performance.now().toFixed(0);
+                    const out = (kind, data) => console.log("RASTER TRACE", stamp(), kind, JSON.stringify(data));
+                    const fieldIds = ["native-notice-text", "native-action-kind", "native-raster-clip",
+                        "native-raster-alignment", "native-action-steps", "native-condition-sequence", "native-action-step-pick"];
+                    const selectors = fieldIds.map(id => "#" + id);
+                    const originalFetch = window.fetch.bind(window);
+                    window.fetch = async (...args) => {
+                        const res = await originalFetch(...args);
+                        if (new URL(res.url, location.href).pathname.endsWith('/queue/data') && res.body) {
+                            const reader = res.clone().body.getReader(), decoder = new TextDecoder();
+                            (async () => {
+                                let buffer = "";
+                                while (true) {
+                                    const {value, done} = await reader.read();
+                                    if (done) return;
+                                    buffer += decoder.decode(value, {stream: true});
+                                    let newline;
+                                    while ((newline = buffer.indexOf("\n")) !== -1) {
+                                        const line = buffer.slice(0, newline);
+                                        buffer = buffer.slice(newline + 1);
+                                        if (!line.startsWith('data:')) continue;
+                                        const m = JSON.parse(line.slice(5));
+                                        if (m.msg === 'process_completed' && m.event_id)
+                                            out('completed', [m.event_id, m.success]);
+                                    }
+                                }
+                            })().catch(() => {});
+                        }
+                        return res;
+                    };
+                    for (const event of ["pointerdown", "input", "change", "blur", "click"]) {
+                        document.addEventListener(event, e => {
+                            const part = e.target?.closest?.(selectors.join(',') + ',#native-action-replace,#native-action-add');
+                            if (part)
+                                out(event, [part.id, e.target.value, e.target.checked]);
+                        }, true);
+                    }
+                    setInterval(() => {
+                        const scalar = id => document.querySelector("#" + id + " :is(input,textarea)")?.value;
+                        const snapshot = JSON.stringify([scalar(fieldIds[0]), scalar(fieldIds[2]),
+                            document.querySelector("#native-raster-alignment input:checked")?.value]);
+                        if (snapshot !== current) {
+                            current = snapshot;
+                            out('paint', JSON.parse(snapshot));
+                        }
+                    }, 125);
+                })();""")
+                page.on("console", lambda m: print(m.text, flush=True) if m.text.startswith("RASTER TRACE") else None)
+                def trace_response(response):
+                    if response.request.method != "POST":
+                        return
+                    join = "/queue/join" in response.url
+                    if not join and "/run/" not in response.url and "/api/" not in response.url:
+                        return
+                    idx = (response.request.post_data_json or {}).get("fn_index")
+                    if idx in {309, 411, 412, 588, 590}:
+                        print("RASTER TRACE queued" if join else "RASTER TRACE direct", idx,
+                              response.json().get("event_id") if join else response.status, flush=True)
+                page.on("response", trace_response)
             page.on("pageerror", lambda error: errors.append(str(error)))
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
