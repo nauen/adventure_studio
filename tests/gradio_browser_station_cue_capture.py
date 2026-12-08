@@ -102,7 +102,7 @@ def run(output):
             choose("room-cue-source", "ProbeInput")
             choose("room-cue-target", "ProbeResult")
             page.locator("#room-cue-add").click()
-            expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte")
+            expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
             download("studio-project-save", "studio-project-download", saved)
             actual_story, actual = parse_studio_project(saved.read_text(encoding="utf-8"))
             assert actual_story == story and parse_document(actual) == parse_document(expected)
