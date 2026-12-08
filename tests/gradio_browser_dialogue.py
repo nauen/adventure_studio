@@ -28,6 +28,19 @@ from adventure_studio.studio_sequences import (
 from adventure_studio.studio_actors import costume_direction_speaking_frame
 
 
+def select_dialogue_line(page, label: str) -> None:
+    """Choose from the open line menu, then confirm the visible selection."""
+    from playwright.sync_api import expect
+
+    field = page.locator("#native-dialogue-line").get_by_role("combobox")
+    if field.input_value() != label:
+        field.click()
+        menu_id = field.get_attribute("aria-controls")
+        assert menu_id, "Opening the dialogue-line picker did not expose a menu"
+        page.locator('[id="' + menu_id + '"]').get_by_role("option", name=label, exact=True).click()
+    expect(field).to_have_value(label, timeout=20000)
+
+
 def select_option(page, elem_id: str, label: str) -> None:
     """Select a Gradio Dropdown option by the text visible to authors."""
     dropdown = page.locator("#" + elem_id)
@@ -209,7 +222,7 @@ def main() -> None:
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 "Natives Projekt geladen und validiert", timeout=30000)
 
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             await_selection(page, "native-dialogue-pose", "Speak")
             await_selection(page, "native-dialogue-animation", "gesture")
             await_preview_color(page, (220, 80, 80))
@@ -222,7 +235,7 @@ def main() -> None:
                 "gesture · West · Frame Speak (native Costume-Palette, statische Editor-Vorschau)")
             page.screenshot(path=str(evidence / "first-line.png"), full_page=True)
 
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             await_selection(page, "native-dialogue-pose", "SpeakAlt")
             await_selection(page, "native-dialogue-animation", "pose_SpeakAlt")
             await_preview_color(page, (35, 225, 35))
@@ -284,9 +297,9 @@ def main() -> None:
                 str(saved))
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 "Natives Projekt geladen und validiert", timeout=30000)
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             await_selection(page, "native-dialogue-animation", "gesture")
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             await_selection(page, "native-dialogue-animation", "gesture")
             page.screenshot(path=str(evidence / "reimported.png"), full_page=True)
             select_option(page, "native-costume-select", "WitnessCostume")
@@ -316,14 +329,14 @@ def main() -> None:
             sequence_input.press("Tab")
             expect(draft_save_status).to_contain_text(
                 "Ungespeicherte Änderungen an der Sprechfolge", timeout=20000)
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             expect(sequence_input).to_have_value("Speak", timeout=20000)
             expect(page.locator(
                 "#native-dialogue-session-unsaved input, "
                 "#native-dialogue-session-unsaved textarea")).to_have_value(
                     "1", timeout=20000)
             assert warns_before_tab_unload(page)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(sequence_input).to_have_value("SpeakAlt, SpeakAlt", timeout=20000)
             expect(draft_save_status).to_contain_text(
                 "Ungespeicherte Änderungen an der Sprechfolge", timeout=20000)
@@ -449,7 +462,7 @@ def main() -> None:
             page.locator("#native-dialogue-template-save").click()
             expect(page.locator("#native-dialogue-template-status")).to_contain_text(
                 "Begrüßung", timeout=20000)
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             expect(sequence_input).to_have_value("Speak", timeout=20000)
             page.locator("#native-dialogue-template-apply").click()
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
@@ -460,7 +473,7 @@ def main() -> None:
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
             expect(draft_save_status).to_contain_text(
                 "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
             page.screenshot(path=str(evidence / "line-sequences-authored.png"), full_page=True)
             page.locator("#native-project-export-button").click()
@@ -483,7 +496,7 @@ def main() -> None:
             sequence_input.fill("SpeakAlt")
             sequence_input.press("Tab")
             expect(sequence_input).to_have_value("SpeakAlt", timeout=20000)
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             expect(sequence_input).to_have_value(
                 dialogue_speaking_sequence_selection(sequence_data, second[1], "S"),
                 timeout=20000)
@@ -492,7 +505,7 @@ def main() -> None:
             sequence_input.fill("Speak, Speak, Speak")
             sequence_input.press("Tab")
             expect(sequence_input).to_have_value("Speak, Speak, Speak", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(sequence_input).to_have_value("SpeakAlt", timeout=20000)
             # Authors can recover cached drafts without initiating a file switch.
             page.get_by_text("Offene Sprechfolgenentwürfe wieder öffnen").click()
@@ -506,7 +519,7 @@ def main() -> None:
             expect(sequence_input).to_have_value("Speak, Speak, Speak", timeout=20000)
             expect(page.locator("#native-drafts-status")).to_contain_text(
                 "weiterhin ungespeichert", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(sequence_input).to_have_value("SpeakAlt", timeout=20000)
             page.locator('#native-project-file button[aria-label="Clear"]').click()
             page.locator("#native-project-file input[type=file]").set_input_files(str(sequence_file))
@@ -543,7 +556,7 @@ def main() -> None:
             expect(page.locator("#native-file-switch-status")).to_contain_text(
                 "Projektwechsel abgebrochen", timeout=20000)
             expect(draft_list).not_to_be_visible(timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(sequence_input).to_have_value("SpeakAlt", timeout=20000)
             page.locator('#native-project-file button[aria-label="Clear"]').click()
             page.locator("#native-project-file input[type=file]").set_input_files(str(sequence_file))
@@ -611,9 +624,9 @@ def main() -> None:
 
             page.locator("#native-dialogue-draft-discard").click()
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
             select_option(page, "native-dialogue-direction", "Süd")
             # The previous direction has the same sequence text. Wait for the
@@ -671,10 +684,10 @@ def main() -> None:
             page.locator("#native-dialogue-phase-save").click()
             expect(page.locator("#native-dialogue-phase-status textarea, #native-dialogue-phase-status input")).to_have_value(
                 re.compile(r"12 / 90"), timeout=20000)
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             expect(phase_start).to_have_value("1", timeout=20000)
             expect(phase_minimum).to_have_value("60", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(phase_start).to_have_value("12", timeout=20000)
             expect(phase_minimum).to_have_value("90", timeout=20000)
             select_option(page, "native-dialogue-ending-animation", "gesture")
@@ -683,9 +696,9 @@ def main() -> None:
             page.locator("#native-dialogue-ending-save").click()
             expect(page.locator("#native-dialogue-ending-status textarea, #native-dialogue-ending-status input")).to_have_value(
                 re.compile(r"gesture / 18"), timeout=20000)
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             expect(ending_ticks).to_have_value("12", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(ending_ticks).to_have_value("18", timeout=20000)
             await_selection(page, "native-dialogue-ending-animation", "gesture")
             page.screenshot(path=str(evidence / "line-direction-sequence.png"), full_page=True)
@@ -758,9 +771,9 @@ def main() -> None:
                 "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
             # The newly persisted frame must survive a line switch, not just
             # appear transiently in the textbox before a queued refresh.
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             expect(sequence_input).to_have_value(
                 "SpeakAlt, Speak, SpeakAlt, FreshSpeaking", timeout=20000)
             page.locator('#native-dialogue-png-file button[aria-label="Clear"]').click()
@@ -800,7 +813,7 @@ def main() -> None:
             page.locator("#native-project-file input[type=file]").set_input_files(str(shared_path))
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                 "Natives Projekt geladen und validiert", timeout=30000)
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             isolation_preview = page.locator(
                 "#native-dialogue-costume-isolation textarea, #native-dialogue-costume-isolation input")
             expect(isolation_preview).to_have_value(
@@ -1296,7 +1309,7 @@ def main() -> None:
                 ("16. Mouth_Strip_r1_c2_repeat5", 15),
                 ("17. Mouth_Strip_r1_c2_repeat6", 16))
             # The draft overview discards only the selected active edit.
-            select_option(page, "native-dialogue-line", first[0])
+            select_dialogue_line(page, first[0])
             select_option(page, "native-dialogue-direction", "Süd")
             saved_before_discard = dialogue_speaking_sequence_selection(
                 sprite_raw, first[1], "S")
@@ -1330,7 +1343,7 @@ def main() -> None:
                 "Ungespeicherte Änderungen", timeout=20000)
             # South is already selected. Wait for the new line's persisted
             # animation and sequence, not the previous line's South label.
-            select_option(page, "native-dialogue-line", second[0])
+            select_dialogue_line(page, second[0])
             second_saved = dialogue_speaking_sequence_selection(
                 sprite_raw, second[1], "S")
             second_bulk = second_saved + ", Speak"
