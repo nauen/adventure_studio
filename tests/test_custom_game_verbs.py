@@ -1,4 +1,5 @@
 """Adding a new player action does not repurpose a classic verb."""
+from importlib.util import find_spec
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -46,3 +47,55 @@ class CustomGameVerbsTest(unittest.TestCase):
         for verb, text in (("Close", "OLD CLOSE"), (A, "SCANNED"), (B, "CHECKED")):
             body = source.split(f"case {verb}:")[1].split("case ")[0]
             self.assertIn(text, body)
+
+    def test_rename_keeps_existing_binding_and_delete_requires_unbinding(self):
+        from adventure_studio.studio_sequences import remove_custom_verb, save_custom_verb
+        raw, one = save_custom_verb(self.original, None, "Scannen", 10, 192, ord("z"))
+        raw = append_sequence_step(raw, "Service", "StatusPanel", one, "Raumfarbe setzen",
+                                   None, None, None, 9, subtitle="#8ab243")
+        raw, same = save_custom_verb(raw, one, "Diagnose", 14, 192, ord("v"))
+        self.assertEqual(same, one)
+        self.assertTrue(any(label.startswith("Service / StatusPanel / Diagnose")
+                            and key.endswith(one) for label, key in sequence_choices(raw)))
+        self.assertTrue(any(sequence.verb == one for sequence in parse_document(raw).interaction_sequences))
+        with self.assertRaisesRegex(ValueError, "Entferne zuerst"):
+            remove_custom_verb(raw, one)
+        with self.assertRaisesRegex(ValueError, "klassischen Bedienung"):
+            save_custom_verb(raw, None, "Andere", 60, 192, ord("o"))
+        with self.assertRaisesRegex(ValueError, "dieselbe Taste"):
+            save_custom_verb(raw, None, "Andere", 60, 192, ord("v"))
+        with self.assertRaisesRegex(ValueError, "sichtbaren Aktionsleiste"):
+            save_custom_verb(raw, None, "Andere", 60, 14)
+        raw, two = save_custom_verb(raw, None, "Keine Taste", 60, 192)
+        self.assertNotEqual(two, one)
+        self.assertEqual([verb.id for verb in parse_document(remove_custom_verb(raw, two)).custom_verbs], [one])
+
+    def test_bootstrap_retains_classic_list_and_routes_additional_resource(self):
+        from adventure_studio.scumm_custom_verbs import CustomVerb, install_custom_verbs
+        original = ("        setCurrentVerb(invUp);\n"
+                    "        undim(vrb);\n"
+                    "        if(isAnyOf(cmd,[Close, TalkTo, Pull ])) {\n"
+                    "            resetSntc(cmd);\n")
+        self.assertEqual(install_custom_verbs(original, "old header", ()), (original, "old header"))
+        old, header = install_custom_verbs(original, "old header", (
+            CustomVerb(A, "Scannen", 10, 192, ord("z")), CustomVerb(B, "Pruefen", 60, 192)))
+        self.assertEqual(header, f"old header\nverb {A};\nverb {B};\n")
+        self.assertIn('setVerbName("Scannen");\n        setVerbXY(10,192);', old)
+        self.assertIn("setVerbKey(122);", old)
+        self.assertIn(f"Pull ]) || cmd == {A} || cmd == {B})", old)
+        self.assertIn(f"setCurrentVerb({A});\n        if(show) setVerbOn();", old)
+        self.assertEqual(old.count("resetSntc(cmd);"), 1)
+
+    @unittest.skipUnless(find_spec("gradio"), "Studio dependencies unavailable")
+    def test_normal_author_form_publishes_the_new_visible_choice(self):
+        from adventure_studio.studio_gradio import make_app
+        app = make_app()
+        handler = next(fn for fn in app.fns.values()
+                       if any(getattr(app.blocks.get(widget), "elem_id", None) == "studio-custom-verb-save"
+                              and event == "click" for widget, event in fn.targets))
+        result = handler.fn(self.original, "", "", "Scannen", 10, 192, "z", "Open")
+        fields = {widget.elem_id: value for widget, value in zip(handler.outputs, result, strict=True)}
+        self.assertIn(("Scannen", A), fields["native-action-verb"]["choices"])
+        self.assertIn("Close", fields["native-action-verb"]["choices"])
+        self.assertEqual(fields["studio-custom-verb-status"], "Spielaktion gespeichert: Scannen.")
+        self.assertEqual(parse_document(result[0]).custom_verbs[0].id, A)
