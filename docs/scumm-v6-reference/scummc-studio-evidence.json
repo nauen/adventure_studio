@@ -975,12 +975,13 @@
     "builtin:drawObjectAt": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Native Interaktionsabläufe → Objekt versetzen → sichtbares Raumobjekt und Ziel auf dem nativen Raster wählen.",
-      "export": "Aus regulärem Studio-Export im Leuchtturm: Bild und Klickziel wandern zusammen. Der alte Ort bleibt leer und ist kein Ziel mehr. Der Klick am neuen Ort stellt den Ausgangszustand wieder her; beide bisherigen Endläufe bestanden.",
+      "studio": "Native Interaktionsabläufe → Objekt versetzen → sichtbares Raumobjekt und Ziel auf dem nativen Raster wählen. Eine freistehende Requisite kann auch aus einem anderen Raum gewählt werden.",
+      "export": "Aus regulärem Studio-Export im Leuchtturm: Bild und Klickziel wandern zusammen. Der alte Ort bleibt leer und ist kein Ziel mehr. Der Klick am neuen Ort stellt den Ausgangszustand wieder her; beide bisherigen Endläufe bestanden. Station 7: Die geladene Prüflampe erscheint und reagiert an der Zielposition, ohne ihren ursprünglichen Platz zu ändern.",
       "offen": "Weitere Abwandlungen des Befehls und besonderer Esc-/Kombinationseffekte separat nativ abgleichen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47309887800/artifacts/15829165945"
+        "https://github.com/nauen/adventure_studio/actions/runs/47309887800/artifacts/15829165945",
+        "https://github.com/nauen/adventure_studio/actions/runs/48117161330/artifacts/16193797308"
       ]
     },
     "builtin:getActorWalkBox": {
@@ -2086,6 +2087,17 @@
         "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L2164-L2168",
         "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/scumm.cpp#L1765-L1770",
         "https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/actor.cpp#L1359-L1361"
+      ]
+    },
+    "builtin:loadFlObject": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Native Interaktionsabläufe → Objekt versetzen → freistehende Requisite aus ihrem Ursprungsraum wählen und im aktuellen Raum platzieren.",
+      "export": "Station 7: Im bytegleichen Studio-Export lädt ScummVM Bild und Klickziel der Prüflampe. Die ursprüngliche Stelle bleibt erhalten. Nach Rückkehr wird sie erst durch ein erneutes Auslösen wieder eingesetzt; beide Endläufe und der Kontrollspielstand sind unverändert.",
+      "offen": "Raumgebundene Elternobjekte, Skripte und spezielle Ressourcennutzungen separat prüfen. Ladezeitpunkte außerhalb der regulären Objektplatzierung sind nicht abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L369",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48117161330/artifacts/16193797308"
       ]
     }
   },

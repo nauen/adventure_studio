@@ -1,6 +1,6 @@
 # Station 7: Eine Requisite aus einem anderen Raum einsetzen
 
-**Phase 2, nicht abgenommen.** Eine Person verwendet die bereits gestaltete
+**Im normalen Studio und unverändertem ScummVM nachgewiesen.** Eine Person verwendet die bereits gestaltete
 Prüflampe aus dem Kontrollraum im Technikgang. Sie wählt die Requisite und
 eine Position als normalen Interaktionsschritt am Statuspult. Nach Speichern
 und Wiederöffnen erscheint die Lampe im regulären Export an der Zielposition
@@ -42,5 +42,18 @@ Bildzustand 1 gilt für dieselbe Requisite in beiden Räumen; der Zielraum
 bestimmt ihre aktuellen Palettenfarben. Raumgebundene Elternobjekte,
 eingebackene Hintergründe, Ausgänge und aufgehängte Skript-/Inventarregeln
 sind keine freistehenden Requisiten. Diese Kombinationen sind nicht in
-diesem Paket abgenommen. Die Pflichtabnahme bleibt offen bis Browser
-und unverändertes ScummVM denselben Studio-Export bestätigt haben.
+diesem Paket abgenommen. Der vollständige ScummC-v6-Umfang ist damit nicht abgenommen.
+
+## Nachweis im normalen Studio
+
+[Chrome und gespeichertes Projekt](https://github.com/nauen/adventure_studio/actions/runs/48116167382/artifacts/16193051749): Prüflampe am vorhandenen
+Statuspult auswählen, positionieren, speichern, bei 430 px wieder öffnen
+und ohne Nacharbeit exportieren. Die gespeicherte Datei unterscheidet
+sich ausschließlich durch diesen Schritt.
+
+[Unverändertes ScummVM mit genau diesem Export](https://github.com/nauen/adventure_studio/actions/runs/48117161330/artifacts/16193797308):
+Die Lampe ist im Technikgang an (112, 80) sichtbar und anklickbar;
+„Ansehen“ zeigt ihre Beschreibung. Im Kontrollraum bleibt der Quellort
+(208, 72) erhalten. Nach Rückkehr in den Technikgang erscheint sie erst,
+wenn der Spieler die Aktion erneut auslöst. Beide bisherigen Endläufe
+und der Kontrollspielstand bleiben erhalten.
