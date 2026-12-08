@@ -1,7 +1,6 @@
 # Ein SCUMM-Spielpaket prüfen und Ressourcen entnehmen
 
-Phase 2, Werkzeug **rd**, vorbereiteter Teilablauf; kein Studio- oder
-Produktnachweis. Ein Autor will im Bereich **Export** nachvollziehen, ob das
+Phase 2, Teilnachweis für **rd**, keine neue Produktabnahme. Ein Autor will im Bereich **Export** nachvollziehen, ob das
 bereits gebaute Spiel die erwarteten Räume, Skripte und Kostüme enthält, und
 eine Ressource für die Weiterarbeit entnehmen. Die Vorschau darf das Paket
 nicht neu bauen oder verändern.
@@ -63,5 +62,22 @@ Der Spiel-Export wird nicht ausgeführt oder ersetzt.
 [GitHub Actions wiederholte den Vergleich](https://github.com/nauen/adventure_studio/actions/runs/47974158793).
 Der isolierte Studio-Lesekern meldet außerdem fehlende Paketteile und
 unpassende Adressen. Station 7 liefert die drei vollständigen nativen
-SOUN-Blöcke zusätzlich, nicht die falsch benannten Teildateien. Entnahme
-im normalen Studio und getrennte Konvertierung bleiben noch zu prüfen.
+SOUN-Blöcke zusätzlich, nicht die anders gerahmten Teildateien. Die
+separate Auswertung dieser Audio-Unterformate bleibt offen.
+
+## Nachweis im regulären Studio
+
+Unter **Ressourcen im Spielpaket** wurde der neue Professor-Export am
+Desktop ohne weiteren Build geprüft. Am Handy wurde genau dasselbe ZIP
+ausgewählt. Beide Ansichten zeigten fünf Räume und 144 Ressourcen. Der
+COST-Filter zeigte die fünf tatsächlich verlinkten Kostüme. Sowohl die
+einzeln ausgewählte Originalressource als auch das ZIP mit allen fünf
+Kostümen waren zwischen Desktop, Handy und Referenzbytes identisch.
+Ein Archiv ohne `tentacle.000` zeigte in beiden Ansichten eine verständliche
+Meldung und entfernte den vorherigen Download.
+
+[Chrome-Berichte und Downloads](https://github.com/nauen/adventure_studio/actions/runs/47975063214/artifacts/16129218051) ·
+[Genau derselbe Spiel-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47969940079/artifacts/16127573040).
+Der SHA-256 des spielbaren Pakets ist in beiden Nachweisen identisch.
+Kein Nachweis für zusätzliche Archivprofile oder die einzelnen
+Audio-Geräteformate, kein Ersatz für die spätere Release-Abnahme.
