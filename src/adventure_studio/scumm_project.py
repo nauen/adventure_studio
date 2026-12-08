@@ -33,7 +33,7 @@ from .scumm_room_notice import RoomNoticeStep
 from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges, membership_values
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
-from .scumm_verb_presentation import VerbPresentationStep
+from .scumm_verb_presentation import VerbIconBinding, VerbPresentationStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
@@ -687,6 +687,7 @@ class GameDocument:
     inventory_layout: tuple[int, int] = DEFAULT_INVENTORY_LAYOUT
     state_lists: tuple[StateList, ...] = ()
     cursor_appearance: CursorAppearance | None = None
+    verb_icons: tuple[VerbIconBinding, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -990,6 +991,9 @@ def document_dict(document: GameDocument) -> dict:
             "x": document.cursor_appearance.x, "y": document.cursor_appearance.y,
             "transparent": document.cursor_appearance.transparent,
         }} if document.cursor_appearance is not None else {}),
+        **({"verb_icons": [{"verb": icon.verb, "item_id": icon.item_id}
+                           for icon in sorted(document.verb_icons, key=lambda x: x.verb)]}
+           if document.verb_icons else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
                               for asset in document.music_assets]}
            if document.music_assets else {}),
@@ -1179,6 +1183,14 @@ def _validate_document(document: GameDocument) -> None:
     inventory_layout(document.inventory_layout)
     if document.cursor_appearance is not None and not isinstance(document.cursor_appearance, CursorAppearance):
         raise ValueError("Ungültige Zeigergrafik.")
+    if not isinstance(document.verb_icons, tuple) or any(
+            not isinstance(binding, VerbIconBinding) for binding in document.verb_icons):
+        raise ValueError("Spielverbsymbole benötigen gültige Zuordnungen.")
+    if len({binding.verb for binding in document.verb_icons}) != len(document.verb_icons):
+        raise ValueError("Für jedes Spielverb ist genau eine Darstellung auswählbar.")
+    inventory_ids = {spot.id for room in document.rooms for spot in room.hotspots if spot.pickup}
+    if any(binding.item_id not in inventory_ids for binding in document.verb_icons):
+        raise ValueError("Das ausgewählte Spielverbsymbol ist nicht mehr im Projekt vorhanden.")
     if (not isinstance(document.state_lists, tuple)
             or any(not isinstance(item, StateList) for item in document.state_lists)):
         raise ValueError("Wertelisten müssen aus typisierten Einträgen bestehen.")
@@ -2558,7 +2570,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance", "verb_icons"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -3103,6 +3115,11 @@ def parse_document(source: str) -> GameDocument:
         fields = {"width", "height", "pixels", "x", "y", "transparent"}
         cursor_data = _only(data["cursor_appearance"], fields, fields)
         cursor = CursorAppearance(**{**cursor_data, "pixels": _decode_pixels(cursor_data["pixels"])})
+    raw_icons = data.get("verb_icons", [])
+    if not isinstance(raw_icons, list):
+        raise ValueError("Spielverbsymbole müssen als Liste vorliegen.")
+    icon_fields = {"verb", "item_id"}
+    verb_icons = tuple(VerbIconBinding(**_only(icon, icon_fields, icon_fields)) for icon in raw_icons)
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -3110,7 +3127,8 @@ def parse_document(source: str) -> GameDocument:
                             tuple(animation_cues), tuple(templates), data.get("ego_costume"),
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
-                            inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor)
+                            inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
+                            verb_icons)
     _validate_document(document)
     return document
 
@@ -3144,7 +3162,8 @@ def export_document(document: GameDocument, directory: Path) -> None:
                         if sequence.additional_conditions else {})}
                     for sequence in document.interaction_sequences
                     if isinstance(sequence.steps[-1], EndGameStep))
-    write_game_sources(rooms, directory, endings=endings)
+    write_game_sources(rooms, directory, endings=endings,
+                       verb_icon_ids=frozenset(binding.item_id for binding in document.verb_icons))
     for asset in document.music_assets:
         (directory / f"{asset.id}.mid").write_bytes(asset.midi)
     for asset in document.sound_assets:
