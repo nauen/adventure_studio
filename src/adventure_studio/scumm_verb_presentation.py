@@ -1,5 +1,6 @@
 """Presentation of the existing classic v6 verbs, not their game logic."""
 from dataclasses import dataclass
+import re
 
 from .scumm_room_notice import RoomNoticeStep, room_notice_literal
 
@@ -18,6 +19,18 @@ VERB_AVAILABILITY_LABELS = {"available": "Anklickbar", "disabled": "Sichtbar, ab
 VERB_AVAILABILITY_MODES = {"available": 0, "disabled": 1, "hidden": 2}
 SPECIAL_KEYS = {"Keine Taste": 0, "Rücktaste": 8, "Tab": 9, "Enter": 13,
                 "Leertaste": 32, "Entf": 127}
+
+
+@dataclass(frozen=True)
+class VerbIconBinding:
+    verb: str
+    item_id: str
+
+    def __post_init__(self):
+        if not isinstance(self.verb, str) or self.verb not in SCREEN_VERBS:
+            raise ValueError("Bitte ein sichtbares klassisches Spielverb wählen.")
+        if not isinstance(self.item_id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.item_id):
+            raise ValueError("Bitte ein vorhandenes Inventarsymbol wählen.")
 
 
 @dataclass(frozen=True)
@@ -91,10 +104,54 @@ def inject_classic_verb_availability(source, header):
     return source, header.replace(header_marker, "bit verbsOn;\nint* ASVerbAvailability;\n\n" + header_marker, 1)
 
 
-def emit_verb_presentation(step, indent, byte_for=None):
-    commands = [f"setCurrentVerb({step.verb});"]
-    if step.label is not None:
-        commands.append(f"setVerbName({room_notice_literal(step.label, byte_for)});")
+def install_verb_graphics(source, header, objects):
+    """Use native room images for the real slots; keep %v text in hidden aliases."""
+    if not objects:
+        return source, header
+    if (set(objects) - SCREEN_VERBS.keys()
+            or any(not isinstance(value, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value)
+                   for value in objects.values())):
+        raise ValueError("Grafische Spielverben brauchen gültige Ressourcen.")
+
+    def replace_one(before, after):
+        nonlocal source
+        if source.count(before) != 1:
+            raise ValueError("Unerwarteter Aufbau der nativen Spielverben.")
+        source = source.replace(before, after, 1)
+
+    caption = "ASCaptionVerb"
+    replace_one("%v{sntcVerb}", "%v{ASCaptionVerb}")
+    start = "        sntcVerb = WalkTo;"
+    replace_one(start, start + f"\n        {caption} = WalkTo;")
+    update = "                sntcVerb = vrb;"
+    case_lines = [f"                {caption} = vrb;"]
+    declarations = [f"int {caption};"]
+    for verb, obj in sorted(objects.items()):
+        alias = "ASCaption" + verb
+        declarations.append(f"verb {alias};")
+        case_lines.append(f"                if(vrb == {verb}) {caption} = {alias};")
+        init = f"        setCurrentVerb({verb});\n        initVerb();\n"
+        pattern = re.escape(init) + r'        setVerbName\(([^\n]+)\);\n'
+        found = list(re.finditer(pattern, source))
+        if len(found) != 1:
+            raise ValueError(f"Native Beschriftung für {verb} nicht eindeutig.")
+        default = found[0][1]
+        alias_setup = (
+            f"        setCurrentVerb({alias});\n        initVerb();\n"
+            f"        setVerbName({default});\n        setVerbOff();\n"
+        )
+        replace_one(found[0][0], alias_setup + init + f"        setVerbObject({obj},ResRoom);\n")
+    replace_one(update, update + "\n" + "\n".join(case_lines))
+    return source, header + "\n" + "\n".join(declarations) + "\n"
+
+
+def emit_verb_presentation(step, indent, byte_for=None, *, graphic_verbs=()):
+    verb = f"setCurrentVerb({step.verb});"
+    label = None if step.label is None else f"setVerbName({room_notice_literal(step.label, byte_for)});"
+    if label is not None and step.verb in graphic_verbs:
+        commands = [f"setCurrentVerb(ASCaption{step.verb});", label, verb]
+    else:
+        commands = [verb] if label is None else [verb, label]
     if step.key is not None:
         commands.append(f"setVerbKey({step.key});")
     if step.availability is not None:

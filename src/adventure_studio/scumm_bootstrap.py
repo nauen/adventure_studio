@@ -703,7 +703,7 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
-                                 runtime_object_names=None, room_cues=(), state_lists=()) -> str:
+                                 runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -1315,7 +1315,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
             elif isinstance(step, VerbPresentationStep):
                 instructions.append(emit_verb_presentation(step, "            ",
-                                    voice_charset.byte_for if voice_charset else None))
+                                    voice_charset.byte_for if voice_charset else None,
+                                    graphic_verbs=graphic_verbs))
             elif isinstance(step, RoomNoticeStep):
                 instructions.append(emit_room_notice(step, "            ",
                                                      voice_charset.byte_for if voice_charset else None,
@@ -1547,7 +1548,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += "                printBegin();\n"
         for settings in end_verb_presentations.values():
             commit += emit_verb_presentation(settings, "                ",
-                                             voice_charset.byte_for if voice_charset else None)
+                                             voice_charset.byte_for if voice_charset else None,
+                                             graphic_verbs=graphic_verbs)
         for step in inventory_steps:
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():

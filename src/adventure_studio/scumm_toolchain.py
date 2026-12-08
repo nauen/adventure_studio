@@ -380,6 +380,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     if any(isinstance(step, VerbPresentationStep) and step.availability is not None
            for sequence in document.interaction_sequences for step in sequence.steps):
         bootstrap, header = inject_classic_verb_availability(bootstrap, header)
+    from .scumm_verb_presentation import install_verb_graphics
+    verb_objects = {binding.verb: f"{binding.item_id}Icon" for binding in document.verb_icons}
+    bootstrap, header = install_verb_graphics(bootstrap, header, verb_objects)
     if document.cursor_appearance is not None:
         from .scumm_assets import _indexed_bmp
         from .scumm_cursor import install_cursor_appearance
@@ -430,7 +433,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 inventory_rooms=document.rooms,
                                                 music_assets=document.music_assets,
                                                 runtime_object_names=renamed_objects.get(room.name),
-                                                room_cues=document.room_cues, state_lists=document.state_lists)
+                                                room_cues=document.room_cues, state_lists=document.state_lists,
+                                                graphic_verbs=verb_objects)
         room_source.write_text(rendered, encoding="utf-8")
         compiler_source = room_source
         if room.palette_cycles:
