@@ -23,7 +23,7 @@ from examples.build_station import EXAMPLE, author_project
 
 VERB = "ASResearchScan"
 ROOF = (400, 192)
-SCAN_BUTTON = (700, 218)
+SCAN_BUTTON = (236, 577)
 LEGACY_CLOSE = (232, 565)
 KEY = "z"
 COLORS = ((138, 178, 67), (190, 132, 59), (48, 250, 240))
@@ -40,7 +40,7 @@ def bootstrap(source):
         f"        setCurrentVerb({VERB});\n"
         "        initVerb();\n"
         '        setVerbName("SCAN");\n'
-        "        setVerbXY(245,14);\n"
+        "        setVerbXY(10,192);\n"
         "        setVerbColor(color);\n"
         "        setVerbHiColor(hiColor);\n"
         "        setVerbDimColor(dimColor);\n"
