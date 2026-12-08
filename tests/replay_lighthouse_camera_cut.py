@@ -84,6 +84,7 @@ def observe_saved(viewport, output, process, door):
     left = await_x(160,"normal-final",previous=240)
     begin()
     await_x(480,"before-escape",previous=160)
+    subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
     start = time.monotonic()
     skipped = await_x(160,"escape-final",timeout=1.8)
     assert time.monotonic() - start < 1.8
