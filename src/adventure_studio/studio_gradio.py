@@ -5013,16 +5013,20 @@ def make_app():
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
                      native_verb_availability, native_step_loaded, native_step_selection]
-        def native_choose_sequence(raw, room, evt: gr.SelectData):
-            identity = evt.value if evt.selected else None
+        def native_choose_sequence(raw, identity, room, loaded_step, loaded_condition):
+            if (loaded_step is not None and loaded_step[0] == identity
+                    and loaded_condition is not None and loaded_condition[0] == identity):
+                # An authoring action already loaded this identity atomically.
+                # Preserve a draft or a non-first step instead of resetting it.
+                return (gr.skip(),) * (3 + len(condition_outputs) + len(step_form))
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
             return (*view, *condition, *native_step_update(raw, identity, view[0]["value"]))
 
-        # Use the explicit chosen identity. Gradio also emits generic input
-        # on blur, which is not an authoritative new interaction selection.
-        # Edits still validate their loaded identity against the project.
-        native_sequence.select(native_choose_sequence, [native_state, native_room],
+        # A changed selection loads both drafts. Programmatic updates that
+        # already published the same identity are skipped above.
+        native_sequence.change(native_choose_sequence,
+                              [native_state, native_sequence, native_room, native_step_loaded, native_condition_loaded],
                               [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
                               queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,
