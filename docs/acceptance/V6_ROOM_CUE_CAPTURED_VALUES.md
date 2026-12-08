@@ -33,7 +33,11 @@ Spielen nach rund 0,38 s beobachtet, vor Ablauf der vier Sekunden.
 Diese Probe belegt die native Semantik, noch keinen Studio-Autorenablauf.
 
 [ScummC übergibt die Argumente anhand des normalen Skriptaufrufs](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1699-L1732).
-[Der normale v6-Aufruf liest eine Argumentliste mit 25 Plätzen](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L936-L942).
-Das ist keine Grenze für die Anzahl der Aktionen im Studio. Frei je
-Aufruf gebundene Parameter, andere native Startvarianten und die Abdeckung
-aller möglichen Ausdrucksformen sind nicht Bestandteil dieser Abnahme.
+[ScummVM liest beim normalen v6-Aufruf bis zu 25 Argumentplätze](https://github.com/scummvm/scummvm/blob/v2.8.1/engines/scumm/script_v6.cpp#L936-L942).
+Der [mitgelieferte ScummC-v6-Compiler](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_target.c#L40-L52)
+kann für einen solchen Ablauf aber nur die lokalen Adressen 0x4000 bis
+0x400F belegen. Die Gegenprobe scheiterte ab Adresse 0x4010: höchstens
+16 verschiedene Werte je Ablauf, nicht 16 Aktionen. Das ist die Grenze
+dieses Compilers, keine aus dem größeren Interpreterpuffer abgeleitete
+Studio-Grenze. Frei je Aufruf gebundene Parameter, andere native
+Startvarianten und weitere Ausdrucksformen bleiben offen.
