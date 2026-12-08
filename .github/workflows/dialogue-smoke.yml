@@ -34,7 +34,9 @@ jobs:
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure --disable-gtk --disable-freetype --disable-readline
           make -j2 scvm
-          test -x scvm
+          exe="$(find "$PWD" -type f -name scvm -executable -print -quit)"
+          test -n "$exe"
+          echo "LEGACY_SCVM=$exe" >> "$GITHUB_ENV"
       - name: Observe startup, pause and live state without editing game files
         run: |
           mkdir -p /tmp/scvm-proof
@@ -47,7 +49,7 @@ jobs:
             ( cd "$path" && sha256sum tentacle.000 tentacle.001 >reports/linked.sha256 )
             set +e
             printf '%s\n' 'help' 'help show' 'show vm' 'breakpoint 1 0' 'run' 'show vm' 'show thread' 'show actor 1' 'quit' |
-              timeout 25s xvfb-run -a /tmp/scvm-source/scvm -dir "$path" -key 105 -dbg tentacle >"$path/reports/debugger.log" 2>&1
+              timeout 25s xvfb-run -a "$LEGACY_SCVM" -dir "$path" -key 105 -dbg tentacle >"$path/reports/debugger.log" 2>&1
             rc="$?"
             set -e
             printf '%s\n' "$rc" >"$path/reports/returncode.txt"
