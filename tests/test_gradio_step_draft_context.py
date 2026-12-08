@@ -50,7 +50,7 @@ class StepDraftContextTest(unittest.TestCase):
         self.assertEqual(sequence_steps(edited, yes), ("Objekt StatusPanel: Zustand 0",))
         self.assertEqual(action_amount(updater, updater.fn(edited, no, 0, shown[-2])), 1)
 
-    def test_switched_interaction_refreshes_shared_form_without_queue(self):
+    def test_switched_interaction_shares_authoring_order_with_variant_edits(self):
         from adventure_studio.studio_gradio import make_app
         app = make_app()
         sequence = next(c for c in app.blocks.values()
@@ -60,7 +60,8 @@ class StepDraftContextTest(unittest.TestCase):
         by_name = {getattr(f.fn, "__name__", ""): f for f in app.fns.values()}
         direct = by_name["native_choose_sequence"]
         self.assertEqual(direct.targets, [(sequence._id, "change")])
-        self.assertFalse(direct.queue, "Selecting an interaction must not wait on unrelated refresh jobs")
+        self.assertEqual(direct.concurrency_id, "native-step-editor")
+        self.assertEqual(direct.concurrency_limit, 1)
         self.assertIn(amount, direct.outputs)
         condition_selection = next(c for c in app.blocks.values()
                                    if getattr(c, "elem_id", None) == "native-condition-selection")
@@ -98,5 +99,7 @@ class StepDraftContextTest(unittest.TestCase):
         stayed = select.fn(raw, "Service|StatusPanel|Open", "Service",
                            ("Service|StatusPanel|Open", 1, chosen[-2][2]), loaded_condition)
         self.assertEqual(stayed, (gr.skip(),) * len(chosen))
+        refreshed = select.fn(raw, "Service|StatusPanel|Open", "Service", chosen[-2], None)
+        self.assertEqual(action_amount(select, refreshed), gr.skip())
         switched = select.fn(raw, "Service|AlarmPanel|Close", "Service", chosen[-2], loaded_condition)
         self.assertEqual(action_amount(select, switched), 1)

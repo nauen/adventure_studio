@@ -7,10 +7,16 @@ permissions:
   actions: read
 jobs:
   editor:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [candidate, baseline]
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.version == 'baseline' && 'a7bf1c6b0239c53321d7b4608cc8cf3cc4307b91' || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -41,6 +47,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: studio-quick-action-roundtrip-log
+          name: studio-quick-action-roundtrip-log-${{ matrix.version }}
           path: /tmp/editor-short/
           if-no-files-found: ignore
