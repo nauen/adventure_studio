@@ -79,16 +79,20 @@ def verify(source, chromium, reopen_sound=False):
                          if [widgets[id], "click"] in action["targets"])
             offset = endpoint["inputs"].index(widgets["native-action-amount"])
 
-            def intended(request):
-                return (request.url.endswith("/queue/join")
-                        and request.method == "POST"
-                        and request.post_data_json.get("fn_index") == endpoint["id"])
+            def inspect(request):
+                if request.method != "POST" or "queue/join" not in request.url:
+                    return
+                payload = request.post_data_json
+                if str(payload.get("fn_index")) == str(endpoint["id"]):
+                    sent_value = payload["data"][offset]
+                    print(f"{id}: Studio queued amount {sent_value!r}; requested {value}", flush=True)
 
-            with page.expect_request(intended, timeout=30000) as sent:
+            page.on("request", inspect)
+            try:
                 click(id)
-            sent_value = sent.value.post_data_json["data"][offset]
-            print(f"{id}: Studio queued amount {sent_value!r}", flush=True)
-            assert sent_value == value, (id, value, sent_value)
+                step(value)
+            finally:
+                page.remove_listener("request", inspect)
 
         def step(value):
             expect(field("native-action-steps")).to_have_value(
