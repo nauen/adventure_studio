@@ -452,7 +452,8 @@ def make_app():
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
     from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
-    from .scumm_room_notice import MODAL_TEXT_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
+    from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
+                                     ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
     from .studio_sequences import CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_CUE_KINDS, ROOM_CUE_WAIT
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND)
@@ -3810,12 +3811,13 @@ def make_app():
             updates[7] = action_animation_choices(raw, actor, kind, animation)
             text_label = ("Text im Bild" if kind == RASTER_TEXT_KIND else
                           "Text des Bestätigungsfensters" if kind == MODAL_TEXT_KIND else
+                          "Text im Testprotokoll" if kind == DEBUG_CHECKPOINT_KIND else
                           "Taste (leer: unverändert)" if kind == VERB_PRESENTATION_KIND else "Text der Raummeldung")
             text_placeholder = "Zum Beispiel x; Keine Taste entfernt die Belegung" if kind == VERB_PRESENTATION_KIND else ""
             return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
                     native_cue_options(raw, room, kind),
                     gr.update(label=text_label, placeholder=text_placeholder),
-                    gr.update(visible=kind not in (MODAL_TEXT_KIND, VERB_PRESENTATION_KIND)),
+                    gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
                     gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND),
                     gr.update(visible=kind == VERB_PRESENTATION_KIND))
 
@@ -6996,7 +6998,7 @@ def make_app():
             if kind in ROOM_CUE_KINDS:
                 args = (*args[:index], cue, *args[index + 1:])
             if kind in ROOM_NOTICE_KINDS:
-                if kind == MODAL_TEXT_KIND:
+                if kind in POSITIONLESS_NOTICE_KINDS:
                     notice_x = notice_y = None
                 args = (*args[:index + 2], notice_x, notice_y, args[index + 4],
                         notice_text, *args[index + 6:])
