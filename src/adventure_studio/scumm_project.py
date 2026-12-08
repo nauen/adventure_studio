@@ -268,13 +268,16 @@ class MoveActorStep:
 
 
 SAVED_ACTOR_POSITION_KIND = "Figur an gespeicherte Position setzen"
+WALK_TO_SAVED_POSITION_KIND = "Figur zu gespeicherter Position laufen lassen"
+SAVED_ACTOR_POSITION_KINDS = (SAVED_ACTOR_POSITION_KIND, WALK_TO_SAVED_POSITION_KIND)
 
 
 @dataclass(frozen=True)
-class PlaceActorAtSavedPositionStep:
+class SavedActorPositionStep:
     actor_id: str
     x_value: str
     y_value: str
+    walk: bool = False
 
 
 @dataclass(frozen=True)
@@ -684,7 +687,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | PlaceActorAtSavedPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -783,7 +786,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
             names.update((step.name, step.left, step.right))
         elif isinstance(step, SampleRoomPositionStep):
             names.add(step.name)
-        elif isinstance(step, PlaceActorAtSavedPositionStep):
+        elif isinstance(step, SavedActorPositionStep):
             names.update((step.x_value, step.y_value))
         elif isinstance(step, SelectGameValueStep):
             names.update((step.name, step.index))
@@ -833,8 +836,9 @@ def _step_dict(step) -> dict:
         if isinstance(step, TimedObjectStateStep)
         else {"type": "move_actor", **vars(step)}
         if isinstance(step, MoveActorStep)
-        else {"type": "place_actor_at_saved_position", **vars(step)}
-        if isinstance(step, PlaceActorAtSavedPositionStep)
+        else {"type": "walk_actor_to_saved_position" if step.walk else "place_actor_at_saved_position",
+              "actor_id": step.actor_id, "x_value": step.x_value, "y_value": step.y_value}
+        if isinstance(step, SavedActorPositionStep)
         else {"type": "transfer_actor_zclip", **vars(step)}
         if isinstance(step, TransferActorZClipStep)
         else {"type": "walk_actor", **vars(step)}
@@ -2140,7 +2144,7 @@ def _validate_document(document: GameDocument) -> None:
                 local_actors = {actor.id for actor in document.actors if
                                 actor.room == room.name or (actor.id, room.name) in transfer_destinations}
                 validate_actor_target(step, local_actors, {object.id for object in room.hotspots})
-            elif isinstance(step, PlaceActorAtSavedPositionStep):
+            elif isinstance(step, SavedActorPositionStep):
                 if not isinstance(step.actor_id, str) or step.actor_id not in actors_by_id:
                     raise ValueError("Für die gespeicherte Position eine vorhandene Figur wählen.")
                 check_value_reference(step.x_value)
@@ -2528,10 +2532,11 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, {"type", "actor_id", "x", "y"},
                          {"type", "actor_id", "x", "y"})
             steps.append(MoveActorStep(step["actor_id"], step["x"], step["y"]))
-        elif kind == "place_actor_at_saved_position":
+        elif kind in ("place_actor_at_saved_position", "walk_actor_to_saved_position"):
             fields = {"type", "actor_id", "x_value", "y_value"}
             step = _only(raw_step, fields, fields)
-            steps.append(PlaceActorAtSavedPositionStep(step["actor_id"], step["x_value"], step["y_value"]))
+            steps.append(SavedActorPositionStep(step["actor_id"], step["x_value"], step["y_value"],
+                                                walk=kind == "walk_actor_to_saved_position"))
         elif kind == "transfer_actor_zclip":
             fields = {"type", "actor_id", "room", "x", "y", "plane"}
             step = _only(raw_step, fields, fields)

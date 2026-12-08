@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
-from adventure_studio.scumm_project import ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KIND, parse_document
+from adventure_studio.scumm_project import ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KIND, WALK_TO_SAVED_POSITION_KIND, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (append_selected_sequence_step, append_sequence_step,
                                                compose_story_project, set_sequence_condition, set_sequence_skippable)
@@ -68,9 +68,11 @@ def return_fixture():
     return story, set_sequence_skippable(raw, "Service|StatusPanel|Pull", True)
 
 
-def run(output, restore=False):
+def run(output, restore=False, walk=False):
     output.mkdir(parents=True, exist_ok=True)
     story, raw = return_fixture() if restore else fixture()
+    restore = restore or walk
+    position_kind = WALK_TO_SAVED_POSITION_KIND if walk else SAVED_ACTOR_POSITION_KIND
     verb = "Pull" if restore else "Open"
     identity = f"{ROOM}|{PANEL}|{verb}"
     action = f"{ROOM} / {PANEL} / {verb}"
@@ -78,8 +80,11 @@ def run(output, restore=False):
     seed.write_text(canonical_studio_project(story, raw))
     expected = raw
     if restore:
-        expected = append_selected_sequence_step(raw, identity, SAVED_ACTOR_POSITION_KIND,
+        expected = append_selected_sequence_step(raw, identity, position_kind,
                                                  "SpeakerRobot", "var:SavedY", "var:SavedX", None)
+        if walk:
+            expected = append_selected_sequence_step(expected, identity, "Auf Actor warten",
+                                                     "SpeakerRobot", None, None, None)
     else:
         for _, token, target in (SOURCE_X, SOURCE_Y):
             expected = append_selected_sequence_step(expected, identity, ROOM_POSITION_VALUE_KIND,
@@ -105,12 +110,17 @@ def run(output, restore=False):
                     return page.locator("#native-action-steps textarea")
                 if width == 1440:
                     if restore:
-                        select(page, "native-action-kind", SAVED_ACTOR_POSITION_KIND)
+                        select(page, "native-action-kind", position_kind)
                         select(page, "native-action-actor", "SpeakerRobot")
                         select(page, "native-action-target", "Variable: SavedX")
                         select(page, "native-action-animation", "Variable: SavedY")
                         page.locator("#native-action-add-selected").click()
                         expect(steps()).to_have_value(re.compile(r"SpeakerRobot.*SavedX, SavedY"))
+                        if walk:
+                            select(page, "native-action-kind", "Auf Actor warten")
+                            select(page, "native-action-actor", "SpeakerRobot")
+                            page.locator("#native-action-add-selected").click()
+                            expect(steps()).to_have_value(re.compile(r"warten.*SpeakerRobot|SpeakerRobot.*warten",re.I))
                     else:
                         for label, token, target in (SOURCE_X, SOURCE_Y):
                             select(page, "native-action-kind", ROOM_POSITION_VALUE_KIND)
@@ -128,7 +138,7 @@ def run(output, restore=False):
                         if "SavedX, SavedY" not in box.input_value():
                             box.click()
                             picker.get_by_role("option", name=re.compile(r"SpeakerRobot.*SavedX, SavedY")).click()
-                        expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(SAVED_ACTOR_POSITION_KIND)
+                        expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(position_kind)
                         expect(page.locator("#native-action-actor [role=combobox]")).to_have_value("SpeakerRobot")
                         expect(page.locator("#native-action-target [role=combobox]")).to_have_value("Variable: SavedX")
                         expect(page.locator("#native-action-animation [role=combobox]")).to_have_value("Variable: SavedY")
@@ -159,4 +169,4 @@ def run(output, restore=False):
 
 
 if __name__=="__main__":
-    run(Path(sys.argv[1]), "--restore" in sys.argv[2:])
+    run(Path(sys.argv[1]), "--restore" in sys.argv[2:], "--walk" in sys.argv[2:])

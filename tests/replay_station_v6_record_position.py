@@ -46,7 +46,7 @@ def observe(output, process):
 
 
 
-def observe_return(output, process):
+def observe_return(output, process, walk=False):
     from adventure_studio.scumm_dialogue_probe import actor_color_component
     from adventure_studio.scumm_station_probe import ACTORS
     from gradio_browser_v6_record_position import RETURN_PENDING
@@ -78,10 +78,24 @@ def observe_return(output, process):
         image.save(output/(label+"-missing.png"))
         raise AssertionError((label,position,center,area))
 
+    def verify_motion_frame(label, low, high, timeout=9):
+        until = time.monotonic() + timeout
+        while time.monotonic() < until:
+            assert process.poll() is None
+            image=ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+            area, center = actor_color_component(image,(192,315,832,451),ACTORS["robot"][0],18)
+            if center and area>=500 and low < (center[0]-192)/2 < high:
+                image.save(output/(label+".png"))
+                return (center[0]-192)/2
+            time.sleep(.025)
+        image.save(output/(label+"-missing.png"))
+        raise AssertionError((label,low,high,center,area))
+
     verify_position("original",(288,135))
     act(OPEN); verify_position("first-position-sampled",(288,135),SAMPLED)
     act(CLOSE); verify_position("relocated",(220,116),MOVED)
     act(PULL); start = verify_position("normal-return-pending",(220,116),RETURN_PENDING)
+    first_walk_x = verify_motion_frame("first-path-intermediate",228,278) if walk else None
     reached = verify_position("first-recorded-position-restored",(288,135),RETURN_PENDING)
     assert reached-start>2.8
 
@@ -96,14 +110,16 @@ def observe_return(output, process):
     act(PULL); skip = verify_position("second-return-pending",(100,96),RETURN_PENDING)
     time.sleep(.6)
     subprocess.run(["xdotool","key","Escape"],check=True,timeout=5)
-    early = verify_position("escape-restores-new-measurement",(220,116),RETURN_PENDING,timeout=3.0)
-    assert early-skip<3.1
+    escape_walk_x = verify_motion_frame("escape-path-intermediate",112,206,timeout=3.2) if walk else None
+    early = verify_position("escape-restores-new-measurement",(220,116),RETURN_PENDING,timeout=4.0 if walk else 3.0)
+    assert early-skip<(4.8 if walk else 3.1)
     return {"first_restored":[288,135],"second_restored_on_escape":[220,116],
             "invalid_retained":[220,116],"normal_seconds":round(reached-start,3),
-            "escape_seconds":round(early-skip,3)}
+            "escape_seconds":round(early-skip,3),
+            **({"first_walk_intermediate_x":first_walk_x,"escape_walk_intermediate_x":escape_walk_x} if walk else {})}
 
 
-def verify(browser, output, restore=False):
+def verify(browser, output, restore=False, walk=False):
     output.mkdir(parents=True, exist_ok=True)
     b=json.loads((browser/"chrome-position.json").read_text())
     project, archive = browser/"saved.studio.json", browser/"adventure.zip"
@@ -117,7 +133,7 @@ def verify(browser, output, restore=False):
             (game/name).write_bytes(linked.read(name))
     for name in ("tentacle.000","tentacle.001"):
         assert sha256((game/name).read_bytes()).hexdigest()==b["linked_sha256"][name]
-    scoped=run(game,output/"probe",game/"project.json",service_check_only=True,service_observer=observe_return if restore else observe)
+    scoped=run(game,output/"probe",game/"project.json",service_check_only=True,service_observer=(lambda root, process: observe_return(root, process, walk)) if restore or walk else observe)
     assert scoped["service_check_passed"]
     ends=run(game,output/"both-endings",game/"project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
@@ -128,4 +144,4 @@ def verify(browser, output, restore=False):
 
 
 if __name__=="__main__":
-    verify(*map(Path,sys.argv[1:3]), "--restore" in sys.argv[3:])
+    verify(*map(Path,sys.argv[1:3]), "--restore" in sys.argv[3:], "--walk" in sys.argv[3:])
