@@ -8,10 +8,10 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
-from adventure_studio.scumm_project import ROOM_POSITION_VALUE_KIND, parse_document
+from adventure_studio.scumm_project import ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KIND, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (append_selected_sequence_step, append_sequence_step,
-                                               compose_story_project, set_sequence_condition)
+                                               compose_story_project, set_sequence_condition, set_sequence_skippable)
 from gradio_browser_v6_costume_preload import download, open_project, select
 from test_native_object_script_running import source_fixture
 
@@ -43,15 +43,47 @@ def fixture():
     return story, raw
 
 
-def run(output):
+
+RETURN_PENDING = "#c75d99"
+
+
+def return_fixture():
+    story, raw = source_fixture()
+    def step(obj, verb, kind, value=None, *, source=None, target=None, x=320, y=100, color=None):
+        nonlocal raw
+        raw = append_sequence_step(raw, ROOM, obj, verb, kind, source, None, target, value,
+                                   x, y, subtitle=color)
+
+    step(PANEL, "Open", ROOM_POSITION_VALUE_KIND, source="actor:x:SpeakerRobot", target="var:SavedX")
+    step(PANEL, "Open", ROOM_POSITION_VALUE_KIND, source="actor:y:SpeakerRobot", target="var:SavedY")
+    step(PANEL, "Open", "Raumfarbe setzen", 9, color=SAMPLED)
+    step(PANEL, "Close", "Actor versetzen", source="SpeakerRobot", x=220, y=116)
+    step(PANEL, "Close", "Raumfarbe setzen", 9, color=MOVED)
+    step(PANEL, "LookAt", "Spielvariable setzen", -1, target="var:SavedX")
+    step(PANEL, "LookAt", "Raumfarbe setzen", 9, color=OLD_Y)
+    step("AlarmPanel", "Open", "Actor versetzen", source="SpeakerRobot", x=100, y=96)
+    step("AlarmPanel", "Open", "Raumfarbe setzen", 9, color=NEW_X)
+    step(PANEL, "Pull", "Raumfarbe setzen", 9, color=RETURN_PENDING)
+    step(PANEL, "Pull", "Warten", 4)
+    return story, set_sequence_skippable(raw, "Service|StatusPanel|Pull", True)
+
+
+def run(output, restore=False):
     output.mkdir(parents=True, exist_ok=True)
-    story, raw = fixture()
+    story, raw = return_fixture() if restore else fixture()
+    verb = "Pull" if restore else "Open"
+    identity = f"{ROOM}|{PANEL}|{verb}"
+    action = f"{ROOM} / {PANEL} / {verb}"
     seed, saved, game = (output / name for name in ("seed.studio.json","saved.studio.json","adventure.zip"))
     seed.write_text(canonical_studio_project(story, raw))
     expected = raw
-    for _, token, target in (SOURCE_X, SOURCE_Y):
-        expected = append_selected_sequence_step(expected, KEY, ROOM_POSITION_VALUE_KIND,
-                                                 token, None, target, None)
+    if restore:
+        expected = append_selected_sequence_step(raw, identity, SAVED_ACTOR_POSITION_KIND,
+                                                 "SpeakerRobot", "var:SavedY", "var:SavedX", None)
+    else:
+        for _, token, target in (SOURCE_X, SOURCE_Y):
+            expected = append_selected_sequence_step(expected, identity, ROOM_POSITION_VALUE_KIND,
+                                                     token, None, target, None)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = None
@@ -66,31 +98,50 @@ def run(output):
                     page.route(f"https://{host}/**", lambda route: route.abort())
                 open_project(page, file, width == 430)
                 select(page, "native-hotspot", PANEL)
-                select(page, "native-condition-sequence", "Service / StatusPanel / Open [sonst/immer]")
+                select(page, "native-condition-sequence", action + " [sonst/immer]")
                 expect(page.locator("#native-condition-selection :is(input,textarea)").first).to_have_value(
-                    "Service / StatusPanel / Open")
+                    action)
                 def steps():
                     return page.locator("#native-action-steps textarea")
                 if width == 1440:
-                    for label, token, target in (SOURCE_X, SOURCE_Y):
-                        select(page, "native-action-kind", ROOM_POSITION_VALUE_KIND)
-                        select(page, "native-action-actor", label)
-                        select(page, "native-action-target", "Variable: " + target[4:])
+                    if restore:
+                        select(page, "native-action-kind", SAVED_ACTOR_POSITION_KIND)
+                        select(page, "native-action-actor", "SpeakerRobot")
+                        select(page, "native-action-target", "Variable: SavedX")
+                        select(page, "native-action-animation", "Variable: SavedY")
                         page.locator("#native-action-add-selected").click()
-                        expect(steps()).to_have_value(re.compile(re.escape(token.split(":")[2])+r".*"+target[4:]))
+                        expect(steps()).to_have_value(re.compile(r"SpeakerRobot.*SavedX, SavedY"))
+                    else:
+                        for label, token, target in (SOURCE_X, SOURCE_Y):
+                            select(page, "native-action-kind", ROOM_POSITION_VALUE_KIND)
+                            select(page, "native-action-actor", label)
+                            select(page, "native-action-target", "Variable: " + target[4:])
+                            page.locator("#native-action-add-selected").click()
+                            expect(steps()).to_have_value(re.compile(re.escape(token.split(":")[2])+r".*"+target[4:]))
                     download(page, "studio-project-save", "studio-project-download", saved)
                     actual_story, actual = parse_studio_project(saved.read_text())
                     assert actual_story == story and parse_document(actual) == parse_document(expected)
                 else:
-                    for label, token, target in (SOURCE_X, SOURCE_Y):
-                        actor = token.split(":")[2]
+                    if restore:
                         picker = page.locator("#native-action-step-pick")
                         box = picker.get_by_role("combobox")
-                        if actor not in box.input_value():
+                        if "SavedX, SavedY" not in box.input_value():
                             box.click()
-                            picker.get_by_role("option", name=re.compile(re.escape(actor)+r".*"+target[4:])).click()
-                        expect(page.locator("#native-action-actor [role=combobox]")).to_have_value(label)
-                        expect(page.locator("#native-action-target [role=combobox]")).to_have_value("Variable: " + target[4:])
+                            picker.get_by_role("option", name=re.compile(r"SpeakerRobot.*SavedX, SavedY")).click()
+                        expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(SAVED_ACTOR_POSITION_KIND)
+                        expect(page.locator("#native-action-actor [role=combobox]")).to_have_value("SpeakerRobot")
+                        expect(page.locator("#native-action-target [role=combobox]")).to_have_value("Variable: SavedX")
+                        expect(page.locator("#native-action-animation [role=combobox]")).to_have_value("Variable: SavedY")
+                    else:
+                        for label, token, target in (SOURCE_X, SOURCE_Y):
+                            actor = token.split(":")[2]
+                            picker = page.locator("#native-action-step-pick")
+                            box = picker.get_by_role("combobox")
+                            if actor not in box.input_value():
+                                box.click()
+                                picker.get_by_role("option", name=re.compile(re.escape(actor)+r".*"+target[4:])).click()
+                            expect(page.locator("#native-action-actor [role=combobox]")).to_have_value(label)
+                            expect(page.locator("#native-action-target [role=combobox]")).to_have_value("Variable: " + target[4:])
                     download(page, "native-game-export-button", "native-game-export-file", game)
         except Exception:
             if page is not None:
@@ -108,4 +159,4 @@ def run(output):
 
 
 if __name__=="__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), "--restore" in sys.argv[2:])

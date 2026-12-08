@@ -1,0 +1,21 @@
+# Station 7: Eine Figur an eine gemerkte Position zurücksetzen
+
+**Phase 2, native Autorenabnahme offen.** Eine Figur soll nach einer
+Einspielung an einen zuvor gespeicherten Punkt zurückkehren, nicht an
+eine fest eingetragene Koordinate. Die X- und Y-Werte können aus einer
+Messung, einer Variable oder einer Werteliste stammen. Die Figur wird
+direkt an diesen Punkt gesetzt, nicht durch eine neue Wegsuche dorthin
+geführt. Ungültige Werte ändern die Position nicht.
+
+- „Figur an gespeicherte Position setzen“ im normalen Interaktionseditor
+  wählen, Figur und zwei Werte auswählen. Speichern, bei 430 px frisch
+  öffnen und das gleiche Spiel exportieren.
+- In unverändertem ScummVM einen ersten Punkt vor dem Versetzen speichern
+  und normal wiederherstellen. Einen ungültigen negativen X-Wert ablehnen.
+  Einen anderen Punkt speichern, die Figur erneut bewegen und den zweiten
+  Punkt beim Überspringen mit Escape wiederherstellen.
+- Der native [Figurenversatz](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h)
+  benutzt das bestehende `putActorAt`. Bei dynamischen Wertelisten
+  prüft der Export den Platz vor dem Lesen; danach gelten die tatsächlichen
+  Raumgrenzen. Nicht im Raum befindliche Figuren werden nicht teleportiert.
+  Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
