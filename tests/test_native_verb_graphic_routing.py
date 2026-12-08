@@ -10,6 +10,7 @@ from adventure_studio.studio_project import canonical_studio_project, parse_stud
 from examples.build_station import EXAMPLE, author_project
 from adventure_studio.scumm_verb_presentation import (
     VerbIconBinding, VerbPresentationStep, emit_verb_presentation, install_verb_graphics,
+    install_verb_icon_objects, verb_icon_object, verb_icon_pixels,
 )
 
 
@@ -19,10 +20,12 @@ BOOTSTRAP = """int sntcVerb,sntcObjA,sntcObjB;
         setCurrentVerb(Open);
         initVerb();
         setVerbName("Open");
+        setVerbXY(10,170);
         setVerbKey('o');
         setCurrentVerb(Use);
         initVerb();
         setVerbName("Use");
+        setVerbXY(100,156);
         setVerbKey('u');
                 sntcVerb = vrb;
             doSentence(sntcVerb,sntcObjA,0,sntcObjB);
@@ -38,12 +41,12 @@ class VerbGraphicsRoutingTest(unittest.TestCase):
 
     def test_two_graphics_keep_two_independent_captions_and_action_ids(self):
         body, header = install_verb_graphics(BOOTSTRAP, HEADER, {"Use": "ASUse", "Open": "ASOpen"})
-        for verb, key in (("Open", "o"), ("Use", "u")):
+        for verb, key, xy in (("Open", "o", "8,170"), ("Use", "u", "96,156")):
             self.assertIn(f"verb ASCaption{verb};", header)
             self.assertIn(f"setCurrentVerb(ASCaption{verb});\n        initVerb();\n"
                           f'        setVerbName("{verb}");\n        setVerbOff();', body)
             self.assertIn(f"setCurrentVerb({verb});\n        initVerb();\n"
-                          f"        setVerbObject(AS{verb},ResRoom);\n        setVerbKey('{key}');", body)
+                          f"        setVerbObject(AS{verb},ResRoom);\n        setVerbXY({xy});\n        setVerbKey('{key}');", body)
             self.assertIn(f"if(vrb == {verb}) ASCaptionVerb = ASCaption{verb};", body)
         self.assertIn("%v{ASCaptionVerb} %n{sntcObjA}", body)
         self.assertIn("doSentence(sntcVerb,sntcObjA,0,sntcObjB);", body)
@@ -68,6 +71,37 @@ class VerbGraphicsRoutingTest(unittest.TestCase):
         self.assertEqual(body.count("setVerbObject(RelayIcon,ResRoom);"), 2)
         self.assertIn("ASCaptionOpen", header)
         self.assertIn("ASCaptionUse", header)
+
+    def test_resized_bitmap_fits_one_native_row_and_retains_authored_palette_indices(self):
+        sprite = bytes([12] * 24 + [29] * 16) * 16
+        active = verb_icon_pixels(sprite, (40, 16))
+        dim = verb_icon_pixels(sprite, (40, 16), disabled=True)
+        self.assertEqual(len(active), 24 * 8)
+        self.assertEqual(set(active), {0, 12, 29})
+        self.assertEqual(set(dim), {0, 12, 29})
+        self.assertTrue(all(not d or a == d for a, d in zip(active, dim)))
+        self.assertEqual(sum(bool(x) for x in dim), sum(bool(x) for x in active) // 2)
+
+    def test_shared_symbol_has_one_image_pair_and_preserves_native_availability(self):
+        bindings = {"Open": "Relay", "Use": "Relay"}
+        body, header = install_verb_icon_objects("    // the inventory icons\n", "    // Inventory objects\n", bindings)
+        for disabled in False, True:
+            name = verb_icon_object("Relay", disabled=disabled)
+            self.assertEqual(body.count(f"object {name} {{"), 1)
+            self.assertEqual(header.count(f"object {name};"), 1)
+        for mode, ordinal, bitmap, state in (
+            ("disabled", 1, "ASVerbDim_Relay_Image", "verbDim()"),
+            ("hidden", 2, None, "setVerbOff()"),
+            ("available", 0, "ASVerbIcon_Relay_Image", "setVerbOn()"),
+        ):
+            compiled = emit_verb_presentation(VerbPresentationStep("Open", availability=mode),
+                                              "", graphic_verbs=bindings)
+            self.assertIn(f"ASVerbAvailability[Open] = {ordinal};", compiled)
+            self.assertIn(state, compiled)
+            if bitmap:
+                self.assertIn(f"setVerbObject(ResRoom::{bitmap},ResRoom);", compiled)
+            else:
+                self.assertNotIn("setVerbObject", compiled)
 
     def test_existing_project_can_store_two_bindings_and_clear_them(self):
         with TemporaryDirectory() as work:

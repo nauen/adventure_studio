@@ -104,6 +104,61 @@ def inject_classic_verb_availability(source, header):
     return source, header.replace(header_marker, "bit verbsOn;\nint* ASVerbAvailability;\n\n" + header_marker, 1)
 
 
+# Bitmap verbs draw to 8-pixel strips. The classic action rows are 14
+# pixels apart, so a one-strip-high symbol cannot cover the next row.
+VERB_ICON_WIDTH, VERB_ICON_HEIGHT = 24, 8
+
+
+def verb_icon_object(item_id, *, disabled=False):
+    return f"ASVerb{'Dim' if disabled else 'Icon'}_{item_id}_Image"
+
+
+def verb_icon_pixels(sprite, size, *, disabled=False):
+    """Fit the actual artwork into the classic action slot without RGB remapping."""
+    from PIL import Image
+
+    image = Image.frombytes("L", size, sprite)
+    bounds = image.getbbox()
+    if bounds is not None:
+        image = image.crop(bounds)
+        image.thumbnail((VERB_ICON_WIDTH, VERB_ICON_HEIGHT), Image.Resampling.NEAREST)
+    result = Image.new("L", (VERB_ICON_WIDTH, VERB_ICON_HEIGHT))
+    if bounds is not None:
+        result.paste(image, ((VERB_ICON_WIDTH - image.width) // 2, (VERB_ICON_HEIGHT - image.height) // 2))
+    pixels = result.tobytes()
+    if disabled:
+        # Stock drawVerbBitmap ignores the native dim color. Stipple the
+        # artwork using its existing palette indices and background, not RGB.
+        pixels = bytes(index if (i // VERB_ICON_WIDTH + i % VERB_ICON_WIDTH) % 2 else 0
+                       for i, index in enumerate(pixels))
+        if pixels == result.tobytes() and any(pixels):
+            pixels = bytes(index if (i // VERB_ICON_WIDTH + i % VERB_ICON_WIDTH) % 2 == 0 else 0
+                           for i, index in enumerate(pixels))
+    return pixels
+
+
+def install_verb_icon_objects(source, header, bindings):
+    """Declare one native image pair per used inventory asset."""
+    if not bindings:
+        return source, header
+    marker = "    // the inventory icons\n"
+    declaration = "    // Inventory objects\n"
+    if source.count(marker) != 1 or header.count(declaration) != 1:
+        raise ValueError("Unerwarteter Aufbau der nativen Symbolressourcen.")
+    names = [verb_icon_object(item_id, disabled=disabled)
+             for item_id in sorted(set(bindings.values())) for disabled in (False, True)]
+    definitions = "".join(
+        f'    object {name} {{\n'
+        f'        x = 0;\n        w = {VERB_ICON_WIDTH};\n        h = {VERB_ICON_HEIGHT};\n'
+        f'        name = "{name}";\n'
+        f'        states = {{ {{ 0, 0, "{name}.bmp" }} }};\n'
+        '        state = 1;\n    }\n'
+        for name in names
+    )
+    return (source.replace(marker, marker + definitions, 1),
+            header.replace(declaration, declaration + "".join(f"    object {name};\n" for name in names), 1))
+
+
 def install_verb_graphics(source, header, objects):
     """Use native room images for the real slots; keep %v text in hidden aliases."""
     if not objects:
@@ -131,16 +186,21 @@ def install_verb_graphics(source, header, objects):
         declarations.append(f"verb {alias};")
         case_lines.append(f"                if(vrb == {verb}) {caption} = {alias};")
         init = f"        setCurrentVerb({verb});\n        initVerb();\n"
-        pattern = re.escape(init) + r'        setVerbName\(([^\n]+)\);\n'
+        pattern = (re.escape(init) + r'        setVerbName\(([^\n]+)\);\n'
+                   r'        setVerbXY\((\d+),(\d+)\);\n')
         found = list(re.finditer(pattern, source))
         if len(found) != 1:
             raise ValueError(f"Native Beschriftung für {verb} nicht eindeutig.")
-        default = found[0][1]
+        default, x, y = found[0].groups()
+        left = int(x) // 8 * 8
         alias_setup = (
             f"        setCurrentVerb({alias});\n        initVerb();\n"
             f"        setVerbName({default});\n        setVerbOff();\n"
         )
-        replace_one(found[0][0], alias_setup + init + f"        setVerbObject({obj},ResRoom);\n")
+        # The bitmap starts on this strip; pin the click rectangle to it
+        # rather than preserving the text's unaligned left edge.
+        replace_one(found[0][0], alias_setup + init + f"        setVerbObject({obj},ResRoom);\n"
+                    f"        setVerbXY({left},{y});\n")
     replace_one(update, update + "\n" + "\n".join(case_lines))
     return source, header + "\n" + "\n".join(declarations) + "\n"
 
@@ -156,6 +216,9 @@ def emit_verb_presentation(step, indent, byte_for=None, *, graphic_verbs=()):
         commands.append(f"setVerbKey({step.key});")
     if step.availability is not None:
         commands.append(f"ASVerbAvailability[{step.verb}] = {VERB_AVAILABILITY_MODES[step.availability]};")
+        if step.verb in graphic_verbs and step.availability != "hidden":
+            obj = verb_icon_object(graphic_verbs[step.verb], disabled=step.availability == "disabled")
+            commands.append(f"setVerbObject(ResRoom::{obj},ResRoom);")
         commands.extend(verb_visibility_commands(step.verb, "verbsOn"))
     commands.append("redrawVerb();")
     return "".join(indent + line + "\n" for line in commands)

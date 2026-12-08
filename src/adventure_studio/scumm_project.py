@@ -3162,7 +3162,8 @@ def export_document(document: GameDocument, directory: Path) -> None:
                         if sequence.additional_conditions else {})}
                     for sequence in document.interaction_sequences
                     if isinstance(sequence.steps[-1], EndGameStep))
-    write_game_sources(rooms, directory, endings=endings)
+    write_game_sources(rooms, directory, endings=endings,
+                       verb_icon_ids=frozenset(binding.item_id for binding in document.verb_icons))
     for asset in document.music_assets:
         (directory / f"{asset.id}.mid").write_bytes(asset.midi)
     for asset in document.sound_assets:
