@@ -454,8 +454,8 @@ def make_app():
     from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import MODAL_TEXT_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
-    from .studio_sequences import CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, ROOM_CUE_KINDS, ROOM_CUE_WAIT
-    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND)
+    from .studio_sequences import CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_CUE_KINDS, ROOM_CUE_WAIT
+    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -3549,7 +3549,8 @@ def make_app():
                               else objects[0] if objects else room),
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind not in value_source_actions else None),
-                    gr.update(choices=animations, value=animations[0] if animations else None),
+                    gr.update(choices=animations, value=animations[0] if animations else None)
+                    if kind != GAME_VALUE_GAP_KIND else gr.skip(),
                     gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
                               value=initial))
 
@@ -3650,6 +3651,10 @@ def make_app():
                         gr.update(visible=False),
                         gr.update(label="Zielwert (neue Variable als var:Name)", visible=True),
                         gr.update(label="Auswahlwert (Platznummer)", visible=True), gr.update(visible=False))
+            if kind == GAME_VALUE_GAP_KIND:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Abweichung speichern in", visible=True),
+                        gr.update(label="Erster Spielwert", visible=True), gr.update(visible=True))
             if kind in value_source_actions:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Zielwert (neue Variable als var:Name)", visible=True),
@@ -3778,12 +3783,16 @@ def make_app():
             return gr.update(visible=True, choices=choices)
 
         def action_animation_choices(raw, actor, kind, current):
+            if kind == GAME_VALUE_GAP_KIND:
+                choices = live_value_choices(parse_document(raw)) if raw is not None else []
+                return gr.update(label="Zweiter Spielwert", visible=True, allow_custom_value=False,
+                                 choices=choices, value=current if current in {v for _, v in choices} else None)
             if kind != "Actor animieren":
                 # Gradio pre-processes even hidden inputs. Ignore a stale
                 # animation value during this transition; the step does not use it.
                 return gr.update(visible=False, allow_custom_value=True, value=None)
             animations = actor_animations(raw, actor) if raw is not None else ()
-            return gr.update(visible=True, allow_custom_value=False, choices=animations,
+            return gr.update(label="Costume-Animation", visible=True, allow_custom_value=False, choices=animations,
                              value=current if current in animations else animations[0] if animations else None)
 
         def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
@@ -4577,6 +4586,8 @@ def make_app():
             concurrency_id="scal-preview", show_progress="hidden")
 
         def native_actor_update(raw, actor, kind, animation):
+            if kind == GAME_VALUE_GAP_KIND:
+                return gr.skip(), gr.skip()
             animations = actor_animations(raw, actor) if raw is not None else ()
             initial = next((item.initial_animation for item in parse_document(raw).actors
                             if item.id == actor), None) if raw is not None else None
@@ -5096,7 +5107,11 @@ def make_app():
                          if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
             sources = action_source_choices(raw, sequence_room, fields[0])
-            animations = actor_animations(raw, fields[1]) if fields[1] and fields[0] not in value_source_actions else ()
+            if fields[0] == GAME_VALUE_GAP_KIND:
+                animation = action_animation_choices(raw, fields[1], fields[0], fields[2])
+            else:
+                animations = actor_animations(raw, fields[1]) if fields[1] and fields[0] not in value_source_actions else ()
+                animation = gr.update(choices=animations, value=fields[2])
             cue = native_cue_options(raw, sequence_room, fields[0])
             if fields[0] in ROOM_CUE_KINDS:
                 # The selected stored step, unlike a label refresh, owns
@@ -5119,7 +5134,7 @@ def make_app():
                 face = gr.skip()
 
             return (fields[0], gr.update(choices=sources, value=fields[1]),
-                    gr.update(choices=animations, value=fields[2]),
+                    animation,
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
                     cue,
