@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -123,7 +124,10 @@ def run(upstream, output):
     results = {}
     for mode in MODES:
         folder = output / mode
-        model = build(mode, upstream, folder / "build", folder / "game")
+        # The compiler stages linked assets in its Road example tree.
+        local_toolchain = folder / "toolchain"
+        shutil.copytree(upstream, local_toolchain, ignore=shutil.ignore_patterns(".git"))
+        model = build(mode, local_toolchain, folder / "build", folder / "game")
         results[mode] = play_station(folder / "game", folder / "proof", model,
                                      service_observer=witness, service_check_only=True)["service_observation"]
     def load(mode, name):
