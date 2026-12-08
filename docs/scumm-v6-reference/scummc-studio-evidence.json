@@ -1925,6 +1925,42 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
       ]
+    },
+    "builtin:setCursorImage": {
+      "status": "Teilbelegt",
+      "bereich": "Spieloberfläche",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → PNG für den spielweiten Startzeiger importieren.",
+      "export": "Station 7: Der bytegleiche Desktop-/Handy-Export zeigt die eigene asymmetrische Grafik im unveränderten ScummVM. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Zeigergrafik während des Spiels wechseln und weitere Grafikmodi getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L184",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+      ]
+    },
+    "builtin:setCursorHotspot": {
+      "status": "Teilbelegt",
+      "bereich": "Spieloberfläche",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → Klickpunkt in der Vorschau setzen oder X/Y direkt eingeben.",
+      "export": "Station 7: (9, 5) visuell gesetzt und mobil wieder geöffnet; unverändertes ScummVM misst die erwarteten Bildgrenzen. Der native Kontrolllauf variiert den Klickpunkt unabhängig vom Bild.",
+      "offen": "Laufzeitänderungen des Klickpunkts und andere Grafikmodi getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L187",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+      ]
+    },
+    "builtin:setCursorTransparency": {
+      "status": "Teilbelegt",
+      "bereich": "Spieloberfläche",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → Transparente Bildteile des Projektzeigers aus dem PNG übernehmen.",
+      "export": "Station 7: Der unveränderte ScummVM-Export zeigt genau 212 deckende Bildschirmpixel mit durchsichtigem Hintergrund. Der native Kontrolllauf weist zusätzlich einen anderen transparenten Farbindex nach.",
+      "offen": "Beliebige transparente Farbwerte und Wechsel während des Spiels sind noch nicht im Editor nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L196",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+      ]
     }
   },
   "ressourcen": {
