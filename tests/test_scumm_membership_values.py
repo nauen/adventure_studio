@@ -11,7 +11,8 @@ class MembershipValuesTest(unittest.TestCase):
         self.assertEqual(membership_text(" 41\r\n-9\r\n\r\n7\r\n41\r\n0"), (41, -9, 7, 41, 0))
         self.assertEqual(membership_values([-32768, 32767]), (-32768, 32767))
         self.assertEqual(len(membership_values(list(range(100)))), 100)
-        for items in ([], list(range(101)), [32768], [-32769], [True], [7.0], "7"):
+        self.assertEqual(membership_text(""), ())
+        for items in (list(range(101)), [32768], [-32769], [True], [7.0], "7"):
             with self.subTest(items=items), self.assertRaises(ValueError):
                 membership_values(items)
 
@@ -29,3 +30,5 @@ class MembershipValuesTest(unittest.TestCase):
         right = {score: sparse, slot: ((2, 4),)}
         self.assertEqual(intersect_domains(left, right), {code: sparse, score: sparse, slot: ((2, 2),)})
         self.assertIsNone(intersect_domains(left, {slot: ((3, 10),)}))
+        self.assertEqual(membership_ranges(()), ())
+        self.assertIsNone(intersect_domains({code: ()}, {score: sparse}))

@@ -88,8 +88,17 @@ class ArchiveMembershipContract(unittest.TestCase):
         self.assertIn("isAnyOf(ASGameVar_Code, [41,7,83])", generated)
         self.assertRegex(generated, r"\|\|[^\n]*isAnyOf\(ASGameVar_Lesefach, \[1\]\)")
 
+    def test_empty_membership_is_never_an_overlapping_alternative(self):
+        raw = self.primary(())
+        (identity,) = [identity for label, identity in sequence_choices(raw)
+                       if label.startswith("Office / Notebook / LookAt")]
+        both = duplicate_sequence_variant(raw, identity, "var:Code", 7, "==")
+        self.assertIn("isAnyOf(ASGameVar_Code, [])", self.source(both))
+        self.assertEqual(len([s for s in parse_document(both).interaction_sequences
+                              if (s.room, s.hotspot_id, s.verb) == ("Office", "Notebook", "LookAt")]), 2)
+
     def test_only_the_proven_native_cap_and_signed_values(self):
         self.assertIn("isAnyOf(ASGameVar_Code", self.source(self.primary(tuple(range(100)))))
-        for values in ((), tuple(range(101)), (True,), (32768,), (-32769,), (1.5,)):
+        for values in (tuple(range(101)), (True,), (32768,), (-32769,), (1.5,)):
             with self.subTest(values=values[-2:]), self.assertRaises(ValueError):
                 self.primary(values)

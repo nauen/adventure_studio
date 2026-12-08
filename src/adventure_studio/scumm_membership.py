@@ -3,10 +3,9 @@ from collections.abc import Iterable
 
 
 def membership_values(items: Iterable[int]) -> tuple[int, ...]:
-    if not isinstance(items, (tuple, list)) or not 1 <= len(items) <= 100:
-        # Stock v6's getStackList accepts 100 entries; an empty authored rule
-        # conveys no choice and should use the existing comparison instead.
-        raise ValueError("Für »ist einer von« 1 bis 100 ganze Zahlen eingeben.")
+    if not isinstance(items, (tuple, list)) or len(items) > 100:
+        # Stock v6's getStackList accepts an empty list and up to 100 entries.
+        raise ValueError("Für »ist einer von« höchstens 100 ganze Zahlen eingeben.")
     if any(type(value) is not int or not -32768 <= value <= 32767 for value in items):
         raise ValueError("Die Auswahl benötigt ganze SCUMM-Zahlen von −32768 bis 32767.")
     return tuple(items)
@@ -49,6 +48,8 @@ def intersect_ranges(left, right) -> tuple[tuple[int, int], ...]:
 
 def intersect_domains(left, right):
     """Combine two conjunctions; each operand retains its own interval union."""
+    if any(not values for domain in (left, right) for values in domain.values()):
+        return None
     combined = {**left, **right}
     for key in left.keys() & right.keys():
         common = intersect_ranges(left[key], right[key])
