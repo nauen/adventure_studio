@@ -1176,7 +1176,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
 
-    def instructions_for(sequence, last_position, track_variables, track_motion=False):
+    def instructions_for(sequence, last_position, track_variables, track_motion, restore):
         instructions = []
         pending = []
         for index, step in enumerate(sequence.steps):
@@ -1219,8 +1219,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            delaySeconds({step.seconds});\n")
             elif isinstance(step, TimedObjectStateStep):
                 name, _ = timers[step.hotspot_id]
+                guard = f"            if(getObjectState({step.hotspot_id}) == {step.active_state}) "
+                if restore:
+                    guard += "{\n" + "".join("    " + line for line in restore.splitlines(True)) + "                return;\n            }\n"
+                else:
+                    guard += "return;\n"
                 instructions.extend((
-                    f"            if(getObjectState({step.hotspot_id}) == {step.active_state}) return;\n",
+                    guard,
                     f"            stopScript({name});\n",
                     object_state_code(room_asset, step.hotspot_id, step.active_state, "            "),
                     f"            {name}();\n",
@@ -1415,16 +1420,20 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         last_position = pending_music_position(sequence)
         track_motion = tracks_named_motion(sequence)
         track_variables = track_motion or (sequence.skippable and ordered_value_steps(sequence))
-        actions, pending = instructions_for(sequence, last_position, track_variables, track_motion)
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
                       "            shutdown();\n" if isinstance(sequence.steps[-1], EndGameStep) else "")
         # Balance each native counter rather than forcing it to 0 or 1:
         # another scope may already have disabled either control.
-        controls = [name for name, enabled in (("softUserPut", sequence.block_input),
+        # A player-triggered room change must not kill our script before it can thaw.
+        controls = [name for name, enabled in (("softUserPut", sequence.block_input or sequence.pause_background),
                                                 ("softCursor", sequence.hide_cursor)) if enabled]
         suspend = "".join(f"            {name}Off();\n" for name in controls)
         restore = "".join(f"            {name}On();\n" for name in reversed(controls))
+        if sequence.pause_background:
+            suspend += "            freezeUnfreeze(1);\n"
+            restore = "            freezeUnfreeze(0);\n" + restore
+        actions, pending = instructions_for(sequence, last_position, track_variables, track_motion, restore)
         if not sequence.skippable:
             return suspend + actions + restore + transition
         # ScummC's native try/override is backed by the SCUMM v6 override

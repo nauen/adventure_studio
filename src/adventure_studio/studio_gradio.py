@@ -1897,6 +1897,9 @@ def make_app():
                                                  elem_id="native-scene-block-input", interactive=False)
                 native_scene_hide = gr.Checkbox(label="Mauszeiger während der Szene ausblenden",
                                                 elem_id="native-scene-hide-cursor", interactive=False)
+                native_scene_pause = gr.Checkbox(label="Laufende Hintergrundabläufe pausieren",
+                                                 info="Ihre Skript-Wartezeiten bleiben stehen. Eingaben warten bis zum Szenenende; Musik läuft weiter.",
+                                                 elem_id="native-scene-pause-background", interactive=False)
                 native_scene_input_save = gr.Button("Szenenbedienung speichern",
                                                     elem_id="native-scene-input-save", interactive=False)
             native_scene_input_loaded = gr.State(None)
@@ -5253,14 +5256,15 @@ def make_app():
                                [native_state, *native_outputs, native_report],
                                concurrency_id="native-step-editor", concurrency_limit=1,
                                show_progress="hidden")
-        scene_input_outputs = [native_scene_block, native_scene_hide, native_scene_input_save,
-                               native_scene_input_loaded]
+        scene_input_outputs = [native_scene_block, native_scene_hide, native_scene_pause,
+                               native_scene_input_save, native_scene_input_loaded]
 
         def scene_input_view(context):
             active = context is not None
-            block, hide = context[-2:] if active else (False, False)
+            pause, block, hide = context[-3:] if active else (False, False, False)
             return (gr.update(value=block, interactive=active),
                     gr.update(value=hide, interactive=active),
+                    gr.update(value=pause, interactive=active),
                     gr.update(interactive=active), context)
 
         def refresh_scene_input(raw, identity, loaded):
@@ -5271,16 +5275,18 @@ def make_app():
               refresh_scene_input, [native_state, native_sequence, native_scene_input_loaded],
               scene_input_outputs, queue=False, trigger_mode="always_last", show_progress="hidden")
 
-        def save_scene_input(raw, identity, block, hide, loaded):
-            result = native_edit(set_sequence_scene_input, raw, identity, block, hide, loaded)
+        def save_scene_input(raw, identity, block, hide, pause, loaded):
+            result = native_edit(set_sequence_scene_input, raw, identity, block, hide, loaded,
+                                 pause_background=pause)
             feedback = ("Szenenbedienung gespeichert: "
-                        + ("Eingaben gesperrt" if block else "Eingaben möglich") + ", "
-                        + ("Zeiger ausgeblendet" if hide else "Zeiger sichtbar"))
+                        + ("Eingaben gesperrt" if block or pause else "Eingaben möglich") + ", "
+                        + ("Zeiger ausgeblendet" if hide else "Zeiger sichtbar")
+                        + (", Hintergrundabläufe pausieren" if pause else ""))
             return (*result[:-1], feedback, *scene_input_view(sequence_scene_input_context(result[0], identity)))
 
         native_scene_input_save.click(
             save_scene_input, [native_state, native_sequence, native_scene_block,
-                               native_scene_hide, native_scene_input_loaded],
+                               native_scene_hide, native_scene_pause, native_scene_input_loaded],
             [native_state, *native_outputs, native_report, *scene_input_outputs],
             concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
 

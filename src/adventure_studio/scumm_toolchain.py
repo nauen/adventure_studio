@@ -248,7 +248,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     from .scumm_bootstrap import inject_game_start_cues
     from .scumm_project import RenameObjectStep, global_cue_symbol, room_cue_inputs
     bootstrap = retarget_upstream_bootstrap(original, start)
-    if any(scene.skippable and (scene.block_input or scene.hide_cursor)
+    if any(scene.skippable and (scene.block_input or scene.hide_cursor or scene.pause_background)
            for scene in document.interaction_sequences):
         bootstrap = inject_authored_scene_control_hooks(bootstrap)
     from .scumm_state_lists import inject_state_lists

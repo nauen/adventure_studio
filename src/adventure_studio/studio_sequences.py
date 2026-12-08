@@ -4783,23 +4783,25 @@ def sequence_scene_input_context(raw: str | None, identity: str | None) -> tuple
     sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
     if sequence is None or sequence.story_generated:
         return None
-    return document.id, identity, sequence.block_input, sequence.hide_cursor
+    return document.id, identity, sequence.pause_background, sequence.block_input, sequence.hide_cursor
 
 
 def set_sequence_scene_input(raw: str, identity: str, block_input: bool, hide_cursor: bool,
-                             loaded: tuple | None) -> str:
-    """Save both independent temporary controls for the selected authored variant."""
-    if type(block_input) is not bool or type(hide_cursor) is not bool:
-        raise ValueError("Interaction scene input settings must be boolean")
+                             loaded: tuple | None, *, pause_background: bool | None = None) -> str:
+    """Save temporary controls for the selected authored variant."""
+    if (type(block_input) is not bool or type(hide_cursor) is not bool
+            or pause_background is not None and type(pause_background) is not bool):
+        raise ValueError("Interaction scene settings must be boolean")
     document = parse_document(raw)
     sequences = list(document.interaction_sequences)
     index = next((i for i, item in enumerate(sequences) if _identity(item) == identity), None)
     if index is None or sequences[index].story_generated:
         raise ValueError("Bitte einen selbst erstellten Interaktionsablauf auswählen")
     current = sequences[index]
-    if loaded != (document.id, identity, current.block_input, current.hide_cursor):
+    if loaded != (document.id, identity, current.pause_background, current.block_input, current.hide_cursor):
         raise ValueError("Bitte warten, bis die aktuelle Szenenbedienung geladen ist")
-    sequences[index] = replace(current, block_input=block_input, hide_cursor=hide_cursor)
+    sequences[index] = replace(current, block_input=block_input, hide_cursor=hide_cursor,
+                               pause_background=current.pause_background if pause_background is None else pause_background)
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
