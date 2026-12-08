@@ -19,7 +19,7 @@ LAMP = (225, 80, 180)
 SERVICE = (80, 105, 125)
 CONTROL = (65, 88, 120)
 ROOF = (400, 192)
-IDLE = (39, 49, 62)
+SHOW = (85, 205, 150)
 READ = (40, 240, 230)
 NEGATIVE = (242, 165, 75)
 XY = (192, 184)
@@ -68,7 +68,7 @@ def native_only_hook(args, **kw):
             drawObjectAt(Control::{PROP},{coords});
             return;
         case Open:
-            setRoomColor(39,49,62,9);
+            setRoomColor(85,205,150,9);
             loadFlObject(Control::{PROP},Control);
             drawObjectAt(Control::{PROP},{coords});
             return;
@@ -125,7 +125,7 @@ def witness(output, process):
     wait("no-draw-without-load", lambda f: empty(f) and close_rgb(f.getpixel(ROOF), NEGATIVE, 8))
     act((230,534), PANELS["status"][2])
     first = wait("appears-from-other-room", shown)
-    assert close_rgb(first.getpixel(ROOF), IDLE, 8)
+    assert close_rgb(first.getpixel(ROOF), SHOW, 8)
     act((335,534), center(TO))
     wait("foreign-look-verb-registered", lambda f: shown(f) and close_rgb(f.getpixel(ROOF), READ, 8))
 
@@ -134,7 +134,18 @@ def witness(output, process):
     wait("source-original-position-intact", lambda f: room(f, CONTROL) and lamp(f, FROM) > 800 and lamp(f, TO) < 10)
     _walk_click(768,400)
     wait("foreign-entry-needs-load-again", lambda f: room(f, SERVICE) and empty(f))
+    # Wait until the physical Open label and the active room have settled.
+    # A full screen color alone can arrive before input is enabled.
+    marker = lambda f: close_rgb(f.getpixel(ROOF), SHOW, 8)
     act((230,534), PANELS["status"][2])
+    deadline = time.monotonic() + 1.5
+    while not marker(take()) and time.monotonic() < deadline:
+        time.sleep(.08)
+    if not marker(take()):
+        assert room(take(), SERVICE) and empty(take())
+        take().save(output / "return-input-not-yet-dispatched.png")
+        act((230,534), PANELS["status"][2])
+    wait("returned-open-actually-dispatched", marker)
     last = wait("reload-same-resource-without-duplicate", shown)
     return {"first": lamp(first, TO), "again": lamp(last, TO), "source_intact": True,
             "native_verb_reached": True, "nonpersistent": True}
