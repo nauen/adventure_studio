@@ -40,3 +40,31 @@ ist keine Abnahme der Studio-Bedienung.
 ### Native Beobachtung
 
 [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47978600855/artifacts/16131762495) bestätigte Zeiger- und Eingabezähler einschließlich der verschachtelten Werte, 28 Frames ohne Auslösen des gesperrten Klicks, anschließende Freigabe und den erfolgreichen neuen Klick. Alle drei Farbzeugen hatten jeweils 2.112 sichtbare Pixel. Escape, Raumwechsel und der normale Autorenweg bleiben offen.
+
+### Minimaler Integrationsvertrag
+
+- Neben „Mit Escape überspringbar“ in derselben vorhandenen Sequenz
+  zwei unabhängige Einstellungen anbieten: „Eingaben während der Szene
+  sperren“ und „Mauszeiger während der Szene ausblenden“. An der
+  ausgewählten Variante gemeinsam speichern. Wenn eine andere Variante
+  ausgewählt wurde, darf ein verspätetes Speichern ihre Werte nicht
+  überschreiben. Ohne Auswahl keine Änderung.
+- Im Modell zusätzliche Flags standardmäßig weglassen; ein bestehendes
+  Projekt ohne Flags bleibt unverändert. Erwartete vier Fälle: weder
+  Regler noch Cursor ändern; nur Eingabe; nur Cursor; beide. Falsche
+  Typen nicht still in Wahrheitswerte umwandeln.
+- In `playable_sequence` die passenden weichen Off-Aufrufe einmal
+  vor dem normalen oder überspringbaren Ablauf ausgeben. Die umgekehrten
+  On-Aufrufe einmal hinter dem gemeinsamen Ablauf und vor dem vorhandenen
+  terminalen `startRoom`/`shutdown` ausgeben. Keine harten Ein-/Aus-
+  Aufrufe: eine äußere Sperre darf auch nach normalem Ende oder Escape
+  noch bestehen. Die bereits vorhandene Escape-Endzustandslogik bleibt
+  unverändert. Das gilt für die Sequenz, nicht für asynchrone Raum-Cues.
+- Kleiner Modell-/Exporttest: Flag-freies Projekt und Exportquelle bleiben
+  gleich; alle vier Kombinationen bleiben nach Speichern/Wiederöffnen
+  getrennt; die Aufrufreihenfolge bleibt auch mit terminalem Raumwechsel
+  intakt. In der Browserprobe zwei Varianten verschieden einstellen,
+  wechseln und erneut öffnen. Die Stock-Abnahme prüft zusätzlich echte
+  Klicks normal und nach Escape, die unabhängige Cursor-Sichtbarkeit und
+  erhaltene äußere Sperre. Ein bestehender Wartepunkt reicht als Szene;
+  keine neue Timeline oder Runtime dafür einführen.
