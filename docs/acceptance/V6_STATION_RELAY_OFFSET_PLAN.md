@@ -1,7 +1,6 @@
 # Station 7: Zwei veränderliche Relaissignale abstimmen
 
-Separates vorbereitetes Phase-2-Paket, noch keine Studio-Abnahme.
-Der ScummC-Eintrag **abs** im Autorenbereich Spielablauf ist noch ungeprüft.
+Teilnachweis für ScummC **abs** im Autorenbereich Spielablauf, keine neue Pflichtabnahme.
 
 ## Autorenablauf
 
@@ -49,3 +48,21 @@ größer als 32767 und gleich dem zur Laufzeit berechneten Wert 32768.
 Jeweils 2.112 Pixel bestätigten die richtige Erwartung, die absichtlich
 falsche Erwartung in Gegenfarbe und die Word-Grenzprobe. Das trifft keine
 Aussage über das Speichern von 32768 in einem nativen Word-Listenplatz.
+
+## Nachweis im regulären Studio
+
+In Station 7 wurden die beiden vorhandenen Signale und das Ziel **Abweichung
+speichern in** im regulären Aktionsformular verbunden. Desktop und Handy
+öffneten dieselbe gespeicherte Aktion mit beiden Quellen und erzeugten
+bytegleiche Projekt- und Spieldateien.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47973807477/artifacts/16129008495) spielte genau diesen Export:
+Bei Reaktorwert 48 führten Relaiswerte 45, 48 und 51 zur Freigabe. Werte 52
+und 44 ergaben jeweils 4 und blieben gesperrt. Vor jeder Messung war
+der Rücksetzwert 99 sichtbar. Beide bisherigen Endläufe und der
+Kontrollspielstand blieben unverändert.
+
+Der gezielte Exporttest bestätigt außerdem, dass ungültige dynamische
+Quell-/Zielplätze bereits vor der jeweiligen Lese-/Schreiboperation
+geprüft werden. ScummVM-Evidenz für diese Plätze, für Escape sowie für
+zusätzliche Ausdrucks- und Speicherbreiten-Kontexte bleibt getrennt offen.

@@ -2398,6 +2398,8 @@ def make_app():
             build_charset_preview_controls(gr, native_translation_file, native_state, scummc_path)
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
+            from .studio_export_inspection_controls import build_export_inspection_controls
+            build_export_inspection_controls(gr, native_game_download)
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
         confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
 
