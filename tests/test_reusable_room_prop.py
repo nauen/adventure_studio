@@ -12,8 +12,9 @@ from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import MoveObjectStep, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_service import change_position
 from adventure_studio.studio_sequences import (
-    append_sequence_step, author_hotspot_position, compose_story_project, import_object_base_image,
+    append_sequence_step, compose_story_project, import_object_base_image,
     object_movement_choices, object_movement_click_position,
     render_object_movement_preview, sequence_step_fields,
 )
@@ -28,11 +29,11 @@ def station():
     story["story"]["items"].append({"id": NAME, "name": "Prueflampe",
                                     "description": "Die Lampe ist einsatzbereit.",
                                     "scene_id": "Control", "role": "decoration"})
+    placed_story = change_position(json.dumps(story), NAME, 208, 72).story_json
     with TemporaryDirectory() as work:
-        studio_story, raw = parse_studio_project(author_project(json.dumps(story), Path(work)))
+        studio_story, raw = parse_studio_project(author_project(placed_story, Path(work)))
         art = Path(work) / "prueflampe.png"
         Image.new("RGB", (16,16), (225,80,180)).save(art)
-        raw = author_hotspot_position(raw, "Control", NAME, 208, 72)
         return studio_story, import_object_base_image(raw, "Control", NAME, str(art))
 
 
@@ -42,7 +43,8 @@ class ReusableRoomPropTest(unittest.TestCase):
     def setUpClass(cls):
         cls.story, cls.raw = station()
         control = next(x for x in parse_document(compose_story_project(cls.story, cls.raw)).rooms if x.name == "Control")
-        assert any(p.id == NAME for p in control.hotspots), "fixture lost authored resource on story sync"
+        lamp = next(p for p in control.hotspots if p.id == NAME)
+        assert (lamp.x, lamp.y) == (208, 72), "fixture lost authored position on story sync"
 
     def test_preview_uses_destination_geometry_and_saved_v6_dispatch(self):
         target = object_movement_click_position(self.raw, ROOM, TARGET, (119,87))
