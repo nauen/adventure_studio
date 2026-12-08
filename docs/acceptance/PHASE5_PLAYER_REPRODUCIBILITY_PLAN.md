@@ -77,3 +77,7 @@ wird derselbe Export erneut erzeugt; auch die erneut gespeicherte Projektdatei
 muss bytegleich sein. Der Test-Compiler ist nur eine lokale Attrappe für
 diese Fehlermeldung; die erfolgreichen Exporte benutzen unverändertes
 ScummC. Noch kein neuer Browser-Nachweis.
+
+## Gemessen: Nach einem Compilerfehler erneut exportieren
+
+[Chrome-Prüfung am gespeicherten Station-7-Projekt](https://github.com/nauen/adventure_studio/actions/runs/48190436447/artifacts/16230937549). Der normale Studio-Export erzeugt zunächst ein spielbares ZIP. Eine isolierte Testkopie des Compilers weist danach in Raum Service, Zeile 41, auf die fehlende Ressource hin. Das Studio zeigt genau diese Stelle an und entfernt den alten Download. Ein erneuter Versuch mit dem unveränderten Compiler liefert wieder dasselbe ZIP, und die gespeicherte Projektdatei bleibt bytegleich. Die Testkopie ändert weder die installierte Werkzeugkette noch das Projekt. Das ist ein Teilnachweis, keine Abnahme der Distribution oder des Releases.
