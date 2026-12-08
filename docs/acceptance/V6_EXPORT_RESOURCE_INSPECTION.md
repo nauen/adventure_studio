@@ -59,3 +59,9 @@ PYTHONPATH=src python scripts/probe_scummc_rd_export.py export.zip /pfad/zu/rd
 Der Kontrolllauf verwendet die acht unveränderten rd-Quelldateien aus dem
 [Upstream-Build](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/Makefile.defs#L205-L213).
 Der Spiel-Export wird nicht ausgeführt oder ersetzt.
+
+[GitHub Actions wiederholte den Vergleich](https://github.com/nauen/adventure_studio/actions/runs/47974158793).
+Der isolierte Studio-Lesekern meldet außerdem fehlende Paketteile und
+unpassende Adressen. Station 7 liefert die drei vollständigen nativen
+SOUN-Blöcke zusätzlich, nicht die falsch benannten Teildateien. Entnahme
+im normalen Studio und getrennte Konvertierung bleiben noch zu prüfen.
