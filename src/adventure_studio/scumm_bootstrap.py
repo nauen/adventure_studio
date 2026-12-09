@@ -797,7 +797,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
-                                SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
+                                SoundEffectStep, VoiceLineStep, RoomCueStep, SCRIPT_CACHE_OPCODES, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
                                 requires_ordered_value_commit)
     from .scumm_music_queue import MUSIC_QUEUE_QUERIES, ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep, plan_queued_music
@@ -1608,7 +1608,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)):
                 instructions.append(f"            {native_music_loop(step)}\n")
             elif isinstance(step, RoomCueStep):
-                if step.operation == "start":
+                if step.operation in SCRIPT_CACHE_OPCODES:
+                    opcode = SCRIPT_CACHE_OPCODES[step.operation]
+                    instructions.append(f"            {opcode}({cue_symbols[step.cue_id]});\n")
+                elif step.operation == "start":
                     instructions.append(start_cue(step.cue_id, "            "))
                 elif step.operation == "wait":
                     instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
@@ -1668,6 +1671,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleRoomPositionStep, SampleCalendarValueStep, SampleMusicStatusStep, SampleMusicQueueStep)))
+                    or (track_variables and isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep)))
                     or (track_music and is_ordered_music_action(step))
                     or (track_motion and isinstance(step, ordered_motion))

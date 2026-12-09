@@ -12,7 +12,9 @@ PRESSURE_ALLOCATION = re.compile(r"_res->createResource\(Sound,\s*(\d+),\s*(\d+)
 PRESSURE_FINISHED = "Expired resources, mem"
 
 
-def room_retention_events(before_door, at_door, target, *, protected):
+def room_retention_events(before_door, at_door, target, *, protected, resource="Room"):
+    resource_event = (ROOM_EVENT if resource == "Room" else
+                      re.compile(rf"(?m)^(loadResource|nukeResource)\({re.escape(resource)},\s*(\d+)\)"))
     allocations = [(event, int(event[1]), int(event[2]))
                    for event in PRESSURE_ALLOCATION.finditer(before_door) if int(event[2]) >= 600_000]
     if len(allocations) != 2 or allocations[0][1] == allocations[1][1]:
@@ -26,7 +28,7 @@ def room_retention_events(before_door, at_door, target, *, protected):
         raise AssertionError("The pressure fixtures must not be played")
 
     def events(segment):
-        return [event[1] for event in ROOM_EVENT.finditer(segment) if int(event[2]) == target]
+        return [event[1] for event in resource_event.finditer(segment) if int(event[2]) == target]
 
     observed = {
         "prepared": events(before_door[:first.start()]),
@@ -46,7 +48,7 @@ def room_retention_events(before_door, at_door, target, *, protected):
         "entered": ["loadResource"],
     }
     if observed != expected:
-        raise AssertionError(f"Room {target}: observed {observed}; expected {expected}")
+        raise AssertionError(f"{resource} {target}: observed {observed}; expected {expected}")
     return observed | {"pressure_ids": [row[1] for row in allocations],
                        "pressure_bytes": [row[2] for row in allocations]}
 
