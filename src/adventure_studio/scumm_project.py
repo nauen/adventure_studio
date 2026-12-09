@@ -75,6 +75,8 @@ class ActorAsset:
     room_zclips: tuple[tuple[str, int], ...] = ()
     restore_profile_on_entry: bool = False
     talk_hotspot: str | None = None
+    walk_cue: str | None = None
+    talk_cue: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1078,7 +1080,9 @@ def document_dict(document: GameDocument) -> dict:
                        **({"reset_zclip_on_room_entry": True} if actor.reset_zclip_on_room_entry else {}),
                        **({"room_zclips": dict(actor.room_zclips)} if actor.room_zclips else {}),
                        **({"restore_profile_on_entry": True} if actor.restore_profile_on_entry else {}),
-                       **({"talk_hotspot": actor.talk_hotspot} if actor.talk_hotspot is not None else {})}
+                       **({"talk_hotspot": actor.talk_hotspot} if actor.talk_hotspot is not None else {}),
+                       **({"walk_cue": actor.walk_cue} if actor.walk_cue is not None else {}),
+                       **({"talk_cue": actor.talk_cue} if actor.talk_cue is not None else {})}
                       for actor in document.actors]} if document.actors else {}),
         **({"animation_rules": [{"condition": {"actor_id": rule.condition.actor_id,
                                                "minimum_count": rule.condition.minimum_count},
@@ -1841,6 +1845,10 @@ def _validate_document(document: GameDocument) -> None:
     global_ids = {cue.id for cue in document.room_cues if cue.scope == "game"}
     if any(sum(cue.id == identifier for cue in document.room_cues) != 1 for identifier in global_ids):
         raise ValueError("Die ID eines spielweiten Hintergrundablaufs muss im Projekt eindeutig sein.")
+    for actor in document.actors:
+        for cue_ref in (actor.walk_cue, actor.talk_cue):
+            if cue_ref is not None and (not isinstance(cue_ref, str) or cue_ref not in global_ids):
+                raise ValueError(f"{actor.id}: „{cue_ref}“ ist kein vorhandener spielweiter Hintergrundablauf.")
 
     timed_targets = set()
     allowed_verbs = set(INTERACTION_SEQUENCE_VERBS).union(verb.id for verb in document.custom_verbs)
@@ -2940,7 +2948,7 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Actors must be a list")
     actors = []
     for raw_actor in raw_actors:
-        actor = _only(raw_actor, {"id", "costume", "room", "x", "y", "direction", "display_name", "initial_animation", "initial_zclip", "reset_zclip_on_room_entry", "room_zclips", "restore_profile_on_entry", "talk_hotspot"},
+        actor = _only(raw_actor, {"id", "costume", "room", "x", "y", "direction", "display_name", "initial_animation", "initial_zclip", "reset_zclip_on_room_entry", "room_zclips", "restore_profile_on_entry", "talk_hotspot", "walk_cue", "talk_cue"},
                       {"id", "costume", "room", "x", "y"})
         room_zclips = actor.get("room_zclips", {})
         if not isinstance(room_zclips, dict):
@@ -2950,7 +2958,7 @@ def parse_document(source: str) -> GameDocument:
                                  actor.get("display_name"), actor.get("initial_animation"),
                                  actor.get("initial_zclip", 0), actor.get("reset_zclip_on_room_entry", False),
                                  tuple(sorted(room_zclips.items())), actor.get("restore_profile_on_entry", False),
-                                 actor.get("talk_hotspot")))
+                                 actor.get("talk_hotspot"), actor.get("walk_cue"), actor.get("talk_cue")))
     raw_animation_rules = data.get("animation_rules", [])
     if not isinstance(raw_animation_rules, list):
         raise ValueError("Animation rules must be a list")
