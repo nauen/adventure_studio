@@ -76,6 +76,10 @@ def run(output):
                 def choose(panel, verb):
                     select(page, "native-hotspot", panel)
                     select(page, "native-condition-sequence", f"{ROOM} / {panel} / {verb} [sonst/immer]")
+                    # The selector's own text updates before the server has
+                    # atomically loaded the chosen interaction's step form.
+                    expect(page.locator("#native-action-step-selection :is(textarea,input)").first).to_have_value(
+                        re.compile(rf"^{ROOM} / {panel} / {verb} / Schritt [1-9][0-9]*$"))
 
                 def number(control, value):
                     field = page.locator(f"#native-action-{control} input")
@@ -86,6 +90,11 @@ def run(output):
                 def add():
                     page.locator("#native-action-add-selected").click()
 
+                def choose_layer():
+                    control = page.locator("#native-action-target").get_by_role("combobox")
+                    expect(control).to_have_accessible_name("Musikstück")
+                    select(page, "native-action-target", f"Musikstück: {EXTRA}")
+
                 if width == 1440:
                     page.get_by_role("textbox", name="Musik-ID", exact=True).fill(EXTRA)
                     page.locator("#native-music-file input[type=file]").set_input_files(str(layer))
@@ -95,7 +104,7 @@ def run(output):
                     for panel, verb, kind, value, seconds, caption in STEPS:
                         choose(panel, verb)
                         select(page, "native-action-kind", kind)
-                        select(page, "native-action-target", f"Musikstück: {EXTRA}")
+                        choose_layer()
                         if value is not None:
                             number("amount", value)
                             number("x", seconds)
@@ -106,7 +115,7 @@ def run(output):
                     add()
                     expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(r"Warten: 5 s"))
                     select(page, "native-action-kind", "Musik stoppen")
-                    select(page, "native-action-target", f"Musikstück: {EXTRA}")
+                    choose_layer()
                     add()
                     expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(f"Musik stoppen: {EXTRA}"))
                     select(page, "native-action-kind", "Raumfarbe setzen")
