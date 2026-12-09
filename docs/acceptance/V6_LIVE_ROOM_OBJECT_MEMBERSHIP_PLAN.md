@@ -57,3 +57,7 @@ Raum geladen. Der [isolierte Lauf](https://github.com/nauen/adventure_studio/act
 bestätigt Abwesenheit, Einsetzen und Verschwinden nach Rückkehr,
 das feste Objekt bei inaktivem Bildzustand und den wiederhergestellten
 Registerwert. Der Editorpfad ist noch nicht angebunden.
+
+## Nachweis im regulären Studio
+
+[Browser- und Laufzeitbeleg](https://github.com/nauen/adventure_studio/actions/runs/48375269761/artifacts/16323236966): Die Bedingung wurde im normalen Interaktionseditor gespeichert und am Handy erneut geöffnet. Desktop und Handy erzeugen denselben Export. Die Prüflampe ist vor Platzierung nicht geladen, danach geladen und nach erneutem Betreten wieder nicht geladen. Beide ursprünglichen Enden und der Kontrollspielstand sind unverändert.
