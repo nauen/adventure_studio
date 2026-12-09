@@ -1825,8 +1825,41 @@ def make_app():
             gr.Markdown("**Spielvariable setzen:** Im Zielfeld `var:Quest` eingeben oder auswählen und einen ganzzahligen Wert setzen. Variablen beginnen bei 0. Vorhandene Variablen und Plätze aus Wertelisten kannst du auswählen und als Bedingung verwenden.")
             gr.Markdown(f"**Objekt-Zeitfenster starten:** Zielobjekt, Dauer (1–{MAX_OBJECT_WINDOW_SECONDS} Sekunden), X = aktiver Bildzustand (0/2/3), Y = abgelaufener Bildzustand. Einziger Schritt einer nicht überspringbaren Interaktion; wiederholter Start während des aktiven Fensters wird abgewiesen. Ein verlassener Raum setzt ein noch aktives Fenster beim Wiederbetreten auf abgelaufen.")
             gr.Markdown("**Spielvariable ändern:** Positive oder negative Differenz zum aktuellen Wert. Vergleichsoperatoren gelten für Spielvariablen; alternative Bedingungen dürfen sich nicht überschneiden.")
-            native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
+            native_step_selection = gr.Textbox(label="Geladener Aktionsschritt", interactive=False,
+                                               elem_id="native-action-step-selection")
+            with gr.Row():
+                native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
+                native_replace = gr.Button("Ausgewählten Schritt speichern", elem_id="native-action-replace")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
+            gr.Markdown("### Szenen-Timeline\nWähle eine Karte, um den vorhandenen Schritt im Aktionseditor zu bearbeiten.")
+            native_timeline = gr.HTML(
+                "<p>Wähle einen Interaktionsablauf.</p>", elem_id="native-scene-timeline",
+                css_template="""
+                    ol { display: grid; gap: .35rem; padding-inline-start: 1.65rem; }
+                    li { min-width: 0; }
+                    button[data-cue] {
+                        width: 100%; min-height: 44px; padding: .5rem .75rem;
+                        border: 1px solid var(--border-color-primary); border-radius: var(--radius-md);
+                        text-align: start; white-space: normal; overflow-wrap: anywhere;
+                    }
+                    button[data-cue]:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+                """,
+                js_on_load="""
+                    element.addEventListener("click", (event) => {
+                        const card = event.target.closest("button[data-cue]");
+                        if (!card || !element.contains(card)) return;
+                        trigger("click", { cue: card.dataset.cue });
+                        // Focusing the dropdown input would start filtering with its old value.
+                        const editor = document.getElementById("native-action-kind");
+                        if (editor) {
+                            editor.tabIndex = -1;
+                            editor.scrollIntoView({ block: "center" });
+                            editor.focus({ preventScroll: true });
+                        }
+                    });
+                """,
+            )
+
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
             gr.Markdown("Bei Use gilt die oben gewählte Inventarquelle. Eine bestehende eindeutige Altsequenz kann vor Anlage einer weiteren Use-Regel explizit gebunden werden.")
             native_bind_use = gr.Button("Vorhandene Use-Sequenz an ihre Quelle binden", elem_id="native-bind-use")
@@ -1916,8 +1949,6 @@ def make_app():
             gr.Markdown("*Sound vorladen* bereitet einen zugewiesenen Ton vor, spielt ihn aber nicht ab. *Sound starten* und *Sound stoppen* steuern die Wiedergabe. Mit *Sound im Speicher halten* schützt du einen Ton vor Verdrängung, bis du den Schutz aufhebst. Vormerken macht den Ton nur zur Freigabe bei Speicherdruck bereit. Escape übernimmt Wiedergabe und Speicherschutz, ohne Vorladen oder Vormerken zu wiederholen.")
             native_step = gr.Dropdown(label="Schritt auswählen", elem_id="native-action-step-pick")
             native_step_loaded = gr.State(None)
-            native_step_selection = gr.Textbox(label="Geladener Aktionsschritt", interactive=False,
-                                               elem_id="native-action-step-selection")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
@@ -4888,6 +4919,8 @@ def make_app():
         gr.on([native_actor.change, native_state.change], native_actor_zclip_update,
               [native_state, native_actor], [native_actor_zclip, native_actor_zclip_reset],
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
+        from .studio_native_timeline import resolve_timeline_cue, timeline_markup
+
         def native_sequence_update(raw, identity):
             steps = sequence_steps(raw, identity) if raw is not None and identity else ()
             return (gr.update(choices=[(f"{i+1}. {text}", i) for i, text in enumerate(steps)],
@@ -5489,20 +5522,21 @@ def make_app():
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
             # Selecting the already loaded step must not replace the author's draft.
-            return (*view, *condition, *native_step_update(raw, identity, view[0]["value"], loaded))
+            return (*view, *condition, *native_step_update(raw, identity, view[0]["value"], loaded),
+                    timeline_markup(raw, identity))
 
         # Selecting an existing interaction only reads the document. Return
         # both drafts together without waiting behind room preview refreshes.
         # Edits still validate their loaded identity against the project.
         native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room, native_step_loaded],
-                              [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
+                              [native_step, native_steps, native_skippable, *condition_outputs, *step_form, native_timeline],
                               queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,
                           [native_state, native_sequence, native_step, native_step_loaded], step_form,
                           trigger_mode="always_last", concurrency_id="native-step-editor",
                           concurrency_limit=1, show_progress="hidden")
         variant_outputs = [native_state, *native_outputs, native_report]
-        action_outputs = list(dict.fromkeys([*variant_outputs, *step_form]))
+        action_outputs = list(dict.fromkeys([*variant_outputs, *step_form, native_timeline]))
 
         def publish_action(result, number=None):
             data = dict(zip(variant_outputs, result))
@@ -5511,7 +5545,22 @@ def make_app():
             number = None if not choices else choices[-1][1] if number is None else number
             data[native_step] = gr.update(choices=choices, value=number)
             data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
+            data[native_timeline] = timeline_markup(data[native_state], identity)
             return data
+
+        def select_scene_timeline_cue(raw, identity, loaded, evt: gr.EventData):
+            if raw is None or not identity:
+                raise gr.Error("Bitte zuerst einen Interaktionsablauf auswählen.")
+            try:
+                number = resolve_timeline_cue(parse_document(raw), identity, getattr(evt, "cue", ""))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+            return (gr.update(value=number), *native_step_update(raw, identity, number, loaded))
+
+        select_scene_timeline_cue.__annotations__["evt"] = gr.EventData
+        native_timeline.click(select_scene_timeline_cue, [native_state, native_sequence, native_step_loaded],
+                              [native_step, *step_form], trigger_mode="always_last",
+                              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
 
         native_condition_save.click(native_condition_save_form,
                                     [native_state, native_sequence, native_condition_object, native_condition_box, native_point_x, native_point_y,
