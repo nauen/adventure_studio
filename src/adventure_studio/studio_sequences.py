@@ -5319,7 +5319,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
                 "debug": "Testmarke"}[step.presentation]
-        return f"{kind}{position}: {step.text}"
+        content = step.text if step.value_name is None else f"{step.text}[{step.value_name}]{step.suffix}"
+        return f"{kind}{position}: {content}"
     if isinstance(step, VoiceLineStep):
         if step.thought:
             return f"Gedanke ({step.actor_id or 'Spielfigur'}): {step.text}"
@@ -5724,8 +5725,15 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if clip is not None and (type(clip) not in (int, float) or not isfinite(clip) or int(clip) != clip):
             raise ValueError("Die rechte Textgrenze benötigt eine ganze Pixelkoordinate.")
         align = direction if mode == "raster" and direction != "S" else None
-        step = RoomNoticeStep(subtitle, None if x is None else int(x), None if y is None else int(y),
-                              mode, align, None if clip is None else int(clip))
+        value_name = None
+        if mode == "notice" and actor_id is not None:
+            if not isinstance(actor_id, str) or not actor_id.startswith("var:"):
+                raise ValueError("Wähle eine Spielvariable für die Raummeldung.")
+            value_name = actor_id[4:]
+        step = RoomNoticeStep(subtitle if subtitle is not None else "",
+                              None if x is None else int(x), None if y is None else int(y),
+                              mode, align, None if clip is None else int(clip),
+                              value_name, (animation or "") if value_name is not None else "")
     elif kind == THOUGHT_KIND:
         step = VoiceLineStep(None, subtitle, actor_id, thought=True)
     elif kind == "Gesprochene Zeile":
@@ -6124,8 +6132,8 @@ def _step_fields(step):
         return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
                 step.availability, None, None, key_for_form(step.key), step.label or "")
     if isinstance(step, RoomNoticeStep):
-        return (step.action_kind, None, None, None, step.clip_right, step.x, step.y,
-                step.alignment or "S", step.text)
+        return (step.action_kind, "var:" + step.value_name if step.value_name is not None else None,
+                step.suffix or None, None, step.clip_right, step.x, step.y, step.alignment or "S", step.text)
     if isinstance(step, VoiceLineStep):
         return (THOUGHT_KIND if step.thought else "Gesprochene Zeile", step.actor_id, None, step.sound_id,
                 1, 320, 100, "S", step.text)

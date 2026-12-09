@@ -1770,7 +1770,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, RoomNoticeStep):
                 instructions.append(emit_room_notice(step, "            ",
                                                      voice_charset.byte_for if voice_charset else None,
-                                                     palette=room_asset.palette if room_asset else None))
+                                                     palette=room_asset.palette if room_asset else None,
+                                                     value_symbol=(game_variable_symbol(step.value_name)
+                                                                   if step.value_name is not None else None)))
             elif isinstance(step, VoiceLineStep):
                 if step.thought:
                     literal = room_notice_literal(step.text, voice_charset.byte_for if voice_charset else None)

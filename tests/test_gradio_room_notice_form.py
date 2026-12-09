@@ -36,7 +36,8 @@ class RoomNoticeFormTest(unittest.TestCase):
             result = add.fn(None, raw, "Service", "StatusPanel", verb, ROOM_NOTICE_KIND,
                             None, None, None, 25, 320, 100, "S", "wrong",
                             None, None, None, None, None, None, None, None, None, None,
-                            "RELAY", x, y, "unchanged", None, "default", None)
+                            "RELAY", x, y, "unchanged", None, "default", None,
+                            None, None, [], None, None, "")
             raw = result[add.outputs[0]]
             self.assertEqual(sequence_steps(raw, f"Service|StatusPanel|{verb}"), (expected,))
 
@@ -49,12 +50,13 @@ class RoomNoticeFormTest(unittest.TestCase):
 
         self.assertEqual(notice_values(form), ("RELAY", 120, 76))
         self.assertEqual(notice_values(loaded.fn(raw, "Service|StatusPanel|Close", 0)), ("RELAY", None, None))
-        self.assertEqual(loaded.fn(raw, "Service|StatusPanel|Pull", 0, form[-2]),
+        self.assertEqual(loaded.fn(raw, "Service|StatusPanel|Pull", 0, form[-4]),
                          (gr.skip(),) * len(form))
         replace = callbacks["native_replace_step"]
-        edited = replace.fn(None, raw, "Service|StatusPanel|Pull", 0, form[-2], ROOM_NOTICE_KIND,
+        edited = replace.fn(None, raw, "Service|StatusPanel|Pull", 0, form[-4], ROOM_NOTICE_KIND,
                             None, None, None, 25, 320, 100, "S", "wrong", None,
-                            "RELAY READY", 120, 76, "unchanged", None, "default", None)[replace.outputs[0]]
+                            "RELAY READY", 120, 76, "unchanged", None, "default", None,
+                            None, None, [], None, None, "")[replace.outputs[0]]
         self.assertEqual(sequence_steps(edited, "Service|StatusPanel|Pull"),
                          ("Raummeldung (120, 76): RELAY READY",))
 
@@ -65,7 +67,8 @@ class RoomNoticeFormTest(unittest.TestCase):
                 result = add.fn(None, raw, "Service", "StatusPanel", "LookAt", RASTER_TEXT_KIND,
                                 None, None, None, None, None, None, "S", "",
                                 None, None, None, None, None, None, None, None, None, None,
-                                "CAPTION", 120, 76, "unchanged", None, "center", value)
+                                "CAPTION", 120, 76, "unchanged", None, "center", value,
+                                None, None, [], None, None, "")
                 project = result[add.outputs[0]]
                 identity = "Service|StatusPanel|LookAt"
                 self.assertEqual(sequence_step_fields(project, identity, 0)[4], expected)
@@ -76,4 +79,31 @@ class RoomNoticeFormTest(unittest.TestCase):
             add.fn(None, raw, "Service", "StatusPanel", "LookAt", RASTER_TEXT_KIND,
                    None, None, None, None, None, None, "S", "",
                    None, None, None, None, None, None, None, None, None, None,
-                   "CAPTION", 120, 76, "unchanged", None, "center", "1.5")
+                   "CAPTION", 120, 76, "unchanged", None, "center", "1.5",
+                   None, None, [], None, None, "")
+
+
+    def test_numeric_notice_add_replace_and_reopen_use_named_value(self):
+        from adventure_studio.studio_gradio import make_app
+        from station_live_state_notice_scenario import PANEL, POSITION, PREFIX, ROOM, SUFFIX, VARIABLE, seed
+
+        _, raw = seed()
+        callbacks = {getattr(entry.fn, "__name__", ""): entry for entry in make_app().fns.values()}
+        add, load = callbacks["add_with_use_source"], callbacks["native_step_update"]
+        form = (ROOM_NOTICE_KIND, None, None, None, None, None, None, "S", "",
+                *([None] * 10), PREFIX, *POSITION, "unchanged", None, "default", None,
+                None, None, [], None, "var:" + VARIABLE, SUFFIX)
+        result = add.fn(None, raw, ROOM, PANEL, "Pull", *form)
+        raw = result[add.outputs[0]]
+        key = f"{ROOM}|{PANEL}|Pull"
+        restored = load.fn(raw, key, 1)
+        fields = {getattr(widget, "elem_id", None): value
+                  for widget, value in zip(load.outputs, restored, strict=True)}
+        self.assertEqual(fields["native-notice-text"], PREFIX)
+        self.assertEqual(fields["native-notice-value"]["value"], "var:" + VARIABLE)
+        self.assertEqual(fields["native-notice-suffix"], SUFFIX)
+
+        replace = callbacks["native_replace_step"]
+        edited = replace.fn(None, raw, key, 1, restored[-4], *form[:9], None,
+                            *form[19:-1], " kPa")[replace.outputs[0]]
+        self.assertEqual(sequence_step_fields(edited, key, 1)[2], " kPa")
