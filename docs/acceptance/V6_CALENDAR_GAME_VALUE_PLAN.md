@@ -29,3 +29,12 @@ Interaktionseditor; bestehende Spielwert-Bedingungen wiederverwenden.
   Mitternacht beim Test nicht als Anwendungsfehler behandeln. Unpassender
   Hinweis bleibt aus, Auswahl ändert nicht automatisch bestehende Zeitgeber,
   normale Referenzendungen bleiben spielbar.
+
+Der kleine Spieltest verwendet zwei normale Schritte an einem Testobjekt:
+`Push` speichert den Monat in einem Spielwert; ein anschließendes `LookAt`
+zeigt nur dann einen Hinweis, wenn dieser Spielwert dem erwarteten lokalen
+Monat entspricht. Im gleichen Export bleibt der Hinweis vor dem Auslösen von
+`Push` aus. Den erwarteten Monat nicht als ersten Wert der Variable setzen.
+Runner und Hostdatum verwenden dieselbe explizite Zeitzone (UTC), und der
+Hostmonat wird vor und nach dem Test geprüft. Fällt der Lauf genau auf einen
+Monatswechsel, wiederholen statt die Erwartung breit zu tolerieren.
