@@ -761,15 +761,21 @@ def make_app():
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_exit_fields(raw, room, hotspot):
+    def native_exit_fields(raw, room, hotspot, loaded):
+        choices, obj = (), None
+        values = (None, None, None, None)
         if raw is not None:
             selected = next((h for r in parse_document(raw).rooms if r.name == room
                              for h in r.hotspots if h.id == hotspot), None)
             if selected is not None:
                 choices, obj = exit_arrival_objects(raw, room, hotspot)
-                return (selected.x, selected.y, *(selected.arrival_position or (None, None)),
-                        gr.update(choices=list(choices), value=obj, interactive=bool(choices)))
-        return None, None, None, None, gr.update(choices=[], value=None, interactive=False)
+                values = (selected.x, selected.y, *(selected.arrival_position or (None, None)))
+        context = (room, hotspot, values, choices, obj)
+        if loaded == context:
+            # Equivalent project and selector updates must not overwrite
+            # an arrival draft before it can be saved.
+            return (*(gr.skip() for _ in values), gr.skip(), gr.skip())
+        return (*values, gr.update(choices=list(choices), value=obj, interactive=bool(choices)), context)
 
     def native_exit_author(raw, room, hotspot, x, y, arrival_x, arrival_y, arrival_object):
         if raw is None:
@@ -3069,8 +3075,10 @@ def make_app():
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y, native_arrival_object],
                                [native_state, native_report, native_arrival_preview, native_arrival_target])
+        native_exit_loaded = gr.State()
         gr.on([native_state.change, native_room.change, native_hotspot.change],
-              native_exit_fields, [native_state, native_room, native_hotspot], [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y, native_arrival_object],
+              native_exit_fields, [native_state, native_room, native_hotspot, native_exit_loaded],
+              [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y, native_arrival_object, native_exit_loaded],
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def native_arrival_view(raw, room, hotspot):
             info = exit_arrival_info(raw, room, hotspot) if raw else None
