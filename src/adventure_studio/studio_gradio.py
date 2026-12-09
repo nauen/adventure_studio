@@ -456,6 +456,7 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
+    from .studio_screen_overlay import SCREEN_OVERLAY_KIND
     from .scumm_music_queue import CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND
     from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
@@ -1780,7 +1781,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -1799,6 +1800,12 @@ def make_app():
             with gr.Row(visible=False) as native_rectangle_end:
                 native_rectangle_x = gr.Number(label="Bildecke 2: X", precision=0, elem_id="native-rectangle-x")
                 native_rectangle_y = gr.Number(label="Bildecke 2: Y", precision=0, elem_id="native-rectangle-y")
+            with gr.Group(visible=False) as native_overlay_image:
+                native_overlay_name = gr.Textbox(label="Gespeichertes Bild", interactive=False,
+                                                  elem_id="native-overlay-name")
+                native_overlay_file = gr.File(label="Bild auswählen oder ersetzen (PNG)",
+                                               file_types=[".png"], type="filepath",
+                                               elem_id="native-overlay-file")
             native_snapshot_verbs = gr.CheckboxGroup(label="Spielaktionen im Menüsatz", visible=False,
                 choices=[(label, name) for name, label in SCREEN_VERBS.items()], elem_id="native-snapshot-verbs")
             native_movement_view = gr.State(None)
@@ -4219,6 +4226,12 @@ def make_app():
                              value=current if current in animations else animations[0] if animations else None)
 
         def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
+            if kind == SCREEN_OVERLAY_KIND:
+                hidden = [gr.update(visible=False) for _ in action_field_outputs]
+                hidden[0] = gr.update(visible=True, label="Anzeigedauer (Sekunden)", info=None)
+                hidden[1] = gr.update(visible=True, label="Abstand von links (X)", precision=0)
+                hidden[2] = gr.update(visible=True, label="Abstand von oben (Y)", precision=0)
+                return tuple(hidden)
             if kind == DRAW_SCREEN_RECTANGLE_KIND:
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
                 hidden[0] = gr.update(visible=True, label="Farbindex (0–255)",
@@ -4276,6 +4289,10 @@ def make_app():
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+
+        native_kind.change(lambda kind: gr.update(visible=kind == SCREEN_OVERLAY_KIND),
+                           [native_kind], [native_overlay_image], preprocess=False,
+                           queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def music_action_defaults(kind):
             if kind == MUSIC_LEVEL_KIND:
@@ -5688,14 +5705,15 @@ def make_app():
                     str(fields[4]) if fields[0] == RASTER_TEXT_KIND and fields[4] is not None else "",
                     *(fields[9:11] if fields[0] == DRAW_SCREEN_RECTANGLE_KIND else (None, None)),
                     list(fields[9]) if fields[0] in VERB_SNAPSHOT_LABELS.values() else [],
-                    context, selection)
+                    context, selection, None, text if fields[0] == SCREEN_OVERLAY_KIND else "")
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
                      native_verb_availability, native_choice_picker, native_choice_fallback,
                      native_raster_alignment, native_raster_clip, native_rectangle_x, native_rectangle_y,
-                     native_snapshot_verbs, native_step_loaded, native_step_selection]
+                     native_snapshot_verbs, native_step_loaded, native_step_selection,
+                     native_overlay_file, native_overlay_name]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -7523,7 +7541,7 @@ def make_app():
             control.input(lambda: None, [], [native_movement_draft])
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
@@ -7562,6 +7580,8 @@ def make_app():
                         notice_text, *args[index + 5:])
             if kind == DRAW_SCREEN_RECTANGLE_KIND:
                 options["rectangle_corner"] = (rect_x, rect_y)
+            if kind == SCREEN_OVERLAY_KIND:
+                options["overlay_path"] = overlay_path
             if kind in VERB_SNAPSHOT_LABELS.values():
                 options["snapshot_verbs"] = snapshot_verbs
             target, x, y = args[index], args[index + 2], args[index + 3]
@@ -7600,7 +7620,7 @@ def make_app():
                               [native_state, *native_outputs, native_report])
         notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability,
                          native_choice_fallback, native_raster_alignment, native_raster_clip,
-                         native_rectangle_x, native_rectangle_y, native_snapshot_verbs]
+                         native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

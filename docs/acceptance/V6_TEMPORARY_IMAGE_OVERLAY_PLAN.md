@@ -55,8 +55,10 @@ keine Bildreste. Das ist weder ein festes Raumobjekt noch ein Farb-Rechteck.
   wählt nach ScummC-Symbolnamen, reserviert die benötigte Objekt-ID ab 30
   außerhalb der regulären automatischen Zuweisung und nutzt native
   `VAR_TIMER`-Ticks statt einer festen Zahl von Frames. Die gezielte
-  Wiederholung prüft diese neue Zuweisung und Zeitsteuerung; der bestehende
-  Renderer-Nachweis wird nicht neu aufgestellt.
+  [Wiederholung](https://github.com/nauen/adventure_studio/actions/runs/48366617179/artifacts/16314538778)
+  bestätigt die automatisch zugewiesene ID 30, die unveränderte ID der
+  regulären Requisite und 3,1 Sekunden Anzeige für drei native Spielsekunden.
+  Transparenz und Hintergrund stimmen weiterhin exakt.
   Kein Rohdateneditor und kein geänderter Interpreter.
 
 ## Erster kleiner Laufzeitnachweis

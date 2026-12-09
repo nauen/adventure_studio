@@ -868,6 +868,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice, room_notice_literal
+    from .scumm_screen_overlay import overlay_room_source, show_screen_overlay
+    from .studio_screen_overlay import ScreenOverlayStep
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
@@ -1175,6 +1177,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
               if sequence.room == room_name and sequence not in passage_endings]
     if not active and not definitions:
         return source
+    source = overlay_room_source(source, [step for sequence in active for step in sequence.steps
+                                          if isinstance(step, ScreenOverlayStep)], room_name)
+
     def transfer_plane(step):
         if step.plane != -1:
             return step.plane
@@ -1469,6 +1474,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {gameplay_control_action(step)}\n")
             elif isinstance(step, PauseGameStep):
                 instructions.append("            pauseGame();\n")
+            elif isinstance(step, ScreenOverlayStep):
+                instructions.append(show_screen_overlay(step.symbol, step.x, step.y, step.seconds,
+                                    "            ", width=step.width, height=step.height,
+                                    timer="ASAnimationWaitLeft"))
             elif isinstance(step, DrawScreenRectangleStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, RoomPreloadStep):
@@ -2351,7 +2360,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                              "            int ASMusicPreviousBeat;\n"
                              "            int ASMusicPreviousTick;\n")
         if (any(item.hotspot_id == sequence.hotspot_id and any(
-                isinstance(step, (WaitAnimationMarkerStep, WaitRoomObjectStep))
+                isinstance(step, (WaitAnimationMarkerStep, WaitRoomObjectStep, ScreenOverlayStep))
                 or (isinstance(step, RoomCueStep) and step.operation == "wait")
                 for step in item.steps)
                 for item in active) and "int ASAnimationWaitLeft;" not in segment):

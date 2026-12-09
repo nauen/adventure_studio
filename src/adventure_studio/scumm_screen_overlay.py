@@ -155,13 +155,40 @@ def prepare_screen_overlays(compiled_rooms, images):
     return tuple(result)
 
 
-def show_screen_overlay(symbol, x, y, seconds, indent):
+def show_screen_overlay(symbol, x, y, seconds, indent, *, width=0, height=0, timer="ASOverlayTicks"):
     """Draw on each frame using the same elapsed ticks as native delaySeconds."""
     return (
-        f"{indent}ASOverlayTicks = {seconds} * 60;\n"
-        f"{indent}while (ASOverlayTicks > 0) {{\n"
-        f"{indent}    enqueueObject({symbol},{x},{y},0,0,255,255,1);\n"
+        f"{indent}{timer} = {seconds} * 60;\n"
+        f"{indent}while ({timer} > 0) {{\n"
+        f"{indent}    enqueueObject({symbol},{x},{y},{width},{height},255,255,1);\n"
         f"{indent}    breakScript();\n"
-        f"{indent}    ASOverlayTicks -= VAR_TIMER;\n"
+        f"{indent}    {timer} -= VAR_TIMER;\n"
         f"{indent}}}\n"
     )
+
+
+def overlay_room_source(source, steps, room_name):
+    if not steps:
+        return source
+    import re
+
+    assets = sorted({step.symbol for step in steps})
+    if any(re.search(rf"\b{symbol}\b", source) for symbol in assets):
+        raise ValueError("Ein erzeugter Name der Bild-Einblendung ist bereits vergeben.")
+    # Only the BOMP inside IM01 is drawn; the linker also expects a small
+    # ordinary SMAP. The v6 Untouchable class prevents even the stub hitbox.
+    declarations = "".join(
+        f'    object {symbol} {{\n'
+        '        x = 0; y = 0; w = 8; h = 8;\n'
+        '        name = "Overlay";\n'
+        f'        states = {{{{0, 0, "ASOverlay_{room_name}.bmp"}}}};\n'
+        '        class = { ASOverlayUntouchable };\n'
+        '        state = 0;\n'
+        '    }\n'
+        for symbol in assets
+    )
+    marker = re.search(r"^    (?:object \w+ \{|local script entry\(\) \{)", source, re.M)
+    if marker is None:
+        raise ValueError("Die native Raumdefinition für die Bild-Einblendung fehlt.")
+    return ("class ASOverlayUntouchable @32;\n" + source[:marker.start()]
+            + declarations + source[marker.start():])
