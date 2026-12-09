@@ -34,7 +34,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
-                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, ScriptedCheckpointStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate, RoomCue, RoomCueStep,
@@ -230,6 +230,7 @@ CAMERA_RELEASE_KIND = "Kamerabereich freigeben"
 PAUSE_GAME_KIND = "Spiel pausieren"
 RESTART_GAME_KIND = "Neues Spiel starten"
 PLAY_MENU_KINDS = (PAUSE_GAME_KIND, RESTART_GAME_KIND)
+DRAW_SCREEN_RECTANGLE_KIND = "Farbfläche im Spiel zeichnen"
 CHECKPOINT_LABELS = {"save": "Zwischenstand sichern", "load": "Zwischenstand laden"}
 CAMERA_SAVED_POSITION_KIND = "Kamera auf gemerkte Position setzen"
 CAMERA_SAVED_PAN_KIND = "Kamera zu gemerkter Position schwenken"
@@ -5187,6 +5188,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return PAUSE_GAME_KIND
     if isinstance(step, RestartGameStep):
         return RESTART_GAME_KIND
+    if isinstance(step, DrawScreenRectangleStep):
+        return f"{DRAW_SCREEN_RECTANGLE_KIND}: {step.first} – {step.second}, Farbe {step.palette_index}"
     if isinstance(step, ScriptedCheckpointStep):
         return f"{CHECKPOINT_LABELS[step.operation]}: {step.slot}"
     if isinstance(step, EndGameStep):
@@ -5397,7 +5400,13 @@ def render_room_palette_action_preview(raw, room_name, kind, amount, x, y, value
 def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
-                direction: str | None, subtitle: str | None = None):
+                direction: str | None, subtitle: str | None = None, *, rectangle_corner=None):
+    if kind == DRAW_SCREEN_RECTANGLE_KIND:
+        corners = (x, y, *(rectangle_corner or (None, None)))
+        if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value
+               for value in (*corners, amount)):
+            raise ValueError("Für beide Bildecken und den Farbindex ganze Zahlen eingeben.")
+        return DrawScreenRectangleStep(tuple(map(int, corners[:2])), tuple(map(int, corners[2:])), int(amount))
     if kind in ROOM_CUE_KINDS:
         if not isinstance(target_id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", target_id):
             raise ValueError("Wähle einen Hintergrundablauf in diesem Raum.")
@@ -5724,7 +5733,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
-                         use_item_id: str | None = None, *, condition_operator: str = "==") -> str:
+                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
     if verb not in INTERACTION_SEQUENCE_VERBS and not any(item.id == verb for item in document.custom_verbs):
@@ -5733,7 +5742,8 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
         raise ValueError("Use-Zustandsbedingung nach Anlage über die Sequenzbedingung setzen")
     if verb != "Use" and use_item_id is not None:
         raise ValueError("Inventarquelle nur bei Use wählen")
-    step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle)
+    step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
+                       rectangle_corner=rectangle_corner)
     key = (room, hotspot_id, verb)
     sequences = list(document.interaction_sequences)
     index = next((index for index, item in enumerate(sequences)
@@ -5771,14 +5781,15 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                                   actor_id: str | None, animation: str | None,
                                   target_id: str | None, amount: int | float | None,
                                   x: int | float | None = None, y: int | float | None = None,
-                                  direction: str | None = None, subtitle: str | None = None) -> str:
+                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None) -> str:
     """Append to an existing guarded or unguarded variant, preserving its trigger."""
     document = parse_document(raw)
     index = next((i for i, sequence in enumerate(document.interaction_sequences)
                   if _identity(sequence) == identity), None)
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
-    step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle)
+    step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
+                       rectangle_corner=rectangle_corner)
     sequences = list(document.interaction_sequences)
     sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
@@ -5788,7 +5799,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
                           x: int | float | None = None, y: int | float | None = None,
-                          direction: str | None = None, subtitle: str | None = None) -> str:
+                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None) -> str:
     """Edit an existing action in place without changing its order or trigger."""
     document = parse_document(raw)
     if step_number is None or type(step_number) not in (int, float) or int(step_number) != step_number:
@@ -5801,7 +5812,8 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
-    replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle)
+    replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
+                       rectangle_corner=rectangle_corner)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
         if original.native_mouth_ticks and original.sound_id != replacement.sound_id:
@@ -5927,6 +5939,9 @@ def _step_fields(step):
         return (ROOM_PROTECTION_LABELS[step.operation], None, None, step.room, 1, 320, 100, "S")
     if isinstance(step, RoomEvictionHintStep):
         return (ROOM_EVICTION_HINT_KIND, None, None, step.room, 1, 320, 100, "S")
+    if isinstance(step, DrawScreenRectangleStep):
+        return (DRAW_SCREEN_RECTANGLE_KIND, None, None, None, step.palette_index,
+                *step.first, "S", "", *step.second)
     if isinstance(step, ScriptedCheckpointStep):
         return (CHECKPOINT_LABELS[step.operation], None, None, None, step.slot, None, None, "S")
     if isinstance(step, (PauseGameStep, RestartGameStep)):
