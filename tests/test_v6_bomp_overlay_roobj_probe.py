@@ -114,8 +114,11 @@ class BompOverlayRoomProbe(unittest.TestCase):
             }
         }
         """
-        source = source.replace("                /* TIMED_OVERLAY */\n",
-                                show_screen_overlay("OverlayArt", 60, 44, 3, "                "))
+        overlay_marker = "                /* TIMED_OVERLAY */\n"
+        plain_source = (source[:source.index("            object OverlayArt {")]
+                        + source[source.index("            object OrdinaryProp {"):])
+        plain_source = plain_source.replace(overlay_marker, "                delaySeconds(3);\n")
+        source = source.replace(overlay_marker, show_screen_overlay("OverlayArt", 60, 44, 3, "                "))
         pixels = bytes(2 if x < y and not (4 <= x < 8 and 9 <= y < 13) else 255
                        for y in range(16) for x in range(16))
         with TemporaryDirectory() as work:
@@ -127,12 +130,16 @@ class BompOverlayRoomProbe(unittest.TestCase):
             if report_directory:
                 charset = Path(os.environ["ADVENTURE_STUDIO_OVERLAY_CHARSET"])
                 copyfile(charset, folder / "Fixture.char")
-                source = source.replace("/* GUI_CHARSET */", 'chset Gui @1 = "Fixture.char";')
-            (folder / "Overlay.scc").write_text(source)
-            subprocess.run([directory / "scc", "-V", "6", "-R", folder, "-o", "Plain.roobj", "Overlay.scc"],
-                           cwd=folder, check=True, capture_output=True)
-            plain = (folder / "Plain.roobj").read_bytes()
-            grafted, = prepare_screen_overlays((plain,), {("Overlay", "OverlayArt"): (16, 16, pixels)})
+                charset_declaration = 'chset Gui @1 = "Fixture.char";'
+                source = source.replace("/* GUI_CHARSET */", charset_declaration)
+                plain_source = plain_source.replace("/* GUI_CHARSET */", charset_declaration)
+            for variant, program in (("Plain", plain_source), ("Generated", source)):
+                (folder / f"{variant}.scc").write_text(program)
+                subprocess.run([directory / "scc", "-V", "6", "-R", folder, "-o",
+                                f"{variant}.roobj", f"{variant}.scc"],
+                               cwd=folder, check=True, capture_output=True)
+            generated = (folder / "Generated.roobj").read_bytes()
+            grafted, = prepare_screen_overlays((generated,), {("Overlay", "OverlayArt"): (16, 16, pixels)})
             (folder / "Graft.roobj").write_bytes(grafted)
             exports = {}
             for variant in ("Plain", "Graft"):
@@ -147,9 +154,9 @@ class BompOverlayRoomProbe(unittest.TestCase):
                 exports[variant] = inspect_export(archive)
             baseline = exports["Plain"]
             grafted = exports["Graft"]
-            changed_types = {"OBIM", "OBCD", "SCRP"}
-            self.assertEqual([(x.room, x.tag, x.number, x.data) for x in baseline if x.tag not in changed_types],
-                             [(x.room, x.tag, x.number, x.data) for x in grafted if x.tag not in changed_types])
+            changed_types = {"RMHD", "OBIM", "OBCD", "SCRP"}
+            self.assertEqual([(x.room, x.tag, x.data) for x in baseline if x.tag not in changed_types],
+                             [(x.room, x.tag, x.data) for x in grafted if x.tag not in changed_types])
             def object_images(resources):
                 return [(x.data, tuple(_descendants(parse_chunks(x.data))))
                         for x in resources if x.tag == "OBIM"]
@@ -161,7 +168,7 @@ class BompOverlayRoomProbe(unittest.TestCase):
             ordinary, = (data for data, blocks in grafted_images
                          if not any(part.tag == "BOMP" for part in blocks))
             self.assertIn(ordinary, [data for data, _ in baseline_images])
-            self.assertEqual(len(baseline_images), len(grafted_images))
+            self.assertEqual(len(grafted_images), len(baseline_images) + 1)
 
             header, = (part for part in chunks if part.tag == "IMHD")
             self.assertEqual(int.from_bytes(_payload(obj_data, header)[:2], "little"), 30)
