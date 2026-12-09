@@ -460,14 +460,14 @@ def make_app():
 
     from .studio_screen_overlay import SCREEN_OVERLAY_KIND
     from .scumm_music_queue import CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND
-    from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
+    from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -3898,6 +3898,8 @@ def make_app():
             return actors
 
         def action_source_choices(raw, room, kind):
+            if kind == SCREEN_ACTION_VALUE_KIND:
+                return []
             if kind == CALENDAR_VALUE_KIND:
                 return [(label, part) for part, (label, _) in CALENDAR_PARTS.items()]
             if kind == MUSIC_QUEUE_VALUE_KIND:
@@ -4055,6 +4057,11 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Abweichung speichern in", visible=True),
                         gr.update(label="Erster Spielwert", visible=True), gr.update(visible=True))
+            if kind == SCREEN_ACTION_VALUE_KIND:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Zielwert (neue Variable als var:Name)", visible=True,
+                                  allow_custom_value=True),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind in value_source_actions:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label=("Status speichern: 0 = aus, 1 = aktiv, 2 = wartet"
