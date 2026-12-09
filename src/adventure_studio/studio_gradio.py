@@ -955,15 +955,17 @@ def make_app():
         return str(path)
 
     def native_game(raw, scummc_path, linked, story_raw, translation_file):
+        # A failed attempt must not display the previous build as its result.
+        yield None
         if raw is None or not scummc_path.strip():
             raise gr.Error("Native Projektdatei und ScummC-Pfad sind erforderlich")
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-native-game-")) / "adventure.zip"
         try:
             catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
                            if translation_file else None)
-            return str(export_native_project(raw, Path(scummc_path.strip()), path,
-                                             story_raw=story_raw if linked else None,
-                                             language_catalog_raw=catalog_raw))
+            yield str(export_native_project(raw, Path(scummc_path.strip()), path,
+                                            story_raw=story_raw if linked else None,
+                                            language_catalog_raw=catalog_raw))
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
