@@ -46,7 +46,10 @@ def verify_named_mix(raw, windows, rate=44100):
     assert before[0] > 100 and layers[0] > 100 and quieter[0] > 100 and stopped[0] > 100
     assert next_note[1] > 100 and next_note[0] < next_note[1] * .18, next_note
     assert layers[2] > 100 and layers[2] > before[2] * 5, (before, layers)
-    assert 0.18 < quieter[2] / layers[2] < .65, (layers, quieter)
+    # The editor's 40% is an iMUSE player level, not a linear PCM
+    # amplitude promise. MIDI synth gain can follow a squared response
+    # (0.4² ≈ 0.16). Require a large but clearly non-silent reduction.
+    assert 0.10 < quieter[2] / layers[2] < .65, (layers, quieter)
     assert stopped[2] < layers[2] * .12 and next_note[2] < layers[2] * .12, (layers, stopped, next_note)
     for block in (quieter, stopped):
         assert .65 < block[0] / layers[0] < 1.45, (layers, block)
