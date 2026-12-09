@@ -817,6 +817,7 @@ class InteractionSequence:
     block_input: bool = False
     hide_cursor: bool = False
     pause_background: bool = False
+    playfield_bounds: tuple[int, int] | None = None
 
     @property
     def condition_tail(self) -> tuple[tuple[str, str, str, ComparisonValue], ...]:
@@ -1190,6 +1191,7 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"block_input": True} if sequence.block_input else {}),
                                         **({"hide_cursor": True} if sequence.hide_cursor else {}),
                                         **({"pause_background": True} if sequence.pause_background else {}),
+                                        **({"playfield_bounds": sequence.playfield_bounds} if sequence.playfield_bounds is not None else {}),
                                         **({"story_generated": True} if sequence.story_generated else {}),
                                         **({"use_item_id": sequence.use_item_id} if sequence.use_item_id is not None else {}),
                                         "steps": [_step_dict(step) for step in sequence.steps]}
@@ -1969,6 +1971,13 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Interaction skip and Story ownership settings must be boolean")
         if any(type(value) is not bool for value in (sequence.block_input, sequence.hide_cursor, sequence.pause_background)):
             raise ValueError("Interaction scene settings must be boolean")
+        if sequence.playfield_bounds is not None:
+            bounds = sequence.playfield_bounds
+            if (not isinstance(bounds, tuple) or len(bounds) != 2 or any(type(value) is not int for value in bounds)
+                    or not 0 <= bounds[0] < bounds[1] <= 200):
+                raise ValueError("Spielbereich braucht zwei aufsteigende Pixelgrenzen zwischen 0 und 200.")
+            if bounds[1] - bounds[0] > room.geometry.room_height:
+                raise ValueError(f"{room.name}: Der Spielbereich darf nicht höher als der Raum sein.")
         if sequence.story_generated:
             target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
             passage = sequence.verb == "WalkTo"
@@ -1977,7 +1986,7 @@ def _validate_document(document: GameDocument) -> None:
                         or f"{room.name}::{target.id}" not in traversed_passages))
                     or (not passage and target.exit_destination is not None)
                     or target.pickup or sequence.skippable or sequence.block_input or sequence.hide_cursor
-                    or sequence.pause_background
+                    or sequence.pause_background or sequence.playfield_bounds is not None
                     or sequence.has_condition or sequence.condition_second_target is not None
                     or sequence.requires_inventory or not isinstance(sequence.steps[-1], EndGameStep)
                     or (sequence.verb in ("Use", "WalkTo") and sequence.steps != (EndGameStep(),))
@@ -3099,9 +3108,12 @@ def parse_document(source: str) -> GameDocument:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
                                     "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions",
-                                    "block_input", "hide_cursor", "pause_background"},
+                                    "block_input", "hide_cursor", "pause_background", "playfield_bounds"},
                      {"room", "hotspot_id", "verb", "steps"})
         steps = _parse_steps(item["steps"])
+        bounds = item.get("playfield_bounds")
+        if bounds is not None and not isinstance(bounds, list):
+            raise ValueError("Spielbereich muss als Paar von Pixelgrenzen vorliegen.")
         required = item.get("requires_inventory", [])
         if not isinstance(required, list) or any(not isinstance(ref, str) for ref in required):
             raise ValueError("Interaction inventory requirements must be a list of IDs")
@@ -3177,7 +3189,8 @@ def parse_document(source: str) -> GameDocument:
                                                                for join, target, operator, value in clauses),
                                                          block_input=item.get("block_input", False),
                                                          hide_cursor=item.get("hide_cursor", False),
-                                                         pause_background=item.get("pause_background", False)))
+                                                         pause_background=item.get("pause_background", False),
+                                                         playfield_bounds=tuple(bounds) if bounds is not None else None))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",

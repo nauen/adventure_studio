@@ -4868,6 +4868,37 @@ def set_sequence_scene_input(raw: str, identity: str, block_input: bool, hide_cu
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
+def sequence_playfield_context(raw: str | None, identity: str | None) -> tuple | None:
+    if raw is None or identity is None:
+        return None
+    document = parse_document(raw)
+    sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
+    if sequence is None or sequence.story_generated:
+        return None
+    return document.id, identity, sequence.playfield_bounds
+
+
+def set_sequence_playfield(raw: str, identity: str, top, bottom, loaded: tuple | None) -> str:
+    """Save both boundaries for the selected authored scene; clear both for standard layout."""
+    document = parse_document(raw)
+    sequences = list(document.interaction_sequences)
+    index = next((i for i, sequence in enumerate(sequences) if _identity(sequence) == identity), None)
+    if index is None or sequences[index].story_generated:
+        raise ValueError("Bitte einen selbst erstellten Interaktionsablauf auswählen.")
+    current = sequences[index]
+    if loaded != (document.id, identity, current.playfield_bounds):
+        raise ValueError("Bitte warten, bis der Spielbereich der gewählten Szene angezeigt wird.")
+    if top is None and bottom is None:
+        bounds = None
+    else:
+        if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value
+               for value in (top, bottom)):
+            raise ValueError("Spielbereich braucht beide Grenzen in ganzen Pixeln.")
+        bounds = (int(top), int(bottom))
+    sequences[index] = replace(current, playfield_bounds=bounds)
+    return _checked(replace(document, interaction_sequences=tuple(sequences)))
+
+
 def sequence_inventory_requirements(raw: str, identity: str | None) -> tuple[str, ...]:
     sequence = next((item for item in parse_document(raw).interaction_sequences
                      if _identity(item) == identity), None)
