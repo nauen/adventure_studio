@@ -1749,7 +1749,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             restore = ("            setScreen(0, 144);\n            fadeIn(0);\n"
                        "            ResRoom::ASRedrawActiveVerbs();\n" + restore)
         actions, pending = instructions_for(sequence, final_positions, track_variables, track_motion, restore)
-        if not sequence.skippable:
+        if not sequence.skippable or not actions:
             return suspend + actions + restore + transition
         # ScummC's native try/override is backed by the SCUMM v6 override
         # opcodes. Escape jumps to override; every persistent effect must be
@@ -2142,14 +2142,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for costume, operation in final_costume_locks.items():
             commit += f"                {operation}Costume(ResRoom::{costume}Cost);\n"
         scene_type = _AUTHORED_SCENE_CONTROLS if controls else 0
+        # A plain try still handles Escape. ScummC rejects empty statement blocks.
+        override = (" override {\n"
+                    + "                    if(VAR_OVERRIDE) {\n"
+                    + "".join("        " + line for line in commit.splitlines(True))
+                    + "                    }\n"
+                    + "                }") if commit else ""
         return (suspend + snapshot + f"            cutscene({scene_type}) {{\n"
                 + "                try {\n"
                 + "".join("        " + line for line in actions.splitlines(True))
-                + "                } override {\n"
-                + "                    if(VAR_OVERRIDE) {\n"
-                + "".join("        " + line for line in commit.splitlines(True))
-                + "                    }\n"
-                + "                }\n"
+                + f"                }}{override}\n"
                 + "            }\n"
                 + restore + transition)
 

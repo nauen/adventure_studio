@@ -54,9 +54,16 @@ class NativePlayMenuBaseline(TestCase):
         raw = set_sequence_skippable(raw, key, True)
         verb = self.source(raw).split("case Pull:", 1)[1]
         self.assertEqual(verb.count("restartGame();"), 1)
-        self.assertLess(verb.index("} override {"), verb.index("softCursorOn();"))
+        self.assertLess(verb.index("                }\n            }\n", verb.index("try {")), verb.index("softCursorOn();"))
         self.assertLess(verb.index("softCursorOn();"), verb.index("restartGame();"))
         self.assertLess(verb.index("softUserPutOn();"), verb.index("restartGame();"))
+
+    def test_restart_without_a_wait_has_no_empty_cutscene(self):
+        from adventure_studio.studio_sequences import set_sequence_skippable
+        raw = set_sequence_skippable(self.append(self.raw, RESTART), "|".join(DOOR), True)
+        verb = self.source(raw).split("case Pull:", 1)[1]
+        self.assertEqual(verb.count("restartGame();"), 1)
+        self.assertNotIn("cutscene(", verb)
 
     def test_play_menu_choices_are_available_without_unused_operands(self):
         from importlib.util import find_spec
