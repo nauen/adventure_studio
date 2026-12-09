@@ -7,6 +7,7 @@ scripts, persistence side-effects or AI-generated source code live here.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 
 from .story import Dialogue, DialogueNode, DialogueChoice, Item, Placement, Recipe, Story, verify_story
 from .story_changes import PutEntity, StoryChangeReport, edit_story
@@ -16,6 +17,9 @@ from .export_compatibility import ExportCompatibility, assess_export, format_exp
 from .studio_preview import authoring_scene_preview, preview_positions
 from .story_localization import story_authoring_template_json, validate_story_catalog
 from .localization import canonical_catalog_json, charset_plan, parse_catalog
+
+if TYPE_CHECKING:
+    from .studio_ai_background import StagedBackground
 
 
 def export_warning(story: Story) -> str:
@@ -51,6 +55,8 @@ class StudioEdit:
 class StudioProposal:
     base_json: str
     edit: StudioEdit
+    validate_native_on_apply: bool = False
+    background: StagedBackground | None = None
 
 
 def describe_story(raw: str) -> StudioView:
