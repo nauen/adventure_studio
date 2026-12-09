@@ -16,7 +16,7 @@ from zipfile import ZipFile
 
 from PIL import ImageChops, ImageGrab
 
-from adventure_studio.scumm_dialogue_probe import _click, run as lighthouse
+from adventure_studio.scumm_dialogue_probe import _push_terminal, run as lighthouse
 from adventure_studio.scumm_launch import door_center
 from adventure_studio.studio_export import export_native_project
 from adventure_studio.studio_project import parse_studio_project
@@ -24,8 +24,9 @@ from adventure_studio.studio_sequences import append_sequence_step
 from examples.build_lighthouse import EXAMPLE, author_project
 
 STAGE_TOP = 184
-BAND = (212, STAGE_TOP + 6, 430, STAGE_TOP + 28)
-MID = (212, STAGE_TOP + 84, 430, STAGE_TOP + 166)
+ART = (230, STAGE_TOP + 42, 405, STAGE_TOP + 160)
+SHIFTED_ART = tuple(v + (32 if i % 2 else 0) for i, v in enumerate(ART))
+VERBS = (208, 501, 470, 578)
 MARKER = "delaySeconds(8);"
 
 
@@ -37,8 +38,12 @@ def wrap_compiler(output, command, **kwargs):
         source = path.read_text(encoding="utf-8")
         assert source.count(MARKER) == 1, "Expected one unique Harbor probe slot"
         source = source.replace(MARKER, "\n            ".join((
-            "setScreen(16, 136);", "fadeIn(0);", "delaySeconds(4);",
+            'dbgPrintBegin(); dbgPrint("PLAYFIELD_PUSH_ENTER");',
+            "setScreen(16, 136);", "fadeIn(0);",
+            'dbgPrintBegin(); dbgPrint("PLAYFIELD_SHIFT_ACTIVE");', "delaySeconds(6);",
             "setScreen(0, 144);", "fadeIn(0);",
+            "ResRoom::showVerbs(0); ResRoom::showVerbs(1);",
+            'dbgPrintBegin(); dbgPrint("PLAYFIELD_RESTORE_DONE");',
         )), 1)
         path.write_text(source, encoding="utf-8")
         (output / "engine-probe-Harbor.scc").write_text(source, encoding="utf-8")
@@ -50,39 +55,41 @@ def observer(output, process, _note):
         assert process.poll() is None, "ScummVM stopped during the view probe"
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
-    def changed(first, second, box):
-        return ImageChops.difference(first.crop(box), second.crop(box)).getbbox() is not None
+    def image_error(left, right):
+        differences = ImageChops.difference(left, right)
+        return sum(i % 256 * count for i, count in enumerate(differences.histogram()))
 
-    def wait(label, condition):
+    def wait_marked(label, marker, earlier=None):
         until = time.monotonic() + 16
         while time.monotonic() < until:
             img = take()
-            if condition(img):
+            logs = (output / "scummvm.log").read_text(errors="replace")
+            if marker in logs:
+                assert earlier is None or logs.index(earlier) < logs.index(marker)
+                time.sleep(.25)  # let the freshly drawn buffers reach SDL
+                img = take()
                 img.save(output / f"scummvm-{label}.png")
                 return img
             time.sleep(.10)
         img.save(output / f"scummvm-{label}-missing.png")
-        raise AssertionError(f"Native virtual-screen image did not reach {label}")
+        raise AssertionError(f"Native script did not log {marker}")
 
     base = take()
     base.save(output / "scummvm-playfield-original.png")
-    assert any(max(rgb) > 25 for rgb in base.crop(BAND).getdata()), "Original stage lacks upper artwork"
-    target = door_center(output, "reward-repeated")
-    _click(414, 534)
-    time.sleep(.25)
-    subprocess.run(["xdotool", "mousemove", *map(str, target), "sleep", ".15",
-                    "click", "1", "mousemove", "10", "10"], check=True, timeout=5)
-
-    def partitioned(img):
-        band = img.crop(BAND)
-        return all(max(rgb) <= 10 for rgb in band.getdata()) and any(
-            max(rgb) > 25 for rgb in img.crop(MID).getdata())
-
-    shift = wait("playfield-repartitioned", partitioned)
-    restore = wait("playfield-restored", lambda img: not changed(base, img, BAND)
-                   and not changed(base, img, MID))
-    assert changed(base, shift, BAND) and not changed(base, restore, BAND)
-    return {"upper_band_changed": True, "mid_screen_not_blank": True, "background_restored": True}
+    _push_terminal(*door_center(output, "reward-repeated"))
+    shift = wait_marked("playfield-repartitioned", "PLAYFIELD_SHIFT_ACTIVE", "PLAYFIELD_PUSH_ENTER")
+    restore = wait_marked("playfield-restored", "PLAYFIELD_RESTORE_DONE", "PLAYFIELD_SHIFT_ACTIVE")
+    same_site = image_error(base.crop(ART), shift.crop(ART))
+    moved_16 = image_error(base.crop(ART), shift.crop(SHIFTED_ART))
+    restore_error = image_error(base.crop(ART), restore.crop(ART))
+    verb_crop = restore.crop(VERBS)
+    purple_pixels = sum(r > 86 and g < 95 and b > 110 for r, g, b in verb_crop.getdata())
+    result = {"same_site_error": same_site, "shifted_16_error": moved_16,
+              "restoration_error": restore_error, "restored_purple_verb_pixels": purple_pixels}
+    (output / "playfield-measurements.json").write_text(json.dumps(result, indent=2) + "\n")
+    assert same_site > 0 and moved_16 == 0, f"Native art was not shifted 16 rows: {result}"
+    assert restore_error == 0 and purple_pixels > 100, f"Stage layout or verbs not restored: {result}"
+    return result
 
 
 def run(compiler, output):

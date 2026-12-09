@@ -22,6 +22,13 @@ jobs:
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
       - name: Compile the isolated engine probe and exercise both Lighthouse endings
         run: |
+          mkdir -p "$RUNNER_TEMP/scummvm-wrap"
+          cat >"$RUNNER_TEMP/scummvm-wrap/scummvm" <<'WRAPPER'
+          #!/usr/bin/env bash
+          exec /usr/games/scummvm --debuglevel=3 "$@"
+          WRAPPER
+          chmod +x "$RUNNER_TEMP/scummvm-wrap/scummvm"
+          export PATH="$RUNNER_TEMP/scummvm-wrap:$PATH"
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_playfield_bounds.py "$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1" /tmp/playfield-engine
       - uses: actions/upload-artifact@v4
         if: always()
