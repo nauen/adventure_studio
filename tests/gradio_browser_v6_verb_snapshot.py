@@ -79,9 +79,9 @@ def run(output):
                             page.locator("#native-action-amount input").fill(str(bank))
                             page.locator("#native-action-add" if index == 1
                                          else "#native-action-add-selected").click()
-                            expect(steps).to_have_value(re.compile(rf"(?m)^{index}\. {LABELS[operation]}"))
+                            expect(steps).to_have_value(re.compile(rf"^{index}\. {LABELS[operation]}", re.MULTILINE))
                     select(page, "native-condition-sequence", f"{ROOM} / {DOOR} / {trigger} [sonst/immer]")
-                    expect(steps).to_have_value(re.compile(rf"(?m)^{len(edits)}\. {LABELS[edits[-1][0]]}"))
+                    expect(steps).to_have_value(re.compile(rf"^{len(edits)}\. {LABELS[edits[-1][0]]}", re.MULTILINE))
                 if width == 1440:
                     download(page, "studio-project-save", "studio-project-download", saved)
                     actual_story, raw = parse_studio_project(saved.read_text())
