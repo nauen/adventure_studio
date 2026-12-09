@@ -2152,6 +2152,266 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48117161330/artifacts/16193797308"
       ]
+    },
+    "builtin:imSetMasterVolume": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Ändert die Gesamtlautstärke des iMUSE-Mischers, nicht den Pegel eines Raumstücks.",
+      "offen": "Getrennt vom normalen Lautstärkeregler des Spielers und von VOC testen; bei Szenenende die normale Mischung wiederherstellen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L652-L653",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L775-L786"
+      ]
+    },
+    "builtin:imGetMasterVolume": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Liest den gespeicherten Masterpegel als 0 bis 127.",
+      "offen": "Pegel vor einer vorübergehenden Änderung als Spielwert speichern; Wiederherstellen belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L655-L656",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L775-L786"
+      ]
+    },
+    "builtin:imStartSound": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Startet ein iMUSE-Stück direkt. Der jetzige Start der Raummusik nutzt startMusic.",
+      "offen": "Unabhängig adressiertes Musikstück starten, ohne ZIP oder Projekt nachzubearbeiten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L658-L659",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L787-L790"
+      ]
+    },
+    "builtin:imStopSound": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Stoppt ein konkret benanntes iMUSE-Stück; nicht gleich dem pauschalen Musikstopp.",
+      "offen": "Zwei gleichzeitig adressierbare Stücke prüfen: Nur das gewählte Stück endet.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L661-L662",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L787-L790"
+      ]
+    },
+    "builtin:imStopAllSounds": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Beendet iMUSE-Wiedergaben und leert deren Warteschlange. Der Name allein belegt keinen Stopp von VOC oder Motor-Audio.",
+      "offen": "Zwei Stücke gleichzeitig stoppen und separat prüfen, welche anderen Tonspuren bewusst unberührt bleiben.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L664-L665",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L791-L794",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L707-L714"
+      ]
+    },
+    "builtin:imGetSoundStatus": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Aktives Stück: 1; wartender Start: 2; sonst 0. Die Sonderabfrage −1 gibt die ID eines aktiven Stücks zurück. Nicht gleich der allgemeinen Tonabfrage.",
+      "offen": "Wartend, tatsächlich spielend und gestoppt trennen; erst dann als normale Bedingung anbieten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L667-L668",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L809-L810",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L717-L739",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1082-L1101"
+      ]
+    },
+    "builtin:imSetVolchan": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Ordnet ein aktives Stück einer Lautstärkegruppe zu. Bei belegtem Gruppenlimit kann die bisherige Wiedergabe mit niedrigerer Priorität verdrängt werden.",
+      "offen": "Mindestens zwei hörbar getrennte Gruppen und Wiederherstellung im normalen Tonwerkzeug nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L670-L671",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L826-L833",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1104-L1143"
+      ]
+    },
+    "builtin:imSetChannelVolume": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "DOTT verwendet den Kanalpegel; Sam & Max verarbeitet dieselbe Nummer als Trigger.",
+      "offen": "Im DOTT-Profil nur die ausgewählte Lautstärkegruppe ändern; Varianten nicht vermischen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L673-L674",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L829-L842"
+      ]
+    },
+    "builtin:imSetVolchanEntry": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Im DOTT-Profil steuert der Eintrag die Lautstärkegruppen; Sam & Max liest hier Trigger.",
+      "offen": "Gruppenbelegung und Verhalten beim Wechsel des Stücks mit zwei aktiven Wiedergaben prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L676-L677",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L844-L860"
+      ]
+    },
+    "builtin:imClearTrigger": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Die ScummC-Signatur übergibt zwei Werte; dieser Interpreter liest die Kennung aus Position 3. Das ist nicht der Befehl für die alte Befehlswarteschlange.",
+      "offen": "Argumentposition zuerst an gepinnter Ausgabe und Interpreter prüfen. Keine freigeschaltete Aktion aus dem Namen ableiten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L679-L680",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L862-L866"
+      ]
+    },
+    "builtin:imPlayerSetPriority": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Im DOTT-Profil steuert der Wert die Zuteilung von MIDI-Ressourcen; Sam & Max verwendet die gleiche Nummer zum Springen.",
+      "offen": "In einem kontrollierten Konkurrenzfall zeigen, welches Stück hörbar bleibt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L685-L686",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L907-L937"
+      ]
+    },
+    "builtin:imPlayerSetVolume": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Setzt den Zielpegel eines aktiven Stücks direkt. Die vorhandene Musikabsenkung verwendet imPlayerFade.",
+      "offen": "Sofortigen Pegelwechsel ohne Neustart und ohne Änderung eines zweiten Stücks in PCM prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L688-L689",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L938-L939"
+      ]
+    },
+    "builtin:imPlayerSetPan": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Im DOTT-Profil ändert der Befehl die Stereoposition eines Stücks; Sam & Max nutzt dieselbe Nummer als Geschwindigkeitszweig.",
+      "offen": "Links, Mitte und rechts unter einem Stereo-Geräteprofil belegen; unbearbeitetes Kontrollsignal vergleichen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L691-L692",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L940-L945"
+      ]
+    },
+    "builtin:imPlayerSetTranspose": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Transponiert absolut oder relativ. Der DOTT-Spieler begrenzt die effektive Tonlage; zulässiger Eingabewert und hörbare Ausgabe sind getrennt.",
+      "offen": "Einen aktiven Melodieton ändern, Grundtempo erhalten und Werkzeuggrenzen hörbar prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L694-L695",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L946-L947",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L614-L629"
+      ]
+    },
+    "builtin:imPlayerSetDetune": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Im DOTT-Profil verstimmt der Befehl den Spieler fein; Sam & Max geht in einen anderen Part-Zweig.",
+      "offen": "Mit geeigneter MIDI-Ausgabe eine kleinere Frequenzverschiebung als beim Halbtonschritt belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L697-L698",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L948-L954"
+      ]
+    },
+    "builtin:imPlayerSetSpeed": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Ändert die Wiedergabegeschwindigkeit; im alten DOTT-System ist 128 normal, 0 pausiert.",
+      "offen": "Demselben Stück ohne Neustart schneller folgen, mit 0 pausieren und fortsetzen; Skip und Spiellogik dürfen nicht auf einem nie kommenden Marker hängen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L700-L701",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L956-L974",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L263-L275"
+      ]
+    },
+    "builtin:imPlayerSetOnOff": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Schaltet einen existierenden MIDI-Part ein oder aus, nicht die gesamte Wiedergabe.",
+      "offen": "Zwei unterscheidbare Instrumente; nur die gewählte Spur ändert sich, der Takt läuft weiter.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L716-L717",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L984-L987"
+      ]
+    },
+    "builtin:imPlayerSetHook": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Setzt einen Hook im aktiven MIDI-Spieler. Die zugehörigen Ereignisse müssen im Stück vorhanden sein.",
+      "offen": "Zwei verschiedene eingebettete Verzweigungen und ein falscher Marker als Gegenprobe.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L719-L720",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L988-L989"
+      ]
+    },
+    "builtin:imQueueTrigger": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Beginnt einen auf Musikmarker wartenden Block in der alten iMUSE-Warteschlange.",
+      "offen": "Echten Marker im Stück verwenden und vor diesem Marker nachweisen, dass nichts wechselt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L725-L726",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1224-L1245",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1033-L1048"
+      ]
+    },
+    "builtin:imQueueCommand": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Hängt einen iMUSE-Befehl an den Block; ein eigener Abschluss mit -1 registriert ihn.",
+      "offen": "Aus gespeicherter Studio-Aktion einen geordneten Block erzeugen; keine Nummern oder handgeschriebenen Befehle verlangen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L728-L729",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1156-L1189"
+      ]
+    },
+    "builtin:imClearQueue": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Leert die alte iMUSE-Befehlswarteschlange und entfernt ihre Trigger.",
+      "offen": "Zwei noch wartende Übergänge löschen und später neu auslösen; laufendes Stück nicht stoppen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L732-L733",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1147-L1153"
+      ]
+    },
+    "builtin:imPlayerSetPartVolume": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Setzt den Pegel eines einzelnen vorhandenen MIDI-Parts.",
+      "offen": "Zwei unterscheidbare Spuren aufnehmen; nur die gewählte ändert ihren Pegel.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L738-L739",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1004-L1007"
+      ]
+    },
+    "builtin:imQueryQueue": {
+      "status": "Prüfbedarf",
+      "bereich": "Ton und Musik",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Liest Triggerzahl, Typ oder das wartende Stück. Leere Antworten sind je Abfrage unterschiedlich.",
+      "offen": "Leerer, wartender und abgearbeiteter Block; Spielwert nicht mit einer gültigen ID verwechseln.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L741-L742",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1192-L1206"
+      ]
     }
   },
   "ressourcen": {
