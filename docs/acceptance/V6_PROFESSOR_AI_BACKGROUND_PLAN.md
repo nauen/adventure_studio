@@ -40,3 +40,21 @@ und geladene kombinierte Stand enthält sowohl die geprüften Bildpixel
 als auch den Dialogzweig. Der ScummC-Quelltest bestätigt die Reihenfolge
 der Figurenaktionen auch im Escape-Zweig. Noch keine neue Browser- oder
 ScummVM-Gesamtabnahme.
+
+### Gemeinsamer Browser- und Spielnachweis (09.12.2026)
+
+[Ein zusammenhängender Lauf auf dem Vorbereitungszweig](https://github.com/nauen/adventure_studio/actions/runs/48198799222/artifacts/16236290765)
+prüft im normalen Studio Vorschau, Verwerfen, Dialogkorrektur, Bindung des
+konkret geprüften Bildes, Übernahme, Speichern, Wiederöffnen und Export.
+Ein gleichnamiger Bildtausch lässt die Originaldatei unverändert. Ein
+späterer Vorschlag, das für den anderen Weg benötigte Foto zu entfernen,
+wird abgewiesen; der bereits geprüfte Projektstand bleibt unverändert.
+Der Anbieterschritt nutzt die vorhandene lokale Testattrappe, keinen
+echten API-Aufruf.
+
+Prüfsummen bestätigen, dass ScummVM exakt die von Chrome exportierten
+Spieldateien verwendet. Das Bürobild zeigt alle 4096 erwarteten Pixel
+im Prüfbereich. Die neue Antwort ist ohne Notizbuch gesperrt und bei
+Besitz sichtbar; das Notizbuch bleibt erhalten. Beide bekannten Enden
+bestehen. Der Lauf prüft nicht zusätzlich die Figurenlogik im vorigen
+Abschnitt. Kein Merge nach main und keine Phasenabnahme.
