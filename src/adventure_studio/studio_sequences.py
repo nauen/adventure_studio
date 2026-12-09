@@ -5158,7 +5158,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         label = "Musik starten" if step.operation == "start" else "Musik stoppen"
         return f"{label}: {step.music_id}" if step.music_id is not None else label
     if isinstance(step, MusicPositionStep):
-        return f"{MUSIC_POSITION_LABELS[step.operation]} {step.beat}"
+        label = f"{MUSIC_POSITION_LABELS[step.operation]} {step.beat}"
+        return f"{label}: {step.music_id}" if step.music_id is not None else label
     if isinstance(step, MusicLoopStep):
         return f"Musikphrase: Schlag {step.first_beat} bis vor {step.after_beat}, {step.repetitions} Wiederholungen"
     if isinstance(step, ClearMusicLoopStep):
@@ -5491,7 +5492,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     elif kind in MUSIC_POSITION_KINDS:
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Die Musikposition benötigt einen ganzen Schlag.")
-        step = MusicPositionStep(next(op for op, label in MUSIC_POSITION_LABELS.items() if label == kind), int(amount))
+        step = MusicPositionStep(next(op for op, label in MUSIC_POSITION_LABELS.items() if label == kind),
+                                 int(amount), target_id)
     elif kind in SOUND_EFFECT_KINDS:
         step = SoundEffectStep(target_id, next(op for op, label in SOUND_EFFECT_LABELS.items() if label == kind))
     elif kind == VERB_PRESENTATION_KIND:
@@ -5856,7 +5858,7 @@ def _step_fields(step):
                 None, None, step.music_id, 1, 320, 100, "S")
     if isinstance(step, MusicPositionStep):
         return (MUSIC_POSITION_LABELS[step.operation],
-                None, None, None, step.beat, 320, 100, "S")
+                None, None, step.music_id, step.beat, 320, 100, "S")
     if isinstance(step, MusicLoopStep):
         return (MUSIC_LOOP_KIND, None, None, None, step.repetitions, step.first_beat, step.after_beat, "S")
     if isinstance(step, ClearMusicLoopStep):

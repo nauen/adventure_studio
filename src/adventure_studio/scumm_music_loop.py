@@ -39,6 +39,7 @@ MUSIC_POSITION_KINDS = tuple(MUSIC_POSITION_LABELS.values())
 class MusicPositionStep:
     operation: str
     beat: int
+    music_id: str | None = None
 
     def __post_init__(self):
         if self.operation not in MUSIC_POSITION_LABELS:

@@ -959,7 +959,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, MusicLoopStep)
         else {"type": "clear_music_loop"}
         if isinstance(step, ClearMusicLoopStep)
-        else {"type": "music_position", **vars(step)}
+        else {"type": "music_position", **{k: v for k, v in vars(step).items() if v is not None}}
         if isinstance(step, MusicPositionStep)
         else {"type": "sound_effect", **vars(step)}
         if isinstance(step, SoundEffectStep)
@@ -2062,9 +2062,12 @@ def _validate_document(document: GameDocument) -> None:
                 if isinstance(step, MusicLoopStep):
                     music_loop_arguments(step, music_by_id[room.music_id])
             elif isinstance(step, MusicPositionStep):
-                if room.music_id not in music_by_id:
+                target = room.music_id if step.music_id is None else step.music_id
+                if not isinstance(target, str) or target not in music_by_id:
+                    if step.music_id is not None:
+                        raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
                     raise ValueError("Die Musikposition benötigt eine MIDI-Musik im Raum.")
-                music_beat_coordinates(music_by_id[room.music_id], step.beat)
+                music_beat_coordinates(music_by_id[target], step.beat)
             elif isinstance(step, SoundEffectStep):
                 if (step.operation not in SOUND_EFFECT_OPERATIONS or not isinstance(step.sound_id, str)
                         or step.sound_id not in {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
@@ -2748,8 +2751,8 @@ def _parse_steps(raw_steps) -> tuple:
             _only(raw_step, {"type"}, {"type"})
             steps.append(ClearMusicLoopStep())
         elif kind == "music_position":
-            step = _only(raw_step, {"type", "operation", "beat"}, {"type", "operation", "beat"})
-            steps.append(MusicPositionStep(step["operation"], step["beat"]))
+            step = _only(raw_step, {"type", "operation", "beat", "music_id"}, {"type", "operation", "beat"})
+            steps.append(MusicPositionStep(step["operation"], step["beat"], step.get("music_id")))
         elif kind == "sound_effect":
             step = _only(raw_step, {"type", "sound_id", "operation"},
                          {"type", "sound_id", "operation"})

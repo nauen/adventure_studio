@@ -22,7 +22,7 @@ def midi_track(notes, channel):
     return b"MThd" + pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + pack(">I", len(events)) + events
 
 
-def measure_window(raw, start, end, rate=44100):
+def measure_window(raw, start, end, rate=44100, frequencies=FREQUENCIES):
     channels = read_stereo_s16le(raw, rate)
     i, j = round(start * rate), round(end * rate)
     if i < 0 or j > len(channels[0]) or j - i < rate // 8:
@@ -30,7 +30,7 @@ def measure_window(raw, start, end, rate=44100):
     signals = [block[i:j] for block in channels]
     return tuple(
         max((2 * max(_energy(block, rate, f + df) for df in (-4, -2, 0, 2, 4)) ** .5) / len(block)
-            for block in signals) for f in FREQUENCIES
+            for block in signals) for f in frequencies
     )
 
 
