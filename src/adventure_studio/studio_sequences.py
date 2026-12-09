@@ -30,7 +30,7 @@ from .scumm_walk_target import (
     WALK_TARGET_KINDS, WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND, WalkActorTargetStep,
 )
 
-from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
+from .scumm_project import REMOVE_PLACED_PROP_KIND, RemovePlacedPropStep, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
@@ -5355,6 +5355,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
                 else f"{value} = {step.value}")
     if isinstance(step, ObjectClassStep):
         return f"Objekt {step.hotspot_id}: Klasse {step.class_id} {'setzen' if step.enabled else 'entfernen'}"
+    if isinstance(step, RemovePlacedPropStep):
+        return f"{REMOVE_PLACED_PROP_KIND}: {step.target}"
     if isinstance(step, MoveObjectStep):
         return f"Objekt {step.hotspot_id}: zu ({step.x}, {step.y}) setzen (Bildzustand 1)"
     if isinstance(step, RenameObjectStep):
@@ -5623,6 +5625,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             step = ObjectClassStep(target_id, int(amount), kind == "Objektklasse setzen")
     elif kind == "Objekt umbenennen":
         step = RenameObjectStep(target_id, subtitle)
+    elif kind == REMOVE_PLACED_PROP_KIND:
+        step = RemovePlacedPropStep(target_id)
     elif kind == "Objekt versetzen":
         if any(type(value) not in (int, float) or int(value) != value for value in (x, y)):
             raise ValueError("Objektposition benötigt ganzzahlige X/Y-Pixelwerte")
@@ -6158,6 +6162,8 @@ def _step_fields(step):
         kind = ("Objekt unanklickbar" if step.enabled else "Objekt anklickbar") if step.class_id == 32 else (
             "Objektklasse setzen" if step.enabled else "Objektklasse entfernen")
         return (kind, None, None, step.hotspot_id, step.class_id, 320, 100, "S")
+    if isinstance(step, RemovePlacedPropStep):
+        return (REMOVE_PLACED_PROP_KIND, None, None, step.target, None, None, None, "S")
     if isinstance(step, MoveObjectStep):
         return ("Objekt versetzen", None, None, step.hotspot_id, 1, step.x, step.y, "S")
     if isinstance(step, RenameObjectStep):

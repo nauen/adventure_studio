@@ -247,10 +247,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
     from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw
-    from .scumm_project import GameplayControlStep, RenameObjectStep, global_cue_symbol, room_cue_inputs
+    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, install_room_object_membership
     if any(getattr(sequence.condition_native, "kind", None) == ROOM_OBJECT_MEMBERSHIP_KIND
+           or any(isinstance(step, RemovePlacedPropStep) for step in sequence.steps)
            for sequence in document.interaction_sequences):
         bootstrap, header = install_room_object_membership(bootstrap, header)
     if any(scene.skippable and (scene.block_input or scene.hide_cursor or scene.pause_background
