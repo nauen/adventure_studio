@@ -52,7 +52,7 @@ class NamedMusicTrackTest(unittest.TestCase):
                                              doc.interaction_sequences, doc.actors, doc.costumes,
                                              room, inventory_rooms=doc.rooms, music_assets=doc.music_assets)
         case = source.split("case Pull:", 1)[1].split("case Push:", 1)[0]
-        self.assertRegex(case, r"imStartSound\(\s*ResRoom::ASMusic_ExtraSignal\s*\)")
+        self.assertIn("loadSound(ResRoom::ASMusic_ExtraSignal); imStartSound(ResRoom::ASMusic_ExtraSignal);", case)
         self.assertRegex(case, r"imPlayerSetVolume\(\s*ResRoom::ASMusic_ExtraSignal\s*,\s*51\s*\)")
         self.assertRegex(case, r"imStopSound\(\s*ResRoom::ASMusic_ExtraSignal\s*\)")
         self.assertRegex(case.split("} override {", 1)[1], r"imStopSound\(\s*ResRoom::ASMusic_ExtraSignal\s*\)")
@@ -165,3 +165,35 @@ class NamedMusicTrackTest(unittest.TestCase):
                     target.write_bytes(b"compiled")
 
             compile_story_game(build, upstream, root / "game", runner=fake_run)
+
+    def test_explicit_stop_of_the_room_track_is_cleared_by_a_later_room_start_on_escape(self):
+        raw = append_sequence_step(self.two, *KEY, "Musik stoppen", None, None, self.theme.id, None)
+        raw = append_sequence_step(raw, *KEY, "Warten", None, None, None, 2)
+        raw = append_sequence_step(raw, *KEY, "Musik starten", None, None, None, None)
+        raw = set_sequence_skippable(raw, "|".join(KEY), True)
+        doc = parse_document(raw)
+        room = next(room for room in doc.rooms if room.name == KEY[0])
+        source = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                             doc.interaction_sequences, doc.actors, doc.costumes,
+                                             room, inventory_rooms=doc.rooms, music_assets=doc.music_assets)
+        case = source.split("case Pull:", 1)[1].split("case Push:", 1)[0]
+        self.assertIn("imStopSound(EvacuationTheme);", case)
+        override = case.split("} override {", 1)[1]
+        self.assertIn("startMusic(EvacuationTheme);", override)
+        self.assertNotIn("imStopSound(EvacuationTheme);", override)
+
+    def test_room_gain_edit_and_named_start_agree_on_the_same_player_after_escape(self):
+        raw = append_sequence_step(self.two, *KEY, "Musik starten", None, None, self.theme.id, None)
+        raw = append_sequence_step(raw, *KEY, MUSIC_LEVEL_KIND, None, None, self.theme.id, 40, x=0)
+        raw = append_sequence_step(raw, *KEY, MUSIC_LEVEL_KIND, None, None, None, 65, x=0)
+        raw = set_sequence_skippable(raw, "|".join(KEY), True)
+        doc = parse_document(raw)
+        room = next(room for room in doc.rooms if room.name == KEY[0])
+        source = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                             doc.interaction_sequences, doc.actors, doc.costumes,
+                                             room, inventory_rooms=doc.rooms, music_assets=doc.music_assets)
+        case = source.split("case Pull:", 1)[1].split("case Push:", 1)[0]
+        override = case.split("} override {", 1)[1]
+        self.assertIn("imPlayerFade(EvacuationTheme, 83, 0);", override)
+        self.assertLess(override.index("imStartSound(EvacuationTheme)"), override.index("imPlayerFade(EvacuationTheme"))
+        self.assertNotIn("imPlayerSetVolume(EvacuationTheme, 51);", override)

@@ -4,6 +4,7 @@ on:
     branches: ['diagnostics/v6-author-independent-music-tracks']
 permissions:
   contents: read
+  actions: read
 jobs:
   native-saved-actor-position:
     runs-on: ubuntu-24.04
@@ -28,7 +29,7 @@ jobs:
           command -v google-chrome || command -v google-chrome-stable
       - name: Verify the new form and existing native verb routes
         run: |
-          python -m unittest test_native_named_music_tracks test_native_music_level test_station_named_music_pcm test_scumm_toolchain
+          python -m unittest test_native_named_music_tracks test_native_music_level test_native_music_position test_station_named_music_pcm test_scumm_toolchain
       - name: Start real Studio
         run: |
           mkdir -p /tmp/independent-music-tracks
@@ -40,8 +41,20 @@ jobs:
           done
           cat /tmp/independent-music-tracks/studio.log
           exit 1
-      - name: Author a named music layer in Chrome, reopen and export
-        run: python tests/gradio_browser_v6_named_music.py /tmp/independent-music-tracks/browser
+      - name: Fetch the immutable saved project from the preceding real Chrome run
+        uses: actions/download-artifact@v4
+        with:
+          name: station-independent-music-tracks-browser-and-native
+          run-id: 48208072243
+          github-token: ${{ github.token }}
+          path: /tmp/previous-named-music
+      - name: Verify the prior Chrome bytes, reopen at 430 px and export with the fixed native compiler path
+        run: |
+          cd /tmp/previous-named-music/browser
+          echo '2fca4481c2219e7615d488511c21a30cbe6e7a45d0055894b6e09d6a29f3e5ae  saved.studio.json' | sha256sum -c
+          echo '231bc2f41f93fcb800b4ce1cdcfc295ae5552e2c068f38f421b7543a40cc831b  adventure.zip' | sha256sum -c
+          cd "$GITHUB_WORKSPACE"
+          python tests/gradio_browser_v6_named_music.py /tmp/independent-music-tracks/browser --reexport /tmp/previous-named-music/browser
       - name: Play the exact Studio download, verify separate music level and stop, Escape and both endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_named_music.py /tmp/independent-music-tracks/browser /tmp/independent-music-tracks/native
       - uses: actions/upload-artifact@v4
