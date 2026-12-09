@@ -28,3 +28,13 @@ sondern darum, dass der vorhandene Editor seine Eingabe einhält.
   Für die v6-Minuten-Einheit einen überschaubaren Ein-Minuten-Referenzlauf
   in unverändertem ScummVM nutzen; für Extremwerte keine wochenlange
   Simulation als Pflicht ausgeben.
+
+## Nachweis im regulären Studio
+
+[Browser- und ScummVM-Artefakt](https://github.com/nauen/adventure_studio/actions/runs/48433631975/artifacts/16350130603): 60, 32.768 und 36.000
+Sekunden eingegeben, gespeichert und bei 430 px wieder geöffnet. Die
+beiden ZIPs sind bytegleich. Die drei Operanden wurden im verlinkten
+Objektskript nachgewiesen. Die Meldung nach einer Minute erschien nach
+62,87 Sekunden in unverändertem ScummVM; beide Station-7-Enden und
+der Kontrollspielstand bleiben erhalten. Die langen Intervalle wurden
+nicht in Echtzeit abgespielt.
