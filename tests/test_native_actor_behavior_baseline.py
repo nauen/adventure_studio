@@ -7,8 +7,22 @@ import unittest
 from examples.build_station import EXAMPLE, author_project
 from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import edit_room_cue_action, save_room_cue
+from adventure_studio.studio_sequences import append_sequence_step, edit_room_cue_action, save_room_cue
 from adventure_studio.studio_actors import set_actor_talk_cue
+
+
+# Entire route is inside Service's existing walkbox and returns the actor home.
+ROUTE = ((96, 85), (96, 120), (32, 120), (32, 85))
+ACTOR = "SpeakerTechnician"
+
+
+def walk_witness_route(raw):
+    for x, y in ROUTE:
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Push", "Actor laufen lassen",
+                                   ACTOR, None, None, None, x, y)
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Push", "Auf Actor warten",
+                                   ACTOR, None, None, None)
+    return raw
 
 
 class NativeActorBehaviorBaseline(unittest.TestCase):
@@ -31,6 +45,24 @@ class NativeActorBehaviorBaseline(unittest.TestCase):
         actor = next(item for item in project["actors"] if item["id"] == "SpeakerTechnician")
         actor.update(refs)
         return json.dumps(project)
+
+    def test_existing_walk_route_can_witness_all_four_directions_without_a_new_binding(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+
+        doc = parse_document(walk_witness_route(self.raw))
+        room = next(item for item in doc.rooms if item.name == "Service")
+        src = inject_interaction_sequences(scummc_room_source(room), room.name, doc.interaction_sequences,
+                                           doc.actors, doc.costumes, room, doc.sound_assets,
+                                           inventory_rooms=doc.rooms, room_cues=doc.room_cues)
+        path = src.split("case Push:", 1)[1]
+        previous = -1
+        for x, y in ROUTE:
+            walk = path.index(f"walkActorTo({ACTOR}, {x}, {y});", previous + 1)
+            wait = path.index(f"waitForActor({ACTOR});", walk)
+            self.assertLess(previous, walk)
+            previous = wait
+        self.assertNotIn(f"putActorAt({ACTOR},", path.split("case ", 1)[0])
 
     def test_existing_actor_and_shared_routines_need_no_bindings(self):
         doc = parse_document(self.raw)
