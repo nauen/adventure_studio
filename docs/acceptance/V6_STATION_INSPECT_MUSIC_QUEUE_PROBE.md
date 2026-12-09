@@ -1,7 +1,7 @@
 # Station 7: Sichtbar machen, welche Musik noch vorgemerkt ist
 
-**Abnahmevorbereitung.** Der normale Interaktionseditor bietet „Musikvormerkung
-als Spielwert speichern“ an. Der Autor wählt Anzahl, Stückkennung der
+**[Im regulären Studio und in unverändertem ScummVM bestätigt.](https://github.com/nauen/adventure_studio/actions/runs/48230763409/artifacts/16249714237)** Der normale Interaktionseditor bietet „Musikvormerkung
+als Spielwert speichern“ an. Der Autor wählt Anzahl, Kennung des auslösenden Stücks der
 ersten Vormerkung oder Nummer der ersten Marke. Die Werte werden so
 gespeichert, wie der v6-Interpreter sie liefert, nicht auf Wahr/Falsch gekürzt.
 
@@ -29,10 +29,19 @@ Status eines einzelnen Stücks ist davon unabhängig.
 ### Kontrollwerte aus demselben verlinkten Spiel
 
 Das Ressourcenverzeichnis des normalen Studio-ZIP liefert die
-tatsächlichen IDs. Der vorbereitete Testhelfer sucht jede geplante
-MIDI-Quelle mitsamt generierter Marke in ihrem SOUN-Block und nimmt
-die ID aus dem verlinkten Verzeichnis, nicht aus der Reihenfolge
-der Eingabedateien. Er wurde am bereits abgenommenen
-Marker-Export aus Station 7 mit drei voneinander verschiedenen
-IDs ausprobiert. Darauf basieren die markierten sichtbaren
-Vergleiche der nächsten Testversion. Noch keine native Queue-Abfrage.
+tatsächlichen IDs. Der Prüfhelfer sucht jede geplante MIDI-Quelle mitsamt
+generierter Marke im verlinkten SOUN-Block. FirstScore ist ID 1,
+ForeignScore ID 2. Die unterschiedliche native Marke (0 und 1) liegt
+bei Schlag 12 beziehungsweise 18 des jeweiligen Stücks.
+
+| Auslösephase | Anzahl | Auslösendes Stück | Marke |
+| --- | ---: | ---: | ---: |
+| Leer | 0 | −1 | 255 |
+| Beide vorgemerkt | 2 | 1 | 0 |
+| Erste Marke ausgeführt | 1 | 2 | 1 |
+| Verworfen | 0 | −1 | 255 |
+
+Das unveränderte ScummVM spielt exakt die bei 430 px erneut geöffneten
+und im Browser exportierten Ressourcen. Beide bisherigen Enden und der
+unveränderte Kontrollspielstand sind im Nachweis enthalten. Das Kaltladen
+einer noch offenen Queue ist hiervon getrennt.
