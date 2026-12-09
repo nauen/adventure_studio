@@ -879,6 +879,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_proximity import DistancePredicate
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
+    from .scumm_palette_transition import RoomPaletteTransition
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
     from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
@@ -1152,6 +1153,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         ))
 
     def palette_command(step):
+        if isinstance(step, RoomPaletteTransition):
+            if room_asset is None:
+                raise ValueError("Palette transitions require the native room context.")
+            return step.scummc(room_asset.palette_sets)
         if isinstance(step, RoomPaletteSwitch):
             if room_asset is None:
                 raise ValueError("Palette switching requires the native room context.")
@@ -1679,7 +1684,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if room_asset is None:
                     raise ValueError("Cycle control requires the native room context.")
                 instructions.append(f"            {cycle_speed_scummc(step, room_asset.palette_cycles)}\n")
-            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch)):
+            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch, RoomPaletteTransition)):
                 instructions.append(f"            {palette_command(step)}\n")
             elif isinstance(step, MusicCueStep):
                 if step.music_id is not None:
@@ -1987,7 +1992,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_shake = step.operation
             elif isinstance(step, RoomCycleSpeed):
                 final_cycle_speeds[step.name] = step
-            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch)):
+            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch, RoomPaletteTransition)):
                 palette_actions.append(step)
             elif isinstance(step, MusicCueStep):
                 if step.music_id is not None:
@@ -2175,10 +2180,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        f"                    cameraFollowActor({actor});\n"
                        + ("                    waitForCamera();\n" if final_camera_wait else "")
                        + "                }\n")
-        # Native lighting reads the original palette, so applying the same
-        # ordered writes without waits also establishes the Escape end state.
+        # Keep ordered writes on Escape. The native interpolator has only
+        # one buffer, so a skipped blend gets one display tick to finish.
         for action in palette_actions:
-            commit += f"                {palette_command(action)}\n"
+            commands = (action.settle_commands(room_asset.palette_sets)
+                        if isinstance(action, RoomPaletteTransition) else (palette_command(action),))
+            commit += "".join(f"                {command}\n" for command in commands)
         for cycle_speed in final_cycle_speeds.values():
             commit += f"                {cycle_speed_scummc(cycle_speed, room_asset.palette_cycles)}\n"
         if final_fade == "out":
