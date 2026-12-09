@@ -6,6 +6,12 @@ from struct import pack
 from .studio_midi_tracks import MidiEvent, _read_vlq, _write_vlq, read_midi
 
 QUEUE_MUSIC_KIND = "Musik für einen Schlag vormerken"
+CLEAR_MUSIC_QUEUE_KIND = "Vorgemerkte Musikbefehle verwerfen"
+
+
+@dataclass(frozen=True)
+class ClearMusicQueueStep:
+    """Discard pending commands without touching active MIDI players."""
 
 
 @dataclass(frozen=True)

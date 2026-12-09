@@ -768,7 +768,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
                                 requires_ordered_value_commit)
-    from .scumm_music_queue import QueueMusicStartStep, plan_queued_music
+    from .scumm_music_queue import ClearMusicQueueStep, QueueMusicStartStep, plan_queued_music
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
@@ -1270,11 +1270,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 """
 
     def tracks_ordered_music(sequence):
-        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, QueueMusicStartStep))
+        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, QueueMusicStartStep, ClearMusicQueueStep))
                                           for step in sequence.steps)
 
     def is_ordered_music_action(step):
-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep))
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep))
                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
 
     def pending_music_positions(sequence):
@@ -1519,6 +1519,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 else:
                     instructions.append(f"            startMusic({room_asset.music_id});\n"
                                         if step.operation == "start" else "            stopMusic();\n")
+            elif isinstance(step, ClearMusicQueueStep):
+                instructions.append("            imClearQueue(); soundKludge([-1]);\n")
             elif isinstance(step, QueueMusicStartStep):
                 source, target = music_symbol(step.source), music_symbol(step.music_id)
                 marker = music_markers[step.source, step.beat]
