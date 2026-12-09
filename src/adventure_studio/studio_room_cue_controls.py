@@ -1,6 +1,7 @@
 """Normal room interaction controls for a named background action list."""
 
 from .scumm_cue_handoff import cue_handoff_targets
+from .scumm_queued_game_actions import QUEUED_GAME_ACTIONS
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
@@ -29,8 +30,9 @@ def build_room_cue_controls(gr):
 
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
+    queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten",
-             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values())
+             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
                     "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Verlassen oder beim Spielstart beginnen. "
@@ -145,9 +147,9 @@ def build_room_cue_controls(gr):
                     [native, room], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part):
-            actions = ("Warten", *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values()) if mode == "game" else kinds
+            actions = ("Warten", *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "on_cancel":
-                actions = tuple(action for action in actions if action != CAPTURE_CUE_VALUE_KIND)
+                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *queue_kinds))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         def scope_trigger_options(mode, previous):
