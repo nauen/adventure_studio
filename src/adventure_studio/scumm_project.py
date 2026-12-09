@@ -32,7 +32,7 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
-from .scumm_queued_game_actions import QueuedGameActionStep
+from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 from .scumm_room_notice import RoomNoticeStep
 from .studio_screen_overlay import ScreenOverlayStep
 from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
@@ -770,7 +770,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = QueuedGameActionStep | DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | SetGameVariableStep | GameplayControlStep
+RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | SetGameVariableStep | GameplayControlStep
 
 
 @dataclass(frozen=True)
@@ -1071,6 +1071,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomEvictionHintStep)
         else {"type": "end_game"}
         if isinstance(step, EndGameStep)
+        else {"type": "authored_player_command", **vars(step)} if isinstance(step, AuthoredPlayerCommand)
         else {"type": "queued_game_action", "operation": step.operation} if isinstance(step, QueuedGameActionStep)
         else {"type": "gameplay_control", "operation": step.operation} if isinstance(step, GameplayControlStep)
         else {"type": "pause_game"} if isinstance(step, PauseGameStep)
@@ -1921,6 +1922,12 @@ def _validate_document(document: GameDocument) -> None:
         cue_actions = (*((step, False) for step in cue.steps),
                        *((step, True) for step in cue.on_cancel))
         for step, cancelling in cue_actions:
+            if isinstance(step, AuthoredPlayerCommand):
+                if cancelling or cue.scope != "room":
+                    raise ValueError("Eine Spieleraktion braucht einen laufenden Hintergrundablauf in ihrem Raum.")
+                if not any(h.id == step.target for h in room.hotspots):
+                    raise ValueError(f"{room.name}/{cue.label}: Wähle ein vorhandenes Objekt in diesem Raum.")
+                continue
             if isinstance(step, QueuedGameActionStep):
                 if cancelling:
                     raise ValueError("Geplante Spielaktionen können nur im eigenständigen Ablauf gesteuert werden.")
@@ -2950,6 +2957,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind in ("pause_game", "restart_game"):
             _only(raw_step, {"type"}, {"type"})
             steps.append(PauseGameStep() if kind == "pause_game" else RestartGameStep())
+        elif kind == "authored_player_command":
+            keys = {"type", "verb", "target"}
+            step = _only(raw_step, keys, keys)
+            steps.append(AuthoredPlayerCommand(step["verb"], step["target"]))
         elif kind == "queued_game_action":
             step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
             steps.append(QueuedGameActionStep(step["operation"]))

@@ -48,7 +48,9 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
 from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_proximity import DISTANCE_PREFIX, DistancePredicate
 from .studio_proximity import parse_relative_distance
-from .scumm_queued_game_actions import QUEUED_GAME_ACTIONS, QueuedGameActionStep
+from .scumm_queued_game_actions import (
+    AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS, AuthoredPlayerCommand, QueuedGameActionStep,
+)
 from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
@@ -5244,6 +5246,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{ROOM_PROTECTION_LABELS[step.operation]}: {step.room}"
     if isinstance(step, RoomEvictionHintStep):
         return f"{ROOM_EVICTION_HINT_KIND}: {step.room}"
+    if isinstance(step, AuthoredPlayerCommand):
+        return f"{AUTHORED_PLAYER_VERBS[step.verb]}: {step.target} (Spieleraktion)"
     if isinstance(step, QueuedGameActionStep):
         return step.label
     if isinstance(step, GameplayControlStep):
@@ -5642,6 +5646,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomProtectionStep(target_id, operation)
     elif kind == ROOM_EVICTION_HINT_KIND:
         step = RoomEvictionHintStep(target_id)
+    elif kind == AUTHORED_PLAYER_COMMAND_KIND:
+        step = AuthoredPlayerCommand(actor_id, target_id)
     elif kind in (label for label, _ in QUEUED_GAME_ACTIONS.values()):
         step = QueuedGameActionStep(next(op for op, (label, _) in QUEUED_GAME_ACTIONS.items() if label == kind))
     elif kind in GAMEPLAY_CONTROL_LABELS.values():
@@ -5949,6 +5955,8 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
 
 
 def _step_fields(step):
+    if isinstance(step, AuthoredPlayerCommand):
+        return (AUTHORED_PLAYER_COMMAND_KIND, step.verb, None, step.target, None, None, None, "S")
     if isinstance(step, QueuedGameActionStep):
         return (step.label, None, None, None, None, None, None, "S")
     if isinstance(step, ActorMovementAnimationStep):

@@ -1,7 +1,7 @@
 """Normal room interaction controls for a named background action list."""
 
 from .scumm_cue_handoff import cue_handoff_targets
-from .scumm_queued_game_actions import QUEUED_GAME_ACTIONS
+from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
@@ -32,7 +32,8 @@ def build_room_cue_controls(gr):
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten",
-             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds)
+             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(),
+             AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
                     "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Verlassen oder beim Spielstart beginnen. "
@@ -153,7 +154,7 @@ def build_room_cue_controls(gr):
         def scope_actions(mode, current, part):
             actions = ("Warten", *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "on_cancel":
-                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *queue_kinds))
+                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         def scope_trigger_options(mode, previous):
@@ -175,6 +176,7 @@ def build_room_cue_controls(gr):
             document = parse_document(raw) if raw else None
             area = next((r for r in document.rooms if r.name == selected_room), None) if document else None
             sound = selected_kind in SOUND_EFFECT_KINDS
+            player_command = selected_kind == AUTHORED_PLAYER_COMMAND_KIND
             obj = selected_kind == "Objektzustand setzen"
             lighting = selected_kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
             variable = selected_kind in variable_kinds
@@ -185,10 +187,10 @@ def build_room_cue_controls(gr):
             scalar_values = [(name, "var:" + name) for name in names]
             values = [*scalar_values, *state_value_choices(document.state_lists, names)] if variable and document else []
             choices = ([(name, name) for name in room_action_sound_ids(raw, selected_room)] if sound and area else
-                       [(f"{h.label} ({h.id})", h.id) for h in area.hotspots] if obj and area else values)
+                       [(f"{h.label} ({h.id})", h.id) for h in area.hotspots] if (obj or player_command) and area else values)
             return (gr.update(choices=choices, label=("Spielwert wählen oder Namen eingeben" if variable else "Ton" if sound else "Objekt"),
                               allow_custom_value=variable, value=value if value in dict(choices).values() else None,
-                              visible=sound or obj or variable),
+                              visible=sound or obj or variable or player_command),
                     gr.update(label={"Warten": "Sekunden", ROOM_COLOR_KIND: "Palettenplatz",
                                      ROOM_BRIGHTNESS_KIND: "Helligkeitsfaktor", "Spielvariable setzen": "Neuer Wert",
                                      "Spielvariable ändern": "Änderung um", "Spielvariable zufällig setzen": "Kleinster Zufallswert"}.get(selected_kind, "Objektzustand"),
@@ -200,8 +202,11 @@ def build_room_cue_controls(gr):
                     gr.update(label="Farbe (Hex)" if selected_kind == ROOM_COLOR_KIND else "Rot-, Grün- und Blaufaktor",
                               value=text if text is not None else ("#ffffff" if selected_kind == ROOM_COLOR_KIND else "255, 255, 255"),
                               visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)),
-                    gr.update(label="Spielwert beim Start merken" if capture else "Wert übernehmen aus",
-                              choices=scalar_values if capture else values, value=source if copy else None, visible=copy))
+                    gr.update(label="Spielverb" if player_command
+                              else "Spielwert beim Start merken" if capture else "Wert übernehmen aus",
+                              choices=[(label, name) for name, label in AUTHORED_PLAYER_VERBS.items()] if player_command
+                              else scalar_values if capture else values,
+                              value=source if copy or player_command else None, visible=copy or player_command))
 
         operand_outputs = [target, amount, first, last, color, source_value]
 
