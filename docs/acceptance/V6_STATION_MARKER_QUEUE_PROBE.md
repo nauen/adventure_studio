@@ -1,6 +1,6 @@
 # Station 7: Ein Musikstück erst beim nächsten Musiksignal beginnen
 
-**Native Quellprüfung und Abnahmevorbereitung. Noch kein Nachweis im Spiel.**
+**Im regulären Studio und in unverändertem ScummVM nachgewiesen.**
 Im regulären Interaktionseditor „Musik für einen Schlag vormerken“ wählen:
 Stück, das den Schlag vorgibt, nächstes Erreichen des Schlags und
 zu startendes Stück. Der Export ergänzt hierfür eine echte Marke.
@@ -36,3 +36,15 @@ Kein Technikkürzel, kein externes MIDI-Editing und keine Zeitschätzung.
   nachher hörbare Frequenz des Zusatzmotivs und unveränderte
   Referenz-Endläufe dokumentieren. Eine reine Quellprobe, ein
   MIDI-Textmarker oder der bereits grüne Takt-Wartepunkt reicht dafür nicht.
+
+## Nachweis im regulären Studio
+
+[Browser-Projekt, identischer ZIP und Spielberichte](https://github.com/nauen/adventure_studio/actions/runs/48220796837/artifacts/16245906586). Bei 430 px
+erneut geöffnet. Beide im Studio eingestellten Stücke und Schlag 12
+waren unverändert. Im verlinkten GMD-Block sitzt die erzeugte iMUSE-Marke
+am korrekten MIDI-Tick; die Quelldatei im Projekt enthält weiterhin nur
+ihren ursprünglichen Textmarker. ScummVM meldet 0 vor Vormerken, 2 nach
+Escape und nach beiden falschen Signalen sowie 1 nach dem echten Signal
+(beobachtet nach 6,192 s einschließlich Bedienung). Die Aufnahme
+bestätigt das neu hörbare Zusatzstück und fortgesetzte Grundthema.
+Beide bisherigen Spielenden und der Kontrollspielstand bleiben erhalten.
