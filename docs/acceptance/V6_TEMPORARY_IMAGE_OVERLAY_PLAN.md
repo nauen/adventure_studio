@@ -34,9 +34,11 @@ keine Bildreste. Das ist weder ein festes Raumobjekt noch ein Farb-Rechteck.
   Die kleinste Probe ergänzt deshalb `BOMP` neben `SMAP` **vor** dem Linken;
   der bestehende Linker berechnet beide Ressourcenverzeichnisse. Eine
   [isolierte Prüfvorbereitung](../../tests/prepare_v6_bomp_overlay_roobj.py)
-  und zwei lokale Tests prüfen das Paketformat, die verschachtelten Längen
-  und unveränderte Nachbarblöcke. Der Test am tatsächlich kompilierten
-  Raumobjekt und im unveränderten Interpreter steht aus.
+  und drei lokale Tests prüfen das Paketformat, unveränderte Nachbarblöcke
+  und den tatsächlichen ScummC-v6-Link. Im kompilierten Kontrollspiel fehlt
+  BOMP; im Prüflink bleiben die 322 BOMP-Bytes exakt erhalten, alle übrigen
+  Spielressourcen sind gleich und beide Indexdateien lassen sich prüfen.
+  Ausführung und Bildnachweis im unveränderten Interpreter stehen aus.
   Kein Rohdateneditor und kein geänderter Interpreter.
 
 ## Erster kleiner Laufzeitnachweis
