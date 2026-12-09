@@ -1971,8 +1971,8 @@ def remove_object_zplane(raw: str, draft: ObjectZPlaneDraft) -> str:
         if item.name == room.name else item for item in document.rooms)))
 
 
-def import_room_music(raw: str, room_name: str, music_id: str, midi_path: str) -> str:
-    """Attach a real MIDI asset to one room; the native exporter wraps it as GMD."""
+def import_room_music(raw: str, room_name: str, music_id: str, midi_path: str, *, assign=True) -> str:
+    """Import MIDI, optionally making it the automatically played room theme."""
     document = parse_document(raw)
     if room_name not in {room.name for room in document.rooms}:
         raise ValueError("Bitte einen vorhandenen Musikraum wählen")
@@ -1982,7 +1982,7 @@ def import_room_music(raw: str, room_name: str, music_id: str, midi_path: str) -
     if path.suffix.lower() not in (".mid", ".midi"):
         raise ValueError("Bitte eine MIDI-Datei (.mid) wählen")
     midi = path.read_bytes()
-    rooms = tuple(replace(room, music_id=music_id) if room.name == room_name else room
+    rooms = tuple(replace(room, music_id=music_id) if assign and room.name == room_name else room
                   for room in document.rooms)
     return _checked(replace(document, rooms=rooms,
                             music_assets=(*document.music_assets, MusicAsset(music_id, midi))))
@@ -5155,7 +5155,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
     if isinstance(step, MusicCueStep):
-        return "Musik starten" if step.operation == "start" else "Musik stoppen"
+        label = "Musik starten" if step.operation == "start" else "Musik stoppen"
+        return f"{label}: {step.music_id}" if step.music_id is not None else label
     if isinstance(step, MusicPositionStep):
         return f"{MUSIC_POSITION_LABELS[step.operation]} {step.beat}"
     if isinstance(step, MusicLoopStep):
@@ -5163,7 +5164,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ClearMusicLoopStep):
         return MUSIC_LOOP_CLEAR_KIND
     if isinstance(step, MusicLevelStep):
-        return f"Musiklautstärke auf {step.percent} % ({step.centiseconds / 100:g} s)"
+        label = f"Musiklautstärke auf {step.percent} % ({step.centiseconds / 100:g} s)"
+        return f"{label}: {step.music_id}" if step.music_id is not None else label
     if isinstance(step, SoundEffectStep):
         return f"Sound {step.sound_id}: {SOUND_EFFECT_LABELS[step.operation].removeprefix('Sound').lstrip(' -')}"
     if isinstance(step, VerbPresentationStep):
@@ -5466,9 +5468,9 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     elif kind in ("Bildschirmwackeln starten", "Bildschirmwackeln stoppen"):
         step = ScreenShakeStep("start" if kind == "Bildschirmwackeln starten" else "stop")
     elif kind == "Musik starten":
-        step = MusicCueStep("start")
+        step = MusicCueStep("start", target_id)
     elif kind == "Musik stoppen":
-        step = MusicCueStep("stop")
+        step = MusicCueStep("stop", target_id)
     elif kind == MUSIC_LEVEL_KIND:
         from decimal import Decimal
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
@@ -5478,7 +5480,7 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         centiseconds = Decimal(str(x)) * 100
         if centiseconds != int(centiseconds):
             raise ValueError("Überblendzeit in Sekunden mit höchstens zwei Nachkommastellen angeben.")
-        step = MusicLevelStep(int(amount), int(centiseconds))
+        step = MusicLevelStep(int(amount), int(centiseconds), target_id)
     elif kind == MUSIC_LOOP_KIND:
         if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value
                for value in (amount, x, y)):
@@ -5851,7 +5853,7 @@ def _step_fields(step):
                 ", ".join(map(str, step.rgb)))
     if isinstance(step, MusicCueStep):
         return ("Musik starten" if step.operation == "start" else "Musik stoppen",
-                None, None, None, 1, 320, 100, "S")
+                None, None, step.music_id, 1, 320, 100, "S")
     if isinstance(step, MusicPositionStep):
         return (MUSIC_POSITION_LABELS[step.operation],
                 None, None, None, step.beat, 320, 100, "S")
@@ -5860,7 +5862,7 @@ def _step_fields(step):
     if isinstance(step, ClearMusicLoopStep):
         return (MUSIC_LOOP_CLEAR_KIND, None, None, None, 1, 1, 3, "S")
     if isinstance(step, MusicLevelStep):
-        return (MUSIC_LEVEL_KIND, None, None, None, step.percent, step.centiseconds / 100, 100, "S")
+        return (MUSIC_LEVEL_KIND, None, None, step.music_id, step.percent, step.centiseconds / 100, 100, "S")
     if isinstance(step, SoundEffectStep):
         return (SOUND_EFFECT_LABELS[step.operation], None, None, step.sound_id, 1, 320, 100, "S")
     if isinstance(step, VerbPresentationStep):

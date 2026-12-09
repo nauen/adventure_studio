@@ -532,20 +532,24 @@ class ScreenShakeStep:
 
 @dataclass(frozen=True)
 class MusicCueStep:
-    operation: str  # start or stop the room's declared music
+    operation: str  # start or stop
+    music_id: str | None = None  # None keeps the original room-music action
 
 
 MUSIC_LEVEL_KIND = "Musiklautstärke ändern"
+MUSIC_MIX_KINDS = ("Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND)
 
 
 @dataclass(frozen=True)
 class MusicLevelStep:
     percent: int
     centiseconds: int
+    music_id: str | None = None
 
     def __post_init__(self):
-        if type(self.percent) is not int or not 1 <= self.percent <= 100:
-            raise ValueError("Musiklautstärke: 1–100 %. Für Stille die Musik stoppen.")
+        minimum = 0 if self.music_id is not None else 1
+        if type(self.percent) is not int or not minimum <= self.percent <= 100:
+            raise ValueError(f"Musiklautstärke: {minimum}–100 %.")
         if type(self.centiseconds) is not int or self.centiseconds < 0:
             raise ValueError("Überblendzeit: eine nichtnegative Dauer in Hundertstelsekunden.")
         # Stock v6 interpolates signed 32-bit delta × elapsed microseconds.
@@ -947,9 +951,9 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomCycleSpeed)
         else {"type": "room_palette_switch", **vars(step)}
         if isinstance(step, RoomPaletteSwitch)
-        else {"type": "music_cue", **vars(step)}
+        else {"type": "music_cue", **{k: v for k, v in vars(step).items() if v is not None}}
         if isinstance(step, MusicCueStep)
-        else {"type": "music_level", **vars(step)}
+        else {"type": "music_level", **{k: v for k, v in vars(step).items() if v is not None}}
         if isinstance(step, MusicLevelStep)
         else {"type": "music_loop", **vars(step)}
         if isinstance(step, MusicLoopStep)
@@ -2043,10 +2047,14 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, MusicCueStep):
                 if step.operation not in ("start", "stop"):
                     raise ValueError("Invalid interaction music operation")
-                if step.operation == "start" and room.music_id is None:
+                if step.music_id is None and step.operation == "start" and room.music_id is None:
                     raise ValueError("Interaction music start requires music in the sequence room")
+                if step.music_id is not None and (not isinstance(step.music_id, str) or step.music_id not in music_by_id):
+                    raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
             elif isinstance(step, MusicLevelStep):
-                if room.music_id is None:
+                if step.music_id is not None and (not isinstance(step.music_id, str) or step.music_id not in music_by_id):
+                    raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
+                if step.music_id is None and room.music_id is None:
                     raise ValueError("Musiklautstärke benötigt eine MIDI-Musik im Raum.")
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)):
                 if room.music_id not in music_by_id:
@@ -2727,11 +2735,11 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, {"type", "name"}, {"type", "name"})
             steps.append(RoomPaletteSwitch(step["name"]))
         elif kind == "music_cue":
-            step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
-            steps.append(MusicCueStep(step["operation"]))
+            step = _only(raw_step, {"type", "operation", "music_id"}, {"type", "operation"})
+            steps.append(MusicCueStep(step["operation"], step.get("music_id")))
         elif kind == "music_level":
-            step = _only(raw_step, {"type", "percent", "centiseconds"}, {"type", "percent", "centiseconds"})
-            steps.append(MusicLevelStep(step["percent"], step["centiseconds"]))
+            step = _only(raw_step, {"type", "percent", "centiseconds", "music_id"}, {"type", "percent", "centiseconds"})
+            steps.append(MusicLevelStep(step["percent"], step["centiseconds"], step.get("music_id")))
         elif kind == "music_loop":
             step = _only(raw_step, {"type", "repetitions", "first_beat", "after_beat"},
                          {"type", "repetitions", "first_beat", "after_beat"})

@@ -716,6 +716,33 @@ def inject_actor_animation_triggers(source: str, room_name: str, triggers, actor
     return source
 
 
+def named_music_reference(music_id, rooms):
+    """Reuse the original ambient slot or bind a separately imported track once."""
+    room = next((item.name for item in rooms if item.music_id == music_id), None)
+    if room is not None:
+        return room, music_id
+    return "ResRoom", f"ASMusic_{music_id}"
+
+
+def named_music_bootstrap_assets(sequences, rooms):
+    from .scumm_project import MusicCueStep, MusicLevelStep
+    ids = {step.music_id for seq in sequences for step in seq.steps
+           if isinstance(step, (MusicCueStep, MusicLevelStep)) and step.music_id is not None}
+    return {symbol: music_id for music_id in sorted(ids)
+            for owner, symbol in (named_music_reference(music_id, rooms),) if owner == "ResRoom"}
+
+
+def install_named_music_resources(source: str, assets):
+    definitions = "".join(f'    sound {symbol} = "{symbol}.soun";\n' for symbol in assets)
+    if not definitions:
+        return source
+    # ResRoom's native image and other parameters must precede resources.
+    first_costume = "    cost egoCost"
+    if source.count(first_costume) != 1:
+        raise ValueError("Missing native ResRoom resource declarations")
+    return source.replace(first_costume, definitions + first_costume, 1)
+
+
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
@@ -744,6 +771,26 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
     from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
+
+    def music_reference(music_id):
+        if room_asset.music_id == music_id:
+            return room_name, music_id
+        return named_music_reference(music_id, inventory_rooms)
+
+    def music_symbol(music_id):
+        owner, symbol = music_reference(music_id)
+        return symbol if owner == room_name else f"{owner}::{symbol}"
+
+    def start_named_track(target):
+        # Direct iMUSE references loaded sound memory; unlike startMusic it
+        # does not load the resource on first use in the current room.
+        return f"loadSound({target}); imStartSound({target});"
+
+    def named_level(step, *, instant=False):
+        target = music_symbol(step.music_id)
+        if instant or step.centiseconds == 0:
+            return f"imPlayerSetVolume({target}, {step.native_volume});"
+        return f"imPlayerFade({target}, {step.native_volume}, {step.centiseconds});"
 
     definitions = {cue.id: cue for cue in room_cues if cue.room == room_name}
     cues = {cue.id: cue for cue in available_room_cues(room_cues, room_name)}
@@ -1093,6 +1140,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         declarations += [f'    sound {asset.id} = "{asset.id}.soun";\n'
                          for asset in sorted(room_sounds, key=lambda item: item.id)
                          if f'    sound {asset.id} = "{asset.id}.soun";\n' not in source]
+    named_refs = {music_reference(step.music_id) for seq in active for step in seq.steps
+                  if isinstance(step, (MusicCueStep, MusicLevelStep)) and step.music_id is not None}
+    external_music = sorted((owner, symbol) for owner, symbol in named_refs if owner != room_name)
+    if external_music:
+        marker = f"room {room_name} {{"
+        header = "".join(f"room {owner};\n" for owner in sorted({owner for owner, _ in external_music})
+                         if owner != "ResRoom" and f"room {owner};\n" not in source)
+        header += "".join(f"sound {owner}::{symbol};\n" for owner, symbol in external_music)
+        source = source.replace(marker, header + marker, 1)
+        first += len(header)
     if timers:
         entry_marker = "    local script entry() {\n"
         if source.count(entry_marker) != 1:
@@ -1201,7 +1258,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return None
         index = operation = None
         for i, step in enumerate(sequence.steps):
-            if isinstance(step, MusicCueStep):
+            if isinstance(step, MusicCueStep) and step.music_id in (None, room_asset.music_id):
                 operation, index = step.operation, None
             elif isinstance(step, MusicPositionStep) and step.operation != "wait" and operation != "stop":
                 index = i
@@ -1417,10 +1474,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch)):
                 instructions.append(f"            {palette_command(step)}\n")
             elif isinstance(step, MusicCueStep):
-                instructions.append(f"            startMusic({room_asset.music_id});\n"
-                                    if step.operation == "start" else "            stopMusic();\n")
+                if step.music_id is not None:
+                    target = music_symbol(step.music_id)
+                    command = start_named_track(target) if step.operation == "start" else f"imStopSound({target});"
+                    instructions.append(f"            {command}\n")
+                else:
+                    instructions.append(f"            startMusic({room_asset.music_id});\n"
+                                        if step.operation == "start" else "            stopMusic();\n")
             elif isinstance(step, MusicLevelStep):
-                instructions.append(f"            imPlayerFade({room_asset.music_id}, {step.native_volume}, {step.centiseconds});\n")
+                command = (named_level(step) if step.music_id is not None else
+                           f"imPlayerFade({room_asset.music_id}, {step.native_volume}, {step.centiseconds});")
+                instructions.append(f"            {command}\n")
             elif isinstance(step, MusicPositionStep) and step.operation == "wait":
                 instructions.append(native_music_wait(step))
             elif isinstance(step, MusicPositionStep):
@@ -1553,6 +1617,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_music = None
         final_music_level = None
         final_music_loop = None
+        named_commands = {}
+        legacy_stop = False
+        has_named_music = any(isinstance(step, (MusicCueStep, MusicLevelStep)) and step.music_id is not None
+                              for step in sequence.steps)
         final_sounds = {}
         final_sound_locks = {}
         final_room_locks = {}
@@ -1657,11 +1725,35 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch)):
                 palette_actions.append(step)
             elif isinstance(step, MusicCueStep):
-                final_music = step.operation
-                final_music_level = None
-                final_music_loop = None
-            elif isinstance(step, MusicLevelStep) and final_music != "stop":
-                final_music_level = step
+                if step.music_id is not None:
+                    named_commands[step.music_id] = (step.operation, None)
+                    if step.music_id == room_asset.music_id:
+                        # Both author controls can address the same player.
+                        if final_music == "start":
+                            final_music = None
+                        final_music_level = final_music_loop = None
+                else:
+                    final_music = step.operation
+                    final_music_level = None
+                    final_music_loop = None
+                    if step.operation == "stop":
+                        legacy_stop = True
+                        named_commands.clear()
+                    else:
+                        named_commands.pop(room_asset.music_id, None)
+            elif isinstance(step, MusicLevelStep):
+                if step.music_id is not None:
+                    action, _ = named_commands.get(step.music_id, (None, None))
+                    if action != "stop":
+                        named_commands[step.music_id] = (action, step)
+                        if step.music_id == room_asset.music_id:
+                            final_music_level = None
+                elif room_asset.music_id in named_commands:
+                    action, _ = named_commands[room_asset.music_id]
+                    if action != "stop":
+                        named_commands[room_asset.music_id] = (action, step)
+                elif final_music != "stop":
+                    final_music_level = step
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)) and final_music != "stop":
                 final_music_loop = step
             elif isinstance(step, SoundEffectStep):
@@ -1830,6 +1922,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if final_shake is not None:
             commit += ("                setShakeOn();\n" if final_shake == "start"
                        else "                setShakeOff();\n")
+        if legacy_stop and has_named_music and final_music != "stop":
+            # The existing default stop clears every player. Start only the
+            # tracks authored after that stop when settling a mixed sequence.
+            commit += "                stopMusic();\n"
         if final_music == "start" and (final_music_level is not None or final_music_loop is not None
                                        or last_position is not None):
             # A skipped start can still be necessary. Never restart a
@@ -1848,6 +1944,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += ("                if (!ASMusicPositionDone) {\n"
                        f"                    {native_music_position(sequence.steps[last_position])}\n"
                        "                }\n")
+        for music_id, (operation, level) in named_commands.items():
+            target = music_symbol(music_id)
+            if operation == "stop":
+                commit += f"                imStopSound({target});\n"
+            elif operation == "start":
+                # Settle the selected song without restarting an active player.
+                commit += f"                if (!isSoundRunning({target})) {{ {start_named_track(target)} }}\n"
+            if level is not None:
+                command = (f"imPlayerFade({target}, {level.native_volume}, 0);" if level.music_id is None else
+                           named_level(level, instant=True))
+                commit += f"                {command}\n"
         for sound_id, operation in final_sounds.items():
             commit += f"                {operation}Sound({sound_id});\n"
         for sound_id, operation in final_sound_locks.items():
