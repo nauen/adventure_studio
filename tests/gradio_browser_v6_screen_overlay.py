@@ -12,7 +12,8 @@ from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step, set_sequence_skippable
 from adventure_studio.studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep
 from examples.build_lighthouse import EXAMPLE, author_project
 from gradio_browser_v6_costume_preload import download, select
@@ -33,8 +34,8 @@ def verify(raw):
     native = parse_document(raw)
     sequence, = (seq for seq in native.interaction_sequences
                  if (seq.room, seq.hotspot_id, seq.verb) == (ROOM, DOOR, VERB))
-    step, = sequence.steps
-    assert isinstance(step, ScreenOverlayStep) and sequence.skippable
+    pause, step = sequence.steps
+    assert pause.seconds == 1 and isinstance(step, ScreenOverlayStep) and sequence.skippable
     assert (step.x, step.y, step.width, step.height, step.seconds, step.label) == (
         X, Y, SIZE, SIZE, SECONDS, PNG_NAME)
     assert [a >= 128 for a in step.rgba[3::4]] == mask()
@@ -53,6 +54,10 @@ def run(output, author_only=False):
     with TemporaryDirectory() as work:
         seed.write_text(author_project(EXAMPLE.read_text(), Path(work)))
     story, original = parse_studio_project(seed.read_text())
+    # Escape behavior belongs to the existing scene, independent of the graphic.
+    raw = append_sequence_step(original, ROOM, DOOR, VERB, "Warten", None, None, None, 1)
+    raw = set_sequence_skippable(raw, f"{ROOM}|{DOOR}|{VERB}", True)
+    seed.write_text(canonical_studio_project(story, raw))
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True,
                                     executable_path=os.environ.get("TEST_CHROME_PATH"),
@@ -97,6 +102,7 @@ def run(output, author_only=False):
                     expect(page.locator("#native-action-steps textarea")).to_have_value(
                         re.compile(re.escape(SCREEN_OVERLAY_KIND)))
                 select(page, "native-condition-sequence", f"{ROOM} / {DOOR} / {VERB} [sonst/immer]")
+                select(page, "native-action-step-pick", f"2. {SCREEN_OVERLAY_KIND}: {PNG_NAME}, {SECONDS} s bei ({X}, {Y})")
                 name = page.locator("#native-overlay-name :is(input,textarea)")
                 expect(name).to_have_value(PNG_NAME)
                 for selector, value in position.items():
@@ -105,16 +111,11 @@ def run(output, author_only=False):
                     bounds = field.bounding_box()
                     assert bounds and 0 <= bounds["x"] and bounds["x"] + bounds["width"] <= width + 1
                 skip = page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True)
+                expect(skip).to_be_checked()
                 if width == 1440:
-                    skip.check()
-                    page.get_by_role("button", name="Skip-Einstellung speichern", exact=True).click()
-                    expect(report).to_have_value("Escape-Überspringen gespeichert")
-                    expect(skip).to_be_checked()
                     download(page, "studio-project-save", "studio-project-download", saved)
                     actual_story, raw = parse_studio_project(saved.read_text())
                     assert actual_story == story and verify(raw).rooms == parse_document(original).rooms
-                else:
-                    expect(skip).to_be_checked()
                 if not author_only:
                     download(page, "native-game-export-button", "native-game-export-file", archive)
             except Exception:
