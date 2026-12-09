@@ -849,6 +849,22 @@ def install_named_music_resources(source: str, assets):
     return source.replace(first_costume, definitions + first_costume, 1)
 
 
+def _native_delay_source(seconds: int) -> str:
+    minutes, remainder = divmod(seconds, 60)
+    if remainder == 0 and minutes <= 65535:
+        return f"delayMinutes({minutes});"
+    if seconds <= 32767:
+        return f"delaySeconds({seconds});"
+
+    # Pinned ScummC folds purely literal arithmetic at signed 16-bit width.
+    # Two consecutive reads of the room variable keep the zero runtime-only.
+    # Build the value on the 32-bit VM stack without extra locals or yields.
+    high, low = divmod(seconds, 1000)
+    top, middle = divmod(high, 1000)
+    expression = f"(VAR_ROOM - VAR_ROOM + {top}) * 1000 + {middle}"
+    return f"delaySeconds(({expression}) * 1000 + {low});"
+
+
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
@@ -1114,7 +1130,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if isinstance(step, ObjectStateStep):
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
-            return f"{indent}delaySeconds({step.seconds});\n"
+            return f"{indent}{_native_delay_source(step.seconds)}\n"
         if isinstance(step, SetGameVariableStep):
             local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
             return f"{indent}{variable_assignment(step, local)}\n"
@@ -1578,7 +1594,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, (PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)):
                 instructions.append(inventory_action(step, "            "))
             elif isinstance(step, DelayStep):
-                instructions.append(f"            delaySeconds({step.seconds});\n")
+                instructions.append(f"            {_native_delay_source(step.seconds)}\n")
             elif isinstance(step, TimedObjectStateStep):
                 name, _ = timers[step.hotspot_id]
                 guard = f"            if(getObjectState({step.hotspot_id}) == {step.active_state}) "
