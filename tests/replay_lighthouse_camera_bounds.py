@@ -49,14 +49,33 @@ def observe(viewport, output, process, door):
         return all(frame.getpixel(point) == ink for point in
                    ((801, 232), (824, 232), (815, 224), (815, 240)))
 
+    def park_cursor():
+        subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+
+    def sentence(frame):
+        return frame.crop((330, 475, 695, 496)).tobytes()
+
     def action(verb, label):
-        camera, _ = wait(label + "-before-input", lambda c, e: True)
+        park_cursor()
+        camera, _ = wait(label + "-before-input", lambda c, e: True,
+                         frame_matches=input_cursor)
+        idle_sentence = sentence(detect())
         _click(414, 562 if verb == "Pull" else 534)
         time.sleep(.25)
         # Reproject the known initial door hotspot using measured camera
-        # motion, not the action's requested center.
-        _click(door[0] - 2 * (camera - BOOT), door[1])
-        subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+        # motion, not the action's requested center. Allow the game to
+        # sample the object under the cursor before submitting the verb.
+        subprocess.run(["xdotool", "mousemove", str(door[0] - 2 * (camera - BOOT)),
+                        str(door[1]), "sleep", "0.15", "click", "1"],
+                       check=True, timeout=5)
+        park_cursor()
+        if verb == "Push":
+            # The stock sentence stays queued during Ego's approach. A
+            # fresh Walk To here would cancel Push before it took effect.
+            wait(label + "-queued", lambda c, e: True, settle=0,
+                 frame_matches=lambda frame: sentence(frame) != idle_sentence)
+            wait(label + "-completed", lambda c, e: True,
+                 frame_matches=lambda frame: sentence(frame) == idle_sentence)
 
     def walk(label, target, final_predicate):
         for waypoint_index in range(3):
