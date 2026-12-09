@@ -45,9 +45,30 @@ def observe(output, process):
 
     value_colors = {0: ZERO, 1: ONE, 2: PENDING}
 
-    def sample(label, value):
+    def sample(label, value, *, resume_by=None):
         click(PULL)
-        see(label + "-sample", FINISHED)
+        if resume_by is None:
+            see(label + "-sample", FINISHED)
+        else:
+            # The input event immediately after Escape may still belong to
+            # the cutscene. Reissue only while the scene's distinct tint
+            # is visible; no automatic test pass at its natural end.
+            until = resume_by
+            tint = bytes.fromhex(CONFIRMED[1:])
+            expected = bytes.fromhex(FINISHED[1:])
+            next_input = time.monotonic() + .15
+            while time.monotonic() < until and process.poll() is None:
+                frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+                rgb = frame.getpixel(ROOF)
+                if close_rgb(rgb, expected, 8):
+                    frame.save(output / (label + "-sample.png"))
+                    break
+                if time.monotonic() >= next_input and close_rgb(rgb, tint, 8):
+                    click(PULL)
+                    next_input = time.monotonic() + .15
+                time.sleep(.025)
+            else:
+                raise AssertionError("Escape did not return ordinary input before the natural scene end")
         click(LOOK)
         reached = see(label + "-value", value_colors[value])
         record(**{label: value})
@@ -72,8 +93,8 @@ def observe(output, process):
     click(CLOSE)
     marked = see("scene-entered-before-enqueue", CONFIRMED)
     subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
-    pending = sample("queued-on-escape", 2)
-    assert pending - marked < 1.65, (pending, marked)
+    pending = sample("queued-on-escape", 2, resume_by=marked + 1.60)
+    record(escape_input_resumed=True, queued_sample_observed_seconds=round(pending-marked, 3))
     click(OPEN, "alarm")
     wrong = see("foreign-song-started", FOREIGN)
     # The unrecognized MIDI text mark is at +1.5 s; the real marker of
