@@ -2,6 +2,17 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:nukeFlObjects": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Interaktionen → „Eingesetzte Requisite entfernen“ → eine Requisite aus einem anderen Raum wählen.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handyexport wird die Prüflampe im Technikgang unsichtbar, nicht mehr gefunden und nicht mehr anklickbar. Sie lässt sich im selben Raum wieder einsetzen. Die Quelle und beide Enden bleiben erhalten.",
+      "offen": "Gezielte Freigabe einer namentlich gewählten Requisite belegt. Native numerische ID-Bereiche werden nicht als allgemeines Autorenwerkzeug angeboten und sind nicht abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L998-L1003",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48395815154/artifacts/16331287084"
+      ]
+    },
     "builtin:roomPalManipulate": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",

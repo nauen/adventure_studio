@@ -42,3 +42,7 @@ beide Spielenden samt Kontrollspielstand prüfen. Am Desktop speichern,
 bei 430 px wieder öffnen und denselben nativen Export benutzen. Kein
 Quellprojekt nachbearbeiten. Der neue Test beschreibt die kleinste
 Autorenfunktion, nicht deren fertige Implementierung.
+
+## Nachweis im regulären Studio
+
+[Browser- und Laufzeitbeleg](https://github.com/nauen/adventure_studio/actions/runs/48395815154/artifacts/16331287084): Im normalen Interaktionseditor gespeichert und bei 430 px wieder geöffnet. Beide Exporte sind bytegleich. Unverändertes ScummVM zeigt die echte Freigabe im laufenden Raum, erneutes Platzieren, das Original am Ursprungsort und beide Station-7-Enden samt Kontrollspielstand.
