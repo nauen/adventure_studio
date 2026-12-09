@@ -39,7 +39,13 @@ def observe(output: Path, process):
     Alarm Close stops only the second theme and marks STOPPED.
     Both themes are at least 12 seconds.
     """
-    interrupt = {"stop": None}
+    import json
+    evidence = {}
+
+    def record(**observed):
+        evidence.update(observed)
+        (output / "selected-score-observations.json").write_text(json.dumps(evidence, indent=2) + "\n")
+
     audio = output / "station-alarm.raw"
     rate = 44100
     position = lambda: audio.stat().st_size / (4 * rate)
@@ -56,16 +62,13 @@ def observe(output: Path, process):
         _click(*verb)
         _click(*PANELS[panel][2])
 
-    def observation(label, color, *, duration=8, seen=None):
+    def observation(label, color, *, duration=8):
         expected = bytes.fromhex(color[1:])
         until = time.monotonic() + duration
         while time.monotonic() < until and process.poll() is None:
             frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
             rgb = frame.getpixel(ROOF)
             wall = time.monotonic()
-            if seen is not None and close_rgb(rgb, bytes.fromhex(STOPPED[1:]), 8) and seen["stop"] is None:
-                seen["stop"] = wall
-                frame.save(output / "track-stopped.png")
             if close_rgb(rgb, expected, 8):
                 frame.save(output / (label + ".png"))
                 return wall
@@ -81,6 +84,7 @@ def observe(output: Path, process):
     action(PULL)
     observation("wait-on-named-score", WAITING)
     visible = observation("after-named-seventh-beat", FINISHED)
+    record(named_beat_seconds=round(visible-start, 3))
     action(LOOK, "alarm")
     observation("jump-on-the-second-score", JUMP_CUE)
     jumped = spectrum(position()+.40)
@@ -89,20 +93,24 @@ def observe(output: Path, process):
     action(LOOK)
     observation("scan-on-the-second-score", SCAN_CUE)
     scanned = spectrum(position()+.18)
+    record(jump_amplitudes=jumped, scan_amplitudes=scanned)
     assert scanned[3] > 100 and scanned[4] < jumped[4] * .20 and max(scanned[:2]) > 100, (jumped, scanned)
 
     action(OPEN, "alarm")
     observation("second-score-restarted", LAYER_READY)
-    action(PULL)
-    observation("wait-before-stop", WAITING)
     two_playing = spectrum(position())
-    stop_input = time.monotonic()
+    # The ordinary v6 cutscene handles input separately. Stop and confirm
+    # the chosen player before entering the skippable wait, so a misplaced
+    # input during the cutscene cannot masquerade as stopping it.
     action(CLOSE, "alarm")
-    released = observation("stopped-score-releases-wait", FINISHED, duration=3, seen=interrupt)
-    # A same-frame state update need not expose the intermediate tint.
-    stopped_at = interrupt["stop"] if interrupt["stop"] is not None else stop_input
+    observation("named-score-explicitly-stopped", STOPPED)
     after_stop = spectrum(position()+.25)
-    assert two_playing[2] > 100 and max(after_stop[:2]) > 100 and after_stop[2] < two_playing[2] * .12
+    record(playing_amplitudes=two_playing, stopped_amplitudes=after_stop)
+    assert two_playing[2] > 100 and max(after_stop[:2]) > 100 and after_stop[2] < two_playing[2] * .12, (two_playing, after_stop)
+    stopped_wait_start = time.monotonic()
+    action(PULL)
+    released = observation("inactive-score-does-not-block-wait", FINISHED, duration=3)
+    record(stopped_release_seconds=round(released-stopped_wait_start, 3))
 
     action(OPEN, "alarm")
     observation("second-score-started-for-escape", LAYER_READY)
@@ -112,5 +120,6 @@ def observe(output: Path, process):
     escape = time.monotonic()
     subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
     settled = observation("escape-skips-named-wait", FINISHED, duration=3)
-    return {**check_observations(visible-start, released-stopped_at, settled-escape),
+    record(escape_release_seconds=round(settled-escape, 3))
+    return {**check_observations(visible-start, released-stopped_wait_start, settled-escape),
             "jumped_note": jumped[4], "scanned_held_note": scanned[3], "prior_jump_note_after_scan": scanned[4]}

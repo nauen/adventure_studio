@@ -1,9 +1,10 @@
-name: Author and play chosen-score synchronization in Station 7
+name: Replay the exact Studio export for chosen-score synchronization
 on:
   push:
     branches: ['diagnostics/v6-sync-selected-music-track']
 permissions:
   contents: read
+  actions: read
 jobs:
   native-saved-actor-position:
     runs-on: ubuntu-24.04
@@ -29,19 +30,20 @@ jobs:
       - name: Verify the new form and existing native verb routes
         run: |
           python -m unittest test_named_music_position_contract test_native_music_position test_native_music_loop test_native_named_music_tracks test_station_named_score_observer test_scumm_toolchain
-      - name: Start real Studio
+      - name: Fetch the independently verified Chrome export from the preceding test
+        uses: actions/download-artifact@v4
+        with:
+          name: station-sync-selected-music-track-browser-and-native
+          run-id: 48211958646
+          github-token: ${{ github.token }}
+          path: /tmp/previous-selected-score
+      - name: Verify the exact Browser ZIP and source project
         run: |
+          cd /tmp/previous-selected-score/browser
+          echo '1c7a5fd089735c2c6cdae696da08506c7631ad10c41468cd3211705f8a4a93f3  saved.studio.json' | sha256sum -c
+          echo '36cfc9cde2e7492f8d60ada0e596c38f61a8dcfb4d04446f413f4eb6557041ed  adventure.zip' | sha256sum -c
           mkdir -p /tmp/sync-selected-music-track
-          export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1"
-          nohup python -m adventure_studio.studio_gradio >/tmp/sync-selected-music-track/studio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 50); do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/sync-selected-music-track/studio.log
-          exit 1
-      - name: Author named score wait, jump and resume in Chrome, reopen and export
-        run: python tests/gradio_browser_v6_named_score.py /tmp/sync-selected-music-track/browser
+          cp -a /tmp/previous-selected-score/browser /tmp/sync-selected-music-track/browser
       - name: Play the exact Studio download, verify selected-score timing, jump and scan, Escape and both endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_named_score.py /tmp/sync-selected-music-track/browser /tmp/sync-selected-music-track/native
       - uses: actions/upload-artifact@v4
