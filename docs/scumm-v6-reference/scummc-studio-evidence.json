@@ -281,6 +281,17 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48190882492/artifacts/16230808118"
       ]
     },
+    "builtin:getDistPtPt": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Native Interaktionsabläufe → Abstand zu einem Raumpunkt speichern: gemerkte X-/Y-Spielwerte, festen Punkt und Zielwert auswählen.",
+      "export": "Station 7: Im bei 430 px wieder geöffneten Export speichert ScummVM die größere Achsenabweichung als 40 oder 55. Ein ungültiges gespeichertes X erhält den alten Wert. Escape führt die Abschlussmessung aus; beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Der feste Vergleichspunkt ist im Studio authorierbar; zwei frei im Spiel berechnete Vergleichspunkte sind mit dieser Aktion nicht abgedeckt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48198760406/artifacts/16236910074"
+      ]
+    },
     "builtin:setActorLayer": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
