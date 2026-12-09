@@ -942,6 +942,8 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
             names.update((step.name, step.left, step.right))
         elif isinstance(step, (SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep)):
             names.add(step.name)
+        elif isinstance(step, RoomNoticeStep) and step.value_name is not None:
+            names.add(step.value_name)
         elif isinstance(step, SavedActorPositionStep):
             names.update((step.x_value, step.y_value))
         elif isinstance(step, (PanCameraStep, SetCameraStep)) and isinstance(step.x, str):
@@ -1141,7 +1143,9 @@ def _step_dict(step) -> dict:
               **({"presentation": step.presentation} if step.presentation != "notice" else {}),
               **({"x": step.x, "y": step.y} if step.x is not None else {}),
               **({"alignment": step.alignment} if step.alignment is not None else {}),
-              **({"clip_right": step.clip_right} if step.clip_right is not None else {})}
+              **({"clip_right": step.clip_right} if step.clip_right is not None else {}),
+              **({"value_name": step.value_name} if step.value_name is not None else {}),
+              **({"suffix": step.suffix} if step.suffix else {})}
         if isinstance(step, RoomNoticeStep)
         else {"type": "verb_snapshot", "operation": step.operation, "verbs": list(step.verbs), "bank": step.bank}
         if isinstance(step, VerbSnapshotStep)
@@ -3079,11 +3083,11 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
             steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))
         elif kind == "room_notice":
-            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right"},
+            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix"},
                          {"type", "text"})
             steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y"),
                                         step.get("presentation", "notice"), step.get("alignment"),
-                                        step.get("clip_right")))
+                                        step.get("clip_right"), step.get("value_name"), step.get("suffix", "")))
         elif kind == "voice_line":
             step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought"},
                          {"type", "sound_id", "text"})

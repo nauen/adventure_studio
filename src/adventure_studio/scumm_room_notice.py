@@ -1,5 +1,6 @@
 """Speakerless SCUMM v6 text in the message or direct drawing channel."""
 from dataclasses import dataclass
+import re
 
 
 ROOM_NOTICE_KIND = "Raummeldung anzeigen"
@@ -12,6 +13,7 @@ ROOM_NOTICE_KINDS = {ROOM_NOTICE_KIND: "notice", RASTER_TEXT_KIND: "raster",
 # Stock v6 actorTalk passes its 512-byte charset buffer to the conversion
 # routine, which needs a terminator. This is bytes after SCUMM encoding.
 NOTICE_BYTES = 511
+INT32_DECIMAL_BYTES = 11  # -2147483648, the largest possible v6 variable expansion
 # Stock v6 drawString uses a distinct 270-byte conversion buffer.
 RASTER_BYTES = 269
 # Stock v6 showMessageDialog has a 500-byte input buffer, including NUL.
@@ -29,6 +31,8 @@ class RoomNoticeStep:
     presentation: str = "notice"
     alignment: str | None = None
     clip_right: int | None = None
+    value_name: str | None = None
+    suffix: str = ""
 
     @property
     def action_kind(self):
@@ -37,14 +41,21 @@ class RoomNoticeStep:
     def __post_init__(self):
         if not isinstance(self.presentation, str) or self.presentation not in TEXT_LIMITS:
             raise ValueError("Unbekannte Textausgabe.")
-        if not isinstance(self.text, str) or not self.text.strip():
+        live = self.value_name is not None
+        if live and (self.presentation != "notice" or not isinstance(self.value_name, str)
+                     or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.value_name) is None):
+            raise ValueError("Wähle eine Spielvariable für den Text der Raummeldung.")
+        if not isinstance(self.suffix, str) or (self.suffix and not live):
+            raise ValueError("Text nach dem Spielwert braucht eine Spielvariable.")
+        if not isinstance(self.text, str) or (not self.text.strip() and not live):
             raise ValueError("Die Aktion braucht einen Text.")
-        if any(char != "\n" and (ord(char) < 32 or 127 <= ord(char) <= 159) for char in self.text):
+        text = self.text + self.suffix
+        if any(char != "\n" and (ord(char) < 32 or 127 <= ord(char) <= 159) for char in text):
             raise ValueError("Die Raummeldung enthält ein nicht unterstütztes Steuerzeichen.")
         limit = TEXT_LIMITS[self.presentation]
         modal = self.presentation == "modal"
-        controls = self.text.count("%") if modal else self.text.count("\n")
-        if len(self.text) + controls > limit:
+        controls = text.count("%") if modal else text.count("\n")
+        if len(text) + controls + (INT32_DECIMAL_BYTES if live else 0) > limit:
             raise ValueError(f"Der Text belegt mehr als {limit} SCUMM-Textbytes.")
         if modal and (self.x is not None or self.y is not None):
             raise ValueError("Die Position des Bestätigungsfensters legt das Spiel fest.")
@@ -111,7 +122,7 @@ def _modal_banner(step, byte_for, palette):
             "sysPrintBegin();", f"sysPrint({literal});"]
 
 
-def emit_room_notice(step, indent, byte_for=None, *, palette=None):
+def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=None):
     """Emit the selected speakerless channel."""
     if step.presentation == "modal":
         return "".join(indent + command + "\n" for command in _modal_banner(step, byte_for, palette))
@@ -126,6 +137,11 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None):
     if step.clip_right is not None:
         commands.append(f"{channel}Clipped({step.clip_right});")
     literal = room_notice_literal(step.text, byte_for, limit=TEXT_LIMITS[step.presentation])
+    if step.value_name is not None:
+        if value_symbol != "ASGameVar_" + step.value_name:
+            raise ValueError("Die Raummeldung benötigt ein gültiges Spielvariablensymbol.")
+        suffix = room_notice_literal(step.suffix, byte_for)
+        literal = literal[:-1] + f"%i{{{value_symbol}}}" + suffix[1:]
     commands.append(f"{channel}({literal});")
     if step.presentation == "notice":
         commands += ["waitForMessage();", "printBegin();"]
