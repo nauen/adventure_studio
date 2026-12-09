@@ -94,3 +94,9 @@ Nachweis für die neue Option.
 Der erste Produktzweig verknüpft bestehende Türen über das normale
 Raumwerkzeug mit einem Eintrittsobjekt, ohne anschließenden Lauf.
 Eine ausdrücklich inszenierte Weiterbewegung bleibt getrennt offen.
+
+[Abnahme des regulären Ausgangs](https://github.com/nauen/adventure_studio/actions/runs/48259142237/artifacts/16261739022): Auswahl im Studio
+gespeichert und bei 430 px erneut geöffnet. Unverändertes ScummVM misst
+Back2 (120 / 102,5) und Door2 (280 / 102,5) aus den jeweiligen normalen
+Editor-Exporten. Schlossprüfung, Rückweg und beide bisherigen Endläufe
+bestanden in beiden Varianten.

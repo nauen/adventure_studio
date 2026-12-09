@@ -2,6 +2,17 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:startRoomWithEgo": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Räume → Ausgang wählen → Eintrittsobjekt im Zielraum. Raumstart und Koordinaten bleiben verfügbar.",
+      "export": "Im regulären Leuchtturm-Studio gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM setzt die Spielfigur am je gewählten Werkstattobjekt ab (X120 bzw. X280). Die verschlossene Tür, Rückwege und beide bisherigen Endläufe bleiben funktionsfähig.",
+      "offen": "Belegt ist der normale Objekt-Eintritt ohne inszenierten Weiterlauf.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48259142237/artifacts/16261739022"
+      ]
+    },
     "builtin:setRoomScroll": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
