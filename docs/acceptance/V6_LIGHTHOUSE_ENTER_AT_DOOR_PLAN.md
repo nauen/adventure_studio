@@ -68,3 +68,25 @@ unterschiedliche Positionen machen ein Überschreiben erkennbar.
 
 Die beobachtbaren Punkte sind eine Testvorbereitung, keine bereits
 geprüften Studio-Aktionen oder Spielabläufe.
+
+### Reguläre Tür statt Ersatz-Interaktion
+
+Die Wahl des Eintrittsobjekts gehört auch in das vorhandene Feld
+„Ego-Ankunft im Zielraum“ einer Raumverbindung. Dort neben Raumstart und
+Koordinatenplatzierung den Modus „An Raumobjekt“ anbieten. Nur Objekte
+des bereits festgelegten Zielraums zeigen und das gewählte Objekt im
+Zielraumbild markieren. Der Klick auf den Ausgang bleibt die gewohnte
+WalkTo-Interaktion; er braucht keinen zweiten Autorenschritt unter Push
+oder Pull. Die Szenenaktion bleibt für ausdrücklich inszenierte Wechsel
+mit optionalem Weiterlaufen gedacht.
+
+Für die bestehende Leuchtturm-Tür ist der vorbereitete Modelltest
+`test_native_door_object_arrival_workflow` rot: Die reguläre
+Ankunftsbearbeitung nimmt derzeit kein Objekt entgegen. Der alte Export
+setzt für (60, 100) weiterhin ASArrivalX = 61. Die neue objektgebundene
+Variante soll genau einen nativen Übergang im bereits vorhandenen
+offenen Türzweig erzeugen; der geschlossene Zweig, gespeicherte
+Koordinaten in anderen Ausgängen und der Rückweg bleiben unverändert.
+Die authentifizierte alte Spielaufnahme kalibriert die vorhandene
+Positionsmessung bei (58,5 / 100,5) für Soll (60 / 100); sie ist kein
+Nachweis für die neue Option.
