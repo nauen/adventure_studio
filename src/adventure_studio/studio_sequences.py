@@ -61,6 +61,7 @@ from .scumm_actor_movement_animation import (ActorMovementAnimationStep, MOVEMEN
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
+from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
 from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
@@ -5265,6 +5266,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Raumwechsel: einblenden {step.incoming}, ausblenden {step.outgoing}"
     if isinstance(step, ScreenShakeStep):
         return "Bildschirmwackeln starten" if step.operation == "start" else "Bildschirmwackeln stoppen"
+    if isinstance(step, RoomPaletteTransition):
+        return (f"Raumpalette überblenden: {step.name or 'Grundpalette'}, "
+                f"Farbplätze {step.first}–{step.last}, {step.seconds:g} s")
     if isinstance(step, RoomPaletteSwitch):
         return f"Raumpalette: {step.name or 'Grundpalette'}"
     if isinstance(step, RoomCycleSpeed):
@@ -5513,10 +5517,16 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = StartRoomObjectStep(*target_id.split(":", 1))
     elif kind == "Actor animieren":
         step = AnimateActorStep(actor_id, animation)
-    elif kind == ROOM_PALETTE_SWITCH_KIND:
+    elif kind in (ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND):
         if not isinstance(target_id, str) or not target_id.startswith("palette:"):
             raise ValueError("Einen Palettensatz oder die Grundpalette als Ziel auswählen.")
-        step = RoomPaletteSwitch(target_id[8:] or None)
+        name = target_id[8:] or None
+        if kind == ROOM_PALETTE_TRANSITION_KIND:
+            if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value for value in (x, y)):
+                raise ValueError("Ersten und letzten Farbplatz als ganze Zahlen eingeben.")
+            step = RoomPaletteTransition(name, int(x), int(y), palette_transition_frames(amount))
+        else:
+            step = RoomPaletteSwitch(name)
     elif kind == ROOM_CYCLE_SPEED_KIND:
         if not isinstance(target_id, str) or not target_id.startswith("cycle:"):
             raise ValueError("Vorhandenen Farbzyklus als Ziel auswählen.")
@@ -6064,6 +6074,9 @@ def _step_fields(step):
         return ("Raumwechsel-Effekte einstellen", None, None, None, 1, step.incoming, step.outgoing, "S")
     if isinstance(step, ScreenShakeStep):
         return (_describe(step), None, None, None, 1, 320, 100, "S")
+    if isinstance(step, RoomPaletteTransition):
+        return (ROOM_PALETTE_TRANSITION_KIND, None, None, "palette:" + (step.name or ""),
+                step.seconds, step.first, step.last, "S", "")
     if isinstance(step, RoomPaletteSwitch):
         return (ROOM_PALETTE_SWITCH_KIND, None, None, "palette:" + (step.name or ""), 1, 0, 0, "S", "")
     if isinstance(step, RoomCycleSpeed):
