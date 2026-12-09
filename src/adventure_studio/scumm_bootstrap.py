@@ -568,8 +568,11 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
             setup.append(f"        setActorZClip({actor.initial_zclip});\n")
         if actor.talk_cue is not None:
             setup.append(f"        setActorTalkScript(ASTalk_{actor.id});\n")
+        if actor.walk_cue is not None:
+            setup.append(f"        setActorWalkScript(ASWalk_{actor.id});\n")
     callbacks = {actor.id: actor.talk_cue for actor in actors if actor.talk_cue is not None}
-    if callbacks:
+    walk_callbacks = {actor.id: actor.walk_cue for actor in actors if actor.walk_cue is not None}
+    if callbacks or walk_callbacks:
         from .scumm_project import game_variable_symbol, global_cue_symbol, room_cue_inputs
         cues = {cue.id: cue for cue in room_cues if cue.scope == "game"}
         # The v6 callback replaces the engine's frame selection. Explicit
@@ -594,9 +597,18 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
             wrappers.append(f"    script ASTalk_{actor_id}(int ASTalkActor, int ASTalkFrame) {{\n"
                             + animate + "        " + _cue_start(global_cue_symbol(cue), args,
                                                                   cue.native_start_flags) + "\n    }\n")
+        for actor_id, ref in walk_callbacks.items():
+            cue = cues[ref]
+            args = tuple(game_variable_symbol(value) for value in room_cue_inputs(cue))
+            # Chores 248..251 turn immediately without stopping the current walk.
+            facing = "".join(f"        if (ASWalkAngle == {angle}) animateActor(ASWalkActor, {chore});\n"
+                             for angle, chore in ((270, 248), (90, 249), (180, 250), (0, 251)))
+            wrappers.append(f"    script ASWalk_{actor_id}(int ASWalkActor, int ASWalkCommand, int ASWalkAngle) {{\n"
+                            + facing + "        animateActor(ASWalkActor, 57);\n        "
+                            + _cue_start(global_cue_symbol(cue), args, cue.native_start_flags) + "\n    }\n")
         start = "    script setupActors() {"
         if source.count(start) != 1:
-            raise ValueError("Missing native actor setup for speech behavior")
+            raise ValueError("Missing native setup for actor behavior")
         source = source.replace(start, "".join(wrappers) + start, 1)
     source = source.replace(setup_marker, ''.join(setup) + setup_marker, 1)
     return source, header

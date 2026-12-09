@@ -138,7 +138,8 @@ from .studio_actors import (add_actor, actor_summary, costume_names, costume_sum
                             move_actor, costume_animation_steps,
                             costume_timeline_images, edit_costume_timeline,
                             render_costume_preview, set_actor_initial_animation, set_actor_initial_zclip, set_actor_room_zclip,
-                            set_actor_costume, set_ego_costume, set_actor_talk_target, set_actor_talk_cue)
+                            set_actor_costume, set_ego_costume, set_actor_talk_target,
+                            set_actor_talk_cue, set_actor_walk_cue)
 
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "mini_story_chain.json"
@@ -1375,6 +1376,11 @@ def make_app():
                                                   info="Spielweiter Ablauf beim Wechsel des Sprechbilds. Das normale Sprechbild bleibt erhalten.",
                                                   elem_id="native-talk-cue")
                     native_talk_cue_save = gr.Button("Sprechverhalten speichern", elem_id="native-talk-cue-save")
+                with gr.Row():
+                    native_walk_cue = gr.Dropdown(label="Ablauf beim Laufen",
+                                                  info="Spielweiter Ablauf, wenn die Figur losläuft oder beim Laufen die Richtung wechselt.",
+                                                  elem_id="native-walk-cue")
+                    native_walk_cue_save = gr.Button("Laufverhalten speichern", elem_id="native-walk-cue-save")
                 gr.Markdown("**Weitere Actor-Einstellungen:** Die folgenden Einstellungen beziehen sich auf den Actor im Interaktionsablauf.")
                 native_actor_costume_save = gr.Button("Ausgewähltem Actor diese Costume zuweisen")
                 native_actor_list = gr.Textbox(label="Actors im Projekt", lines=4, interactive=False)
@@ -3769,28 +3775,36 @@ def make_app():
                                 [native_state, native_place_actor, native_place_room, native_place_x,
                                  native_place_y, native_place_direction, native_place_loaded, native_place_view],
                                 [native_state, *native_outputs, native_report])
-        def native_talk_cue_fields(raw, actor_id):
+        def native_actor_cue_fields(raw, actor_id, field):
             document = parse_document(raw) if raw is not None else None
             actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
             choices = [("Kein Ablauf", None)]
             if actor:
                 choices += [(f"{cue.label} ({cue.room})", cue.id) for cue in document.room_cues
                             if cue.scope == "game"]
-            return gr.update(choices=choices, value=actor.talk_cue if actor else None, interactive=bool(actor))
+            return gr.update(choices=choices, value=getattr(actor, field) if actor else None, interactive=bool(actor))
 
-        def native_talk_cue_edit(raw, actor_id, cue_id):
+        def native_actor_cue_edit(raw, actor_id, cue_id, setter, field, message):
             if raw is None:
                 raise gr.Error("Bitte zuerst ein natives Projekt öffnen")
             try:
-                updated = set_actor_talk_cue(raw, actor_id, cue_id)
+                updated = setter(raw, actor_id, cue_id)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
-            return updated, native_talk_cue_fields(updated, actor_id), "Sprechverhalten gespeichert."
+            return updated, native_actor_cue_fields(updated, actor_id, field), message
 
-        native_state.change(native_talk_cue_fields, [native_state, native_place_actor], [native_talk_cue])
-        native_place_actor.change(native_talk_cue_fields, [native_state, native_place_actor], [native_talk_cue])
-        native_talk_cue_save.click(native_talk_cue_edit, [native_state, native_place_actor, native_talk_cue],
-                                   [native_state, native_talk_cue, native_report])
+        for field, component, button, setter, message in (
+            ("talk_cue", native_talk_cue, native_talk_cue_save, set_actor_talk_cue, "Sprechverhalten gespeichert."),
+            ("walk_cue", native_walk_cue, native_walk_cue_save, set_actor_walk_cue, "Laufverhalten gespeichert."),
+        ):
+            load_cue = lambda raw, actor_id, field=field: native_actor_cue_fields(raw, actor_id, field)
+            native_state.change(load_cue, [native_state, native_place_actor], [component])
+            native_place_actor.change(load_cue, [native_state, native_place_actor], [component])
+            button.click(
+                lambda raw, actor_id, cue_id, setter=setter, field=field, message=message:
+                native_actor_cue_edit(raw, actor_id, cue_id, setter, field, message),
+                [native_state, native_place_actor, component], [native_state, component, native_report],
+            )
         native_ego_save.click(lambda raw, costume: native_asset_edit(set_ego_costume, raw, costume),
                               [native_state, native_costume_select],
                               [native_state, *native_outputs, native_report])

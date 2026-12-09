@@ -582,10 +582,19 @@ def set_actor_talk_target(raw: str, actor_id: str, room: str | None,
 
 def set_actor_talk_cue(raw: str, actor_id: str, cue_id: str | None) -> str:
     """Choose or clear a reusable rule for the selected figure's speech animation."""
+    return _set_actor_behavior(raw, actor_id, talk_cue=cue_id)
+
+
+def set_actor_walk_cue(raw: str, actor_id: str, cue_id: str | None) -> str:
+    """Choose or clear a reusable rule for the selected figure's walk animation."""
+    return _set_actor_behavior(raw, actor_id, walk_cue=cue_id)
+
+
+def _set_actor_behavior(raw: str, actor_id: str, **binding) -> str:
     document = parse_document(raw)
     if not any(actor.id == actor_id for actor in document.actors):
         raise ValueError("Unbekannter Actor")
-    actors = tuple(replace(actor, talk_cue=cue_id) if actor.id == actor_id else actor
+    actors = tuple(replace(actor, **binding) if actor.id == actor_id else actor
                    for actor in document.actors)
     return canonical_json(replace(document, actors=actors))
 
