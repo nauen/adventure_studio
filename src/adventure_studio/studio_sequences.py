@@ -34,7 +34,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
-                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate, RoomCue, RoomCueStep,
@@ -227,6 +227,9 @@ CAMERA_SET_KIND = "Kamera direkt setzen"
 CAMERA_POSITION_KINDS = (CAMERA_PAN_KIND, CAMERA_SET_KIND)
 CAMERA_BOUND_KIND = "Kamerabereich begrenzen"
 CAMERA_RELEASE_KIND = "Kamerabereich freigeben"
+PAUSE_GAME_KIND = "Spiel pausieren"
+RESTART_GAME_KIND = "Neues Spiel starten"
+PLAY_MENU_KINDS = (PAUSE_GAME_KIND, RESTART_GAME_KIND)
 CAMERA_SAVED_POSITION_KIND = "Kamera auf gemerkte Position setzen"
 CAMERA_SAVED_PAN_KIND = "Kamera zu gemerkter Position schwenken"
 CAMERA_SAVED_KINDS = (CAMERA_SAVED_POSITION_KIND, CAMERA_SAVED_PAN_KIND)
@@ -5175,6 +5178,10 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{ROOM_PROTECTION_LABELS[step.operation]}: {step.room}"
     if isinstance(step, RoomEvictionHintStep):
         return f"{ROOM_EVICTION_HINT_KIND}: {step.room}"
+    if isinstance(step, PauseGameStep):
+        return PAUSE_GAME_KIND
+    if isinstance(step, RestartGameStep):
+        return RESTART_GAME_KIND
     if isinstance(step, EndGameStep):
         return "Spiel beenden"
     if isinstance(step, ScreenFadeStep):
@@ -5519,6 +5526,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomProtectionStep(target_id, operation)
     elif kind == ROOM_EVICTION_HINT_KIND:
         step = RoomEvictionHintStep(target_id)
+    elif kind in PLAY_MENU_KINDS:
+        step = PauseGameStep() if kind == PAUSE_GAME_KIND else RestartGameStep()
     elif kind == "Spiel beenden":
         step = EndGameStep()
     elif kind in ("Bild einblenden", "Bild ausblenden"):
@@ -5906,6 +5915,8 @@ def _step_fields(step):
         return (ROOM_PROTECTION_LABELS[step.operation], None, None, step.room, 1, 320, 100, "S")
     if isinstance(step, RoomEvictionHintStep):
         return (ROOM_EVICTION_HINT_KIND, None, None, step.room, 1, 320, 100, "S")
+    if isinstance(step, (PauseGameStep, RestartGameStep)):
+        return (_describe(step), None, None, None, None, None, None, "S")
     if isinstance(step, EndGameStep):
         return ("Spiel beenden", None, None, None, 1, 320, 100, "S")
     if isinstance(step, ScreenFadeStep):

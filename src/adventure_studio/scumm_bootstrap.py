@@ -764,7 +764,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
                                 requires_ordered_value_commit)
@@ -1345,9 +1345,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         pending = []
         for index, step in enumerate(sequence.steps):
             start = len(instructions)
-            if isinstance(step, (ChangeRoomStep, EndGameStep)):
+            if isinstance(step, (ChangeRoomStep, EndGameStep, RestartGameStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
-            if isinstance(step, RoomPreloadStep):
+            if isinstance(step, PauseGameStep):
+                instructions.append("            pauseGame();\n")
+            elif isinstance(step, RoomPreloadStep):
                 instructions.append(f"            loadRoom({step.room});\n")
             elif isinstance(step, RoomProtectionStep):
                 instructions.append(f"            {step.operation}Room({step.room});\n")
@@ -1641,7 +1643,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         track_variables = track_motion or (sequence.skippable and ordered_value_steps(sequence))
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
-                      "            shutdown();\n" if isinstance(sequence.steps[-1], EndGameStep) else "")
+                      "            shutdown();\n" if isinstance(sequence.steps[-1], EndGameStep) else
+                      "            restartGame();\n" if isinstance(sequence.steps[-1], RestartGameStep) else "")
         # Balance each native counter rather than forcing it to 0 or 1:
         # another scope may already have disabled either control.
         # A player-triggered room change must not kill our script before it can thaw.
@@ -2108,7 +2111,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if (not extend_walk or target is None or target.exit_destination is None
                     or target.open_sprite_pixels is not None
                     or any(full_condition(item) is None for item in group)
-                    or any(isinstance(step, (ChangeRoomStep, EndGameStep))
+                    or any(isinstance(step, (ChangeRoomStep, EndGameStep, RestartGameStep))
                            for item in group for step in item.steps)):
                 raise ValueError("WalkTo sequence requires an explicitly guarded free exit")
 
