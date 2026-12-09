@@ -32,4 +32,6 @@ Farbplätze zu überschreiben. Abgeschnittene oder gleichzeitig
 überlagerte Übergänge nicht vor der ersten üblichen Szene vertiefen.
 
 Dieser Prüfzweig verändert die laufende Abnahme der Spielaktionen
-nicht. Native Ausführung und Studio-Abnahme stehen noch aus.
+nicht. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48380064804/artifacts/16324140633) bestätigt die Zwischenfarbe im selben Raum und den unveränderten angrenzenden Farbplatz. Der Studio-Ablauf ist noch nicht angebunden.
+
+Die v6-Engine speichert die exklusive Obergrenze als Byte und die Dauer als vorzeichenlosen 16-Bit-Zähler. Der maximal überblendbare Bereich endet daher bei Farbplatz 254.
