@@ -37,3 +37,15 @@ abweichenden Ansicht gesperrt, der Zeiger bleibt separat steuerbar.
 [Separater Test im unveränderten ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48321950380/artifacts/16292844868): ein zuvor erzeugtes Testmotiv verschiebt sich exakt um 16 Pixelzeilen; es kehrt pixelgleich in die Standardansicht zurück. Das belegt die Engine, noch keinen Studio-Export.
 
 Der Autoren-Test speichert die Grenzen regulär und öffnet sie bei 430 px wieder. Der exportierte Leuchtturm muss die Verschiebung und beide Rückwege zeigen. Eine zuvor ausgeblendete Spielaktion bleibt auch nach Escape ausgeblendet und lässt sich erst getrennt zurückholen. Die übrigen Aktionen, das Tastenkürzel und beide bisherigen Enden müssen weiter funktionieren.
+
+## Nachweis im regulären Studio
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48340524585/artifacts/16303697815): Auf dem Desktop
+angelegt und bei 430 px erneut geöffnet. Der Browserexport ergibt in
+ScummVM exakt 16 Pixelzeilen Verschiebung. Nach dem normalen Ende und
+nach Escape sind Spielbild und sichtbare Aktionen wieder dieselben. Die
+vorher verborgene Aktion bleibt verborgen und kehrt erst beim getrennten
+Zurückholen des Menüsatzes zurück. Escape stellte das Bild in
+0.12 Sekunden statt nach der vollen
+6-Sekunden-Szene wieder her. Ein bestehendes Tastenkürzel und beide
+Leuchtturm-Endläufe wurden geprüft.
