@@ -25,3 +25,14 @@ sind nicht als Literale in den sichtbaren Spielwerttest zu kopieren.
 Beide bisherigen Spielenden und den Kontrollspielstand am exakt
 heruntergeladenen ZIP erneut prüfen. Die native Abfrage nach dem
 Status eines einzelnen Stücks ist davon unabhängig.
+
+### Kontrollwerte aus demselben verlinkten Spiel
+
+Das Ressourcenverzeichnis des normalen Studio-ZIP liefert die
+tatsächlichen IDs. Der vorbereitete Testhelfer sucht jede geplante
+MIDI-Quelle mitsamt generierter Marke in ihrem SOUN-Block und nimmt
+die ID aus dem verlinkten Verzeichnis, nicht aus der Reihenfolge
+der Eingabedateien. Er wurde am bereits abgenommenen
+Marker-Export aus Station 7 mit drei voneinander verschiedenen
+IDs ausprobiert. Darauf basieren die markierten sichtbaren
+Vergleiche der nächsten Testversion. Noch keine native Queue-Abfrage.
