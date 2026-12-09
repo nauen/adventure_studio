@@ -39,8 +39,9 @@ def observe(output, process, active):
     def use(verb):
         _click(*VERBS[verb])
         time.sleep(.15)
-        _click(*PANELS["status"][2])
-        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+        x, y = PANELS["status"][2]
+        subprocess.run(["xdotool", "mousemove", str(x), str(y), "sleep", ".15",
+                        "click", "1", "mousemove", "10", "10"], check=True, timeout=5)
 
     def changes(before, after, box):
         return sum(ImageChops.difference(before.crop(box), after.crop(box)).convert("L").histogram()[20:])
@@ -80,11 +81,16 @@ def observe(output, process, active):
         if lap == 0:
             use("Open")
             time.sleep(1)
+            result["reset_before_exit_pixels"] = caption("reset-before-exit", 0)
             _walk_click(240, 400)
             wait("left-service", lambda f: close_rgb(f.getpixel((208, 224)), ROOM_COLORS["control"], 8))
             _walk_click(768, 400)
             wait("returned-to-service", lambda f: close_rgb(f.getpixel((208, 224)), ROOM_COLORS["service"], 8)
                  and at(f, 32, 85))
+            # The incoming room and actor can already be visible during the
+            # transition. Like Station's first entry, allow its verb UI to settle.
+            subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+            time.sleep(2)
             result["reset_pixels"] = caption("after-reentry-before-walk", 0)
     return result
 
