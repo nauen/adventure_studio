@@ -48,3 +48,8 @@ Nicht als Ersatz für die gezielte Übergabe verwenden.
 
 Dieser Plan ist konfliktfreie Vorbereitung und noch keine Studio-Abnahme.
 Die temporäre Bildprobe und ihre Zwischenformatdateien bleiben unberührt.
+
+Die [isolierte Prüfszene](../../tests/fixtures/v6_cue_handoff.scc) hält das
+Vergleichsbild bereit: links regulärer Start mit Rückkehr, rechts Übergabe
+ohne Rückkehr, daneben der weiterlaufende Hintergrundablauf. Sie ist noch
+nicht nativ ausgeführt und verändert keinen bestehenden Spieltest.
