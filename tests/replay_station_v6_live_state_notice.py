@@ -10,7 +10,7 @@ import time
 
 from PIL import ImageChops, ImageGrab
 
-from adventure_studio.scumm_station_probe import PANELS, _click, play_station
+from adventure_studio.scumm_station_probe import PANELS, _click, run as play_station
 from queued_game_actions_scenario import LINKED
 from replay_station_cue_capture import VERBS
 
