@@ -542,6 +542,17 @@ class RestartGameStep:
     """Terminal action: restart the stock game without deleting saves."""
 
 
+@dataclass(frozen=True)
+class ScriptedCheckpointStep:
+    operation: str
+    slot: int
+
+    def __post_init__(self):
+        # ScummVM v2.9.0 scumm.h: _saveLoadSlot is a byte.
+        if self.operation not in ("save", "load") or type(self.slot) is not int or not 0 <= self.slot <= 255:
+            raise ValueError("Zwischenstand benötigt eine ganze Nummer von 0 bis 255.")
+
+
 # Stock v6 accepts scrolling effects (130–133) only when revealing the image.
 FADE_OUT_EFFECTS = frozenset((0, 1, 2, 3, 4, 5, 6, 128, 129, 134, 135))
 FADE_IN_EFFECTS = FADE_OUT_EFFECTS | frozenset(range(130, 134))
@@ -739,7 +750,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScriptedCheckpointStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -983,6 +994,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, EndGameStep)
         else {"type": "pause_game"} if isinstance(step, PauseGameStep)
         else {"type": "restart_game"} if isinstance(step, RestartGameStep)
+        else {"type": "scripted_checkpoint", "operation": step.operation, "slot": step.slot} if isinstance(step, ScriptedCheckpointStep)
         else {"type": "screen_fade", **vars(step)}
         if isinstance(step, ScreenFadeStep)
         else {"type": "screen_transition", **vars(step)}
@@ -1973,7 +1985,7 @@ def _validate_document(document: GameDocument) -> None:
             elif type(value) is not int or operator != "==" or not valid_condition_object(room, target, value):
                 raise ValueError("Additional object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
-            if sequence.verb == "WalkTo" and (isinstance(step, (ChangeRoomStep, RestartGameStep))
+            if sequence.verb == "WalkTo" and (isinstance(step, (ChangeRoomStep, RestartGameStep, ScriptedCheckpointStep))
                     or isinstance(step, EndGameStep) and not sequence.story_generated):
                 raise ValueError("WalkTo sequence cannot replace its native room transition")
             if sequence.verb == "Use" and (
@@ -2077,6 +2089,9 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, RoomEvictionHintStep):
                 if not isinstance(step.room, str) or step.room not in rooms_by_name:
                     raise ValueError("Zum Vormerken einen vorhandenen Raum wählen.")
+            elif isinstance(step, ScriptedCheckpointStep):
+                if step_index != len(sequence.steps) - 1:
+                    raise ValueError("Ein Zwischenstand muss der letzte Schritt sein: ScummVM sichert oder lädt nach dem Ablauf.")
             elif isinstance(step, RestartGameStep):
                 if step_index != len(sequence.steps) - 1:
                     raise ValueError("Ein Neustart muss der letzte Schritt sein.")
@@ -2803,6 +2818,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind in ("pause_game", "restart_game"):
             _only(raw_step, {"type"}, {"type"})
             steps.append(PauseGameStep() if kind == "pause_game" else RestartGameStep())
+        elif kind == "scripted_checkpoint":
+            keys = {"type", "operation", "slot"}
+            step = _only(raw_step, keys, keys)
+            steps.append(ScriptedCheckpointStep(step["operation"], step["slot"]))
         elif kind == "screen_fade":
             step = _only(raw_step, {"type", "direction", "effect"},
                          {"type", "direction", "effect"})
