@@ -52,3 +52,22 @@ class NativeArrivalAtObjectContract(TestCase):
         for target in ("Cellar::Door", "Other::Stairs", "Cellar"):
             with self.subTest(target=target), self.assertRaisesRegex(ValueError, "Eintrittsobjekt|Zielraum"):
                 append_sequence_step(self.raw, *DOOR, ENTER, None, None, target, None)
+
+    def test_target_room_default_does_not_replace_the_native_arrival(self):
+        for authored_position in (False, True):
+            with self.subTest(authored_position=authored_position):
+                room = destination_fixture()
+                entry = scummc_room_source(room, authored_arrival=authored_position).split(
+                    "local script entry()", 1
+                )[1]
+                self.assertIn("if (VAR_WALKTO_OBJ == 0) {", entry, "Default placement overwrites native arrival")
+                guarded = entry.split("if (VAR_WALKTO_OBJ == 0) {", 1)[1]
+                before_stand = guarded.split("setActorStanding();", 1)[0]
+                self.assertIn("putActorAt(VAR_EGO,", before_stand)
+                default = f"putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});"
+                self.assertIn(default, before_stand)
+                if authored_position:
+                    self.assertIn("ASArrivalX - 1", before_stand)
+                self.assertNotIn(default, entry.split("if (VAR_WALKTO_OBJ == 0) {", 1)[0])
+                # The interpreter owns and clears the native entry-object variable.
+                self.assertNotIn("VAR_WALKTO_OBJ = ", entry)

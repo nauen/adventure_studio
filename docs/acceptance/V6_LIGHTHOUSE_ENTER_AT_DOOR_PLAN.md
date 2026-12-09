@@ -27,3 +27,20 @@ eigentliche Ankunft getrennt messen. Gegenprobe: eine gesperrte Tür
 bleibt zu, nach Escape wird genau ein gültiger Übergang ausgeführt,
 und beide vorhandenen Endläufe bleiben erreichbar. Für ungültige
 Zielobjekte bleibt das Modell fail-closed.
+
+### Relevante Wechselwirkung mit dem Zielraum
+
+[ScummVM lädt das Objekt und setzt die Spielfigur schon vor dem
+Einstiegsskript](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/room.cpp#L214-L246).
+Unser Einstiegsskript setzt Ego bislang immer auf die Standardposition oder
+den alten separat authorierten Übergangspunkt. Das überschreibt den nativen
+Eintritt: [putActor setzt das interne Positionsmerkmal](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L1739-L1747).
+Ein richtiger Opcode allein wäre deshalb kein ausreichender Nachweis.
+
+Die Platzierung beim normalen und bereits authorierten Übergang bleibt
+erhalten, wenn kein natives Eintrittsobjekt gesetzt ist. Nur bei einem
+nativen Objekteintritt soll die Zielraum-Logik dessen Position bestehen
+lassen. Der [gepinnte ScummC-v6-Variablensatz](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/include/scummVars6.s#L62-L70)
+deklariert `VAR_WALKTO_OBJ`; der Interpreter setzt und löscht diese
+Variable selbst. Das Studio muss sie nicht schreiben. Die Prüfung umfasst
+Zielräume mit und ohne bereits authorierte Ankunftskoordinaten.
