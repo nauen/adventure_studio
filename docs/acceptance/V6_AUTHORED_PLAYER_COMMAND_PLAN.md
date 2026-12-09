@@ -45,3 +45,7 @@ bearbeitet.
 
 Das ist eine unabhängige Vorbereitung auf Quellenbasis, kein neuer
 Studio- oder Spielnachweis.
+
+## Nachweis im regulären Studio
+
+[Browser- und Laufzeitbeleg](https://github.com/nauen/adventure_studio/actions/runs/48391301608/artifacts/16329388018): Im normalen Hintergrundeditor Spielverb und Requisite eingestellt und bei 430 px wieder geöffnet. Beide Exporte sind bytegleich. Die entfernte Aktion lief in unverändertem ScummVM erst nach der Laufstrecke und ohne einen zusätzlichen Klick auf die Tür. Beide Station-7-Enden und der Kontrollspielstand blieben erhalten.
