@@ -34,7 +34,7 @@ class CameraScrollBoundsContract(TestCase):
                                             doc.costumes, room, inventory_rooms=doc.rooms)
         start, end = code.index("case Pull:"), code.index("case Push:")
         self.assertEqual(code[start:end].count("setRoomScroll(224, 384);"), 2)
-        self.assertIn(f"setRoomScroll(160, {room.geometry.width - 160});", code[end:])
+        self.assertIn(f"setRoomScroll(160, {room.geometry.room_width - 160});", code[end:])
 
     def test_reversed_edges_do_not_silently_change_the_authored_view(self):
         with self.assertRaisesRegex(ValueError, "Kamerabereich"):
