@@ -29,3 +29,15 @@ Ohne Bindung bleibt die native Standardbehandlung erhalten.
 3. Raum verlassen und bei Rückkehr in Gegenrichtung erneut prüfen.
    „Kein Ablauf“ speichern und erneut exportieren: dieselben Wege und
    Laufbilder, aber kein neuer Spielwert. Beide Referenz-Enden unberührt.
+
+## Nachweis im regulären Studio
+
+[Chrome einschließlich 430 px](https://github.com/nauen/adventure_studio/actions/runs/48354856994/artifacts/16310453248) speichert, öffnet wieder und entfernt
+die Laufbindung. Die bestehende Sprechbindung bleibt in beiden Varianten
+erhalten. Desktop und Mobil erzeugen den bytegleichen aktiven Export
+`3d42d7a53542089cc1ed28d7b0b8d6683909a7dc7dd60cf189e37dceb84483a0`.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48359331152/artifacts/16313651117) prüft zwei Rundläufe mit vier Richtungen,
+auch nach Verlassen und erneutem Betreten des Raums. Der sichtbare Befund
+wechselt nur bei gesetzter Laufbindung; nach dem Entfernen bewältigt die
+Figur dieselben Wege ohne den neuen Befund. Beide Station-7-Enden und
+der Kontrollspielstand bleiben erhalten.
