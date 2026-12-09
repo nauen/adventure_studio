@@ -15,9 +15,10 @@ sondern darum, dass der vorhandene Editor seine Eingabe einhält.
 - Alte funktionierende Eingaben und das Sekundenfeld unverändert lassen.
   Ein großes genau durch 60 teilbares Intervall mit bis zu 65.535 Minuten
   kann einen einzelnen `delayMinutes` verwenden. Bei anderen langen
-  Eingaben nur sichere Einzeloperanden und eine Laufzeitrechnung benutzen,
-  sofern der gepinnte Compiler die Rechnung nicht zu einem schmalen
-  Literal faltet. Mit genau einem Wartebefehl bleibt das Scheduler- und
+  Eingaben sichere Einzeloperanden und eine Laufzeitrechnung benutzen: Der
+  Compiler faltet reine Zahlen auf 16 Bit. Zwei direkt aufeinanderfolgende
+  Lesezugriffe auf dieselbe Raumvariable ergeben auf dem VM-Stack null,
+  ohne ein neues lokales Register oder einen weiteren Wartebefehl zu nutzen. Mit genau einem Wartebefehl bleibt das Scheduler- und
   Escape-Verhalten gleich. Klar reagieren, wenn selbst der tatsächliche
   Timerbereich überschritten wird.
 - Automatisiert prüfen: 32.767/32.768 Sekunden, mindestens ein großes
