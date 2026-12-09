@@ -4641,6 +4641,10 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
     if index is None:
         raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
     cue = document.room_cues[index]
+    if cue.scope == "game":
+        actor = next((item for item in document.actors if item.talk_cue == cue.id), None)
+        if actor is not None:
+            raise ValueError(f"Entferne zuerst den Verweis auf „{cue.label}“ in der Figur {actor.id}.")
     for sequence in document.interaction_sequences:
         if sequence.room != room and cue.scope != "game":
             continue

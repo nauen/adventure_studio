@@ -421,7 +421,7 @@ def inject_inventory_declarations(header: str, icon_ids: tuple[str, ...]) -> str
 
 def inject_actor_bindings(source: str, header: str, actors, costumes, room_names: tuple[str, ...],
                           ego_costume: str | None = None,
-                          unboxed_rooms: tuple[str, ...] = (), *, runtime_costumes=()) -> tuple[str, str]:
+                          unboxed_rooms: tuple[str, ...] = (), *, runtime_costumes=(), room_cues=()) -> tuple[str, str]:
     """Bind authored Actors through native ScummC symbols and ResRoom setup.
 
     This adapter targets the verified upstream Road bootstrap. The project
@@ -514,6 +514,38 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
                       "        setActorStanding();\n"))
         if actor.initial_zclip:
             setup.append(f"        setActorZClip({actor.initial_zclip});\n")
+        if actor.talk_cue is not None:
+            setup.append(f"        setActorTalkScript(ASTalk_{actor.id});\n")
+    callbacks = {actor.id: actor.talk_cue for actor in actors if actor.talk_cue is not None}
+    if callbacks:
+        from .scumm_project import game_variable_symbol, global_cue_symbol, room_cue_inputs
+        cues = {cue.id: cue for cue in room_cues if cue.scope == "game"}
+        # The v6 callback replaces the engine's frame selection. Explicit
+        # animateActor operands 244..255 are chore commands, not frames.
+        # For those costume roles use the native talk-start/stop redirects.
+        reserved_roles = {name: {a.name: a.index for a in costumes_by_name[name].animations
+                                 if a.name in ("talk_start", "talk_stop")
+                                 and a.index is not None and a.index >= 244}
+                          for name in sorted(needed)}
+        animate = "        animateActor(ASTalkActor, ASTalkFrame);\n"
+        if any(reserved_roles.values()):
+            starts = [f"(getActorCostume(ASTalkActor) == {name}Cost && ASTalkFrame == {roles['talk_start']})"
+                      for name, roles in reserved_roles.items() if "talk_start" in roles]
+            animate = ("        if (ASTalkFrame < 244) animateActor(ASTalkActor, ASTalkFrame);\n"
+                       + ("        else if (" + " || ".join(starts) + ") animateActor(ASTalkActor, 59);\n"
+                          if starts else "")
+                       + "        else animateActor(ASTalkActor, 60);\n")
+        wrappers = []
+        for actor_id, ref in callbacks.items():
+            cue = cues[ref]
+            args = tuple(game_variable_symbol(value) for value in room_cue_inputs(cue))
+            wrappers.append(f"    script ASTalk_{actor_id}(int ASTalkActor, int ASTalkFrame) {{\n"
+                            + animate + "        " + _cue_start(global_cue_symbol(cue), args,
+                                                                  cue.native_start_flags) + "\n    }\n")
+        start = "    script setupActors() {"
+        if source.count(start) != 1:
+            raise ValueError("Missing native actor setup for speech behavior")
+        source = source.replace(start, "".join(wrappers) + start, 1)
     source = source.replace(setup_marker, ''.join(setup) + setup_marker, 1)
     return source, header
 

@@ -580,6 +580,16 @@ def set_actor_talk_target(raw: str, actor_id: str, room: str | None,
     return canonical_json(replace(document, actors=actors))
 
 
+def set_actor_talk_cue(raw: str, actor_id: str, cue_id: str | None) -> str:
+    """Choose or clear a reusable rule for the selected figure's speech animation."""
+    document = parse_document(raw)
+    if not any(actor.id == actor_id for actor in document.actors):
+        raise ValueError("Unbekannter Actor")
+    actors = tuple(replace(actor, talk_cue=cue_id) if actor.id == actor_id else actor
+                   for actor in document.actors)
+    return canonical_json(replace(document, actors=actors))
+
+
 def set_ego_costume(raw: str, costume_name: str | None) -> str:
     """Choose an authored native COST for the existing player, or restore the default."""
     return canonical_json(replace(parse_document(raw), ego_costume=costume_name))
