@@ -59,6 +59,16 @@ def verify(raw, cue):
     assert start.steps == (RoomCueStep(cue, "start"),)
 
 
+def choose_action(page, name):
+    menu = page.locator("#native-action-kind")
+    field = menu.get_by_role("combobox")
+    if field.input_value() != name:
+        field.click()
+        field.fill(name)
+        menu.get_by_role("option", name=name, exact=True).click()
+    expect(field).to_have_value(name)
+
+
 def run(output):
     output.mkdir(parents=True, exist_ok=True)
     seed, saved, archive = (output / name for name in ("seed.studio.json", "script-cache.studio.json", "adventure.zip"))
@@ -81,19 +91,19 @@ def run(output):
                     for index, step in enumerate(actions(cue), 1):
                         if isinstance(step, RoomCueStep):
                             name = SCRIPT_CACHE_LABELS[step.operation]
-                            select(page, "native-action-kind", name)
+                            choose_action(page, name)
                             radio = page.locator("#native-action-cue")
                             expect(radio.get_by_role("radio", name=CHOICE, exact=True)).to_be_visible()
                             expect(radio.get_by_role("radio", name=LOCAL, exact=True)).to_have_count(0)
                             radio.get_by_role("radio", name=CHOICE, exact=True).check()
                         elif isinstance(step, DelayStep):
-                            select(page, "native-action-kind", "Warten")
+                            choose_action(page, "Warten")
                             amount = page.locator("#native-action-amount input")
                             expect(amount).to_be_visible()
                             amount.fill(str(step.seconds))
                             amount.press("Tab")
                         else:
-                            select(page, "native-action-kind", "Sound vorladen")
+                            choose_action(page, "Sound vorladen")
                             select(page, "native-action-target", f"Sound: {step.sound_id}")
                         page.locator("#native-action-add" if index == 1 else "#native-action-add-selected").click()
                         expect(listing).to_have_value(re.compile(rf"^{index}\. ", re.M))
