@@ -83,7 +83,7 @@ def run(evidence):
     hashes = {name: sha256((games / name).read_bytes()).hexdigest() for name in names}
     assert hashes == browser["linked_sha256"]
     played = play_professor(games, evidence / "gameplay",
-                            professor=True, professor_notebook=True, professor_added_route=True,
+                            professor=True,
                             bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472),
                             professor_office_observer=office)
     endings = [played.get("uninterrupted_ending_exit_code"), played.get("loaded_ending_exit_code")]
