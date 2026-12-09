@@ -21,7 +21,7 @@ sichtbar Bewegung oder Mundbilder verschlechtern.
   Sprechpfad im definierten Ablauf sogar bei aktiver Bindung erhalten
   bleibt. Keine Klicks in Spiele ohne gültige Referenz auf falsche Skripte
   umleiten. 0 bedeutet die vorhandene native Standardbehandlung.
-- Erster kleiner Lauf: Eine bestehende Figur beim ankommenden Lauf und
+- Erster kleiner Lauf: Eine bestehende Figur beim Beginn einer Bewegung und
   bei einer vorhandenen Dialogzeile je einen sichtbaren Spielwert ändern
   lassen. Normal laufen/stehen, drehen und sprechen wie zuvor. Bindung
   wieder lösen und zeigen, dass der normale Ablauf ohne neue Reaktion
@@ -44,13 +44,22 @@ Autoren wählen einen sichtbaren Ablaufnamen, keine Scriptnummer. Zwei leere
 Felder erhalten die bisherige native Behandlung vollständig.
 
 Adapter vor dem neuen Verhalten:
-- Laufkommando 1/2: vorhandene Richtung sofort setzen; 1 spielt den
-  vorhandenen Lauf-Frame. Kommando 3: vorhandene Drehung und Stand-Frame
-  wiederherstellen. Die v6-Engine unterstützt native Animationsumleitung
-  auf die aktuell gewählten Lauf-/Stand-Frames in
-  [`startAnimActor`](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L2690-L2739);
-  nicht auf feste Kostümnummern verdrahten und Bewegung nicht mit dem
-  nativen Stopp-Befehl unterbrechen.
+- Stock v6 ruft [beim Lauf](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L635-L646)
+  Kommando 1 auf, auch bei einer Richtungsänderung. Das normale Ende
+  benutzt den [Stand-Frame direkt](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L948-L965),
+  nicht einen Ankunfts-Callback. UI daher „Beim Laufen“, nicht „Bei Ankunft“.
+  Vorgesehenen Lauf-Frame über die v6-Umleitung 57 wiedergeben.
+- Nicht einfach `setActorDirection` im Lauf-Callback einsetzen: Der Befehl
+  ruft [`turnToDirection`](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2354-L2361)
+  auf; das ersetzt das Bewegungsbitfeld. Der native Sofortwechsel mit
+  `animateActor(Figur, 248 + alteRichtung)` löscht nur das Drehbit und
+  setzt die jeweilige Hauptrichtung. Die [Richtungstabelle](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/util.cpp#L39-L58)
+  liefert W=0, O=1, S=2, N=3. Das ist zunächst ein plausibler
+  Vier-Richtungs-Adapter, kein Nachweis für explizit erzwungene Boxwinkel.
+  Im unveränderten Interpreter um eine Ecke und erneut zur Gegenrichtung
+  laufen lassen; das Ende muss den Standard-Stand-Frame behalten.
+  Für unentdeckte Abhängigkeiten keinen funktionierenden Autorenschritt
+  durch eine frei erfundene Sperre ersetzen.
 - Sprache: den vom Interpreter gelieferten Frame normal spielen; erst
   dann den bestehenden Ablauf auslösen. Keine neue Sprachdatei, keine
   Animation als Ersatz für die vorhandene Mundspur.
