@@ -37,12 +37,12 @@ class RoomCueFormTest(unittest.TestCase):
         _, refresh = handler("view")
         fresh = refresh(raw, "Service", None, "steps", None, None)
         self.assertEqual(fresh[1], {"__type__": "update"})
-        self.assertEqual(fresh[-1], gr.skip())
+        self.assertEqual(fresh[-1]["value"], "-")
         room_refresh = refresh(raw, "Control", None, "steps", None, fresh[3])
         self.assertEqual(room_refresh[-1], gr.skip())
 
         _, name_action = handler("name_action")
-        raw, pick, label, _step, _state, _scope, mode, status = name_action(
+        raw, pick, label, _step, _state, _scope, mode, *_options, status = name_action(
             raw, "Service", None, "Warnsignal", "steps", None, "manual", fresh[3])
         self.assertEqual(mode["value"], "manual")
         self.assertEqual(label, "Warnsignal")
@@ -60,12 +60,25 @@ class RoomCueFormTest(unittest.TestCase):
 
         entry, *_ = name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", loaded)
         reopened = refresh(entry, "Service", cue_id, "steps", None, None)
-        self.assertEqual(reopened[-1]["value"], "entry")
+        self.assertEqual(reopened[5]["value"], "entry")
         self.assertTrue(parse_document(entry).room_cues[0].start_on_entry)
         with self.assertRaisesRegex(gr.Error, "erneut auswählen"):
             name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", fresh[3])
         stale_after_entry = refresh(entry, "Service", None, "steps", None, reopened[3])
         self.assertEqual(stale_after_entry, (gr.skip(),) * len(reopened))
+
+        raw, other_pick, *_ = name_action(raw, "Service", None, "Auswertung", "steps", None, "manual", None)
+        target_id = other_pick["value"]
+        handoff_loaded = refresh(raw, "Service", cue_id, "steps", None, None)[3]
+        staged_handoff, *_ = name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry",
+                                         handoff_loaded, "room", False, False, target_id)
+        self.assertEqual(refresh(staged_handoff, "Service", cue_id, "steps", None, None)[-1]["value"], target_id)
+        cleared, *_ = name_action(staged_handoff, "Service", cue_id, "Warnsignal", "steps", None, "entry",
+                                  refresh(staged_handoff, "Service", cue_id, "steps", None, None)[3],
+                                  "room", False, False, "-")
+        self.assertIsNone(parse_document(cleared).room_cues[0].handoff_to)
+        from adventure_studio.studio_sequences import remove_room_cue
+        raw = remove_room_cue(raw, "Service", target_id)
 
         _, target_choices = handler("refresh_action_target_options")
         # The named cue uses a real choice, not the shared free-text
@@ -99,11 +112,12 @@ class RoomCueFormTest(unittest.TestCase):
         alarm = next(key for caption, key in sequence_choices(raw)
                      if caption.startswith("Service / AlarmPanel / Push"))
         binding, read_step = handler("native_step_update")
-        loaded = read_step(raw, alarm, 2)[-2]
         change_binding, change = handler("native_replace_step")
+        loaded_output = binding["outputs"].index(change_binding["inputs"][4])
+        loaded = read_step(raw, alarm, 2)[loaded_output]
         change_args = (None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
                        "OtherTarget", None, None, None, None, "", cue_id,
-                       "", None, None, "unchanged", None, "default", None)
+                       "", None, None, "unchanged", None, "default", None, None, None, [], None)
         self.assertEqual(len(change_args), len(change_binding["inputs"]))
         result = change(*change_args)
         native_state_id = handler("name_action")[0]["outputs"][0]
@@ -117,7 +131,7 @@ class RoomCueFormTest(unittest.TestCase):
         add_args = (None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
                     None, "OtherTarget", None, None, None, None, "",
                     None, None, None, None, None, None, None, None, None, cue_id,
-                    "", None, None, "unchanged", None, "default", None)
+                    "", None, None, "unchanged", None, "default", None, None, None, [], None)
         self.assertEqual(len(add_args), len(add_binding["inputs"]))
         output = add(*add_args)
         added = next(value for comp, value in output.items() if comp._id == native_state_id)
@@ -132,7 +146,7 @@ class RoomCueFormTest(unittest.TestCase):
         distinct, *_ = name_action(
             global_raw, "Service", shared_id, "Wartungsdiagnose", "steps", None, "game-start",
             refresh(global_raw, "Service", shared_id, "steps", None, None)[3], "game")
-        reopened_trigger = refresh(distinct, "Service", shared_id, "steps", None, None)[-1]
+        reopened_trigger = refresh(distinct, "Service", shared_id, "steps", None, None)[5]
         self.assertEqual(reopened_trigger["value"], "game-start")
         self.assertTrue(next(item for item in parse_document(distinct).room_cues
                              if item.id == shared_id).start_on_game)
@@ -142,7 +156,7 @@ class RoomCueFormTest(unittest.TestCase):
         departing, *_ = name_action(
             distinct, "Service", shared_id, "Wartungsdiagnose", "steps", None, "exit",
             refresh(distinct, "Service", shared_id, "steps", None, None)[3], "game")
-        self.assertEqual(refresh(departing, "Service", shared_id, "steps", None, None)[-1]["value"],
+        self.assertEqual(refresh(departing, "Service", shared_id, "steps", None, None)[5]["value"],
                          "exit")
         exit_cue = next(item for item in parse_document(departing).room_cues if item.id == shared_id)
         self.assertTrue(exit_cue.start_on_exit)

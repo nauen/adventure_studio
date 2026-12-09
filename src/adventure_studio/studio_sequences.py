@@ -4610,7 +4610,7 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                   start_on_entry: bool | None = None, scope: str | None = None,
                   start_on_game: bool | None = None, start_on_exit: bool | None = None,
                   continue_during_scene: bool | None = None,
-                  allow_parallel_starts: bool | None = None) -> tuple[str, str]:
+                  allow_parallel_starts: bool | None = None, handoff_to: str | None = None) -> tuple[str, str]:
     """Save the name and trigger without changing the existing cue identity."""
     document = parse_document(raw)
     label = label.strip() if isinstance(label, str) else ""
@@ -4628,6 +4628,8 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
         settings["allow_parallel_starts"] = allow_parallel_starts
     if scope is not None:
         settings["scope"] = scope
+    if handoff_to is not None:
+        settings["handoff_to"] = handoff_to or None
     cues = list(document.room_cues)
     if cue_id is None:
         game = scope == "game"
@@ -4652,6 +4654,11 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
     if index is None:
         raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
     cue = document.room_cues[index]
+    from .scumm_cue_handoff import cue_handoff_targets
+    dependent = next((source for source in document.room_cues if source != cue and source.handoff_to == cue.id
+                      and cue in cue_handoff_targets(source, (cue,))), None)
+    if dependent is not None:
+        raise ValueError(f"Entferne zuerst die Übergabe aus „{dependent.label}“ an „{cue.label}“.")
     if cue.scope == "game":
         actor = next((item for item in document.actors if cue.id in (item.talk_cue, item.walk_cue)), None)
         if actor is not None:

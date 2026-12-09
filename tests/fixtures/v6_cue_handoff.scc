@@ -1,0 +1,50 @@
+// Isolated stock SCUMM v6 proof; use the reference GUI charset, not a font test.
+room Handoff;
+script Handoff::Source;
+script Handoff::Destination;
+script Handoff::Independent;
+
+room Handoff {
+    image = "Room.bmp";
+    chset Gui @1 = "Fixture.char";
+
+    script Source(int transfer, int column) {
+        int value;
+        value = 41;
+        if (transfer) {
+            jumpToScript(0, Destination, [value,column]);
+        } else {
+            Destination(value, column);
+        }
+        // Witness: the ordinary call returns; the transfer must not.
+        drawBox(column,64,column+7,71,5);
+    }
+
+    script Destination(int witness, int column) {
+        if (witness != 41) {
+            drawBox(column,48,column+7,55,6);
+        } else if (isScriptRunning(Source)) {
+            drawBox(column,48,column+7,55,2);
+        } else {
+            drawBox(column,48,column+7,55,3);
+        }
+    }
+
+    script Independent() {
+        drawBox(180,48,187,55,4);
+        delaySeconds(4);
+        // Witness: an unrelated slot was not killed by the transfer.
+        drawBox(180,64,187,71,4);
+    }
+
+    script main(int bootParam) {
+        setScreen(0,144);
+        startRoom(Handoff);
+        delaySeconds(1);
+        Independent();
+        Source(0,60);
+        Source(1,120);
+        delaySeconds(9);
+        pauseGame();
+    }
+}

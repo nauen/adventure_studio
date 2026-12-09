@@ -1303,13 +1303,30 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             + expire_window(target, step)
             + "    }\n"
             for target, (name, step) in timers.items()]
-    for cue_id, cue in definitions.items():
-        name = cue_symbols[cue_id].rsplit("::", 1)[-1]
+    from .scumm_cue_handoff import emit_cue_handoff
+
+    def cue_signature(cue):
+        name = cue_symbols[cue.id].rsplit("::", 1)[-1]
         local = "local " if cue.scope == "room" else ""
         captured = {value: f"ASCueInput{i}" for i, value in enumerate(room_cue_inputs(cue))}
         parameters = ",".join(f"int {name}" for name in captured.values())
+        return f"    {local}script {name}({parameters})", captured
+
+    local_handoff = any(cue.handoff_to is not None and cues[cue.handoff_to].scope == "room"
+                        for cue in definitions.values())
+    if local_handoff:
+        # Declare in the usual definition order so existing local addresses
+        # are unchanged even if an earlier routine transfers to a later one.
+        declarations.extend(cue_signature(cue)[0] + ";\n"
+                            for cue in definitions.values() if cue.scope == "room")
+    for cue in definitions.values():
+        signature, captured = cue_signature(cue)
         body = "".join(cue_action(step, "        ", captured) for step in cue.steps)
-        declarations.append(f"    {local}script {name}({parameters}) {{\n{body}    }}\n")
+        if cue.handoff_to is not None:
+            target = cues[cue.handoff_to]
+            arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
+            body += emit_cue_handoff(target, cue_symbols[target.id], arguments, "        ")
+        declarations.append(f"{signature} {{\n{body}    }}\n")
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
