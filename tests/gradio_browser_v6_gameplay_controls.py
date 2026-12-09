@@ -26,9 +26,15 @@ RELEASE_DELAY = 6
 POINTER_PANEL = "AlarmPanel"
 
 
+def alarm_sequences(raw):
+    return tuple(seq for seq in parse_document(raw).interaction_sequences
+                 if seq.room == ROOM and seq.hotspot_id in (PANEL, POINTER_PANEL) and seq.verb == "Push")
+
+
 def seed_project():
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+    baseline = alarm_sequences(raw)
     ids = {}
     for title in (INPUT, POINTER):
         raw, idx = save_room_cue(raw, ROOM, None, title, scope="game")
@@ -44,17 +50,17 @@ def seed_project():
         raw = append_sequence_step(raw, ROOM, PANEL, "Open", kind, None, None, target, time)
     key = f"{ROOM}|{PANEL}|Open"
     raw = set_sequence_scene_input(raw, key, True, False, sequence_scene_input_context(raw, key))
-    return story, raw, ids
+    assert alarm_sequences(raw) == baseline
+    return story, raw, ids, baseline
 
 
-def verify(raw, ids):
+def verify(raw, ids, baseline):
     doc = parse_document(raw)
     cues = {cue.label: cue for cue in doc.room_cues}
     assert cues[INPUT].steps == (DelayStep(RELEASE_DELAY), GameplayControlStep("input_on"))
     assert cues[POINTER].steps == (DelayStep(RELEASE_DELAY), GameplayControlStep("cursor_on"))
     actions = {(seq.hotspot_id, seq.verb): seq for seq in doc.interaction_sequences if seq.room == ROOM}
-    forbidden = {(PANEL, "Push"), (POINTER_PANEL, "Push")}
-    assert forbidden.isdisjoint(actions), "Do not replace either reference alarm action"
+    assert alarm_sequences(raw) == baseline, "Both reference alarm actions must remain unchanged"
     assert actions[PANEL, "Pull"].steps[1:] == (
         GameplayControlStep("input_off"), GameplayControlStep("input_off"), RoomCueStep(ids[INPUT], "start"))
     assert actions[POINTER_PANEL, "Pull"].steps[1:] == (GameplayControlStep("cursor_off"), RoomCueStep(ids[POINTER], "start"))
@@ -64,7 +70,7 @@ def verify(raw, ids):
 def run(output):
     output.mkdir(parents=True, exist_ok=True)
     seed, saved, archive = (output / name for name in ("seed.studio.json", "controls.studio.json", "adventure.zip"))
-    story, original, ids = seed_project()
+    story, original, ids, baseline = seed_project()
     seed.write_text(canonical_studio_project(story, original))
 
     with sync_playwright() as pw:
@@ -114,7 +120,7 @@ def run(output):
                     download(page, "studio-project-save", "studio-project-download", saved)
                     recovered_story, native = parse_studio_project(saved.read_text())
                     assert recovered_story == story and parse_document(native).rooms == parse_document(original).rooms
-                    verify(native, ids)
+                    verify(native, ids, baseline)
                 export = output / "desktop.zip" if width == 1440 else archive
                 download(page, "native-game-export-button", "native-game-export-file", export)
             except Exception:
@@ -125,7 +131,7 @@ def run(output):
         browser.close()
     assert (output / "desktop.zip").read_bytes() == archive.read_bytes()
     with ZipFile(archive) as linked:
-        verify(linked.read("project.json").decode(), ids)
+        verify(linked.read("project.json").decode(), ids, baseline)
         hashes = {name: sha256(linked.read(name)).hexdigest() for name in LINKED}
     (output / "browser-controls-report.json").write_text(json.dumps({
         "passed": True, "reopen_width": 430, "linked_sha256": hashes,
