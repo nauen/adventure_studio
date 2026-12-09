@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 08.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 09.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -36,7 +36,8 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktuelle Abnahmen und nächste Arbeit (08.12.):**
+**Aktuelle Abnahmen und nächste Arbeit (09.12.):**
+- **Leuchtturm:** [Kamera zu einer gemerkten Position schwenken](https://github.com/nauen/adventure_studio/actions/runs/48190882492/artifacts/16230808118). Zwei Schwenks im normalen Editor auf einen Spielwert umgestellt und bei 430 px erneut geöffnet. Unverändertes ScummVM zeigt 39 Zwischenpositionen, verwirft das ungültige zweite Ziel und erreicht nach Escape denselben Endausschnitt. Vordergrundverdeckung und beide bisherigen Endläufe bleiben erhalten.
 - **Leuchtturm:** [Kamera auf eine gemerkte Position schneiden](https://github.com/nauen/adventure_studio/actions/runs/48189681020/artifacts/16231941971). Vier feste Schnitte im normalen Interaktionseditor auf einen Spielwert umgestellt, bei 430 px erneut geöffnet und exportiert. Unverändertes ScummVM bestätigt die Bildwechsel, einen unveränderten Ausschnitt bei ungültigem X und denselben Endausschnitt nach Escape. Vordergrundverdeckung und beide bisherigen Endläufe bleiben erhalten.
 - **Station 7:** [Eine Figur sichtbar zu einer gemerkten Position laufen lassen](https://github.com/nauen/adventure_studio/actions/runs/48168838469/artifacts/16221839240). Im normalen Interaktionseditor Lauf und Wartepunkt ergänzt, bei 430 px frisch geöffnet und exportiert. Unverändertes ScummVM zeigt sichtbare Zwischenpositionen auf dem Weg zu zwei verschiedenen Zielpunkten, auch nach Escape. Negatives X startet keinen Lauf; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
 - **Station 7:** [Eine Figur an eine gemerkte Position zurücksetzen](https://github.com/nauen/adventure_studio/actions/runs/48157760147/artifacts/16213179172). Im normalen Interaktionseditor angelegt und bei 430 px frisch geöffnet. Derselbe Export setzt die Figur in unverändertem ScummVM normal an den ersten und nach Escape an den zweiten gespeicherten Punkt. Ein ungültiges Ziel lässt sie stehen; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
