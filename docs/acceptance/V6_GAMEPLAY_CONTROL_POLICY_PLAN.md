@@ -63,8 +63,8 @@ Road-Zustand bleibt für Mauswache und Satzsteuerung unverändert maßgeblich.
 Je ein Autorenbit verhindert wiederholtes Abziehen und addiert die eigene
 Einheit nur zurück, wenn sie vorher abgezogen wurde. Die temporären Regeln
 behalten ihre bisherigen paarigen Befehle. Projekte ohne die neuen Aktionen
-behalten ihren unveränderten Export. Das ist zunächst ein Quellenvertrag,
-kein Spielnachweis.
+behalten ihren unveränderten Export. Der folgende Spielnachweis prüft
+diese Trennung im unveränderten Interpreter.
 
 Beide Felder sind im
 [Interpreter vorzeichenbehaftet](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/scumm.h#L1238)
@@ -73,3 +73,17 @@ mitgespeichert. Die Abnahme gibt dieselbe Sperranweisung zweimal aus,
 gibt einmal frei und versucht danach einen neuen Klick. Einen beim
 Sperren gestarteten Ablauf die Freigabe ausführen lassen; die auslösende
 Interaktion enthält dafür bewusst keine Warteaktion.
+
+## Nachweis im regulären Studio
+
+[Browser- und Laufzeitbericht](https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857):
+Auf Desktop normal bearbeitet und bei 430 px wieder geöffnet; Desktop und
+Mobil erzeugen denselben Export (SHA-256
+`e6c6df39c7f119b671e9a06ce84a1c373b9eb977e624830e3b9678c1af71a290`).
+Unverändertes ScummVM zeigt bei gesperrter Eingabe 300 Zeigerpixel und
+verwirft Klick und Taste. Eine wiederholte Sperre wird einmal aufgehoben.
+Mit ausgeblendetem Zeiger (0 Pixel) wirkt ein Klick weiterhin; das
+Einblenden stellt die 300 Pixel wieder her. Eine automatische Freigabe
+ändert währenddessen nicht die unabhängige temporäre Szenensperre. Beide
+Station-7-Enden und der Kontrollspielstand bleiben erhalten. Speichern
+während aktivem Autoren-Haltezustand wurde nicht eigens im Spiel geprüft.

@@ -2194,45 +2194,49 @@
     "builtin:softCursorOn": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
-      "studio": "Native Interaktionsabläufe → Szenenoptionen. Eingaben sperren und Mauszeiger ausblenden getrennt speichern.",
-      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export blockiert die Eingabesperre echte Klicks bei sichtbarem Zeiger. Die getrennte Option blendet den Zeiger aus. Normaler Abschluss, Escape und Raumwechsel geben die Bedienung frei; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Verschachtelte Autorenabläufe und weitere Aufrufkontexte nicht im Studio getestet. Zeigerbild, Hotspot und Transparenz sind eigene Funktionen.",
+      "studio": "Interaktionen und spielweite Abläufe → Spieleingabe sperren/freigeben oder Mauszeiger ausblenden/einblenden. Die bisherigen Szenenoptionen gelten weiter vorübergehend.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export wirken Eingabesperre und Zeigersichtbarkeit getrennt. Automatische Freigabe lässt eine außenliegende temporäre Sperre aktiv; wiederholtes Sperren benötigt nur eine Freigabe. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Ein Spielstand während aktivem Autoren-Haltezustand ist noch nicht eigens geprüft. Andere Aufrufkontexte und rohe verschachtelte Zählerbefehle bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L172",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
+        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740",
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
       ]
     },
     "builtin:softCursorOff": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
-      "studio": "Native Interaktionsabläufe → Szenenoptionen. Eingaben sperren und Mauszeiger ausblenden getrennt speichern.",
-      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export blockiert die Eingabesperre echte Klicks bei sichtbarem Zeiger. Die getrennte Option blendet den Zeiger aus. Normaler Abschluss, Escape und Raumwechsel geben die Bedienung frei; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Verschachtelte Autorenabläufe und weitere Aufrufkontexte nicht im Studio getestet. Zeigerbild, Hotspot und Transparenz sind eigene Funktionen.",
+      "studio": "Interaktionen und spielweite Abläufe → Spieleingabe sperren/freigeben oder Mauszeiger ausblenden/einblenden. Die bisherigen Szenenoptionen gelten weiter vorübergehend.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export wirken Eingabesperre und Zeigersichtbarkeit getrennt. Automatische Freigabe lässt eine außenliegende temporäre Sperre aktiv; wiederholtes Sperren benötigt nur eine Freigabe. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Ein Spielstand während aktivem Autoren-Haltezustand ist noch nicht eigens geprüft. Andere Aufrufkontexte und rohe verschachtelte Zählerbefehle bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L175",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
+        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740",
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
       ]
     },
     "builtin:softUserPutOn": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
-      "studio": "Native Interaktionsabläufe → Szenenoptionen. Eingaben sperren und Mauszeiger ausblenden getrennt speichern.",
-      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export blockiert die Eingabesperre echte Klicks bei sichtbarem Zeiger. Die getrennte Option blendet den Zeiger aus. Normaler Abschluss, Escape und Raumwechsel geben die Bedienung frei; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Verschachtelte Autorenabläufe und weitere Aufrufkontexte nicht im Studio getestet. Zeigerbild, Hotspot und Transparenz sind eigene Funktionen.",
+      "studio": "Interaktionen und spielweite Abläufe → Spieleingabe sperren/freigeben oder Mauszeiger ausblenden/einblenden. Die bisherigen Szenenoptionen gelten weiter vorübergehend.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export wirken Eingabesperre und Zeigersichtbarkeit getrennt. Automatische Freigabe lässt eine außenliegende temporäre Sperre aktiv; wiederholtes Sperren benötigt nur eine Freigabe. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Ein Spielstand während aktivem Autoren-Haltezustand ist noch nicht eigens geprüft. Andere Aufrufkontexte und rohe verschachtelte Zählerbefehle bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L178",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
+        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740",
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
       ]
     },
     "builtin:softUserPutOff": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
-      "studio": "Native Interaktionsabläufe → Szenenoptionen. Eingaben sperren und Mauszeiger ausblenden getrennt speichern.",
-      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export blockiert die Eingabesperre echte Klicks bei sichtbarem Zeiger. Die getrennte Option blendet den Zeiger aus. Normaler Abschluss, Escape und Raumwechsel geben die Bedienung frei; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Verschachtelte Autorenabläufe und weitere Aufrufkontexte nicht im Studio getestet. Zeigerbild, Hotspot und Transparenz sind eigene Funktionen.",
+      "studio": "Interaktionen und spielweite Abläufe → Spieleingabe sperren/freigeben oder Mauszeiger ausblenden/einblenden. Die bisherigen Szenenoptionen gelten weiter vorübergehend.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handy-Export wirken Eingabesperre und Zeigersichtbarkeit getrennt. Automatische Freigabe lässt eine außenliegende temporäre Sperre aktiv; wiederholtes Sperren benötigt nur eine Freigabe. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Ein Spielstand während aktivem Autoren-Haltezustand ist noch nicht eigens geprüft. Andere Aufrufkontexte und rohe verschachtelte Zählerbefehle bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L181",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740"
+        "https://github.com/nauen/adventure_studio/actions/runs/47992998925/artifacts/16136949740",
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
       ]
     },
     "builtin:setCursorImage": {
@@ -3136,6 +3140,50 @@
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L343-L358"
+      ]
+    },
+    "builtin:cursorOn": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen und spielweite Abläufe → Mauszeiger einblenden.",
+      "export": "Der gewöhnliche, anhaltende Autorenwunsch ist in Station 7 belegt. Der Export benutzt Soft-Befehle, sodass laufende temporäre Sperren erhalten bleiben.",
+      "offen": "Der rohe harte Befehl überschreibt dagegen sämtliche Haltezustände dieses Kanals. Für dieses abweichende Verhalten ist kein normaler Studiopfad nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L160-L162",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
+      ]
+    },
+    "builtin:cursorOff": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen und spielweite Abläufe → Mauszeiger ausblenden.",
+      "export": "Der gewöhnliche, anhaltende Autorenwunsch ist in Station 7 belegt. Der Export benutzt Soft-Befehle, sodass laufende temporäre Sperren erhalten bleiben.",
+      "offen": "Der rohe harte Befehl überschreibt dagegen sämtliche Haltezustände dieses Kanals. Für dieses abweichende Verhalten ist kein normaler Studiopfad nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L163-L165",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
+      ]
+    },
+    "builtin:userPutOn": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen und spielweite Abläufe → Spieleingabe freigeben.",
+      "export": "Der gewöhnliche, anhaltende Autorenwunsch ist in Station 7 belegt. Der Export benutzt Soft-Befehle, sodass laufende temporäre Sperren erhalten bleiben.",
+      "offen": "Der rohe harte Befehl überschreibt dagegen sämtliche Haltezustände dieses Kanals. Für dieses abweichende Verhalten ist kein normaler Studiopfad nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L166-L168",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
+      ]
+    },
+    "builtin:userPutOff": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen und spielweite Abläufe → Spieleingabe sperren.",
+      "export": "Der gewöhnliche, anhaltende Autorenwunsch ist in Station 7 belegt. Der Export benutzt Soft-Befehle, sodass laufende temporäre Sperren erhalten bleiben.",
+      "offen": "Der rohe harte Befehl überschreibt dagegen sämtliche Haltezustände dieses Kanals. Für dieses abweichende Verhalten ist kein normaler Studiopfad nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L169-L171",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
       ]
     }
   },
