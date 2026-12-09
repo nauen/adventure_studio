@@ -44,4 +44,4 @@ bei Schlag 12 beziehungsweise 18 des jeweiligen Stücks.
 Das unveränderte ScummVM spielt exakt die bei 430 px erneut geöffneten
 und im Browser exportierten Ressourcen. Beide bisherigen Enden und der
 unveränderte Kontrollspielstand sind im Nachweis enthalten. Das Kaltladen
-einer noch offenen Queue ist hiervon getrennt.
+einer noch offenen Queue ist [getrennt nachgewiesen](V6_STATION_SAVE_PENDING_MUSIC_PLAN.md).
