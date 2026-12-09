@@ -51,5 +51,8 @@ Die temporäre Bildprobe und ihre Zwischenformatdateien bleiben unberührt.
 
 Die [isolierte Prüfszene](../../tests/fixtures/v6_cue_handoff.scc) hält das
 Vergleichsbild bereit: links regulärer Start mit Rückkehr, rechts Übergabe
-ohne Rückkehr, daneben der weiterlaufende Hintergrundablauf. Sie ist noch
-nicht nativ ausgeführt und verändert keinen bestehenden Spieltest.
+ohne Rückkehr, daneben der weiterlaufende Hintergrundablauf. Der [isolierte native Lauf](https://github.com/nauen/adventure_studio/actions/runs/48368047067/artifacts/16317040175)
+bestätigt im unveränderten ScummVM beide Fälle. Nach gewöhnlichem Start
+läuft und kehrt A zurück. Bei der Übergabe ist A vor dem Start von B
+bereits beendet, der Wert 41 kommt an und C läuft unverändert zu Ende.
+Das belegt den Laufzeitunterschied; der normale Studio-Autorenweg fehlt noch.
