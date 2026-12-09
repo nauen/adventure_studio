@@ -2,6 +2,28 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:pauseGame": {
+      "status": "Teilbelegt",
+      "bereich": "Spieloberfläche und Spielmenü",
+      "studio": "Interaktionen → Aktionen → „Spiel pausieren“.",
+      "export": "Im Leuchtturm nach Wiederöffnung bei 430 px exportiert. Unverändertes ScummVM zeigt die echte Pause und setzt mit der Leuchtturm-Schlüsselkarte im Inventar fort.",
+      "offen": "Nachweis für die normale Pause im laufenden Spiel, nicht für alle Dialog-/Audio-Kombinationen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L749-L755",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48263876225/artifacts/16265620570"
+      ]
+    },
+    "builtin:restartGame": {
+      "status": "Teilbelegt",
+      "bereich": "Spieloberfläche und Spielmenü",
+      "studio": "Interaktionen → Aktionen → „Neues Spiel starten“.",
+      "export": "Im bei 430 px wieder geöffneten Leuchtturm-Export beginnt das Spiel in unverändertem ScummVM neu. Der zuvor erworbene Schlüssel ist entfernt und kann erneut erworben werden. Beide bisherigen Endläufe bestanden.",
+      "offen": "Der vorhandene Speichern-/Laden-Endlauf wurde nach dem Neustart geprüft; bereits vor Neustart vorhandene Slots nicht separat abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L749-L755",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48263876225/artifacts/16265620570"
+      ]
+    },
     "builtin:startRoomWithEgo": {
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
