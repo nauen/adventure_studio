@@ -785,7 +785,8 @@ def make_app():
                 arrival = (int(arrival_x), int(arrival_y))
             updated = author_exit_position(raw, room, hotspot, int(x), int(y),
                                            arrival_position=arrival, arrival_object=arrival_object)
-            return updated, f"Raumausgang {hotspot} für {room} gespeichert"
+            preview, summary = native_arrival_view(updated, room, hotspot)
+            return updated, f"Raumausgang {hotspot} für {room} gespeichert", preview, summary
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
@@ -3067,7 +3068,7 @@ def make_app():
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y, native_arrival_object],
-                               [native_state, native_report])
+                               [native_state, native_report, native_arrival_preview, native_arrival_target])
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_exit_fields, [native_state, native_room, native_hotspot], [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y, native_arrival_object],
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
