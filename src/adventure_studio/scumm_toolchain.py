@@ -466,6 +466,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     include_args = ["-I", str(upstream / "include"), "-I", str(resources), "-I", str(road)]
     objects = []
     sequences = actor_palette_export_sequences(document)
+    from .scumm_music_queue import plan_queued_music
+    music_markers, _ = plan_queued_music(sequences, document.music_assets)
     for room in document.rooms:
         room_source = resources / f"{room.name}.scc"
         rendered = inject_actor_room_animations(
@@ -490,7 +492,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 music_assets=document.music_assets,
                                                 runtime_object_names=renamed_objects.get(room.name),
                                                 room_cues=document.room_cues, state_lists=document.state_lists,
-                                                graphic_verbs=verb_icons)
+                                                graphic_verbs=verb_icons, music_markers=music_markers)
         room_source.write_text(rendered, encoding="utf-8")
         compiler_source = room_source
         if room.palette_cycles:

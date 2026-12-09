@@ -724,11 +724,20 @@ def named_music_reference(music_id, rooms):
     return "ResRoom", f"ASMusic_{music_id}"
 
 
-def named_music_bootstrap_assets(sequences, rooms):
+def _music_targets(step):
     from .scumm_music_loop import MusicPositionStep
+    from .scumm_music_queue import QueueMusicStartStep
     from .scumm_project import MusicCueStep, MusicLevelStep, SampleMusicStatusStep
-    ids = {step.music_id for seq in sequences for step in seq.steps
-           if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep)) and step.music_id is not None}
+
+    if isinstance(step, QueueMusicStartStep):
+        return (step.source, step.music_id)
+    if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep)) and step.music_id is not None:
+        return (step.music_id,)
+    return ()
+
+
+def named_music_bootstrap_assets(sequences, rooms):
+    ids = {name for seq in sequences for step in seq.steps for name in _music_targets(step)}
     return {symbol: music_id for music_id in sorted(ids)
             for owner, symbol in (named_music_reference(music_id, rooms),) if owner == "ResRoom"}
 
@@ -747,7 +756,8 @@ def install_named_music_resources(source: str, assets):
 def inject_interaction_sequences(source: str, room_name: str, sequences, actors, costumes,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
-                                 runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=()) -> str:
+                                 runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
+                                 music_markers=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -758,6 +768,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
                                 requires_ordered_value_commit)
+    from .scumm_music_queue import QueueMusicStartStep, plan_queued_music
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
@@ -1141,8 +1152,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         declarations += [f'    sound {asset.id} = "{asset.id}.soun";\n'
                          for asset in sorted(room_sounds, key=lambda item: item.id)
                          if f'    sound {asset.id} = "{asset.id}.soun";\n' not in source]
-    named_refs = {music_reference(step.music_id) for seq in active for step in seq.steps
-                  if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep)) and step.music_id is not None}
+    named_refs = {music_reference(name) for seq in active for step in seq.steps for name in _music_targets(step)}
+    if music_markers is None:
+        music_markers, _ = plan_queued_music(sequences, music_assets)
     external_music = sorted((owner, symbol) for owner, symbol in named_refs if owner != room_name)
     if external_music:
         marker = f"room {room_name} {{"
@@ -1257,15 +1269,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
-    def tracks_music_status(sequence):
-        return sequence.skippable and any(isinstance(step, SampleMusicStatusStep) for step in sequence.steps)
+    def tracks_ordered_music(sequence):
+        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, QueueMusicStartStep))
+                                          for step in sequence.steps)
 
     def is_ordered_music_action(step):
-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep))
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep))
                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
 
     def pending_music_positions(sequence):
-        if not sequence.skippable or tracks_music_status(sequence):
+        if not sequence.skippable or tracks_ordered_music(sequence):
             return {}
         ambient = getattr(room_asset, "music_id", None)
         positions, playback = {}, {}
@@ -1326,7 +1339,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def instructions_for(sequence, final_positions, track_variables, track_motion, restore):
         track_camera = tracks_saved_camera(sequence)
-        track_music = tracks_music_status(sequence)
+        track_music = tracks_ordered_music(sequence)
         instructions = []
         pending = []
         for index, step in enumerate(sequence.steps):
@@ -1506,6 +1519,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 else:
                     instructions.append(f"            startMusic({room_asset.music_id});\n"
                                         if step.operation == "start" else "            stopMusic();\n")
+            elif isinstance(step, QueueMusicStartStep):
+                source, target = music_symbol(step.source), music_symbol(step.music_id)
+                marker = music_markers[step.source, step.beat]
+                instructions.append(f"            loadSound({target});\n"
+                                    f"            imQueueTrigger({source}, {marker});\n"
+                                    f"            imQueueCommand(8, {target}, 0, 0, 0, 0, 0);\n"
+                                    "            imQueueCommand(-1, 0, 0, 0, 0, 0, 0);\n"
+                                    "            soundKludge([-1]);\n")
             elif isinstance(step, SampleMusicStatusStep):
                 target = music_symbol(step.music_id)
                 query = f"imGetSoundStatus({target}); soundKludge([-1]); {game_value_expression(step.name)} = VAR_SOUNDRESULT;"
@@ -1666,7 +1687,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_costume_locks = {}
         stop_native_talk = False
         restore_room_notice = False
-        track_music = tracks_music_status(sequence)
+        track_music = tracks_ordered_music(sequence)
         for step in sequence.steps:
             if track_music and is_ordered_music_action(step):
                 continue  # Escaped sequences that sample music replay only pending actions, in authored order.

@@ -15,6 +15,7 @@ from .scumm_music_loop import (
     MUSIC_POSITION_KINDS, MUSIC_POSITION_LABELS, MUSIC_WAIT_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_LOOP_KIND,
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
+from .scumm_music_queue import QUEUE_MUSIC_KIND, QueueMusicStartStep
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
@@ -5154,6 +5155,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Raumfarbe: Platz {step.index} → #{bytes(step.rgb).hex()}"
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
+    if isinstance(step, QueueMusicStartStep):
+        return f"{QUEUE_MUSIC_KIND}: {step.source}, Schlag {step.beat} → {step.music_id}"
     if isinstance(step, SampleMusicStatusStep):
         return f"{MUSIC_STATUS_VALUE_KIND}: {step.music_id} → {step.name}"
     if isinstance(step, MusicCueStep):
@@ -5382,6 +5385,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             raise ValueError("Für die gespeicherte Position einen X- und Y-Spielwert wählen.")
         step = SavedActorPositionStep(actor_id, target_id[4:], animation[4:],
                                       walk=kind == WALK_TO_SAVED_POSITION_KIND)
+    elif kind == QUEUE_MUSIC_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Bitte einen ganzen Schlag wählen.")
+        step = QueueMusicStartStep(actor_id, target_id, int(amount))
     elif kind == MUSIC_STATUS_VALUE_KIND:
         if not actor_id:
             raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
@@ -5890,6 +5897,8 @@ def _step_fields(step):
         kind = WALK_TO_SAVED_POSITION_KIND if step.walk else SAVED_ACTOR_POSITION_KIND
         return (kind, step.actor_id, "var:" + step.y_value, "var:" + step.x_value,
                 None, None, None, "S")
+    if isinstance(step, QueueMusicStartStep):
+        return (QUEUE_MUSIC_KIND, step.source, None, step.music_id, step.beat, None, None, "S")
     if isinstance(step, SampleMusicStatusStep):
         return (MUSIC_STATUS_VALUE_KIND, step.music_id, None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleRoomPositionStep):
