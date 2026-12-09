@@ -5,6 +5,7 @@ import re
 
 from .scumm_direction import ACTOR_FACING_ANGLES, actor_facing_angle
 from .scumm_proximity import DistancePredicate, distance_source, relative_distance_target
+from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
 
 
 INVENTORY_COUNT = "inventory-count"
@@ -189,6 +190,8 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
         return f"{base}:{'has' if predicate.want else 'lacks'}"
     if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate)):
         return base
+    if isinstance(predicate, NativePredicate) and predicate.kind == ROOM_OBJECT_MEMBERSHIP_KIND:
+        return f"{base}:{'loaded' if predicate.want else 'absent'}"
     return f"{base}:{predicate.box_index}" if predicate.box_index is not None else base
 
 
@@ -280,6 +283,16 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
             raise ValueError("Kostümbedingung benötigt eine Figur und ein Kostüm des Projekts.")
         return (f"getActorCostume({predicate.subject}) "
                 f"{'==' if predicate.want else '!='} ResRoom::{predicate.costume}Cost")
+    if isinstance(predicate, NativePredicate) and predicate.kind == ROOM_OBJECT_MEMBERSHIP_KIND:
+        if not isinstance(predicate.subject, str) or predicate.box_index is not None:
+            raise ValueError("Für die Raumprüfung ein vorhandenes Objekt wählen.")
+        origin, separator, name = predicate.subject.partition("::")
+        if not separator:
+            origin, name = room_name, origin
+        elif origin == room_name:
+            raise ValueError("Die Raumprüfung verwendet für lokale Objekte ihren Namen ohne Raumpräfix.")
+        _require_room_object(name, inventory_rooms, origin)
+        return room_object_membership_expression(predicate.subject, predicate.want)
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
                 "sound-active", "actor-in-current-room", ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING,
                 INVENTORY_POSSESSED, *WALKBOX_PREDICATES)

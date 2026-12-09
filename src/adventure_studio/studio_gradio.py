@@ -5092,6 +5092,7 @@ def make_app():
                                [native_state, native_sequence], [native_skippable],
                                trigger_mode="always_last", show_progress="hidden")
         from .scumm_proximity import DISTANCE_PREFIX
+        from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND
         from .studio_proximity import (DISTANCE_POINT, distance_point_fields, distance_point_token,
                                        relative_distance_choices, relative_distance_selection)
         from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
@@ -5110,7 +5111,8 @@ def make_app():
 
         def has_named_condition_value(target):
             return (is_motion_condition(target) or is_running_condition(target)
-                    or (isinstance(target, str) and target.startswith(f"native:{ACTOR_FACING}:"))
+                    or (isinstance(target, str) and target.startswith((
+                        f"native:{ACTOR_FACING}:", f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:")))
                     or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
 
         def is_costume_condition(target):
@@ -5321,6 +5323,15 @@ def make_app():
                                                   ("untouchable", "ist unanklickbar"),
                                                   ("has", "hat Objektklasse"),
                                                   ("lacks", "hat nicht Objektklasse"))]
+            room_check_targets = [(item.label or item.id, item.id) for item in room_asset.hotspots]
+            room_check_targets.extend((label, key) for label, key in object_movement_choices(document, room)
+                                      if "::" in key)
+            room_membership = [
+                (f"{label}: {wording}", f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:{key}:{value}")
+                for label, key in room_check_targets
+                for value, wording in (("loaded", "im aktuellen Raum geladen"),
+                                       ("absent", "im aktuellen Raum nicht geladen"))
+            ]
             actor_facings = [(f"{actor.display_name or actor.id}: blickt nach {label}",
                               f"native:{ACTOR_FACING}:{actor.id}:{direction}")
                              for actor in document.actors for direction, label in ACTOR_FACING_LABELS.items()]
@@ -5342,7 +5353,7 @@ def make_app():
             ]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *actor_facings, *actor_costumes, *cue_states, *object_scripts]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *cue_states, *object_scripts]
             secondary_choices = [("Keine", None), *choices]
             extras = sequence_additional_conditions(document, identity)
             context = (identity, form, extras, tuple(primary_choices), tuple(secondary_choices),

@@ -873,6 +873,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
+    from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
                                           NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
@@ -1228,8 +1229,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         predicate = sequence.condition_native
         later_action_targets.update(step.subject for step in sequence.steps
                                     if isinstance(step, SampleRoomPositionStep) and step.subject_kind != "actor")
-        if isinstance(predicate, NativePredicate) and predicate.kind == ROOM_OBJECT_SCRIPT_RUNNING:
-            later_action_targets.add(predicate.subject)
+        if isinstance(predicate, NativePredicate) and predicate.kind in (
+                ROOM_OBJECT_SCRIPT_RUNNING, ROOM_OBJECT_MEMBERSHIP_KIND):
+            if "::" in predicate.subject:
+                targets.add(predicate.subject)
+            else:
+                later_action_targets.add(predicate.subject)
         owner = source.find(f"    object {sequence.hotspot_id} {{\n")
         targets.update(target for target in later_action_targets
                        if source.find(f"    object {target} {{\n") > owner)
