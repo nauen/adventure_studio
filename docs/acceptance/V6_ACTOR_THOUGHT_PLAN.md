@@ -19,3 +19,13 @@ Abnahme: bestehenden Professor am Desktop bearbeiten, bei 430 px wieder
 steht über der Assistentin, während ihr Mund geschlossen bleibt; ihre
 folgende reguläre Zeile verwendet wieder beide Sprechbilder. Beide
 bisherigen Professor-Enden bleiben intakt.
+
+## Nachweis im regulären Studio
+
+- [Chrome: Desktop, Wiederöffnung bei 430 px und Export](https://github.com/nauen/adventure_studio/actions/runs/48322906553/artifacts/16294905837).
+- [Unverändertes ScummVM mit genau diesen Browser-Dateien](https://github.com/nauen/adventure_studio/actions/runs/48327596439/artifacts/16296524437):
+  Der gedachte Satz erscheint über der Assistentin. In 50 beobachteten
+  Bildern bleibt ihr Mund geschlossen. Die anschließende gewöhnliche Zeile
+  zeigt wieder die offene und geschlossene Sprechpose. Beide bisherigen
+  Professor-Enden bestehen. Die Spielfigur ist im Quelltest abgedeckt,
+  aber nicht Teil dieses nativen Spielnachweises.
