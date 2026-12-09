@@ -8,7 +8,7 @@ import sys
 import time
 from zipfile import ZipFile
 
-from PIL import ImageChops, ImageGrab, ImageStat
+from PIL import ImageGrab
 
 from adventure_studio.scumm_dialogue_probe import _actor_body_measure, _click, run
 from adventure_studio.scumm_launch import colored_item_pixels, door_center
@@ -16,7 +16,8 @@ from adventure_studio.scumm_launch import colored_item_pixels, door_center
 KEY_RGB = (255, 220, 75)
 NPC_RGB = (195, 40, 45)
 SCENE = (192, 184, 832, 472)
-DIALOG = (370, 332, 654, 425)
+PAUSE_BOX = (448, 370, 575, 395)
+PAUSE_AMBER = (205, 101, 0)
 
 
 def key(name):
@@ -27,20 +28,22 @@ def park_cursor():
     subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
 
 
-def difference(first, second):
-    return sum(ImageStat.Stat(ImageChops.difference(first, second)).mean)
+def pause_panel_pixels(image):
+    return sum(pixel == PAUSE_AMBER for pixel in image.crop(PAUSE_BOX).getdata())
 
 
 def witness(output, process, _note):
     def wait(label, predicate, timeout=20):
         end = time.monotonic() + timeout
+        img = None
         while process.poll() is None and time.monotonic() < end:
             img = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
             if predicate(img):
                 img.save(output / f"scummvm-{label}.png")
                 return img
             time.sleep(.15)
-        img.save(output / f"scummvm-{label}-missing.png")
+        if img is not None:
+            img.save(output / f"scummvm-{label}-missing.png")
         raise AssertionError(f"Native game did not reach {label}")
 
     def item_state(label, image, expected):
@@ -57,18 +60,14 @@ def witness(output, process, _note):
 
     park_cursor()
     target = door_center(output, "reward-repeated")
-    plain = wait("menu-playing", lambda i: item_state("menu-playing", i, True)).crop(DIALOG)
-    # Obtain the actual PauseDialog reference from this stock interpreter's
-    # ordinary Pause key, rather than relying on a particular theme/font.
-    key("space")
-    stock = wait("menu-stock-pause", lambda i: difference(i.crop(DIALOG), plain) > 20).crop(DIALOG)
-    key("space")
-    wait("menu-stock-resumed", lambda i: difference(i.crop(DIALOG), stock) > 20)
+    # Space uses the original in-game banner here. The script opcode
+    # instead opens ScummVM's themed dialog. Compare to the unpaused scene,
+    # not the unrelated keyboard banner, and require a successful resume.
+    wait("menu-playing", lambda i: pause_panel_pixels(i) < 100 and item_state("menu-playing", i, True))
     choose_verb(534, target)  # Push
-    scripted = wait("menu-authored-pause", lambda i: difference(i.crop(DIALOG), stock) < 14)
-    pause_distance = difference(scripted.crop(DIALOG), stock)
+    scripted = wait("menu-authored-pause", lambda i: pause_panel_pixels(i) > 1600)
     key("space")
-    wait("menu-authored-resumed", lambda i: difference(i.crop(DIALOG), stock) > 20
+    wait("menu-authored-resumed", lambda i: pause_panel_pixels(i) < 100
          and item_state("menu-authored-resumed", i, True))
     choose_verb(562, target)  # Pull
     wait("menu-restarted-without-key", lambda i: item_state("menu-restarted-without-key", i, False))
@@ -85,7 +84,7 @@ def witness(output, process, _note):
     wait("menu-key-earned-again", lambda i: item_state("menu-key-earned-again", i, True))
     # Let the speech line finish before the regular probe selects Pick Up.
     time.sleep(3)
-    return {"pause_matches_stock": True, "pause_delta": pause_distance,
+    return {"pause_dialog_visible": True, "pause_panel_pixels": pause_panel_pixels(scripted),
             "key_retained_on_resume": True, "key_reset_on_new_game": True}
 
 
