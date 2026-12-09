@@ -22,3 +22,9 @@ class NativePaletteTransition(TestCase):
             palette_transition_frames(2184.52)
         with self.assertRaises(ValueError):
             RoomPaletteTransition(None, 0, 255, 60)
+
+    def test_escape_settles_a_range_before_the_following_palette_write(self):
+        target = RoomPaletteSet("Abend", ((8, (88, 99, 111)),))
+        step = RoomPaletteTransition("Abend", 8, 10, 600)
+        self.assertEqual(step.settle_commands((target,)),
+                         ("roomPalManipulate(1,8,11,1);", "breakScript();"))

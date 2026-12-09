@@ -47,3 +47,8 @@ class RoomPaletteTransition:
         # individual immediate words from ScummC are signed.
         duration = str(frames) if frames <= 32767 else f"{frames // 2} * 2 + {frames % 2}"
         return f"roomPalManipulate({target},{self.first},{self.last + 1},{duration});"
+
+    def settle_commands(self, variants):
+        # There is one native palette interpolation buffer, not a queue.
+        # Give it a display tick before replaying the next Escape effect.
+        return self.scummc(variants, settle=True), "breakScript();"
