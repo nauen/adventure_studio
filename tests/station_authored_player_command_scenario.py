@@ -21,6 +21,8 @@ def seed():
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
     raw, cue = save_room_cue(raw, ROOM, None, CUE_TITLE)
     raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind="Warten", amount=1)
+    raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append",
+                               kind="Raumfarbe setzen", amount=9, subtitle="#be843b")
     room = next(item for item in parse_document(raw).rooms if item.name == ROOM)
     background = room.pixels[30 * room.geometry.room_width + 145]
     raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Farbfläche im Spiel zeichnen",
