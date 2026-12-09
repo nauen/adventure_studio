@@ -41,3 +41,7 @@ nicht; [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/action
 bestätigt: Die erste Aktion endet vor dem Fortsetzen, die zweite hat
 begonnen und wird ohne Abschluss abgebrochen, der unabhängige Ablauf
 endet weiterhin. Die normalen Studio-Aktionen sind noch nicht angebunden.
+
+## Nachweis im regulären Studio
+
+[Browser- und Laufzeitbeleg](https://github.com/nauen/adventure_studio/actions/runs/48380881856/artifacts/16324996320): Beide Schritte wurden im normalen Hintergrundeditor gespeichert und bei 430 px erneut geöffnet. Beide Exporte sind bytegleich. Unverändertes ScummVM bestätigt Abschluss vor Fortsetzung, Abbruch des zweiten Klicks, erfolgreiche erneute Eingabe sowie beide Stationsenden und den Kontrollspielstand.

@@ -2,6 +2,30 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:waitForSentence": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Hintergrundabläufe → Schritt „Auf geplante Spielaktionen warten“.",
+      "export": "Station 7: In unverändertem ScummVM setzt der Hintergrundablauf erst nach der tatsächlich ausgeführten Spieleraktion fort. Desktop- und Handy-Export sind bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Normales Warten in einem unabhängigen Ablauf belegt; verschachtelte Abhängigkeiten oder eingefrorene Aktionen werden in diesem Autorenpfad nicht abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L630-L633",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48375578772/artifacts/16322825104",
+        "https://github.com/nauen/adventure_studio/actions/runs/48380881856/artifacts/16324996320"
+      ]
+    },
+    "builtin:stopSentence": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Hintergrundabläufe → Schritt „Geplante Spielaktionen abbrechen“.",
+      "export": "Station 7: Der unterbrochene Klick löst seine ursprüngliche Aktion nicht mehr aus, ein neuer Klick bleibt möglich. Unverändertes ScummVM bestätigt beide Enden und den Kontrollspielstand dieses bytegleichen Desktop-/Handy-Exports.",
+      "offen": "Abbruch der nativen Spieleraktion belegt; kein allgemeiner Figuren- oder Skriptstopp.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L771-L774",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48375578772/artifacts/16322825104",
+        "https://github.com/nauen/adventure_studio/actions/runs/48380881856/artifacts/16324996320"
+      ]
+    },
     "builtin:getRoomObjects": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
