@@ -32,3 +32,18 @@ dass ein altes Projekt ohne Richtung im Export unverändert bleibt und
 beide Spielenden samt gespeichertem Kontrollpunkt bestehen. Zusätzlich
 beobachten, welche V6-Bewegungsabläufe die eingestellte Richtung direkt
 auswerten, bevor Anlauf- oder Türeffekte versprochen werden.
+
+## Nachweis im regulären Studio
+
+Station 7: West und Nord wurden an zwei Raumobjekten im normalen Editor
+gespeichert, bei 430 px wieder geöffnet und in einem Interaktionsablauf
+als aktuelle Spielwerte abgefragt. Im unveränderten ScummVM stimmen die
+tatsächlichen Werte 0 und 3 mit getrennten Vergleichsmeldungen überein.
+Beide Enden und der Kontrollspielstand bleiben erhalten. Desktop und
+Handy exportierten bytegleich (SHA-256 `97da4229205d3088817d181acd9a911ba709f30ee2c83d3f82ea55bd1f6db2d2`).
+[Prüfartefakt](https://github.com/nauen/adventure_studio/actions/runs/48423773061/artifacts/16345300310).
+
+Das Auslesen nicht geladener Objekte ist durch den Exportcode
+abgesichert; der Rückgabewert −1 ist noch nicht separat in ScummVM
+nachgewiesen. Das Verhalten beim Anlaufen oder Betreten eines Raumes ist
+nicht Teil dieses Nachweises.
