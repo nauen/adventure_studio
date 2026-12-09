@@ -33,7 +33,7 @@ def wrap_compiler(output, command, **kwargs):
     # The runner sees the exact generated source path; use neither a modified
     # compiler nor a modified interpreter. Confine the change to this probe.
     path = Path(command[-1])
-    if path.name == "Harbor.scc":
+    if path.name in ("Harbor.scc", "Harbor.compiler.scc"):
         source = path.read_text(encoding="utf-8")
         assert source.count(MARKER) == 1, "Expected one unique Harbor probe slot"
         source = source.replace(MARKER, "\n            ".join((
