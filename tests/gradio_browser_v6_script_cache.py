@@ -65,6 +65,7 @@ def choose_action(page, name):
     if field.input_value() != name:
         field.click()
         field.fill(name)
+        field.press("ArrowDown")  # The keyboard handler applies the search filter.
         menu.get_by_role("option", name=name, exact=True).click()
     expect(field).to_have_value(name)
 
