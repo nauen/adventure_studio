@@ -57,6 +57,16 @@ def observe(output, process):
 
     audio = output / "station-alarm.raw"
     rate = 44100
+    position = lambda: audio.stat().st_size / (4 * rate)
+
+    def spectrum(start):
+        end = time.monotonic() + 4
+        while position() < start + .20:
+            if time.monotonic() >= end or process.poll() is not None:
+                raise AssertionError("Native audio did not fill measurement window")
+            time.sleep(.025)
+        return measure_window(audio.read_bytes(), start, start + .20, rate, FREQUENCIES)
+
     click(OPEN)
     see("base-theme-started", STATUS_OPEN)
     click(LOOK)
@@ -64,18 +74,20 @@ def observe(output, process):
     sample("before-start", 0)
     click(CLOSE)
     see("chosen-theme-started", LAYER_READY)
+    both = spectrum(position() + .30)
+    assert max(both[:2]) > 100 and both[2] > 1000, both
+    record(two_tracks_audio=both)
     sample("while-playing", 1, escape=True)
     click(CLOSE, "alarm")
     see("chosen-theme-stopped", STOPPED)
-    now = audio.stat().st_size / (4 * rate)
-    end = time.monotonic() + 4
-    while audio.stat().st_size / (4 * rate) < now + .35:
-        if time.monotonic() >= end or process.poll() is not None:
-            raise AssertionError("Native audio did not fill measurement window")
-        time.sleep(.025)
-    audio_levels = measure_window(audio.read_bytes(), now + .14, now + .34, rate, FREQUENCIES)
-    assert max(audio_levels[:2]) > 100 and audio_levels[2] < 100, audio_levels
-    record(after_stop_audio=audio_levels)
+    stop = position()
+    after_stop = [spectrum(stop + delay) for delay in (.30, .65)]
+    record(after_stop_audio=after_stop)
+    # A synth's release tail is not continued playback. Compare two
+    # sustained windows against the actual selected note before stopping;
+    # the other theme must stay audible in both windows.
+    assert all(max(levels[:2]) > 100 and levels[2] < both[2] * .12
+               for levels in after_stop), (both, after_stop)
     sample("after-stopping-only-chosen", 0, escape=True)
     return findings
 
