@@ -2017,13 +2017,14 @@
     "builtin:doSentence": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Im regulären Interaktionseditor Verben zustandsabhängig verfügbar machen. Der klassische Eingabeweg führt die gewählte Objektaktion aus.",
-      "export": "Station 7: Der unveränderte Export führt „Ansehen“ über den klassischen Rechtsklick nur bei verfügbarem Verb aus. Ausgeblendet oder gesperrt löst das Spiel die Objektaktion nicht aus. Beide alten Enden bleiben erhalten.",
-      "offen": "Kein eigener Autorenschritt zur Ausführung eines beliebigen Satzes; weitere Argument- und Kontextvarianten offen.",
+      "studio": "Hintergrundabläufe → „Spieleraktion einplanen“ → Spielverb und Raumobjekt wählen. Der klassische Eingabeweg für vorhandene Verben bleibt erhalten.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handyexport betrachtet die Figur die entfernte Tür nach ihrem tatsächlichen Lauf, ohne einen zusätzlichen Klick auf die Tür. Beide Enden und der Kontrollspielstand bleiben erhalten; klassische Eingabe respektiert die bereits belegte Verbsperre.",
+      "offen": "Autorenpfad mit ausgewähltem Raumobjekt und einem Verb belegt. Zweites Objekt, besondere Aufrufkontexte und weitere Varianten sind nicht separat abgenommen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L258",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47741273735/artifacts/16026340995",
-        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522"
+        "https://github.com/nauen/adventure_studio/actions/runs/47744578678/artifacts/16027422522",
+        "https://github.com/nauen/adventure_studio/actions/runs/48391301608/artifacts/16329388018"
       ]
     },
     "builtin:startScript2": {

@@ -1,5 +1,30 @@
 """Operations for the classic native sentence queue, used by background cues."""
 from dataclasses import dataclass
+import re
+
+from .scumm_verb_presentation import SCREEN_VERBS
+
+
+AUTHORED_PLAYER_COMMAND_KIND = "Spieleraktion einplanen"
+AUTHORED_PLAYER_VERBS = {**SCREEN_VERBS, "WalkTo": "Gehen zu"}
+
+
+@dataclass(frozen=True)
+class AuthoredPlayerCommand:
+    verb: str
+    target: str
+
+    def __post_init__(self):
+        if not isinstance(self.verb, str) or self.verb not in AUTHORED_PLAYER_VERBS:
+            raise ValueError("Bitte ein Spielverb wählen.")
+        if not isinstance(self.target, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.target):
+            raise ValueError("Bitte ein Objekt im Raum wählen.")
+
+    def scummc(self, room, indent):
+        # Wait immediately before appending, so a second cue sees the occupied
+        # native queue. A local cue is discarded on leaving its room.
+        return (f"{indent}waitForSentence();\n"
+                f"{indent}if (VAR_ROOM == {room}) doSentence({self.verb},{self.target},0,0);\n")
 
 
 QUEUED_GAME_ACTIONS = {

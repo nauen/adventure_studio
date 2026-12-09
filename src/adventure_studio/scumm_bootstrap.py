@@ -1092,9 +1092,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(step.index), valid_list_index(step.name)) if b))
         return f"if ({bounds}) {{ {code} }}" if bounds else code
 
-    from .scumm_queued_game_actions import QueuedGameActionStep
+    from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 
     def cue_action(step, indent, captured=None):
+        if isinstance(step, AuthoredPlayerCommand):
+            return step.scummc(room_name, indent)
         if isinstance(step, QueuedGameActionStep):
             return step.scummc(indent)
         if isinstance(step, GameplayControlStep):
@@ -1227,6 +1229,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             targets.update((recipe.first_id, recipe.second_id))
     targets.update(step.hotspot_id for cue in definitions.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
+    targets.update(step.target for cue in definitions.values() for step in cue.steps
+                   if isinstance(step, AuthoredPlayerCommand))
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
                    or (isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object"))
