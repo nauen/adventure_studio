@@ -20,6 +20,9 @@ from .targets import RoomGeometry, validate_geometry, validate_project_room_coun
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
 
+OBJECT_APPROACH_DIRECTIONS = {"W": 0, "E": 1, "S": 2, "N": 3}
+
+
 @dataclass(frozen=True)
 class RoomHotspot:
     id: str
@@ -62,6 +65,7 @@ class RoomHotspot:
     parent_id: str | None = None
     parent_state: int | None = None
     arrival_object: str | None = None  # hotspot ID in the existing destination room
+    approach_direction: str | None = None
 
 
 @dataclass(frozen=True)
@@ -360,6 +364,10 @@ def _validate(room: RoomAsset) -> None:
         if not _IDENTIFIER.fullmatch(hotspot.id) or hotspot.id in ids:
             raise ValueError("Invalid or duplicated hotspot identifier")
         ids.add(hotspot.id)
+        if hotspot.approach_direction is not None and (
+                not isinstance(hotspot.approach_direction, str)
+                or hotspot.approach_direction not in OBJECT_APPROACH_DIRECTIONS):
+            raise ValueError("Für die Objektausrichtung eine Himmelsrichtung wählen.")
         if hotspot.pickup:
             pickups.add(hotspot.id)
         _scumm_string(hotspot.label)
@@ -1290,6 +1298,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             f"        w = {hotspot.width};\n        h = {hotspot.height};\n",
             f"        name = {_scumm_string(hotspot.label)};\n",
         ])
+        if hotspot.approach_direction is not None:
+            parts.append(f"        dir = {OBJECT_APPROACH_DIRECTIONS[hotspot.approach_direction]};\n")
         if hotspot.parent_id is not None:
             parts.append(f"        parent = {hotspot.parent_id};\n        parent_state = {hotspot.parent_state};\n")
         if hotspot.object_background_key is not None:

@@ -1008,6 +1008,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def sample_room_position(step):
         subject = step.subject
+        if step.axis == "direction":
+            target = game_value_expression(step.name)
+            # Direction 0 means west, not missing. Never call the native
+            # direction reader for an unloaded or inventory object.
+            assignment = (f"if (getObjectOwner({subject}) == 15 && getObjectX({subject}) >= 0) "
+                          f"{{ {target} = getObjectDir({subject}); }} else {{ {target} = -1; }}")
+            bounds = valid_list_index(step.name)
+            return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
         query = (f"getRoomObject{step.axis.title()}({subject})" if step.subject_kind == "object-image"
                  else f"getObject{step.axis.upper()}({subject})")
         guards = ([f"getActorRoom({subject}) == VAR_ROOM"] if step.subject_kind == "actor"

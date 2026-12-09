@@ -465,9 +465,9 @@ def make_app():
                                      ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
-                                   ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
+                                   ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -1479,6 +1479,8 @@ def make_app():
                     native_exit_y = gr.Number(label="Objekt Y", precision=0, elem_id="native-exit-y")
                     native_hotspot_save = gr.Button("Objektposition übernehmen / prüfen", elem_id="native-hotspot-save")
                     native_exit_save = gr.Button("Raumausgang platzieren", elem_id="native-exit-save")
+                from .studio_object_direction_controls import build_object_direction_controls
+                bind_object_direction = build_object_direction_controls(gr)
                 gr.Markdown("**Ego-Ankunft im Zielraum:** Eintrittsobjekt wählen oder per Bildklick eine Position setzen. "
                             "Hellblau: normaler Raumstart; orange: gespeicherte Ankunft; weiß: Entwurf. "
                             "Laufbereiche dienen der Orientierung; ScummVM kann Positionen außerhalb "
@@ -3219,6 +3221,7 @@ def make_app():
         bind_palette_sets(native_state, native_room)
         bind_room_trns(native_state,native_room,native_report)
         bind_object_visibility(native_state, native_room, native_hotspot, native_report)
+        bind_object_direction(native_state, native_room, native_hotspot, native_report)
         bind_object_background_key(native_state, native_room, native_hotspot)
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,
@@ -3911,6 +3914,10 @@ def make_app():
                 return [(label, label) for label, _ in MUSIC_QUEUE_QUERIES.values()]
             if kind in (MUSIC_STATUS_VALUE_KIND, QUEUE_MUSIC_KIND):
                 return [(asset.id, asset.id) for asset in parse_document(raw).music_assets]
+            if kind == OBJECT_DIRECTION_VALUE_KIND:
+                d = parse_document(raw)
+                area = next((item for item in d.rooms if item.name == room), None)
+                return [(h.label or h.id, h.id) for h in area.hotspots] if area else []
             if kind == ROOM_POSITION_VALUE_KIND:
                 d = parse_document(raw)
                 area = next((item for item in d.rooms if item.name == room), None)
@@ -4073,6 +4080,7 @@ def make_app():
                                          if kind == MUSIC_STATUS_VALUE_KIND else "Zielwert (neue Variable als var:Name)"),
                                   visible=True, allow_custom_value=True),
                         gr.update(label={ROOM_POSITION_VALUE_KIND: "Position oder Objektmaß",
+                                         OBJECT_DIRECTION_VALUE_KIND: "Raumobjekt (West 0, Ost 1, Süd 2, Nord 3)",
                                          CALENDAR_VALUE_KIND: "Teil der lokalen Spieluhr",
                                          MUSIC_STATUS_VALUE_KIND: "Musikstück",
                                          MUSIC_QUEUE_VALUE_KIND: "Welche Vormerkungsinformation?"}.get(kind, "Wert übernehmen aus"),
