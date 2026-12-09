@@ -56,7 +56,7 @@ class BalancedScenePause(unittest.TestCase):
                 self.assertLess(source.index("softUserPutOn();"),
                                 source.index(f"startRoom({self.target.name});"))
                 if skip:
-                    self.assertLess(source.index("} override {"), source.index(end))
+                    self.assertLess(source.index("                }\n            }\n", source.index("try {")), source.index(end))
                     self.assertIn("cutscene(-1)", source)
 
     def test_already_running_single_timer_returns_after_paired_cleanup(self):
