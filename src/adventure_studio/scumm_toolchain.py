@@ -373,8 +373,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             bootstrap = inject_multilingual_charset(bootstrap)
         _stage_assigned_charset(document.custom_charset, resources, road, language_catalog)
     if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
-        from .scumm_assets import inventory_use_sources, room_combination_bindings, scummc_room_source
+        from .scumm_assets import inventory_use_sources, object_arrival_rooms, room_combination_bindings, scummc_room_source
         sources = inventory_use_sources(document.rooms)
+        native_arrivals = object_arrival_rooms(document.rooms)
         for room in document.rooms:
             if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
                     or room.name in renamed_objects):
@@ -386,6 +387,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                              if cue.line_id.startswith(f"room.{room.name.lower()}.")),
                                    dialogue_animation_cues=dialogue_animation_bindings(document, room),
                                    authored_arrival=room.name in arrival_rooms,
+                                   object_arrival=room.name in native_arrivals,
                                    use_source_ids={item for owner, item in sources if owner == room.name},
                                    combination_bindings=room_combination_bindings(room.name, document.rooms),
                                    traversed_passages=traversed_passages,

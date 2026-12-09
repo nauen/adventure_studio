@@ -8,7 +8,7 @@ from examples.build_station import EXAMPLE, author_project
 from adventure_studio.studio_project import parse_studio_project
 
 
-PREVIEWS = {"native_connection_fields": (), "native_exit_fields": (),
+PREVIEWS = {"native_connection_fields": (None,), "native_exit_fields": (None,),
             "native_arrival_view": (), "native_hotspot_view": (), "native_object_mask_load": (1, 1)}
 SAVES = {"native_connection_author", "native_exit_author", "native_hotspot_position_save",
          "native_object_mask_apply"}

@@ -1232,6 +1232,7 @@ def document_dict(document: GameDocument) -> dict:
                           **({"authored_exit_position": True} if h.authored_exit_position else {}),
                           **({"authored_exit_connection": True} if h.authored_exit_connection else {}),
                           **({"arrival_position": list(h.arrival_position)} if h.arrival_position is not None else {}),
+                          **({"arrival_object": h.arrival_object} if h.arrival_object is not None else {}),
                           **({"object_zplane_pixels": _encode_pixels(h.object_zplane_pixels)}
                              if h.object_zplane_pixels is not None else {}),
                           **({"open_object_zplane_pixels": _encode_pixels(h.open_object_zplane_pixels)}
@@ -3227,7 +3228,7 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
-                             "parent_id", "parent_state"},
+                             "parent_id", "parent_state", "arrival_object"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
@@ -3282,6 +3283,7 @@ def parse_document(source: str) -> GameDocument:
                 tuple(indexed_sprite_states),
                 h.get("parent_id"),
                 h.get("parent_state"),
+                h.get("arrival_object"),
             ))
         rules = []
         for item in room["use_rules"]:

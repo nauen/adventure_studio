@@ -61,6 +61,7 @@ class RoomHotspot:
     indexed_sprite_states: tuple[int, ...] = ()  # explicitly authored exact palette slots
     parent_id: str | None = None
     parent_state: int | None = None
+    arrival_object: str | None = None  # hotspot ID in the existing destination room
 
 
 @dataclass(frozen=True)
@@ -502,6 +503,10 @@ def _validate(room: RoomAsset) -> None:
                 or len(hotspot.arrival_position) != 2
                 or any(type(v) is not int or v < 0 for v in hotspot.arrival_position)):
             raise ValueError("Arrival position requires a room exit and two nonnegative integer coordinates")
+        if hotspot.arrival_object is not None and (
+                hotspot.exit_destination is None or hotspot.arrival_position is not None
+                or not isinstance(hotspot.arrival_object, str) or not hotspot.arrival_object):
+            raise ValueError("Eintrittsobjekt erfordert einen Raumausgang ohne separate Ankunftskoordinaten.")
         if (type(hotspot.authored_exit_connection) is not bool
                 or hotspot.authored_exit_connection and (
                     hotspot.exit_destination is None or hotspot.pickup
@@ -753,11 +758,19 @@ def validate_exit_destination(hotspot: RoomHotspot, rooms_by_name: dict[str, Roo
         return
     if hotspot.exit_destination not in rooms_by_name:
         raise ValueError(f"Unknown exit destination room: {hotspot.exit_destination}")
+    if hotspot.arrival_object is not None and not any(
+            obj.id == hotspot.arrival_object for obj in rooms_by_name[hotspot.exit_destination].hotspots):
+        raise ValueError(f"Eintrittsobjekt {hotspot.arrival_object} fehlt im Zielraum {hotspot.exit_destination}.")
     if hotspot.arrival_position is not None:
         geometry = rooms_by_name[hotspot.exit_destination].geometry
         x, y = hotspot.arrival_position
         if x >= geometry.room_width or y >= geometry.room_height:
             raise ValueError(f"Arrival position outside destination room: {hotspot.id}")
+
+
+def object_arrival_rooms(rooms: tuple[RoomAsset, ...]) -> set[str]:
+    return {h.exit_destination for room in rooms for h in room.hotspots
+            if h.exit_destination is not None and h.arrival_object is not None}
 
 
 def passage_symbol(reference: str) -> str:
@@ -1033,7 +1046,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
                        authored_arrival: bool = False, use_source_ids=(),
                        combination_bindings=None, traversed_passages=frozenset(),
-                       runtime_object_names=None) -> str:
+                       runtime_object_names=None, object_arrival: bool = False) -> str:
     _validate(room)
     _validate_stock_v6_zplanes(room)
     _validate_native_gate_routes(room)
@@ -1196,6 +1209,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                     | {h.exit_destination for h in room.hotspots if h.exit_destination})
     requirements = _inventory_references(room) | recipe_operands
     external = {item for item in requirements if "::" in item}
+    external.update(f"{h.exit_destination}::{h.arrival_object}" for h in room.hotspots
+                    if h.arrival_object is not None)
     destinations.update(item.split("::")[0] for item in external)
     for destination in sorted(destinations):
         parts.append(f"room {destination};\n")
@@ -1388,7 +1403,11 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 # Zero means no pending arrival; x+1 also supports world X=0.
                 transition.extend([f"{indent}ASArrivalX = {x + 1};\n",
                                    f"{indent}ASArrivalY = {y};\n"])
-            transition.append(f"{indent}startRoom({hotspot.exit_destination});\n")
+            if hotspot.arrival_object is not None:
+                target = f"{hotspot.exit_destination}::{hotspot.arrival_object}"
+                transition.append(f"{indent}startRoomWithEgo({target}, {hotspot.exit_destination}, -1, -1);\n")
+            else:
+                transition.append(f"{indent}startRoom({hotspot.exit_destination});\n")
             if hotspot.open_sprite_pixels is not None:
                 parts.extend(["            if(getObjectState(objA) == 2) {\n",
                               *transition,
@@ -1484,19 +1503,29 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             "        }\n",
             "    }\n",
         ])
+    entry_placement = [
+        f"        putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n",
+    ]
+    if authored_arrival:
+        entry_placement = [
+            "        if (ASArrivalX != 0) {\n",
+            f"            putActorAt(VAR_EGO, ASArrivalX - 1, ASArrivalY, {room.name});\n",
+            "            ASArrivalX = 0;\n",
+            "            ASArrivalY = 0;\n",
+            "        } else {\n",
+            "    " + entry_placement[0],
+            "        }\n",
+        ]
+    if object_arrival:
+        # Stock v6 already placed and faced Ego at the destination object.
+        entry_placement = ["        if (VAR_WALKTO_OBJ == 0) {\n",
+                           *("    " + line for line in entry_placement), "        }\n"]
     parts.extend([
         "    local script entry() {\n",
         "        setCurrentActor(VAR_EGO);\n",
         # putActorAt adjusts coordinates immediately using the current box mode.
         "        setActorFollowBoxes();\n" if room.walkboxes else "        setActorIgnoreBoxes();\n",
-        *(["        if (ASArrivalX != 0) {\n",
-           f"            putActorAt(VAR_EGO, ASArrivalX - 1, ASArrivalY, {room.name});\n",
-           "            ASArrivalX = 0;\n",
-           "            ASArrivalY = 0;\n",
-           "        } else {\n",
-           f"            putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n",
-           "        }\n"] if authored_arrival else
-          [f"        putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n"]),
+        *entry_placement,
         "        setActorStanding();\n",
         *[f"        if(getObjectState({rule.target_id}) == 2) setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox]});\n"
           f"        else setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox] | 0x80});\n" for rule in room.use_rules
@@ -1538,12 +1567,12 @@ def scummc_room_source(room: RoomAsset, catalog=None,
 def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False,
                        use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None,
                        combination_bindings=None, traversed_passages=frozenset(),
-                       verb_icon_ids=frozenset()) -> tuple[Path, Path]:
+                       verb_icon_ids=frozenset(), object_arrival: bool = False) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
     source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids,
                                 combination_bindings=combination_bindings,
-                                traversed_passages=traversed_passages)
+                                traversed_passages=traversed_passages, object_arrival=object_arrival)
     directory.mkdir(parents=True, exist_ok=True)
     bmp = directory / f"{room.name}.bmp"
     scc = directory / f"{room.name}.scc"
@@ -1796,13 +1825,15 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
         raise ValueError("Duplicate global inventory identifier")
     arrival_rooms = {h.exit_destination for room in rooms for h in room.hotspots
                      if h.arrival_position is not None}
+    native_arrivals = object_arrival_rooms(rooms)
     sources = inventory_use_sources(rooms)
     rooms, icons = _align_inventory_icon_palettes(rooms)
     generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms,
                                         use_source_ids={item for owner, item in sources if owner == room.name},
                                         inventory_icon_pixels=icons, verb_icon_ids=verb_icon_ids,
                                         combination_bindings=room_combination_bindings(room.name, rooms),
-                                        traversed_passages=traversed_passages)
+                                        traversed_passages=traversed_passages,
+                                        object_arrival=room.name in native_arrivals)
                       for room in rooms)
     inventory = {(room.name, hotspot.id): (room, hotspot)
                  for room in rooms for hotspot in room.hotspots if hotspot.pickup}

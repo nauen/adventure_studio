@@ -488,15 +488,32 @@ def render_native_hotspot_preview(raw: str, room_name: str, hotspot_id: str | No
     return image
 
 
-def exit_arrival_info(raw: str, room_name: str, hotspot_id: str):
-    """Resolve destination, explicit arrival and normal Ego start."""
+def _exit_arrival_target(raw, room_name, hotspot_id):
     document = parse_document(raw)
     source = next((r for r in document.rooms if r.name == room_name), None)
     hotspot = next((h for h in source.hotspots if h.id == hotspot_id), None) if source else None
     target = next((r for r in document.rooms if r.name == hotspot.exit_destination), None) if hotspot else None
+    return hotspot, target
+
+
+def exit_arrival_objects(raw: str, room_name: str, hotspot_id: str):
+    """Offer only objects in this connection's destination."""
+    hotspot, target = _exit_arrival_target(raw, room_name, hotspot_id)
+    if target is None:
+        return (), None
+    return tuple((f"{obj.label} ({obj.id})", obj.id) for obj in target.hotspots), hotspot.arrival_object
+
+
+def exit_arrival_info(raw: str, room_name: str, hotspot_id: str):
+    """Resolve destination, explicit arrival and normal Ego start."""
+    hotspot, target = _exit_arrival_target(raw, room_name, hotspot_id)
     if target is None:
         return None
-    return target.name, hotspot.arrival_position, (target.ego_start_x, target.ego_start_y)
+    arrival = hotspot.arrival_position
+    if hotspot.arrival_object is not None:
+        obj = next(obj for obj in target.hotspots if obj.id == hotspot.arrival_object)
+        arrival = (obj.x, obj.y)
+    return target.name, arrival, (target.ego_start_x, target.ego_start_y)
 
 
 def exit_arrival_click_position(raw: str, room_name: str, hotspot_id: str,
@@ -514,7 +531,7 @@ def exit_arrival_click_position(raw: str, room_name: str, hotspot_id: str,
 
 
 def render_exit_arrival_preview(raw: str, room_name: str, hotspot_id: str,
-                                 draft: tuple[int, int] | None = None):
+                                 draft: tuple[int, int] | None = None, *, draft_object: str | None = None):
     """Render the destination's saved navigation and entry markers."""
     from PIL import ImageDraw
 
@@ -533,7 +550,13 @@ def render_exit_arrival_preview(raw: str, room_name: str, hotspot_id: str,
     marker(default, (80, 225, 255))
     if saved is not None:
         marker(saved, (255, 190, 60))
-    if draft is not None:
+    if draft_object is not None:
+        _, target = _exit_arrival_target(raw, room_name, hotspot_id)
+        obj = next((obj for obj in target.hotspots if obj.id == draft_object), None)
+        if obj is None:
+            raise ValueError("Eintrittsobjekt ist nicht im gewählten Zielraum.")
+        marker((obj.x, obj.y), (255, 255, 255))
+    elif draft is not None:
         marker(exit_arrival_click_position(raw, room_name, hotspot_id, draft), (255, 255, 255))
     return image
 
@@ -586,7 +609,7 @@ def render_actor_placement_preview(raw: str, actor_id: str, room_name: str,
 
 
 def author_exit_position(raw: str, room_name: str, hotspot_id: str, x: int, y: int, *,
-                         arrival_position=...) -> str:
+                         arrival_position=..., arrival_object=...) -> str:
     """Place an existing exit; an explicit None resets its optional arrival position."""
     document = parse_document(raw)
     room = next((item for item in document.rooms if item.name == room_name), None)
@@ -596,8 +619,13 @@ def author_exit_position(raw: str, room_name: str, hotspot_id: str, x: int, y: i
                          if h.id == hotspot_id and h.exit_destination is not None), None)
     if exit_hotspot is None:
         raise ValueError("Bitte einen vorhandenen Raumausgang wählen")
+    if arrival_object is not ... and arrival_object is not None and arrival_position is ...:
+        arrival_position = None
+    if arrival_position is not ... and arrival_object is ...:
+        arrival_object = None
     updated = replace(exit_hotspot, x=x, y=y, authored_exit_position=True,
-                      arrival_position=exit_hotspot.arrival_position if arrival_position is ... else arrival_position)
+                      arrival_position=exit_hotspot.arrival_position if arrival_position is ... else arrival_position,
+                      arrival_object=exit_hotspot.arrival_object if arrival_object is ... else arrival_object)
     room = replace(room, hotspots=tuple(updated if h.id == hotspot_id else h for h in room.hotspots))
     return _checked(replace(document, rooms=tuple(room if r.name == room_name else r
                                                   for r in document.rooms)))
@@ -617,12 +645,15 @@ def author_exit_connection(raw: str, room_name: str, hotspot_id: str,
         if not hotspot.authored_exit_connection:
             raise ValueError("Das Objekt hat keine freie Raumverbindung")
         updated = replace(hotspot, exit_destination=None, authored_exit_connection=False,
-                          authored_exit_position=False, arrival_position=None)
+                          authored_exit_position=False, arrival_position=None, arrival_object=None)
     else:
         if destination == room_name or destination not in {r.name for r in document.rooms}:
             raise ValueError("Bitte einen anderen vorhandenen Zielraum wählen")
-        if hotspot.arrival_position is not None and destination != hotspot.exit_destination:
-            raise ValueError("Vor Zieländerung die individuellen Ankunftskoordinaten zurücksetzen")
+        if destination != hotspot.exit_destination:
+            if hotspot.arrival_position is not None:
+                raise ValueError("Vor Zieländerung die individuellen Ankunftskoordinaten zurücksetzen")
+            if hotspot.arrival_object is not None:
+                raise ValueError("Vor Zieländerung das Eintrittsobjekt zurücksetzen.")
         updated = replace(hotspot, exit_destination=destination, authored_exit_connection=True)
     room = replace(room, hotspots=tuple(updated if h.id == hotspot_id else h for h in room.hotspots))
     return _checked(replace(document, rooms=tuple(room if r.name == room_name else r
@@ -4187,7 +4218,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if any(r.authored_background and r.name not in {item.name for item in project.rooms}
            for r in native.rooms):
         raise ValueError("Story removed room with authored background")
-    if any(any(h.authored_exit_position or h.arrival_position is not None or h.authored_exit_connection for h in r.hotspots)
+    if any(any(h.authored_exit_position or h.arrival_position is not None or h.arrival_object is not None or h.authored_exit_connection for h in r.hotspots)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
         raise ValueError("Story removed room with authored exit position")
     if any(any(rule.consume_item or rule.authored for rule in r.use_rules)
@@ -4205,7 +4236,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     def reject_removed_hotspot(room, removed):
         if removed.parent_id is not None or any(h.parent_id == removed.id for h in room.hotspots):
             raise ValueError(f"Story removed object with visibility dependency: {room.name}/{removed.id}")
-        if removed.authored_exit_position or removed.arrival_position is not None or removed.authored_exit_connection:
+        if removed.authored_exit_position or removed.arrival_position is not None or removed.arrival_object is not None or removed.authored_exit_connection:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_hotspot_position:
             raise ValueError(f"Story removed positioned native hotspot: {room.name}/{removed.id}")
@@ -4330,10 +4361,12 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                     raise ValueError(f"Story replaced free exit object: {room.name}/{hotspot.id}")
                 hotspot = replace(hotspot, exit_destination=old_hotspot.exit_destination,
                                   authored_exit_connection=True)
-            if old_hotspot.authored_exit_position or old_hotspot.arrival_position is not None:
+            if (old_hotspot.authored_exit_position or old_hotspot.arrival_position is not None
+                    or old_hotspot.arrival_object is not None):
                 if hotspot.exit_destination != old_hotspot.exit_destination:
                     raise ValueError(f"Story changed authored exit destination: {room.name}/{hotspot.id}")
-                hotspot = replace(hotspot, arrival_position=old_hotspot.arrival_position)
+                hotspot = replace(hotspot, arrival_position=old_hotspot.arrival_position,
+                                  arrival_object=old_hotspot.arrival_object)
                 if old_hotspot.authored_exit_position:
                     hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y,
                                       authored_exit_position=True)
