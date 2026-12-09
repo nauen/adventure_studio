@@ -124,11 +124,13 @@ def run(output):
                     text_field.fill(ESCAPE_LAST)
                     text_field.press("Tab")
                     add()
-                    # Keep the known skip action and its persisted state in the
-                    # ordinary interaction controls rather than editing a file.
+                    expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(ESCAPE_LAST[1:]))
+                    # Client-side checking is not a storage acknowledgement.
                     skip = page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True)
                     skip.check()
                     page.get_by_role("button", name="Skip-Einstellung speichern", exact=True).click()
+                    expect(page.locator("#native-project-report :is(textarea,input)").first).to_have_value(
+                        "Escape-Überspringen gespeichert")
                     expect(skip).to_be_checked()
                     download(page, "studio-project-save", "studio-project-download", save)
                     actual_story, actual = parse_studio_project(save.read_text())
@@ -146,6 +148,7 @@ def run(output):
                         if value is not None:
                             expect(page.locator("#native-action-amount input")).to_have_value("40")
                             expect(page.locator("#native-action-x input")).to_have_value("0")
+                    expect(page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True)).to_be_checked()
                     download(page, "native-game-export-button", "native-game-export-file", archive)
         except Exception:
             if page is not None:
