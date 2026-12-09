@@ -38,7 +38,11 @@ class V6PlayfieldBoundsTest(TestCase):
                 self.assertLess(code.index("ResRoom::ASRedrawActiveVerbs();"), code.index("softUserPutOn();"))
                 self.assertNotIn("showVerbs(", code)
                 if skip:
-                    self.assertLess(code.index("override"), code.index("setScreen(0, 144);"))
+                    self.assertIn("cutscene(-1)", code)
+                    self.assertIn("try {", code)
+                    # A wait has no lasting skip effects. ScummC forbids empty blocks.
+                    self.assertNotIn("} override {", code)
+                    self.assertLess(code.index("delaySeconds(1);"), code.index("setScreen(0, 144);"))
 
     def test_normal_editor_saves_clears_and_rejects_stale_scenes(self):
         raw = canonical_json(GameDocument("Scene", (scrolling_fixture(), destination_fixture())))
