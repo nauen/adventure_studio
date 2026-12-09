@@ -87,3 +87,21 @@ class NormalDoorObjectArrival(TestCase):
         actual = next(o for r in parse_document(updated).rooms if r.name == "Harbor"
                       for o in r.hotspots if o.id == "Door")
         self.assertEqual((actual.arrival_object, actual.arrival_position), ("Back2", None))
+
+    @skipUnless(find_spec("gradio"), "Studio dependencies unavailable")
+    def test_equivalent_room_refresh_does_not_replace_an_unsaved_arrival_choice(self):
+        import gradio as gr
+        from adventure_studio.studio_gradio import make_app
+        with TemporaryDirectory() as work:
+            _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        callbacks = make_app().fns.values()
+        refresh = next(binding.fn for binding in callbacks
+                       if getattr(binding.fn, "__name__", "") == "native_exit_fields")
+        *fields, context = refresh(raw, "Harbor", "Door", None)
+        self.assertIn(("back (Back2)", "Back2"), fields[-1]["choices"])
+        self.assertEqual(refresh(raw, "Harbor", "Door", context),
+                         tuple(gr.skip() for _ in range(len(fields) + 1)))
+        moved = author_exit_position(raw, "Harbor", "Door", 240, 100, arrival_object="Back2")
+        *saved, changed = refresh(moved, "Harbor", "Door", context)
+        self.assertNotEqual(changed, context)
+        self.assertEqual(saved[-1]["value"], "Back2")
