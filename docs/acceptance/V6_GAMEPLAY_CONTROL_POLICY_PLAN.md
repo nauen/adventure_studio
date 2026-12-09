@@ -51,3 +51,25 @@ anschließendem ungeprüftem Hoch-/Runterzählen genügt nicht.
    unverändertem ScummVM abspielen. Beide Station-7-Enden und den
    Kontrollspielstand beibehalten. Nicht allein aus Zählerwerten auf
    sichtbares oder interaktives Verhalten schließen.
+
+## Präzisierung der kleinsten Laufzeitlösung
+
+Im [klassischen Laufzeitstart](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/scumm.cpp#L1977-L1978)
+sind beide Kanäle 0. Die üblichen Road-Hooks dürfen beim Anzeigen und Verbergen
+nur die eigene Sperre ändern, nicht den gespeicherten Autorenwunsch. Für
+Projekte mit diesen Aktionen lässt sich die vorhandene Road-Basissperre
+deshalb ebenfalls mit ausgeglichenem Soft-On/Off umschalten. Der bestehende
+Road-Zustand bleibt für Mauswache und Satzsteuerung unverändert maßgeblich.
+Je ein Autorenbit verhindert wiederholtes Abziehen und addiert die eigene
+Einheit nur zurück, wenn sie vorher abgezogen wurde. Die temporären Regeln
+behalten ihre bisherigen paarigen Befehle. Projekte ohne die neuen Aktionen
+behalten ihren unveränderten Export. Das ist zunächst ein Quellenvertrag,
+kein Spielnachweis.
+
+Beide Felder sind im
+[Interpreter vorzeichenbehaftet](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/scumm.h#L1238)
+und werden im [Spielstand](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/saveload.cpp#L1465-L1470)
+mitgespeichert. Die Abnahme gibt dieselbe Sperranweisung zweimal aus,
+gibt einmal frei und versucht danach einen neuen Klick. Einen beim
+Sperren gestarteten Ablauf die Freigabe ausführen lassen; die auslösende
+Interaktion enthält dafür bewusst keine Warteaktion.
