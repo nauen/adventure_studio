@@ -34,3 +34,18 @@ Speichern, bei 430 px öffnen, Desktop-/Handyexport vergleichen, beide
 Station-7-Enden samt Kontrollspielstand bewahren. Keine handgeänderte
 Exportdatei. Dieses Dokument bereitet Arbeit vor und behauptet noch
 keinen neuen Studio-Nachweis.
+
+## Nachweis im regulären Studio
+
+In Station 7 wurde eine Raummeldung mit benannter Spielvariable, Text
+davor und danach im normalen Editor erstellt, gespeichert und bei
+430 px erneut geöffnet. Desktop- und Handyexport sind bytegleich:
+`13ed209b39f23994c8b9ba8920280724496fc56d1ec0941a6e55d0195562b8df`.
+[Studio- und Exportnachweis](https://github.com/nauen/adventure_studio/actions/runs/48407587535/artifacts/16335488684).
+
+Unverändertes ScummVM zeigt in demselben Export zuerst „Pressure (100%):
+37 bar“ und nach der Änderung der Spielvariable „Pressure (100%): -2 bar“.
+Beide Ausgaben stimmen pixelgleich mit den getrennten statischen
+Vergleichsmeldungen am selben Ort überein. Das Prozentzeichen bleibt
+Text. Beide Enden und der Kontrollspielstand bleiben erhalten.
+[ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/48412493820/artifacts/16340395128).
