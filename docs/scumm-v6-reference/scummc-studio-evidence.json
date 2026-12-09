@@ -2,6 +2,29 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:startRoomWithEgo": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Raumwechsel und Eintrittspunkte sind bereits authorierbar. Der reguläre Generator nutzt startRoom und eigene Platzierung; ein direkter Nachweis des Zielobjekt-Einstiegs fehlt.",
+      "export": "Der v6-Befehl startet den Zielraum am bezeichneten Objekt mit der Spielfigur, zentriert die Kamera auf ihr und lässt sie optional zu einem zweiten Punkt laufen. X = −1 bedeutet, nicht weiterzulaufen.",
+      "offen": "Leuchtturm-Hin- und Rückweg mit zwei Eintrittsobjekten vergleichen: gültiger Ziel-Anlaufpunkt, Stand beim Eintritt, optionaler Nachlauf und Kamera; bestehende Rückwegsperre erhalten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L970-L981",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1695-L1717"
+      ]
+    },
+    "builtin:setRoomScroll": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kameraschnitt, Schwenk und Folgen sind bereits authorierbar. Zwei frei wählbare horizontale Kameragrenzen sind kein nachgewiesener Studio-Ablauf.",
+      "export": "Der v6-Interpreter setzt Unter- und Obergrenze des Kamera-Mittelpunkts und begrenzt beide auf den darstellbaren Bereich der aktuellen Raumbreite. Das ändert keine begehbaren Flächen.",
+      "offen": "Im breiten Leuchtturm-Raum eine Teilstrecke und ihre Aufhebung authorieren. Spielfigur läuft über beide Kameragrenzen hinaus, Seitenlage des sichtbaren Bildes bleibt dort bis zur Freigabe stabil.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L369-L378",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2087-L2100",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/camera.cpp#L96-L148"
+      ]
+    },
     "builtin:stopObjectScript": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
