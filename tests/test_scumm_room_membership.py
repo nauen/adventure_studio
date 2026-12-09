@@ -19,11 +19,11 @@ class RoomMembershipSource(TestCase):
     def test_native_helper_cleans_up_and_restores_input_register_before_return(self):
         source, header = install_room_object_membership(
             "room ResRoom {\n    script main (int bootParam) {}\n}\n", "room ResRoom;\n")
-        self.assertIn("ASRoomMembershipReturnSlot @254", source)
+        self.assertIn("VAR_RETURN = found;", source)
         self.assertIn("slot < actualObjects[0] && !found", source)
         self.assertEqual(source.count("getRoomObjects(VAR_ROOM)"), 1)
         self.assertLess(source.index("undim(actualObjects);"), source.index("VAR_KEYPRESS = previousKey;"))
-        self.assertLess(source.index("VAR_KEYPRESS = previousKey;"), source.index("return found;"))
+        self.assertLess(source.index("VAR_KEYPRESS = previousKey;"), source.index("VAR_RETURN = found;"))
         self.assertIn("script ResRoom::ASRoomObjectLoaded;", header)
 
     def test_scoped_subjects_round_trip_and_generate_room_imports(self):

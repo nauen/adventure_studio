@@ -17,9 +17,8 @@ def install_room_object_membership(source, header):
     entries = tuple(re.finditer(r"^    script main[ \t]*\(", source, re.M))
     if len(entries) != 1 or ROOM_OBJECT_MEMBERSHIP in source or ROOM_OBJECT_MEMBERSHIP in header:
         raise ValueError("Die native Startvorlage für die Raumobjekt-Abfrage fehlt.")
-    # ScummC lowers value-returning scripts to writing variable 254. Declaring
-    # the native slot makes even an otherwise tiny project link enough globals.
-    declarations = "int ASRoomMembershipReturnSlot @254;\n"
+    # ScummC reads VAR_RETURN after a value-returning script. Naming
+    # that existing slot lets sld index it even in a tiny project.
     routine = f"""    script {ROOM_OBJECT_MEMBERSHIP}(int objectId) {{
         int *actualObjects;
         int previousKey, slot, found;
@@ -33,10 +32,11 @@ def install_room_object_membership(source, header):
         }}
         undim(actualObjects);
         VAR_KEYPRESS = previousKey;
-        return found;
+        VAR_RETURN = found;
+        return;
     }}
 
 """
     position = entries[0].start()
-    return (declarations + source[:position] + routine + source[position:],
+    return (source[:position] + routine + source[position:],
             header + f"\nscript ResRoom::{ROOM_OBJECT_MEMBERSHIP};\n")
