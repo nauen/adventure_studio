@@ -48,6 +48,7 @@ from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render
 from .scumm_costume import CostumeAnimation, CostumeDirection
 from .scumm_proximity import DISTANCE_PREFIX, DistancePredicate
 from .studio_proximity import parse_relative_distance
+from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
@@ -4737,6 +4738,8 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         return f"{predicate.subject} {'in Bewegung' if predicate.want else 'steht'} im Raum"
     if predicate.kind == "actor-in-current-room":
         return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}"
+    if predicate.kind == ROOM_OBJECT_MEMBERSHIP_KIND:
+        return f"{predicate.subject} im aktuellen Raum {'geladen' if predicate.want else 'nicht geladen'}"
     if predicate.kind == ROOM_OBJECT_SCRIPT_RUNNING:
         return f"Objektablauf von {predicate.subject} {'läuft' if predicate.want else 'läuft nicht'}"
     if predicate.kind == ROOM_CUE_RUNNING:
@@ -4971,6 +4974,14 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target is None:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=None)
+    if isinstance(target, str) and target.startswith(f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:"):
+        root, _, selected = target.rpartition(":")
+        if selected not in ("loaded", "absent"):
+            raise ValueError("Bitte wählen, ob das Objekt im Raum geladen sein soll.")
+        subject = root.removeprefix(f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:")
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=NativePredicate(
+                        ROOM_OBJECT_MEMBERSHIP_KIND, subject, selected == "loaded"))
     if operator == "one_of":
         from .scumm_membership import membership_values
         if not isinstance(target, str) or not target.startswith("var:"):
