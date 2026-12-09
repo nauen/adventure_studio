@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                music_beat_coordinates, music_loop_arguments)
-from .scumm_music_queue import QueueMusicStartStep, plan_queued_music
+from .scumm_music_queue import ClearMusicQueueStep, QueueMusicStartStep, plan_queued_music
 from .palette_animation import PaletteCycle
 from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection, CostumeLayerTrack,
                            CostumeFrame, validate_costume, write_costume_sources)
@@ -229,7 +229,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return isinstance(step, (SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleMusicStatusStep, QueueMusicStartStep)) or (
+    return isinstance(step, (SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleMusicStatusStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -715,7 +715,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | QueueMusicStartStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -858,6 +858,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, SampleMusicStatusStep)
         else {"type": "queue_music_start", **vars(step)}
         if isinstance(step, QueueMusicStartStep)
+        else {"type": "clear_music_queue"}
+        if isinstance(step, ClearMusicQueueStep)
         else {"type": "shuffle_state_list", **vars(step)}
         if isinstance(step, ShuffleStateListStep)
         else {"type": "object_class", **vars(step)}
@@ -2065,6 +2067,8 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction music start requires music in the sequence room")
                 if step.music_id is not None and (not isinstance(step.music_id, str) or step.music_id not in music_by_id):
                     raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
+            elif isinstance(step, ClearMusicQueueStep):
+                pass  # The native operation has no operands.
             elif isinstance(step, QueueMusicStartStep):
                 pass  # The shared marker plan validates all tracks and their combined ID usage.
             elif isinstance(step, SampleMusicStatusStep):
@@ -2543,6 +2547,9 @@ def _parse_steps(raw_steps) -> tuple:
                                     "capture_at_cue_start"}, {"type", "name", "value"})
             steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False),
                                               step.get("random_upper"), step.get("capture_at_cue_start", False)))
+        elif kind == "clear_music_queue":
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(ClearMusicQueueStep())
         elif kind == "queue_music_start":
             fields = {"type", "source", "music_id", "beat"}
             step = _only(raw_step, fields, fields)
