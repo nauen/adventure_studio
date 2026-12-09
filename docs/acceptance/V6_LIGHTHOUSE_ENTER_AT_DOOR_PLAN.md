@@ -44,3 +44,27 @@ lassen. Der [gepinnte ScummC-v6-Variablensatz](https://github.com/AlbanBedel/scu
 deklariert `VAR_WALKTO_OBJ`; der Interpreter setzt und löscht diese
 Variable selbst. Das Studio muss sie nicht schreiben. Die Prüfung umfasst
 Zielräume mit und ohne bereits authorierte Ankunftskoordinaten.
+
+### Konkrete Prüfpunkte im bestehenden Leuchtturm
+
+Der [bereits exportierte Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/48234983183/artifacts/16251722050)
+enthält in der Werkstatt zwei unterscheidbare Zielobjekte. In der
+verlinkten `tentacle.001` haben `Back2` (Ressource 22) und `Door2`
+(Ressource 23) je ein passendes CDHD/IMHD-Paar. Ihre Anlaufpunkte sind
+(120, 100) und (280, 100); beide haben den IMHD-Offset (0, 0). Das folgt
+dem [v6-Leser für Objektposition und Ausrichtung](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/object.cpp#L442-L507).
+Die bisher gespeicherte Ankunft am Hafenausgang ist (60, 100). Drei
+unterschiedliche Positionen machen ein Überschreiben erkennbar.
+
+- Am Hafenausgang zwei Interaktionen mit der vorhandenen Bedingung
+  „Tür offen“ testen. Bei geschlossener Tür bleiben beide im Hafen.
+- Erst direkt an `Workshop::Back2` ankommen. Der erste ruhende Frame
+  muss (120, 100) statt der alten Ankunft (60, 100) zeigen.
+- Zurück zum Hafen, den zweiten Ablauf auch mit Escape auslösen:
+  `Workshop::Door2` lädt am Eintrittspunkt (280, 100), dann läuft
+  Ego zu (208, 123). Eintritt und Bewegung getrennt beobachten.
+- Die alte WalkTo-Aktion und ihre gespeicherte Ankunft unverändert
+  lassen; Rückweg und beide regulären Abschlüsse weiter prüfen.
+
+Die beobachtbaren Punkte sind eine Testvorbereitung, keine bereits
+geprüften Studio-Aktionen oder Spielabläufe.
