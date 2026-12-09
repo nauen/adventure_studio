@@ -38,7 +38,7 @@ from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges,
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
 from .scumm_custom_verbs import CustomVerb, validate_custom_verbs
-from .scumm_verb_presentation import VerbIconBinding, VerbPresentationStep
+from .scumm_verb_presentation import SCREEN_VERBS, VerbIconBinding, VerbPresentationStep, VerbSnapshotStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
@@ -769,7 +769,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1056,6 +1056,8 @@ def _step_dict(step) -> dict:
               **({"alignment": step.alignment} if step.alignment is not None else {}),
               **({"clip_right": step.clip_right} if step.clip_right is not None else {})}
         if isinstance(step, RoomNoticeStep)
+        else {"type": "verb_snapshot", "operation": step.operation, "verbs": list(step.verbs), "bank": step.bank}
+        if isinstance(step, VerbSnapshotStep)
         else {"type": "verb_presentation", "verb": step.verb,
               **({"label": step.label} if step.label is not None else {}),
               **({"key": step.key} if step.key is not None else {}),
@@ -1882,7 +1884,9 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError(f"{actor.id}: „{cue}“ ist kein vorhandener spielweiter Hintergrundablauf.")
 
     timed_targets = set()
-    allowed_verbs = set(INTERACTION_SEQUENCE_VERBS).union(verb.id for verb in document.custom_verbs)
+    custom_verb_ids = {verb.id for verb in document.custom_verbs}
+    allowed_verbs = set(INTERACTION_SEQUENCE_VERBS) | custom_verb_ids
+    snapshot_verbs = SCREEN_VERBS.keys() | custom_verb_ids
     for sequence in document.interaction_sequences:
         if not isinstance(sequence, InteractionSequence):
             raise ValueError("Invalid typed interaction sequence")
@@ -2399,6 +2403,9 @@ def _validate_document(document: GameDocument) -> None:
                         (actor.id, room.name) not in transfer_destinations)
                         or step.direction not in ("N", "E", "S", "W")):
                     raise ValueError("Interaction facing requires an Actor in the room and a cardinal direction")
+            elif isinstance(step, VerbSnapshotStep):
+                if not snapshot_verbs.issuperset(step.verbs):
+                    raise ValueError("Der Menüsatz verweist auf eine nicht vorhandene sichtbare Spielaktion.")
             elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep, PauseGameStep, DrawScreenRectangleStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
@@ -2899,6 +2906,12 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "cue_id", "operation"}
             step = _only(raw_step, fields | {"timeout_seconds"}, fields)
             steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds")))
+        elif kind == "verb_snapshot":
+            keys = {"type", "operation", "verbs", "bank"}
+            step = _only(raw_step, keys, keys)
+            if not isinstance(step["verbs"], list):
+                raise ValueError("Menüsatz-Spielaktionen müssen als Liste vorliegen.")
+            steps.append(VerbSnapshotStep(step["operation"], tuple(step["verbs"]), step["bank"]))
         elif kind == "verb_presentation":
             step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
             steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))

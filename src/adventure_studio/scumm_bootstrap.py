@@ -806,7 +806,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
-    from .scumm_verb_presentation import VerbPresentationStep, emit_verb_presentation
+    from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
                                           NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
@@ -855,8 +855,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     list_lengths = {entry.id: len(entry.values) for entry in state_lists}
 
+    def tracks_verb_snapshots(sequence):
+        return sequence.skippable and any(isinstance(step, VerbSnapshotStep) for step in sequence.steps)
+
     def ordered_value_steps(sequence):
-        return any(requires_ordered_value_commit(step) for step in sequence.steps)
+        return tracks_verb_snapshots(sequence) or any(requires_ordered_value_commit(step) for step in sequence.steps)
 
     def valid_list_index(name):
         dynamic = dynamic_state_list_cell(name)
@@ -1371,6 +1374,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep)
 
     def instructions_for(sequence, final_positions, track_variables, track_motion, restore):
+        track_verbs = tracks_verb_snapshots(sequence)
         track_camera = tracks_ordered_camera(sequence)
         track_music = tracks_ordered_music(sequence)
         instructions = []
@@ -1606,6 +1610,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(room_object_start_source(step, "            "))
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
+            elif isinstance(step, VerbSnapshotStep):
+                instructions.append(step.scummc("            "))
             elif isinstance(step, VerbPresentationStep):
                 instructions.append(emit_verb_presentation(step, "            ",
                                     voice_charset.byte_for if voice_charset else None,
@@ -1652,6 +1658,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleRoomPositionStep, SampleMusicStatusStep, SampleMusicQueueStep)))
+                    or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep)))
                     or (track_music and is_ordered_music_action(step))
                     or (track_motion and isinstance(step, ordered_motion))
                     or (track_camera and isinstance(step, ordered_camera))):
@@ -1671,6 +1678,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return "".join(instructions), pending
 
     def playable_sequence(sequence):
+        track_verbs = tracks_verb_snapshots(sequence)
         final_positions = pending_music_positions(sequence)
         track_motion = tracks_named_motion(sequence)
         track_camera = tracks_ordered_camera(sequence)
@@ -1879,7 +1887,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_room_locks[step.room] = step.operation
             elif isinstance(step, CostumeProtectionStep):
                 final_costume_locks[step.costume] = step.operation
-            elif isinstance(step, VerbPresentationStep):
+            elif isinstance(step, VerbPresentationStep) and not track_verbs:
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
                     step.verb, step.label if step.label is not None or not old else old.label,

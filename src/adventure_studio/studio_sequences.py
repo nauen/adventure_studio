@@ -21,7 +21,7 @@ from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
 from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
-from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep,
+from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep, VERB_SNAPSHOT_LABELS, VerbSnapshotStep,
                                      key_for_form, key_from_form)
 from .scumm_walk_target import (
     FACE_ACTOR_KIND, FACE_OBJECT_KIND, FACE_TARGET_KINDS, FaceActorTargetStep,
@@ -5233,6 +5233,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{label}: {step.music_id}" if step.music_id is not None else label
     if isinstance(step, SoundEffectStep):
         return f"Sound {step.sound_id}: {SOUND_EFFECT_LABELS[step.operation].removeprefix('Sound').lstrip(' -')}"
+    if isinstance(step, VerbSnapshotStep):
+        return f"{VERB_SNAPSHOT_LABELS[step.operation]} {step.bank}: " + ", ".join(SCREEN_VERBS.get(v, v) for v in step.verbs)
     if isinstance(step, VerbPresentationStep):
         changes = ([f"Name: {step.label}"] if step.label is not None else [])
         if step.key is not None:
@@ -5400,7 +5402,12 @@ def render_room_palette_action_preview(raw, room_name, kind, amount, x, y, value
 def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
-                direction: str | None, subtitle: str | None = None, *, rectangle_corner=None):
+                direction: str | None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None):
+    if kind in VERB_SNAPSHOT_LABELS.values():
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Ein Menüsatz braucht eine ganze Nummer von 1 bis 255.")
+        operation = next(op for op, label in VERB_SNAPSHOT_LABELS.items() if label == kind)
+        return VerbSnapshotStep(operation, tuple(snapshot_verbs or ()), int(amount))
     if kind == DRAW_SCREEN_RECTANGLE_KIND:
         corners = (x, y, *(rectangle_corner or (None, None)))
         if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value
@@ -5733,7 +5740,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
-                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None) -> str:
+                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None, snapshot_verbs=None) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
     if verb not in INTERACTION_SEQUENCE_VERBS and not any(item.id == verb for item in document.custom_verbs):
@@ -5743,7 +5750,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     if verb != "Use" and use_item_id is not None:
         raise ValueError("Inventarquelle nur bei Use wählen")
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
-                       rectangle_corner=rectangle_corner)
+                       rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs)
     key = (room, hotspot_id, verb)
     sequences = list(document.interaction_sequences)
     index = next((index for index, item in enumerate(sequences)
@@ -5781,7 +5788,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                                   actor_id: str | None, animation: str | None,
                                   target_id: str | None, amount: int | float | None,
                                   x: int | float | None = None, y: int | float | None = None,
-                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None) -> str:
+                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None) -> str:
     """Append to an existing guarded or unguarded variant, preserving its trigger."""
     document = parse_document(raw)
     index = next((i for i, sequence in enumerate(document.interaction_sequences)
@@ -5789,7 +5796,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
-                       rectangle_corner=rectangle_corner)
+                       rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs)
     sequences = list(document.interaction_sequences)
     sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
@@ -5799,7 +5806,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
                           x: int | float | None = None, y: int | float | None = None,
-                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None) -> str:
+                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None) -> str:
     """Edit an existing action in place without changing its order or trigger."""
     document = parse_document(raw)
     if step_number is None or type(step_number) not in (int, float) or int(step_number) != step_number:
@@ -5813,7 +5820,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
-                       rectangle_corner=rectangle_corner)
+                       rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
         if original.native_mouth_ticks and original.sound_id != replacement.sound_id:
@@ -5939,6 +5946,9 @@ def _step_fields(step):
         return (ROOM_PROTECTION_LABELS[step.operation], None, None, step.room, 1, 320, 100, "S")
     if isinstance(step, RoomEvictionHintStep):
         return (ROOM_EVICTION_HINT_KIND, None, None, step.room, 1, 320, 100, "S")
+    if isinstance(step, VerbSnapshotStep):
+        return (VERB_SNAPSHOT_LABELS[step.operation], None, None, None, step.bank,
+                None, None, "S", "", step.verbs)
     if isinstance(step, DrawScreenRectangleStep):
         return (DRAW_SCREEN_RECTANGLE_KIND, None, None, None, step.palette_index,
                 *step.first, "S", "", *step.second)

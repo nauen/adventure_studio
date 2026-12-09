@@ -6,6 +6,9 @@ from .scumm_room_notice import RoomNoticeStep, room_notice_literal
 
 
 VERB_PRESENTATION_KIND = "Spielverb beschriften oder Taste ändern"
+VERB_SNAPSHOT_LABELS = {"save": "Menüsatz merken", "restore": "Menüsatz zurückholen",
+                        "delete": "Menüsatz verwerfen"}
+VERB_SNAPSHOT_COMMANDS = {"save": "saveVerbs", "restore": "restoreVerbs", "delete": "deleteVerbs"}
 # Only visible classic verbs: the Road bootstrap keeps WalkTo as the
 # default sentence action but never turns its verb slot on.
 SCREEN_VERBS = {
@@ -52,6 +55,29 @@ class VerbPresentationStep:
             RoomNoticeStep(self.label, presentation="raster")
         if self.key is not None and (type(self.key) is not int or not 0 <= self.key <= 255):
             raise ValueError("Das Tastenkürzel braucht einen darstellbaren SCUMM-Tastenwert.")
+
+
+@dataclass(frozen=True)
+class VerbSnapshotStep:
+    operation: str
+    verbs: tuple[str, ...]
+    bank: int
+
+    def __post_init__(self):
+        if not isinstance(self.operation, str) or self.operation not in VERB_SNAPSHOT_COMMANDS:
+            raise ValueError("Ungültige Aktion für Menüsatz.")
+        if (not isinstance(self.verbs, tuple) or not self.verbs
+                or any(not isinstance(verb, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", verb)
+                       for verb in self.verbs)
+                or len(set(self.verbs)) != len(self.verbs)):
+            raise ValueError("Für den Menüsatz unterschiedliche vorhandene Spielaktionen wählen.")
+        # ScummVM v2.9.0 saves the bank as a byte. Zero means an active slot.
+        if type(self.bank) is not int or not 1 <= self.bank <= 255:
+            raise ValueError("Ein Menüsatz braucht eine ganze Nummer von 1 bis 255.")
+
+    def scummc(self, indent):
+        command = VERB_SNAPSHOT_COMMANDS[self.operation]
+        return "".join(f"{indent}{command}({verb},{verb},{self.bank});\n" for verb in self.verbs)
 
 
 def key_from_form(value):
