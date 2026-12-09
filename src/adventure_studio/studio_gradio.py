@@ -461,7 +461,8 @@ def make_app():
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT)
-    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POSITION_VALUE_KIND)
+    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
+                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
