@@ -270,14 +270,15 @@
     "builtin:panCameraTo": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
-      "studio": "Native Interaktionsabläufe → Kamera schwenken.",
-      "export": "Horizontaler Kameraschwenk mit Wartepunkt in Station 7. Im Leuchtturm wurde im selben Browserexport eine wirkliche Fahrt X480 → X240 mit 29 tatsächlich sichtbaren Zwischenpositionen beobachtet, klar vom vorherigen und folgenden Schnitt unterschieden.",
-      "offen": "Kamerafahrt als frei kombinierbare Timeline-Spur und Skip-Endzustände separat nachweisen.",
+      "studio": "Native Interaktionsabläufe → Kamera schwenken. Alternativ zu einem im Spiel gemerkten X-Wert schwenken und auf die Kamera warten.",
+      "export": "Horizontaler Kameraschwenk mit Wartepunkt in Station 7. Im Leuchtturm wurde im selben Browserexport eine wirkliche Fahrt X480 → X240 mit 29 tatsächlich sichtbaren Zwischenpositionen beobachtet, klar vom vorherigen und folgenden Schnitt unterschieden. Im bei 430 px wieder geöffneten Leuchtturm-Export führte gespeichertes X480 zu 39 sichtbaren Zwischenpositionen. Änderung des Werts während des Schwenks und ein späteres ungültiges Ziel ändern ihn nicht. Escape überspringt die Haltezeiten und erreicht den normalen Endausschnitt. Beide Endläufe und die Vordergrundverdeckung bleiben erhalten.",
+      "offen": "Kamerafahrt als frei kombinierbare Timeline-Spur und weitere Skip-Kontexte separat nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/panCameraTo.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729",
         "https://github.com/nauen/adventure_studio/actions/runs/47488311746/artifacts/15919916118",
-        "https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223"
+        "https://github.com/nauen/adventure_studio/actions/runs/47490788839/artifacts/15920880223",
+        "https://github.com/nauen/adventure_studio/actions/runs/48190882492/artifacts/16230808118"
       ]
     },
     "builtin:setActorLayer": {
