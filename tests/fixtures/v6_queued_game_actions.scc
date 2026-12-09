@@ -1,0 +1,59 @@
+// Compare a completed queued action with cancellation from its independent owner.
+#include <scummVars6.s>
+
+int Started, Completed, IndependentDone;
+verb Activate;
+
+room Result {
+    image = "Room.bmp";
+    chset Gui @1 = "Fixture.char";
+    object First {
+        x = 200; y = 64; w = 16; h = 16;
+        name = "First";
+        states = {{0, 0, "Art.bmp"}};
+        state = 0;
+    }
+    object Second {
+        x = 224; y = 64; w = 16; h = 16;
+        name = "Second";
+        states = {{0, 0, "Art.bmp"}};
+        state = 0;
+    }
+
+    script VerifyCommand(int verbId, int objectA, int objectB) {
+        Started += 1;
+        delaySeconds(2);
+        Completed += 1;
+    }
+
+    script Independent() {
+        delaySeconds(3);
+        IndependentDone = 1;
+    }
+
+    script main(int bootParam) {
+        setScreen(0,144);
+        startRoom(Result);
+        VAR_SENTENCE_SCRIPT = VerifyCommand;
+        delaySeconds(1);
+        doSentence(Activate,First,0,0);
+        waitForSentence();
+        if (Started == 1 && Completed == 1) {
+            drawBox(60,48,67,55,2);
+        }
+        Independent();
+        doSentence(Activate,Second,0,0);
+        delaySeconds(1);
+        if (Started == 2 && Completed == 1) {
+            drawBox(120,48,127,55,3);
+        }
+        stopSentence();
+        waitForSentence();
+        delaySeconds(3);
+        if (Started == 2 && Completed == 1 && IndependentDone == 1) {
+            drawBox(180,48,187,55,4);
+        }
+        delaySeconds(8);
+        pauseGame();
+    }
+}

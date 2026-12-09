@@ -1,6 +1,7 @@
 """Normal room interaction controls for a named background action list."""
 
 from .scumm_cue_handoff import cue_handoff_targets
+from .scumm_queued_game_actions import QUEUED_GAME_ACTIONS
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
@@ -29,8 +30,9 @@ def build_room_cue_controls(gr):
 
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
+    queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten",
-             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values())
+             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
                     "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Verlassen oder beim Spielstart beginnen. "
@@ -123,8 +125,12 @@ def build_room_cue_controls(gr):
                                              value=no_handoff)
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
                              **({"value": item.id if item else None} if activate else {}))
+            # A step index belongs to the selected routine. Carrying index 1
+            # into another routine would look selected without ever loading
+            # that routine's fields when the author opens the same index.
+            retain_step = (activate or not different_cue) and selected_step in range(len(actions))
             return (pick, name, gr.update(choices=options,
-                    value=selected_step if selected_step in range(len(actions)) else None), identity, selected_scope,
+                    value=selected_step if retain_step else None), identity, selected_scope,
                     selected_trigger, selected_continues, selected_overlaps, selected_handoff)
 
         inputs = [native, room, cue, section, step, snapshot]
@@ -145,9 +151,9 @@ def build_room_cue_controls(gr):
                     [native, room], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part):
-            actions = ("Warten", *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values()) if mode == "game" else kinds
+            actions = ("Warten", *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "on_cancel":
-                actions = tuple(action for action in actions if action != CAPTURE_CUE_VALUE_KIND)
+                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *queue_kinds))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         def scope_trigger_options(mode, previous):

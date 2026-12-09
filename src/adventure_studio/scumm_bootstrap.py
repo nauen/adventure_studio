@@ -1091,7 +1091,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         bounds = " && ".join(dict.fromkeys(b for b in (valid_list_index(step.index), valid_list_index(step.name)) if b))
         return f"if ({bounds}) {{ {code} }}" if bounds else code
 
+    from .scumm_queued_game_actions import QueuedGameActionStep
+
     def cue_action(step, indent, captured=None):
+        if isinstance(step, QueuedGameActionStep):
+            return step.scummc(indent)
         if isinstance(step, GameplayControlStep):
             return f"{indent}{gameplay_control_action(step)}\n"
         if isinstance(step, SoundEffectStep):
