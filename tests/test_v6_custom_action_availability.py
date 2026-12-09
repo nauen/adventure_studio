@@ -1,6 +1,7 @@
 """Existing game-action presentation must work for authored actions too."""
 from unittest import TestCase
 
+from adventure_studio.scumm_custom_verbs import CustomVerb, install_custom_verbs
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_verb_presentation import VERB_PRESENTATION_KIND
 from adventure_studio.studio_sequences import (
@@ -21,3 +22,14 @@ class CustomActionAvailability(TestCase):
         self.assertEqual(len(parse_document(raw).custom_verbs), 1)
         with self.assertRaises(ValueError):
             remove_custom_verb(raw, verb)
+
+    def test_global_redraw_preserves_own_actions_hidden_and_disabled_modes(self):
+        original = ("        setCurrentVerb(invUp);\n"
+                    "        undim(vrb);\n"
+                    "        if(isAnyOf(cmd,[Close, TalkTo, Pull ])) {\n"
+                    "            resetSntc(cmd);\n")
+        verb = CustomVerb("ASCustomVerb0", "Scannen", 10, 192, ord("z"))
+        source, _ = install_custom_verbs(original, "", (verb,), track_availability=True)
+        self.assertIn(f"if(!(show) || ASVerbAvailability[{verb.id}] == 2) setVerbOff();", source)
+        self.assertIn(f"else if(ASVerbAvailability[{verb.id}] == 1) verbDim();", source)
+        self.assertIn(f"Pull ]) || cmd == {verb.id})", source)

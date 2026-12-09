@@ -499,7 +499,8 @@ def make_app():
         if kind in ("Spielvariable setzen", "Spielvariable ändern", *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions):
             return live_value_choices(document)
         if kind == VERB_PRESENTATION_KIND:
-            return [(name, "verb:" + verb) for verb, name in SCREEN_VERBS.items()]
+            return [*((name, "verb:" + verb) for verb, name in SCREEN_VERBS.items()),
+                    *((verb.label, "verb:" + verb.id) for verb in document.custom_verbs)]
         if kind in ROOM_CACHE_KINDS:
             return [(f"Raum: {name}", name) for name in rooms]
         if kind in SOUND_EFFECT_KINDS:

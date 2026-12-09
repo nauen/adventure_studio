@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import re
 
 from .scumm_room_notice import RoomNoticeStep, room_notice_literal
+from .scumm_verb_presentation import verb_visibility_commands
 
 
 # These shortcuts already select classic verbs or control the stock bootstrap.
@@ -46,7 +47,7 @@ def validate_custom_verbs(verbs):
         raise ValueError("Wähle für jede eigene Spielaktion einen eigenen Startpunkt in der Leiste.")
 
 
-def install_custom_verbs(source, header, verbs, *, byte_for=None):
+def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availability=False):
     if not verbs:
         return source, header
     start = "        setCurrentVerb(invUp);\n"
@@ -68,12 +69,10 @@ def install_custom_verbs(source, header, verbs, *, byte_for=None):
         ))
         if verb.key:
             init.append(f"        setVerbKey({verb.key});")
-        visibility.extend((
-            f"        setCurrentVerb({verb.id});",
-            "        if(show) setVerbOn();",
-            "        else setVerbOff();",
-            "        redrawVerb();",
-        ))
+        modes = (verb_visibility_commands(verb.id, "show") if track_availability else
+                 ("if(show) setVerbOn();", "else setVerbOff();"))
+        visibility.extend((f"        setCurrentVerb({verb.id});",
+                           *("        " + command for command in modes), "        redrawVerb();"))
         selection.append(f"cmd == {verb.id}")
     source = source.replace(start, "\n".join(init) + "\n\n" + start, 1)
     source = source.replace(end, end + "\n" + "\n".join(visibility) + "\n", 1)
