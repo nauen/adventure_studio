@@ -1,7 +1,8 @@
 """Existing doors should reach a chosen entry object through ordinary Walk To."""
+from importlib.util import find_spec
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_project import canonical_json, parse_document
@@ -67,3 +68,22 @@ class NormalDoorObjectArrival(TestCase):
             restored = author_exit_position(raw, "Harbor", "Door", 240, 100, arrival_position=(60, 100))
             self.assertEqual(exit_arrival_objects(restored, "Harbor", "Door")[1], None)
             self.assertEqual(exit_arrival_info(restored, "Harbor", "Door")[1], (60, 100))
+
+    @skipUnless(find_spec("gradio"), "Studio dependencies unavailable")
+    def test_saving_the_door_refreshes_its_saved_preview_in_the_same_event(self):
+        from adventure_studio.studio_gradio import make_app
+        with TemporaryDirectory() as work:
+            _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        callbacks = make_app().fns.values()
+        save = next(binding for binding in callbacks
+                    if getattr(binding.fn, "__name__", "") == "native_exit_author")
+        records = {component.elem_id for component in save.outputs if hasattr(component, "elem_id")}
+        self.assertTrue({"native-arrival-preview", "native-arrival-target"} <= records)
+        result = save.fn(raw, "Harbor", "Door", 240, 100, None, None, "Back2")
+        updated, note, preview, summary = result
+        self.assertEqual(note, "Raumausgang Door für Harbor gespeichert")
+        self.assertEqual(summary, "Workshop: Ankunft an back (Back2)")
+        self.assertEqual(preview.getpixel((120, 100)), (255, 190, 60))
+        actual = next(o for r in parse_document(updated).rooms if r.name == "Harbor"
+                      for o in r.hotspots if o.id == "Door")
+        self.assertEqual((actual.arrival_object, actual.arrival_position), ("Back2", None))
