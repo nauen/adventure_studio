@@ -856,10 +856,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def measure_gap_assignment(step):
         target, left, right = map(game_value_expression, (step.name, step.left, step.right))
-        assignment = f"{target} = abs({left} - {right});"
         bounds = " && ".join(dict.fromkeys(
             b for name in (step.name, step.left, step.right) if (b := valid_list_index(name))
         ))
+        if step.point is None:
+            assignment = f"{target} = abs({left} - {right});"
+        else:
+            x, y = step.point
+            g = room_asset.geometry
+            assignment = (f"if ({left} >= 0 && {left} < {g.room_width} && "
+                          f"{right} >= 0 && {right} < {g.room_height}) "
+                          f"{{ {target} = getDistPtPt({left},{right},{x},{y}); }}")
         return f"if ({bounds}) {{ {assignment} }}" if bounds else assignment
 
     def select_value_assignment(step):

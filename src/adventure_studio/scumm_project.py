@@ -151,6 +151,7 @@ ComparisonValue = ChoiceValue | tuple[ChoiceValue, ...]
 
 CHOICE_GAME_VALUE_KIND = "Wert anhand einer Auswahl setzen"
 GAME_VALUE_GAP_KIND = "Abweichung zweier Spielwerte berechnen"
+ROOM_POINT_DISTANCE_KIND = "Abstand zu einem Raumpunkt speichern"
 ROOM_POSITION_VALUE_KIND = "Raumposition als Spielwert speichern"
 
 
@@ -172,6 +173,12 @@ class MeasureGameValueGapStep:
     name: str
     left: str
     right: str
+    point: tuple[int, int] | None = None
+
+    def __post_init__(self):
+        if self.point is not None and (not isinstance(self.point, tuple) or len(self.point) != 2
+                                       or any(type(v) is not int or v < 0 for v in self.point)):
+            raise ValueError("Der feste Raumpunkt benötigt zwei ganze positive oder null Koordinaten.")
 
 
 @dataclass(frozen=True)
@@ -820,7 +827,9 @@ def _step_dict(step) -> dict:
         else {"type": "select_game_value", "name": step.name, "index": step.index, "values": list(step.values),
               **({"fallback": step.fallback} if step.fallback is not None else {})}
         if isinstance(step, SelectGameValueStep)
-        else {"type": "measure_game_value_gap", **vars(step)}
+        else {"type": "measure_game_value_gap" if step.point is None else "measure_room_point_distance",
+              "name": step.name, "left": step.left, "right": step.right,
+              **({"point": list(step.point)} if step.point is not None else {})}
         if isinstance(step, MeasureGameValueGapStep)
         else {"type": "sample_room_position", **vars(step)}
         if isinstance(step, SampleRoomPositionStep)
@@ -1933,6 +1942,9 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, MeasureGameValueGapStep):
                 for name in (step.name, step.left, step.right):
                     check_value_reference(name)
+                if step.point is not None and (step.point[0] >= room.geometry.room_width
+                                               or step.point[1] >= room.geometry.room_height):
+                    raise ValueError("Der feste Abstandspunkt liegt außerhalb des Raums.")
             elif isinstance(step, SelectGameValueStep):
                 check_value_reference(step.name)
                 check_value_reference(step.index)
@@ -2496,10 +2508,16 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "subject_kind", "axis", "subject"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleRoomPositionStep(step["name"], step["subject_kind"], step["axis"], step["subject"]))
-        elif kind == "measure_game_value_gap":
+        elif kind in ("measure_game_value_gap", "measure_room_point_distance"):
             fields = {"type", "name", "left", "right"}
+            if kind == "measure_room_point_distance":
+                fields.add("point")
             step = _only(raw_step, fields, fields)
-            steps.append(MeasureGameValueGapStep(step["name"], step["left"], step["right"]))
+            point = step.get("point")
+            if kind == "measure_room_point_distance" and not isinstance(point, list):
+                raise ValueError("Der feste Abstandspunkt benötigt eine Liste aus X und Y.")
+            steps.append(MeasureGameValueGapStep(step["name"], step["left"], step["right"],
+                                                 tuple(point) if point is not None else None))
         elif kind == "select_game_value":
             fields = {"type", "name", "index", "values"}
             step = _only(raw_step, fields | {"fallback"}, fields)

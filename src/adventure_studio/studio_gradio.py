@@ -459,9 +459,10 @@ def make_app():
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
-    from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
+    from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT)
-    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POSITION_VALUE_KIND)
+    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
+                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -3767,7 +3768,7 @@ def make_app():
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind not in value_source_actions else None),
                     gr.update(choices=animations, value=animations[0] if animations else None)
-                    if kind != GAME_VALUE_GAP_KIND else gr.skip(),
+                    if kind not in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip(),
                     gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
                               value=initial))
 
@@ -3903,6 +3904,14 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="X-Spielwert", visible=True, allow_custom_value=False),
                         gr.update(label="Figur", visible=True), gr.update(visible=True))
+            if kind == ROOM_POINT_DISTANCE_KIND:
+                return (gr.update(visible=False),
+                        gr.update(label="Fester Raumpunkt: X", visible=True, precision=0),
+                        gr.update(label="Fester Raumpunkt: Y", visible=True, precision=0),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label="Abstand speichern in", visible=True),
+                        gr.update(label="Gemerkter Raumpunkt: X-Spielwert", visible=True),
+                        gr.update(visible=True))
             if kind == GAME_VALUE_GAP_KIND:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Abweichung speichern in", visible=True),
@@ -4052,9 +4061,10 @@ def make_app():
             return gr.update(visible=True, choices=choices)
 
         def action_animation_choices(raw, actor, kind, current):
-            if kind in (GAME_VALUE_GAP_KIND, *SAVED_ACTOR_POSITION_KINDS):
+            if kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, *SAVED_ACTOR_POSITION_KINDS):
                 choices = live_value_choices(parse_document(raw)) if raw is not None else []
-                return gr.update(label="Y-Spielwert" if kind in SAVED_ACTOR_POSITION_KINDS else "Zweiter Spielwert",
+                return gr.update(label=("Gemerkter Raumpunkt: Y-Spielwert" if kind == ROOM_POINT_DISTANCE_KIND else
+                                        "Y-Spielwert" if kind in SAVED_ACTOR_POSITION_KINDS else "Zweiter Spielwert"),
                                  visible=True, allow_custom_value=False,
                                  choices=choices, value=current if current in {v for _, v in choices} else None)
             if kind not in ("Actor animieren", *MOVEMENT_ANIMATION_KINDS):
@@ -4857,7 +4867,7 @@ def make_app():
             concurrency_id="scal-preview", show_progress="hidden")
 
         def native_actor_update(raw, actor, kind, animation):
-            if kind == GAME_VALUE_GAP_KIND:
+            if kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
                 return gr.skip(), gr.skip()
             animations = actor_animations(raw, actor) if raw is not None else ()
             initial = next((item.initial_animation for item in parse_document(raw).actors
@@ -5431,7 +5441,7 @@ def make_app():
                          if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
             sources = action_source_choices(raw, sequence_room, fields[0])
-            if fields[0] in (GAME_VALUE_GAP_KIND, *SAVED_ACTOR_POSITION_KINDS):
+            if fields[0] in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, *SAVED_ACTOR_POSITION_KINDS):
                 animation = action_animation_choices(raw, fields[1], fields[0], fields[2])
             else:
                 animations = actor_animations(raw, fields[1]) if fields[1] and fields[0] not in value_source_actions else ()

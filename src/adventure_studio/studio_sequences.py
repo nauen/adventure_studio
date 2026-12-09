@@ -30,7 +30,7 @@ from .scumm_walk_target import (
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
-                            InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, SampleRoomPositionStep, ROOM_POSITION_VALUE_KIND, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
+                            InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, ROOM_POSITION_VALUE_KIND, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
@@ -5190,6 +5190,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, SampleRoomPositionStep):
         return f"{step.axis.upper()}-Position von {step.subject} in {step.name} speichern"
     if isinstance(step, MeasureGameValueGapStep):
+        if step.point is not None:
+            return f"Abstand: ({step.left}, {step.right}) zu ({step.point[0]}, {step.point[1]}) → {step.name}"
         return f"{GAME_VALUE_GAP_KIND}: {step.left} / {step.right} → {step.name}"
     if isinstance(step, SelectGameValueStep):
         return f"{CHOICE_GAME_VALUE_KIND}: {step.index} → {step.name}"
@@ -5379,11 +5381,16 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 and isinstance(target_id, str) and target_id.startswith("var:")):
             raise ValueError("Quellposition und Zielwert auswählen.")
         step = SampleRoomPositionStep(target_id[4:], *actor_id.split(":"))
-    elif kind == GAME_VALUE_GAP_KIND:
+    elif kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
         keys = (target_id, actor_id, animation)
         if not all(isinstance(item, str) and item.startswith("var:") for item in keys):
-            raise ValueError("Ersten Spielwert, zweiten Spielwert und Zielwert auswählen.")
-        step = MeasureGameValueGapStep(*(key[4:] for key in keys))
+            raise ValueError("Beide Spielwerte und den Zielwert auswählen.")
+        point = None
+        if kind == ROOM_POINT_DISTANCE_KIND:
+            if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (x, y)):
+                raise ValueError("Für den festen Raumpunkt ganze X- und Y-Koordinaten wählen.")
+            point = (int(x), int(y))
+        step = MeasureGameValueGapStep(*(key[4:] for key in keys), point)
     elif kind == CHOICE_GAME_VALUE_KIND:
         if not all(isinstance(item, str) and item.startswith("var:") for item in (actor_id, target_id)):
             raise ValueError("Auswahl und Zielwert wählen.")
@@ -5874,8 +5881,9 @@ def _step_fields(step):
         return (ROOM_POSITION_VALUE_KIND, f"{step.subject_kind}:{step.axis}:{step.subject}",
                 None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, MeasureGameValueGapStep):
-        return (GAME_VALUE_GAP_KIND, "var:" + step.left, "var:" + step.right, "var:" + step.name,
-                None, None, None, "S")
+        kind = ROOM_POINT_DISTANCE_KIND if step.point is not None else GAME_VALUE_GAP_KIND
+        return (kind, "var:" + step.left, "var:" + step.right, "var:" + step.name,
+                None, *(step.point or (None, None)), "S")
     if isinstance(step, SelectGameValueStep):
         return (CHOICE_GAME_VALUE_KIND, "var:" + step.index, None, "var:" + step.name,
                 step.fallback, None, None, "S", "\n".join(map(str, step.values)))

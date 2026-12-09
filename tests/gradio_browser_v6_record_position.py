@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
-from adventure_studio.scumm_project import ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KIND, WALK_TO_SAVED_POSITION_KIND, parse_document
+from adventure_studio.scumm_project import ROOM_POINT_DISTANCE_KIND, ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KIND, WALK_TO_SAVED_POSITION_KIND, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (append_selected_sequence_step, append_sequence_step,
                                                compose_story_project, set_sequence_condition, set_sequence_skippable)
@@ -68,18 +68,44 @@ def return_fixture():
     return story, set_sequence_skippable(raw, "Service|StatusPanel|Pull", True)
 
 
-def run(output, restore=False, walk=False):
+def distance_fixture():
+    story, raw = source_fixture()
+
+    def step(obj, verb, kind, value=None, *, target=None, tint=None):
+        nonlocal raw
+        raw = append_sequence_step(raw, ROOM, obj, verb, kind, None, None, target, value,
+                                   subtitle=tint)
+
+    # For (220,100), these prove both axes: max(40,26)=40 and max(14,55)=55.
+    for verb, x, y, tint in (("Close", 260, 126, MOVED), ("Open", 234, 155, SAMPLED),
+                            ("LookAt", -1, 100, NEW_Y)):
+        step(PANEL, verb, "Spielvariable setzen", x, target="var:SavedX")
+        step(PANEL, verb, "Spielvariable setzen", y, target="var:SavedY")
+        step(PANEL, verb, "Raumfarbe setzen", 9, tint=tint)
+    for value, tint in ((40, OLD_X), (55, OLD_Y)):
+        step("AlarmPanel", "Close", "Raumfarbe setzen", 9, tint=tint)
+        raw = set_sequence_condition(raw, f"{ROOM}|AlarmPanel|Close", "var:Distance", value)
+    step("AlarmPanel", "Close", "Raumfarbe setzen", 9, tint=NEW_X)
+    step(PANEL, "Pull", "Raumfarbe setzen", 9, tint=RETURN_PENDING)
+    step(PANEL, "Pull", "Warten", 4)
+    return story, set_sequence_skippable(raw, f"{ROOM}|{PANEL}|Pull", True)
+
+
+def run(output, restore=False, walk=False, distance=False):
     output.mkdir(parents=True, exist_ok=True)
     restore = restore or walk
-    story, raw = return_fixture() if restore else fixture()
+    story, raw = distance_fixture() if distance else return_fixture() if restore else fixture()
     position_kind = WALK_TO_SAVED_POSITION_KIND if walk else SAVED_ACTOR_POSITION_KIND
-    verb = "Pull" if restore else "Open"
+    verb = "Pull" if restore or distance else "Open"
     identity = f"{ROOM}|{PANEL}|{verb}"
     action = f"{ROOM} / {PANEL} / {verb}"
     seed, saved, game = (output / name for name in ("seed.studio.json","saved.studio.json","adventure.zip"))
     seed.write_text(canonical_studio_project(story, raw))
     expected = raw
-    if restore:
+    if distance:
+        expected = append_selected_sequence_step(raw, identity, ROOM_POINT_DISTANCE_KIND,
+                                                 "var:SavedX", "var:SavedY", "var:Distance", None, x=220, y=100)
+    elif restore:
         expected = append_selected_sequence_step(raw, identity, position_kind,
                                                  "SpeakerRobot", "var:SavedY", "var:SavedX", None)
         if walk:
@@ -109,7 +135,18 @@ def run(output, restore=False, walk=False):
                 def steps():
                     return page.locator("#native-action-steps textarea")
                 if width == 1440:
-                    if restore:
+                    if distance:
+                        select(page, "native-action-kind", ROOM_POINT_DISTANCE_KIND)
+                        select(page, "native-action-actor", "Variable: SavedX")
+                        select(page, "native-action-animation", "Variable: SavedY")
+                        select(page, "native-action-target", "Variable: Distance")
+                        for axis, value in (("x", "220"), ("y", "100")):
+                            field = page.locator(f"#native-action-{axis} input")
+                            field.fill(value)
+                            field.press("Tab")
+                        page.locator("#native-action-add-selected").click()
+                        expect(steps()).to_have_value(re.compile(r"Abstand:.*SavedX, SavedY.*220, 100.*Distance"))
+                    elif restore:
                         select(page, "native-action-kind", position_kind)
                         select(page, "native-action-actor", "SpeakerRobot")
                         select(page, "native-action-target", "Variable: SavedX")
@@ -132,7 +169,16 @@ def run(output, restore=False, walk=False):
                     actual_story, actual = parse_studio_project(saved.read_text())
                     assert actual_story == story and parse_document(actual) == parse_document(expected)
                 else:
-                    if restore:
+                    if distance:
+                        picker = page.locator("#native-action-step-pick")
+                        picker.get_by_role("combobox").click()
+                        picker.get_by_role("option", name=re.compile(r"Abstand:.*SavedX, SavedY.*220, 100.*Distance")).click()
+                        expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(ROOM_POINT_DISTANCE_KIND)
+                        for field, value in (("actor", "SavedX"), ("animation", "SavedY"), ("target", "Distance")):
+                            expect(page.locator(f"#native-action-{field} [role=combobox]")).to_have_value("Variable: " + value)
+                        expect(page.locator("#native-action-x input")).to_have_value("220")
+                        expect(page.locator("#native-action-y input")).to_have_value("100")
+                    elif restore:
                         picker = page.locator("#native-action-step-pick")
                         box = picker.get_by_role("combobox")
                         if "SavedX, SavedY" not in box.input_value():
@@ -169,4 +215,4 @@ def run(output, restore=False, walk=False):
 
 
 if __name__=="__main__":
-    run(Path(sys.argv[1]), "--restore" in sys.argv[2:], "--walk" in sys.argv[2:])
+    run(Path(sys.argv[1]), "--restore" in sys.argv[2:], "--walk" in sys.argv[2:], "--distance" in sys.argv[2:])

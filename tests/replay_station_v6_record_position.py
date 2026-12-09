@@ -119,7 +119,49 @@ def observe_return(output, process, walk=False):
             **({"first_walk_intermediate_x":first_walk_x,"escape_walk_intermediate_x":escape_walk_x} if walk else {})}
 
 
-def verify(browser, output, restore=False, walk=False):
+def observe_distance(output, process):
+    from gradio_browser_v6_record_position import RETURN_PENDING
+
+    def act(verb, panel="status"):
+        _click(*verb)
+        _click(*PANELS[panel][2])
+        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+
+    def verify_tint(label, tint, timeout=8):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end and process.poll() is None:
+            frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+            if close_rgb(frame.getpixel(ROOF), bytes.fromhex(tint[1:]), 8):
+                frame.save(output / (label + ".png"))
+                return time.monotonic()
+            time.sleep(.045)
+        frame.save(output / (label + "-missing.png"))
+        raise AssertionError((label, frame.getpixel(ROOF), tint))
+
+    act(CLOSE); verify_tint("first-point", MOVED)
+    act(PULL); verify_tint("measure-first", RETURN_PENDING)
+    time.sleep(4.5)
+    act(CLOSE, "alarm"); verify_tint("max-distance-40", OLD_X)
+    act(OPEN); verify_tint("second-point", SAMPLED)
+    act(PULL); verify_tint("measure-second", RETURN_PENDING)
+    time.sleep(4.5)
+    act(CLOSE, "alarm"); verify_tint("max-distance-55", OLD_Y)
+    act((337, 534)); verify_tint("invalid-point", NEW_Y)
+    act(PULL); verify_tint("invalid-point-sampled", RETURN_PENDING)
+    time.sleep(4.5)
+    act(CLOSE, "alarm"); verify_tint("invalid-keeps-55", OLD_Y)
+    act(CLOSE); verify_tint("first-point-again", MOVED)
+    act(PULL); start = verify_tint("before-escape", RETURN_PENDING)
+    subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
+    time.sleep(.35)
+    act(CLOSE, "alarm")
+    done = verify_tint("escape-commits-40", OLD_X, timeout=2.2)
+    assert done - start < 3.2
+    return {"first_distance": 40, "second_distance": 55, "invalid_retained": 55,
+            "escape_distance": 40, "escape_seconds": round(done - start, 3)}
+
+
+def verify(browser, output, restore=False, walk=False, distance=False):
     output.mkdir(parents=True, exist_ok=True)
     b=json.loads((browser/"chrome-position.json").read_text())
     project, archive = browser/"saved.studio.json", browser/"adventure.zip"
@@ -133,7 +175,8 @@ def verify(browser, output, restore=False, walk=False):
             (game/name).write_bytes(linked.read(name))
     for name in ("tentacle.000","tentacle.001"):
         assert sha256((game/name).read_bytes()).hexdigest()==b["linked_sha256"][name]
-    scoped=run(game,output/"probe",game/"project.json",service_check_only=True,service_observer=(lambda root, process: observe_return(root, process, walk)) if restore or walk else observe)
+    observer = observe_distance if distance else (lambda root, process: observe_return(root, process, walk)) if restore or walk else observe
+    scoped=run(game,output/"probe",game/"project.json",service_check_only=True,service_observer=observer)
     assert scoped["service_check_passed"]
     ends=run(game,output/"both-endings",game/"project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
@@ -144,4 +187,4 @@ def verify(browser, output, restore=False, walk=False):
 
 
 if __name__=="__main__":
-    verify(*map(Path,sys.argv[1:3]), "--restore" in sys.argv[3:], "--walk" in sys.argv[3:])
+    verify(*map(Path,sys.argv[1:3]), "--restore" in sys.argv[3:], "--walk" in sys.argv[3:], "--distance" in sys.argv[3:])
