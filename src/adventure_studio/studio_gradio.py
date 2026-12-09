@@ -3778,17 +3778,18 @@ def make_app():
         def native_actor_cue_fields(raw, actor_id, field):
             document = parse_document(raw) if raw is not None else None
             actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
-            choices = [("Kein Ablauf", None)]
+            choices = [("Kein Ablauf", "-")]
             if actor:
                 choices += [(f"{cue.label} ({cue.room})", cue.id) for cue in document.room_cues
                             if cue.scope == "game"]
-            return gr.update(choices=choices, value=getattr(actor, field) if actor else None, interactive=bool(actor))
+            return gr.update(choices=choices, value=(getattr(actor, field) or "-") if actor else "-",
+                             interactive=bool(actor))
 
         def native_actor_cue_edit(raw, actor_id, cue_id, setter, field, message):
             if raw is None:
                 raise gr.Error("Bitte zuerst ein natives Projekt öffnen")
             try:
-                updated = setter(raw, actor_id, cue_id)
+                updated = setter(raw, actor_id, None if cue_id == "-" else cue_id)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
             return updated, native_actor_cue_fields(updated, actor_id, field), message
