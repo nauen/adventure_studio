@@ -12,7 +12,7 @@ from gradio_browser_v6_music_queue_values import CLEARED, FIRST_BEAT, READINGS
 from gradio_browser_v6_queued_music import CONFIRMED
 from replay_station_v6_balanced_scene_pause import OPEN, CLOSE, PULL, ROOF
 from replay_station_v6_named_score import replay
-from station_named_score_observer import LOOK, STATUS_OPEN, FINISHED
+from station_named_score_observer import LOOK, STATUS_OPEN, WAITING
 
 
 def observe(output, process):
@@ -43,7 +43,9 @@ def observe(output, process):
 
     def sample(label, count):
         click(PULL)
-        see(label + "-sample", FINISHED)
+        # The saved fixture has one amber tint, then the three value reads.
+        # The older music-status fixture also had a magenta completion step.
+        see(label + "-sample", WAITING)
         click(LOOK)
         source, marker, color = READINGS[count]
         observed = see(label + "-value", color)
