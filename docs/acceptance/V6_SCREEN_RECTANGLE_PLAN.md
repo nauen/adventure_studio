@@ -30,3 +30,8 @@ und seine Klickbereiche bleiben unverändert.
 Die Fläche ist eine momentane optische Aktion, kein Spielzustand. Beim
 Überspringen noch nicht gezeigte Rechtecke werden nicht nachträglich
 gezeichnet. Auslösen, Schreiben und Lesen von Zuständen bleiben getrennt.
+
+[Browser- und Laufzeitnachweis](https://github.com/nauen/adventure_studio/actions/runs/48284193839/artifacts/16274480968): Auswahl im Studio
+gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM
+zeichnet im selben Export exakt 1.972 Bildpunkte einschließlich der
+Ecken. Die angrenzenden Pixel und beide bisherigen Endläufe bleiben intakt.

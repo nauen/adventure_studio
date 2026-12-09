@@ -5,7 +5,7 @@ Für die Werkzeuge zeigt der [Vergleich nach Autorenaufgabe](SCUMMC_WERKZEUGE.md
 
 | Art | Erfasst | Abgenommen | Teilbelegt | Prüfbedarf | Nicht im v6-Ziel | Nicht geprüft | Nur Quellenindex |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Compiler-Builtin | 325 | 2 | 172 | 51 | 2 | 98 | 0 |
+| Compiler-Builtin | 325 | 2 | 173 | 51 | 2 | 97 | 0 |
 | Werkzeug | 15 | 0 | 14 | 1 | 0 | 0 | 0 |
 | Ressource | 24 | 0 | 24 | 0 | 0 | 0 | 0 |
 | Grammatik-Index | 74 | 0 | 0 | 0 | 0 | 0 | 74 |
@@ -22,6 +22,7 @@ Jede Zeile zeigt die ursprüngliche ScummC-Funktion, den Weg im Studio und die k
 
 | ScummC | Stand | Studio-Zugang | Speichern/Export und Nachweis | Noch offen |
 | --- | --- | --- | --- | --- |
+| [drawBox](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L614-L616) | Teilbelegt | Interaktionen → „Farbfläche im Spiel zeichnen“ → zwei Bildecken und Farbe aus der Spielpalette. | Im bei 430 px wieder geöffneten Leuchtturm-Export zeichnet unverändertes ScummVM 1.972 Bildpunkte einschließlich der Ecken. Benachbarte Pixel, Klickbereiche und beide bisherigen Endläufe bleiben unverändert. [1](https://github.com/nauen/adventure_studio/actions/runs/48284193839/artifacts/16274480968) | Belegt als direkte Farbfüllung; der besondere Kopiermodus -1 zur Hintergrundwiederherstellung ist nur im Hauptbild nativ zulässig und nicht Teil dieser Abnahme. |
 | [getBoxFlags](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L896-L897) | Prüfbedarf | Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich. | Liest die nativen Boxattribute einschließlich des separaten Extra-Flag-Falls. [1](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3367-L3373) | Normalen Autorenweg für Laufbereichsattribute und Nutzung im laufenden Spiel prüfen. |
 | [getColor](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L869-L870) | Prüfbedarf | Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich. | Stock-v6-Kernelabfrage ordnet RGB der aktuell wirksamen Palette zu. [1](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3317-L3319) | Spielwertzugang und Abnahme bei einem Palettenwechsel getrennt prüfen. |
 | [getPixel](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L860-L861) | Prüfbedarf | Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich. | Farbindex eines Pixels im Hauptbildschirm, keine statische Abfrage des gesamten Raumhintergrunds. [1](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3299-L3310) | Sinnvollen Autorenablauf mit Bildschirmkoordinaten, Vordergrund und geprüften Grenzen belegen. |
