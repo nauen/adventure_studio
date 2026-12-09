@@ -4578,7 +4578,14 @@ CAPTURE_CUE_VALUE_KIND = "Spielwert vom Ablaufstart übernehmen"
 ROOM_CUE_START = "Hintergrundablauf starten"
 ROOM_CUE_STOP = "Hintergrundablauf stoppen"
 ROOM_CUE_WAIT = "Auf Hintergrundablauf warten"
-ROOM_CUE_NAMES = {"start": ROOM_CUE_START, "stop": ROOM_CUE_STOP, "wait": ROOM_CUE_WAIT}
+SCRIPT_CACHE_LABELS = {
+    "load": "Hintergrundablauf vorladen",
+    "lock": "Hintergrundablauf im Speicher halten",
+    "unlock": "Speicherschutz für Hintergrundablauf lösen",
+    "nuke": "Hintergrundablauf zur Speicherfreigabe vormerken",
+}
+ROOM_CUE_NAMES = {"start": ROOM_CUE_START, "stop": ROOM_CUE_STOP, "wait": ROOM_CUE_WAIT,
+                  **SCRIPT_CACHE_LABELS}
 ROOM_CUE_KINDS = tuple(ROOM_CUE_NAMES.values())
 SOUND_EFFECT_LABELS = {
     "load": "Sound vorladen", "start": "Sound starten", "stop": "Sound stoppen",

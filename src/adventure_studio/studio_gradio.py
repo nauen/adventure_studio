@@ -24,7 +24,7 @@ from .scumm_walk_target import (FACE_ACTOR_KIND, FACE_OBJECT_KIND, NAMED_TARGET_
 from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
-from .studio_sequences import (ROOM_CACHE_KINDS, ROOM_EVICTION_HINT_KIND, ROOM_PRELOAD_KIND, SOUND_EFFECT_KINDS, object_rename_target_choices,
+from .studio_sequences import (SCRIPT_CACHE_LABELS, ROOM_CACHE_KINDS, ROOM_EVICTION_HINT_KIND, ROOM_PRELOAD_KIND, SOUND_EFFECT_KINDS, object_rename_target_choices,
                                sequence_additional_conditions, sequence_condition_form)
 from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walkbox_condition_choices,
                                                walkbox_condition_target)
@@ -483,7 +483,8 @@ def make_app():
             return [(default, None), *((f"Musikstück: {asset.id}", asset.id) for asset in document.music_assets)]
         if kind in ROOM_CUE_KINDS:
             return [(cue.label + (" (spielweit)" if cue.scope == "game" else ""), cue.id)
-                    for cue in available_room_cues(document.room_cues, room)]
+                    for cue in available_room_cues(document.room_cues, room)
+                    if kind not in SCRIPT_CACHE_LABELS.values() or cue.scope == "game"]
         if kind == SHUFFLE_STATE_LIST_KIND:
             return [(item.label, item.id) for item in document.state_lists]
         if kind == "Spielvariable zufällig setzen":
@@ -4165,7 +4166,9 @@ def make_app():
             choices = action_target_choices(raw, room, kind) if raw else []
             # An action-kind refresh owns the available choices, not the
             # author's draft selection. A late response must not clear it.
-            return gr.update(visible=True, choices=choices)
+            return gr.update(visible=True, choices=choices,
+                             label="Spielweiter Hintergrundablauf" if kind in SCRIPT_CACHE_LABELS.values()
+                             else "Hintergrundablauf")
 
         def action_animation_choices(raw, actor, kind, current):
             if kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, *SAVED_ACTOR_POSITION_KINDS):

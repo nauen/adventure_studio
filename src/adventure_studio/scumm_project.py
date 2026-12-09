@@ -250,7 +250,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return isinstance(step, (SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
+    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -724,6 +724,14 @@ class SoundAsset:
     voc: bytes
 
 
+SCRIPT_CACHE_OPCODES = {
+    "load": "loadScript",
+    "lock": "lockScript",
+    "unlock": "unlockScript",
+    "nuke": "nukeScript",
+}
+
+
 @dataclass(frozen=True)
 class RoomCueStep:
     """Start, stop or boundedly await a local authored background cue."""
@@ -732,6 +740,8 @@ class RoomCueStep:
     timeout_seconds: int | None = None
 
     def __post_init__(self):
+        if self.operation not in ("start", "stop", "wait", *SCRIPT_CACHE_OPCODES):
+            raise ValueError("Unbekannte Aktion für den Hintergrundablauf.")
         if self.operation == "wait":
             validate_timed_wait_seconds(self.timeout_seconds)
         elif self.timeout_seconds is not None:
@@ -2213,11 +2223,13 @@ def _validate_document(document: GameDocument) -> None:
                 if sequence.skippable:
                     raise ValueError("Eine andere Objektaktion lässt sich nicht beim Überspringen mit Escape nachholen.")
             elif isinstance(step, RoomCueStep):
-                if (not isinstance(step.cue_id, str)
-                        or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)
-                        or step.operation not in ("start", "stop", "wait")):
+                if step.operation in SCRIPT_CACHE_OPCODES:
+                    if not isinstance(step.cue_id, str) or step.cue_id not in global_ids:
+                        raise ValueError("Für die Speicheraktion einen spielweiten Hintergrundablauf wählen.")
+                elif (not isinstance(step.cue_id, str)
+                      or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)):
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
-                if sequence.skippable and step.operation != "wait":
+                if sequence.skippable and step.operation in ("start", "stop"):
                     raise ValueError("Hintergrundabläufe können noch nicht aus einem mit Escape überspringbaren Ablauf gesteuert werden.")
             elif isinstance(step, VoiceLineStep):
                 if ((step.sound_id is not None and
