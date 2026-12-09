@@ -18,7 +18,7 @@ from gradio_browser_v6_music_queue_values import CLEARED, FIRST_BEAT, READINGS
 from gradio_browser_v6_queued_music import CONFIRMED
 from replay_station_v6_balanced_scene_pause import OPEN, CLOSE, PULL, ROOF, TIMER
 from station_named_music_pcm import measure_window
-from station_named_score_observer import LOOK, STATUS_OPEN, FINISHED
+from station_named_score_observer import LOOK, STATUS_OPEN, WAITING
 
 
 def frame():
@@ -45,7 +45,7 @@ def interact(verb, panel="status"):
 
 def sample(output, proc, label, count):
     interact(PULL)
-    wait_for_tint(output, proc, label + "-sample", FINISHED)
+    wait_for_tint(output, proc, label + "-sample", WAITING)
     interact(LOOK)
     source, marker, tint = READINGS[count]
     wait_for_tint(output, proc, label + "-value", tint)
@@ -130,7 +130,7 @@ def replay(browser, output):
             until = time.monotonic() + 8
             while time.monotonic() < until:
                 interact(PULL)
-                wait_for_tint(loaded, proc, "next-sample", FINISHED)
+                wait_for_tint(loaded, proc, "next-sample", WAITING)
                 interact(LOOK)
                 time.sleep(.2)
                 if close_rgb(frame().getpixel(ROOF), bytes.fromhex(READINGS[1][2][1:]), 8):
