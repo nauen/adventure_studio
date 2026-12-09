@@ -1,0 +1,52 @@
+name: Author and replay independent named music in Station 7
+on:
+  push:
+    branches: ['diagnostics/v6-author-independent-music-tracks']
+permissions:
+  contents: read
+jobs:
+  native-saved-actor-position:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    env:
+      PYTHONPATH: 'src:tests:.'
+      CODESPACES: 'true'
+      GRADIO_ANALYTICS_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install Studio, pinned ScummC and unchanged ScummVM
+        run: |
+          bash .github/scripts/prepare-native-apt.sh
+          bash .devcontainer/setup.sh
+          python -m pip install 'playwright>=1.55,<2'
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick
+          command -v google-chrome || command -v google-chrome-stable
+      - name: Verify the new form and existing native verb routes
+        run: |
+          python -m unittest test_native_named_music_tracks test_native_music_level test_station_named_music_pcm test_scumm_toolchain
+      - name: Start real Studio
+        run: |
+          mkdir -p /tmp/independent-music-tracks
+          export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1"
+          nohup python -m adventure_studio.studio_gradio >/tmp/independent-music-tracks/studio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/independent-music-tracks/studio.log
+          exit 1
+      - name: Author a named music layer in Chrome, reopen and export
+        run: python tests/gradio_browser_v6_named_music.py /tmp/independent-music-tracks/browser
+      - name: Play the exact Studio download, verify separate music level and stop, Escape and both endings
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_named_music.py /tmp/independent-music-tracks/browser /tmp/independent-music-tracks/native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: station-independent-music-tracks-browser-and-native
+          path: /tmp/independent-music-tracks/
+          if-no-files-found: warn
