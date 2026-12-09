@@ -473,10 +473,23 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     linker = _tool(upstream, "sld")
     include_args = ["-I", str(upstream / "include"), "-I", str(resources), "-I", str(road)]
     objects = []
+    overlays = {}
+    from .scumm_screen_overlay import prepare_screen_overlays
+    from .studio_screen_overlay import ScreenOverlayStep, overlay_indices
     sequences = actor_palette_export_sequences(document)
     from .scumm_music_queue import plan_queued_music
     music_markers, _ = plan_queued_music(sequences, document.music_assets)
     for room in document.rooms:
+        for sequence in (item for item in sequences if item.room == room.name):
+            for step in (item for item in sequence.steps if isinstance(item, ScreenOverlayStep)):
+                key = room.name, step.symbol
+                if key not in overlays:
+                    overlays[key] = step.width, step.height, overlay_indices(step, room.palette)
+        if any(name == room.name for name, _ in overlays):
+            from .scumm_assets import _indexed_bmp
+            (resources / f"ASOverlay_{room.name}.bmp").write_bytes(
+                _indexed_bmp(8, 8, bytes(64), room.palette)
+            )
         room_source = resources / f"{room.name}.scc"
         rendered = inject_actor_room_animations(
             room_source.read_text(encoding="utf-8"), room.name,
@@ -529,6 +542,14 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             "-o", str(bootstrap_object), str(resources / "bootstrap.scc")], check=True)
     if not bootstrap_object.is_file() or bootstrap_object.stat().st_size == 0:
         raise RuntimeError("ScummC did not compile the bootstrap")
+
+    if overlays:
+        compiled = (*objects, bootstrap_object)
+        originals = tuple(path.read_bytes() for path in compiled)
+        updated = prepare_screen_overlays(originals, overlays)
+        for path, before, after in zip(compiled, originals, updated):
+            if after != before:
+                path.write_bytes(after)
 
     # A previous successful build is not evidence that this linker call
     # produced both resources. Link into an empty sibling staging directory

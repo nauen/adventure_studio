@@ -2,6 +2,18 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:enqueueObject": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → „Bild vorübergehend einblenden“ → PNG, Position im Spielbild und Anzeigedauer wählen.",
+      "export": "Leuchtturm am Desktop gespeichert und bei 430 px wieder geöffnet; beide Exporte sind bytegleich. Unverändertes ScummVM zeichnet 416 deckende Pixel, lässt 608 transparente Pixel unverändert und stellt den Hintergrund nach Ablauf oder Escape pixelgenau wieder her. Beide bisherigen Leuchtturm-Enden bestehen.",
+      "offen": "Originalgröße und normale Darstellung am Bildschirm sind belegt. Native Skalierung, weitere Objektbild-Varianten und Kombinationen mit parallelem Raum- oder Kamerawechsel sind in diesem Spieltest nicht nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L1020-L1023",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48366617179/artifacts/16314538778",
+        "https://github.com/nauen/adventure_studio/actions/runs/48369006885/artifacts/16317491118"
+      ]
+    },
     "builtin:setScreen": {
       "status": "Teilbelegt",
       "bereich": "Kamera und Szenen",
