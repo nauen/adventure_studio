@@ -455,14 +455,14 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
-    from .scumm_project import MUSIC_MIX_KINDS, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
+    from .scumm_project import MUSIC_MIX_KINDS, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND)
+                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, MUSIC_STATUS_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -3798,6 +3798,8 @@ def make_app():
             return actors
 
         def action_source_choices(raw, room, kind):
+            if kind == MUSIC_STATUS_VALUE_KIND:
+                return [(asset.id, asset.id) for asset in parse_document(raw).music_assets]
             if kind == ROOM_POSITION_VALUE_KIND:
                 d = parse_document(raw)
                 area = next((item for item in d.rooms if item.name == room), None)
@@ -3937,8 +3939,11 @@ def make_app():
                         gr.update(label="Erster Spielwert", visible=True), gr.update(visible=True))
             if kind in value_source_actions:
                 return (*[gr.update(visible=False) for _ in range(5)],
-                        gr.update(label="Zielwert (neue Variable als var:Name)", visible=True),
-                        gr.update(label="Position oder Objektmaß" if kind == ROOM_POSITION_VALUE_KIND else "Wert übernehmen aus",
+                        gr.update(label=("Status speichern: 0 = aus, 1 = aktiv, 2 = wartet"
+                                         if kind == MUSIC_STATUS_VALUE_KIND else "Zielwert (neue Variable als var:Name)"),
+                                  visible=True, allow_custom_value=True),
+                        gr.update(label={ROOM_POSITION_VALUE_KIND: "Position oder Objektmaß",
+                                         MUSIC_STATUS_VALUE_KIND: "Musikstück"}.get(kind, "Wert übernehmen aus"),
                                   visible=True), gr.update(visible=False))
             if kind == SHUFFLE_STATE_LIST_KIND:
                 return (gr.update(label="Erster Platz", visible=True),
