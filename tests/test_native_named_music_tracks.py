@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from adventure_studio.scumm_assets import scummc_room_source
-from adventure_studio.scumm_bootstrap import inject_interaction_sequences, install_named_music_resources
+from adventure_studio.scumm_bootstrap import inject_interaction_sequences, install_named_music_resources, named_music_bootstrap_assets
 from adventure_studio.scumm_project import MUSIC_LEVEL_KIND, MusicAsset, canonical_json, parse_document
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (append_sequence_step, import_room_music,
@@ -69,8 +69,10 @@ class NamedMusicTrackTest(unittest.TestCase):
         raw = append_sequence_step(raw, *KEY, "Musik starten", None, None, None, None)
         doc = parse_document(raw)
         source = 'room ResRoom {\n    cost egoCost = "devil.cost";\n}'
-        emitted = install_named_music_resources(source, doc.interaction_sequences, doc.rooms)
-        self.assertEqual(emitted.count('sound ASMusic_ExtraSignal = "ExtraSignal.soun";'), 1)
+        assets = named_music_bootstrap_assets(doc.interaction_sequences, doc.rooms)
+        self.assertEqual(assets, {"ASMusic_ExtraSignal": LAYER})
+        emitted = install_named_music_resources(source, assets)
+        self.assertEqual(emitted.count('sound ASMusic_ExtraSignal = "ASMusic_ExtraSignal.soun";'), 1)
         self.assertNotIn("EvacuationTheme.soun", emitted)
         import json
         seq, = [s for s in json.loads(raw)["interaction_sequences"]
@@ -123,3 +125,43 @@ class NamedMusicTrackTest(unittest.TestCase):
         override = case.split("} override {", 1)[1]
         self.assertIn("stopMusic();", override)
         self.assertNotIn("imStartSound", override)
+
+    def test_named_asset_is_staged_where_compiler_loads_bootstrap_resources(self):
+        from adventure_studio.scumm_project import InteractionSequence, MusicCueStep, export_document
+        from adventure_studio.scumm_toolchain import compile_story_game
+        from adventure_studio.story_document import build_story_document
+        from test_scumm_toolchain import EXAMPLE as MINI, fake_upstream
+
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            build, upstream = root / "build", root / "scummc"
+            resources = build / "resources"
+            build_story_document(MINI.read_text(), build)
+            doc = parse_document((build / "project.json").read_text())
+            doc = replace(doc, music_assets=(MusicAsset(LAYER, self.theme.midi),),
+                          interaction_sequences=(InteractionSequence("Harbor", "Key", "Close",
+                                                                    (MusicCueStep("start", LAYER),)),))
+            export_document(doc, resources)
+            (build / "project.json").write_text(canonical_json(doc))
+            fake_upstream(upstream)
+            (upstream / "soun").touch(mode=0o755)
+            road = upstream / "examples" / "road"
+            common = road / "common.scc"
+            common.write_text(common.read_text().replace("    // the inventory icons",
+                                                        '    cost egoCost = "devil.cost";\n    // the inventory icons'))
+
+            def fake_run(args, **_):
+                target = Path(args[args.index("-o") + 1])
+                if args[0].endswith("/sld"):
+                    target.with_suffix(".000").write_bytes(b"index")
+                    target.with_suffix(".001").write_bytes(b"data")
+                elif target.name == "bootstrap.roobj":
+                    lookup = Path(args[args.index("-R") + 1])
+                    self.assertEqual((lookup / "ASMusic_ExtraSignal.soun").read_bytes(), b"compiled")
+                    self.assertIn('sound ASMusic_ExtraSignal = "ASMusic_ExtraSignal.soun";',
+                                  (resources / "bootstrap.scc").read_text())
+                    target.write_bytes(b"compiled")
+                else:
+                    target.write_bytes(b"compiled")
+
+            compile_story_game(build, upstream, root / "game", runner=fake_run)
