@@ -57,3 +57,39 @@ def observe_palette_transition(output, process):
     subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
     done, _ = await_color("palette-escape-restored", lambda rgb: close_rgb(rgb, BASE, 7), timeout=1.5)
     return {"midpoint": midpoint, "target": target, "escape_restored_seconds": done - now, "neighbor_preserved": True}
+
+
+def run(output):
+    from hashlib import sha256
+    import json
+    from zipfile import ZipFile
+
+    from adventure_studio.scumm_dialogue_probe import run as play_lighthouse
+
+    evidence = json.loads((output / "browser-palette-transition.json").read_text())
+    digest = lambda path: sha256(path.read_bytes()).hexdigest()
+    archive = output / "adventure.zip"
+    assert evidence["passed"] and evidence["reopen_width"] == 430
+    assert digest(archive) == digest(output / "desktop.zip") == evidence["archive_sha256"]
+    assert digest(output / "palette-transition.studio.json") == evidence["saved_sha256"]
+    game = output / "game"
+    game.mkdir(exist_ok=True)
+    with ZipFile(archive) as native:
+        for name in ("tentacle.000", "tentacle.001", "project.json", "game-goal.json", "story.json"):
+            (game / name).write_bytes(native.read(name))
+    assert {name: digest(game / name) for name in evidence["linked_sha256"]} == evidence["linked_sha256"]
+    played = play_lighthouse(game, output / "gameplay", reward_rgb=(255, 220, 75),
+                            bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472),
+                            workshop_observer=observe_palette_transition)
+    codes = [played.get("uninterrupted_native_ending_exit_code"), played.get("loaded_native_ending_exit_code")]
+    assert played["passed"] and codes == [0, 0]
+    (output / "native-palette-transition.json").write_text(json.dumps({
+        **evidence, "ending_exit_codes": codes, **played["workshop_action_observation"],
+    }, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+    import sys
+
+    run(Path(sys.argv[1]))
