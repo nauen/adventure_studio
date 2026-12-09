@@ -35,3 +35,16 @@ denselben Klick wie früher reagieren, wenn der Spieler tatsächlich klickt.
 Normal im Studio speichern und bei 430 px öffnen; unverändertes ScummVM,
 beide Station-7-Enden und vorhandener Kontrollspielstand. Das ist zunächst
 eine bewusst rote Abnahme, kein fertiges Feature.
+
+## Nachweis im regulären Studio
+
+Station 7 speichert die aktive Bildschirmaktion in einem benannten
+Spielwert, ohne sie auszulösen. Unverändertes ScummVM bestätigt einen
+Treffer, 0 an derselben Stelle bei gesperrter Aktion, den erneuten Treffer
+nach Freigabe und 0 über freier Fläche. Beide Enden und der bestehende
+Kontrollspielstand bleiben erhalten.
+
+Das Studio-Projekt wurde am Desktop gespeichert und bei 430 px wieder
+geöffnet. Beide Exportarchive sind bytegleich (SHA-256
+`5560fcd735a5d4049161435eb47db44650fbae668ad86f1a3b5dd4331f10ede5`); ihre Spieldateien stimmen mit den
+im Lauf geprüften Dateien überein. [Prüfartefakt](https://github.com/nauen/adventure_studio/actions/runs/48401735175/artifacts/16334433757).
