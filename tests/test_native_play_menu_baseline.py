@@ -43,3 +43,32 @@ class NativePlayMenuBaseline(TestCase):
         self.assertEqual(self.source(raw).split("case Pull:", 1)[1].count("restartGame();"), 1)
         with self.assertRaisesRegex(ValueError, "final|letzte|Schluss"):
             self.append(raw, "Warten", 1)
+
+    def test_restart_executes_once_after_the_skip_scope_and_controls_close(self):
+        from adventure_studio.studio_sequences import set_sequence_scene_input, set_sequence_skippable
+        raw = self.append(self.raw, "Warten", 2)
+        raw = self.append(raw, RESTART)
+        key = "|".join(DOOR)
+        raw = set_sequence_scene_input(raw, key, True, True, ("PlayMenu", key, False, False, False),
+                                       pause_background=True)
+        raw = set_sequence_skippable(raw, key, True)
+        verb = self.source(raw).split("case Pull:", 1)[1]
+        self.assertEqual(verb.count("restartGame();"), 1)
+        self.assertLess(verb.index("} override {"), verb.index("softCursorOn();"))
+        self.assertLess(verb.index("softCursorOn();"), verb.index("restartGame();"))
+        self.assertLess(verb.index("softUserPutOn();"), verb.index("restartGame();"))
+
+    def test_play_menu_choices_are_available_without_unused_operands(self):
+        from importlib.util import find_spec
+        if not find_spec("gradio"):
+            self.skipTest("Studio dependencies unavailable")
+        from adventure_studio.studio_gradio import make_app
+        app = make_app()
+        kind = next(component for component in app.blocks.values()
+                    if getattr(component, "elem_id", None) == "native-action-kind")
+        choices = {value for _, value in kind.choices}
+        self.assertTrue({PAUSE, RESTART} <= choices)
+        fields = next(binding.fn for binding in app.fns.values()
+                      if getattr(binding.fn, "__name__", "") == "native_action_labels")
+        for choice in (PAUSE, RESTART):
+            self.assertTrue(all(update.get("visible") is False for update in fields(choice)))

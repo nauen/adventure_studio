@@ -531,6 +531,16 @@ class EndGameStep:
     """Terminal native game completion."""
 
 
+@dataclass(frozen=True)
+class PauseGameStep:
+    """Open the stock game pause and then continue the same action."""
+
+
+@dataclass(frozen=True)
+class RestartGameStep:
+    """Terminal action: restart the stock game without deleting saves."""
+
+
 # Stock v6 accepts scrolling effects (130–133) only when revealing the image.
 FADE_OUT_EFFECTS = frozenset((0, 1, 2, 3, 4, 5, 6, 128, 129, 134, 135))
 FADE_IN_EFFECTS = FADE_OUT_EFFECTS | frozenset(range(130, 134))
@@ -728,7 +738,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -970,6 +980,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomEvictionHintStep)
         else {"type": "end_game"}
         if isinstance(step, EndGameStep)
+        else {"type": "pause_game"} if isinstance(step, PauseGameStep)
+        else {"type": "restart_game"} if isinstance(step, RestartGameStep)
         else {"type": "screen_fade", **vars(step)}
         if isinstance(step, ScreenFadeStep)
         else {"type": "screen_transition", **vars(step)}
@@ -1954,11 +1966,11 @@ def _validate_document(document: GameDocument) -> None:
             elif type(value) is not int or operator != "==" or not valid_condition_object(room, target, value):
                 raise ValueError("Additional object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
-            if sequence.verb == "WalkTo" and (isinstance(step, ChangeRoomStep)
+            if sequence.verb == "WalkTo" and (isinstance(step, (ChangeRoomStep, RestartGameStep))
                     or isinstance(step, EndGameStep) and not sequence.story_generated):
                 raise ValueError("WalkTo sequence cannot replace its native room transition")
             if sequence.verb == "Use" and (
-                    isinstance(step, EndGameStep) and (room.name, sequence.hotspot_id) in talk_targets
+                    isinstance(step, (EndGameStep, RestartGameStep)) and (room.name, sequence.hotspot_id) in talk_targets
                     or isinstance(step, (ObjectStateStep, MoveObjectStep, ObjectClassStep))
                     and isinstance(step.hotspot_id, str)
                     and (room.name, step.hotspot_id) in talk_targets):
@@ -2058,6 +2070,9 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, RoomEvictionHintStep):
                 if not isinstance(step.room, str) or step.room not in rooms_by_name:
                     raise ValueError("Zum Vormerken einen vorhandenen Raum wählen.")
+            elif isinstance(step, RestartGameStep):
+                if step_index != len(sequence.steps) - 1:
+                    raise ValueError("Ein Neustart muss der letzte Schritt sein.")
             elif isinstance(step, EndGameStep):
                 if step_index != len(sequence.steps) - 1:
                     raise ValueError("Interaction game completion must be the final step")
@@ -2341,7 +2356,7 @@ def _validate_document(document: GameDocument) -> None:
                         (actor.id, room.name) not in transfer_destinations)
                         or step.direction not in ("N", "E", "S", "W")):
                     raise ValueError("Interaction facing requires an Actor in the room and a cardinal direction")
-            elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep)):
+            elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep, PauseGameStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":
@@ -2778,6 +2793,9 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "end_game":
             _only(raw_step, {"type"}, {"type"})
             steps.append(EndGameStep())
+        elif kind in ("pause_game", "restart_game"):
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(PauseGameStep() if kind == "pause_game" else RestartGameStep())
         elif kind == "screen_fade":
             step = _only(raw_step, {"type", "direction", "effect"},
                          {"type", "direction", "effect"})
