@@ -23,3 +23,19 @@ vorgesehenen Marker tatsächlich an; die zweite Zusatzspur bleibt aus.
 Beide ursprünglichen Enden und der Kontrollspielstand bleiben erhalten.
 Diese Probe ersetzt keine allgemeine Queue-Abnahme: Speichern und Laden
 einer noch offenen Queue und native Abfragen ihrer Werte bleiben separat.
+
+### Relevante Queue-Abfragen getrennt nachweisen
+
+Vor dem Verwerfen zeigt die normale Aktion zum Erfassen eines Spielwerts
+die **Anzahl** der bestätigten Trigger, danach 0. Das ist nicht die Zahl
+der wartenden Befehle im Block. Für den ältesten Trigger müssen Stück und
+Marke getrennt geprüft werden: In
+[query_queue](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1192-L1206)
+liest Abfrage 1 Feld 1, Abfrage 2 Feld 2. Der
+[tatsächliche Schreibpfad](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1224-L1245)
+schreibt dort Stück-ID und Marker-ID. Die nebenstehenden Kommentare
+„type“ und „sound“ sind daher keine Grundlage für UI-Namen.
+Bei leerer Queue liefern diese beiden Abfragen unterschiedlich −1 und
+255. Diese Werte nicht als echtes Stück oder echte 7-Bit-Marke ausgeben.
+Das Spiel muss den ersten und zweiten Auftrag unterscheiden können, und
+nach dem Verwerfen darf keine alte ID im gespeicherten Spielwert stehen.
