@@ -15,7 +15,8 @@ from .scumm_music_loop import (
     MUSIC_POSITION_KINDS, MUSIC_POSITION_LABELS, MUSIC_WAIT_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_LOOP_KIND,
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
-from .scumm_music_queue import CLEAR_MUSIC_QUEUE_KIND, QUEUE_MUSIC_KIND, ClearMusicQueueStep, QueueMusicStartStep
+from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
+                               ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
@@ -5159,6 +5160,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return CLEAR_MUSIC_QUEUE_KIND
     if isinstance(step, QueueMusicStartStep):
         return f"{QUEUE_MUSIC_KIND}: {step.source}, Schlag {step.beat} → {step.music_id}"
+    if isinstance(step, SampleMusicQueueStep):
+        return f"{MUSIC_QUEUE_VALUE_KIND}: {MUSIC_QUEUE_QUERIES[step.query][0]} → {step.name}"
     if isinstance(step, SampleMusicStatusStep):
         return f"{MUSIC_STATUS_VALUE_KIND}: {step.music_id} → {step.name}"
     if isinstance(step, MusicCueStep):
@@ -5393,6 +5396,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Bitte einen ganzen Schlag wählen.")
         step = QueueMusicStartStep(actor_id, target_id, int(amount))
+    elif kind == MUSIC_QUEUE_VALUE_KIND:
+        query = next((key for key, (label, _) in MUSIC_QUEUE_QUERIES.items() if label == actor_id), None)
+        if query is None or not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte eine Abfrage zur Musikvormerkung und einen Zielwert wählen.")
+        step = SampleMusicQueueStep(target_id[4:], query)
     elif kind == MUSIC_STATUS_VALUE_KIND:
         if not actor_id:
             raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
@@ -5905,6 +5913,8 @@ def _step_fields(step):
         return (CLEAR_MUSIC_QUEUE_KIND, None, None, None, None, None, None, "S")
     if isinstance(step, QueueMusicStartStep):
         return (QUEUE_MUSIC_KIND, step.source, None, step.music_id, step.beat, None, None, "S")
+    if isinstance(step, SampleMusicQueueStep):
+        return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleMusicStatusStep):
         return (MUSIC_STATUS_VALUE_KIND, step.music_id, None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleRoomPositionStep):

@@ -455,7 +455,7 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
-    from .scumm_music_queue import CLEAR_MUSIC_QUEUE_KIND, QUEUE_MUSIC_KIND
+    from .scumm_music_queue import CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND
     from .scumm_project import MUSIC_MIX_KINDS, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
@@ -463,7 +463,7 @@ def make_app():
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, MUSIC_STATUS_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -3801,6 +3801,8 @@ def make_app():
             return actors
 
         def action_source_choices(raw, room, kind):
+            if kind == MUSIC_QUEUE_VALUE_KIND:
+                return [(label, label) for label, _ in MUSIC_QUEUE_QUERIES.values()]
             if kind in (MUSIC_STATUS_VALUE_KIND, QUEUE_MUSIC_KIND):
                 return [(asset.id, asset.id) for asset in parse_document(raw).music_assets]
             if kind == ROOM_POSITION_VALUE_KIND:
@@ -3946,7 +3948,8 @@ def make_app():
                                          if kind == MUSIC_STATUS_VALUE_KIND else "Zielwert (neue Variable als var:Name)"),
                                   visible=True, allow_custom_value=True),
                         gr.update(label={ROOM_POSITION_VALUE_KIND: "Position oder Objektmaß",
-                                         MUSIC_STATUS_VALUE_KIND: "Musikstück"}.get(kind, "Wert übernehmen aus"),
+                                         MUSIC_STATUS_VALUE_KIND: "Musikstück",
+                                         MUSIC_QUEUE_VALUE_KIND: "Welche Vormerkungsinformation?"}.get(kind, "Wert übernehmen aus"),
                                   visible=True), gr.update(visible=False))
             if kind == SHUFFLE_STATE_LIST_KIND:
                 return (gr.update(label="Erster Platz", visible=True),
