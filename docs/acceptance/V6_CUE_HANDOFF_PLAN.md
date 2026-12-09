@@ -56,3 +56,7 @@ bestätigt im unveränderten ScummVM beide Fälle. Nach gewöhnlichem Start
 läuft und kehrt A zurück. Bei der Übergabe ist A vor dem Start von B
 bereits beendet, der Wert 41 kommt an und C läuft unverändert zu Ende.
 Das belegt den Laufzeitunterschied; der normale Studio-Autorenweg fehlt noch.
+
+## Nachweis im regulären Studio
+
+[Browser- und Laufzeitbeleg](https://github.com/nauen/adventure_studio/actions/runs/48371721555/artifacts/16318309952): Im normalen Stationsprojekt wurde „Danach an einen Ablauf übergeben“ mit dem Ziel Auswertung gespeichert. Das 430-Pixel-Projekt erzeugt denselben Export wie der Desktop. Unverändertes ScummVM belegt den Wert 41 beim Wechsel, keine Übergabe nach Abbruch, beide Enden und den unveränderten Kontrollspielstand.
