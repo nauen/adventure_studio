@@ -12,7 +12,10 @@ from zipfile import ZipFile
 
 from adventure_studio.scumm_binary import _descendants, parse_chunks
 from adventure_studio.scumm_export_inspection import inspect_export
-from prepare_v6_bomp_overlay_roobj import _chunk, _payload, bomp_chunk, graft_room_image
+from adventure_studio.scumm_screen_overlay import (
+    _chunk, _payload, _room_objects, bomp_chunk, graft_room_image,
+    prepare_screen_overlays, show_screen_overlay,
+)
 
 
 class BompOverlayRoomProbe(unittest.TestCase):
@@ -46,7 +49,36 @@ class BompOverlayRoomProbe(unittest.TestCase):
             graft_room_image(after, 7, 2, 1, b"\xff\x05")
 
 
-    def test_pinned_compiler_and_linker_preserve_the_graft_and_rebuild_directory(self):
+    def test_reserve_named_carriers_without_reassigning_regular_objects(self):
+        def symbol(name, kind, rid, address=0xffff):
+            name = name.encode("ascii")
+            return b"E" + bytes([len(name)]) + name + pack("<BBHH", kind, 0, rid, address)
+
+        def room(name, objects, *, explicit=()):
+            gsym = _chunk("GSYM", symbol(name, 2, 1))
+            exported = b"".join(symbol(obj, 9, rid, dict(explicit).get(obj, 0xffff))
+                                for rid, obj in enumerate(objects, 1))
+            rsym = _chunk("RSYM", pack("<H", 1) + exported)
+            images = b"".join(
+                _chunk("obim", _chunk("imhd", pack("<H", rid) + bytes(20))
+                       + _chunk("IM01", _chunk("SMAP", b"unchanged")))
+                for rid in range(1, len(objects) + 1)
+            )
+            return _chunk("room", b"\x06" + _chunk("STAB", gsym + rsym) + images)
+
+        files = (room("Studio", ("Overlay", "Door", "Fixed"), explicit=(("Fixed", 30),)),
+                 room("Road", ("Overlay", "Sign")))
+        image = (2, 1, b"\xff\x05")
+        result = prepare_screen_overlays(files, {("Studio", "Overlay"): image, ("Road", "Overlay"): image})
+        original = {(s.room, s.name): (s.rid, s.address) for file in files for s in _room_objects(file)}
+        updated = {(s.room, s.name): (s.rid, s.address) for file in result for s in _room_objects(file)}
+        self.assertEqual(updated, {**original, ("Road", "Overlay"): (1, 31), ("Studio", "Overlay"): (1, 32)})
+        self.assertTrue(all(bomp_chunk(*image) in file for file in result))
+        self.assertIs(prepare_screen_overlays(files, {}), files)
+        with self.assertRaisesRegex(ValueError, "generated screen overlay"):
+            prepare_screen_overlays(files, {("Studio", "Missing"): image})
+
+    def test_pinned_compiler_and_linker_relocate_the_generated_overlay(self):
         upstream = os.environ.get("ADVENTURE_STUDIO_SCUMMC")
         if not upstream:
             self.skipTest("Set ADVENTURE_STUDIO_SCUMMC to the pinned scc/sld directory")
@@ -55,29 +87,35 @@ class BompOverlayRoomProbe(unittest.TestCase):
         directory = Path(upstream).resolve()
         # SCUMM v6 opens GUI charset 1 before the boot script runs.
         report_directory = os.environ.get("ADVENTURE_STUDIO_OVERLAY_PIXEL_PROBE")
-        source = """room Overlay {
+        source = """int VAR_TIMER @46;
+        room Overlay {
             image = "Room.bmp";
             /* GUI_CHARSET */
-            object OverlayArt @40 {
+            object OverlayArt {
                 x = 80; y = 64; w = 16; h = 16;
                 name = "Overlay fixture";
                 states = {{0, 0, "Art.bmp"}};
                 state = 0;
             }
+            object OrdinaryProp {
+                x = 200; y = 64; w = 16; h = 16;
+                name = "Ordinary prop";
+                states = {{0, 0, "Art.bmp"}};
+                state = 0;
+            }
             script main(int bootParam) {
-                int frame;
+                int ASOverlayTicks;
                 setScreen(0, 144);
                 startRoom(Overlay);
                 delaySeconds(2);
-                for (frame = 0; frame < 120; frame++) {
-                    enqueueObject(OverlayArt, 60, 44, 0, 0, 255, 255, 1);
-                    breakScript();
-                }
+                /* TIMED_OVERLAY */
                 delaySeconds(6);
                 pauseGame();
             }
         }
         """
+        source = source.replace("                /* TIMED_OVERLAY */\n",
+                                show_screen_overlay("OverlayArt", 60, 44, 3, "                "))
         pixels = bytes(2 if x < y and not (4 <= x < 8 and 9 <= y < 13) else 255
                        for y in range(16) for x in range(16))
         with TemporaryDirectory() as work:
@@ -94,13 +132,8 @@ class BompOverlayRoomProbe(unittest.TestCase):
             subprocess.run([directory / "scc", "-V", "6", "-R", folder, "-o", "Plain.roobj", "Overlay.scc"],
                            cwd=folder, check=True, capture_output=True)
             plain = (folder / "Plain.roobj").read_bytes()
-            root, = parse_chunks(plain)
-            body = _payload(plain, root)[1:]
-            art, = (c for c in parse_chunks(body) if c.tag == "obim")
-            obj = _payload(body, art)
-            meta = parse_chunks(obj)[0]
-            rid = int.from_bytes(_payload(obj, meta)[:2], "little")
-            (folder / "Graft.roobj").write_bytes(graft_room_image(plain, rid, 16, 16, pixels))
+            grafted, = prepare_screen_overlays((plain,), {("Overlay", "OverlayArt"): (16, 16, pixels)})
+            (folder / "Graft.roobj").write_bytes(grafted)
             exports = {}
             for variant in ("Plain", "Graft"):
                 game = folder / variant
@@ -114,14 +147,24 @@ class BompOverlayRoomProbe(unittest.TestCase):
                 exports[variant] = inspect_export(archive)
             baseline = exports["Plain"]
             grafted = exports["Graft"]
-            self.assertEqual([(x.room, x.tag, x.number) for x in baseline],
-                             [(x.room, x.tag, x.number) for x in grafted])
-            self.assertEqual([x.data for x in baseline if x.tag != "OBIM"],
-                             [x.data for x in grafted if x.tag != "OBIM"])
-            obj_data, = (x.data for x in grafted if x.tag == "OBIM")
-            chunks = tuple(_descendants(parse_chunks(obj_data)))
+            changed_types = {"OBIM", "OBCD", "SCRP"}
+            self.assertEqual([(x.room, x.tag, x.number, x.data) for x in baseline if x.tag not in changed_types],
+                             [(x.room, x.tag, x.number, x.data) for x in grafted if x.tag not in changed_types])
+            def object_images(resources):
+                return [(x.data, tuple(_descendants(parse_chunks(x.data))))
+                        for x in resources if x.tag == "OBIM"]
+
+            baseline_images = object_images(baseline)
+            grafted_images = object_images(grafted)
+            obj_data, chunks = next((data, blocks) for data, blocks in grafted_images
+                                    if any(part.tag == "BOMP" for part in blocks))
+            ordinary, = (data for data, blocks in grafted_images
+                         if not any(part.tag == "BOMP" for part in blocks))
+            self.assertIn(ordinary, [data for data, _ in baseline_images])
+            self.assertEqual(len(baseline_images), len(grafted_images))
+
             header, = (part for part in chunks if part.tag == "IMHD")
-            self.assertEqual(int.from_bytes(_payload(obj_data, header)[:2], "little"), 40)
+            self.assertEqual(int.from_bytes(_payload(obj_data, header)[:2], "little"), 30)
             bomp, = (part for part in chunks if part.tag == "BOMP")
             self.assertEqual(obj_data[bomp.offset:bomp.end], bomp_chunk(16, 16, pixels))
             if report_directory:
@@ -167,12 +210,15 @@ def observe_overlay(game, evidence, pixels):
 
             before = capture("before", lambda f: all(color_close(rgb, (20, 90, 120)) for rgb in f.getdata()))
             during = capture("during", lambda f: contrast(f) == expected)
+            visible_since = time.monotonic()
             assert all(pix == bg for pix, bg, opaque in zip(during.getdata(), before.getdata(), expected)
                        if not opaque)
             capture("after", lambda f: ImageChops.difference(f, before).getbbox() is None)
+            elapsed = time.monotonic() - visible_since
+            assert 2 <= elapsed <= 5, f"Unexpected 3-second overlay lifetime: {elapsed:.3f}s"
             (evidence / "overlay.json").write_text(json.dumps({
                 "passed": True, "opaque_pixels": sum(expected), "transparent_pixels": expected.count(False),
-                "restored_exactly": True, "linked_sha256": files,
+                "restored_exactly": True, "visible_seconds": round(elapsed, 3), "linked_sha256": files,
             }, indent=2) + "\n")
         finally:
             if player.poll() is None:

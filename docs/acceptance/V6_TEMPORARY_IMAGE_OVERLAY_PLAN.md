@@ -33,7 +33,7 @@ keine Bildreste. Das ist weder ein festes Raumobjekt noch ein Farb-Rechteck.
   patcht an diesem Block nur den Header/Objekt-RID und bewahrt die Bilddaten.
   Die kleinste Probe ergänzt deshalb `BOMP` neben `SMAP` **vor** dem Linken;
   der bestehende Linker berechnet beide Ressourcenverzeichnisse. Eine
-  [isolierte Prüfvorbereitung](../../tests/prepare_v6_bomp_overlay_roobj.py)
+  [isolierte Prüfvorbereitung](../../tests/test_v6_bomp_overlay_roobj_probe.py)
   und drei lokale Tests prüfen das Paketformat, unveränderte Nachbarblöcke
   und den tatsächlichen ScummC-v6-Link. Im kompilierten Kontrollspiel fehlt
   BOMP; im Prüflink bleiben die 322 BOMP-Bytes exakt erhalten, alle übrigen
@@ -47,7 +47,16 @@ keine Bildreste. Das ist weder ein festes Raumobjekt noch ein Farb-Rechteck.
   obligatorischen GUI-Zeichensatz an Slot 1. Das ist kein Overlay-Befund.
   Die wiederholte Probe übernimmt den ungeänderten GUI-Zeichensatz aus der
   gepinnten ScummC-Vorlage; Encoder, Graft und native Aktion bleiben gleich.
-  Ausführung und Bildnachweis im unveränderten Interpreter stehen aus.
+  Im [zweiten Lauf](https://github.com/nauen/adventure_studio/actions/runs/48365419663/artifacts/16313778519)
+  zeichnet unverändertes ScummVM 2.8 exakt 416 deckende Pixel, lässt 608
+  transparente Pixel unverändert und stellt den Hintergrund pixelgenau
+  wieder her. Das ist der isolierte Renderer-Nachweis, kein Studio-Beleg.
+- Der nächste [Exportadapter](../../src/adventure_studio/scumm_screen_overlay.py)
+  wählt nach ScummC-Symbolnamen, reserviert die benötigte Objekt-ID ab 30
+  außerhalb der regulären automatischen Zuweisung und nutzt native
+  `VAR_TIMER`-Ticks statt einer festen Zahl von Frames. Die gezielte
+  Wiederholung prüft diese neue Zuweisung und Zeitsteuerung; der bestehende
+  Renderer-Nachweis wird nicht neu aufgestellt.
   Kein Rohdateneditor und kein geänderter Interpreter.
 
 ## Erster kleiner Laufzeitnachweis
