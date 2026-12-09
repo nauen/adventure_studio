@@ -13,7 +13,7 @@ sondern darum, dass der vorhandene Editor seine Eingabe einhält.
   ist vorzeichenbehaftet 32 Bit. Damit sind `floor(2147483647/60)`
   ganze Sekunden in einem einzigen Wartebefehl darstellbar.
 - Alte funktionierende Eingaben und das Sekundenfeld unverändert lassen.
-  Ein großes genau durch 60 teilbares Intervall mit bis zu 65.535 Minuten
+  Ein genau durch 60 teilbares Intervall mit bis zu 65.535 Minuten
   kann einen einzelnen `delayMinutes` verwenden. Bei anderen langen
   Eingaben sichere Einzeloperanden und eine Laufzeitrechnung benutzen: Der
   Compiler faltet reine Zahlen auf 16 Bit. Zwei direkt aufeinanderfolgende

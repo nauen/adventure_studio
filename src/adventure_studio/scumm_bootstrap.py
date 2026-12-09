@@ -850,11 +850,11 @@ def install_named_music_resources(source: str, assets):
 
 
 def _native_delay_source(seconds: int) -> str:
-    if seconds <= 32767:
-        return f"delaySeconds({seconds});"
     minutes, remainder = divmod(seconds, 60)
     if remainder == 0 and minutes <= 65535:
         return f"delayMinutes({minutes});"
+    if seconds <= 32767:
+        return f"delaySeconds({seconds});"
 
     # Pinned ScummC folds purely literal arithmetic at signed 16-bit width.
     # Two consecutive reads of the room variable keep the zero runtime-only.

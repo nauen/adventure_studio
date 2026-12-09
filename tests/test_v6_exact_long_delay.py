@@ -24,6 +24,10 @@ class ExactLongDelay(TestCase):
         self.assertNotIn("delaySeconds(32768);", emitted)
         self.assertIn("delaySeconds(((VAR_ROOM - VAR_ROOM + 0) * 1000 + 32) * 1000 + 768);", emitted)
         self.assertIn("delayMinutes(600);", emitted)
+        minute = parse_document(append_sequence_step(raw, *key, "Warten", None, None, None, 60))
+        self.assertIn("delayMinutes(1);", inject_interaction_sequences(
+            scummc_room_source(room), ROOM, minute.interaction_sequences, doc.actors, doc.costumes, room,
+            inventory_rooms=doc.rooms))
 
     def test_exact_native_timer_limit_in_background_and_interaction(self):
         _, raw = seed()
