@@ -44,6 +44,39 @@ def inject_playfield_verb_redraw(source: str, header: str) -> tuple[str, str]:
         "room ResRoom {", "room ResRoom {\n    script ASRedrawActiveVerbs();", 1)
 
 
+def inject_gameplay_controls(source: str, header: str) -> tuple[str, str]:
+    """Road, scenes and authoring each own one independently balanced hold."""
+    marker = "    // setup the cursor"
+    room = "room ResRoom {"
+    flags = "bit verbsOn,cursorOn,cursorLoaded;"
+    if any(text.count(part) != 1 for text, part in ((source, marker), (source, flags), (header, room))):
+        raise ValueError("Unexpected upstream gameplay control layout")
+    body = ""
+    for state, native in (("Input", "UserPut"), ("Pointer", "Cursor")):
+        body += (f"    script ASHold{state}(int hold) {{\n"
+                 f"        if (ASHolding{state} != hold) {{\n"
+                 f"            if (hold) soft{native}Off();\n"
+                 f"            else soft{native}On();\n"
+                 f"            ASHolding{state} = hold;\n"
+                 "        }\n"
+                 "    }\n\n")
+        header = header.replace(room, f"{room}\n    script ASHold{state}(int hold);", 1)
+    source = source.replace(flags, flags + "\nbit ASHoldingInput,ASHoldingPointer;", 1)
+    source = source.replace(marker, body + marker, 1)
+    for hard, soft in (("cursorOn", "softCursorOn"), ("cursorOff", "softCursorOff"),
+                       ("userPutOn", "softUserPutOn"), ("userPutOff", "softUserPutOff")):
+        command = f"        {hard}();"
+        if source.count(command) != 1:
+            raise ValueError(f"Unexpected upstream gameplay control hook: {hard}")
+        source = source.replace(command, f"        {soft}();", 1)
+    return source, header
+
+
+def gameplay_control_action(step) -> str:
+    channel, state = step.operation.split("_")
+    return f"ResRoom::ASHold{'Input' if channel == 'input' else 'Pointer'}({int(state == 'off')});"
+
+
 def inject_authored_scene_control_hooks(source: str) -> str:
     """Let opted-in scenes balance input/cursor themselves, not Road's hooks."""
     for name in ("cutsceneStart", "cutsceneEnd"):
@@ -815,7 +848,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, SCRIPT_CACHE_OPCODES, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
                                 requires_ordered_value_commit)
@@ -874,11 +907,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     list_lengths = {entry.id: len(entry.values) for entry in state_lists}
 
+    control_cues = {cue.id for cue in cues.values() if cue.controls_gameplay}
+
+    def ordered_control_cue(step):
+        # Skipping a scene must not skip the routine that releases its input hold.
+        return (isinstance(step, RoomCueStep) and step.cue_id in control_cues
+                and step.operation in ("start", "stop"))
+
     def tracks_verb_snapshots(sequence):
         return sequence.skippable and any(isinstance(step, VerbSnapshotStep) for step in sequence.steps)
 
     def ordered_value_steps(sequence):
-        return tracks_verb_snapshots(sequence) or any(requires_ordered_value_commit(step) for step in sequence.steps)
+        return tracks_verb_snapshots(sequence) or any(
+            requires_ordered_value_commit(step) or ordered_control_cue(step) for step in sequence.steps)
 
     def valid_list_index(name):
         dynamic = dynamic_state_list_cell(name)
@@ -1036,6 +1077,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return f"if ({bounds}) {{ {code} }}" if bounds else code
 
     def cue_action(step, indent, captured=None):
+        if isinstance(step, GameplayControlStep):
+            return f"{indent}{gameplay_control_action(step)}\n"
         if isinstance(step, SoundEffectStep):
             return f"{indent}{step.operation}Sound({step.sound_id});\n"
         if isinstance(step, ObjectStateStep):
@@ -1410,7 +1453,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             start = len(instructions)
             if isinstance(step, (ChangeRoomStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
-            if isinstance(step, PauseGameStep):
+            if isinstance(step, GameplayControlStep):
+                instructions.append(f"            {gameplay_control_action(step)}\n")
+            elif isinstance(step, PauseGameStep):
                 instructions.append("            pauseGame();\n")
             elif isinstance(step, DrawScreenRectangleStep):
                 instructions.append(f"            {step.scummc()}\n")
@@ -1698,9 +1743,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (GameplayControlStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleRoomPositionStep, SampleCalendarValueStep, SampleMusicStatusStep, SampleMusicQueueStep)))
-                    or (track_variables and isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)
+                    or (track_variables and (ordered_control_cue(step)
+                        or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep)))
                     or (track_music and is_ordered_music_action(step))
                     or (track_motion and isinstance(step, ordered_motion))

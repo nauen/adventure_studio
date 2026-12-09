@@ -250,7 +250,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
+    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -562,6 +562,23 @@ class RestartGameStep:
     """Terminal action: restart the stock game without deleting saves."""
 
 
+GAMEPLAY_CONTROL_LABELS = {
+    "input_off": "Spieleingabe sperren",
+    "input_on": "Spieleingabe freigeben",
+    "cursor_off": "Mauszeiger ausblenden",
+    "cursor_on": "Mauszeiger einblenden",
+}
+
+
+@dataclass(frozen=True)
+class GameplayControlStep:
+    operation: str
+
+    def __post_init__(self):
+        if not isinstance(self.operation, str) or self.operation not in GAMEPLAY_CONTROL_LABELS:
+            raise ValueError("Unbekannte Aktion für Spieleingabe oder Mauszeiger.")
+
+
 @dataclass(frozen=True)
 class ScriptedCheckpointStep:
     operation: str
@@ -749,7 +766,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | SetGameVariableStep
+RoomCueAction = DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | SetGameVariableStep | GameplayControlStep
 
 
 @dataclass(frozen=True)
@@ -766,6 +783,10 @@ class RoomCue:
     start_on_exit: bool = False
     continue_during_scene: bool = False
     allow_parallel_starts: bool = False
+
+    @property
+    def controls_gameplay(self) -> bool:
+        return any(isinstance(step, GameplayControlStep) for step in (*self.steps, *self.on_cancel))
 
     @property
     def native_start_flags(self) -> int:
@@ -800,7 +821,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1045,6 +1066,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomEvictionHintStep)
         else {"type": "end_game"}
         if isinstance(step, EndGameStep)
+        else {"type": "gameplay_control", "operation": step.operation} if isinstance(step, GameplayControlStep)
         else {"type": "pause_game"} if isinstance(step, PauseGameStep)
         else {"type": "restart_game"} if isinstance(step, RestartGameStep)
         else {"type": "scripted_checkpoint", "operation": step.operation, "slot": step.slot} if isinstance(step, ScriptedCheckpointStep)
@@ -1887,7 +1909,7 @@ def _validate_document(document: GameDocument) -> None:
         cue_actions = (*((step, False) for step in cue.steps),
                        *((step, True) for step in cue.on_cancel))
         for step, cancelling in cue_actions:
-            if cue.scope == "game" and not isinstance(step, (DelayStep, SetGameVariableStep)):
+            if cue.scope == "game" and not isinstance(step, (DelayStep, SetGameVariableStep, GameplayControlStep)):
                 raise ValueError("Spielweite Abläufe brauchen Aktionen ohne Raumziel.")
             if isinstance(step, SoundEffectStep):
                 if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
@@ -1904,7 +1926,7 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, DelayStep) and not cancelling:
                 if type(step.seconds) is not int or step.seconds < 1:
                     raise ValueError(f"{room.name}/{cue.label}: Die Wartezeit muss aus positiven ganzen Sekunden bestehen.")
-            elif not isinstance(step, (RoomColor, RoomLight)):
+            elif not isinstance(step, (RoomColor, RoomLight, GameplayControlStep)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
         # limit: resource: the pinned ScummC v6 target caps readable local addresses at 0x400F.
         if len(room_cue_inputs(cue)) > SCUMMC_V6_CUE_INPUTS:
@@ -2240,7 +2262,9 @@ def _validate_document(document: GameDocument) -> None:
                 elif (not isinstance(step.cue_id, str)
                       or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)):
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
-                if sequence.skippable and step.operation in ("start", "stop"):
+                if (sequence.skippable and step.operation in ("start", "stop")
+                        and not any(cue.id == step.cue_id and cue.controls_gameplay
+                                    for cue in available_room_cues(document.room_cues, room.name))):
                     raise ValueError("Hintergrundabläufe können noch nicht aus einem mit Escape überspringbaren Ablauf gesteuert werden.")
             elif isinstance(step, VoiceLineStep):
                 if type(step.thought) is not bool:
@@ -2464,7 +2488,7 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, VerbSnapshotStep):
                 if not snapshot_verbs.issuperset(step.verbs):
                     raise ValueError("Der Menüsatz verweist auf eine nicht vorhandene sichtbare Spielaktion.")
-            elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep, PauseGameStep, DrawScreenRectangleStep)):
+            elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":
@@ -2908,6 +2932,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind in ("pause_game", "restart_game"):
             _only(raw_step, {"type"}, {"type"})
             steps.append(PauseGameStep() if kind == "pause_game" else RestartGameStep())
+        elif kind == "gameplay_control":
+            keys = {"type", "operation"}
+            step = _only(raw_step, keys, keys)
+            steps.append(GameplayControlStep(step["operation"]))
         elif kind == "scripted_checkpoint":
             keys = {"type", "operation", "slot"}
             step = _only(raw_step, keys, keys)

@@ -35,3 +35,27 @@ class V6GameplayControlPolicy(TestCase):
         self.assertEqual(release.scope, "game")
         self.assertEqual(len(release.steps), 2)
         self.assertEqual(reopened, raw)
+
+    def test_skip_path_keeps_the_automatic_unlock_in_authored_order(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import global_cue_symbol
+        from adventure_studio.studio_sequences import set_sequence_skippable
+
+        _, raw, _ = authored_diagnosis()
+        raw, cue = save_room_cue(raw, "Service", None, "Bedienung wieder freigeben", scope="game")
+        raw = edit_room_cue_action(raw, "Service", cue, "steps", "append", kind="Spieleingabe freigeben")
+        for kind, target, amount in (("Spieleingabe sperren", None, None), ("Warten", None, 2),
+                                     ("Hintergrundablauf starten", cue, None)):
+            raw = append_sequence_step(raw, "Service", "StatusPanel", "Open", kind, None, None, target, amount)
+        doc = parse_document(set_sequence_skippable(raw, "Service|StatusPanel|Open", True))
+        room = next(item for item in doc.rooms if item.name == "Service")
+        src = inject_interaction_sequences(scummc_room_source(room), room.name, doc.interaction_sequences,
+                                           doc.actors, doc.costumes, room, doc.sound_assets,
+                                           inventory_rooms=doc.rooms, room_cues=doc.room_cues)
+        after_skip = src.split("case Open:", 1)[1].split("} override {", 1)[1].split("case ", 1)[0]
+        release = global_cue_symbol(next(item for item in doc.room_cues if item.id == cue))
+        self.assertIn("ASCommittedSteps < 1", after_skip)
+        self.assertIn("ASCommittedSteps < 2", after_skip)
+        self.assertLess(after_skip.index("ResRoom::ASHoldInput(1)"), after_skip.index(f"{release}();"))
+        self.assertIn("ResRoom::ASHoldInput(0);", src)
