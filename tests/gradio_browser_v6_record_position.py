@@ -91,10 +91,49 @@ def distance_fixture():
     return story, set_sequence_skippable(raw, f"{ROOM}|{PANEL}|Pull", True)
 
 
-def run(output, restore=False, walk=False, distance=False):
+GEOMETRY_SOURCES = (
+    ("Zum Reaktorraum · Bildkante links", "object-image:x:Door2", "var:ImageLeft"),
+    ("Zum Reaktorraum · Bildkante oben", "object-image:y:Door2", "var:ImageTop"),
+    ("Ersatzrelais · Bildbreite", "object-image:width:Relay", "var:ImageWidth"),
+    ("Ersatzrelais · Bildhöhe", "object-image:height:Relay", "var:ImageHeight"),
+)
+GEOMETRY_MOVED_X, GEOMETRY_MOVED_Y = 280, 64
+GEOMETRY_RETAINED = "#a076d5"
+
+
+def image_geometry_fixture():
+    story, raw = source_fixture()
+
+    def step(obj, verb, kind, value=None, *, target=None, tint=None, x=320, y=100):
+        nonlocal raw
+        raw = append_sequence_step(raw, ROOM, obj, verb, kind, None, None, target, value,
+                                   x=x, y=y, subtitle=tint)
+
+    step(PANEL, "Open", "Raumfarbe setzen", 9, tint=SAMPLED)
+    step(PANEL, "Close", "Objekt versetzen", target="Door2", x=GEOMETRY_MOVED_X, y=GEOMETRY_MOVED_Y)
+    step(PANEL, "Close", "Raumfarbe setzen", 9, tint=MOVED)
+    for x, y, tint in ((296, 100, OLD_X), (GEOMETRY_MOVED_X, GEOMETRY_MOVED_Y, NEW_X)):
+        step(PANEL, "LookAt", "Raumfarbe setzen", 9, tint=tint)
+        raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|LookAt", "var:ImageLeft", x,
+                                     second_target="var:ImageTop", second_value=y)
+    step(PANEL, "LookAt", "Raumfarbe setzen", 9, tint=NEW_Y)
+    for w, h, tint in ((16, 16, OLD_Y), (67, 71, GEOMETRY_RETAINED)):
+        step(PANEL, "Pull", "Raumfarbe setzen", 9, tint=tint)
+        raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Pull", "var:ImageWidth", w,
+                                     second_target="var:ImageHeight", second_value=h)
+    step(PANEL, "Pull", "Raumfarbe setzen", 9, tint=NEW_Y)
+    for name, value in (("ImageWidth", 67), ("ImageHeight", 71)):
+        step("AlarmPanel", "Open", "Spielvariable setzen", value, target=f"var:{name}")
+    step("AlarmPanel", "Open", "Raumfarbe setzen", 9, tint=MOVED)
+    return story, raw
+
+
+def run(output, restore=False, walk=False, distance=False, geometry=False):
     output.mkdir(parents=True, exist_ok=True)
     restore = restore or walk
-    story, raw = distance_fixture() if distance else return_fixture() if restore else fixture()
+    story, raw = (image_geometry_fixture() if geometry else distance_fixture() if distance
+                  else return_fixture() if restore else fixture())
+    sources = GEOMETRY_SOURCES if geometry else (SOURCE_X, SOURCE_Y)
     position_kind = WALK_TO_SAVED_POSITION_KIND if walk else SAVED_ACTOR_POSITION_KIND
     verb = "Pull" if restore or distance else "Open"
     identity = f"{ROOM}|{PANEL}|{verb}"
@@ -112,7 +151,7 @@ def run(output, restore=False, walk=False, distance=False):
             expected = append_selected_sequence_step(expected, identity, "Auf Actor warten",
                                                      "SpeakerRobot", None, None, None)
     else:
-        for _, token, target in (SOURCE_X, SOURCE_Y):
+        for _, token, target in sources:
             expected = append_selected_sequence_step(expected, identity, ROOM_POSITION_VALUE_KIND,
                                                      token, None, target, None)
     with sync_playwright() as pw:
@@ -159,7 +198,7 @@ def run(output, restore=False, walk=False, distance=False):
                             page.locator("#native-action-add-selected").click()
                             expect(steps()).to_have_value(re.compile(r"warten.*SpeakerRobot|SpeakerRobot.*warten",re.I))
                     else:
-                        for label, token, target in (SOURCE_X, SOURCE_Y):
+                        for label, token, target in sources:
                             select(page, "native-action-kind", ROOM_POSITION_VALUE_KIND)
                             select(page, "native-action-actor", label)
                             select(page, "native-action-target", "Variable: " + target[4:])
@@ -189,13 +228,14 @@ def run(output, restore=False, walk=False, distance=False):
                         expect(page.locator("#native-action-target [role=combobox]")).to_have_value("Variable: SavedX")
                         expect(page.locator("#native-action-animation [role=combobox]")).to_have_value("Variable: SavedY")
                     else:
-                        for label, token, target in (SOURCE_X, SOURCE_Y):
+                        for label, token, target in sources:
                             actor = token.split(":")[2]
                             picker = page.locator("#native-action-step-pick")
                             box = picker.get_by_role("combobox")
-                            if actor not in box.input_value():
+                            pattern = re.compile(re.escape(actor) + r".*" + target[4:])
+                            if not pattern.search(box.input_value()):
                                 box.click()
-                                picker.get_by_role("option", name=re.compile(re.escape(actor)+r".*"+target[4:])).click()
+                                picker.get_by_role("option", name=pattern).click()
                             expect(page.locator("#native-action-actor [role=combobox]")).to_have_value(label)
                             expect(page.locator("#native-action-target [role=combobox]")).to_have_value("Variable: " + target[4:])
                     download(page, "native-game-export-button", "native-game-export-file", game)
@@ -215,4 +255,5 @@ def run(output, restore=False, walk=False, distance=False):
 
 
 if __name__=="__main__":
-    run(Path(sys.argv[1]), "--restore" in sys.argv[2:], "--walk" in sys.argv[2:], "--distance" in sys.argv[2:])
+    run(Path(sys.argv[1]), "--restore" in sys.argv[2:], "--walk" in sys.argv[2:], "--distance" in sys.argv[2:],
+        "--geometry" in sys.argv[2:])

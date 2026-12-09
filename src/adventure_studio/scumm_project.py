@@ -153,6 +153,12 @@ CHOICE_GAME_VALUE_KIND = "Wert anhand einer Auswahl setzen"
 GAME_VALUE_GAP_KIND = "Abweichung zweier Spielwerte berechnen"
 ROOM_POINT_DISTANCE_KIND = "Abstand zu einem Raumpunkt speichern"
 ROOM_POSITION_VALUE_KIND = "Raumposition als Spielwert speichern"
+OBJECT_IMAGE_MEASURES = {
+    "x": "Bildkante links",
+    "y": "Bildkante oben",
+    "width": "Bildbreite",
+    "height": "Bildhöhe",
+}
 
 
 @dataclass(frozen=True)
@@ -163,9 +169,10 @@ class SampleRoomPositionStep:
     subject: str
 
     def __post_init__(self):
-        if (self.subject_kind not in ("actor", "object") or self.axis not in ("x", "y")
+        axes = OBJECT_IMAGE_MEASURES if self.subject_kind == "object-image" else ("x", "y")
+        if (self.subject_kind not in ("actor", "object", "object-image") or self.axis not in axes
                 or not isinstance(self.subject, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.subject)):
-            raise ValueError("Für die Position eine Figur oder ein Raumobjekt und X oder Y wählen.")
+            raise ValueError("Für die Position eine Figur, einen Anlaufpunkt oder eine Objekt-Bildeigenschaft wählen.")
 
 
 @dataclass(frozen=True)
