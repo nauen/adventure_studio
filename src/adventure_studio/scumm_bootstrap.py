@@ -1229,6 +1229,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             targets.update((recipe.first_id, recipe.second_id))
     targets.update(step.hotspot_id for cue in definitions.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
+    targets.update(step.target for cue in definitions.values() for step in cue.steps
+                   if isinstance(step, AuthoredPlayerCommand))
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
                    or (isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object"))

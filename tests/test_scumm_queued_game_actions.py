@@ -56,6 +56,7 @@ class QueuedGameActions(TestCase):
         output = inject_interaction_sequences(scummc_room_source(room), ROOM, document.interaction_sequences,
                                              document.actors, document.costumes, room,
                                              inventory_rooms=document.rooms, room_cues=document.room_cues)
+        self.assertLess(output.index(f"object {TARGET};"), output.index("local script ASRoomCue"))
         self.assertRegex(output, rf"waitForSentence\(\);\s+if \(VAR_ROOM == {ROOM}\) doSentence\({PLAYER_VERB},{TARGET},0,0\);")
         for section, target, verb in (("steps", "AbsentObject", PLAYER_VERB),
                                        ("steps", TARGET, "startScript"),
