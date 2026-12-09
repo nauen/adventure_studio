@@ -279,6 +279,14 @@ class MoveObjectStep:
     y: int
 
 
+REMOVE_PLACED_PROP_KIND = "Eingesetzte Requisite entfernen"
+
+
+@dataclass(frozen=True)
+class RemovePlacedPropStep:
+    target: str
+
+
 @dataclass(frozen=True)
 class RenameObjectStep:
     hotspot_id: str
@@ -826,7 +834,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -982,6 +990,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, ObjectClassStep)
         else {"type": "move_object", **vars(step)}
         if isinstance(step, MoveObjectStep)
+        else {"type": "remove_placed_prop", **vars(step)} if isinstance(step, RemovePlacedPropStep)
         else {"type": "rename_object", **vars(step)}
         if isinstance(step, RenameObjectStep)
         else {"type": "set_object_state", **vars(step)}
@@ -2164,6 +2173,11 @@ def _validate_document(document: GameDocument) -> None:
                         or step.x + hotspot.width > room.geometry.room_width
                         or step.y + hotspot.height > room.geometry.room_height):
                     raise ValueError("Object movement requires an in-room destination on the native 8-pixel grid")
+            elif isinstance(step, RemovePlacedPropStep):
+                from .scumm_assets import movable_room_object
+                if (not isinstance(step.target, str) or "::" not in step.target
+                        or movable_room_object(document, room.name, step.target) is None):
+                    raise ValueError("Bitte eine freistehende Requisite aus einem anderen Raum wählen.")
             elif isinstance(step, RenameObjectStep):
                 if (not isinstance(step.hotspot_id, str)
                         or step.hotspot_id not in {hotspot.id for hotspot in room.hotspots}):
@@ -2791,6 +2805,9 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "move_object":
             step = _only(raw_step, {"type", "hotspot_id", "x", "y"}, {"type", "hotspot_id", "x", "y"})
             steps.append(MoveObjectStep(step["hotspot_id"], step["x"], step["y"]))
+        elif kind == "remove_placed_prop":
+            step = _only(raw_step, {"type", "target"}, {"type", "target"})
+            steps.append(RemovePlacedPropStep(step["target"]))
         elif kind == "rename_object":
             step = _only(raw_step, {"type", "hotspot_id", "name"}, {"type", "hotspot_id", "name"})
             steps.append(RenameObjectStep(step["hotspot_id"], step["name"]))

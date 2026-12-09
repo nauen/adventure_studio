@@ -857,7 +857,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -873,7 +873,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
-    from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND
+    from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
                                           NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
@@ -1227,6 +1227,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         recipe = recipes.get(step.result_id)
         if recipe is not None:
             targets.update((recipe.first_id, recipe.second_id))
+    targets.update(step.target for sequence in active for step in sequence.steps if isinstance(step, RemovePlacedPropStep))
     targets.update(step.hotspot_id for cue in definitions.values() for step in (*cue.steps, *cue.on_cancel)
                    if isinstance(step, ObjectStateStep))
     targets.update(step.target for cue in definitions.values() for step in cue.steps
@@ -1381,6 +1382,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}drawObjectAt({hotspot},{x // 8},{y // 8});\n"
                 + refresh_object_children(room_asset, hotspot, indent))
 
+    def remove_prop_code(target, indent):
+        present = room_object_membership_expression(target, True)
+        # Portable props have no authored object scripts with overrides.
+        # Mark their old pixels dirty without changing the shared object state.
+        return (f"{indent}if ({present}) {{\n"
+                f"{indent}    stopObjectScript({target});\n"
+                f"{indent}    setObjectState({target},getObjectState({target}));\n"
+                f"{indent}    nukeFlObjects(0,{target},{target});\n"
+                f"{indent}}}\n")
+
     def room_midi(sound):
         asset = next((asset for asset in music_assets if asset.id == sound), None)
         if asset is None:
@@ -1484,11 +1495,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Escape must preserve action order instead of teleporting to that destination.
         return sequence.skippable and (tracks_ordered_camera(sequence) or
             any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
-                                  StopActorStep, SampleRoomPositionStep, SavedActorPositionStep))
+                                  StopActorStep, SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
                 for step in sequence.steps))
 
     ordered_motion = (MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
-                      StopActorStep, WaitActorStep, MoveObjectStep, ObjectStateStep, PickupObjectStep,
+                      StopActorStep, WaitActorStep, MoveObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
@@ -1543,6 +1554,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, ObjectClassStep):
                 value = step.class_id | (128 if step.enabled else 0)
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
+            elif isinstance(step, RemovePlacedPropStep):
+                instructions.append(remove_prop_code(step.target, "            "))
             elif isinstance(step, MoveObjectStep):
                 instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
             elif isinstance(step, RenameObjectStep):
