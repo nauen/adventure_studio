@@ -19,3 +19,12 @@ globale Skriptressource.
   bei stummem Speicherdruck bleibt der geschützte Ablauf physisch geladen,
   nach Lösen des Schutzes und Vormerken kann er verdrängt werden. Ein erneuter
   normaler Start lädt die Ressource und funktioniert; Referenzendungen bleiben.
+
+## Nachweis im regulären Studio
+
+- [Chrome: Desktop, Wiederöffnung bei 430 px und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/48310814203/artifacts/16290370505).
+- [Unverändertes ScummVM: Wiederholung mit genau diesem Browser-Export](https://github.com/nauen/adventure_studio/actions/runs/48315698351/artifacts/16292945577).
+  Der erste Speicherschub verdrängt Skript 25 nicht; der zweite verdrängt es
+  nach Freigabe und Vormerken. Das Vorladen startet nichts. Erst der getrennte
+  Aufruf lädt das Skript neu und löst den Folgehinweis aus. Beide bisherigen
+  Station-7-Endläufe und der Kontrollspielstand bleiben erhalten.

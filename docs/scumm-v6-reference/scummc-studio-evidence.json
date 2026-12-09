@@ -2,6 +2,54 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:loadScript": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen → „Hintergrundablauf vorladen“ → spielweiten Ablauf wählen.",
+      "export": "Station 7 am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM mit identischem Browser-Export: Der globale Ablauf wird geladen, aber nicht gestartet. Erst der getrennte Start setzt den Spielwert und löst den Folgehinweis aus. Beide bisherigen Endläufe bestanden.",
+      "offen": "Spielweiter, nicht laufender Ablauf belegt. Verhalten beim Vormerken eines gerade laufenden Ablaufs nicht separat im Spiel geprüft; raumlokale Abläufe sind keine eigenen globalen Skriptressourcen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48310814203/artifacts/16290370505",
+        "https://github.com/nauen/adventure_studio/actions/runs/48315698351/artifacts/16292945577"
+      ]
+    },
+    "builtin:lockScript": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen → „Hintergrundablauf im Speicher halten“ → spielweiten Ablauf wählen.",
+      "export": "Station 7 am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM mit identischem Browser-Export: Nach dem Laden bleibt derselbe globale Ablauf beim ersten Speicherschub physisch geladen. Beide bisherigen Endläufe bestanden.",
+      "offen": "Spielweiter, nicht laufender Ablauf belegt. Verhalten beim Vormerken eines gerade laufenden Ablaufs nicht separat im Spiel geprüft; raumlokale Abläufe sind keine eigenen globalen Skriptressourcen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48310814203/artifacts/16290370505",
+        "https://github.com/nauen/adventure_studio/actions/runs/48315698351/artifacts/16292945577"
+      ]
+    },
+    "builtin:unlockScript": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen → „Speicherschutz für Hintergrundablauf lösen“ → spielweiten Ablauf wählen.",
+      "export": "Station 7 am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM mit identischem Browser-Export: Nach Lösen des Schutzes und Vormerken kann der zweite Speicherschub denselben Ablauf verdrängen; der spätere Start lädt ihn wieder. Beide bisherigen Endläufe bestanden.",
+      "offen": "Spielweiter, nicht laufender Ablauf belegt. Verhalten beim Vormerken eines gerade laufenden Ablaufs nicht separat im Spiel geprüft; raumlokale Abläufe sind keine eigenen globalen Skriptressourcen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48310814203/artifacts/16290370505",
+        "https://github.com/nauen/adventure_studio/actions/runs/48315698351/artifacts/16292945577"
+      ]
+    },
+    "builtin:nukeScript": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen → „Hintergrundablauf zur Speicherfreigabe vormerken“ → spielweiten Ablauf wählen.",
+      "export": "Station 7 am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM mit identischem Browser-Export: Die Freigabe erfolgt erst beim zweiten Speicherschub. Der separate Start lädt und startet denselben Ablauf erneut. Beide bisherigen Endläufe bestanden.",
+      "offen": "Spielweiter, nicht laufender Ablauf belegt. Verhalten beim Vormerken eines gerade laufenden Ablaufs nicht separat im Spiel geprüft; raumlokale Abläufe sind keine eigenen globalen Skriptressourcen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L370",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48310814203/artifacts/16290370505",
+        "https://github.com/nauen/adventure_studio/actions/runs/48315698351/artifacts/16292945577"
+      ]
+    },
     "builtin:getDateTime": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
