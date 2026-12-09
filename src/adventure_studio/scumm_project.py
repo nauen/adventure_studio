@@ -177,6 +177,26 @@ class SampleRoomPositionStep:
             raise ValueError("Für die Position eine Figur, einen Anlaufpunkt oder eine Objekt-Bildeigenschaft wählen.")
 
 
+CALENDAR_VALUE_KIND = "Datum oder Uhrzeit als Spielwert speichern"
+CALENDAR_PARTS = {
+    "year": ("Jahr", "VAR_TIMEDATE_YEAR + 1900"),
+    "month": ("Monat", "VAR_TIMEDATE_MONTH + 1"),
+    "day": ("Tag", "VAR_TIMEDATE_DAY"),
+    "hour": ("Stunde", "VAR_TIMEDATE_HOUR"),
+    "minute": ("Minute", "VAR_TIMEDATE_MINUTE"),
+}
+
+
+@dataclass(frozen=True)
+class SampleCalendarValueStep:
+    name: str
+    part: str
+
+    def __post_init__(self):
+        if not isinstance(self.part, str) or self.part not in CALENDAR_PARTS:
+            raise ValueError("Für Datum oder Uhrzeit Jahr, Monat, Tag, Stunde oder Minute wählen.")
+
+
 MUSIC_STATUS_VALUE_KIND = "Musikstatus als Spielwert speichern"
 
 
@@ -230,7 +250,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return isinstance(step, (SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
+    return isinstance(step, (SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -769,7 +789,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -866,7 +886,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                 names.add(step.value)
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
-        elif isinstance(step, (SampleRoomPositionStep, SampleMusicStatusStep, SampleMusicQueueStep)):
+        elif isinstance(step, (SampleRoomPositionStep, SampleCalendarValueStep, SampleMusicStatusStep, SampleMusicQueueStep)):
             names.add(step.name)
         elif isinstance(step, SavedActorPositionStep):
             names.update((step.x_value, step.y_value))
@@ -906,6 +926,8 @@ def _step_dict(step) -> dict:
               "name": step.name, "left": step.left, "right": step.right,
               **({"point": list(step.point)} if step.point is not None else {})}
         if isinstance(step, MeasureGameValueGapStep)
+        else {"type": "sample_calendar_value", **vars(step)}
+        if isinstance(step, SampleCalendarValueStep)
         else {"type": "sample_room_position", **vars(step)}
         if isinstance(step, SampleRoomPositionStep)
         else {"type": "sample_music_status", **vars(step)}
@@ -2032,6 +2054,8 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction animation lacks Actor direction")
             elif isinstance(step, SetGameVariableStep):
                 check_value_step(step)
+            elif isinstance(step, SampleCalendarValueStep):
+                check_value_reference(step.name)
             elif isinstance(step, SampleRoomPositionStep):
                 check_value_reference(step.name)
                 if step.subject_kind == "actor":
@@ -2649,6 +2673,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "music_id"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleMusicStatusStep(step["name"], step["music_id"]))
+        elif kind == "sample_calendar_value":
+            fields = {"type", "name", "part"}
+            step = _only(raw_step, fields, fields)
+            steps.append(SampleCalendarValueStep(step["name"], step["part"]))
         elif kind == "sample_room_position":
             fields = {"type", "name", "subject_kind", "axis", "subject"}
             step = _only(raw_step, fields, fields)
