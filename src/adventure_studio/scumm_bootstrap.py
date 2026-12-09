@@ -768,7 +768,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
                                 requires_ordered_value_commit)
-    from .scumm_music_queue import ClearMusicQueueStep, QueueMusicStartStep, plan_queued_music
+    from .scumm_music_queue import MUSIC_QUEUE_QUERIES, ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep, plan_queued_music
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice
@@ -1270,7 +1270,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 """
 
     def tracks_ordered_music(sequence):
-        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, QueueMusicStartStep, ClearMusicQueueStep))
+        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep))
                                           for step in sequence.steps)
 
     def is_ordered_music_action(step):
@@ -1529,9 +1529,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     f"            imQueueCommand(8, {target}, 0, 0, 0, 0, 0);\n"
                                     "            imQueueCommand(-1, 0, 0, 0, 0, 0, 0);\n"
                                     "            soundKludge([-1]);\n")
-            elif isinstance(step, SampleMusicStatusStep):
-                target = music_symbol(step.music_id)
-                query = f"imGetSoundStatus({target}); soundKludge([-1]); {game_value_expression(step.name)} = VAR_SOUNDRESULT;"
+            elif isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep)):
+                command = (f"imQueryQueue({MUSIC_QUEUE_QUERIES[step.query][1]})" if isinstance(step, SampleMusicQueueStep)
+                           else f"imGetSoundStatus({music_symbol(step.music_id)})")
+                query = f"{command}; soundKludge([-1]); {game_value_expression(step.name)} = VAR_SOUNDRESULT;"
                 if (bounds := valid_list_index(step.name)) is not None:
                     query = f"if ({bounds}) {{ {query} }}"
                 instructions.append(f"            {query}\n")
@@ -1605,7 +1606,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             else:
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
-                                                     SampleRoomPositionStep, SampleMusicStatusStep)))
+                                                     SampleRoomPositionStep, SampleMusicStatusStep, SampleMusicQueueStep)))
                     or (track_music and is_ordered_music_action(step))
                     or (track_motion and isinstance(step, ordered_motion))
                     or (track_camera and isinstance(step, ordered_camera))):

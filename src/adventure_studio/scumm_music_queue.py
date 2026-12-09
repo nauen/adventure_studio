@@ -9,6 +9,24 @@ QUEUE_MUSIC_KIND = "Musik für einen Schlag vormerken"
 CLEAR_MUSIC_QUEUE_KIND = "Vorgemerkte Musikbefehle verwerfen"
 
 
+MUSIC_QUEUE_VALUE_KIND = "Musikvormerkung als Spielwert speichern"
+MUSIC_QUEUE_QUERIES = {
+    "count": ("Anzahl der Vormerkungen", 0),
+    "source": ("Auslösendes Stück der ersten Vormerkung", 1),
+    "marker": ("Marke der ersten Vormerkung", 2),
+}
+
+
+@dataclass(frozen=True)
+class SampleMusicQueueStep:
+    name: str
+    query: str
+
+    def __post_init__(self):
+        if not isinstance(self.query, str) or self.query not in MUSIC_QUEUE_QUERIES:
+            raise ValueError("Bitte eine Abfrage zur Musikvormerkung wählen.")
+
+
 @dataclass(frozen=True)
 class ClearMusicQueueStep:
     """Discard pending commands without touching active MIDI players."""
