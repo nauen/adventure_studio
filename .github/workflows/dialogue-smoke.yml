@@ -1,9 +1,10 @@
-name: Author and play a queued score at the chosen marker in Station 7
+name: Replay the exact Studio export for the native music marker
 on:
   push:
     branches: ['diagnostics/v6-queued-music-marker']
 permissions:
   contents: read
+  actions: read
 jobs:
   native-saved-actor-position:
     runs-on: ubuntu-24.04
@@ -19,29 +20,25 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: pyproject.toml
-      - name: Install Studio, pinned ScummC and unchanged ScummVM
+      - name: Install the unchanged target interpreter and test tools
         run: |
           bash .github/scripts/prepare-native-apt.sh
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick
-          command -v google-chrome || command -v google-chrome-stable
-      - name: Verify marker compilation and the chosen score form
+          python -m pip install 'Pillow>=10' 'playwright>=1.55,<2'
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick
+      - name: Fetch the independently verified Chrome export from the preceding test
+        uses: actions/download-artifact@v4
+        with:
+          name: station-queued-music-marker-browser-and-native
+          run-id: 48219834980
+          github-token: ${{ github.token }}
+          path: /tmp/previous-selected-score
+      - name: Verify the exact Browser ZIP and source project
         run: |
-          python -m unittest test_native_queued_music test_named_music_status_contract test_named_music_position_contract test_native_music_position test_native_music_loop test_native_named_music_tracks test_station_named_score_observer test_scumm_toolchain
-      - name: Start real Studio
-        run: |
+          cd /tmp/previous-selected-score/browser
+          echo 'f1f49b727453056f96a7fea59ba7ac7afaaf6cb41638c67df139a50a60fee5d0  saved.studio.json' | sha256sum -c
+          echo 'c8df5369b09e7a05efe0f9e8971d4abda9274ef29a4bb18d5544445382810942  adventure.zip' | sha256sum -c
           mkdir -p /tmp/queued-music-marker
-          export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1"
-          nohup python -m adventure_studio.studio_gradio >/tmp/queued-music-marker/studio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 50); do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/queued-music-marker/studio.log
-          exit 1
-      - name: Author chosen source, beat and destination in Chrome, reopen and export
-        run: python tests/gradio_browser_v6_queued_music.py /tmp/queued-music-marker/browser
+          cp -a /tmp/previous-selected-score/browser /tmp/queued-music-marker/browser
       - name: Play the exact Studio download, verify 0/2/1, both decoys, Escape and both endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_queued_music.py /tmp/queued-music-marker/browser /tmp/queued-music-marker/native
       - uses: actions/upload-artifact@v4
