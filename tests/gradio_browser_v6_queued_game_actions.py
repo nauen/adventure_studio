@@ -35,6 +35,8 @@ def run(output, author_only=False):
                 open_project(page, path, width == 430)
                 for title, action, step_label in ((QUEUE_WAIT, WAIT, "2. "+WAIT), (QUEUE_STOP, STOP, "2. "+STOP)):
                     select(page, "room-cue-select", title)
+                    expect(page.locator("#room-cue-name :is(input,textarea)").first).to_have_value(title)
+                    expect(page.locator("#room-cue-step [role=combobox]")).to_have_value("")
                     if width == 1440:
                         select(page, "room-cue-step", "2. Warten: 1 s")
                         select(page, "room-cue-action", action)

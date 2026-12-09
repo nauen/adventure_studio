@@ -169,3 +169,19 @@ class RoomCueFormTest(unittest.TestCase):
         self.assertIn(("Wartungsdiagnose (spielweit)", shared_id), shared_options("Control"))
         self.assertNotIn(("Warnsignal", cue_id), shared_options("Control"))
         self.assertIn(("Warnsignal", cue_id), shared_options("Service"))
+
+
+    def test_selecting_another_routine_clears_the_previous_step_index(self):
+        from adventure_studio.studio_gradio import make_app
+        from queued_game_actions_scenario import fixture, ROOM, QUEUE_WAIT, QUEUE_STOP
+
+        _, _, raw = fixture()
+        cues = {cue.label: cue for cue in parse_document(raw).room_cues}
+        app = make_app()
+        view, = (f.fn for f in app.fns.values() if getattr(f.fn, "__name__", "") == "view")
+        select, = (f.fn for f in app.fns.values() if getattr(f.fn, "__name__", "") == "select_cue")
+        first = view(raw, ROOM, cues[QUEUE_WAIT].id, "steps", 1, None, activate=True)
+        self.assertEqual(first[2]["value"], 1)
+        second = select(raw, ROOM, cues[QUEUE_STOP].id, "steps", 1, first[3])
+        self.assertIsNone(second[2]["value"])
+        self.assertEqual(second[2]["choices"][1][0], "2. Geplante Spielaktionen abbrechen")

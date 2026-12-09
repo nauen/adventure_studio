@@ -125,8 +125,12 @@ def build_room_cue_controls(gr):
                                              value=no_handoff)
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
                              **({"value": item.id if item else None} if activate else {}))
+            # A step index belongs to the selected routine. Carrying index 1
+            # into another routine would look selected without ever loading
+            # that routine's fields when the author opens the same index.
+            retain_step = (activate or not different_cue) and selected_step in range(len(actions))
             return (pick, name, gr.update(choices=options,
-                    value=selected_step if selected_step in range(len(actions)) else None), identity, selected_scope,
+                    value=selected_step if retain_step else None), identity, selected_scope,
                     selected_trigger, selected_continues, selected_overlaps, selected_handoff)
 
         inputs = [native, room, cue, section, step, snapshot]
