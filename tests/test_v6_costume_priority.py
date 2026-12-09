@@ -32,9 +32,9 @@ class V6CostumePriorityTest(unittest.TestCase):
         room = next(room for room in doc.rooms if room.name == ROOM)
         default = scummc_room_source(room)
         emitted = inject_interaction_sequences(default, ROOM, (seq,), doc.actors, doc.costumes, room)
-        normal, override = emitted.split("} override {", maxsplit=1)
-        self.assertIn(f"nukeCostume(ResRoom::{COSTUME}Cost);", normal)
-        self.assertNotIn("nukeCostume", override)
+        self.assertIn("try {", emitted)
+        self.assertEqual(emitted.count(f"nukeCostume(ResRoom::{COSTUME}Cost);"), 1)
+        self.assertNotIn("} override {", emitted)
         for opcode in ("loadCostume", "lockCostume", "unlockCostume", "setActorCostume", "startRoom"):
             self.assertEqual(emitted.count(f"{opcode}("), default.count(f"{opcode}("))
 
