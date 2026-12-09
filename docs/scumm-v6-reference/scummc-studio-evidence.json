@@ -2152,6 +2152,54 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48117161330/artifacts/16193797308"
       ]
+    },
+    "builtin:getRoomObjectX": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raumposition als Spielwert speichern → lokales Raumobjekt / Bildkante links und Ziel-Spielwert.",
+      "export": "Die Tür misst vor und nach dem Versetzen X296 und X280. Der bei 430 px wieder geöffnete Station-7-Export behält beide Spielenden. Ein aufgenommenes Relais überschreibt keine Messwerte.",
+      "offen": "Frei referenzierte Objekte außerhalb des aktuellen Raums und weitere Profile sind nicht durch diesen Autorenablauf abgedeckt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L872-L873",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48204205742/artifacts/16238330903",
+        "https://github.com/nauen/adventure_studio/actions/runs/48204287494/artifacts/16237294636"
+      ]
+    },
+    "builtin:getRoomObjectY": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raumposition als Spielwert speichern → lokales Raumobjekt / Bildkante oben und Ziel-Spielwert.",
+      "export": "Die Tür misst vor und nach dem Versetzen Y100 und Y64. Der bei 430 px wieder geöffnete Station-7-Export behält beide Spielenden. Ein aufgenommenes Relais überschreibt keine Messwerte.",
+      "offen": "Frei referenzierte Objekte außerhalb des aktuellen Raums und weitere Profile sind nicht durch diesen Autorenablauf abgedeckt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L875-L876",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48204205742/artifacts/16238330903",
+        "https://github.com/nauen/adventure_studio/actions/runs/48204287494/artifacts/16237294636"
+      ]
+    },
+    "builtin:getRoomObjectWidth": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raumposition als Spielwert speichern → lokales Raumobjekt / Bildbreite und Ziel-Spielwert.",
+      "export": "Der zusätzliche native Kurztest bestätigt tatsächlich unterschiedliche Maße: Breite 24, Höhe 16. Der bei 430 px wieder geöffnete Station-7-Export behält beide Spielenden. Ein aufgenommenes Relais überschreibt keine Messwerte.",
+      "offen": "Frei referenzierte Objekte außerhalb des aktuellen Raums und weitere Profile sind nicht durch diesen Autorenablauf abgedeckt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L878-L879",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48204205742/artifacts/16238330903",
+        "https://github.com/nauen/adventure_studio/actions/runs/48204287494/artifacts/16237294636"
+      ]
+    },
+    "builtin:getRoomObjectHeight": {
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Native Interaktionsabläufe → Raumposition als Spielwert speichern → lokales Raumobjekt / Bildhöhe und Ziel-Spielwert.",
+      "export": "Der zusätzliche native Kurztest bestätigt tatsächlich unterschiedliche Maße: Höhe 16, Breite 24. Der bei 430 px wieder geöffnete Station-7-Export behält beide Spielenden. Ein aufgenommenes Relais überschreibt keine Messwerte.",
+      "offen": "Frei referenzierte Objekte außerhalb des aktuellen Raums und weitere Profile sind nicht durch diesen Autorenablauf abgedeckt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L881-L882",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48204205742/artifacts/16238330903",
+        "https://github.com/nauen/adventure_studio/actions/runs/48204287494/artifacts/16237294636"
+      ]
     }
   },
   "ressourcen": {

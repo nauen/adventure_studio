@@ -830,15 +830,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def sample_room_position(step):
         subject = step.subject
-        query = f"getObject{step.axis.upper()}({subject})"
+        query = (f"getRoomObject{step.axis.title()}({subject})" if step.subject_kind == "object-image"
+                 else f"getObject{step.axis.upper()}({subject})")
         guards = ([f"getActorRoom({subject}) == VAR_ROOM"] if step.subject_kind == "actor"
                   else [f"getObjectOwner({subject}) == 15"])
         if bounds := valid_list_index(step.name):
             guards.append(bounds)
         assignment = f"{game_value_expression(step.name)} = {query};"
-        if step.subject_kind == "object":
-            # A room-owned but unavailable resource can still return -1.
-            assignment = f"if ({query} >= 0) {{ {assignment} }}"
+        if step.subject_kind != "actor":
+            # The image queries require a loaded local object slot. The
+            # ordinary position lookup safely returns -1 when one is absent.
+            presence = f"getObjectX({subject})" if step.subject_kind == "object-image" else query
+            assignment = f"if ({presence} >= 0) {{ {assignment} }}"
         return f"if ({' && '.join(guards)}) {{ {assignment} }}"
 
     def actor_saved_position_code(step):
@@ -1043,7 +1046,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 if isinstance(step, (StartRoomObjectStep, StopRoomObjectStep, WaitRoomObjectStep))}
         predicate = sequence.condition_native
         later_action_targets.update(step.subject for step in sequence.steps
-                                    if isinstance(step, SampleRoomPositionStep) and step.subject_kind == "object")
+                                    if isinstance(step, SampleRoomPositionStep) and step.subject_kind != "actor")
         if isinstance(predicate, NativePredicate) and predicate.kind == ROOM_OBJECT_SCRIPT_RUNNING:
             later_action_targets.add(predicate.subject)
         owner = source.find(f"    object {sequence.hotspot_id} {{\n")

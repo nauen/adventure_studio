@@ -161,7 +161,56 @@ def observe_distance(output, process):
             "escape_distance": 40, "escape_seconds": round(done - start, 3)}
 
 
-def verify(browser, output, restore=False, walk=False, distance=False):
+def observe_image_geometry(output, process):
+    from adventure_studio.scumm_station_probe import ITEMS
+    from gradio_browser_v6_record_position import GEOMETRY_RETAINED, GEOMETRY_MOVED_X, GEOMETRY_MOVED_Y
+
+    look = (337, 534)
+
+    def act(verb, panel="status"):
+        _click(*verb)
+        _click(*PANELS[panel][2])
+        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+
+    def wait(label, matches):
+        end = time.monotonic() + 10
+        while time.monotonic() < end and process.poll() is None:
+            frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+            if matches(frame):
+                frame.save(output / (label + ".png"))
+                return
+            time.sleep(.045)
+        frame.save(output / (label + "-missing.png"))
+        raise AssertionError((label, frame.getpixel(ROOF)))
+
+    def tint(label, color):
+        wanted = bytes.fromhex(color[1:])
+        wait(label, lambda frame: close_rgb(frame.getpixel(ROOF), wanted, 8))
+
+    act(OPEN); tint("sample-original", SAMPLED)
+    act(look); tint("original-image-origin", OLD_X)
+    act(PULL); tint("original-image-size", OLD_Y)
+    act(CLOSE); tint("door-moved", MOVED)
+    act(look); tint("original-reading-persisted", OLD_X)
+    act(OPEN); tint("sample-moved", SAMPLED)
+    act(look); tint("moved-image-origin", NEW_X)
+
+    _click(328, 506)
+    _click(*ITEMS["relay"][2])
+
+    def inventory_relay(frame):
+        from adventure_studio.scumm_station_probe import _measure, INVENTORY_REGION
+        return _measure(frame, INVENTORY_REGION, ITEMS["relay"][0])[0] > 45
+
+    wait("relay-in-inventory", inventory_relay)
+    act(OPEN, "alarm"); tint("state-before-missing-object-read", MOVED)
+    act(OPEN); tint("attempt-to-sample-picked-up-relay", SAMPLED)
+    act(PULL); tint("picked-up-object-retains-old-size", GEOMETRY_RETAINED)
+    return {"original_image_origin": [296, 100], "moved_image_origin": [GEOMETRY_MOVED_X, GEOMETRY_MOVED_Y],
+            "image_size": [16, 16], "absent_object_preserved": [67, 71]}
+
+
+def verify(browser, output, restore=False, walk=False, distance=False, geometry=False):
     output.mkdir(parents=True, exist_ok=True)
     b=json.loads((browser/"chrome-position.json").read_text())
     project, archive = browser/"saved.studio.json", browser/"adventure.zip"
@@ -175,7 +224,7 @@ def verify(browser, output, restore=False, walk=False, distance=False):
             (game/name).write_bytes(linked.read(name))
     for name in ("tentacle.000","tentacle.001"):
         assert sha256((game/name).read_bytes()).hexdigest()==b["linked_sha256"][name]
-    observer = observe_distance if distance else (lambda root, process: observe_return(root, process, walk)) if restore or walk else observe
+    observer = observe_image_geometry if geometry else observe_distance if distance else (lambda root, process: observe_return(root, process, walk)) if restore or walk else observe
     scoped=run(game,output/"probe",game/"project.json",service_check_only=True,service_observer=observer)
     assert scoped["service_check_passed"]
     ends=run(game,output/"both-endings",game/"project.json")
@@ -187,4 +236,5 @@ def verify(browser, output, restore=False, walk=False, distance=False):
 
 
 if __name__=="__main__":
-    verify(*map(Path,sys.argv[1:3]), "--restore" in sys.argv[3:], "--walk" in sys.argv[3:], "--distance" in sys.argv[3:])
+    verify(*map(Path,sys.argv[1:3]), "--restore" in sys.argv[3:], "--walk" in sys.argv[3:], "--distance" in sys.argv[3:],
+           "--geometry" in sys.argv[3:])
