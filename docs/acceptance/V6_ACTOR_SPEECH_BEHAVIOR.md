@@ -21,3 +21,8 @@ lesen, offene und geschlossene Sprechpose sehen und beide bestehenden
 Endläufe durchspielen. Auswahl im Studio wieder entfernen; der Ablauf
 bleibt für andere Verwendungen vorhanden. Die getrennte Laufbindung ist
 kein Teil dieses Nachweises.
+
+[Browser- und Laufzeitnachweis](https://github.com/nauen/adventure_studio/actions/runs/48270281216/artifacts/16267903787): Auswahl, Wiederöffnung
+und Entfernen bestanden. Identische exportierte Spieldateien zeigen den
+vorherigen und danach den veränderten Spielwert, beide Sprechbilder und
+beide unveränderten Professor-Endläufe.
