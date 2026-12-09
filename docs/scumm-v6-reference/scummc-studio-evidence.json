@@ -30,12 +30,12 @@
       "status": "Prüfbedarf",
       "bereich": "Räume und Grafik",
       "studio": "Eine Figur gegen einen Laufbereich prüfen ist bereits möglich; eine frei gespeicherte Punktkoordinate ist dafür nicht angeboten.",
-      "export": "ScummC nennt einen direkten Punkt/Box-Aufruf mit Opcode C8. Unverändertes ScummVM v2.9.0 verwendet C8 in v6 als Kernelabfrage, nicht als direkten dreistelligen Punkt/Box-Aufruf.",
-      "offen": "Stock-v6-kompatible Punktprüfung separat belegen. Den Compiler-Namen nicht als bestätigten Spielpfad zählen und den vorhandenen Actor-Test nicht damit gleichsetzen.",
+      "export": "Der Compiler legt die Unterfunktion 116 in die v6-Kernelabfrage C8. Unverändertes ScummVM v2.9.0 prüft damit X und Y gegen die angegebenen Boxgrenzen.",
+      "offen": "Normalen Autorenweg für gemerkte Punkte und einen exportierten Grenztest für innen, außen und Kante belegen; den vorhandenen Actor-Test nicht damit gleichsetzen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L866",
       "belege": [
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/isInBox.xml",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L234-L242"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3311-L3316"
       ]
     },
     "builtin:waitForAnimation": {
@@ -2187,6 +2187,138 @@
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L369",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48117161330/artifacts/16193797308"
+      ]
+    },
+    "builtin:getPixel": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Farbindex eines Pixels im Hauptbildschirm, keine statische Abfrage des gesamten Raumhintergrunds.",
+      "offen": "Sinnvollen Autorenablauf mit Bildschirmkoordinaten, Vordergrund und geprüften Grenzen belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L860-L861",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3299-L3310"
+      ]
+    },
+    "builtin:getSpecialBox": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Stock-v6-Kernelabfrage leitet den gegebenen Punkt an die Suche nach einer Spezialbox weiter.",
+      "offen": "Geeignete Box-Art, Autorenweg und positiven/negativen Spielnachweis festlegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L863-L864",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3311-L3313"
+      ]
+    },
+    "builtin:getColor": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Stock-v6-Kernelabfrage ordnet RGB der aktuell wirksamen Palette zu.",
+      "offen": "Spielwertzugang und Abnahme bei einem Palettenwechsel getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L869-L870",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3317-L3319"
+      ]
+    },
+    "builtin:getRoomObjectX": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest X des aktuellen lokalen Objektbildes, nicht den Interaktions-Anlaufpunkt.",
+      "offen": "Zugang als Spielwert mit vorhandenem Raumobjekt und Gegenprobe am verschieden positionierten Anlaufpunkt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L872-L873",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3320-L3324"
+      ]
+    },
+    "builtin:getRoomObjectY": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest Y des aktuellen lokalen Objektbildes, nicht den Interaktions-Anlaufpunkt.",
+      "offen": "Zugang als Spielwert mit vorhandenem Raumobjekt und Gegenprobe am verschieden positionierten Anlaufpunkt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L875-L876",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3325-L3329"
+      ]
+    },
+    "builtin:getRoomObjectWidth": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest die Breite eines vorhandenen lokalen Raumobjekts.",
+      "offen": "Normalen Spielwertzugang mit eigenem Objektbild und Fehlerfall außerhalb des Raums prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L878-L879",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3330-L3334"
+      ]
+    },
+    "builtin:getRoomObjectHeight": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest die Höhe eines vorhandenen lokalen Raumobjekts.",
+      "offen": "Normalen Spielwertzugang mit eigenem Objektbild und Fehlerfall außerhalb des Raums prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L881-L882",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3335-L3339"
+      ]
+    },
+    "builtin:getKeyState": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest über den Kernel den aktuellen Tastenzustand; das ist keine Tastenzuordnung zu einem Studio-Verb.",
+      "offen": "Sinnvollen Autorenweg für gehaltene Tasten mit normaler Maussicht und Escape prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L884-L885",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3340-L3353"
+      ]
+    },
+    "builtin:getActorFrame": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest den nativen internen Frame-Wert der Figur; das ist nicht der COST-Animationsmarker.",
+      "offen": "Anwendungsfall, normalen Spielwertzugang und genaue Semantik mit einer animierten Figur nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L887-L888",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3354-L3358"
+      ]
+    },
+    "builtin:getVerbX": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest die linke Kante des sichtbaren Verb-Rechtecks, nicht die Raumkoordinate.",
+      "offen": "Zugang als Spielwert mit sichtbarem Verb und UI-Layout-Änderung prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L890-L891",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3359-L3362"
+      ]
+    },
+    "builtin:getVerbY": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest die obere Kante des sichtbaren Verb-Rechtecks, nicht die Raumkoordinate.",
+      "offen": "Zugang als Spielwert mit sichtbarem Verb und UI-Layout-Änderung prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L893-L894",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3363-L3366"
+      ]
+    },
+    "builtin:getBoxFlags": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Grafik",
+      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
+      "export": "Liest die nativen Boxattribute einschließlich des separaten Extra-Flag-Falls.",
+      "offen": "Normalen Autorenweg für Laufbereichsattribute und Nutzung im laufenden Spiel prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L896-L897",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3367-L3373"
       ]
     }
   },
