@@ -1,37 +1,28 @@
-# Geplante Abnahme: Bildgrenzen eines Raumobjekts im Rätsel verwenden
+# Station 7: Bildgrenzen eines Raumobjekts im Rätsel verwenden
 
-**Phase 2, Vorbereitung; noch kein Autoren- oder Spielnachweis.** Der
-reguläre Schritt „Raumposition als Spielwert speichern“ liefert bei einem
-Objekt den Anlaufpunkt. Das darf sich nicht ändern. Für Requisiten sollen
-zusätzlich die sichtbare linke/obere Bildkante sowie Breite/Höhe als vier
-Eigenschaften desselben bekannten Raumobjekts wählbar sein. Keine
-Objekt-ID-Eingabe und kein Expertenmodus. Die Auswahl an Ort und Stelle
-bei den Quellen der bestehenden Messaktion ergänzen.
+**Phase 2, dieser Autorenablauf ist abgenommen.** Im normalen
+Interaktionseditor „Raumposition als Spielwert speichern“ wählen. Für ein
+Raumobjekt lassen sich Bildkante links/oben oder Bildbreite/-höhe auswählen.
+Der bisherige Anlaufpunkt bleibt eine getrennte Auswahl; externe
+Bearbeitung und Objekt-IDs sind nicht nötig. Ein inzwischen aufgenommener
+Gegenstand oder ungültiger Listenplatz lassen den letzten Wert erhalten.
 
-## Abgrenzung und Spieltest
+## Nachweis im regulären Studio
 
-- Station 7 / Technikgang: Die vorhandene Konsole als auslösender,
-  ortsfester Hotspot; ein davon getrenntes Raumobjekt als Messquelle
-  wählen. Die Tür zum Reaktorraum ist im bestehenden Export bei
-  X296/Y100 mit 16×16 Pixeln sichtbar. Für den Größen-Nachweis zusätzlich
-  ein vorhandenes unabhängiges Bild mit ungleichen Abmessungen wählen
-  oder das normale Objektbild im Entwurf entsprechend ändern. Nur eine
-  Änderung von vier bekannten Zahlen reicht nicht als Spielnachweis.
-- Ein vorhandener verschiebbarer Gegenstand liefert vor/nach
-  Verschieben unterscheidbare X/Y-Werte. Sinnvoll ist, am selben
-  Messpunkt zusätzlich den vorhandenen Anlaufpunkt zu prüfen: stimmt
-  nur die Schrittbezeichnung, aber werden die Werte verwechselt,
-  muss der Gegenversuch scheitern.
-- Einen Gegenstand aufnehmen und eine Messung erneut versuchen. Die
-  Messung soll in diesem Fall den alten Wert erhalten. Nur lokal
-  vorhandene, tatsächlich auslesbare Raumobjekte dürfen an diese
-  Kernelabfrage übergeben werden. Fremde/abwesende Objekte und ungültige
-  Listenplätze vor dem Runtime-Aufruf abfangen.
-- Vier Felder gemeinsam im normalen Ablauf anlegen, speichern, bei
-  430 px exakt wieder öffnen und denselben Export spielen. Sichtbare
-  Zustandswechsel müssen die vier erwarteten Werte getrennt belegen.
-  Beide bisherigen Station-7-Endläufe und Kontrollspielstand erhalten.
+[Browserexport und ScummVM-Berichte](https://github.com/nauen/adventure_studio/actions/runs/48204205742/artifacts/16238330903).
+Vier neue Messschritte sind der einzige Unterschied zur Ausgangsdatei.
+Bei 430 px erneut geöffnet, exportiert und mit exakt denselben
+Spieldateien in unverändertem ScummVM gespielt. Die Tür misst erst
+296/100, nach Versetzen und erneuter Abfrage 280/64. Davor bleibt die
+erste Messung gespeichert. Das Relais misst 16 × 16; nach Aufnahme
+bleiben die vor der erneut angeforderten Messung gespeicherten
+Werte 67/71 unverändert. Beide bestehenden Endläufe und der
+Kontrollspielstand bleiben erhalten.
 
-Das gilt für die vier ScummC-Kernelabfragen für lokale Objektbildgrenzen.
-Es ersetzt weder Actor-Position noch Anlaufpunkt und beansprucht keinen
-Nachweis für frei referenzierbare Objekte aus anderen Räumen.
+Ein [getrennter nativer Kurztest](https://github.com/nauen/adventure_studio/actions/runs/48204287494/artifacts/16237294636) spielt einen 24 × 16
+Pixel großen Messgegenstand über den normalen nativen Export, um Breite
+und Höhe im Interpreter voneinander zu unterscheiden. Er ist kein
+zusätzlicher Browsertest oder zweiter Endlauf. Die Quell- und Formtests
+halten die bestehenden Anlaufpunkt-Abfragen getrennt. Es wird nur
+die Geometrie eines lokalen Raumobjekts gemessen, nicht diejenige eines
+frei referenzierten Objekts aus einem fremden Raum.
