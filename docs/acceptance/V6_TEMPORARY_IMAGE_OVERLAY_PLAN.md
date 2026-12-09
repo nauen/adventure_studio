@@ -70,3 +70,7 @@ Frame-Test nach Kamera- beziehungsweise Raumwechsel. Erst wenn die native
 Probe den Weg trägt, die normale Interaktionsaktion an vorhandene
 Bildauswahl und Szenendauer anschließen; Desktop/430 px speichern und
 wieder öffnen, denselben unveränderten ScummVM-Export abspielen.
+
+## Nachweis im regulären Studio
+
+[Browser- und Laufzeitbeleg](https://github.com/nauen/adventure_studio/actions/runs/48369006885/artifacts/16317491118): Im normalen Leuchtturm-Projekt wurde „Bild vorübergehend einblenden“ mit einem transparenten PNG, einer Bildschirmposition und fünf Sekunden Dauer gespeichert. Derselbe Export ist nach dem Wiederöffnen bei 430 px bytegleich. Unverändertes ScummVM zeigt die Bildform samt Loch und stellt den Hintergrund nach Ablauf und Escape pixelgenau wieder her. Beide Leuchtturm-Enden wurden mit diesem Export geprüft.
