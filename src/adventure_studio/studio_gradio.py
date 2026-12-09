@@ -54,7 +54,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                 sequence_inventory_requirements, set_sequence_inventory_requirements,
                                duplicate_sequence_variant, sequence_skip_enabled,
                                set_sequence_skippable,
-                               sequence_scene_input_context, set_sequence_scene_input,
+                               sequence_scene_input_context, set_sequence_scene_input, sequence_playfield_context, set_sequence_playfield,
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_objects, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
@@ -1941,6 +1941,17 @@ def make_app():
                 native_scene_input_save = gr.Button("Szenenbedienung speichern",
                                                     elem_id="native-scene-input-save", interactive=False)
             native_scene_input_loaded = gr.State(None)
+            with gr.Group():
+                native_playfield_variant = gr.Markdown("**Spielbild während der Szene**", elem_id="native-playfield-variant")
+                gr.Markdown("Zwei Kanten im 200 Pixel hohen Spielbild angeben oder beide Felder für die Standardansicht leer lassen. Während eines abweichenden Spielbilds sind Spieleingaben gesperrt; danach kehrt die Spielleiste zurück.")
+                with gr.Row():
+                    native_playfield_top = gr.Number(label="Obere Bildkante", interactive=False,
+                                                     elem_id="native-playfield-top")
+                    native_playfield_bottom = gr.Number(label="Untere Bildkante", interactive=False,
+                                                        elem_id="native-playfield-bottom")
+                    native_playfield_save = gr.Button("Spielbild speichern", interactive=False,
+                                                      elem_id="native-playfield-save")
+                native_playfield_loaded = gr.State(None)
             gr.Markdown("Beim Überspringen übernimmt SCUMM die **letzten Objektzustände, Actor-Zielpositionen und Blickrichtungen sowie Inventaraufnahmen und -kombinationen** der Sequenz. Für *Inventar kombinieren* ein Ergebnisobjekt mit vorhandener Raum-Kombinationsregel wählen. *Raum wechseln*, *Neues Spiel starten* und *Spiel beenden* müssen jeweils der letzte Schritt sein; sie erfolgen nach dem normalen Ablauf oder nach Escape und dem Setzen aller Endzustände. Spiel beenden schließt das native Spiel.")
             gr.Markdown("*Raum vorladen* bereitet einen Raum vor, ohne ihn zu betreten. *Raum im Speicher halten* schützt einen vorgeladenen Raum vor Verdrängung, bis du den Schutz aufhebst. Die Tür bleibt unverändert. *Raum zur Freigabe vormerken* ändert nur die Reihenfolge bei Speicherdruck; der Schutz bleibt bestehen. Escape übernimmt den letzten Schutz, ohne Vorladen oder Vormerken zu wiederholen.")
             gr.Markdown("*Bildschirmwackeln starten/stoppen* schaltet den nativen Effekt. Für einen kurzen Stoß dazwischen *Warten* einfügen. Beim Überspringen gilt der zuletzt gewählte Zustand.")
@@ -5473,6 +5484,39 @@ def make_app():
             save_scene_input, [native_state, native_sequence, native_scene_block,
                                native_scene_hide, native_scene_pause, native_scene_input_loaded],
             [native_state, *native_outputs, native_report, *scene_input_outputs],
+            concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
+        playfield_outputs = [native_playfield_top, native_playfield_bottom,
+                             native_playfield_save, native_playfield_variant, native_playfield_loaded]
+
+        def playfield_view(context):
+            active = context is not None
+            top, bottom = (context[-1] or (None, None)) if active else (None, None)
+            heading = "**Spielbild während der Szene**"
+            if active:
+                title = context[1].replace("|", " / ")
+                heading += f" · {title}"
+            return (gr.update(value=top, interactive=active),
+                    gr.update(value=bottom, interactive=active),
+                    gr.update(interactive=active), heading, context)
+
+        def refresh_playfield(raw, identity, loaded):
+            context = sequence_playfield_context(raw, identity)
+            return (gr.skip(),) * len(playfield_outputs) if context == loaded else playfield_view(context)
+
+        gr.on([native_state.change, native_sequence.change],
+              refresh_playfield, [native_state, native_sequence, native_playfield_loaded],
+              playfield_outputs, queue=False, trigger_mode="always_last", show_progress="hidden")
+
+        def save_playfield(raw, identity, top, bottom, loaded):
+            result = native_edit(set_sequence_playfield, raw, identity, top, bottom, loaded)
+            return (*result[:-1], "Spielbild gespeichert.",
+                    *playfield_view(sequence_playfield_context(result[0], identity)))
+
+        native_playfield_save.click(
+            save_playfield, [native_state, native_sequence, native_playfield_top,
+                             native_playfield_bottom, native_playfield_loaded],
+            [native_state, *native_outputs, native_report, *playfield_outputs],
             concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
 
         def validate_condition_selection(raw, identity, loaded):

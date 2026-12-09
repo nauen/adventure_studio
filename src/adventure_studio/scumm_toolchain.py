@@ -246,12 +246,15 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_bootstrap import inject_game_start_cues
+    from .scumm_bootstrap import inject_game_start_cues, inject_playfield_verb_redraw
     from .scumm_project import RenameObjectStep, global_cue_symbol, room_cue_inputs
     bootstrap = retarget_upstream_bootstrap(original, start)
-    if any(scene.skippable and (scene.block_input or scene.hide_cursor or scene.pause_background)
+    if any(scene.skippable and (scene.block_input or scene.hide_cursor or scene.pause_background
+                                or scene.playfield_bounds is not None)
            for scene in document.interaction_sequences):
         bootstrap = inject_authored_scene_control_hooks(bootstrap)
+    if any(scene.playfield_bounds is not None for scene in document.interaction_sequences):
+        bootstrap, header = inject_playfield_verb_redraw(bootstrap, header)
     from .scumm_state_lists import inject_state_lists
     bootstrap, header = inject_state_lists(bootstrap, header, start, document.state_lists)
     runtime_costumes = _runtime_costumes(document)

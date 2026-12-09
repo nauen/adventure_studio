@@ -25,6 +25,25 @@ SCREEN_LANGUAGE_GUI_MAX = 5
 _AUTHORED_SCENE_CONTROLS = -1
 
 
+def inject_playfield_verb_redraw(source: str, header: str) -> tuple[str, str]:
+    """Redraw active native slots without re-enabling or recreating a slot."""
+    marker = "    // turn on all the verb for the interface"
+    if source.count(marker) != 1 or header.count("room ResRoom {") != 1:
+        raise ValueError("Unexpected upstream playfield layout")
+    body = (
+        "    script ASRedrawActiveVerbs() {\n"
+        "        int ASPlayfieldVerb;\n"
+        # v6 public verb IDs are byte-valued; getVerbSlot selects only an active bank.
+        "        for(ASPlayfieldVerb = 1; ASPlayfieldVerb <= 255; ASPlayfieldVerb++) {\n"
+        "            setCurrentVerb(ASPlayfieldVerb);\n"
+        "            redrawVerb();\n"
+        "        }\n"
+        "    }\n\n"
+    )
+    return source.replace(marker, body + marker, 1), header.replace(
+        "room ResRoom {", "room ResRoom {\n    script ASRedrawActiveVerbs();", 1)
+
+
 def inject_authored_scene_control_hooks(source: str) -> str:
     """Let opted-in scenes balance input/cursor themselves, not Road's hooks."""
     for name in ("cutsceneStart", "cutsceneEnd"):
@@ -1716,13 +1735,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Balance each native counter rather than forcing it to 0 or 1:
         # another scope may already have disabled either control.
         # A player-triggered room change must not kill our script before it can thaw.
-        controls = [name for name, enabled in (("softUserPut", sequence.block_input or sequence.pause_background),
+        controls = [name for name, enabled in (("softUserPut", sequence.block_input or sequence.pause_background
+                                                              or sequence.playfield_bounds is not None),
                                                 ("softCursor", sequence.hide_cursor)) if enabled]
         suspend = "".join(f"            {name}Off();\n" for name in controls)
         restore = "".join(f"            {name}On();\n" for name in reversed(controls))
         if sequence.pause_background:
             suspend += "            freezeUnfreeze(1);\n"
             restore = "            freezeUnfreeze(0);\n" + restore
+        if sequence.playfield_bounds is not None:
+            top, bottom = sequence.playfield_bounds
+            suspend += f"            setScreen({top}, {bottom});\n            fadeIn(0);\n"
+            restore = ("            setScreen(0, 144);\n            fadeIn(0);\n"
+                       "            ResRoom::ASRedrawActiveVerbs();\n" + restore)
         actions, pending = instructions_for(sequence, final_positions, track_variables, track_motion, restore)
         if not sequence.skippable:
             return suspend + actions + restore + transition
