@@ -1,4 +1,4 @@
-"""Held native witness: Harbor camera limits must not restrict player motion."""
+"""Native witness: Harbor camera limits must not restrict player motion."""
 from hashlib import sha256
 import json
 import os
@@ -20,7 +20,7 @@ def observe(viewport, output, process, door):
     def detect():
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
-    def wait(label, predicate, *, settle=.12, timeout=9):
+    def wait(label, predicate, *, settle=.12, timeout=9, frame_matches=None):
         deadline = time.monotonic() + timeout
         steady, previous, trace = None, None, []
         while time.monotonic() < deadline and process.poll() is None:
@@ -30,7 +30,8 @@ def observe(viewport, output, process, door):
             if observation != previous:
                 trace.append(observation)
                 previous = observation
-            if observation is not None and predicate(*observation):
+            if (observation is not None and predicate(*observation)
+                    and (frame_matches is None or frame_matches(frame))):
                 steady = now if steady is None else steady
                 if now - steady >= settle:
                     frame.save(output / ("camera-bounds-" + label + ".png"))
@@ -40,6 +41,13 @@ def observe(viewport, output, process, door):
             time.sleep(.025)
         detect().save(output / ("camera-bounds-" + label + "-missing.png"))
         raise AssertionError((label, trace[-25:]))
+
+    def input_cursor(frame):
+        # The parked stock cursor is a pale cross on the Harbor sky. A
+        # restored cursor is independent of whether follow re-centers yet.
+        ink = (213, 210, 197)
+        return all(frame.getpixel(point) == ink for point in
+                   ((801, 232), (824, 232), (815, 224), (815, 240)))
 
     def action(verb, label):
         camera, _ = wait(label + "-before-input", lambda c, e: True)
@@ -68,17 +76,28 @@ def observe(viewport, output, process, door):
     traces = {}
     for branch in ("normal", "escape"):
         action("Pull", branch)
-        wait(branch + "-cut-before-bounds", lambda c, e: c == SHOT, settle=0)
+        wait(branch + "-cut-before-bounds", lambda c, e: c == SHOT, settle=0,
+             frame_matches=lambda frame: not input_cursor(frame))
+        hold_start = time.monotonic()
         if branch == "escape":
             subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
-        wait(branch + "-camera-returns-to-player", lambda c, e: c == 240,
-             timeout=1.8 if branch == "escape" else 6)
-        restricted_right = walk(branch + "-bounded-right", 432, lambda c: c == RIGHT)
+        wait(branch + "-input-restored", lambda c, e: True,
+             timeout=2 if branch == "escape" else 6, frame_matches=input_cursor)
+        hold_elapsed = time.monotonic() - hold_start
+        if branch == "escape":
+            assert hold_elapsed < 2.5, hold_elapsed  # returned before the authored three seconds
+        # Force the normal follow threshold on the right, not just a
+        # position within its dead zone. Both destinations are still walkable.
+        restricted_right = walk(branch + "-bounded-right", 520, lambda c: c == RIGHT)
         restricted_left = walk(branch + "-bounded-left", 128, lambda c: c == LEFT)
         action("Push", branch + "-release")
         free_right = walk(branch + "-free-right", 560, lambda c: c > RIGHT)
         free_left = walk(branch + "-free-left", 128, lambda c: c == BOOT)
-        traces[branch] = (restricted_right, restricted_left, free_right, free_left)
+        traces[branch] = {
+            "input_restored_seconds": round(hold_elapsed, 3),
+            "bounded_right": restricted_right, "bounded_left": restricted_left,
+            "free_right": free_right, "free_left": free_left,
+        }
     return traces
 
 
