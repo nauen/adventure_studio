@@ -55,5 +55,5 @@ class NativeScriptedCheckpoint(TestCase):
                                              room, inventory_rooms=doc.rooms).split("case Push:", 1)[1]
         request = "saveLoadThing(1,1);"
         self.assertEqual(verb.count(request), 1)
-        for restored in ("} override {", "softCursorOn();", "softUserPutOn();", "freezeUnfreeze(0);"):
+        for restored in ("                }\n            }\n", "softCursorOn();", "softUserPutOn();", "freezeUnfreeze(0);"):
             self.assertLess(verb.index(restored), verb.index(request))
