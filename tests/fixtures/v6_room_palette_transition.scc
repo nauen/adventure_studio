@@ -1,0 +1,17 @@
+// A changing left half beside an unchanged right half of the same room.
+#include <scummVars6.s>
+
+room Gallery {
+    image = "Room.bmp";
+    chset Gui @1 = "Fixture.char";
+
+    script main(int bootParam) {
+        setScreen(0,144);
+        VAR_TIMER_NEXT = 2;
+        startRoom(Gallery);
+        delaySeconds(2);
+        roomPalManipulate(1,2,3,60);
+        delaySeconds(7);
+        pauseGame();
+    }
+}
