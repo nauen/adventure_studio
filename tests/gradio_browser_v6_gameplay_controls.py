@@ -23,6 +23,7 @@ from replay_station_v6_costume_preload import LINKED
 
 INPUT, POINTER = "Eingabe wieder freigeben", "Mauszeiger wieder zeigen"
 RELEASE_DELAY = 6
+POINTER_PANEL = "AlarmPanel"
 
 
 def seed_project():
@@ -33,8 +34,11 @@ def seed_project():
         raw, idx = save_room_cue(raw, ROOM, None, title, scope="game")
         ids[title] = idx
         raw = edit_room_cue_action(raw, ROOM, idx, "steps", "append", kind="Warten", amount=RELEASE_DELAY)
-    for verb, color in (("Pull", FROZEN), ("Push", READY), ("Close", ACTED), ("Open", READY)):
-        raw = append_sequence_step(raw, ROOM, PANEL, verb, "Raumfarbe setzen", None, None, None, 12, subtitle=color)
+    # Push at either panel belongs to the reference alarm/acknowledgement path.
+    # Witness markers must not recolor the foreground during that regression.
+    for panel, verb, color in ((PANEL, "Pull", FROZEN), (POINTER_PANEL, "Pull", READY),
+                               (PANEL, "Close", ACTED), (PANEL, "Open", READY)):
+        raw = append_sequence_step(raw, ROOM, panel, verb, "Raumfarbe setzen", None, None, None, 12, subtitle=color)
     for kind, target, time in (("Spieleingabe sperren", None, None), (ROOM_CUE_START, ids[INPUT], None),
                                ("Warten", None, 10)):
         raw = append_sequence_step(raw, ROOM, PANEL, "Open", kind, None, None, target, time)
@@ -48,11 +52,13 @@ def verify(raw, ids):
     cues = {cue.label: cue for cue in doc.room_cues}
     assert cues[INPUT].steps == (DelayStep(RELEASE_DELAY), GameplayControlStep("input_on"))
     assert cues[POINTER].steps == (DelayStep(RELEASE_DELAY), GameplayControlStep("cursor_on"))
-    actions = {seq.verb: seq for seq in doc.interaction_sequences if (seq.room, seq.hotspot_id) == (ROOM, PANEL)}
-    assert actions["Pull"].steps[1:] == (
+    actions = {(seq.hotspot_id, seq.verb): seq for seq in doc.interaction_sequences if seq.room == ROOM}
+    forbidden = {(PANEL, "Push"), (POINTER_PANEL, "Push")}
+    assert forbidden.isdisjoint(actions), "Do not replace either reference alarm action"
+    assert actions[PANEL, "Pull"].steps[1:] == (
         GameplayControlStep("input_off"), GameplayControlStep("input_off"), RoomCueStep(ids[INPUT], "start"))
-    assert actions["Push"].steps[1:] == (GameplayControlStep("cursor_off"), RoomCueStep(ids[POINTER], "start"))
-    assert actions["Open"].block_input and actions["Open"].steps[-1] == DelayStep(10)
+    assert actions[POINTER_PANEL, "Pull"].steps[1:] == (GameplayControlStep("cursor_off"), RoomCueStep(ids[POINTER], "start"))
+    assert actions[PANEL, "Open"].block_input and actions[PANEL, "Open"].steps[-1] == DelayStep(10)
 
 
 def run(output):
@@ -86,11 +92,13 @@ def run(output):
                     choices.get_by_role("combobox").press("Escape")
 
                 listing = page.locator("#native-action-steps textarea")
-                for verb, title, operations in (("Pull", INPUT, ["Spieleingabe sperren"] * 2),
-                                                ("Push", POINTER, ["Mauszeiger ausblenden"])):
-                    select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / {verb} [sonst/immer]")
+                for panel, title, operations in ((PANEL, INPUT, ["Spieleingabe sperren"] * 2),
+                                                 (POINTER_PANEL, POINTER, ["Mauszeiger ausblenden"])):
+                    select(page, "native-hotspot", panel)
+                    pick = f"{ROOM} / {panel} / Pull"
+                    select(page, "native-condition-sequence", f"{pick} [sonst/immer]")
                     expect(page.locator("#native-condition-selection input, #native-condition-selection textarea")
-                           ).to_have_value(f"{ROOM} / {PANEL} / {verb}")
+                           ).to_have_value(pick)
                     if width == 1440:
                         for index, name in enumerate((*operations, ROOM_CUE_START), 2):
                             choose_action(page, name)
