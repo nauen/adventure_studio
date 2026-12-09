@@ -31,3 +31,37 @@ sichtbar Bewegung oder Mundbilder verschlechtern.
   Raum auflösbar sind; alternativ einen vorhandenen allgemeinen
   Ablaufmechanismus verbinden. Nicht als belegt zählen, nur weil der
   Compiler den Aufruf akzeptiert.
+
+### Kleinstes konkretes Paket und Negativkontrolle
+
+Der Autor verknüpft zwei bereits vorhandene **spielweite** Hintergrundabläufe
+mit der Figur: „Beim Laufen“ und „Beim Sprechen“. Damit bleiben die Ziele
+nach dem Raumwechsel auflösbar: Die aktuelle Exportfunktion erzeugt für
+`RoomCue(scope="game")` ein globales Script, für einen Raumablauf nur ein
+LSCR des aktiven Raums. Eine dauerhafte Figurenbindung darf nicht auf die
+gleich nummerierte, aber andere lokale Routine nach einem Raumwechsel zeigen.
+Autoren wählen einen sichtbaren Ablaufnamen, keine Scriptnummer. Zwei leere
+Felder erhalten die bisherige native Behandlung vollständig.
+
+Adapter vor dem neuen Verhalten:
+- Laufkommando 1/2: vorhandene Richtung sofort setzen; 1 spielt den
+  vorhandenen Lauf-Frame. Kommando 3: vorhandene Drehung und Stand-Frame
+  wiederherstellen. Die v6-Engine unterstützt native Animationsumleitung
+  auf die aktuell gewählten Lauf-/Stand-Frames in
+  [`startAnimActor`](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L2690-L2739);
+  nicht auf feste Kostümnummern verdrahten und Bewegung nicht mit dem
+  nativen Stopp-Befehl unterbrechen.
+- Sprache: den vom Interpreter gelieferten Frame normal spielen; erst
+  dann den bestehenden Ablauf auslösen. Keine neue Sprachdatei, keine
+  Animation als Ersatz für die vorhandene Mundspur.
+- Exportbeleg: derselbe mobile Studio-Export ändert beim Lauf bzw. der
+  Dialogzeile zwei verschiedene Zustände. Ohne gebundenen Ablauf bleiben
+  beide Werte unverändert, aber Figur, normale Animation und Dialog
+  funktionieren weiterhin. Der Prüfer muss zumindest einen echten
+  Raumwechsel mit einer mobil erneut geöffneten Bindung abdecken.
+
+Der erste Persistenztest benutzt zwei bereits authorierbare spielweite
+Abläufe in Station 7 und prüft unabhängig voneinander Speichern, Entfernen
+einer Bindung sowie eine ungültige Referenz. Beides sind neue Grundpfade,
+kein Nachweis für Varianten. Die ungeladenen nativen Wrapper bleiben bis zur
+Browser-/ScummVM-Kette offen.
