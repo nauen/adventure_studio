@@ -27,11 +27,16 @@ keine Bildreste. Das ist weder ein festes Raumobjekt noch ein Farb-Rechteck.
   Paletteintrag 255. Opaque Pixel mit Farbe an Index 255 deshalb anhand
   derselben Raum-Palette geeignet abbilden oder eine konkrete fehlende
   Palettenzuordnung erklären, nicht stillschweigend unsichtbar machen.
-- Beim verlinkten Spiel zunächst ein einzelnes Objektbild mit BOMP als
-  native kleine Probe prüfen. Falls der Ressourcenblock nach dem Linken
-  ergänzt wird, gleichzeitig Containerlängen, LOFF und betroffene
-  raumrelative Ressourcenadressen im Index nachziehen und mit vorhandener
-  Exportprüfung abgleichen. Dateien ohne Overlay bleiben bytegleich.
+- Die [v6-`roobj`-Zwischenform](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1476-L1517)
+  hat vor dem eigentlich verlinkten Raum ein Versionsbyte; darunter
+  enthält `obim` den Objekt-RID im `imhd`. Der [Linker](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_ld.c#L670-L695)
+  patcht an diesem Block nur den Header/Objekt-RID und bewahrt die Bilddaten.
+  Die kleinste Probe ergänzt deshalb `BOMP` neben `SMAP` **vor** dem Linken;
+  der bestehende Linker berechnet beide Ressourcenverzeichnisse. Eine
+  [isolierte Prüfvorbereitung](../../tests/prepare_v6_bomp_overlay_roobj.py)
+  und zwei lokale Tests prüfen das Paketformat, die verschachtelten Längen
+  und unveränderte Nachbarblöcke. Der Test am tatsächlich kompilierten
+  Raumobjekt und im unveränderten Interpreter steht aus.
   Kein Rohdateneditor und kein geänderter Interpreter.
 
 ## Erster kleiner Laufzeitnachweis
