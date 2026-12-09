@@ -14,8 +14,9 @@ from adventure_studio.scumm_dialogue_probe import _click, _push_terminal, run as
 from professor_mouth_evidence import measure_professor_mouth
 from replay_v6_actor_talk_behavior import DOOR, PULL
 
-# Centered over the standing assistant, above her head and outside the tooltip.
-ABOVE_ASSISTANT = (250, 245, 752, 370)
+# Left half of the assistant’s overhead text, above her closed mouth.
+# The player approaches the door to the right of x=565, outside this witness.
+ABOVE_ASSISTANT = (250, 206, 565, 367)
 
 
 def observer(output, process, _pcm):
@@ -55,7 +56,8 @@ def observer(output, process, _pcm):
         assert phase(img, "closed"), "Mouth animation leaked into a thought frame"
         count += 1
         time.sleep(.045)
-    assert count >= 12 and ink(img) < 70, "Thought was not sustained and dismissed"
+    img.save(output / "thought-after-caption.png")
+    assert count >= 12 and ink(img) < 70, f"Thought did not stay visible and clear: {count} frames, {ink(img)} pixels"
     _click(*PULL)
     time.sleep(.25)
     _click(*DOOR)
