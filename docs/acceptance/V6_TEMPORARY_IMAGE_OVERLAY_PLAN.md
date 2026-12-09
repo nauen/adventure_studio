@@ -38,6 +38,10 @@ keine Bildreste. Das ist weder ein festes Raumobjekt noch ein Farb-Rechteck.
   und den tatsächlichen ScummC-v6-Link. Im kompilierten Kontrollspiel fehlt
   BOMP; im Prüflink bleiben die 322 BOMP-Bytes exakt erhalten, alle übrigen
   Spielressourcen sind gleich und beide Indexdateien lassen sich prüfen.
+  Die Probe verwendet Objekt-ID 40, weil der native Renderer nur
+  [Objekt-IDs ab 30](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/object.cpp#L1792-L1806)
+  verarbeitet. Beim Produktlink eine freie ID in diesem nativen Bereich
+  sicherstellen; die ID gehört nicht in die Bedienoberfläche.
   Ausführung und Bildnachweis im unveränderten Interpreter stehen aus.
   Kein Rohdateneditor und kein geänderter Interpreter.
 

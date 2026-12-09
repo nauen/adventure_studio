@@ -51,7 +51,7 @@ class BompOverlayRoomProbe(unittest.TestCase):
         directory = Path(upstream).resolve()
         source = """room Overlay {
             image = "Room.bmp";
-            object OverlayArt {
+            object OverlayArt @40 {
                 x = 80; y = 64; w = 16; h = 16;
                 name = "Overlay fixture";
                 states = {{0, 0, "Art.bmp"}};
@@ -105,5 +105,8 @@ class BompOverlayRoomProbe(unittest.TestCase):
             self.assertEqual([x.data for x in baseline if x.tag != "OBIM"],
                              [x.data for x in grafted if x.tag != "OBIM"])
             obj_data, = (x.data for x in grafted if x.tag == "OBIM")
-            bomp, = (part for part in _descendants(parse_chunks(obj_data)) if part.tag == "BOMP")
+            chunks = tuple(_descendants(parse_chunks(obj_data)))
+            header, = (part for part in chunks if part.tag == "IMHD")
+            self.assertEqual(int.from_bytes(_payload(obj_data, header)[:2], "little"), 40)
+            bomp, = (part for part in chunks if part.tag == "BOMP")
             self.assertEqual(obj_data[bomp.offset:bomp.end], bomp_chunk(16, 16, pixels))
