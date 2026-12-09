@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_objects,
+from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_objects, install_named_music_resources,
                               inject_actor_bindings, inject_actor_room_animations, inject_actor_room_zclip,
                               inject_actor_initial_flags, inject_actor_count_rules, inject_actor_input_rules,
                               inject_actor_animation_triggers, inject_actor_talk_bindings,
@@ -433,6 +433,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bmp_palette = palette + ((0, 0, 0),) * (256 - len(palette))
         (road / "cursor.bmp").write_bytes(_indexed_bmp(w, h, pixels, bmp_palette))
         bootstrap = install_cursor_appearance(bootstrap, document.cursor_appearance)
+    bootstrap = install_named_music_resources(bootstrap, document.interaction_sequences, document.rooms)
     (resources / "bootstrap.scc").write_text(
         inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout), encoding="utf-8")
     global_cues = [cue for cue in document.room_cues if cue.scope == "game"]

@@ -455,7 +455,7 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
-    from .scumm_project import OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
+    from .scumm_project import MUSIC_MIX_KINDS, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
@@ -475,6 +475,9 @@ def make_app():
             return [("Nur Untertitel", None),
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
+        if kind in MUSIC_MIX_KINDS:
+            default = "Alle Töne (bisheriger Stopp)" if kind == "Musik stoppen" else "Raummusik (Standard)"
+            return [(default, None), *((f"Musikstück: {asset.id}", asset.id) for asset in document.music_assets)]
         if kind in ROOM_CUE_KINDS:
             return [(cue.label + (" (spielweit)" if cue.scope == "game" else ""), cue.id)
                     for cue in available_room_cues(document.room_cues, room)]
@@ -638,13 +641,14 @@ def make_app():
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_music_import(raw, room, music_id, file_path):
+    def native_music_import(raw, room, music_id, file_path, *, assign=True):
         if raw is None or not file_path:
             raise gr.Error("Bitte zuerst ein Projekt und eine MIDI-Datei wählen")
         try:
-            updated = import_room_music(raw, room, music_id, file_path)
+            updated = import_room_music(raw, room, music_id, file_path, assign=assign)
+            location = f"für {room}" if assign else "als auswählbares Musikstück"
             return (updated, *native_selectors(updated, selected_room=room),
-                    f"MIDI {music_id} für {room} gespeichert; ScummC erstellt die native SOUN-Ressource beim Export")
+                    f"MIDI {music_id} {location} gespeichert; ScummC erstellt die native SOUN-Ressource beim Export")
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
 
@@ -1727,9 +1731,10 @@ def make_app():
             from .studio_midi_tracks_controls import build_midi_track_controls
             bind_midi_tracks = build_midi_track_controls(gr)
             with gr.Row():
-                native_music_file = gr.File(label="Raummusik als MIDI importieren", elem_id="native-music-file", file_types=[".mid", ".midi"], type="filepath")
+                native_music_file = gr.File(label="Musik als MIDI importieren", elem_id="native-music-file", file_types=[".mid", ".midi"], type="filepath")
                 native_music_id = gr.Textbox(label="Musik-ID", value="RoomTheme")
                 native_music_add = gr.Button("MIDI dem Raum zuweisen")
+                native_music_layer = gr.Button("Als zusätzliches Musikstück speichern", elem_id="native-music-layer")
             with gr.Row():
                 native_sound_file = gr.File(label="Soundeffekt als VOC importieren", file_types=[".voc"], type="filepath", elem_id="native-voc-file")
                 native_sound_id = gr.Textbox(label="Sound-ID", value="EffectSound", elem_id="native-voc-id")
@@ -1912,7 +1917,7 @@ def make_app():
             gr.Markdown("*Raum vorladen* bereitet einen Raum vor, ohne ihn zu betreten. *Raum im Speicher halten* schützt einen vorgeladenen Raum vor Verdrängung, bis du den Schutz aufhebst. Die Tür bleibt unverändert. *Raum zur Freigabe vormerken* ändert nur die Reihenfolge bei Speicherdruck; der Schutz bleibt bestehen. Escape übernimmt den letzten Schutz, ohne Vorladen oder Vormerken zu wiederholen.")
             gr.Markdown("*Bildschirmwackeln starten/stoppen* schaltet den nativen Effekt. Für einen kurzen Stoß dazwischen *Warten* einfügen. Beim Überspringen gilt der zuletzt gewählte Zustand.")
             gr.Markdown("*Kostüm vorladen* bereitet ein Kostüm vor, ohne es einer Figur anzuziehen. Der sichtbare Wechsel bleibt ein eigener Schritt.")
-            gr.Markdown("*Musik starten/stoppen* nutzt die MIDI-Ressource des Sequenzraums. Beim Escape wird der letzte Musikzustand der Folge ausgeführt. Die Raumzuweisung startet Musik auch beim normalen Betreten des Raums. *Musiklautstärke ändern* blendet die laufende Raumspur auf den gewählten Pegel, ohne sie neu zu starten.")
+            gr.Markdown("Raummusik startet beim Betreten. Zusätzlich gespeicherte Musikstücke lassen sich in Szenen einzeln starten, stoppen oder leiser stellen. Beim Escape erreicht jedes gewählte Stück den letzten Zustand der Szene.")
             gr.Markdown("*Sound vorladen* bereitet einen zugewiesenen Ton vor, spielt ihn aber nicht ab. *Sound starten* und *Sound stoppen* steuern die Wiedergabe. Mit *Sound im Speicher halten* schützt du einen Ton vor Verdrängung, bis du den Schutz aufhebst. Vormerken macht den Ton nur zur Freigabe bei Speicherdruck bereit. Escape übernimmt Wiedergabe und Speicherschutz, ohne Vorladen oder Vormerken zu wiederholen.")
             native_step = gr.Dropdown(label="Schritt auswählen", elem_id="native-action-step-pick")
             native_step_loaded = gr.State(None)
@@ -3025,6 +3030,12 @@ def make_app():
         native_music_add.click(native_music_import,
                                [native_state, native_room, native_music_id, native_music_file],
                                [native_state, *native_outputs, native_report])
+        def native_music_import_layer(raw, room, music_id, file_path):
+            return native_music_import(raw, room, music_id, file_path, assign=False)
+
+        native_music_layer.click(native_music_import_layer,
+                                 [native_state, native_room, native_music_id, native_music_file],
+                                 [native_state, *native_outputs, native_report])
         native_sound_add.click(native_sound_import,
                                [native_state, native_room, native_sound_id, native_sound_file],
                                [native_state, *native_outputs, native_report])
@@ -4007,10 +4018,13 @@ def make_app():
                     text, placeholder = "Neue Farbe als Hexwert", "#c81efa"
                 else:
                     text, placeholder = "Rot-, Grün- und Blaufaktor (255 = normal)", "128, 64, 255"
-            if kind == MUSIC_LEVEL_KIND:
-                return (gr.update(label="Zielpegel der Musik (%)", visible=True),
-                        gr.update(label="Überblendzeit in Sekunden (0 = sofort)", precision=2, visible=True),
-                        *[gr.update(visible=False) for _ in range(6)])
+            if kind in MUSIC_MIX_KINDS:
+                level = kind == MUSIC_LEVEL_KIND
+                return (gr.update(label="Zielpegel der Musik (%)", visible=level),
+                        gr.update(label="Überblendzeit in Sekunden (0 = sofort)", precision=2, visible=level),
+                        *[gr.update(visible=False) for _ in range(3)],
+                        gr.update(label="Musikstück", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == MUSIC_LOOP_KIND:
                 return (gr.update(label="Zusätzliche Wiederholungen", visible=True),
                         gr.update(label="Erster Schlag der Phrase", precision=0, visible=True),
@@ -4213,7 +4227,7 @@ def make_app():
             if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind, source_id)
-            if kind in ("Gesprochene Zeile", "Objekt umbenennen", OBJECT_MOVEMENT_KIND, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, *SOUND_EFFECT_KINDS) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", "Objekt umbenennen", OBJECT_MOVEMENT_KIND, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
