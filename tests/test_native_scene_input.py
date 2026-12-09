@@ -75,7 +75,7 @@ class NativeSceneInputTest(unittest.TestCase):
                         self.assertLess(source.index(end), source.index(f"startRoom({self.target.name});"))
                         if skip:
                             self.assertLess(source.index(begin), source.index("cutscene(-1)"))
-                            self.assertLess(source.index("} override {"), source.index(end))
+                            self.assertLess(source.index("                }\n            }\n", source.index("try {")), source.index(end))
                 self.assertNotRegex(source, r"(?m)\b(?:userPut|cursor)(?:Off|On)\(\);")
                 if not (block or hide):
                     self.assertEqual(source, inject_interaction_sequences(

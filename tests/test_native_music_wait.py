@@ -37,11 +37,12 @@ class NativeMusicWaitTests(unittest.TestCase):
         raw = self.tools.append(self.raw, WAIT, 19)
         raw = set_sequence_skippable(raw, KEY, True)
         script = self.tools.compiled(raw)
-        normal, override = script.split("} override {", 1)
-        self.assertIn("imPlayerGetParam(ControlPosition, 7, 0)", normal)
-        override = override.split("case LookAt:", 1)[0]
-        for command in ("imPlayerGetParam(", "imPlayerJump(", "imPlayerScan(", "startMusic("):
-            self.assertNotIn(command, override)
+        case = script.split("case Pull:", 1)[1].split("case LookAt:", 1)[0]
+        self.assertIn("try {", case)
+        self.assertIn("imPlayerGetParam(ControlPosition, 7, 0)", case)
+        self.assertNotIn("} override {", case)
+        for command in ("imPlayerJump(", "imPlayerScan(", "startMusic("):
+            self.assertNotIn(command, case)
 
     def test_wait_does_not_overwrite_pending_jump_on_escape(self):
         raw = self.tools.append(self.raw, position.JUMP, 11)

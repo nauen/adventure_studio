@@ -2,6 +2,17 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:setScreen": {
+      "status": "Teilbelegt",
+      "bereich": "Kamera und Szenen",
+      "studio": "Native Interaktionsabläufe → Spielbild während der Szene → obere und untere Kante der gewählten Szene speichern.",
+      "export": "Leuchtturm am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM zeigt beim gleichen Export den um 16 Pixelzeilen verschobenen Spielbereich. Normales Ende und Escape stellen ihn zurück, ohne eine zuvor ausgeblendete Spielaktion einzublenden. Ein Tastenkürzel und beide Leuchtturm-Enden funktionieren weiter.",
+      "offen": "Vorübergehende Szenenaufteilung im normalen Spiel ist belegt. Dauerhafte freie Display-Aufteilung, verschachtelte Änderungen und Spielstand mit aktiver Aufteilung sind nicht durch diesen Ablauf abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L373-L380",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48340524585/artifacts/16303697815"
+      ]
+    },
     "builtin:actorPrint": {
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
