@@ -16,7 +16,7 @@ from replay_station_authored_animation_marker import click
 from replay_station_v6_costume_preload import LINKED
 from replay_station_v6_scene_input import AREA, COLOR, CURSOR_AREA
 
-PULL, OPEN, CLOSE, PUSH = (399, 552), (230, 534), (232, 565), (392, 524)
+PULL, OPEN, CLOSE = (399, 552), (230, 534), (232, 565)
 
 
 def observe(output, process):
@@ -27,9 +27,9 @@ def observe(output, process):
     def move(x, y):
         subprocess.run(["xdotool", "mousemove", str(x), str(y)], check=True, timeout=5)
 
-    def act(verb):
+    def act(verb, panel="status"):
         click(verb)
-        click(PANELS["status"][2])
+        click(PANELS[panel][2])
         move(10, 10)
 
     def key_at_panel(key):
@@ -80,7 +80,7 @@ def observe(output, process):
     act(CLOSE)
     wait_color("accepted-after-one-release", "acted")
 
-    act(PUSH)
+    act(PULL, "alarm")
     hidden_at = wait_color("hidden", "ready")
     hidden = cursor_pixels("hidden")
     assert hidden <= 2, "Author hid neither the game cursor nor its near-position pixels"
