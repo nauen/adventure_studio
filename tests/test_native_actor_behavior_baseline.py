@@ -24,6 +24,8 @@ def walk_witness_route(raw):
                                    ACTOR, None, None, None, x, y)
         raw = append_sequence_step(raw, "Service", "StatusPanel", "Pull", "Auf Actor warten",
                                    ACTOR, None, None, None)
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Pull", "Warten",
+                                   None, None, None, 1)
     return raw
 
 
