@@ -725,9 +725,10 @@ def named_music_reference(music_id, rooms):
 
 
 def named_music_bootstrap_assets(sequences, rooms):
+    from .scumm_music_loop import MusicPositionStep
     from .scumm_project import MusicCueStep, MusicLevelStep
     ids = {step.music_id for seq in sequences for step in seq.steps
-           if isinstance(step, (MusicCueStep, MusicLevelStep)) and step.music_id is not None}
+           if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep)) and step.music_id is not None}
     return {symbol: music_id for music_id in sorted(ids)
             for owner, symbol in (named_music_reference(music_id, rooms),) if owner == "ResRoom"}
 
@@ -1141,7 +1142,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                          for asset in sorted(room_sounds, key=lambda item: item.id)
                          if f'    sound {asset.id} = "{asset.id}.soun";\n' not in source]
     named_refs = {music_reference(step.music_id) for seq in active for step in seq.steps
-                  if isinstance(step, (MusicCueStep, MusicLevelStep)) and step.music_id is not None}
+                  if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep)) and step.music_id is not None}
     external_music = sorted((owner, symbol) for owner, symbol in named_refs if owner != room_name)
     if external_music:
         marker = f"room {room_name} {{"
@@ -1224,15 +1225,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         args = ", ".join(map(str, music_loop_arguments(step, room_midi(sound))))
         return f"imPlayerSetLoop({sound}, {args});"
 
+    def native_score_position(step):
+        track = step.music_id if step.music_id is not None else room_asset.music_id
+        (beat, tick), = music_beat_coordinates(room_midi(track), step.beat)
+        return music_symbol(track), beat, tick
+
     def native_music_position(step):
-        sound = room_asset.music_id
-        (beat, tick), = music_beat_coordinates(room_midi(sound), step.beat)
+        sound, beat, tick = native_score_position(step)
         command = "imPlayerJump" if step.operation == "jump" else "imPlayerScan"
         return f"{command}({sound}, 0, {beat}, {tick});"
 
     def native_music_wait(step):
-        sound = room_asset.music_id
-        (beat, tick), = music_beat_coordinates(room_midi(sound), step.beat)
+        sound, beat, tick = native_score_position(step)
         # v6 queues soundKludge commands; flush before reading VAR_SOUNDRESULT.
         # Release if the active playback pass ends or rewinds, never busy-wait.
         return f"""            ASMusicPreviousBeat = 0;
@@ -1253,16 +1257,29 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
-    def pending_music_position(sequence):
+    def pending_music_positions(sequence):
         if not sequence.skippable:
-            return None
-        index = operation = None
+            return {}
+        ambient = getattr(room_asset, "music_id", None)
+        positions, playback = {}, {}
+        default_playing = True  # A score may have been started by another interaction.
         for i, step in enumerate(sequence.steps):
-            if isinstance(step, MusicCueStep) and step.music_id in (None, room_asset.music_id):
-                operation, index = step.operation, None
-            elif isinstance(step, MusicPositionStep) and step.operation != "wait" and operation != "stop":
-                index = i
-        return index
+            if isinstance(step, MusicCueStep):
+                if step.music_id is None and step.operation == "stop":
+                    positions.clear()
+                    playback.clear()
+                    default_playing = False
+                else:
+                    track = step.music_id if step.music_id is not None else ambient
+                    playback[track] = step.operation == "start"
+                    positions.pop(track, None)
+            elif isinstance(step, MusicPositionStep) and step.operation != "wait":
+                track = step.music_id if step.music_id is not None else ambient
+                if playback.get(track, default_playing):
+                    positions[track] = i
+        # The verb can commit these final per-track seeks in order using one
+        # ordinal, even when it operates on more than one score.
+        return {index: ordinal for ordinal, index in enumerate(sorted(positions.values()), 1)}
 
     def rename_object_code(hotspot, name):
         from .scumm_assets import _scumm_string, runtime_object_name_symbol
@@ -1300,7 +1317,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep)
 
-    def instructions_for(sequence, last_position, track_variables, track_motion, restore):
+    def instructions_for(sequence, final_positions, track_variables, track_motion, restore):
         track_camera = tracks_saved_camera(sequence)
         instructions = []
         pending = []
@@ -1489,8 +1506,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(native_music_wait(step))
             elif isinstance(step, MusicPositionStep):
                 instructions.append(f"            {native_music_position(step)}\n")
-                if index == last_position:
-                    instructions.append("            ASMusicPositionDone = 1;\n")
+                if index in final_positions:
+                    instructions.append(f"            ASMusicPositionDone = {final_positions[index]};\n")
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)):
                 instructions.append(f"            {native_music_loop(step)}\n")
             elif isinstance(step, RoomCueStep):
@@ -1563,7 +1580,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return "".join(instructions), pending
 
     def playable_sequence(sequence):
-        last_position = pending_music_position(sequence)
+        final_positions = pending_music_positions(sequence)
         track_motion = tracks_named_motion(sequence)
         track_camera = tracks_saved_camera(sequence)
         track_variables = track_motion or (sequence.skippable and ordered_value_steps(sequence))
@@ -1580,7 +1597,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if sequence.pause_background:
             suspend += "            freezeUnfreeze(1);\n"
             restore = "            freezeUnfreeze(0);\n" + restore
-        actions, pending = instructions_for(sequence, last_position, track_variables, track_motion, restore)
+        actions, pending = instructions_for(sequence, final_positions, track_variables, track_motion, restore)
         if not sequence.skippable:
             return suspend + actions + restore + transition
         # ScummC's native try/override is backed by the SCUMM v6 override
@@ -1791,7 +1808,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():
             commit += move_object_code(hotspot, x, y, "                ")
-        snapshot = "            ASMusicPositionDone = 0;\n" if last_position is not None else ""
+        snapshot = "            ASMusicPositionDone = 0;\n" if final_positions else ""
         if track_variables:
             # Escape finishes pending mutations in authored order. Re-issuing
             # a completed walk would resample its target; rerolling is similar.
@@ -1927,7 +1944,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             # tracks authored after that stop when settling a mixed sequence.
             commit += "                stopMusic();\n"
         if final_music == "start" and (final_music_level is not None or final_music_loop is not None
-                                       or last_position is not None):
+                                       or final_positions):
             # A skipped start can still be necessary. Never restart a
             # track already playing when settling an authored music cue.
             commit += (f"                if (!isSoundRunning({room_asset.music_id})) {{\n"
@@ -1940,10 +1957,6 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                imPlayerFade({room_asset.music_id}, {final_music_level.native_volume}, 0);\n"
         if final_music_loop is not None:
             commit += f"                {native_music_loop(final_music_loop)}\n"
-        if last_position is not None:
-            commit += ("                if (!ASMusicPositionDone) {\n"
-                       f"                    {native_music_position(sequence.steps[last_position])}\n"
-                       "                }\n")
         for music_id, (operation, level) in named_commands.items():
             target = music_symbol(music_id)
             if operation == "stop":
@@ -1955,6 +1968,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 command = (f"imPlayerFade({target}, {level.native_volume}, 0);" if level.music_id is None else
                            named_level(level, instant=True))
                 commit += f"                {command}\n"
+        for index, ordinal in final_positions.items():
+            pending_position = "!ASMusicPositionDone" if ordinal == 1 else f"ASMusicPositionDone < {ordinal}"
+            commit += (f"                if ({pending_position}) {{\n"
+                       f"                    {native_music_position(sequence.steps[index])}\n"
+                       "                }\n")
         for sound_id, operation in final_sounds.items():
             commit += f"                {operation}Sound({sound_id});\n"
         for sound_id, operation in final_sound_locks.items():
@@ -2103,7 +2121,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                               if isinstance(step, SetGameVariableStep) and step.relative})
         declarations = "".join(f"            int {game_value_snapshot(name)};\n" for name in local_names
                                if f"int {game_value_snapshot(name)};" not in segment)
-        if (any(item.hotspot_id == sequence.hotspot_id and pending_music_position(item) is not None
+        if (any(item.hotspot_id == sequence.hotspot_id and pending_music_positions(item)
                 for item in active) and "int ASMusicPositionDone;" not in segment):
             declarations += "            int ASMusicPositionDone;\n"
         if (any(item.hotspot_id == sequence.hotspot_id and any(

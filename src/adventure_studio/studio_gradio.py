@@ -475,7 +475,7 @@ def make_app():
             return [("Nur Untertitel", None),
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
-        if kind in MUSIC_MIX_KINDS:
+        if kind in (*MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS):
             default = "Alle Töne (bisheriger Stopp)" if kind == "Musik stoppen" else "Raummusik (Standard)"
             return [(default, None), *((f"Musikstück: {asset.id}", asset.id) for asset in document.music_assets)]
         if kind in ROOM_CUE_KINDS:
@@ -4034,7 +4034,9 @@ def make_app():
                 return tuple(gr.update(visible=False) for _ in range(8))
             if kind in MUSIC_POSITION_KINDS:
                 return (gr.update(label="Zielschlag der Musik", visible=True),
-                        *[gr.update(visible=False) for _ in range(7)])
+                        *[gr.update(visible=False) for _ in range(4)],
+                        gr.update(label="Musikstück", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == WAIT_ANIMATION_MARKER_KIND:
                 return (gr.update(label="Erreichte Animationsmarker", visible=True),
                         gr.update(label="Maximale Wartezeit (Sekunden)", precision=0, visible=True),
@@ -4227,7 +4229,7 @@ def make_app():
             if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind, source_id)
-            if kind in ("Gesprochene Zeile", "Objekt umbenennen", OBJECT_MOVEMENT_KIND, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", "Objekt umbenennen", OBJECT_MOVEMENT_KIND, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
