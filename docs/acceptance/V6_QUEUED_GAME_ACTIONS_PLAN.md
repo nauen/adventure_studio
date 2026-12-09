@@ -37,4 +37,7 @@ beliebige Warteschlangenreihenfolge oder sämtliche Sonderfälle
 des Originalinterpreters damit abgedeckt sind.
 
 Dieser Zweig berührt die laufende Abnahme der Raumobjekt-Bedingung
-nicht; native Ausführung und Studio-Abnahme stehen noch aus.
+nicht; [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48375578772/artifacts/16322825104)
+bestätigt: Die erste Aktion endet vor dem Fortsetzen, die zweite hat
+begonnen und wird ohne Abschluss abgebrochen, der unabhängige Ablauf
+endet weiterhin. Die normalen Studio-Aktionen sind noch nicht angebunden.
