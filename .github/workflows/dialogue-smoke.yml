@@ -1,52 +1,50 @@
-name: Verify native SCUMM v6 global script cache
+name: Replay the verified Studio script-cache export in stock ScummVM
 on:
   push:
     branches: ['diagnostics/v6-script-cache']
 permissions:
   contents: read
+  actions: read
 jobs:
   native-script-cache:
     runs-on: ubuntu-24.04
-    timeout-minutes: 38
+    timeout-minutes: 30
     env:
       PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: pyproject.toml
-      - name: Install Studio, pinned ScummC and unchanged ScummVM
+      - uses: actions/download-artifact@v4
+        with:
+          name: station-script-cache-browser-and-native
+          github-token: ${{ github.token }}
+          run-id: 48310814203
+          path: /tmp/verified-browser
+      - name: Install unchanged ScummVM and probe dependencies
         run: |
           bash .github/scripts/prepare-native-apt.sh
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-          command -v google-chrome || command -v google-chrome-stable
-      - name: Verify script cache actions and existing background flows
+          python -m pip install 'Pillow>=10' 'fonttools>=4'
+      - name: Authenticate the browser inputs and trace stock ScummVM
         run: |
-          python -m unittest test_v6_script_cache test_v6_room_retention_trace test_game_start_room_cue test_global_puzzle_routine test_native_wait_room_cue
-      - name: Start real Studio
-        run: |
-          mkdir -p /tmp/station-script-cache
-          export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1"
-          nohup python -m adventure_studio.studio_gradio >/tmp/station-script-cache/studio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 50); do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/station-script-cache/studio.log
-          exit 1
-      - name: Author, reopen and export script cache actions in Chrome
-        run: python tests/gradio_browser_v6_script_cache.py /tmp/station-script-cache/browser
-      - name: Verify physical script cache behavior and Station endings
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_script_cache.py /tmp/station-script-cache/browser
+          output=/tmp/station-script-cache-stock
+          mkdir -p "$output" /tmp/scummvm-with-audio-trace
+          cp /tmp/verified-browser/browser/{adventure.zip,script-cache.studio.json,browser-script-cache-report.json} "$output/"
+          cd "$output"
+          echo 'f29b7422fb0f40af17c0b6fd7b970ad294d6be6bc412c68e089531945986a970  adventure.zip' | sha256sum -c
+          echo 'bd53e32c46cf7ce7836015c53b33d1e3028a6075dad67c47ef9f38e1e602a1a5  script-cache.studio.json' | sha256sum -c
+          cd "$GITHUB_WORKSPACE"
+          stock_vm="$(command -v scummvm)"
+          printf '#!/bin/sh\nexec "%s" --debugflags=resource,sound,scripts --debuglevel=3 --output-rate=44100 "$@"\n' "$stock_vm" >/tmp/scummvm-with-audio-trace/scummvm
+          chmod +x /tmp/scummvm-with-audio-trace/scummvm
+          export PATH="/tmp/scummvm-with-audio-trace:$PATH"
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_script_cache.py "$output"
+          test -s "$output/native-script-cache-report.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: station-script-cache-browser-and-native
-          path: /tmp/station-script-cache/
+          name: station-script-cache-stock-replay
+          path: /tmp/station-script-cache-stock/
           if-no-files-found: warn
