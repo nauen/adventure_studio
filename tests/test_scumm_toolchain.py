@@ -302,6 +302,27 @@ class ToolchainTests(unittest.TestCase):
             self.assertTrue((resources / "HarborLangDe.bmp").is_file())
             self.assertTrue((resources / "CellarLangEnActive.bmp").is_file())
 
+    def test_room_compiler_error_names_missing_object_without_private_staging_path(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_story_document(EXAMPLE.read_text(encoding="utf-8"), root / "build")
+            fake_upstream(root / "scummc")
+
+            def reject(args, **kwargs):
+                self.assertEqual(kwargs.get("stderr"), subprocess.PIPE)
+                self.assertTrue(kwargs.get("text"))
+                raise subprocess.CalledProcessError(
+                    1, args, stderr=f"{args[-1]}:63: Door2 is not a declared resource.\n")
+
+            with self.assertRaises(RuntimeError) as failure:
+                compile_story_game(root / "build", root / "scummc", root / "game", runner=reject)
+            self.assertIn("Harbor:63", str(failure.exception))
+            self.assertIn("Door2", str(failure.exception))
+            self.assertNotIn(tmp, str(failure.exception))
+            self.assertFalse((root / "game").exists())
+
     def test_story_names_determine_compiler_inputs_and_linker_order(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
