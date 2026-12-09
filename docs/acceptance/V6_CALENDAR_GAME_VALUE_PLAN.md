@@ -38,3 +38,13 @@ Monat entspricht. Im gleichen Export bleibt der Hinweis vor dem Auslösen von
 Runner und Hostdatum verwenden dieselbe explizite Zeitzone (UTC), und der
 Hostmonat wird vor und nach dem Test geprüft. Fällt der Lauf genau auf einen
 Monatswechsel, wiederholen statt die Erwartung breit zu tolerieren.
+
+## Beleg
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48300002862/artifacts/16284805435).
+Im normal bei 430 px wieder geöffneten Leuchtturm-Export zeigt dasselbe
+„Ansehen“ zuerst keinen Hinweis (0 Bildpunkte). Nachdem „Drücken“ den
+lokalen Monat erfasst hat, zeichnet „Ansehen“ die vollständige Hinweisfläche
+(1.972 Bildpunkte). Beide bisherigen Endläufe bestehen. Die weiteren
+Zeitbestandteile sind im erzeugten v6-Quelltext geprüft, nicht separat im
+Spiel vorgeführt.

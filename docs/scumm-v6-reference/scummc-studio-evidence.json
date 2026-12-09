@@ -2,6 +2,17 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:getDateTime": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Interaktionen → „Datum oder Uhrzeit als Spielwert speichern“ → Jahr, Monat, Tag, Stunde oder Minute und Ziel-Spielwert wählen.",
+      "export": "Leuchtturm am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM zeigt im gleichen Export den Hinweis erst, nachdem der lokale Monat gespeichert wurde. Beide bisherigen Endläufe bestanden.",
+      "offen": "Lokaler Kalendermonat im Spiel belegt; Jahr, Tag, Stunde, Minute und Listenplätze sind nicht separat in ScummVM geprüft. Sekunden liefert getDateTime erst in v8.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L912-L914",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48300002862/artifacts/16284805435"
+      ]
+    },
     "builtin:saveVerbs": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche und Spielmenü",
