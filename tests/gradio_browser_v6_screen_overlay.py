@@ -108,6 +108,8 @@ def run(output, author_only=False):
                 if width == 1440:
                     skip.check()
                     page.get_by_role("button", name="Skip-Einstellung speichern", exact=True).click()
+                    expect(report).to_have_value("Escape-Überspringen gespeichert")
+                    expect(skip).to_be_checked()
                     download(page, "studio-project-save", "studio-project-download", saved)
                     actual_story, raw = parse_studio_project(saved.read_text())
                     assert actual_story == story and verify(raw).rooms == parse_document(original).rooms
