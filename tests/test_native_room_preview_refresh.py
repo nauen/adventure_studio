@@ -8,7 +8,7 @@ from examples.build_station import EXAMPLE, author_project
 from adventure_studio.studio_project import parse_studio_project
 
 
-PREVIEWS = {"native_connection_fields": (), "native_exit_fields": (),
+PREVIEWS = {"native_connection_fields": (None,), "native_exit_fields": (),
             "native_arrival_view": (), "native_hotspot_view": (), "native_object_mask_load": (1, 1)}
 SAVES = {"native_connection_author", "native_exit_author", "native_hotspot_position_save",
          "native_object_mask_apply"}
@@ -35,3 +35,23 @@ class RoomPreviewRefreshContract(unittest.TestCase):
                 blocked.add(name)
         self.assertEqual(found, PREVIEWS.keys())
         self.assertFalse(blocked, f"Automatic read-only refreshes rejected before handling stays: {blocked}")
+
+    def test_repeated_refresh_keeps_the_unsaved_connection_selection(self):
+        import gradio as gr
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.studio_gradio import make_app
+        with tempfile.TemporaryDirectory() as work:
+            _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        document = parse_document(raw)
+        room = next(r for r in document.rooms if r.hotspots)
+        hotspot = room.hotspots[0]
+        other_room = next(r for r in document.rooms if r.name != room.name)
+        refresh = next(binding.fn for binding in make_app().fns.values()
+                       if getattr(binding.fn, "__name__", "") == "native_connection_fields")
+        _, selected = refresh(raw, room.name, hotspot.id, None)
+        self.assertEqual(refresh(raw, room.name, hotspot.id, selected), (gr.skip(), gr.skip()))
+        update, changed = refresh(raw, other_room.name, hotspot.id, selected)
+        self.assertNotEqual(update, gr.skip())
+        self.assertEqual(changed[0], other_room.name)
+        self.assertNotIn(other_room.name, update["choices"])
+        self.assertIn(room.name, update["choices"])
