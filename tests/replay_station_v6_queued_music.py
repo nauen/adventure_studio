@@ -77,7 +77,7 @@ def observe(output, process):
     audio = output / "station-alarm.raw"
     rate = 44100
     position = lambda: audio.stat().st_size / (4 * rate)
-    frequencies = tuple(440 * 2 ** ((note - 69) / 12) for note in (65, 60, 79))
+    frequencies = tuple(440 * 2 ** ((note - 69) / 12) for note in (65, 60, 79, 83))
 
     def spectrum(start):
         end = time.monotonic() + 4
@@ -103,7 +103,10 @@ def observe(output, process):
     sample("after-both-decoys", 2)
     before = spectrum(position())
     record(before_audio=before)
-    assert max(before[:2]) > 120 and before[2] < 500, before
+    # C4 from the intentional foreign cue has a third harmonic near
+    # the target's first MIDI note G5. Its own later B5 cannot come
+    # from that harmonic; record its absence before the real marker.
+    assert min(before[:2]) > 120 and before[3] < 200, before
     assert time.monotonic() - first < (BEAT-1)*.5 - .20
     # The expected start is keyed to the author-selected beat of a 120 BPM song.
     time.sleep(max(0, first+(BEAT-1)*.5+.25 - time.monotonic()))
@@ -111,7 +114,11 @@ def observe(output, process):
     after = spectrum(position())
     record(after_audio=after, cue_observed_seconds=round(passed-first, 3))
     assert 5.2 < passed - first < 7.2, (first, passed)
-    assert after[0] > 120 and after[2] > max(1000, before[2]*5), (before, after)
+    assert after[0] > 120, after  # Source held note continues through the cue.
+    time.sleep(max(0, first+(BEAT-1)*.5+4.65 - time.monotonic()))
+    unique = spectrum(position())
+    record(target_unique_note=unique)
+    assert unique[3] > max(1000, before[3]*5), (before, unique)
     return findings
 
 
