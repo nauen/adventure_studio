@@ -1,6 +1,6 @@
-# Station 7: Einen noch nicht gestarteten Musikeinsatz verwerfen
+# Station 7: Vorgemerkte Musikeinsätze verwerfen
 
-**Vorbereitung; die UI-Aktion ist noch nicht umgesetzt oder abgenommen.**
+**[Im regulären Studio und in unverändertem ScummVM bestätigt](https://github.com/nauen/adventure_studio/actions/runs/48223489268/artifacts/16247057283).**
 Der Autor verwirft vorgemerkte Musikbefehle im normalen
 Interaktionseditor. Die laufende Musik wird dabei nicht ausgeschaltet.
 Die Aktion betrifft sichtbar alle Vormerkungen und bietet keine
@@ -23,6 +23,14 @@ vorgesehenen Marker tatsächlich an; die zweite Zusatzspur bleibt aus.
 Beide ursprünglichen Enden und der Kontrollspielstand bleiben erhalten.
 Diese Probe ersetzt keine allgemeine Queue-Abnahme: Speichern und Laden
 einer noch offenen Queue und native Abfragen ihrer Werte bleiben separat.
+
+Der Nachweis verwendet aus Chrome gespeicherte Projektdaten und exakt
+dieselben verlinkten Spielressourcen. Die beobachteten Zustände waren
+(0,0) → (2,2) → (0,0) nach Escape → (2,0) nach erneutem Vormerken →
+(2,0) nach beiden alten Marken → (1,0) an Schlag 18.
+Audio-Gegenprobe: Das Grundthema lief weiter, nur der neue Einsatz
+war hörbar. Beide bisherigen Endläufe und der unveränderte
+Kontrollspielstand sind ebenfalls im Nachweis enthalten.
 
 ### Relevante Queue-Abfragen getrennt nachweisen
 
