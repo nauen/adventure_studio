@@ -61,7 +61,12 @@ def observe(output, process):
     until_audio(later+.63)
     windows = {key: window(offset) for key, offset in
                (("before", start), ("layers", layers), ("quieter", quieter), ("stopped", stopped), ("next_note", later))}
-    mix = verify_named_mix(pcm.read_bytes(), windows, rate)
+    samples = pcm.read_bytes()
+    (output / "normal-mix-observations.json").write_text(json.dumps({
+        "windows": windows, "sample_rate": rate,
+        "amplitudes": {key: measure_window(samples, *span, rate) for key, span in windows.items()},
+    }, indent=2) + "\n")
+    mix = verify_named_mix(samples, windows, rate)
 
     # Reuse the same layer later with a separate skippable interaction.
     escape_running = action(CLOSE, "alarm", COLORS[3], "layer-before-escape")

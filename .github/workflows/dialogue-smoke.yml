@@ -1,4 +1,4 @@
-name: Author and replay independent named music in Station 7
+name: Replay the exact Studio export with independent named music
 on:
   push:
     branches: ['diagnostics/v6-author-independent-music-tracks']
@@ -30,31 +30,20 @@ jobs:
       - name: Verify the new form and existing native verb routes
         run: |
           python -m unittest test_native_named_music_tracks test_native_music_level test_native_music_position test_station_named_music_pcm test_scumm_toolchain
-      - name: Start real Studio
-        run: |
-          mkdir -p /tmp/independent-music-tracks
-          export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1"
-          nohup python -m adventure_studio.studio_gradio >/tmp/independent-music-tracks/studio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 50); do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/independent-music-tracks/studio.log
-          exit 1
-      - name: Fetch the immutable saved project from the preceding real Chrome run
+      - name: Fetch the verified browser export from the preceding native check
         uses: actions/download-artifact@v4
         with:
           name: station-independent-music-tracks-browser-and-native
-          run-id: 48208072243
+          run-id: 48209014309
           github-token: ${{ github.token }}
           path: /tmp/previous-named-music
-      - name: Verify the prior Chrome bytes, reopen at 430 px and export with the fixed native compiler path
+      - name: Verify the exact Browser ZIP and source project
         run: |
           cd /tmp/previous-named-music/browser
           echo '2fca4481c2219e7615d488511c21a30cbe6e7a45d0055894b6e09d6a29f3e5ae  saved.studio.json' | sha256sum -c
-          echo '231bc2f41f93fcb800b4ce1cdcfc295ae5552e2c068f38f421b7543a40cc831b  adventure.zip' | sha256sum -c
-          cd "$GITHUB_WORKSPACE"
-          python tests/gradio_browser_v6_named_music.py /tmp/independent-music-tracks/browser --reexport /tmp/previous-named-music/browser
+          echo 'cfc26bc16daf75dcdb1c56ec679238dfaa5e184899fd103cb3a008fa0be88ca9  adventure.zip' | sha256sum -c
+          mkdir -p /tmp/independent-music-tracks
+          cp -a /tmp/previous-named-music/browser /tmp/independent-music-tracks/browser
       - name: Play the exact Studio download, verify separate music level and stop, Escape and both endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_station_v6_named_music.py /tmp/independent-music-tracks/browser /tmp/independent-music-tracks/native
       - uses: actions/upload-artifact@v4
