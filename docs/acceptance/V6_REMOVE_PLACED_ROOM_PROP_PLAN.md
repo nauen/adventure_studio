@@ -21,6 +21,11 @@ auf 0“ ist keine Lösung: Dieser Zustand hängt an der gemeinsamen SCUMM-ID.
   Ersetze den gemeinsamen Objektzustand nicht durch 0. Vor Integrationen
   nachweisen, dass eine gezielte native Neuzeichnung ohne stehenbleibende
   Pixel funktioniert und keine alte Zeichnungsreferenz erhalten bleibt.
+  Kandidat: [den aktuellen Zustand erneut setzen](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L1213-L1221)
+  markiert die noch auffindbare Fläche und leert die alte Zeichnungsqueue,
+  ohne einen anderen Zustand in die gemeinsame ID zu schreiben. Danach
+  erst den Floating-Eintrag freigeben. Dies ist eine Quellfolgerung,
+  noch kein Nachweis des sichtbaren Ergebnisses.
 - Eine gerade laufende Aktion der entfernten Requisite darf nicht durch
   einen freigegebenen Codepuffer weiterlaufen; vorhandene Objektaktions-
   und Stopplogik prüfen. Ein erneuter Entfernungsaufruf ohne geladenen
