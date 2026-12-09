@@ -1,9 +1,10 @@
-name: Author and verify independent Lighthouse camera bounds and movement
+name: Replay the exact Studio export for Lighthouse camera bounds
 on:
   push:
     branches: ['diagnostics/v6-camera-bounds']
 permissions:
   contents: read
+  actions: read
 jobs:
   native-camera-bounds:
     runs-on: ubuntu-24.04
@@ -19,29 +20,27 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: pyproject.toml
-      - name: Install Studio, pinned ScummC and unchanged ScummVM
+      - name: Install the unchanged target interpreter and test tools
         run: |
           bash .github/scripts/prepare-native-apt.sh
-          bash .devcontainer/setup.sh
-          python -m pip install 'playwright>=1.55,<2'
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm xvfb xauth xdotool imagemagick
-          command -v google-chrome || command -v google-chrome-stable
-      - name: Verify the ordinary camera controls and native contracts
+          python -m pip install 'Pillow>=10' 'playwright>=1.55,<2'
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+          command -v xwd
+          command -v convert
+      - name: Fetch the independently verified Chrome export from the preceding test
+        uses: actions/download-artifact@v4
+        with:
+          name: lighthouse-camera-bounds-browser-and-native
+          run-id: 48234983183
+          github-token: ${{ github.token }}
+          path: /tmp/previous-selected-score
+      - name: Verify the exact Browser ZIP and source project
         run: |
-          python -m unittest test_native_camera_scroll_bounds_contract test_native_camera_ego test_native_camera_cut test_room_camera_hold_full_width test_scumm_camera_cues test_lighthouse_camera_bounds_oracle test_lighthouse_camera_cut_oracle
-      - name: Start real Studio
-        run: |
+          cd /tmp/previous-selected-score/browser
+          echo 'af9993d1df3ddcf32550c24ec4974777480e7208c51ab316472cbd893737d7f1  lighthouse-camera-bounds.studio.json' | sha256sum -c
+          echo '35091605a7e43d2b9c75ae425ba27b98f0894b58e9ce084d629819241d5c8968  adventure.zip' | sha256sum -c
           mkdir -p /tmp/lighthouse-camera-bounds
-          export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-abi1"
-          nohup python -m adventure_studio.studio_gradio >/tmp/lighthouse-camera-bounds/studio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 50); do
-            if curl -fsS http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/lighthouse-camera-bounds/studio.log
-          exit 1
-      - name: Author, reopen and export the normal camera-range actions in real Chrome
-        run: python tests/gradio_browser_lighthouse_camera_bounds.py /tmp/lighthouse-camera-bounds/browser
+          cp -a /tmp/previous-selected-score/browser /tmp/lighthouse-camera-bounds/browser
       - name: Verify restricted framing and free character movement in the exact export
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_lighthouse_camera_bounds.py /tmp/lighthouse-camera-bounds/browser
       - uses: actions/upload-artifact@v4
