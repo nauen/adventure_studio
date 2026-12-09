@@ -31,7 +31,7 @@ from .scumm_walk_target import (
 
 from .scumm_project import ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
-                            FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep, GameDocument,
+                            FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -225,6 +225,8 @@ CAMERA_FOLLOW_EGO_KIND = "Kamera folgt Spielfigur"
 CAMERA_PAN_KIND = "Kamera schwenken"
 CAMERA_SET_KIND = "Kamera direkt setzen"
 CAMERA_POSITION_KINDS = (CAMERA_PAN_KIND, CAMERA_SET_KIND)
+CAMERA_BOUND_KIND = "Kamerabereich begrenzen"
+CAMERA_RELEASE_KIND = "Kamerabereich freigeben"
 CAMERA_SAVED_POSITION_KIND = "Kamera auf gemerkte Position setzen"
 CAMERA_SAVED_PAN_KIND = "Kamera zu gemerkter Position schwenken"
 CAMERA_SAVED_KINDS = (CAMERA_SAVED_POSITION_KIND, CAMERA_SAVED_PAN_KIND)
@@ -5080,6 +5082,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Auf {step.actor_id} warten: Marker {step.marker}, höchstens {step.timeout_seconds} s"
     if isinstance(step, FollowActorCameraStep):
         return CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else f"Kamera folgt Actor {step.actor_id}"
+    if isinstance(step, CameraScrollRangeStep):
+        return CAMERA_RELEASE_KIND if step.left is None else f"{CAMERA_BOUND_KIND}: X {step.left} bis {step.right}"
     if isinstance(step, PanCameraStep):
         return (f"Kamera zu gemerktem X schwenken: {step.x}" if isinstance(step.x, str)
                 else f"Kamera zu X={step.x}")
@@ -5593,6 +5597,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Wähle einen X-Spielwert für die Kamera.")
         step = (PanCameraStep if kind == CAMERA_SAVED_PAN_KIND else SetCameraStep)(target_id[4:])
+    elif kind == CAMERA_BOUND_KIND:
+        if any(type(edge) not in (int, float) or not isfinite(edge) or int(edge) != edge for edge in (x, y)):
+            raise ValueError("Für den Kamerabereich zwei ganze X-Koordinaten wählen.")
+        step = CameraScrollRangeStep(int(x), int(y))
+    elif kind == CAMERA_RELEASE_KIND:
+        step = CameraScrollRangeStep()
     elif kind in CAMERA_POSITION_KINDS:
         if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
             raise ValueError("Kamera-X benötigt eine ganze Pixelkoordinate")
@@ -5792,6 +5802,9 @@ def _step_fields(step):
     if isinstance(step, FollowActorCameraStep):
         kind = CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else "Kamera folgt Actor"
         return (kind, step.actor_id, None, None, 1, 320, 100, "S")
+    if isinstance(step, CameraScrollRangeStep):
+        kind = CAMERA_RELEASE_KIND if step.left is None else CAMERA_BOUND_KIND
+        return (kind, None, None, None, None, step.left, step.right, "S")
     if isinstance(step, PanCameraStep):
         if isinstance(step.x, str):
             return (CAMERA_SAVED_PAN_KIND, None, None, "var:" + step.x, None, None, None, "S")

@@ -343,6 +343,19 @@ class SetCameraStep:
 
 
 @dataclass(frozen=True)
+class CameraScrollRangeStep:
+    """Set a horizontal camera-center range, or restore the native room span."""
+    left: int | None = None
+    right: int | None = None
+
+    def __post_init__(self):
+        if self.left is None and self.right is None:
+            return
+        if type(self.left) is not int or type(self.right) is not int or not 0 <= self.left <= self.right:
+            raise ValueError("Für den Kamerabereich zuerst die linke, dann die rechte X-Grenze wählen.")
+
+
+@dataclass(frozen=True)
 class WaitCameraStep:
     """Block the native sequence until the engine completes camera travel."""
 
@@ -715,7 +728,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -895,6 +908,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, PanCameraStep)
         else {"type": "set_camera_from_value" if isinstance(step.x, str) else "set_camera", "x": step.x}
         if isinstance(step, SetCameraStep)
+        else {"type": "camera_scroll_range", **vars(step)}
+        if isinstance(step, CameraScrollRangeStep)
         else {"type": "wait_camera"}
         if isinstance(step, WaitCameraStep)
         else {"type": "stop_actor", **vars(step)}
@@ -2235,6 +2250,9 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, (PanCameraStep, SetCameraStep)):
                 if type(step.x) is not int or not 0 <= step.x < room.geometry.room_width:
                     raise ValueError("Native interaction camera requires a world X in this room")
+            elif isinstance(step, CameraScrollRangeStep):
+                if step.right is not None and step.right > room.geometry.room_width:
+                    raise ValueError("Die rechte Grenze des Kamerabereichs liegt außerhalb des Raums.")
             elif isinstance(step, WaitCameraStep):
                 pass
             elif isinstance(step, WaitRoomObjectStep):
@@ -2651,6 +2669,10 @@ def _parse_steps(raw_steps) -> tuple:
             if type(step["x"]) is not (str if kind.endswith("_from_value") else int):
                 raise ValueError("Kamera benötigt eine Raumkoordinate oder einen Spielwert.")
             steps.append((PanCameraStep if kind.startswith("pan_") else SetCameraStep)(step["x"]))
+        elif kind == "camera_scroll_range":
+            fields = {"type", "left", "right"}
+            step = _only(raw_step, fields, fields)
+            steps.append(CameraScrollRangeStep(step["left"], step["right"]))
         elif kind == "wait_camera":
             _only(raw_step, {"type"}, {"type"})
             steps.append(WaitCameraStep())

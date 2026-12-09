@@ -763,7 +763,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
-                                FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
+                                FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
@@ -1317,14 +1317,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
-    def tracks_saved_camera(sequence):
-        return sequence.skippable and any(isinstance(step, (PanCameraStep, SetCameraStep)) and isinstance(step.x, str)
+    def tracks_ordered_camera(sequence):
+        return sequence.skippable and any(isinstance(step, CameraScrollRangeStep)
+                                          or (isinstance(step, (PanCameraStep, SetCameraStep)) and isinstance(step.x, str))
                                           for step in sequence.steps)
 
     def tracks_named_motion(sequence):
         # A stop observes the current point, not the previous walk destination.
         # Escape must preserve action order instead of teleporting to that destination.
-        return sequence.skippable and (tracks_saved_camera(sequence) or
+        return sequence.skippable and (tracks_ordered_camera(sequence) or
             any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
                                   StopActorStep, SampleRoomPositionStep, SavedActorPositionStep))
                 for step in sequence.steps))
@@ -1335,10 +1336,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
 
-    ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep)
+    ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep)
 
     def instructions_for(sequence, final_positions, track_variables, track_motion, restore):
-        track_camera = tracks_saved_camera(sequence)
+        track_camera = tracks_ordered_camera(sequence)
         track_music = tracks_ordered_music(sequence)
         instructions = []
         pending = []
@@ -1447,6 +1448,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(f"            {code}\n")
                 else:
                     instructions.append(f"            {camera_command}({step.x});\n")
+            elif isinstance(step, CameraScrollRangeStep):
+                if step.left is None:
+                    geometry = room_asset.geometry
+                    half_view = geometry.viewport_width // 2
+                    left, right = half_view, geometry.room_width - half_view
+                else:
+                    left, right = step.left, step.right
+                instructions.append(f"            setRoomScroll({left}, {right});\n")
             elif isinstance(step, WaitCameraStep):
                 instructions.append("            waitForCamera();\n")
             elif isinstance(step, ActorZClipStep):
@@ -1628,7 +1637,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def playable_sequence(sequence):
         final_positions = pending_music_positions(sequence)
         track_motion = tracks_named_motion(sequence)
-        track_camera = tracks_saved_camera(sequence)
+        track_camera = tracks_ordered_camera(sequence)
         track_variables = track_motion or (sequence.skippable and ordered_value_steps(sequence))
         transition = (f"            startRoom({sequence.steps[-1].room});\n"
                       if isinstance(sequence.steps[-1], ChangeRoomStep) else
