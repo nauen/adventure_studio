@@ -2,6 +2,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+from shutil import copyfile
 from struct import pack
 import subprocess
 from tempfile import TemporaryDirectory
@@ -52,8 +53,11 @@ class BompOverlayRoomProbe(unittest.TestCase):
         from PIL import Image
 
         directory = Path(upstream).resolve()
+        # SCUMM v6 opens GUI charset 1 before the boot script runs.
+        report_directory = os.environ.get("ADVENTURE_STUDIO_OVERLAY_PIXEL_PROBE")
         source = """room Overlay {
             image = "Room.bmp";
+            /* GUI_CHARSET */
             object OverlayArt @40 {
                 x = 80; y = 64; w = 16; h = 16;
                 name = "Overlay fixture";
@@ -82,6 +86,10 @@ class BompOverlayRoomProbe(unittest.TestCase):
                 image = Image.new("P", dimensions, 1)
                 image.putpalette(bytes([0, 0, 0, 20, 90, 120, 222, 70, 80] + [0] * 759))
                 image.save(folder / (name + ".bmp"))
+            if report_directory:
+                charset = Path(os.environ["ADVENTURE_STUDIO_OVERLAY_CHARSET"])
+                copyfile(charset, folder / "Fixture.char")
+                source = source.replace("/* GUI_CHARSET */", 'chset Gui @1 = "Fixture.char";')
             (folder / "Overlay.scc").write_text(source)
             subprocess.run([directory / "scc", "-V", "6", "-R", folder, "-o", "Plain.roobj", "Overlay.scc"],
                            cwd=folder, check=True, capture_output=True)
@@ -116,7 +124,7 @@ class BompOverlayRoomProbe(unittest.TestCase):
             self.assertEqual(int.from_bytes(_payload(obj_data, header)[:2], "little"), 40)
             bomp, = (part for part in chunks if part.tag == "BOMP")
             self.assertEqual(obj_data[bomp.offset:bomp.end], bomp_chunk(16, 16, pixels))
-            if report_directory := os.environ.get("ADVENTURE_STUDIO_OVERLAY_PIXEL_PROBE"):
+            if report_directory:
                 observe_overlay(folder / "Graft", Path(report_directory), pixels)
 
 
@@ -130,6 +138,9 @@ def observe_overlay(game, evidence, pixels):
     area = (312, 272, 344, 304)  # 2x at (60, 44) in the 1024x768 reference window.
     expected = [pixel != 255 for row in range(16) for _ in range(2)
                 for pixel in pixels[row*16:(row+1)*16] for _ in range(2)]
+    files = {f.name: sha256(f.read_bytes()).hexdigest() for f in game.glob("tentacle.00?")}
+    for name in files:
+        copyfile(game / name, evidence / name)
     with (evidence / "scummvm.log").open("w") as log:
         player = subprocess.Popen(
             ["scummvm", f"--path={game}", f"--savepath={evidence}",
@@ -159,13 +170,10 @@ def observe_overlay(game, evidence, pixels):
             assert all(pix == bg for pix, bg, opaque in zip(during.getdata(), before.getdata(), expected)
                        if not opaque)
             capture("after", lambda f: ImageChops.difference(f, before).getbbox() is None)
-            files = {f.name: sha256(f.read_bytes()).hexdigest() for f in game.glob("tentacle.00?")}
             (evidence / "overlay.json").write_text(json.dumps({
                 "passed": True, "opaque_pixels": sum(expected), "transparent_pixels": expected.count(False),
                 "restored_exactly": True, "linked_sha256": files,
             }, indent=2) + "\n")
-            for name in files:
-                (evidence / name).write_bytes((game / name).read_bytes())
         finally:
             if player.poll() is None:
                 player.terminate()

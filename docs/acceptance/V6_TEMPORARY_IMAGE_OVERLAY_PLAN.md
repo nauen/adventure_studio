@@ -42,6 +42,11 @@ keine Bildreste. Das ist weder ein festes Raumobjekt noch ein Farb-Rechteck.
   [Objekt-IDs ab 30](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/object.cpp#L1792-L1806)
   verarbeitet. Beim Produktlink eine freie ID in diesem nativen Bereich
   sicherstellen; die ID gehört nicht in die Bedienoberfläche.
+  Der [erste native Lauf](https://github.com/nauen/adventure_studio/actions/runs/48362243186)
+  stoppte vor dem Startskript: Die isolierte Probe enthielt keinen
+  obligatorischen GUI-Zeichensatz an Slot 1. Das ist kein Overlay-Befund.
+  Die wiederholte Probe übernimmt den ungeänderten GUI-Zeichensatz aus der
+  gepinnten ScummC-Vorlage; Encoder, Graft und native Aktion bleiben gleich.
   Ausführung und Bildnachweis im unveränderten Interpreter stehen aus.
   Kein Rohdateneditor und kein geänderter Interpreter.
 
