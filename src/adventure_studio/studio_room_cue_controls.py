@@ -1,6 +1,6 @@
 """Normal room interaction controls for a named background action list."""
 
-from .scumm_project import game_variable_names, parse_document
+from .scumm_project import GAMEPLAY_CONTROL_LABELS, game_variable_names, parse_document
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
     CAPTURE_CUE_VALUE_KIND, COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND,
@@ -20,11 +20,11 @@ def build_room_cue_controls(gr):
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten",
-             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds)
+             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values())
     with gr.Group(elem_id="room-cue-editor"):
-        gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen, während das Spiel bedienbar bleibt. "
+        gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
                     "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Verlassen oder beim Spielstart beginnen. "
-                    "Raumlokale Abläufe stoppen beim Verlassen des Raums; spielweite laufen weiter.")
+                    "Raumlokale Abläufe stoppen beim Verlassen des Raums; spielweite laufen weiter. Eine gesperrte Spieleingabe über einen automatischen Ablauf wieder freigeben.")
         with gr.Row():
             cue = gr.Dropdown(label="Hintergrundablauf", elem_id="room-cue-select")
             label = gr.Textbox(label="Name des Hintergrundablaufs", elem_id="room-cue-name")
@@ -122,7 +122,7 @@ def build_room_cue_controls(gr):
                     [], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part):
-            actions = ("Warten", *variable_kinds) if mode == "game" else kinds
+            actions = ("Warten", *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values()) if mode == "game" else kinds
             if part == "on_cancel":
                 actions = tuple(action for action in actions if action != CAPTURE_CUE_VALUE_KIND)
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))

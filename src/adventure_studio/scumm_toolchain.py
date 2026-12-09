@@ -246,8 +246,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_bootstrap import inject_game_start_cues, inject_playfield_verb_redraw
-    from .scumm_project import RenameObjectStep, global_cue_symbol, room_cue_inputs
+    from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw
+    from .scumm_project import GameplayControlStep, RenameObjectStep, global_cue_symbol, room_cue_inputs
     bootstrap = retarget_upstream_bootstrap(original, start)
     if any(scene.skippable and (scene.block_input or scene.hide_cursor or scene.pause_background
                                 or scene.playfield_bounds is not None)
@@ -439,6 +439,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bmp_palette = palette + ((0, 0, 0),) * (256 - len(palette))
         (road / "cursor.bmp").write_bytes(_indexed_bmp(w, h, pixels, bmp_palette))
         bootstrap = install_cursor_appearance(bootstrap, document.cursor_appearance)
+    if (any(isinstance(step, GameplayControlStep) for scene in document.interaction_sequences for step in scene.steps)
+            or any(cue.controls_gameplay for cue in document.room_cues)):
+        bootstrap, header = inject_gameplay_controls(bootstrap, header)
     named_tracks = named_music_bootstrap_assets(document.interaction_sequences, document.rooms)
     for symbol, music_id in named_tracks.items():
         # The bootstrap compiles with -R road; room resources compile with -R resources.

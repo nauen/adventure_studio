@@ -34,7 +34,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
-                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, GAMEPLAY_CONTROL_LABELS, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate, RoomCue, RoomCueStep,
@@ -5223,6 +5223,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{ROOM_PROTECTION_LABELS[step.operation]}: {step.room}"
     if isinstance(step, RoomEvictionHintStep):
         return f"{ROOM_EVICTION_HINT_KIND}: {step.room}"
+    if isinstance(step, GameplayControlStep):
+        return GAMEPLAY_CONTROL_LABELS[step.operation]
     if isinstance(step, PauseGameStep):
         return PAUSE_GAME_KIND
     if isinstance(step, RestartGameStep):
@@ -5596,6 +5598,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomProtectionStep(target_id, operation)
     elif kind == ROOM_EVICTION_HINT_KIND:
         step = RoomEvictionHintStep(target_id)
+    elif kind in GAMEPLAY_CONTROL_LABELS.values():
+        step = GameplayControlStep(next(op for op, label in GAMEPLAY_CONTROL_LABELS.items() if label == kind))
     elif kind in PLAY_MENU_KINDS:
         step = PauseGameStep() if kind == PAUSE_GAME_KIND else RestartGameStep()
     elif kind in CHECKPOINT_LABELS.values():
@@ -6007,7 +6011,7 @@ def _step_fields(step):
                 *step.first, "S", "", *step.second)
     if isinstance(step, ScriptedCheckpointStep):
         return (CHECKPOINT_LABELS[step.operation], None, None, None, step.slot, None, None, "S")
-    if isinstance(step, (PauseGameStep, RestartGameStep)):
+    if isinstance(step, (PauseGameStep, RestartGameStep, GameplayControlStep)):
         return (_describe(step), None, None, None, None, None, None, "S")
     if isinstance(step, EndGameStep):
         return ("Spiel beenden", None, None, None, 1, 320, 100, "S")
