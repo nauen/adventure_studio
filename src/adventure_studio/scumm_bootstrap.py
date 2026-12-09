@@ -726,9 +726,9 @@ def named_music_reference(music_id, rooms):
 
 def named_music_bootstrap_assets(sequences, rooms):
     from .scumm_music_loop import MusicPositionStep
-    from .scumm_project import MusicCueStep, MusicLevelStep
+    from .scumm_project import MusicCueStep, MusicLevelStep, SampleMusicStatusStep
     ids = {step.music_id for seq in sequences for step in seq.steps
-           if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep)) and step.music_id is not None}
+           if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep)) and step.music_id is not None}
     return {symbol: music_id for music_id in sorted(ids)
             for owner, symbol in (named_music_reference(music_id, rooms),) if owner == "ResRoom"}
 
@@ -751,7 +751,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -1142,7 +1142,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                          for asset in sorted(room_sounds, key=lambda item: item.id)
                          if f'    sound {asset.id} = "{asset.id}.soun";\n' not in source]
     named_refs = {music_reference(step.music_id) for seq in active for step in seq.steps
-                  if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep)) and step.music_id is not None}
+                  if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep)) and step.music_id is not None}
     external_music = sorted((owner, symbol) for owner, symbol in named_refs if owner != room_name)
     if external_music:
         marker = f"room {room_name} {{"
@@ -1257,8 +1257,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             }}
 """
 
+    def tracks_music_status(sequence):
+        return sequence.skippable and any(isinstance(step, SampleMusicStatusStep) for step in sequence.steps)
+
+    def is_ordered_music_action(step):
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep))
+                or isinstance(step, MusicPositionStep) and step.operation != "wait")
+
     def pending_music_positions(sequence):
-        if not sequence.skippable:
+        if not sequence.skippable or tracks_music_status(sequence):
             return {}
         ambient = getattr(room_asset, "music_id", None)
         positions, playback = {}, {}
@@ -1319,6 +1326,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def instructions_for(sequence, final_positions, track_variables, track_motion, restore):
         track_camera = tracks_saved_camera(sequence)
+        track_music = tracks_music_status(sequence)
         instructions = []
         pending = []
         for index, step in enumerate(sequence.steps):
@@ -1498,6 +1506,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 else:
                     instructions.append(f"            startMusic({room_asset.music_id});\n"
                                         if step.operation == "start" else "            stopMusic();\n")
+            elif isinstance(step, SampleMusicStatusStep):
+                target = music_symbol(step.music_id)
+                query = f"imGetSoundStatus({target}); soundKludge([-1]); {game_value_expression(step.name)} = VAR_SOUNDRESULT;"
+                if (bounds := valid_list_index(step.name)) is not None:
+                    query = f"if ({bounds}) {{ {query} }}"
+                instructions.append(f"            {query}\n")
             elif isinstance(step, MusicLevelStep):
                 command = (named_level(step) if step.music_id is not None else
                            f"imPlayerFade({room_asset.music_id}, {step.native_volume}, {step.centiseconds});")
@@ -1568,14 +1582,22 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             else:
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
-                                                     SampleRoomPositionStep)))
+                                                     SampleRoomPositionStep, SampleMusicStatusStep)))
+                    or (track_music and is_ordered_music_action(step))
                     or (track_motion and isinstance(step, ordered_motion))
                     or (track_camera and isinstance(step, ordered_camera))):
                 actions = instructions[start:]
                 del instructions[start:]
                 # A cut during the native turn wait must not pick a new target.
                 for action in (actions if isinstance(step, FaceActorTargetStep) else ["".join(actions)]):
-                    pending.append(action)
+                    # An observed status must see preceding start/stop on Escape too.
+                    # Retain the existing instant level semantics when skipping.
+                    if track_music and isinstance(step, MusicLevelStep):
+                        immediate = (named_level(step, instant=True) if step.music_id is not None else
+                                     f"imPlayerFade({room_asset.music_id}, {step.native_volume}, 0);")
+                        pending.append(f"            {immediate}\n")
+                    else:
+                        pending.append(action)
                     instructions.extend((action, f"            ASCommittedSteps = {len(pending)};\n"))
         return "".join(instructions), pending
 
@@ -1644,7 +1666,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_costume_locks = {}
         stop_native_talk = False
         restore_room_notice = False
+        track_music = tracks_music_status(sequence)
         for step in sequence.steps:
+            if track_music and is_ordered_music_action(step):
+                continue  # Escaped sequences that sample music replay only pending actions, in authored order.
             if isinstance(step, SetGameVariableStep):
                 if not track_variables:
                     end_game_variables.setdefault(step.name, []).append(step)

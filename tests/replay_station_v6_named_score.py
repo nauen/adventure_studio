@@ -9,7 +9,7 @@ from adventure_studio.scumm_station_probe import run
 from station_named_score_observer import observe
 
 
-def replay(browser, output):
+def replay(browser, output, *, observer=observe):
     output.mkdir(parents=True, exist_ok=True)
     report = json.loads((browser/"chrome-named-score.json").read_text())
     project, archive = browser/"saved.studio.json", browser/"adventure.zip"
@@ -23,7 +23,7 @@ def replay(browser, output):
             (game / name).write_bytes(linked.read(name))
     for name in ("tentacle.000", "tentacle.001"):
         assert sha256((game / name).read_bytes()).hexdigest() == report["linked_sha256"][name]
-    scoped = run(game, output/"probe", game/"project.json", service_check_only=True, service_observer=observe)
+    scoped = run(game, output/"probe", game/"project.json", service_check_only=True, service_observer=observer)
     assert scoped["service_check_passed"]
     ends = run(game, output/"both-endings", game/"project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
