@@ -803,7 +803,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_music_queue import MUSIC_QUEUE_QUERIES, ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep, plan_queued_music
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
-    from .scumm_room_notice import RoomNoticeStep, emit_room_notice
+    from .scumm_room_notice import RoomNoticeStep, emit_room_notice, room_notice_literal
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
@@ -1634,6 +1634,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                                      voice_charset.byte_for if voice_charset else None,
                                                      palette=room_asset.palette if room_asset else None))
             elif isinstance(step, VoiceLineStep):
+                if step.thought:
+                    literal = room_notice_literal(step.text, voice_charset.byte_for if voice_charset else None)
+                    begin = f"actorPrintBegin({step.actor_id})" if step.actor_id else "egoPrintBegin()"
+                    instructions.append(f"            {begin};\n"
+                                        "            actorPrintOverhead();\n"
+                                        "            actorPrintMumble();\n"
+                                        f"            actorPrint({literal});\n"
+                                        "            waitForMessage();\n"
+                                        f"            {begin};\n")
+                    continue
                 # The dialogue message owns the subtitle lifetime; the VOC
                 # plays alongside it and is stopped once the message ends.
                 def line(sound_id, value, indent, native_mouth_ticks=None):
@@ -1760,6 +1770,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         final_costume_locks = {}
         stop_native_talk = False
         restore_room_notice = False
+        restore_actor_text = False
         track_music = tracks_ordered_music(sequence)
         for step in sequence.steps:
             if track_music and is_ordered_music_action(step):
@@ -1911,6 +1922,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 stop_native_talk = True
                 restore_room_notice = True
             elif isinstance(step, VoiceLineStep):
+                if step.thought:
+                    stop_native_talk = True
+                    restore_actor_text = True
                 for voice in (step,*step.variants):
                     if voice.native_mouth_ticks is not None:
                         stop_native_talk = True
@@ -1919,6 +1933,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         commit = "                stopTalking();\n" if stop_native_talk else ""
         if restore_room_notice:
             commit += "                printBegin();\n"
+        if restore_actor_text:
+            commit += "                egoPrintBegin();\n"
         for settings in end_verb_presentations.values():
             commit += emit_verb_presentation(settings, "                ",
                                              voice_charset.byte_for if voice_charset else None,

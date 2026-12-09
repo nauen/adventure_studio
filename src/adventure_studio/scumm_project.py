@@ -709,6 +709,7 @@ class VoiceLineStep:
     actor_id: str | None = None
     variants: tuple[VoiceVariant, ...] = ()
     native_mouth_ticks: tuple[int, ...] | None = None
+    thought: bool = False
 
 
 @dataclass(frozen=True)
@@ -1076,6 +1077,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, SoundEffectStep)
         else {"type": "voice_line", "sound_id": step.sound_id,
               "text": step.text, "actor_id": step.actor_id,
+              **({"thought": True} if step.thought else {}),
               **({"native_mouth_ticks": step.native_mouth_ticks}
                  if step.native_mouth_ticks is not None else {}),
               **({"variants": [_voice_variant_json(item)
@@ -2232,6 +2234,17 @@ def _validate_document(document: GameDocument) -> None:
                 if sequence.skippable and step.operation in ("start", "stop"):
                     raise ValueError("Hintergrundabläufe können noch nicht aus einem mit Escape überspringbaren Ablauf gesteuert werden.")
             elif isinstance(step, VoiceLineStep):
+                if type(step.thought) is not bool:
+                    raise ValueError("Gedanken benötigen eine eindeutige Textart.")
+                if step.thought:
+                    if step.sound_id is not None or step.native_mouth_ticks is not None or step.variants:
+                        raise ValueError("Gedanken verwenden keine VOC-Aufnahmen oder Mundmarken.")
+                    RoomNoticeStep(step.text)
+                    actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
+                    if step.actor_id is not None and (actor is None or
+                            (actor.room != room.name and (actor.id, room.name) not in transfer_destinations)):
+                        raise ValueError("Wähle die Spielfigur oder eine vorhandene Figur dieses Raums.")
+                    continue
                 if ((step.sound_id is not None and
                      (not isinstance(step.sound_id, str)
                       or step.sound_id not in {asset.id for asset in document.sound_assets
@@ -2962,7 +2975,7 @@ def _parse_steps(raw_steps) -> tuple:
                                         step.get("presentation", "notice"), step.get("alignment"),
                                         step.get("clip_right")))
         elif kind == "voice_line":
-            step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks"},
+            step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought"},
                          {"type", "sound_id", "text"})
             raw_variants = step.get("variants", [])
             if not isinstance(raw_variants, list):
@@ -2975,7 +2988,7 @@ def _parse_steps(raw_steps) -> tuple:
                                              variant_item["text"],
                                              _parse_voice_ticks(variant_item.get("native_mouth_ticks"))))
             steps.append(VoiceLineStep(step["sound_id"], step["text"], step.get("actor_id"), tuple(variants),
-                                       _parse_voice_ticks(step.get("native_mouth_ticks"))))
+                                       _parse_voice_ticks(step.get("native_mouth_ticks")), step.get("thought", False)))
         else:
             raise ValueError("Unsupported interaction sequence step type")
     return tuple(steps)
