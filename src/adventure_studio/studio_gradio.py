@@ -35,7 +35,8 @@ from .studio_native_device_sound_controls import build_device_sound_controls
 from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
-from .story_ai import preview_ai_response, propose_story_change
+from .story_ai import (preview_ai_response, propose_story_change, proposed_dialogue_lines,
+                       review_combined_proposal, revise_proposed_dialogue)
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line, save_dialogue_topic,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
@@ -44,6 +45,8 @@ from .studio_service import (accept_proposal, add_inventory_recipe, add_room_ite
                              report_text, scene_preview, translation_draft, validate_translation_draft)
 from .story_document import canonical_story_json, parse_story_document
 from .studio_export import export_playable, export_native_project
+from .studio_ai_background import (background_review_images, propose_background_change,
+                                   read_background_upload, resolved_review)
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout
 from .scumm_project import INTERACTION_SEQUENCE_VERBS, MAX_OBJECT_WINDOW_SECONDS
 from .scumm_room_cycle_speed import native_cycle_ticks
@@ -386,20 +389,37 @@ def make_app():
             raise gr.Error("Koordinaten müssen ganze Zahlen sein")
         return propose(change_position, raw, item_id, int(x), int(y))
 
-    def propose_ai(raw, request):
-        from .ai_provider import generate_openai_operations
+    def checked_ai_preview(create, heading, native, linked):
+        from dataclasses import replace
         try:
-            proposal = propose_story_change(raw, request, generate_openai_operations)
-            return proposal, "KI-VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
-        except ValueError as error:
-            raise gr.Error(str(error)) from error
-
-    def propose_imported(raw, response_json):
-        try:
-            proposal = preview_ai_response(raw, response_json)
-            return proposal, "IMPORTIERTE VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
+            proposal = create()
+            review = review_combined_proposal(proposal, native if linked else None)
+            return replace(proposal, validate_native_on_apply=True), heading + "\n" + review
         except (ValueError, TypeError) as error:
-            raise gr.Error(str(error)) from error
+            # Never keep an older proposal active under a newer error message.
+            return None, f"Vorschlag nicht übernehmbar: {error}"
+
+    def propose_ai(raw, request, native, linked, room=None, upload=None):
+        from .ai_provider import generate_openai_operations
+        if not upload:
+            return checked_ai_preview(
+                lambda: propose_story_change(raw, request, generate_openai_operations),
+                "KI-VORSCHAU – noch nicht übernommen:", native, linked)
+        try:
+            if not linked or not native:
+                raise ValueError("Bitte zuerst ein verbundenes Studio-Projekt öffnen")
+            staged = read_background_upload(native, room, upload)
+            proposal = propose_background_change(raw, native, request, staged, generate_openai_operations)
+            resolved, updated = resolved_review(raw, native, proposal, room, upload)
+            review = review_combined_proposal(resolved, updated)
+            return proposal, "KI-VORSCHAU – noch nicht übernommen:\n" + review
+        except (ValueError, TypeError) as error:
+            return None, f"Vorschlag nicht übernehmbar: {error}"
+
+    def propose_imported(raw, response_json, native, linked):
+        return checked_ai_preview(
+            lambda: preview_ai_response(raw, response_json),
+            "IMPORTIERTE VORSCHAU – noch nicht übernommen:", native, linked)
 
     def choose_pixel(raw, scene_id, item_id, evt: gr.SelectData):
         if not item_id or item_id not in {id_ for _, id_ in room_items(raw, scene_id)}:
@@ -410,13 +430,24 @@ def make_app():
         width, height, *_ = scene_preview(raw, scene_id)
         return max(0, min(int(x), width - 16)), max(0, min(int(y), height - 16))
 
-    def confirm(raw, proposal):
+    def confirm(raw, proposal, native, linked, room=None, upload=None):
         if proposal is None:
             raise gr.Error("Bitte zuerst eine Änderung prüfen")
         try:
-            updated = accept_proposal(raw, proposal)
-            return (updated, None, *selectors(updated),
-                    "ÜBERNOMMEN:\n" + report_text(proposal.edit.report))
+            updated_native = gr.skip()
+            if proposal.background is not None:
+                if not linked or not native:
+                    raise ValueError("Bitte das verbundene Studio-Projekt erneut öffnen")
+                resolved, updated_native = resolved_review(raw, native, proposal, room, upload)
+                updated = resolved.edit.story_json
+                report = resolved.edit.report
+            else:
+                updated = accept_proposal(raw, proposal)
+                if proposal.validate_native_on_apply:
+                    review_combined_proposal(proposal, native if linked else None)
+                report = proposal.edit.report
+            return (updated, updated_native, None, *selectors(updated),
+                    "ÜBERNOMMEN:\n" + report_text(report))
         except ValueError as error:
             raise gr.Error(str(error)) from error
 
@@ -678,14 +709,9 @@ def make_app():
     def native_background_preview(raw, room):
         if raw is None or room is None:
             return None
-        from PIL import Image
+        from .studio_preview import native_background_image
         selected = next((r for r in parse_document(raw).rooms if r.name == room), None)
-        if selected is None:
-            return None
-        image = Image.frombytes("P", (selected.geometry.room_width, selected.geometry.room_height),
-                                selected.pixels)
-        image.putpalette([c for rgb in selected.palette for c in rgb])
-        return image.convert("RGB")
+        return native_background_image(selected) if selected is not None else None
 
     def native_zplane_import(raw, room, index, file_path):
         if raw is None or not file_path:
@@ -1230,7 +1256,23 @@ def make_app():
             gr.Markdown("Beschreibe die gewünschte Änderung. Die KI erzeugt nur Datenoperationen; Story-Solver und SCUMM-Compiler prüfen sie. **Erst der Button unten übernimmt Änderungen.** Für den kostenpflichtigen API-Aufruf müssen `OPENAI_API_KEY` und `pip install -e '.[studio,ai]'` konfiguriert sein.")
             ai_request = gr.Textbox(label="Was soll sich in der Story ändern?", lines=5,
                                     placeholder="Im Hafen steht ein kaputter Kühlschrank mit einer verschimmelten Ananas. Stelle ihn links neben die Tür.")
+            with gr.Row():
+                ai_background_room = gr.Dropdown(label="Raum für Hintergrund (optional)",
+                                                 elem_id="ai-background-room", interactive=True)
+                ai_background_upload = gr.File(label="Eigenen PNG-Hintergrund bereitstellen (optional)",
+                                               elem_id="ai-background-upload", file_types=[".png"], type="filepath")
             ai_button = gr.Button("Mit KI Vorschlag erstellen")
+            with gr.Group(visible=False) as ai_background_review:
+                ai_background_status = gr.Markdown(elem_id="ai-background-status")
+                with gr.Row():
+                    ai_background_before = gr.Image(label="Bisheriger Hintergrund",
+                                                   elem_id="ai-background-before", interactive=False)
+                    ai_background_after = gr.Image(label="Vorgeschlagener Hintergrund",
+                                                  elem_id="ai-background-after", interactive=False)
+            with gr.Group(visible=False) as ai_revision:
+                ai_revision_node = gr.Radio(label="Dialogzeile im Vorschlag")
+                ai_revision_text = gr.Textbox(label="Text dieser vorgeschlagenen Zeile", lines=3)
+                ai_revision_submit = gr.Button("Geänderte Zeile erneut prüfen")
             with gr.Accordion("Für andere KI-Anbieter: JSON-Operationen importieren", open=False):
                 imported_json = gr.Textbox(label="Deklarative Operations-JSON", lines=5)
                 import_button = gr.Button("JSON-Vorschlag deterministisch prüfen")
@@ -2488,7 +2530,9 @@ def make_app():
             from .studio_export_inspection_controls import build_export_inspection_controls
             build_export_inspection_controls(gr, native_game_download)
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
-        confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
+        with gr.Row():
+            confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary", interactive=False)
+            reject_button = gr.Button("Vorschlag verwerfen", interactive=False)
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
                      scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_items,
@@ -2629,9 +2673,90 @@ def make_app():
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
         save_position.click(propose_position, [state, position_item, position_x, position_y],
                             [pending, report])
-        ai_button.click(propose_ai, [state, ai_request], [pending, report])
-        import_button.click(propose_imported, [state, imported_json], [pending, report])
-        confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report])
+        ai_button.click(propose_ai, [state, ai_request, native_state, native_linked,
+                                    ai_background_room, ai_background_upload], [pending, report],
+                        concurrency_id="story-review", concurrency_limit=1)
+
+        def background_rooms(native, room):
+            choices = [item.name for item in parse_document(native).rooms] if native else []
+            # A queued refresh may still carry the previous empty value.
+            # Don't write that value over the author's new selection.
+            return (gr.update(choices=choices, value=None) if room is not None and room not in choices
+                    else gr.update(choices=choices))
+
+        native_state.change(background_rooms, [native_state, ai_background_room], [ai_background_room],
+                            trigger_mode="always_last", show_progress="hidden")
+
+        def background_images(raw, proposal, native, linked, room, upload):
+            if not proposal or proposal.background is None:
+                return gr.update(visible=False), "", None, None
+            try:
+                if not linked or not native or not upload:
+                    raise ValueError("Bitte das Bild und das verbundene Projekt erneut auswählen")
+                accept_proposal(raw, proposal)
+                candidate = read_background_upload(native, room, upload)
+                before, after = background_review_images(native, proposal.background, candidate)
+                return gr.update(visible=True), "Für dieses Bild gilt nur die angezeigte Vorschau.", before, after
+            except ValueError:
+                return gr.update(visible=True), "Bildvorschau nicht mehr gültig. Bitte neu prüfen.", None, None
+
+        gr.on([pending.change, state.change, native_state.change, native_linked.change,
+               ai_background_room.change, ai_background_upload.change], background_images,
+              [state, pending, native_state, native_linked, ai_background_room, ai_background_upload],
+              [ai_background_review, ai_background_status, ai_background_before, ai_background_after],
+              trigger_mode="always_last", show_progress="hidden")
+        import_button.click(propose_imported, [state, imported_json, native_state, native_linked], [pending, report],
+                            concurrency_id="story-review", concurrency_limit=1)
+        def review_controls(proposal, current):
+            actionable = gr.update(interactive=proposal is not None)
+            lines = proposed_dialogue_lines(proposal) if proposal and proposal.validate_native_on_apply else ()
+            first = next((line for line in lines if line.id == current), lines[0] if lines else None)
+            options = [(f"{index + 1}. {line.text[:54]}", line.id) for index, line in enumerate(lines)]
+            return (actionable, actionable, gr.update(visible=bool(lines)),
+                    gr.update(choices=options, value=first.id if first else None),
+                    first.text if first else "")
+
+        def revision_text(proposal, selected):
+            if not proposal or not proposal.validate_native_on_apply:
+                return gr.skip()
+            return next((line.text for line in proposed_dialogue_lines(proposal) if line.id == selected),
+                        gr.skip())
+
+        def review_revision(raw, proposal, selected, text, native, linked, room=None, upload=None):
+            try:
+                if not proposal or not proposal.validate_native_on_apply:
+                    raise ValueError("Bitte zuerst einen KI-Vorschlag prüfen.")
+                accept_proposal(raw, proposal)
+                candidate = revise_proposed_dialogue(proposal, selected, text)
+                if candidate.background is not None:
+                    if not linked or not native:
+                        raise ValueError("Bitte das verbundene Studio-Projekt erneut öffnen")
+                    resolved, updated = resolved_review(raw, native, candidate, room, upload)
+                    review = review_combined_proposal(resolved, updated)
+                else:
+                    review = review_combined_proposal(candidate, native if linked else None)
+                return candidate, "ÜBERARBEITETE VORSCHAU – noch nicht übernommen:\n" + review
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        # A browser can still send the previous radio value after a proposal
+        # was rejected and its choices were cleared. Reconcile it against the
+        # newly validated proposal in review_controls, not the old radio schema.
+        pending.change(review_controls, [pending, ai_revision_node],
+                       [confirm_button, reject_button, ai_revision, ai_revision_node, ai_revision_text],
+                       preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+        ai_revision_node.input(revision_text, [pending, ai_revision_node], [ai_revision_text],
+                               queue=False, show_progress="hidden")
+        ai_revision_submit.click(review_revision,
+                                 [state, pending, ai_revision_node, ai_revision_text, native_state, native_linked,
+                                  ai_background_room, ai_background_upload],
+                                 [pending, report], concurrency_id="story-review", concurrency_limit=1)
+        reject_button.click(lambda: (None, "Vorschlag verworfen. Das Projekt wurde nicht geändert."),
+                            [], [pending, report], concurrency_id="story-review", concurrency_limit=1)
+        confirm_button.click(confirm, [state, pending, native_state, native_linked,
+                                       ai_background_room, ai_background_upload],
+                             [state, native_state, pending, *refreshed, report],
+                             concurrency_id="story-review", concurrency_limit=1)
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
@@ -3989,6 +4114,12 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Zielobjekt und Aktion" if kind == START_ROOM_OBJECT_KIND else
                                         "Anderes Objekt im Raum", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
+            if kind == OBJECT_MOVEMENT_KIND:
+                return (gr.update(visible=False), gr.update(label="Ziel-X", precision=0, visible=True),
+                        gr.update(label="Ziel-Y", precision=0, visible=True),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label="Raumobjekt oder Requisite", visible=True, allow_custom_value=False),
                         gr.update(visible=False), gr.update(visible=False))
             if kind == OBJECT_MOVEMENT_KIND:
                 return (gr.update(visible=False), gr.update(label="Ziel-X", precision=0, visible=True),

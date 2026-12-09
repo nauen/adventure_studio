@@ -14,6 +14,15 @@ from .story_fixture_image import DeterministicStoryImageProvider
 from .image_pipeline import ImageRequest
 
 
+def native_background_image(room):
+    """Render the canonical embedded room pixels used by the normal editor."""
+    from PIL import Image
+
+    image = Image.frombytes("P", (room.geometry.room_width, room.geometry.room_height), room.pixels)
+    image.putpalette([component for rgb in room.palette for component in rgb])
+    return image.convert("RGB")
+
+
 def _label(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text.replace("ß", "ss"))
     return normalized.encode("ascii", "ignore").decode("ascii") or text

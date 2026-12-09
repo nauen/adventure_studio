@@ -73,3 +73,66 @@ def propose_story_change(raw_story: str, request: str,
     if not isinstance(response, str):
         raise ValueError("KI-Antwort ist kein JSON-Text")
     return preview_ai_response(raw_story, response)
+
+
+def review_combined_proposal(proposal: StudioProposal, native_raw: str | None) -> str:
+    """Preview real dialogue text after validating the combined native layer."""
+    from .studio_sequences import compose_story_project
+    from .studio_service import report_text
+
+    if native_raw is not None:
+        # The story solver alone cannot protect authored Use chains, asset
+        # bindings or interaction conditions held in the native layer.
+        compose_story_project(proposal.edit.story_json, native_raw)
+
+    report = proposal.edit.report
+    base = parse_story_document(proposal.base_json)
+    candidate = parse_story_document(proposal.edit.story_json)
+    before_names = {entity.id: entity.name for entity in (*base.characters, *base.items)}
+    after_names = {entity.id: entity.name for entity in (*candidate.characters, *candidate.items)}
+
+    def speech(entity, names):
+        if isinstance(entity, DialogueNode):
+            return f"{names.get(entity.speaker_id, entity.speaker_id)}: „{entity.text}“"
+        if isinstance(entity, DialogueChoice):
+            required = ", ".join(names.get(id_, id_) for id_ in entity.requires_inventory)
+            return f"Antwortmöglichkeit: „{entity.text}“" + (f" (nur mit: {required})" if required else "")
+        return ""
+
+    details = []
+    for change in report.changes:
+        before = speech(change.before, before_names)
+        after = speech(change.after, after_names)
+        if before:
+            details.append(f"Vorher: {before}")
+        if after:
+            details.append(f"Neu: {after}")
+    return "\n".join((*details, report_text(report)))
+
+
+def proposed_dialogue_lines(proposal: StudioProposal) -> tuple[DialogueNode, ...]:
+    return tuple(change.after for change in proposal.edit.report.changes
+                 if isinstance(change.after, DialogueNode))
+
+
+def revise_proposed_dialogue(proposal: StudioProposal, node_id: str, text: str) -> StudioProposal:
+    """Replace one proposed line without writing the project or losing the original diff."""
+    from .story_changes import DeleteEntity, PutEntity
+
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Die Dialogzeile darf nicht leer sein.")
+    operations = []
+    found = False
+    for change in proposal.edit.report.changes:
+        entity = change.after
+        if isinstance(entity, DialogueNode) and entity.id == node_id:
+            found = True
+            entity = replace(entity, text=text)
+        operations.append(DeleteEntity(change.kind, change.id) if entity is None
+                          else PutEntity(change.kind, entity))
+    if not found:
+        raise ValueError("Bitte eine enthaltene Dialogzeile des Vorschlags wählen.")
+    changed, report = edit_story(parse_story_document(proposal.base_json), tuple(operations))
+    canonical = canonical_story_json(changed)
+    parse_story_document(canonical)
+    return replace(proposal, edit=StudioEdit(canonical, replace(report, export_warning=export_warning(changed))))
