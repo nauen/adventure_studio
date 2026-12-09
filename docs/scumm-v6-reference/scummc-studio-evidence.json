@@ -2914,6 +2914,78 @@
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L343-L358"
       ]
+    },
+    "builtin:loadScript": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Lädt die Ressource eines globalen Scripts, ohne es auszuführen.",
+      "offen": "Spielweiten Ablauf im normalen Studio benennen, ungesehen vorladen und erst an einer späteren Aktion für einen Spielwert starten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L315-L316",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1979-L1985",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/resource.cpp#L999-L1012"
+      ]
+    },
+    "builtin:nukeScript": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Setzt den Nutzungszähler auf 0x7f; die Ressource wird zur späteren Freigabe vorgemerkt. Ein bestehender Schutz bleibt gesetzt.",
+      "offen": "Dieselbe Ressource beim nächsten Speicherbedarf verdrängen, nicht den aktiven Ablauf abbrechen; Variante mit aktivem Speicherschutz prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L327-L328",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1998-L2004",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/resource.cpp#L824-L835"
+      ]
+    },
+    "builtin:lockScript": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Setzt den Speicherschutz für ein globales Script unterhalb der globalen Script-Anzahl. Es startet nicht.",
+      "offen": "Vorgeladenen Ablauf bei Speicherdruck behalten, ohne einen Start zu erzeugen. Keine raumlokale Script-ID versprechen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L339-L340",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2017-L2022",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/resource.cpp#L969-L989"
+      ]
+    },
+    "builtin:unlockScript": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Hebt den Speicherschutz eines globalen Scripts auf. Das hebt die Verdrängungssperre auf, lädt aber nicht sofort aus.",
+      "offen": "Den Schutz am zweiten Bedienpunkt lösen und dieselbe Ressource erst nach reproduzierbarem Speicherdruck neu laden.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L351-L352",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2037-L2042",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/resource.cpp#L969-L998"
+      ]
+    },
+    "builtin:jumpToScript": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Beendet den aktuellen Aufruf vor dem neuen Script. Übergibt geordnete Argumente und die beiden Startflags.",
+      "offen": "Echten Ablösungsablauf mit weitergegebenen Werten, nicht mehr erreichtem Nachsatz und unveränderter zweiter Instanz belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L924-L925",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1123-L1132",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L848-L883"
+      ]
+    },
+    "builtin:killAllScriptsExceptCurrent": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
+      "export": "Setzt alle anderen Script-Slots auf beendet und entfernt deren Cutscene-Override; führt deren Abschlussaktionen nicht aus.",
+      "offen": "Vom kontrollierten Szenenwechsel aus mehrere unabhängige Abläufe abbrechen; Eingabe, Satzverarbeitung, Rettungsweg und Laden gesondert absichern.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L998-L999",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3209-L3211",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L1112-L1119"
+      ]
     }
   },
   "ressourcen": {
