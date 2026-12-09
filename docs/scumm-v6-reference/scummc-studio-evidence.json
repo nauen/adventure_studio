@@ -2907,6 +2907,215 @@
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L343-L358"
       ]
+    },
+    "builtin:cursorOn": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Setzt den Zustand des Mauszeigers ausdrücklich auf an.",
+      "offen": "Eigene absolute Bedienung und vorhandene paarig verschachtelte Szenenoperation unterscheiden; keine ungewollte Freigabe fremder Szene.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L160-L161",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1290-L1293"
+      ]
+    },
+    "builtin:cursorOff": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Setzt den Zustand des Mauszeigers ausdrücklich auf aus.",
+      "offen": "Verbergen, Laden und Wiederanzeigen derselben Szene prüfen; Cursor-Ausblendung und Eingabesperre getrennt belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L163-L164",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1294-L1297"
+      ]
+    },
+    "builtin:userPutOn": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Setzt den nativen Eingabezähler auf 1, anstatt ihn zu erhöhen.",
+      "offen": "Zustand über reguläre Steuerung prüfen; bestehende relative Szenenfreigaben nicht durch einen absoluten Set ersetzen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L166-L167",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1298-L1300"
+      ]
+    },
+    "builtin:userPutOff": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Setzt den nativen Eingabezähler auf 0, anstatt ihn zu senken.",
+      "offen": "Vorübergehend Eingabe aussetzen, einen nicht gesperrten Spielabschnitt danach separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L169-L170",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1301-L1303"
+      ]
+    },
+    "builtin:grabCursor": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Übernimmt ein gerendertes Rechteck vom Spielbildschirm als Mauszeiger; nicht gleich PNG-Import.",
+      "offen": "In zwei merklich verschiedenen Raumszenen einen Ausschnitt aufnehmen und den wirklichen angezeigten Zeiger prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L984-L985",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3183-L3191"
+      ]
+    },
+    "builtin:getVerbAt": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Liest die Verb-ID am angegebenen Bildschirmort aus dem aktuell anklickbaren Verbslot.",
+      "offen": "Rätsel auf auswählbare Aktion reagieren lassen. Sichtbare, gesperrte, ausgeblendete und leere Position getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L297-L298",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1909-L1915"
+      ]
+    },
+    "builtin:setVerbImage": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Übernimmt ein natives Objektbild aus dem aktuellen Raum als Verb-Grafik.",
+      "offen": "Vorhandene Bildaktionen wiederverwenden; Wechsel auf vorhandenes Raumobjekt und unberührte Klick-/Tastenauslösung belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L533-L534",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2391-L2398"
+      ]
+    },
+    "builtin:killVerb": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Löscht den nativen Verbslot, statt ihn nur unsichtbar oder gesperrt zu machen.",
+      "offen": "Dieselbe Aktion löschen, unveränderte Nachbarn beobachten und regulär neu anlegen; dynamische Aktion nicht nur im UI ausblenden.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L554-L555",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2421-L2426"
+      ]
+    },
+    "builtin:setVerbDimColor": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Setzt die Farbe für einen deaktivierten Verbslot. Aktivierungszustand bleibt ein separater Befehl.",
+      "offen": "Dieselbe Aktion jeweils verfügbar und sichtbar gesperrt zeigen; nur den gesperrten Zustand umfärben.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L560-L561",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2451-L2455"
+      ]
+    },
+    "builtin:verbCenter": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Zentriert das gewählte Verb an seinem Text-Anker.",
+      "offen": "Im normalen Aktionslayout einen kurzen und einen langen Namen um denselben Anker nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L569-L570",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2460-L2462"
+      ]
+    },
+    "builtin:setVerbNameString": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Übernimmt Text aus einer zur Laufzeit referenzierten String-Ressource statt aus einem fest eingebetteten Literal.",
+      "offen": "Eine Aktion in zwei Rätselzuständen aus gespeichertem Text anders benennen, ohne Klick-/Tastenaktion zu verlieren.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L572-L573",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2463-L2472"
+      ]
+    },
+    "builtin:setVerbBackColor": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Ändert die Hintergrundfarbe des Verbslots, nicht dessen Textfarbe.",
+      "offen": "Vorhandene Aktionsdarstellung am normalen UI-Layout gegen unveränderten Vordergrund prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L578-L579",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2483-L2488"
+      ]
+    },
+    "builtin:saveVerbs": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Parkt vorhandene Slots in einer Gruppe, nicht als Datei oder Spielstand.",
+      "offen": "Zwei unterschiedliche Aktionssätze für Raum und Szene in benannte Gruppen wechseln, während andere Verben unverändert bleiben.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L604-L605",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2584-L2594"
+      ]
+    },
+    "builtin:restoreVerbs": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Macht gespeicherte Slots einer Gruppe wieder aktuell. Gleichnamige aktuelle Slots werden ersetzt.",
+      "offen": "Beim Verlassen einer Szene unabhängig von Escape genau den ursprünglichen Aktionssatz und seine Tastenzuweisungen wiederherstellen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L607-L608",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2595-L2609"
+      ]
+    },
+    "builtin:deleteVerbs": {
+      "status": "Prüfbedarf",
+      "bereich": "Objekte und Inventar",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Entfernt die Verbslots aus dem ausgewählten Bereich und der ausgewählten gespeicherten Gruppe.",
+      "offen": "Beim Aufräumen dürfen aktive gleichnamige Slots oder andere Gruppen nicht mitgelöscht werden.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L610-L611",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2610-L2617"
+      ]
+    },
+    "builtin:waitForSentence": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Wartet auf den nativen Spielerauftrag (Satz) und dessen Skriptablauf, nicht auf Sprechtext oder Actor-Bewegung.",
+      "offen": "Eine Aktion abwarten, ohne eigene Eingabe- oder Szenenwarteschlange zu blockieren; leere und angehaltene Queue separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L631-L632",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2667-L2675"
+      ]
+    },
+    "builtin:stopSentence": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Leert den nativen Spielerauftrag, stoppt sein Satzskript und entfernt den vorhandenen Klickstatus.",
+      "offen": "Regulär eine laufende Wahl verwerfen und anschließend eine andere Wahl ausführen, ohne Rätselzustand zu verlieren.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L772-L773",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2802-L2806"
+      ]
+    },
+    "builtin:restartGame": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Fordert einen neuen Lauf des Spiels an; nicht gleich Raumwechsel oder Wegwerfen bestehender Projektdateien.",
+      "offen": "Nur in einer isolierten Spielkopie prüfen. Normale Autor-/Spielhandlung mit Schonung der gespeicherten Spielstände vergleichen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L750-L751",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2752-L2754"
+      ]
+    },
+    "builtin:pauseGame": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Steuerungsmöglichkeit.",
+      "export": "Öffnet die native Spielpause; nicht gleich Warten im Szenenskript.",
+      "offen": "In unabhängiger Spielkopie pausieren und fortsetzen. Während der Pause darf eine sonst ablaufende Frist nicht unerwartet enden.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L753-L754",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2755-L2757"
+      ]
     }
   },
   "ressourcen": {
