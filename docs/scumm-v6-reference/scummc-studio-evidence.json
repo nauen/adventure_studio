@@ -2,6 +2,17 @@
   "schema_version": 1,
   "upstream_commit": "2f61ce0f7b5051e920876dc4b71935dc99f38fff",
   "eintraege": {
+    "builtin:saveLoadThing": {
+      "status": "Teilbelegt",
+      "bereich": "Spieloberfläche und Spielmenü",
+      "studio": "Interaktionen → „Zwischenstand sichern“ oder „Zwischenstand laden“ → gemeinsame Nummer wählen.",
+      "export": "Im bei 430 px wieder geöffneten Leuchtturm-Export lädt unverändertes ScummVM den älteren Rätselzustand aus c01. Der später manuell gespeicherte andere Zustand in s01 bleibt bytegleich und separat ladbar. Beide bisherigen Endläufe bestanden.",
+      "offen": "Belegt als letzter Interaktionsschritt nach Rückgabe der Bedienung; dynamische Nummern, andere Aufrufkontexte und Tonspezialfall Slot 0 nicht separat geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L387-L392",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48274285359/artifacts/16269159754"
+      ]
+    },
     "builtin:pauseGame": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche und Spielmenü",

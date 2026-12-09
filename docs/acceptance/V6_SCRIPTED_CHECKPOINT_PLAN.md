@@ -34,3 +34,8 @@ dem bereits nachgewiesenen Spielneustart verwechseln.
   unterscheiden; dessen Prüfsumme darf sich nicht ändern und
   er muss im üblichen Menü ladbar bleiben. Beide bestehenden
   Endwege bleiben Regression, keine Änderungen an echten Spielständen.
+
+[Browser- und Laufzeitnachweis](https://github.com/nauen/adventure_studio/actions/runs/48274285359/artifacts/16269159754): Der gleich nummerierte
+Spiel-Zwischenstand und manuelle Speicherplatz laden je ihren eigenen
+Inventarzustand. Die Prüfsummen beider Dateien bleiben beim Laden beim
+ursprünglichen Stand. Beide Leuchtturm-Endläufe wurden bestätigt.
