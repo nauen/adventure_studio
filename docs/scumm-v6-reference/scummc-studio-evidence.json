@@ -2610,6 +2610,303 @@
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/README.md#L28-L36",
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm_dbg.c#L596-L661"
       ]
+    },
+    "builtin:actorNeverZClip": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Setzt den erzwungenen Z-Clip auf 0, dieselbe Zustandsänderung wie setActorZClip(0). Nicht mit Ausschalten der Walkbox-Führung verwechseln.",
+      "offen": "Bestehende Null-Option und sichtbare automatische Vordergrundmaske im bezeugten Editorablauf auf diesen Alias abgleichen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L467-L468",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2298-L2318"
+      ]
+    },
+    "builtin:actorTurnToDirection": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Startet native Wendung, erzwingt aber nicht gleichzeitig die sofortige Blickrichtung wie setActorDirection.",
+      "offen": "Bei einer Figur mit mehreren Richtungsbildern Abfolge, Ankunft und Escape testen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L517-L518",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2354-L2362"
+      ]
+    },
+    "builtin:dimBit": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Numerische 1D-Liste. Klassisches v6 normalisiert Bit-Speicher in der Runtime zur Wortliste.",
+      "offen": "Äquivalenz zum Studio-Listentyp an originalen Ressourcen prüfen, statt eine nicht vorhandene 0/1-Grenze zu erzwingen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L798-L799",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994"
+      ]
+    },
+    "builtin:dimBit2": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Zweidimensionale Liste; klassisches v6 normalisiert den Typ auf Wortzellen, nicht Bitpacking.",
+      "offen": "Dieselbe normale 2D-Tabelle mit gezielter Quell-/Laufzeitprobe auf Äquivalenz prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L829-L830",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+      ]
+    },
+    "builtin:dimByte": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Numerische 1D-Liste. Klassisches v6 normalisiert Byte-Deklarationen in der Runtime zur Wortliste.",
+      "offen": "Äquivalenz zum Studio-Listentyp prüfen, auch mit Werten oberhalb 255.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L804-L805",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994"
+      ]
+    },
+    "builtin:dimByte2": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Zweidimensionale Liste; klassisches v6 verwendet trotz Byte-Deklaration Wortzellen.",
+      "offen": "Dasselbe 2D-Werkzeug prüfen, einschließlich eines Werts über 255 und nach erneutem Laden.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L835-L836",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+      ]
+    },
+    "builtin:dimChar": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Echte Byte-/Zeichenliste; sie bleibt anders als die numerischen Typen eine String-Ressource.",
+      "offen": "Zeichen aus dem Projektzeichensatz sicher speichern, lesen und für ein sichtbares Rätsel verwenden. Terminierung getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L807-L808",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994"
+      ]
+    },
+    "builtin:dimChar2": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Zweidimensionale Byte-/Zeichenressource; nicht auf Wortwerte normalisiert.",
+      "offen": "Mehrzeiligen Zeichenspeicher mit sichtbarer Ausgabe und unabhängigen Zeilen-/Spalten-Grenzfällen prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L838-L839",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+      ]
+    },
+    "builtin:dimInt2": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Native zweidimensionale Worttabelle, mit eigener Indexgrenze je Achse im Studio.",
+      "offen": "Rechteckige Tabelle normal bearbeiten, Zeile und Spalte getrennt adressieren und Überlauf in Nachbarzelle verhindern.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L826-L827",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+      ]
+    },
+    "builtin:dimNibble": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Numerische 1D-Liste. Klassisches v6 normalisiert Nibbles in der Runtime zur Wortliste.",
+      "offen": "Äquivalenz zum Studio-Listentyp prüfen; im Zielprofil keine unbelegte 0–15-Grenze einführen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L801-L802",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994"
+      ]
+    },
+    "builtin:dimNibble2": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Zweidimensionale Liste; klassisches v6 normalisiert den Typ auf Wortzellen, nicht gepackte Nibbles.",
+      "offen": "Dasselbe 2D-Werkzeug weiterverwenden. Grenzen beider Achsen und gespeicherter Werte separat nachweisen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L832-L833",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+      ]
+    },
+    "builtin:getActorAnimVar": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Liest einen nativen Animationsspeicherplatz der adressierten Figur.",
+      "offen": "Über normale Figurensteuerung geschriebenen Platz auslesen. Zweite Figur und Nachbarplatz bleiben unabhängig.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L918-L919",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1845-L1849"
+      ]
+    },
+    "builtin:getActorWidth": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Liest die interne Figurenbreite, nicht die Bildbreite oder den perspektivischen Skalierungswert.",
+      "offen": "Einen messbaren Rätselwert mit veränderter Figurenbreite und unveränderter Skalierung zeigen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L617-L618",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1830-L1837"
+      ]
+    },
+    "builtin:initActor": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Initialisiert Figurenparameter über initActor(0). Kein Ersatz für neues Kostüm, neue Position oder globale Rücksetzung.",
+      "offen": "Über Modell-, Speicher- und Spieltest festhalten, welche laufenden Aktionen und Werte wieder auf Standard gehen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L440-L441",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2261-L2270"
+      ]
+    },
+    "builtin:initActorQuick": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Initialisiert über initActor(2), einschließlich fester Standardblickrichtung. Es ist nicht bloß eine schnellere Ausführung von initActor(0).",
+      "offen": "Gegenprobe mit nicht standardmäßiger Blickrichtung bei gleicher Position und gleichem Kostüm.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L497-L498",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2335-L2343"
+      ]
+    },
+    "builtin:setActorAnimVar": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Schreibt einen von 27 nativen Animationsspeicherplätzen (0–26). Das ist kein allgemeiner projektweiter Spielwert.",
+      "offen": "Sinnvoller Vorgang mit Figureninstanz, Speicherplatz, Änderung, lesender Gegenprobe und Beleg für das unterstützte Kostümprofil.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L488-L489",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3768-L3776"
+      ]
+    },
+    "builtin:setActorDefaultFrames": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Setzt Aufbau-, Lauf-, Ruhe- und zwei Sprechrollen auf die festen Standardnummern 1–5.",
+      "offen": "Vorhandene Rollenwahl sicht- und wiederherstellbar machen; kein zweites Rollenmodell oder neues Expertenmenü.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L446-L447",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2273-L2279"
+      ]
+    },
+    "builtin:setActorIgnoreTurnsOff": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Erlaubt Richtungswechsel wieder. Löst selbst keine sichtbare Wendung aus.",
+      "offen": "Nach Wiederfreigabe denselben Weg verwenden und die richtungsabhängige Pose prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L494-L495",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2335-L2339"
+      ]
+    },
+    "builtin:setActorIgnoreTurnsOn": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Unterbindet Wendung der Figur, setzt aber keinen Raumzustand und macht eine Figur nicht automatisch unbeweglich.",
+      "offen": "Laufen mit und ohne Richtungswechsel am selben Weg beobachten; Escape und Rückkehr zur vorherigen Regel prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L491-L492",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2335-L2339"
+      ]
+    },
+    "builtin:setActorInitFrame": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Weist die native Start-/Initialisierungsanimation zu. Das sofortige Starten einer ausgewählten Animation ist etwas anderes.",
+      "offen": "Zwei verschiedene Initialisierungen je Kostüm testen und bestehende Lauf-/Standrollen unverändert lassen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L458-L459",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2289-L2297"
+      ]
+    },
+    "builtin:setActorName": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Ein sichtbarer Figurenname wird bereits im Studio-Export in die native Figureninitialisierung übernommen; kein isolierter Spielnachweis für den nativen Namenskanal.",
+      "export": "Schreibt den nativen Figurennamen. Der Studio-Bootstrap emittiert bereits setActorName für den sichtbaren Figurennamen.",
+      "offen": "Nativen Figurennamen unabhängig vom Hotspot-Namen und vom Dialogtext belegen; strukturelle Existenz nicht als Laufzeittest zählen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L455-L456",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2289-L2291"
+      ]
+    },
+    "builtin:setActorSounds": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Ordnet der Figur Sound-IDs als Liste zu, statt sofort einen frei gewählten Ton abzuspielen.",
+      "offen": "Mit nativem Animationsereignis, zwei hörbar verschiedenen Tönen und unberührter Raummusik prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L422-L423",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2246-L2250"
+      ]
+    },
+    "builtin:setActorTalkScript": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Weist einen Callback für den Beginn/Wechsel der Sprechpose zu; die Runtime gibt Figur und Frame weiter.",
+      "offen": "Zwei Sprechzustände im normalen Figuren-/Dialogablauf, native Start-/Ende-Abfolge prüfen; keine Eingabe freier Skript-IDs.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L526-L527",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3524-L3542"
+      ]
+    },
+    "builtin:setActorWalkScript": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Weist einen Callback für Bewegungsereignisse zu; die Runtime übergibt Figur, Bewegungsanweisung und Winkel.",
+      "offen": "Im normalen Figurenwerkzeug vorhandene Abläufe binden. Sichtbare Start-/Zielbewegung, Rückkehr zur Standardbewegung und Escape belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L508-L509",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L922-L941"
+      ]
+    },
+    "builtin:setActorWidth": {
+      "status": "Prüfbedarf",
+      "bereich": "Figuren und Animation",
+      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
+      "export": "Schreibt die interne Figurenbreite; die Grafik bleibt in diesem Befehl unverändert.",
+      "offen": "Zusammen mit der lesenden Abfrage nachweisen und weder mit Bildbreite noch Skalierungswert zusammenlegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L461-L462",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2292-L2297"
+      ]
+    },
+    "builtin:undim": {
+      "status": "Prüfbedarf",
+      "bereich": "Spielablauf",
+      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "export": "Gibt die Array-Ressource frei und setzt die Referenz zurück. Nicht gleich dem Entfernen einer Liste aus einer Studio-Datei.",
+      "offen": "Temporäre Liste im laufenden Spiel freigeben, lesende/wiederholte Zugriffe abfangen und erneute Zuweisung belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L810-L811",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L343-L358"
+      ]
     }
   },
   "ressourcen": {
