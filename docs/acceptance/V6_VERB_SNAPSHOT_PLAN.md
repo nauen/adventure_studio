@@ -32,3 +32,14 @@ Verwerfen betrifft den gemerkten Satz, nicht die Projektdefinition.
   Satz nichts zurückbringen. Auslöser zum Zurückholen sind nicht selbst
   Teil des ausgeblendeten Satzes. Normale Chrome-/430px-Wiederöffnung,
   derselbe exportierte Build, beide bisherigen Referenzendungen.
+
+## Beleg
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48294443164/artifacts/16281005133).
+Auf dem Desktop wurden zwei getrennte Sätze mit den normalen Editorkontrollen
+angelegt, bei 430 px wieder geöffnet und exportiert. Im selben Spiel-Export
+verschwinden Öffnen, Ansehen, Geben und Schließen; nur Öffnen und Ansehen
+kommen zurück. Nicht ausgewählte Aktionen bleiben sichtbar und bedienbar,
+das Tastenkürzel für Öffnen reagiert nach dem Rückholen, und beide bisherigen
+Leuchtturm-Endläufe bestehen. Kein Beleg für Raumwechsel mit versteckten
+Aktionen oder für alle Varianten von Symbolen und Positionen.
