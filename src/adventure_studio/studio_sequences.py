@@ -64,6 +64,7 @@ from .scumm_room_palette_sets import RoomPaletteSwitch
 from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
 
 
+THOUGHT_KIND = "Gedanken einer Figur anzeigen"
 ROOM_CYCLE_SPEED_KIND = "Farbzyklus steuern"
 ACTOR_PALETTE_KIND = "Actor Kostümfarbe"
 ACTOR_FIXED_SCALE_KIND = "Actor Größe festlegen"
@@ -4184,7 +4185,7 @@ def edit_voice_variant(raw: str, identity: str, step_number: int,
         raise ValueError("Bitte eine bestehende Sprachzeile auswählen")
     steps = list(sequences[index].steps)
     voice = steps[step_number]
-    if not isinstance(voice, VoiceLineStep):
+    if not isinstance(voice, VoiceLineStep) or voice.thought:
         raise ValueError("Der gewählte Schritt ist keine gesprochene Zeile")
     variants = {item.language: item for item in voice.variants}
     if remove:
@@ -5255,6 +5256,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
                 "debug": "Testmarke"}[step.presentation]
         return f"{kind}{position}: {step.text}"
     if isinstance(step, VoiceLineStep):
+        if step.thought:
+            return f"Gedanke ({step.actor_id or 'Spielfigur'}): {step.text}"
         native = (f"native Sprachzeile ({len(step.native_mouth_ticks)} Mundmarken)"
                   if step.native_mouth_ticks is not None else "Sprachzeile")
         return (f"{native} {step.sound_id or 'ohne VOC'} ({step.actor_id or 'Ego'}): {step.text}"
@@ -5626,6 +5629,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         align = direction if mode == "raster" and direction != "S" else None
         step = RoomNoticeStep(subtitle, None if x is None else int(x), None if y is None else int(y),
                               mode, align, None if clip is None else int(clip))
+    elif kind == THOUGHT_KIND:
+        step = VoiceLineStep(None, subtitle, actor_id, thought=True)
     elif kind == "Gesprochene Zeile":
         step = VoiceLineStep(target_id or None, subtitle, actor_id)
     elif kind == "Objekt-Zeitfenster starten":
@@ -5836,6 +5841,10 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
+        if replacement.thought and original.variants:
+            raise ValueError("Entferne vor dem Wechsel zu einem Gedanken die vorhandenen Sprachvarianten.")
+        if original.native_mouth_ticks and replacement.thought:
+            raise ValueError("Entferne vor dem Wechsel zu einem Gedanken die vorhandenen Mundmarken.")
         if original.native_mouth_ticks and original.sound_id != replacement.sound_id:
             raise ValueError("Vor einem Wechsel des VOC bitte die Mundmarken der Sprachzeile entfernen.")
         marks = original.native_mouth_ticks if replacement.sound_id is not None else None
@@ -6010,7 +6019,7 @@ def _step_fields(step):
         return (step.action_kind, None, None, None, step.clip_right, step.x, step.y,
                 step.alignment or "S", step.text)
     if isinstance(step, VoiceLineStep):
-        return ("Gesprochene Zeile", step.actor_id, None, step.sound_id,
+        return (THOUGHT_KIND if step.thought else "Gesprochene Zeile", step.actor_id, None, step.sound_id,
                 1, 320, 100, "S", step.text)
     if isinstance(step, ShuffleStateListStep):
         return (SHUFFLE_STATE_LIST_KIND, None, None, step.list_id, step.first, step.last, None, "S")
