@@ -165,5 +165,51 @@ def run(output):
     }, indent=2) + "\n")
 
 
+def reexport(previous, output):
+    """Reuse authentic saved authoring evidence when only the compiler path changed."""
+    import shutil
+    prior = json.loads((previous / "chrome-named-music.json").read_bytes())
+    original = previous / "saved.studio.json"
+    assert prior["passed"] and prior["fresh_reopen_width"] == 430
+    assert sha256(original.read_bytes()).hexdigest() == prior["saved_sha256"]
+    assert sha256((previous / "adventure.zip").read_bytes()).hexdigest() == prior["archive_sha256"]
+    output.mkdir(parents=True, exist_ok=True)
+    for name in ("seed.studio.json", "saved.studio.json", "layer.mid"):
+        shutil.copyfile(previous / name, output / name)
+    archive = output / "adventure.zip"
+    story, raw = parse_studio_project(original.read_text())
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 430, "height": 900}, accept_downloads=True)
+        page.set_default_timeout(60000)
+        expect.set_options(timeout=60000)
+        for host in ("fonts.googleapis.com","fonts.gstatic.com"):
+            page.route(f"https://{host}/**", lambda route: route.abort())
+        try:
+            open_project(page, original, True)
+            select(page, "native-hotspot", "AlarmPanel")
+            select(page, "native-condition-sequence", f"{ROOM} / AlarmPanel / Close [sonst/immer]")
+            expect(page.locator("#native-action-step-selection :is(textarea,input)").first).to_have_value(
+                re.compile(r"^Service / AlarmPanel / Close / Schritt [1-9][0-9]*$"))
+            expect(page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True)).to_be_checked()
+            download(page, "native-game-export-button", "native-game-export-file", archive)
+        except Exception:
+            page.screenshot(path=str(output / "chrome-reexport-failure.png"), timeout=10000)
+            raise
+        finally:
+            browser.close()
+    with ZipFile(archive) as linked:
+        assert parse_document(linked.read("project.json").decode()) == parse_document(compose_story_project(story, raw))
+        files = {name: sha256(linked.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
+    (output / "chrome-named-music.json").write_text(json.dumps({
+        "passed": True, "fresh_reopen_width": 430, "saved_sha256": prior["saved_sha256"],
+        "previous_archive_sha256": prior["archive_sha256"],
+        "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": files,
+    }, indent=2) + "\n")
+
+
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    if len(sys.argv) > 2 and sys.argv[2] == "--reexport":
+        reexport(Path(sys.argv[3]), Path(sys.argv[1]))
+    else:
+        run(Path(sys.argv[1]))

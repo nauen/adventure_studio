@@ -52,7 +52,7 @@ class NamedMusicTrackTest(unittest.TestCase):
                                              doc.interaction_sequences, doc.actors, doc.costumes,
                                              room, inventory_rooms=doc.rooms, music_assets=doc.music_assets)
         case = source.split("case Pull:", 1)[1].split("case Push:", 1)[0]
-        self.assertRegex(case, r"imStartSound\(\s*ResRoom::ASMusic_ExtraSignal\s*\)")
+        self.assertIn("loadSound(ResRoom::ASMusic_ExtraSignal); imStartSound(ResRoom::ASMusic_ExtraSignal);", case)
         self.assertRegex(case, r"imPlayerSetVolume\(\s*ResRoom::ASMusic_ExtraSignal\s*,\s*51\s*\)")
         self.assertRegex(case, r"imStopSound\(\s*ResRoom::ASMusic_ExtraSignal\s*\)")
         self.assertRegex(case.split("} override {", 1)[1], r"imStopSound\(\s*ResRoom::ASMusic_ExtraSignal\s*\)")

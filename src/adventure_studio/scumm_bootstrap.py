@@ -781,6 +781,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         owner, symbol = music_reference(music_id)
         return symbol if owner == room_name else f"{owner}::{symbol}"
 
+    def start_named_track(target):
+        # Direct iMUSE references loaded sound memory; unlike startMusic it
+        # does not load the resource on first use in the current room.
+        return f"loadSound({target}); imStartSound({target});"
+
     def named_level(step, *, instant=False):
         target = music_symbol(step.music_id)
         if instant or step.centiseconds == 0:
@@ -1470,8 +1475,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {palette_command(step)}\n")
             elif isinstance(step, MusicCueStep):
                 if step.music_id is not None:
-                    command = "imStartSound" if step.operation == "start" else "imStopSound"
-                    instructions.append(f"            {command}({music_symbol(step.music_id)});\n")
+                    target = music_symbol(step.music_id)
+                    command = start_named_track(target) if step.operation == "start" else f"imStopSound({target});"
+                    instructions.append(f"            {command}\n")
                 else:
                     instructions.append(f"            startMusic({room_asset.music_id});\n"
                                         if step.operation == "start" else "            stopMusic();\n")
@@ -1944,7 +1950,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 commit += f"                imStopSound({target});\n"
             elif operation == "start":
                 # Settle the selected song without restarting an active player.
-                commit += f"                if (!isSoundRunning({target})) {{ imStartSound({target}); }}\n"
+                commit += f"                if (!isSoundRunning({target})) {{ {start_named_track(target)} }}\n"
             if level is not None:
                 command = (f"imPlayerFade({target}, {level.native_volume}, 0);" if level.music_id is None else
                            named_level(level, instant=True))
