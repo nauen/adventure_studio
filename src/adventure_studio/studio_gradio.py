@@ -58,7 +58,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_objects, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_choices, CAMERA_POSITION_KINDS, CAMERA_SAVED_KINDS, CAMERA_FOLLOW_EGO_KIND, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, PLAY_MENU_KINDS, CHECKPOINT_LABELS, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_POSITION_KINDS, MUSIC_WAIT_KIND, STOP_ACTOR_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_choices, CAMERA_POSITION_KINDS, CAMERA_SAVED_KINDS, CAMERA_FOLLOW_EGO_KIND, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, PLAY_MENU_KINDS, CHECKPOINT_LABELS, DRAW_SCREEN_RECTANGLE_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_POSITION_KINDS, MUSIC_WAIT_KIND, STOP_ACTOR_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids, room_action_sound_ids, assign_room_device_sound, room_device_sound_scope,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -1771,7 +1771,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", *PLAY_MENU_KINDS, *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", *PLAY_MENU_KINDS, *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile"], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -1787,6 +1787,9 @@ def make_app():
                 native_move_y = gr.Number(label="Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen", elem_id="native-action-y", value=100, precision=0)
                 native_face_direction = gr.Dropdown(label="Blickrichtung (Actor drehen)", elem_id="native-action-face-direction",
                                                     choices=["N", "E", "S", "W"], value="S")
+            with gr.Row(visible=False) as native_rectangle_end:
+                native_rectangle_x = gr.Number(label="Bildecke 2: X", precision=0, elem_id="native-rectangle-x")
+                native_rectangle_y = gr.Number(label="Bildecke 2: Y", precision=0, elem_id="native-rectangle-y")
             native_movement_view = gr.State(None)
             native_movement_draft = gr.State(None)
             native_movement_selection = gr.Textbox(label="Geladener Bewegungsentwurf",
@@ -4176,6 +4179,14 @@ def make_app():
                              value=current if current in animations else animations[0] if animations else None)
 
         def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
+            if kind == DRAW_SCREEN_RECTANGLE_KIND:
+                hidden = [gr.update(visible=False) for _ in action_field_outputs]
+                hidden[0] = gr.update(visible=True, label="Farbindex (0–255)",
+                                      info="Farbe aus der aktuellen Spielpalette. Die Fläche gehört zum Bildschirm, nicht zum Raum.")
+                hidden[1] = gr.update(visible=True, label="Bildecke 1: X", precision=0)
+                hidden[2] = gr.update(visible=True, label="Bildecke 1: Y", precision=0)
+                hidden[-1] = gr.update(visible=True)
+                return tuple(hidden)
             if kind in PLAY_MENU_KINDS:
                 return tuple(gr.update(visible=False) for _ in action_field_outputs)
             if kind in CHECKPOINT_LABELS.values():
@@ -4200,13 +4211,14 @@ def make_app():
                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
                     gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND),
                     gr.update(visible=kind == VERB_PRESENTATION_KIND),
-                    gr.update(visible=kind == RASTER_TEXT_KIND))
+                    gr.update(visible=kind == RASTER_TEXT_KIND),
+                    gr.update(visible=False))
 
         # Paint the selected action's fields without waiting behind preview work.
         action_field_outputs = [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
                                 native_target, native_actor, native_animation, native_face_direction, native_cue_target,
                                 native_notice_text, native_notice_position, native_notice, native_verb_availability,
-                                native_raster_layout]
+                                native_raster_layout, native_rectangle_end]
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
@@ -5587,13 +5599,15 @@ def make_app():
                     *notice, availability or "unchanged", picker, fallback,
                     (fields[7] if fields[0] == RASTER_TEXT_KIND and fields[7] != "S" else "default"),
                     str(fields[4]) if fields[0] == RASTER_TEXT_KIND and fields[4] is not None else "",
+                    *(fields[9:11] if fields[0] == DRAW_SCREEN_RECTANGLE_KIND else (None, None)),
                     context, selection)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
                      native_verb_availability, native_choice_picker, native_choice_fallback,
-                     native_raster_alignment, native_raster_clip, native_step_loaded, native_step_selection]
+                     native_raster_alignment, native_raster_clip, native_rectangle_x, native_rectangle_y,
+                     native_step_loaded, native_step_selection]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -7421,7 +7435,7 @@ def make_app():
             control.input(lambda: None, [], [native_movement_draft])
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip, rect_x, rect_y = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
@@ -7458,6 +7472,8 @@ def make_app():
                 availability = None if verb_availability == "unchanged" else verb_availability
                 args = (*args[:index + 1], availability, *args[index + 2:index + 4],
                         notice_text, *args[index + 5:])
+            if kind == DRAW_SCREEN_RECTANGLE_KIND:
+                options["rectangle_corner"] = (rect_x, rect_y)
             target, x, y = args[index], args[index + 2], args[index + 3]
             try:
                 validate_action_movement_draft(action_movement_room(room, kind, target), kind, x, y, draft, target=target)
@@ -7493,7 +7509,8 @@ def make_app():
                               [native_state, native_sequence, native_use_source],
                               [native_state, *native_outputs, native_report])
         notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability,
-                         native_choice_fallback, native_raster_alignment, native_raster_clip]
+                         native_choice_fallback, native_raster_alignment, native_raster_clip,
+                         native_rectangle_x, native_rectangle_y]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

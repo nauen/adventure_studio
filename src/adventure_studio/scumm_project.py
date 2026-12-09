@@ -553,6 +553,25 @@ class ScriptedCheckpointStep:
             raise ValueError("Zwischenstand benötigt eine ganze Nummer von 0 bis 255.")
 
 
+@dataclass(frozen=True)
+class DrawScreenRectangleStep:
+    first: tuple[int, int]
+    second: tuple[int, int]
+    palette_index: int
+
+    def __post_init__(self):
+        if any(not isinstance(point, tuple) or len(point) != 2 or any(
+                type(value) is not int or not -32768 <= value <= 32767 for value in point
+        ) for point in (self.first, self.second)):
+            raise ValueError("Für beide Bildecken je zwei ganze v6-Koordinaten eingeben.")
+        if type(self.palette_index) is not int or not 0 <= self.palette_index <= 255:
+            raise ValueError("Für die Bildfläche einen Farbindex von 0 bis 255 wählen.")
+
+    def scummc(self):
+        points = ",".join(map(str, (*self.first, *self.second, self.palette_index)))
+        return f"drawBox({points});"
+
+
 # Stock v6 accepts scrolling effects (130–133) only when revealing the image.
 FADE_OUT_EFFECTS = frozenset((0, 1, 2, 3, 4, 5, 6, 128, 129, 134, 135))
 FADE_IN_EFFECTS = FADE_OUT_EFFECTS | frozenset(range(130, 134))
@@ -750,7 +769,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScriptedCheckpointStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -995,6 +1014,8 @@ def _step_dict(step) -> dict:
         else {"type": "pause_game"} if isinstance(step, PauseGameStep)
         else {"type": "restart_game"} if isinstance(step, RestartGameStep)
         else {"type": "scripted_checkpoint", "operation": step.operation, "slot": step.slot} if isinstance(step, ScriptedCheckpointStep)
+        else {"type": "draw_screen_rectangle", "first": list(step.first), "second": list(step.second),
+              "palette_index": step.palette_index} if isinstance(step, DrawScreenRectangleStep)
         else {"type": "screen_fade", **vars(step)}
         if isinstance(step, ScreenFadeStep)
         else {"type": "screen_transition", **vars(step)}
@@ -2378,7 +2399,7 @@ def _validate_document(document: GameDocument) -> None:
                         (actor.id, room.name) not in transfer_destinations)
                         or step.direction not in ("N", "E", "S", "W")):
                     raise ValueError("Interaction facing requires an Actor in the room and a cardinal direction")
-            elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep, PauseGameStep)):
+            elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep, PauseGameStep, DrawScreenRectangleStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":
@@ -2822,6 +2843,13 @@ def _parse_steps(raw_steps) -> tuple:
             keys = {"type", "operation", "slot"}
             step = _only(raw_step, keys, keys)
             steps.append(ScriptedCheckpointStep(step["operation"], step["slot"]))
+        elif kind == "draw_screen_rectangle":
+            keys = {"type", "first", "second", "palette_index"}
+            step = _only(raw_step, keys, keys)
+            first, second = step["first"], step["second"]
+            if not isinstance(first, list) or not isinstance(second, list):
+                raise ValueError("Für beide Bildecken je eine X-/Y-Koordinate eingeben.")
+            steps.append(DrawScreenRectangleStep(tuple(first), tuple(second), step["palette_index"]))
         elif kind == "screen_fade":
             step = _only(raw_step, {"type", "direction", "effect"},
                          {"type", "direction", "effect"})
