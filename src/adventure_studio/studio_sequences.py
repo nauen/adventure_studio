@@ -33,7 +33,7 @@ from .scumm_walk_target import (
 from .scumm_project import REMOVE_PLACED_PROP_KIND, RemovePlacedPropStep, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
-                            InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleScreenActionStep, SCREEN_ACTION_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
+                            InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleScreenActionStep, SCREEN_ACTION_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, GAMEPLAY_CONTROL_LABELS, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
@@ -459,6 +459,19 @@ def author_hotspot_position(raw: str, room_name: str, hotspot_id: str, x: int, y
     return _checked(replace(document, rooms=tuple(
         replace(r, hotspots=tuple(updated if h.id == hotspot_id else h for h in r.hotspots))
         if r.name == room_name else r for r in document.rooms)))
+
+
+def author_object_approach_direction(raw: str, room_name: str, hotspot_id: str,
+                                     direction: str | None) -> str:
+    """Change one native object setting without moving its Story hotspot."""
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    if room is None or all(h.id != hotspot_id for h in room.hotspots):
+        raise ValueError("Bitte ein vorhandenes Raumobjekt wählen.")
+    updated = replace(room, hotspots=tuple(replace(h, approach_direction=direction)
+                                          if h.id == hotspot_id else h for h in room.hotspots))
+    return _checked(replace(document, rooms=tuple(updated if r.name == room_name else r
+                                                   for r in document.rooms)))
 
 
 def author_object_parent(raw: str, room_name: str, hotspot_id: str,
@@ -4250,8 +4263,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             raise ValueError(f"Story removed object with visibility dependency: {room.name}/{removed.id}")
         if removed.authored_exit_position or removed.arrival_position is not None or removed.arrival_object is not None or removed.authored_exit_connection:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
-        if removed.authored_hotspot_position:
-            raise ValueError(f"Story removed positioned native hotspot: {room.name}/{removed.id}")
+        if removed.authored_hotspot_position or removed.approach_direction is not None:
+            raise ValueError(f"Story removed positioned or oriented native hotspot: {room.name}/{removed.id}")
         if removed.authored_sprite:
             raise ValueError(f"Story removed native IM01 target: {room.name}/{removed.id}")
         if removed.object_background_key is not None:
@@ -4366,6 +4379,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if (old_hotspot.authored_hotspot_position
                     and (room.name, hotspot.id) not in story_items):
                 hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y, authored_hotspot_position=True)
+            if old_hotspot.approach_direction is not None:
+                hotspot = replace(hotspot, approach_direction=old_hotspot.approach_direction)
             if old_hotspot.parent_id is not None:
                 hotspot = replace(hotspot, parent_id=old_hotspot.parent_id, parent_state=old_hotspot.parent_state)
             if old_hotspot.authored_exit_connection:
@@ -5337,6 +5352,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, SampleCalendarValueStep):
         return f"{CALENDAR_PARTS[step.part][0]} der lokalen Spieluhr → {step.name}"
     if isinstance(step, SampleRoomPositionStep):
+        if step.axis == "direction":
+            return f"Objektausrichtung von {step.subject} in {step.name} speichern"
         measure = OBJECT_IMAGE_MEASURES[step.axis] if step.subject_kind == "object-image" else f"{step.axis.upper()}-Position"
         return f"{measure} von {step.subject} in {step.name} speichern"
     if isinstance(step, MeasureGameValueGapStep):
@@ -5580,6 +5597,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
         step = SampleCalendarValueStep(target_id[4:], actor_id)
+    elif kind == OBJECT_DIRECTION_VALUE_KIND:
+        if not (isinstance(actor_id, str) and isinstance(target_id, str) and target_id.startswith("var:")):
+            raise ValueError("Raumobjekt und Zielwert auswählen.")
+        step = SampleRoomPositionStep(target_id[4:], "object", "direction", actor_id)
     elif kind == ROOM_POSITION_VALUE_KIND:
         if not (isinstance(actor_id, str) and actor_id.count(":") == 2
                 and isinstance(target_id, str) and target_id.startswith("var:")):
@@ -6156,6 +6177,8 @@ def _step_fields(step):
     if isinstance(step, SampleCalendarValueStep):
         return (CALENDAR_VALUE_KIND, step.part, None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleRoomPositionStep):
+        if step.axis == "direction":
+            return (OBJECT_DIRECTION_VALUE_KIND, step.subject, None, "var:" + step.name, None, None, None, "S")
         return (ROOM_POSITION_VALUE_KIND, f"{step.subject_kind}:{step.axis}:{step.subject}",
                 None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, MeasureGameValueGapStep):

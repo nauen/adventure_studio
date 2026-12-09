@@ -159,6 +159,7 @@ CHOICE_GAME_VALUE_KIND = "Wert anhand einer Auswahl setzen"
 GAME_VALUE_GAP_KIND = "Abweichung zweier Spielwerte berechnen"
 ROOM_POINT_DISTANCE_KIND = "Abstand zu einem Raumpunkt speichern"
 ROOM_POSITION_VALUE_KIND = "Raumposition als Spielwert speichern"
+OBJECT_DIRECTION_VALUE_KIND = "Objektausrichtung als Spielwert speichern"
 OBJECT_IMAGE_MEASURES = {
     "x": "Bildkante links",
     "y": "Bildkante oben",
@@ -175,8 +176,9 @@ class SampleRoomPositionStep:
     subject: str
 
     def __post_init__(self):
-        axes = OBJECT_IMAGE_MEASURES if self.subject_kind == "object-image" else ("x", "y")
-        if (self.subject_kind not in ("actor", "object", "object-image") or self.axis not in axes
+        axes = {"actor": ("x", "y"), "object": ("x", "y", "direction"),
+                "object-image": OBJECT_IMAGE_MEASURES}
+        if (not isinstance(self.subject_kind, str) or not isinstance(self.axis, str) or self.axis not in axes.get(self.subject_kind, ())
                 or not isinstance(self.subject, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.subject)):
             raise ValueError("Für die Position eine Figur, einen Anlaufpunkt oder eine Objekt-Bildeigenschaft wählen.")
 
@@ -1376,6 +1378,7 @@ def document_dict(document: GameDocument) -> dict:
                           **({"authored_exit_connection": True} if h.authored_exit_connection else {}),
                           **({"arrival_position": list(h.arrival_position)} if h.arrival_position is not None else {}),
                           **({"arrival_object": h.arrival_object} if h.arrival_object is not None else {}),
+                          **({"approach_direction": h.approach_direction} if h.approach_direction is not None else {}),
                           **({"object_zplane_pixels": _encode_pixels(h.object_zplane_pixels)}
                              if h.object_zplane_pixels is not None else {}),
                           **({"open_object_zplane_pixels": _encode_pixels(h.open_object_zplane_pixels)}
@@ -3483,7 +3486,7 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
-                             "parent_id", "parent_state", "arrival_object"},
+                             "parent_id", "parent_state", "arrival_object", "approach_direction"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
@@ -3539,6 +3542,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("parent_id"),
                 h.get("parent_state"),
                 h.get("arrival_object"),
+                h.get("approach_direction"),
             ))
         rules = []
         for item in room["use_rules"]:
