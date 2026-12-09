@@ -14,7 +14,7 @@ from adventure_studio.scumm_launch import close_rgb, door_center
 from zipfile import ZipFile
 from gradio_browser_v6_screen_rectangle import RECT
 
-COLOR = (50, 220, 220)
+COLOR = (211, 210, 198)
 
 
 def digest(path):

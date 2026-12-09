@@ -18,7 +18,8 @@ from adventure_studio.studio_sequences import DRAW_SCREEN_RECTANGLE_KIND
 
 ROOM, DOOR = "Harbor", "Door"
 LABEL = DRAW_SCREEN_RECTANGLE_KIND
-RECT = (60, 40, 88, 56, 5)
+# Avoid cyan: the Lighthouse probes use it as the open-door marker.
+RECT = (60, 40, 88, 56, 15)
 
 
 def verify_fields(raw):
