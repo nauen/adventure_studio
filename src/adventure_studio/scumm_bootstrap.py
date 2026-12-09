@@ -724,14 +724,16 @@ def named_music_reference(music_id, rooms):
     return "ResRoom", f"ASMusic_{music_id}"
 
 
-def install_named_music_resources(source: str, sequences, rooms):
+def named_music_bootstrap_assets(sequences, rooms):
     from .scumm_project import MusicCueStep, MusicLevelStep
     ids = {step.music_id for seq in sequences for step in seq.steps
            if isinstance(step, (MusicCueStep, MusicLevelStep)) and step.music_id is not None}
-    definitions = "".join(f'    sound {symbol} = "{music_id}.soun";\n'
-                          for music_id in sorted(ids)
-                          for owner, symbol in (named_music_reference(music_id, rooms),)
-                          if owner == "ResRoom")
+    return {symbol: music_id for music_id in sorted(ids)
+            for owner, symbol in (named_music_reference(music_id, rooms),) if owner == "ResRoom"}
+
+
+def install_named_music_resources(source: str, assets):
+    definitions = "".join(f'    sound {symbol} = "{symbol}.soun";\n' for symbol in assets)
     if not definitions:
         return source
     # ResRoom's native image and other parameters must precede resources.
