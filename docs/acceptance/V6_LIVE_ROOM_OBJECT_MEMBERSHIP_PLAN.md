@@ -53,5 +53,7 @@ für die Anwesenheitsabfrage.
 Die [isolierte Prüfszene](../../tests/fixtures/v6_live_room_object_membership.scc)
 unterscheidet vor Einsetzen, geladen und nach Rückkehr. Das feste
 Vergleichsobjekt besitzt keinen aktiven Bildzustand und ist dennoch im
-Raum geladen. Der Test der Szene am gepinnten Compiler und unveränderten
-Interpreter steht aus.
+Raum geladen. Der [isolierte Lauf](https://github.com/nauen/adventure_studio/actions/runs/48372686674/artifacts/16316338549)
+bestätigt Abwesenheit, Einsetzen und Verschwinden nach Rückkehr,
+das feste Objekt bei inaktivem Bildzustand und den wiederhergestellten
+Registerwert. Der Editorpfad ist noch nicht angebunden.
