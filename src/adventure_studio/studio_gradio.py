@@ -56,7 +56,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_skippable,
                                sequence_scene_input_context, set_sequence_scene_input,
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
-                               compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
+                               compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_objects, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
                                ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_choices, CAMERA_POSITION_KINDS, CAMERA_SAVED_KINDS, CAMERA_FOLLOW_EGO_KIND, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_POSITION_KINDS, MUSIC_WAIT_KIND, STOP_ACTOR_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids, room_action_sound_ids, assign_room_device_sound, room_device_sound_scope,
@@ -766,22 +766,25 @@ def make_app():
             selected = next((h for r in parse_document(raw).rooms if r.name == room
                              for h in r.hotspots if h.id == hotspot), None)
             if selected is not None:
-                return selected.x, selected.y, *(selected.arrival_position or (None, None))
-        return None, None, None, None
+                choices, obj = exit_arrival_objects(raw, room, hotspot)
+                return (selected.x, selected.y, *(selected.arrival_position or (None, None)),
+                        gr.update(choices=list(choices), value=obj, interactive=bool(choices)))
+        return None, None, None, None, gr.update(choices=[], value=None, interactive=False)
 
-    def native_exit_author(raw, room, hotspot, x, y, arrival_x, arrival_y):
+    def native_exit_author(raw, room, hotspot, x, y, arrival_x, arrival_y, arrival_object):
         if raw is None:
             raise gr.Error("Bitte zuerst ein natives Projekt laden")
         try:
             if any(type(v) not in (int, float) or not isfinite(v) or v != int(v) for v in (x, y)):
                 raise ValueError("Ausgangskoordinaten müssen ganze Zahlen sein")
             arrival = None
-            if arrival_x is not None or arrival_y is not None:
+            if arrival_object is None and (arrival_x is not None or arrival_y is not None):
                 if any(type(v) not in (int, float) or not isfinite(v) or v != int(v)
                        for v in (arrival_x, arrival_y)):
                     raise ValueError("Ankunft erfordert zwei ganzzahlige Zielraumkoordinaten oder zwei leere Felder")
                 arrival = (int(arrival_x), int(arrival_y))
-            updated = author_exit_position(raw, room, hotspot, int(x), int(y), arrival_position=arrival)
+            updated = author_exit_position(raw, room, hotspot, int(x), int(y),
+                                           arrival_position=arrival, arrival_object=arrival_object)
             return updated, f"Raumausgang {hotspot} für {room} gespeichert"
         except (ValueError, TypeError) as error:
             raise gr.Error(str(error)) from error
@@ -1450,15 +1453,17 @@ def make_app():
                     native_exit_y = gr.Number(label="Objekt Y", precision=0, elem_id="native-exit-y")
                     native_hotspot_save = gr.Button("Objektposition übernehmen / prüfen", elem_id="native-hotspot-save")
                     native_exit_save = gr.Button("Raumausgang platzieren", elem_id="native-exit-save")
-                gr.Markdown("**Ego-Ankunft im Zielraum:** Bildklick setzt den Ankunftsentwurf in Weltpixeln. "
+                gr.Markdown("**Ego-Ankunft im Zielraum:** Eintrittsobjekt wählen oder per Bildklick eine Position setzen. "
                             "Hellblau: normaler Raumstart; orange: gespeicherte Ankunft; weiß: Entwurf. "
                             "Laufbereiche dienen der Orientierung; ScummVM kann Positionen außerhalb "
-                            "begehbarer Flächen anpassen. Beide Felder leer lassen für den normalen "
+                            "begehbarer Flächen anpassen. Ohne Objekt und Koordinaten gilt der normale "
                             "Raumstart. Erst Raumausgang platzieren speichert die Ankunft.")
                 native_arrival_target = gr.Textbox(label="Zielraum und gespeicherte Ankunft", interactive=False,
                     elem_id="native-arrival-target")
                 native_arrival_preview = gr.Image(label="Ankunft im Zielraum", height=300,
                     interactive=False, format="png", elem_id="native-arrival-preview")
+                native_arrival_object = gr.Dropdown(label="Eintrittsobjekt im Zielraum", choices=[],
+                    interactive=False, elem_id="native-arrival-object")
                 with gr.Row():
                     native_arrival_x = gr.Number(label="Ankunft X", precision=0, elem_id="native-arrival-x")
                     native_arrival_y = gr.Number(label="Ankunft Y", precision=0, elem_id="native-arrival-y")
@@ -3061,10 +3066,10 @@ def make_app():
               trigger_mode="always_last", show_progress="hidden")
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
-                                native_arrival_x, native_arrival_y],
+                                native_arrival_x, native_arrival_y, native_arrival_object],
                                [native_state, native_report])
         gr.on([native_state.change, native_room.change, native_hotspot.change],
-              native_exit_fields, [native_state, native_room, native_hotspot], [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y],
+              native_exit_fields, [native_state, native_room, native_hotspot], [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y, native_arrival_object],
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def native_arrival_view(raw, room, hotspot):
             info = exit_arrival_info(raw, room, hotspot) if raw else None
@@ -3073,14 +3078,21 @@ def make_app():
             destination, saved, default = info
             description = (f"{destination}: Ankunft {saved[0]},{saved[1]}" if saved is not None
                            else f"{destination}: Raumstart {default[0]},{default[1]}")
+            choices, selected = exit_arrival_objects(raw, room, hotspot)
+            if selected is not None:
+                label = next(label for label, obj in choices if obj == selected)
+                description = f"{destination}: Ankunft an {label}"
             return render_exit_arrival_preview(raw, room, hotspot), description
+
+        def native_arrival_object_pick(raw, room, hotspot, obj):
+            return None, None, render_exit_arrival_preview(raw, room, hotspot, draft_object=obj)
 
         def native_arrival_pick(raw, room, hotspot, evt: gr.SelectData):
             if not raw:
                 raise gr.Error("Bitte zuerst ein natives Projekt laden")
             try:
                 x, y = exit_arrival_click_position(raw, room, hotspot, evt.index)
-                return x, y, render_exit_arrival_preview(raw, room, hotspot, (x, y))
+                return x, y, render_exit_arrival_preview(raw, room, hotspot, (x, y)), None
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
@@ -3088,16 +3100,20 @@ def make_app():
             info = exit_arrival_info(raw, room, hotspot) if raw else None
             if info is None:
                 raise gr.Error("Bitte einen vorhandenen Raumausgang wählen")
-            return None, None, render_exit_arrival_preview(raw, room, hotspot, info[2])
+            return None, None, render_exit_arrival_preview(raw, room, hotspot, info[2]), None
 
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               native_arrival_view, [native_state, native_room, native_hotspot], [native_arrival_preview, native_arrival_target],
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_arrival_pick.__annotations__["evt"] = gr.SelectData
         native_arrival_preview.select(native_arrival_pick, [native_state, native_room, native_hotspot],
-                                      [native_arrival_x, native_arrival_y, native_arrival_preview])
+                                      [native_arrival_x, native_arrival_y, native_arrival_preview, native_arrival_object])
+        native_arrival_object.input(native_arrival_object_pick,
+            [native_state, native_room, native_hotspot, native_arrival_object],
+            [native_arrival_x, native_arrival_y, native_arrival_preview])
+        gr.on([native_arrival_x.input, native_arrival_y.input], lambda: None, outputs=native_arrival_object)
         native_arrival_reset.click(native_arrival_clear, [native_state, native_room, native_hotspot],
-                                   [native_arrival_x, native_arrival_y, native_arrival_preview])
+                                   [native_arrival_x, native_arrival_y, native_arrival_preview, native_arrival_object])
 
         def native_hotspot_view(raw, room, hotspot):
             if not raw or not room:
@@ -4484,14 +4500,14 @@ def make_app():
         def native_workspace_click(raw, room, mode, hotspot, index, text, corner, evt: gr.SelectData):
             if mode == "hotspots":
                 x, y, image = native_hotspot_pick(raw, room, hotspot, evt)
-                return image, x, y, gr.skip(), gr.skip(), gr.skip()
+                return image, x, y, gr.skip(), gr.skip(), gr.skip(), gr.skip()
             if mode == "arrival":
-                x, y, image = native_arrival_pick(raw, room, hotspot, evt)
-                return image, gr.skip(), gr.skip(), x, y, gr.skip()
+                x, y, image, cleared = native_arrival_pick(raw, room, hotspot, evt)
+                return image, gr.skip(), gr.skip(), x, y, gr.skip(), cleared
             if mode == "walkboxes":
                 draft, image = native_walkbox_click(raw, room, index, text, corner, evt)
-                return image, gr.skip(), gr.skip(), gr.skip(), gr.skip(), draft
-            return (gr.skip(),) * 6
+                return image, gr.skip(), gr.skip(), gr.skip(), gr.skip(), draft, gr.skip()
+            return (gr.skip(),) * 7
 
         gr.on([native_state.change, native_room.change, native_workspace_mode.input,
                native_hotspot.change, native_walkbox_index.change],
@@ -4504,7 +4520,7 @@ def make_app():
             [native_state, native_room, native_workspace_mode, native_hotspot, native_walkbox_index,
              native_walkbox_corners, native_walkbox_corner],
             [native_workspace_image, native_exit_x, native_exit_y, native_arrival_x, native_arrival_y,
-             native_walkbox_corners], concurrency_id="box-routes-editor", concurrency_limit=1)
+             native_walkbox_corners, native_arrival_object], concurrency_id="box-routes-editor", concurrency_limit=1)
 
         native_walkbox_click.__annotations__["evt"] = gr.SelectData
         native_walkbox_preview.select(native_walkbox_click,
