@@ -18,20 +18,29 @@ from gradio_browser_v6_costume_preload import download, select
 from test_studio_zplane_exchange import one_pixel_mask
 
 
-def native_fixture(path):
-    # The pinned #258 artifact contains the original linked clear/masked
-    # games, their separate Studio projects, and the stock screenshot.
-    assert sha256(path.read_bytes()).hexdigest() == (
-        "14ce1953ccb48650b1d8301b474c327c5d8816824b8e690278c4fe221d44e67a")
-    with ZipFile(path) as evidence:
-        raw = evidence.read("secondclear-project.json").decode()
-        wanted = parse_document(evidence.read("secondmasked-project.json").decode())
-        data = bytes(byte ^ 0x69 for byte in evidence.read("secondmasked/tentacle.001"))
+def open_image_mask(data):
     root, = parse_chunks(data)
     image, = (i for block in root.find("LFLF") for room in block.find("ROOM")
               for obj in room.find("OBIM") for i in obj.find("IM02") if i.find("ZP01"))
     mask, = image.find("ZP01")
-    original_zp = data[mask.offset:mask.end]
+    return data[mask.offset:mask.end]
+
+
+def native_fixture(path):
+    # The pinned #258 artifact contains the original linked clear/masked
+    # games, their separate Studio projects, and the stock screenshot.
+    verified = {
+        "secondmasked/tentacle.001": "a670bc085a8176fdc9173e1b94bdd67017edd85e4ac8d161d35a6887e1b1c02b",
+        "secondclear-project.json": "4b9b2bd69a2f6a46917aed432e77e3dbe821d584415ce50b3d6aa98edc62ebdf",
+        "secondmasked-project.json": "ec2880ee58bf75618b1cae0e54ec9142497d038fb23b834346257ad23fc0459e",
+    }
+    with ZipFile(path) as evidence:
+        content = {name: evidence.read(name) for name in verified}
+    assert all(sha256(content[name]).hexdigest() == digest for name, digest in verified.items())
+    raw = content["secondclear-project.json"].decode()
+    wanted = parse_document(content["secondmasked-project.json"].decode())
+    data = bytes(byte ^ 0x69 for byte in content["secondmasked/tentacle.001"])
+    original_zp = open_image_mask(data)
     assert sha256(original_zp).hexdigest() == (
         "d8eb93af1f893a4ccba0997ea744695912d80f9ae1b5319991bd55e4b2bb4970")
     curtain = next(h for r in wanted.rooms if r.name == "Harbor" for h in r.hotspots if h.id == "Curtain")
@@ -49,7 +58,7 @@ def model_fixture():
     return raw, door.id, one_pixel_mask(width, height), b"\x01" + bytes(width * height - 1)
 
 
-def run(output, evidence=None):
+def run(output, evidence=None, export_game=False):
     output.mkdir(parents=True, exist_ok=True)
     raw, object_id, native, target = native_fixture(evidence) if evidence else model_fixture()
     seed, source = output / "fixture.json", output / "ZP01"
@@ -69,6 +78,8 @@ def run(output, evidence=None):
                                      headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=30000)
         desktop_save = output / "desktop-saved.json"
+        desktop_game = output / "desktop-game.zip"
+        phone_game = output / "phone-game.zip"
 
         def open_project(path, viewport):
             page = browser.new_page(viewport={"width": viewport, "height": 900}, accept_downloads=True)
@@ -124,6 +135,8 @@ def run(output, evidence=None):
             expect(status(desktop)).to_have_value(re.compile(f"Objekt-Z-Maske für {object_id}, Bildzustand 2 importiert"))
             download(desktop, "native-project-export-button", "native-project-export-file", desktop_save)
             assert parse_document(desktop_save.read_text()) == expected
+            if export_game:
+                download(desktop, "native-game-export-button", "native-game-export-file", desktop_game)
         finally:
             desktop.close()
         phone = open_project(desktop_save, 430)
@@ -134,6 +147,15 @@ def run(output, evidence=None):
             if evidence:
                 with ZipFile(evidence) as accepted:
                     assert phone_save.read_bytes() == accepted.read("secondmasked-project.json")
+            if export_game:
+                download(phone, "native-game-export-button", "native-game-export-file", phone_game)
+                assert phone_game.read_bytes() == desktop_game.read_bytes()
+                with ZipFile(phone_game) as linked:
+                    data = bytes(byte ^ 0x69 for byte in linked.read("tentacle.001"))
+                from adventure_studio.scumm_zplane_decode import decode_zplane
+                result = open_image_mask(data)
+                assert decode_zplane(result, width, height).pixels == target
+                print(f"Current linked IM02/ZP01 {sha256(result).hexdigest()} from exact Desktop/Phone export")
         finally:
             phone.close()
             browser.close()
@@ -141,4 +163,5 @@ def run(output, evidence=None):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
+    args = [arg for arg in sys.argv[1:] if arg != "--export-game"]
+    run(Path(args[0]), Path(args[1]) if len(args) > 1 else None, "--export-game" in sys.argv)
