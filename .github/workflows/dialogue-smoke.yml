@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
       - name: Install only the pinned compiler build dependencies
         run: |
-          python -m pip install -e .
+          python -m pip install -e . 'Pillow>=10' 'fonttools>=4'
           bash .github/scripts/prepare-native-apt.sh
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install build-essential bison flex xsltproc pkg-config libglib2.0-dev
       - name: Check text model and compile the maximum supported name
