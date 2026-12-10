@@ -896,7 +896,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_palette_transition import RoomPaletteTransition
-    from .scumm_room_palette_actions import RoomColor, RoomLight, palette_action_scummc
+    from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, palette_action_scummc
     from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
     from .scumm_room_palette_sets import RoomPaletteSwitch, room_palette_set_index
 
@@ -1530,7 +1530,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep)
 
-    def instructions_for(sequence, final_positions, track_variables, track_motion, restore):
+    palette_steps = (RoomColor, RoomLight, RoomPaletteTransfer, RoomPaletteSwitch, RoomPaletteTransition)
+
+    def tracks_live_palette(sequence):
+        return sequence.skippable and any(isinstance(step, RoomPaletteTransfer) for step in sequence.steps)
+
+    def instructions_for(sequence, final_positions, track_variables, track_motion, track_palette, restore):
         track_verbs = tracks_verb_snapshots(sequence)
         track_camera = tracks_ordered_camera(sequence)
         track_music = tracks_ordered_music(sequence)
@@ -1730,7 +1735,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if room_asset is None:
                     raise ValueError("Cycle control requires the native room context.")
                 instructions.append(f"            {cycle_speed_scummc(step, room_asset.palette_cycles)}\n")
-            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch, RoomPaletteTransition)):
+            elif isinstance(step, palette_steps):
                 instructions.append(f"            {palette_command(step)}\n")
             elif isinstance(step, MusicCueStep):
                 if step.music_id is not None:
@@ -1850,6 +1855,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep)))
                     or (track_music and is_ordered_music_action(step))
                     or (track_motion and isinstance(step, ordered_motion))
+                    or (track_palette and isinstance(step, palette_steps))
                     or (track_camera and isinstance(step, ordered_camera))):
                 actions = instructions[start:]
                 del instructions[start:]
@@ -1860,9 +1866,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     if track_music and isinstance(step, MusicLevelStep):
                         immediate = (named_level(step, instant=True) if step.music_id is not None else
                                      f"imPlayerFade({room_asset.music_id}, {step.native_volume}, 0);")
-                        pending.append(f"            {immediate}\n")
+                        pending.append((f"            {immediate}\n", step))
+                    elif track_palette and isinstance(step, RoomPaletteTransition):
+                        settled = "".join(f"            {line}\n" for line in step.settle_commands(room_asset.palette_sets))
+                        pending.append((settled, step))
                     else:
-                        pending.append(action)
+                        pending.append((action, step))
                     instructions.extend((action, f"            ASCommittedSteps = {len(pending)};\n"))
         return "".join(instructions), pending
 
@@ -1894,7 +1903,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             suspend += f"            setScreen({top}, {bottom});\n            fadeIn(0);\n"
             restore = ("            setScreen(0, 144);\n            fadeIn(0);\n"
                        "            ResRoom::ASRedrawActiveVerbs();\n" + restore)
-        actions, pending = instructions_for(sequence, final_positions, track_variables, track_motion, restore)
+        track_palette = tracks_live_palette(sequence)
+        actions, pending = instructions_for(sequence, final_positions, track_variables, track_motion, track_palette, restore)
         if not sequence.skippable or not actions:
             return suspend + actions + restore + transition
         # ScummC's native try/override is backed by the SCUMM v6 override
@@ -2040,7 +2050,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_shake = step.operation
             elif isinstance(step, RoomCycleSpeed):
                 final_cycle_speeds[step.name] = step
-            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteSwitch, RoomPaletteTransition)):
+            elif isinstance(step, palette_steps) and not track_palette:
                 palette_actions.append(step)
             elif isinstance(step, MusicCueStep):
                 if step.music_id is not None:
@@ -2115,14 +2125,29 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for hotspot, (x, y) in end_object_positions.items():
             commit += move_object_code(hotspot, x, y, "                ")
         snapshot = "            ASMusicPositionDone = 0;\n" if final_positions else ""
-        if track_variables:
+        if track_variables or track_palette:
             # Escape finishes pending mutations in authored order. Re-issuing
             # a completed walk would resample its target; rerolling is similar.
             snapshot += "            ASCommittedSteps = 0;\n"
-            for number, action in enumerate(pending, start=1):
-                commit += (f"                if (ASCommittedSteps < {number}) {{\n"
-                           + "".join("        " + line for line in action.splitlines(True))
-                           + "                }\n")
+            next_palette = {}
+            successor = None
+            if track_palette:
+                for number in range(len(pending), 0, -1):
+                    _, step = pending[number - 1]
+                    if isinstance(step, RoomPaletteTransition):
+                        # Settle a blend that started but has not yet been
+                        # observed or changed by a subsequent palette action.
+                        next_palette[number] = successor
+                    if isinstance(step, palette_steps):
+                        successor = number
+            for number, (action, _) in enumerate(pending, start=1):
+                limit = next_palette.get(number, number)
+                if limit is None:
+                    commit += "".join("    " + line for line in action.splitlines(True))
+                else:
+                    commit += (f"                if (ASCommittedSteps < {limit}) {{\n"
+                               + "".join("        " + line for line in action.splitlines(True))
+                               + "                }\n")
         for name, operations in end_game_variables.items():
             symbol = game_value_expression(name)
             last_set = max((i for i, step in enumerate(operations) if not step.relative), default=-1)
@@ -2447,7 +2472,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 for item in active) and "int ASAnimationWaitLeft;" not in segment):
             declarations += "            int ASAnimationWaitLeft;\n"
         if (any(item.hotspot_id == sequence.hotspot_id and item.skippable
-                and (ordered_value_steps(item) or tracks_named_motion(item)) for item in active)
+                and (ordered_value_steps(item) or tracks_named_motion(item) or tracks_live_palette(item)) for item in active)
                 and "int ASCommittedSteps;" not in segment):
             declarations += "            int ASCommittedSteps;\n"
         if declarations:

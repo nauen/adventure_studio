@@ -27,7 +27,7 @@ from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
                                           resolve_actor_palette_operands)
 from .scumm_palette_transition import RoomPaletteTransition
-from .scumm_room_palette_actions import RoomColor, RoomLight
+from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
@@ -797,7 +797,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | SetGameVariableStep | GameplayControlStep
+RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | SetGameVariableStep | GameplayControlStep
 
 
 @dataclass(frozen=True)
@@ -853,7 +853,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1123,6 +1123,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomColor)
         else {"type": "room_light", **vars(step)}
         if isinstance(step, RoomLight)
+        else {"type": "room_palette_transfer", **vars(step)}
+        if isinstance(step, RoomPaletteTransfer)
         else {"type": "room_cycle_speed", **vars(step)}
         if isinstance(step, RoomCycleSpeed)
         else {"type": "room_palette_switch", **vars(step)}
@@ -1983,7 +1985,7 @@ def _validate_document(document: GameDocument) -> None:
                 check_value_step(step, cue_frame=not cancelling)
             elif isinstance(step, DelayStep) and not cancelling:
                 pass  # DelayStep validates the native timer range.
-            elif not isinstance(step, (RoomColor, RoomLight, GameplayControlStep)):
+            elif not isinstance(step, (RoomColor, RoomLight, RoomPaletteTransfer, GameplayControlStep)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
         # limit: resource: the pinned ScummC v6 target caps readable local addresses at 0x400F.
         if len(room_cue_inputs(cue)) > SCUMMC_V6_CUE_INPUTS:
@@ -2268,7 +2270,7 @@ def _validate_document(document: GameDocument) -> None:
                 room_palette_set_index(step.name, room.palette_sets)
             elif isinstance(step, RoomCycleSpeed):
                 cycle_speed_scummc(step, room.palette_cycles)
-            elif isinstance(step, (RoomColor, RoomLight)):
+            elif isinstance(step, (RoomColor, RoomLight, RoomPaletteTransfer)):
                 pass  # The immutable actions validate their native operands on creation.
             elif isinstance(step, MusicCueStep):
                 if step.operation not in ("start", "stop"):
@@ -3049,6 +3051,10 @@ def _parse_steps(raw_steps) -> tuple:
             keys = {"type", "first", "last", "red", "green", "blue"}
             step = _only(raw_step, keys, keys)
             steps.append(RoomLight(step["first"], step["last"], step["red"], step["green"], step["blue"]))
+        elif kind == "room_palette_transfer":
+            keys = {"type", "operation", "source", "target"}
+            step = _only(raw_step, keys, keys)
+            steps.append(RoomPaletteTransfer(step["operation"], step["source"], step["target"]))
         elif kind == "room_cycle_speed":
             keys = {"type", "name", "speed"}
             step = _only(raw_step, keys, keys)

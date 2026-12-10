@@ -46,6 +46,19 @@ class RoomLight:
         return self.red, self.green, self.blue
 
 
+@dataclass(frozen=True)
+class RoomPaletteTransfer:
+    operation: str
+    source: int
+    target: int
+
+    def __post_init__(self):
+        if self.operation not in ("copy", "swap"):
+            raise ValueError("Unbekannte Aktion für zwei Palettenplätze.")
+        _range(self.source, 255, "Erster Palettenplatz")
+        _range(self.target, 255, "Zweiter Palettenplatz")
+
+
 def palette_action_scummc(action):
     if isinstance(action, RoomColor):
         return f"setRoomColor({action.red},{action.green},{action.blue},{action.index});"
@@ -54,6 +67,9 @@ def palette_action_scummc(action):
             return f"setRoomIntensity({action.red},{action.first},{action.last});"
         return (f"setRoomRGBIntensity({action.red},{action.green},{action.blue},"
                 f"{action.first},{action.last});")
+    if isinstance(action, RoomPaletteTransfer):
+        command = "copyColor" if action.operation == "copy" else "swapColors"
+        return f"{command}({action.source},{action.target});"
     raise TypeError("Unbekannte native Palettenaktion.")
 
 
@@ -71,6 +87,12 @@ def apply_palette_action(original, current, action):
             # Classic DOS v6 limits an intensity result to 252 per channel.
             colors[index] = tuple(min(252, value * factor // 255)
                                   for value, factor in zip(base[index], action.rgb))
+    elif isinstance(action, RoomPaletteTransfer):
+        source, target = action.source, action.target
+        if action.operation == "swap":
+            colors[source], colors[target] = colors[target], colors[source]
+        else:
+            colors[target] = colors[source]
     else:
         raise TypeError("Unbekannte native Palettenaktion.")
     return tuple(colors)

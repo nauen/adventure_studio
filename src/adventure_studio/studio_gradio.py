@@ -1783,7 +1783,7 @@ def make_app():
             from .studio_state_list_controls import build_state_list_controls
             bind_state_lists = build_state_list_controls(gr)
             from .studio_sequences import (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
-                                            ROOM_PALETTE_ACTION_KINDS, render_room_palette_action_preview,
+                                            ROOM_PALETTE_ACTION_KINDS, ROOM_PALETTE_TRANSFER_LABELS, render_room_palette_action_preview,
                                             ACTOR_PALETTE_KIND, actor_palette_form_summary,
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
@@ -1860,9 +1860,9 @@ def make_app():
                                                         value="", placeholder="Kein rechter Rand",
                                                         elem_id="native-raster-clip")
             with gr.Group(visible=False) as native_room_light:
-                gr.Markdown("Ändert die Raumpalette im Spiel. Vorschau auf dem Hintergrund; "
+                gr.Markdown("Ändert die Raumpalette im Spiel. Vorschau mit der Grundpalette; "
                             "Objekte mit demselben Palettenplatz können sich ebenfalls ändern.")
-                native_light_review = gr.Button("Raumlicht ansehen", elem_id="native-light-preview")
+                native_light_review = gr.Button("Farbwirkung ansehen", elem_id="native-light-preview")
                 with gr.Row():
                     native_light_before = gr.Image(label="Originaler Hintergrund", interactive=False,
                                                    format="png", elem_id="native-light-before")
@@ -4165,6 +4165,12 @@ def make_app():
                     text, placeholder = "Neue Farbe als Hexwert", "#c81efa"
                 else:
                     text, placeholder = "Rot-, Grün- und Blaufaktor (255 = normal)", "128, 64, 255"
+            if kind in ROOM_PALETTE_TRANSFER_LABELS.values():
+                copy = kind == ROOM_PALETTE_TRANSFER_LABELS["copy"]
+                return (gr.update(visible=False),
+                        gr.update(label="Farbquelle (0–255)" if copy else "Erster Palettenplatz (0–255)", visible=True, precision=0),
+                        gr.update(label="Farbziel (0–255)" if copy else "Zweiter Palettenplatz (0–255)", visible=True, precision=0),
+                        gr.update(visible=False), gr.update(visible=True), *[gr.update(visible=False) for _ in range(3)])
             if kind in MUSIC_MIX_KINDS:
                 level = kind == MUSIC_LEVEL_KIND
                 return (gr.update(label="Zielpegel der Musik (%)", visible=level),
