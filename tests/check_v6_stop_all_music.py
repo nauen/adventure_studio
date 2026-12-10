@@ -97,8 +97,9 @@ def observe(output, process):
 
     def click(verb):
         x, y = PANELS["status"][2]
-        run(["xdotool", "mousemove", *map(str, VERBS[verb]), "sleep", ".15", "click", "1",
-             "sleep", ".25", "mousemove", str(x), str(y), "sleep", ".15", "click", "1",
+        run(["xdotool", "mousemove", *map(str, VERBS[verb]), "sleep", ".15", "mousedown", "1",
+             "sleep", ".15", "mouseup", "1", "sleep", ".25", "mousemove", str(x), str(y),
+             "sleep", ".15", "mousedown", "1", "sleep", ".15", "mouseup", "1",
              "mousemove", "813", "232"], check=True, timeout=5)
 
     def capture():
@@ -113,16 +114,25 @@ def observe(output, process):
         return (*original[:2], max(original[2], effect))
 
     baseline = capture()
-    click("Open")
-    time.sleep(.55)
-    before = capture()
+
+    def start_audible_mix():
+        # A click can be dropped while changing rooms. Never interpret a
+        # subsequent silent window as a stop until all three sounds were
+        # actually measured from a real click in this same play session.
+        for _ in range(3):
+            click("Open")
+            time.sleep(.55)
+            tones = capture()
+            if all(p > max(130, 4 * floor) for p, floor in zip(tones, baseline)):
+                return tones
+        raise AssertionError(f"Native play did not start two tracks and the VOC: {tones}")
+
+    before = start_audible_mix()
     click("Close")
     time.sleep(.38)
     music_stop = capture()
     time.sleep(4)
-    click("Open")
-    time.sleep(.55)
-    again = capture()
+    again = start_audible_mix()
     click("Pull")
     time.sleep(.38)
     all_stop = capture()

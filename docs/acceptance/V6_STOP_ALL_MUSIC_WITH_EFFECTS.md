@@ -30,3 +30,11 @@ VOC-Ton nachweisbar weiterläuft. Bei einem zweiten gewöhnlichen
 Durchlauf den bereits bestehenden breiten Befehl als Kontrast
 verwenden, der auch den Kontrollton beendet. Beide bisherigen
 Station-Enden und Kontrollspielstand bleiben erhalten.
+
+## Nachweis im regulären Studio
+
+Station 7 bestätigt im [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48487730310/artifacts/16374680021) getrennte Audio-Signaturen:
+Beide Musikstücke verstummen unter der neuen Aktion, der dritte Ton
+läuft hörbar weiter. Beim alten breiten Befehl verstummen alle drei.
+Der Desktop- und Handy-Export ist bytegleich. Unverändertes ScummVM
+erreicht beide bisherigen Enden am selben Kontrollspielstand.
