@@ -45,3 +45,18 @@ Der Zeuge verwendet den vorhandenen StatusPanel-Ablauf in Service:
 
 [Stock ScummVM serialisiert die 27 Einträge ab Save-Version 41](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L4580-L4584).
 Ältere Save-Versionen sind nicht Gegenstand dieses ersten Tests.
+
+## Nachweis im regulären Studio
+
+Station 7 hält −513 und 42 auf zwei Plätzen des Technikers; derselbe
+Platz beim Roboter bleibt 0. Vor dem nativen Speichern werden die drei
+globalen Prüfwerte zurückgesetzt. Nach einer Änderung des Technikers
+bestätigen Laden und erneutes Lesen alle drei ursprünglichen Werte.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48474363561/artifacts/16366728958) enthält das gespeicherte Projekt, die bytegleichen
+Desktop-/Handy-Exporte und die Wiedergabe in unverändertem ScummVM.
+Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
+Der [Integrationslauf](https://github.com/nauen/adventure_studio/actions/runs/48478161121/artifacts/16369119467) vergleicht die bytegleichen Projekte
+und Exporte nach Zusammensetzen mit dem bereits getesteten Tastenstatus.
+
+Der [gezielte Nachlauf](https://github.com/nauen/adventure_studio/actions/runs/48478813308) prüft die bereits erzeugten Dateien und die beiden Editor-Formulare.

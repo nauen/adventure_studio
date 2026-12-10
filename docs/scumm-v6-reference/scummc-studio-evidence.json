@@ -3130,14 +3130,16 @@
       ]
     },
     "builtin:getActorAnimVar": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Liest einen nativen Animationsspeicherplatz der adressierten Figur.",
-      "offen": "Über normale Figurensteuerung geschriebenen Platz auslesen. Zweite Figur und Nachbarplatz bleiben unabhängig.",
+      "studio": "Interaktionen → „Eigenen Wert einer Figur übernehmen“: Figur, Platz und Ziel-Spielwert wählen.",
+      "export": "Station 7 bestätigt getrennte Figuren und Plätze: −513 und 42 beim Techniker, 0 beim Roboter. Original-ScummVM stellt die Werte nach Änderung und Laden wieder her, obwohl die globalen Testwerte im Spielstand gelöscht waren. Desktop/Mobil exportieren bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Der Nachweis gilt für Figuren im selben Raum und native Spielstände. Die Oberfläche bietet hier keine Figuren in anderen Räumen an; das ist keine nachgewiesene v6-Grenze. Kostümanimationen sowie weitere Platz- und Wertgrenzen bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L918-L919",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1845-L1849"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1845-L1849",
+        "https://github.com/nauen/adventure_studio/actions/runs/48474363561/artifacts/16366728958",
+        "https://github.com/nauen/adventure_studio/actions/runs/48478161121/artifacts/16369119467"
       ]
     },
     "builtin:getActorWidth": {
@@ -3174,14 +3176,16 @@
       ]
     },
     "builtin:setActorAnimVar": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Schreibt einen von 27 nativen Animationsspeicherplätzen (0–26). Das ist kein allgemeiner projektweiter Spielwert.",
-      "offen": "Sinnvoller Vorgang mit Figureninstanz, Speicherplatz, Änderung, lesender Gegenprobe und Beleg für das unterstützte Kostümprofil.",
+      "studio": "Interaktionen → „Eigenen Wert einer Figur setzen“: Figur, Platz und ganze Zahl wählen.",
+      "export": "Station 7 bestätigt getrennte Figuren und Plätze: −513 und 42 beim Techniker, 0 beim Roboter. Original-ScummVM stellt die Werte nach Änderung und Laden wieder her, obwohl die globalen Testwerte im Spielstand gelöscht waren. Desktop/Mobil exportieren bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Der Nachweis gilt für Figuren im selben Raum und native Spielstände. Die Oberfläche bietet hier keine Figuren in anderen Räumen an; das ist keine nachgewiesene v6-Grenze. Kostümanimationen sowie weitere Platz- und Wertgrenzen bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L488-L489",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3768-L3776"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3768-L3776",
+        "https://github.com/nauen/adventure_studio/actions/runs/48474363561/artifacts/16366728958",
+        "https://github.com/nauen/adventure_studio/actions/runs/48478161121/artifacts/16369119467"
       ]
     },
     "builtin:setActorDefaultFrames": {
