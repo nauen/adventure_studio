@@ -1,7 +1,7 @@
 # Kleiner Zeuge: Spielwerte beim Testen am richtigen Autorenereignis sehen
 
 Vorbereitung zur [nativen Rätseldiagnose](V6_SCVM_DIAGNOSTICS_PLAN.md),
-noch kein Produktnachweis. Ein ausführbarer Beleg soll zeigen, dass sich
+erster Studio- und Stock-ScummVM-Nachweis in Station 7 unten. Ein ausführbarer Beleg soll zeigen, dass sich
 ein ursprünglicher Rätselzustand in der laufenden Engine erklären lässt,
 nicht nur, dass ein Haltepunkt existiert.
 
@@ -52,3 +52,13 @@ ersten Nachweis. Die Original-Exportabnahme bleibt getrennt.
    einer normalen Ausgabe desselben Studio-Projekts keine Diagnose-
    Nachrichten. Das Testpaket als solches kennzeichnen und nicht an
    Stelle der üblichen Original-Engine-Evidenz eintragen.
+
+## Tatsächlicher Erstnachweis in Station 7
+
+Im normalen Studio **Schließen** am Statusfeld und den gespeicherten
+Messwert gewählt. Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48482527407/artifacts/16371232144) enthält das separate Testspiel,
+dessen natives Protokoll, den sichtbaren Halt und das Fortsetzen in
+unverändertem ScummVM. Die normale Studio-Protokollansicht zeigt die
+wirklich gemessenen Werte 0 und 32767. Öffnen löst den Testpunkt nicht aus.
+Der normale Export enthält keine Testmarken und besteht beide Enden.
+Der geplante Leuchtturm-Fall ist damit nicht automatisch abgedeckt.
