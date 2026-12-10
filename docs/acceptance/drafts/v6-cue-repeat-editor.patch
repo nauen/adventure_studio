@@ -1,0 +1,105 @@
+--- a/src/adventure_studio/studio_room_cue_controls.py
++++ b/src/adventure_studio/studio_room_cue_controls.py
+@@ -56,6 +56,9 @@
+                                info="Ein weiterer Aufruf startet auch dann, wenn einer schon läuft. "
+                                     "Beim Stoppen enden alle Aufrufe dieses Ablaufs.",
+                                elem_id="room-cue-parallel-starts")
++        repetitions = gr.Number(label="Durchläufe", value=1, precision=0, minimum=1,
++                                info="1 führt die Schritte einmal aus. Mehrere Durchläufe können normal gestoppt werden.",
++                                elem_id="room-cue-repetitions")
+         handoff = gr.Dropdown(label="Danach an einen Ablauf übergeben", choices=[finish], value=no_handoff,
+                               info="Der gewählte Ablauf übernimmt nach dem letzten Schritt. "
+                                    "Der bisherige Ablauf endet vor der Übergabe.",
+@@ -109,6 +112,7 @@
+             selected_continues = gr.skip()
+             selected_overlaps = gr.skip()
+             selected_handoff = gr.skip()
++            selected_repetitions = gr.skip()
+             if item is not None and (activate or different_cue):
+                 mode = ("game-start" if item.start_on_game else "exit" if item.start_on_exit
+                         else "entry" if item.start_on_entry else "manual")
+@@ -116,6 +120,7 @@
+                 selected_scope = item.scope
+                 selected_continues = item.continue_during_scene
+                 selected_overlaps = item.allow_parallel_starts
++                selected_repetitions = item.repetitions
+                 selected_handoff = gr.update(choices=handoff_choices(document, selected_room, item.scope),
+                                              value=item.handoff_to or no_handoff)
+             elif item is None and (user_selection or activate or loaded is None):
+@@ -123,6 +128,7 @@
+                 selected_scope = "room"
+                 selected_continues = False
+                 selected_overlaps = False
++                selected_repetitions = 1
+                 selected_handoff = gr.update(choices=handoff_choices(document, selected_room, "room"),
+                                              value=no_handoff)
+             pick = gr.update(choices=[(value.label, value.id) for value in cues],
+@@ -133,10 +139,10 @@
+             retain_step = (activate or not different_cue) and selected_step in range(len(actions))
+             return (pick, name, gr.update(choices=options,
+                     value=selected_step if retain_step else None), identity, selected_scope,
+-                    selected_trigger, selected_continues, selected_overlaps, selected_handoff)
++                    selected_trigger, selected_continues, selected_overlaps, selected_handoff, selected_repetitions)
+ 
+         inputs = [native, room, cue, section, step, snapshot]
+-        outputs = [cue, label, step, snapshot, scope, trigger, continues, overlaps, handoff]
++        outputs = [cue, label, step, snapshot, scope, trigger, continues, overlaps, handoff, repetitions]
+         gr.on([native.change, room.change, section.input], view, inputs, outputs,
+               trigger_mode="always_last", show_progress="hidden")
+ 
+@@ -149,7 +155,7 @@
+                         gr.update(value=None), "", gr.update(choices=[], value=None), None, "room",
+                         gr.update(choices=trigger_choices("room"), value="manual"), False, False,
+                         gr.update(choices=handoff_choices(parse_document(raw) if raw else None,
+-                                                         selected_room, "room"), value=no_handoff)),
++                                                         selected_room, "room"), value=no_handoff), 1),
+                     [native, room], outputs, show_progress="hidden")
+ 
+         def scope_actions(mode, current, part):
+@@ -250,7 +256,7 @@
+ 
+         def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded,
+                         selected_scope=None, continue_during_scene=None, allow_parallel_starts=None,
+-                        selected_handoff=None):
++                        selected_handoff=None, repetitions=None):
+             try:
+                 if mode not in {key for _, key in trigger_choices(selected_scope)}:
+                     raise ValueError("Bitte wählen, wann der Ablauf startet.")
+@@ -262,7 +268,8 @@
+                                            start_on_game=mode == "game-start", start_on_exit=mode == "exit",
+                                            continue_during_scene=continue_during_scene,
+                                            allow_parallel_starts=allow_parallel_starts,
+-                                           handoff_to="" if selected_handoff == no_handoff else selected_handoff)
++                                           handoff_to="" if selected_handoff == no_handoff else selected_handoff,
++                                           repetitions=repetitions)
+                 return (new, *view(new, selected_room, cue_id, selected_section, number, None, activate=True),
+                         "Hintergrundablauf gespeichert.")
+             except ValueError as exc:
+@@ -271,15 +278,15 @@
+         def delete_action(raw, selected_room, selected_cue, selected_section):
+             try:
+                 new = remove_room_cue(raw, selected_room, selected_cue)
+-                choice, _, action, loaded, mode, start, keep, parallel, after = view(
++                choice, _, action, loaded, mode, start, keep, parallel, after, count = view(
+                     new, selected_room, None, selected_section, None, None, activate=True)
+-                return (new, choice, "", action, loaded, mode, start, keep, parallel, after,
++                return (new, choice, "", action, loaded, mode, start, keep, parallel, after, count,
+                         "Hintergrundablauf gelöscht.")
+             except ValueError as exc:
+                 raise gr.Error(str(exc)) from exc
+ 
+         results = [native, *outputs, status]
+-        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff], results,
++        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff, repetitions], results,
+                    concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
+         delete.click(delete_action, [native, room, cue, section], results,
+                      concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
+@@ -297,7 +304,7 @@
+                                 if operation in ("up", "down") and type(number) is int else number)
+                     choice, _, action, loaded, *_ = view(new, selected_room, selected_cue, selected_section, position, None, activate=True)
+                     count = len(action["choices"])
+-                    return (new, choice, gr.skip(), action, loaded, gr.skip(), gr.skip(), gr.skip(), gr.skip(), gr.skip(),
++                    return (new, choice, gr.skip(), action, loaded, *([gr.skip()] * (len(outputs) - 4)),
+                             f"Aktionen gespeichert: {count} {'Schritt' if count == 1 else 'Schritte'}.")
+                 except ValueError as exc:
+                     raise gr.Error(str(exc)) from exc
