@@ -1,6 +1,6 @@
 # Rohes PCM als separate VOC-Datei ausgeben
 
-**Vorbereitung.** Der vorhandene PCM-Weg importiert den konvertierten Ton
+**Im regulären Studio nutzbar.** Der vorhandene PCM-Weg importiert den konvertierten Ton
 als Raumressource. ScummCs eigenständiges `raw2voc` macht zusätzlich eine
 Datei zur freien weiteren Verwendung. Dafür das normale vorhandene
 PCM-Formular um „VOC-Datei erstellen“ mit optionalem Dateinamen erweitern.
@@ -29,3 +29,12 @@ bytegenau gegen den festgelegten `raw2voc`-Build verglichen. Dieser
 Werkzeugnachweis benötigt kein eigentliches Adventure und keine
 ScummVM-Regressionsrunde; er ersetzt den separaten vorhandenen
 Einbau- und Hörnachweis für Raum-VOC nicht.
+
+## Nachweis im regulären Studio
+
+[Browser und gepinntes raw2voc](https://github.com/nauen/adventure_studio/actions/runs/48547043557/artifacts/16405859189) erzeugen aus derselben
+hochgeladenen Binärdatei exakt dieselben Bytes. Ohne geladenes
+Projekt liefert der Desktop `output.voc` bei 22.050 Hz und der
+Handy-Editor `Ansage.voc` bei 8.000 Hz. Die Ausgangssamples bleiben
+unverändert. Der bereits belegte hörbare Raumimport bleibt ein
+separater Produktpfad.
