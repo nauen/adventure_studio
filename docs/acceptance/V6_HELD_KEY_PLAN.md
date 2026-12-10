@@ -34,3 +34,15 @@ Tastenmessung von der Eingabereihenfolge im Menü. Die
 [v2.8.0-Eingabebehandlung](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/input.cpp#L194-L217)
 löscht beim Loslassen zusätzlich die Großschreibvariante. Das Verhalten
 für kleine Buchstaben und Navigationsaliasse ist gesondert nachzuweisen.
+
+## Nachweis im regulären Studio
+
+Derselbe Mausklick am Statuspanel von Station 7 startet eine kurze
+Warteaktion und liest dann Groß-A einmal losgelassen, einmal gehalten
+und nach dem Loslassen nochmals.
+Die Anzeige unterscheidet den mittleren Zustand und kehrt danach
+zum ursprünglichen Text zurück. A ist nicht als Spielaktion belegt.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48473551478/artifacts/16367795973) enthält das gespeicherte Projekt, die bytegleichen
+Desktop-/Handy-Exporte und die Wiedergabe in unverändertem ScummVM.
+Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
