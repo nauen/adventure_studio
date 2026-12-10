@@ -1013,6 +1013,34 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
+    def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable):
+        if raw is None or not scummc_path.strip():
+            raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
+        from uuid import uuid4
+        from .scumm_native_inspection import NativeInspectionPoint
+        path = Path(tempfile.mkdtemp(prefix="adventure-studio-diagnostic-")) / "adventure-testspiel.zip"
+        try:
+            point = NativeInspectionPoint(interaction, variable, uuid4().hex[:12])
+            catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
+                           if translation_file else None)
+            game = export_native_project(raw, Path(scummc_path.strip()), path,
+                                         story_raw=story_raw if linked else None, language_catalog_raw=catalog_raw,
+                                         native_inspection=point)
+        except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
+            raise gr.Error(f"Testspiel konnte nicht gebaut werden: {error}") from error
+        return str(game), point, ""
+
+    def native_inspection_read(path, point):
+        if path is None or point is None:
+            raise gr.Error("Bitte das Protokoll des gerade gebauten Testspiels wählen.")
+        from .scumm_native_inspection import inspection_value_pairs
+        try:
+            with Path(path).open(encoding="utf-8", errors="replace") as log:
+                pairs = inspection_value_pairs(log, point)
+        except (ValueError, OSError) as error:
+            raise gr.Error(str(error)) from error
+        return "\n".join(f"{point.variable}: vorher {old}, nachher {new}" for old, new in pairs)
+
     def native_animation_preview(raw, costume, animation, direction, frame_duration):
         if raw is None:
             raise gr.Error("Bitte zuerst eine native Costume erstellen oder laden")
@@ -2578,6 +2606,15 @@ def make_app():
             build_charset_preview_controls(gr, native_translation_file, native_state, scummc_path)
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
+            gr.Markdown("**Testspiel prüfen:** Einen Wert am aktuell gewählten Interaktionsablauf messen. "
+                        "Das separate Testspiel hält dort an; der normale Export bleibt unverändert.")
+            native_inspection_value = gr.Dropdown(label="Spielwert beobachten", elem_id="native-inspection-value")
+            native_inspection_build = gr.Button("Testspiel mit Messpunkt bauen", elem_id="native-inspection-build")
+            native_inspection_download = gr.File(label="Separates SCUMM-Testspiel", elem_id="native-inspection-file")
+            native_inspection_log = gr.File(label="Protokoll des Testspiels", type="filepath", elem_id="native-inspection-log")
+            native_inspection_result = gr.Textbox(label="Gemessene Spielwerte", interactive=False,
+                                                  elem_id="native-inspection-result")
+            native_inspection_point = gr.State(None)
             from .studio_export_inspection_controls import build_export_inspection_controls
             build_export_inspection_controls(gr, native_game_download)
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
@@ -7874,6 +7911,18 @@ def make_app():
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
                                                native_translation_file],
                                  [native_game_download])
+        def native_inspection_values(raw, current):
+            choices = game_variable_names(parse_document(raw)) if raw else ()
+            return gr.update(choices=list(choices), value=current if current in choices else None)
+
+        native_state.change(native_inspection_values, [native_state, native_inspection_value],
+                            [native_inspection_value], queue=False, show_progress="hidden")
+        native_inspection_build.click(native_inspection_game,
+                                      [native_state, scummc_path, native_linked, state,
+                                       native_translation_file, native_sequence, native_inspection_value],
+                                      [native_inspection_download, native_inspection_point, native_inspection_result])
+        native_inspection_log.change(native_inspection_read, [native_inspection_log, native_inspection_point],
+                                    [native_inspection_result])
         studio_file_outputs = [state, pending, *refreshed, report,
                                native_state, native_linked, *native_outputs, native_report,
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file,

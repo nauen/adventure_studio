@@ -879,7 +879,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
-                                 project_verbs=(), action_bar_verbs=()) -> str:
+                                 project_verbs=(), action_bar_verbs=(), native_inspection=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -1980,6 +1980,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return "".join(instructions), pending
 
     def playable_sequence(sequence):
+        before_inspection, after_inspection = "", ""
+        if native_inspection is not None and sequence is native_inspection[0]:
+            _, point, label = native_inspection
+            before_inspection = point.marker_commands("before", "            ")
+            after_inspection = point.after_commands(label, room_asset.palette, "            ",
+                                                     voice_charset.byte_for if voice_charset else None)
         track_verbs = tracks_verb_snapshots(sequence)
         final_positions = pending_music_positions(sequence)
         track_motion = tracks_named_motion(sequence)
@@ -2010,7 +2016,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         track_palette = tracks_live_palette(sequence)
         actions, pending = instructions_for(sequence, final_positions, track_variables, track_motion, track_palette, restore)
         if not sequence.skippable or not actions:
-            return suspend + actions + restore + transition
+            return before_inspection + suspend + actions + restore + after_inspection + transition
         # ScummC's native try/override is backed by the SCUMM v6 override
         # opcodes. Escape jumps to override; every persistent effect must be
         # committed there even when the ordinary action list did not finish.
@@ -2442,12 +2448,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     + "".join("        " + line for line in commit.splitlines(True))
                     + "                    }\n"
                     + "                }") if commit else ""
-        return (suspend + snapshot + f"            cutscene({scene_type}) {{\n"
+        return (before_inspection + suspend + snapshot + f"            cutscene({scene_type}) {{\n"
                 + "                try {\n"
                 + "".join("        " + line for line in actions.splitlines(True))
                 + f"                }}{override}\n"
                 + "            }\n"
-                + restore + transition)
+                + restore + after_inspection + transition)
 
     def condition_expression(sequence):
         if sequence.condition_variable is not None:

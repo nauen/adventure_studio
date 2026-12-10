@@ -199,7 +199,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        localize_story: bool = False,
                        graphical_language_buttons: bool = False,
                        screen_language_gui: bool = False,
-                       stock_fonts_probe: bool = False) -> Path:
+                       stock_fonts_probe: bool = False, *, native_inspection=None) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
     from .scumm_native_predicates import GEOMETRIC_WALKBOX
@@ -499,6 +499,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     from .scumm_screen_overlay import prepare_screen_overlays
     from .studio_screen_overlay import ScreenOverlayStep, overlay_indices
     sequences = actor_palette_export_sequences(document)
+    inspection = None
+    if native_inspection is not None:
+        from .scumm_native_inspection import bind_inspection_point
+        inspection = bind_inspection_point(document, sequences, native_inspection)
     from .scumm_music_queue import plan_queued_music
     music_markers, _ = plan_queued_music(sequences, document.music_assets)
     for room in document.rooms:
@@ -537,7 +541,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 room_cues=document.room_cues, state_lists=document.state_lists,
                                                 graphic_verbs=verb_icons, music_markers=music_markers,
                                                 shared_route_aliases=shared_aliases,
-                                                project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs)
+                                                project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs,
+                                                 **({"native_inspection": inspection}
+                                                    if inspection is not None and inspection[0].room == room.name else {}))
         if shared_aliases:
             rendered = retain_room_route_actors(rendered, tuple(actor.id for actor in document.actors))
         room_source.write_text(rendered, encoding="utf-8")

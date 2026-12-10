@@ -2986,15 +2986,16 @@
       ]
     },
     "tool:scvm": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Werkzeugkette",
-      "studio": "Studio-Spielpaket und unverändertes ScummVM sind belegt. Der integrierte Weg für Spielzustandsdiagnose ist damit nicht belegt.",
-      "export": "ScummC liefert einen separaten VM-Prototyp mit Eingabedatei, Verzeichnis, Schlüssel, Startparameter und Debugkonsole. Er bietet Haltepunkte, Ausführen/Fortsetzen und lesende Zustandsansichten für Figur, Variable, Liste, Objekt, Raum, Kostüm, Verb und laufende Skripte.",
-      "offen": "Diagnose am nativen Studio-Export nachweisen: beim richtigen Autorenereignis anhalten und relevante Werte ohne Eingabe nativer IDs sehen. Keine nicht implementierte Umschaltung eines laufenden Threads oder Rücksetzung als vorhandenes Werkzeugverhalten zählen. ScummVM-Spielabnahme bleibt getrennt.",
+      "studio": "Native Interaktionsabläufe → gewählten Ablauf und Spielwert als separates Testspiel exportieren, danach sein Protokoll im normalen Studio auswerten. Kein nativer Objekt- oder Variablencode nötig.",
+      "export": "Station 7 hält im unveränderten ScummVM am gewählten Testpunkt an. Im normalen Studio zeigt das echte Protokoll vorher 0 und nachher 32767; andere Aktionen halten nicht an. Fortsetzen per Enter. Der separate normale Spiel-Export enthält keine Testmarken, ist auf Desktop und Mobil identisch und besteht beide Enden samt Kontrollspielstand.",
+      "offen": "Der Nachweis gilt für einen benannten Interaktionsablauf und skalare Spielwerte im normalen Testexport, nicht für den kompletten ScummC-VM-Prototyp. Weitere Zustandsansichten, Startparameter und der Leuchtturm-Autorenfall bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm.c#L1160-L1184",
       "belege": [
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/README.md#L28-L36",
-        "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm_dbg.c#L596-L661"
+        "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm_dbg.c#L596-L661",
+        "https://github.com/nauen/adventure_studio/actions/runs/48482527407/artifacts/16371232144"
       ]
     },
     "builtin:actorNeverZClip": {
