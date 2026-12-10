@@ -10,6 +10,13 @@ class RoomBoxQueryKind(StrEnum):
     ATTRIBUTES = "attributes"
 
 
+ROOM_BOX_ACTIONS = {
+    "Raumpunkt in einem Laufbereich prüfen": RoomBoxQueryKind.CONTAINS,
+    "Besonderen Laufbereich am Raumpunkt suchen": RoomBoxQueryKind.FIND,
+    "Laufbereich-Eigenschaften als Spielwert speichern": RoomBoxQueryKind.ATTRIBUTES,
+}
+
+
 @dataclass(frozen=True)
 class RoomBoxQuery:
     kind: RoomBoxQueryKind
@@ -32,6 +39,20 @@ class RoomBoxQuery:
             # Editor numbering starts after the implicit BOXD dummy entry.
             # SCUMM uses 255 for an invalid walkbox.
             raise ValueError("Wähle einen angelegten Laufbereich im aktuellen Raum.")
+
+    @classmethod
+    def from_fields(cls, fields: dict) -> "RoomBoxQuery":
+        if not isinstance(fields, dict) or "kind" not in fields or set(fields) - {"kind", "point", "box"}:
+            raise ValueError("Ungültige gespeicherte Laufbereichsabfrage.")
+        point = fields.get("point")
+        if point is not None and not isinstance(point, list):
+            raise ValueError("Ungültiger gespeicherter Raumpunkt.")
+        return cls(RoomBoxQueryKind(fields["kind"]), tuple(point) if point is not None else None, fields.get("box"))
+
+    def fields(self) -> dict:
+        return {"kind": self.kind.value,
+                **({"point": list(self.point)} if self.point is not None else {}),
+                **({"box": self.box} if self.box is not None else {})}
 
     def after_box_removed(self, removed: int) -> "RoomBoxQuery":
         # Explicit references keep their polygon when an earlier row is removed.

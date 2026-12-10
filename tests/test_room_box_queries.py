@@ -29,3 +29,13 @@ class RoomBoxQueriesTest(TestCase):
             query.after_box_removed(3)
         search = RoomBoxQuery(Kind.FIND, (9, 20))
         self.assertIs(search.after_box_removed(1), search)
+
+    def test_only_saved_operands_round_trip_for_each_mode(self):
+        for query in (RoomBoxQuery(Kind.CONTAINS, (0, 90), 1),
+                      RoomBoxQuery(Kind.FIND, (30, 90)),
+                      RoomBoxQuery(Kind.ATTRIBUTES, box=2)):
+            with self.subTest(query=query):
+                self.assertEqual(RoomBoxQuery.from_fields(query.fields()), query)
+        # Editor-only revision metadata must not become part of the save schema.
+        with self.assertRaises(ValueError):
+            RoomBoxQuery.from_fields({"kind": "attributes", "box": 2, "revision": "old"})
